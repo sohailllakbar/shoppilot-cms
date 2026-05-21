@@ -7,11 +7,27 @@ export const validate =
   (schema: ZodSchema): RequestHandler =>
   (req, _res, next) => {
     try {
-      schema.parse({
+      const parsed = schema.parse({
         body: req.body,
         params: req.params,
         query: req.query
-      });
+      }) as {
+        body?: unknown;
+        params?: unknown;
+        query?: unknown;
+      };
+
+      if (parsed.body) {
+        req.body = parsed.body;
+      }
+
+      if (parsed.params) {
+        req.params = parsed.params as typeof req.params;
+      }
+
+      if (parsed.query) {
+        req.query = parsed.query as typeof req.query;
+      }
 
       next();
     } catch (error) {
