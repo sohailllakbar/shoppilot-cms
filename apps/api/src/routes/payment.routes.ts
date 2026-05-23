@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   createPaymentTransactionController,
   deletePaymentTransactionController,
+  getPaymentHistoryController,
   getPaymentSummaryController,
   getPaymentTransactionByIdController,
   getPaymentsByInvoiceController,
@@ -21,6 +22,7 @@ import {
   deletePaymentSchema,
   listPaymentsSchema,
   markPaymentFailedSchema,
+  paymentHistorySchema,
   markPaymentPaidSchema,
   markPaymentRefundedSchema,
   paymentIdSchema,
@@ -44,6 +46,7 @@ paymentRoutes.patch("/:id/status", ...adminOnly, validate(updatePaymentStatusSch
 paymentRoutes.patch("/:id/mark-paid", ...adminOnly, validate(markPaymentPaidSchema), markPaymentAsPaidController);
 paymentRoutes.patch("/:id/mark-failed", ...adminOnly, validate(markPaymentFailedSchema), markPaymentAsFailedController);
 paymentRoutes.patch("/:id/mark-refunded", ...adminOnly, validate(markPaymentRefundedSchema), markPaymentAsRefundedController);
+paymentRoutes.get("/:id/history", ...adminOnly, validate(paymentHistorySchema), getPaymentHistoryController);
 paymentRoutes.get("/:id", ...adminOnly, validate(paymentIdSchema), getPaymentTransactionByIdController);
 paymentRoutes.patch("/:id", ...adminOnly, validate(updatePaymentSchema), updatePaymentTransactionController);
 paymentRoutes.delete("/:id", ...adminOnly, validate(deletePaymentSchema), deletePaymentTransactionController);

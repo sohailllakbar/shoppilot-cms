@@ -1,6 +1,6 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
 
-export const paymentStatuses = ["pending", "paid", "verified", "failed", "cancelled", "refunded", "partially_refunded"] as const;
+export const paymentStatuses = ["pending", "authorized", "paid", "verified", "failed", "cancelled", "refunded", "partially_refunded"] as const;
 export const paymentMethods = ["cod", "online", "card", "bank_transfer", "wallet", "cash", "other"] as const;
 export const paymentProviders = ["manual", "stripe", "paypal", "razorpay", "payfast", "easypaisa", "jazzcash", "bank", "cod", "other"] as const;
 

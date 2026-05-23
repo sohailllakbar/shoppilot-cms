@@ -79,6 +79,7 @@ export const updatePaymentStatusSchema = z.object({
   params: paymentIdParams,
   body: z.object({
     paymentStatus: z.enum(paymentStatuses, { required_error: "Payment status is required" }),
+    force: z.boolean().optional().default(false),
     reason: z.string().trim().optional().default(""),
     note: z.string().trim().optional().default("")
   })
@@ -116,6 +117,13 @@ export const paymentSummarySchema = z.object({
   })
 });
 
+export const paymentHistorySchema = z.object({
+  params: paymentIdParams,
+  query: z.object({
+    ...paginationQuerySchema
+  })
+});
+
 export const deletePaymentSchema = z.object({
   params: paymentIdParams,
   query: z.object({
@@ -133,4 +141,5 @@ export type MarkPaymentPaidInput = z.infer<typeof markPaymentPaidSchema>["body"]
 export type MarkPaymentFailedInput = z.infer<typeof markPaymentFailedSchema>["body"];
 export type MarkPaymentRefundedInput = z.infer<typeof markPaymentRefundedSchema>["body"];
 export type PaymentSummaryQuery = z.infer<typeof paymentSummarySchema>["query"];
+export type PaymentHistoryQuery = z.infer<typeof paymentHistorySchema>["query"];
 export type DeletePaymentQuery = z.infer<typeof deletePaymentSchema>["query"];

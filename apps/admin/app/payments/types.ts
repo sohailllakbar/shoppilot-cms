@@ -1,4 +1,4 @@
-export type PaymentStatus = "pending" | "paid" | "verified" | "failed" | "cancelled" | "refunded" | "partially_refunded";
+export type PaymentStatus = "pending" | "authorized" | "paid" | "verified" | "failed" | "cancelled" | "refunded" | "partially_refunded";
 
 export type PaymentTransaction = {
   _id: string;

@@ -7,10 +7,11 @@ import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
 import type { PaymentListResponse, PaymentSummaryResponse, PaymentStatus } from "./types";
 
-const statusOptions: PaymentStatus[] = ["pending", "paid", "verified", "failed", "cancelled", "refunded", "partially_refunded"];
+const statusOptions: PaymentStatus[] = ["pending", "authorized", "paid", "verified", "failed", "cancelled", "refunded", "partially_refunded"];
 
 const statusStyles: Record<string, string> = {
   pending: "bg-amber-50 text-amber-700 ring-amber-200",
+  authorized: "bg-sky-50 text-sky-700 ring-sky-200",
   paid: "bg-emerald-50 text-emerald-700 ring-emerald-200",
   verified: "bg-blue-50 text-blue-700 ring-blue-200",
   failed: "bg-red-50 text-red-700 ring-red-200",

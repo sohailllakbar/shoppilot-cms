@@ -11,6 +11,7 @@ import type {
   MarkPaymentFailedInput,
   MarkPaymentPaidInput,
   MarkPaymentRefundedInput,
+  PaymentHistoryQuery,
   PaymentSummaryQuery,
   UpdatePaymentInput,
   UpdatePaymentStatusInput
@@ -76,6 +77,100 @@ const getPaymentOrThrow = async (id: string) => {
   return payment;
 };
 
+const allowedStatusTransitions: Record<string, string[]> = {
+  pending: ["authorized", "paid", "failed", "cancelled"],
+  authorized: ["paid", "failed", "cancelled"],
+  paid: ["partially_refunded", "refunded"],
+  verified: ["partially_refunded", "refunded"],
+  partially_refunded: ["refunded"],
+  refunded: [],
+  failed: [],
+  cancelled: []
+};
+
+const assertStatusTransitionAllowed = (currentStatus: string, nextStatus: string, force = false) => {
+  if (currentStatus === nextStatus) return;
+  if (force) return;
+
+  if (!allowedStatusTransitions[currentStatus]?.includes(nextStatus)) {
+    throw new ApiError(400, `Payment status cannot transition from ${currentStatus} to ${nextStatus}`);
+  }
+};
+
+const syncLinkedPaymentStatus = async (payment: PaymentTransaction, userId: string) => {
+  if (payment.orderId) {
+    const order = await OrderModel.findById(payment.orderId).select("totalAmount paymentStatus");
+    const payments = await PaymentTransactionModel.find({ orderId: payment.orderId }).select("paymentStatus amount refundedAmount");
+    const netPaid = roundMoney(payments.reduce((sum, item) => {
+      if (!["paid", "verified", "partially_refunded", "refunded"].includes(item.paymentStatus)) return sum;
+      return sum + Math.max(0, item.amount - item.refundedAmount);
+    }, 0));
+    const hasRefund = payments.some((item) => ["partially_refunded", "refunded"].includes(item.paymentStatus));
+    const hasSuccessfulPayment = payments.some((item) => ["paid", "verified", "partially_refunded", "refunded"].includes(item.paymentStatus));
+    const hasFailedPayment = payments.some((item) => item.paymentStatus === "failed");
+
+    if (order && netPaid >= order.totalAmount) {
+      await OrderModel.findByIdAndUpdate(payment.orderId, { paymentStatus: "paid" });
+    } else if (order && hasRefund && netPaid <= 0) {
+      await OrderModel.findByIdAndUpdate(payment.orderId, { paymentStatus: "refunded" });
+    } else if (hasFailedPayment && !hasSuccessfulPayment) {
+      await OrderModel.findByIdAndUpdate(payment.orderId, { paymentStatus: "failed" });
+    }
+  }
+
+  if (payment.invoiceId) {
+    const invoice = await InvoiceModel.findById(payment.invoiceId);
+    if (!invoice) return;
+
+    const payments = await PaymentTransactionModel.find({ invoiceId: payment.invoiceId }).select("paymentStatus amount refundedAmount");
+    const netPaid = roundMoney(payments.reduce((sum, item) => {
+      if (!["paid", "verified", "partially_refunded", "refunded"].includes(item.paymentStatus)) return sum;
+      return sum + Math.max(0, item.amount - item.refundedAmount);
+    }, 0));
+    const amountPaid = Math.min(netPaid, invoice.grandTotal);
+    const amountDue = roundMoney(invoice.grandTotal - amountPaid);
+    const hasRefund = payments.some((item) => ["partially_refunded", "refunded"].includes(item.paymentStatus));
+    const hasSuccessfulPayment = payments.some((item) => ["paid", "verified", "partially_refunded", "refunded"].includes(item.paymentStatus));
+    const hasFailedPayment = payments.some((item) => item.paymentStatus === "failed");
+
+    if (hasRefund && amountPaid <= 0) {
+      await InvoiceModel.findByIdAndUpdate(payment.invoiceId, {
+        amountPaid: 0,
+        amountDue: invoice.grandTotal,
+        paymentStatus: "refunded",
+        invoiceStatus: "refunded",
+        paymentReference: payment.refundReference || payment.paymentReference,
+        updatedBy: userId
+      });
+    } else if (amountDue === 0) {
+      await InvoiceModel.findByIdAndUpdate(payment.invoiceId, {
+        amountPaid,
+        amountDue,
+        paymentStatus: "paid",
+        invoiceStatus: "paid",
+        paymentMethod: payment.paymentMethod,
+        paymentReference: payment.paymentReference,
+        paidAt: payment.verifiedAt ?? new Date(),
+        updatedBy: userId
+      });
+    } else if (amountPaid > 0) {
+      await InvoiceModel.findByIdAndUpdate(payment.invoiceId, {
+        amountPaid,
+        amountDue,
+        paymentStatus: "partially_paid",
+        invoiceStatus: "partially_paid",
+        paymentReference: payment.refundReference || payment.paymentReference,
+        updatedBy: userId
+      });
+    } else if (hasFailedPayment && !hasSuccessfulPayment) {
+      await InvoiceModel.findByIdAndUpdate(payment.invoiceId, {
+        paymentStatus: "failed",
+        updatedBy: userId
+      });
+    }
+  }
+};
+
 const ensureTransactionNumberUnique = async (transactionNumber: string) => {
   if (await PaymentTransactionModel.exists({ transactionNumber })) {
     throw new ApiError(409, "Payment transaction number already exists");
@@ -107,6 +202,7 @@ export const createPaymentTransaction = async (input: CreatePaymentInput, userId
     updatedBy: userId
   });
   await createPaymentHistory({ newPayment: snapshotPayment(payment), actionType: "create", performedBy: userId });
+  await syncLinkedPaymentStatus(payment, userId);
   return payment;
 };
 
@@ -169,6 +265,25 @@ export const getPaymentTransactionById = (id: string) => getPaymentOrThrow(id);
 export const getPaymentsByOrder = async (orderId: string) => ({ payments: await PaymentTransactionModel.find({ orderId }).sort({ createdAt: -1 }) });
 export const getPaymentsByInvoice = async (invoiceId: string) => ({ payments: await PaymentTransactionModel.find({ invoiceId }).sort({ createdAt: -1 }) });
 
+export const getPaymentHistory = async (id: string, query: PaymentHistoryQuery) => {
+  await getPaymentOrThrow(id);
+  const skip = (query.page - 1) * query.limit;
+  const [history, total] = await Promise.all([
+    PaymentHistoryModel.find({ payment: id }).sort({ createdAt: -1 }).skip(skip).limit(query.limit),
+    PaymentHistoryModel.countDocuments({ payment: id })
+  ]);
+
+  return {
+    history,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit)
+    }
+  };
+};
+
 export const updatePaymentTransaction = async (id: string, input: UpdatePaymentInput, userId: string) => {
   const currentPayment = await getPaymentOrThrow(id);
   const oldPayment = snapshotPayment(currentPayment);
@@ -181,6 +296,13 @@ export const updatePaymentTransaction = async (id: string, input: UpdatePaymentI
 export const updatePaymentStatus = async (id: string, input: UpdatePaymentStatusInput, userId: string) => {
   const payment = await getPaymentOrThrow(id);
   const oldPayment = snapshotPayment(payment);
+  assertStatusTransitionAllowed(payment.paymentStatus, input.paymentStatus, input.force);
+  if (input.paymentStatus === "partially_refunded" && payment.refundedAmount <= 0) {
+    throw new ApiError(400, "A partial refund amount must be recorded before setting partially_refunded status");
+  }
+  if (input.paymentStatus === "refunded" && payment.refundedAmount < payment.amount) {
+    payment.refundedAmount = payment.amount;
+  }
   payment.paymentStatus = input.paymentStatus;
   if (["paid", "verified"].includes(input.paymentStatus)) {
     payment.verifiedAt = payment.verifiedAt ?? new Date();
@@ -190,12 +312,14 @@ export const updatePaymentStatus = async (id: string, input: UpdatePaymentStatus
   payment.set({ updatedBy: userId });
   await payment.save();
   const history = await createPaymentHistory({ oldPayment, newPayment: snapshotPayment(payment), actionType: "status_change", reason: input.reason, note: input.note, performedBy: userId });
+  await syncLinkedPaymentStatus(payment, userId);
   return { payment, history };
 };
 
 export const markPaymentAsPaid = async (id: string, input: MarkPaymentPaidInput, userId: string) => {
   const payment = await getPaymentOrThrow(id);
   const oldPayment = snapshotPayment(payment);
+  assertStatusTransitionAllowed(payment.paymentStatus, "paid");
   payment.paymentStatus = "paid";
   payment.verifiedAt = new Date();
   payment.set({ verifiedBy: userId });
@@ -203,33 +327,40 @@ export const markPaymentAsPaid = async (id: string, input: MarkPaymentPaidInput,
   payment.set({ updatedBy: userId });
   await payment.save();
   const history = await createPaymentHistory({ oldPayment, newPayment: snapshotPayment(payment), actionType: "mark_paid", note: input.note, performedBy: userId });
+  await syncLinkedPaymentStatus(payment, userId);
   return { payment, history };
 };
 
 export const markPaymentAsFailed = async (id: string, input: MarkPaymentFailedInput, userId: string) => {
   const payment = await getPaymentOrThrow(id);
   const oldPayment = snapshotPayment(payment);
+  assertStatusTransitionAllowed(payment.paymentStatus, "failed");
   payment.paymentStatus = "failed";
   payment.failureReason = input.failureReason;
   payment.failedAt = new Date();
   payment.set({ updatedBy: userId });
   await payment.save();
   const history = await createPaymentHistory({ oldPayment, newPayment: snapshotPayment(payment), actionType: "mark_failed", reason: input.failureReason, note: input.note, performedBy: userId });
+  await syncLinkedPaymentStatus(payment, userId);
   return { payment, history };
 };
 
 export const markPaymentAsRefunded = async (id: string, input: MarkPaymentRefundedInput, userId: string) => {
   const payment = await getPaymentOrThrow(id);
-  const newRefundedAmount = roundMoney(input.refundedAmount);
+  const refundAmount = roundMoney(input.refundedAmount);
+  const newRefundedAmount = roundMoney(payment.refundedAmount + refundAmount);
   if (newRefundedAmount > payment.amount) throw new ApiError(400, "Refunded amount cannot exceed payment amount");
+  const nextStatus = newRefundedAmount === payment.amount ? "refunded" : "partially_refunded";
+  assertStatusTransitionAllowed(payment.paymentStatus, nextStatus);
   const oldPayment = snapshotPayment(payment);
   payment.refundedAmount = newRefundedAmount;
-  payment.paymentStatus = newRefundedAmount === payment.amount ? "refunded" : "partially_refunded";
+  payment.paymentStatus = nextStatus;
   payment.refundReference = input.refundReference || payment.refundReference;
   payment.refundedAt = new Date();
   payment.set({ refundedBy: userId, updatedBy: userId });
   await payment.save();
   const history = await createPaymentHistory({ oldPayment, newPayment: snapshotPayment(payment), actionType: "mark_refunded", note: input.note, performedBy: userId });
+  await syncLinkedPaymentStatus(payment, userId);
   return { payment, history };
 };
 

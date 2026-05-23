@@ -2,6 +2,7 @@ import type { Request, RequestHandler } from "express";
 import {
   createPaymentTransaction,
   deletePaymentTransaction,
+  getPaymentHistory,
   getPaymentSummary,
   getPaymentTransactionById,
   getPaymentsByInvoice,
@@ -15,7 +16,7 @@ import {
 } from "../services/payment.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
-import type { DeletePaymentQuery, ListPaymentsQuery, PaymentSummaryQuery } from "../validations/payment.validation.js";
+import type { DeletePaymentQuery, ListPaymentsQuery, PaymentHistoryQuery, PaymentSummaryQuery } from "../validations/payment.validation.js";
 
 const adminUserId = (req: Request) => {
   if (!req.authUser) throw new ApiError(401, "Authentication required");
@@ -105,6 +106,14 @@ export const markPaymentAsRefundedController: RequestHandler = async (req, res, 
 export const getPaymentSummaryController: RequestHandler = async (req, res, next) => {
   try {
     sendSuccess(res, 200, "Payment summary fetched successfully", await getPaymentSummary(req.query as unknown as PaymentSummaryQuery));
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getPaymentHistoryController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Payment history fetched successfully", await getPaymentHistory(req.params.id ?? "", req.query as unknown as PaymentHistoryQuery));
   } catch (error) {
     next(error);
   }
