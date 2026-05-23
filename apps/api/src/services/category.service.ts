@@ -27,7 +27,7 @@ export const createCategory = async (input: CreateCategoryInput, context: Mutati
   const existingCategory = await CategoryModel.exists({ slug: input.slug });
 
   if (existingCategory) {
-    throw new ApiError(409, "Category slug is already in use");
+    throw new ApiError(409, "Category slug already exists");
   }
 
   return CategoryModel.create({
@@ -79,7 +79,7 @@ export const updateCategory = async (
     });
 
     if (existingCategory) {
-      throw new ApiError(409, "Category slug is already in use");
+      throw new ApiError(409, "Category slug already exists");
     }
   }
 

@@ -1,7 +1,30 @@
 import type { RequestHandler } from "express";
 import type { ZodSchema } from "zod";
 import { ZodError } from "zod";
-import { ApiError } from "../utils/api-error.js";
+import { ApiError, type ValidationErrorDetail } from "../utils/api-error.js";
+
+const formatFieldPath = (path: Array<string | number>) => {
+  const normalizedPath = path[0] === "body" || path[0] === "query" || path[0] === "params" ? path.slice(1) : path;
+
+  return normalizedPath.join(".");
+};
+
+const formatZodErrors = (error: ZodError): ValidationErrorDetail[] => {
+  const errorsByField = new Map<string, string>();
+
+  for (const issue of error.issues) {
+    const field = formatFieldPath(issue.path);
+
+    if (!errorsByField.has(field)) {
+      errorsByField.set(field, issue.message);
+    }
+  }
+
+  return Array.from(errorsByField, ([field, message]) => ({
+    field,
+    message
+  }));
+};
 
 export const validate =
   (schema: ZodSchema): RequestHandler =>
@@ -32,12 +55,7 @@ export const validate =
       next();
     } catch (error) {
       if (error instanceof ZodError) {
-        next(
-          new ApiError(
-            400,
-            error.issues.map((issue) => issue.message).join(", ")
-          )
-        );
+        next(new ApiError(400, "Validation failed", formatZodErrors(error)));
         return;
       }
 

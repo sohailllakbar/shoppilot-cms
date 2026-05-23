@@ -1,0 +1,71 @@
+import type { Request, RequestHandler } from "express";
+import {
+  createOrder,
+  deleteOrder,
+  getOrderById,
+  listOrders,
+  updateOrderStatus
+} from "../services/order.service.js";
+import { ApiError } from "../utils/api-error.js";
+import { sendSuccess } from "../utils/api-response.js";
+import type { ListOrdersQuery } from "../validations/order.validation.js";
+
+const readIdParam = (req: Request) => {
+  const id = req.params.id;
+
+  if (!id) {
+    throw new ApiError(400, "Invalid order ID");
+  }
+
+  return id;
+};
+
+export const createOrderController: RequestHandler = async (req, res, next) => {
+  try {
+    const order = await createOrder(req.body);
+
+    sendSuccess(res, 201, "Order created successfully", { order });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listOrdersController: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await listOrders(req.query as unknown as ListOrdersQuery);
+
+    sendSuccess(res, 200, "Orders fetched successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getOrderController: RequestHandler = async (req, res, next) => {
+  try {
+    const order = await getOrderById(readIdParam(req));
+
+    sendSuccess(res, 200, "Order fetched successfully", { order });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateOrderStatusController: RequestHandler = async (req, res, next) => {
+  try {
+    const order = await updateOrderStatus(readIdParam(req), req.body);
+
+    sendSuccess(res, 200, "Order status updated successfully", { order });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteOrderController: RequestHandler = async (req, res, next) => {
+  try {
+    await deleteOrder(readIdParam(req));
+
+    sendSuccess(res, 200, "Order deleted successfully");
+  } catch (error) {
+    next(error);
+  }
+};

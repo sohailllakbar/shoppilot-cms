@@ -1,19 +1,83 @@
 import express from "express";
+import { env } from "./config/env.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
+import { analyticsRoutes } from "./routes/analytics.routes.js";
 import { authRouter } from "./routes/auth.routes.js";
+import { bannerRoutes } from "./routes/banner.routes.js";
+import { cartRoutes } from "./routes/cart.routes.js";
 import { categoryRouter } from "./routes/category.routes.js";
+import { checkoutRoutes } from "./routes/checkout.routes.js";
+import { contactRoutes } from "./routes/contact.routes.js";
+import { couponRoutes } from "./routes/coupon.routes.js";
+import { customerRoutes } from "./routes/customer.routes.js";
+import { faqRoutes } from "./routes/faq.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
+import { inventoryRoutes } from "./routes/inventory.routes.js";
+import { invoiceRoutes } from "./routes/invoice.routes.js";
+import { newsletterRoutes } from "./routes/newsletter.routes.js";
+import { notificationRoutes } from "./routes/notification.routes.js";
+import { orderRoutes } from "./routes/order.routes.js";
+import { pageRoutes } from "./routes/page.routes.js";
+import { paymentRoutes } from "./routes/payment.routes.js";
 import { productRouter } from "./routes/product.routes.js";
+import { reviewRoutes } from "./routes/review.routes.js";
+import { returnRoutes } from "./routes/return.routes.js";
+import { settingsRoutes } from "./routes/settings.routes.js";
+import { shippingRoutes } from "./routes/shipping.routes.js";
+import { taxRoutes } from "./routes/tax.routes.js";
+import { uploadRouter } from "./routes/upload.routes.js";
+import { wishlistRoutes } from "./routes/wishlist.routes.js";
 
 export const createApp = () => {
   const app = express();
 
+  app.use((req, res, next) => {
+    const requestOrigin = req.headers.origin;
+
+    if (requestOrigin && env.corsOrigins.includes(requestOrigin)) {
+      res.header("Access-Control-Allow-Origin", requestOrigin);
+      res.header("Vary", "Origin");
+    }
+
+    res.header("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS");
+    res.header("Access-Control-Allow-Headers", "Content-Type,Authorization");
+
+    if (req.method === "OPTIONS") {
+      res.sendStatus(204);
+      return;
+    }
+
+    next();
+  });
+
   app.use(express.json());
 
+  app.use("/api/analytics", analyticsRoutes);
   app.use("/api/auth", authRouter);
+  app.use("/api/banners", bannerRoutes);
+  app.use("/api/cart", cartRoutes);
   app.use("/api/categories", categoryRouter);
+  app.use("/api/checkout", checkoutRoutes);
+  app.use("/api/contact", contactRoutes);
+  app.use("/api/coupons", couponRoutes);
+  app.use("/api/customers", customerRoutes);
+  app.use("/api/faqs", faqRoutes);
+  app.use("/api/inventory", inventoryRoutes);
+  app.use("/api/invoices", invoiceRoutes);
+  app.use("/api/newsletter", newsletterRoutes);
+  app.use("/api/notifications", notificationRoutes);
+  app.use("/api/orders", orderRoutes);
+  app.use("/api/pages", pageRoutes);
+  app.use("/api/payments", paymentRoutes);
   app.use("/api/products", productRouter);
+  app.use("/api/reviews", reviewRoutes);
+  app.use("/api/returns", returnRoutes);
+  app.use("/api/settings", settingsRoutes);
+  app.use("/api/shipping", shippingRoutes);
+  app.use("/api/tax", taxRoutes);
+  app.use("/api/uploads", uploadRouter);
+  app.use("/api/wishlist", wishlistRoutes);
   app.use("/health", healthRouter);
 
   app.use(notFoundMiddleware);

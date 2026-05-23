@@ -7,6 +7,7 @@ import {
   updateProduct
 } from "../services/product.service.js";
 import { ApiError } from "../utils/api-error.js";
+import { sendSuccess } from "../utils/api-response.js";
 import type { ListProductsQuery } from "../validators/product.validation.js";
 
 const readAuthUserId = (req: Request) => {
@@ -33,9 +34,7 @@ export const createProductController: RequestHandler = async (req, res, next) =>
       userId: readAuthUserId(req)
     });
 
-    res.status(201).json({
-      product
-    });
+    sendSuccess(res, 201, "Product created successfully", { product });
   } catch (error) {
     next(error);
   }
@@ -45,7 +44,7 @@ export const listProductsController: RequestHandler = async (req, res, next) => 
   try {
     const result = await listProducts(req.query as unknown as ListProductsQuery);
 
-    res.status(200).json(result);
+    sendSuccess(res, 200, "Products fetched successfully", result);
   } catch (error) {
     next(error);
   }
@@ -55,9 +54,7 @@ export const getProductController: RequestHandler = async (req, res, next) => {
   try {
     const product = await getProductById(readIdParam(req));
 
-    res.status(200).json({
-      product
-    });
+    sendSuccess(res, 200, "Product fetched successfully", { product });
   } catch (error) {
     next(error);
   }
@@ -69,9 +66,7 @@ export const updateProductController: RequestHandler = async (req, res, next) =>
       userId: readAuthUserId(req)
     });
 
-    res.status(200).json({
-      product
-    });
+    sendSuccess(res, 200, "Product updated successfully", { product });
   } catch (error) {
     next(error);
   }
@@ -81,9 +76,7 @@ export const deleteProductController: RequestHandler = async (req, res, next) =>
   try {
     const product = await deleteProduct(readIdParam(req));
 
-    res.status(200).json({
-      product
-    });
+    sendSuccess(res, 200, "Product deleted successfully", { product });
   } catch (error) {
     next(error);
   }

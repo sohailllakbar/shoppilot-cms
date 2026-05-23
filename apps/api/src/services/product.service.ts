@@ -76,10 +76,10 @@ const ensureUniqueProductFields = async (input: { slug?: string; sku?: string },
   }
 
   if (input.slug && duplicateProduct.slug === input.slug) {
-    throw new ApiError(409, "Product slug is already in use");
+    throw new ApiError(409, "Product slug already exists");
   }
 
-  throw new ApiError(409, "Product SKU is already in use");
+  throw new ApiError(409, "Product SKU already exists");
 };
 
 export const createProduct = async (input: CreateProductInput, context: MutationContext) => {

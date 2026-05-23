@@ -15,12 +15,19 @@ type NodeEnvironment = (typeof nodeEnvironments)[number];
 type EnvConfig = {
   apiPort: number;
   clientUrl: string;
+  cloudinaryApiKey: string;
+  cloudinaryApiSecret: string;
+  cloudinaryCloudName: string;
+  corsOrigins: string[];
   jwtSecret: string;
   mongodbUri: string;
   nodeEnv: NodeEnvironment;
 };
 
-type RequiredEnvKey = "MONGODB_URI" | "JWT_SECRET" | "CLIENT_URL";
+type RequiredEnvKey =
+  | "CLIENT_URL"
+  | "JWT_SECRET"
+  | "MONGODB_URI";
 
 const isNodeEnvironment = (value: string): value is NodeEnvironment => {
   return nodeEnvironments.includes(value as NodeEnvironment);
@@ -57,9 +64,21 @@ const readNodeEnv = () => {
   return nodeEnv;
 };
 
+const readCorsOrigins = () => {
+  const rawOrigins = process.env.CORS_ORIGIN ?? process.env.CLIENT_URL ?? "";
+  return rawOrigins
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+};
+
 export const env: EnvConfig = {
   apiPort: readApiPort(),
   clientUrl: readRequiredEnv("CLIENT_URL"),
+  cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? "",
+  cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET ?? "",
+  cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
+  corsOrigins: readCorsOrigins(),
   jwtSecret: readRequiredEnv("JWT_SECRET"),
   mongodbUri: readRequiredEnv("MONGODB_URI"),
   nodeEnv: readNodeEnv()

@@ -1,12 +1,69 @@
 import type { ErrorRequestHandler } from "express";
+import multer from "multer";
+import mongoose from "mongoose";
 import { logger } from "../utils/logger.js";
 import { ApiError } from "../utils/api-error.js";
+import { sendError } from "../utils/api-response.js";
+
+type MongoDuplicateKeyError = Error & {
+  code?: number;
+  keyValue?: Record<string, unknown>;
+};
+
+const isMongoDuplicateKeyError = (error: unknown): error is MongoDuplicateKeyError => {
+  return typeof error === "object" && error !== null && "code" in error && (error as { code?: number }).code === 11000;
+};
+
+const formatDuplicateKeyMessage = (error: MongoDuplicateKeyError) => {
+  const field = Object.keys(error.keyValue ?? {})[0] ?? "field";
+  const readableField = field === "sku" ? "SKU" : field;
+
+  return `${readableField.charAt(0).toUpperCase()}${readableField.slice(1)} already exists`;
+};
 
 export const errorMiddleware: ErrorRequestHandler = (error, _req, res, _next) => {
+  if (error instanceof multer.MulterError) {
+    sendError(
+      res,
+      400,
+      error.code === "LIMIT_FILE_SIZE" ? "Image size must be less than 5MB" : error.message
+    );
+    return;
+  }
+
   if (error instanceof ApiError) {
-    res.status(error.statusCode).json({
-      error: error.message
+    if (error.errors) {
+      res.status(error.statusCode).json({
+        success: false,
+        message: error.message,
+        errors: error.errors
+      });
+      return;
+    }
+
+    sendError(res, error.statusCode, error.message);
+    return;
+  }
+
+  if (error instanceof mongoose.Error.CastError) {
+    sendError(res, 400, "Invalid ID");
+    return;
+  }
+
+  if (error instanceof mongoose.Error.ValidationError) {
+    res.status(400).json({
+      success: false,
+      message: "Validation failed",
+      errors: Object.entries(error.errors).map(([field, validationError]) => ({
+        field,
+        message: validationError.message
+      }))
     });
+    return;
+  }
+
+  if (isMongoDuplicateKeyError(error)) {
+    sendError(res, 409, formatDuplicateKeyMessage(error));
     return;
   }
 
@@ -14,7 +71,5 @@ export const errorMiddleware: ErrorRequestHandler = (error, _req, res, _next) =>
     error: error instanceof Error ? error.message : error
   });
 
-  res.status(500).json({
-    error: "Internal Server Error"
-  });
+  sendError(res, 500, "Internal Server Error");
 };

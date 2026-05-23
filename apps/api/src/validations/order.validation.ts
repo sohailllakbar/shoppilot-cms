@@ -1,0 +1,116 @@
+import { z } from "zod";
+import { paginationQuerySchema } from "../validators/common.validation.js";
+import { orderStatuses, paymentMethods, paymentStatuses } from "../models/order.model.js";
+
+const positiveNumber = (fieldName: string) =>
+  z
+    .number({
+      required_error: `${fieldName} is required`,
+      invalid_type_error: `${fieldName} must be a number`
+    })
+    .positive(`${fieldName} must be a positive number`);
+
+const nonNegativeNumber = (fieldName: string) =>
+  z
+    .number({
+      invalid_type_error: `${fieldName} must be a number`
+    })
+    .min(0, `${fieldName} cannot be negative`);
+
+const orderItemSchema = z.object({
+  product: z
+    .string({
+      required_error: "Product ID is required",
+      invalid_type_error: "Product ID must be a string"
+    })
+    .regex(/^[a-f\d]{24}$/i, "Invalid product ID"),
+  name: z
+    .string({
+      required_error: "Product name is required",
+      invalid_type_error: "Product name must be a string"
+    })
+    .trim()
+    .min(1, "Product name is required"),
+  image: z.string().trim().url("Image must be a valid URL").or(z.literal("")).optional().default(""),
+  price: positiveNumber("Price"),
+  quantity: positiveNumber("Quantity"),
+  total: positiveNumber("Item total").optional()
+});
+
+export const createOrderSchema = z.object({
+  body: z.object({
+    customerName: z
+      .string({
+        required_error: "Customer name is required",
+        invalid_type_error: "Customer name must be a string"
+      })
+      .trim()
+      .min(1, "Customer name is required"),
+    customerEmail: z
+      .string({
+        required_error: "Customer email is required",
+        invalid_type_error: "Customer email must be a string"
+      })
+      .trim()
+      .email("Customer email must be a valid email")
+      .toLowerCase(),
+    customerPhone: z
+      .string({
+        required_error: "Customer phone is required",
+        invalid_type_error: "Customer phone must be a string"
+      })
+      .trim()
+      .min(1, "Customer phone is required"),
+    shippingAddress: z
+      .string({
+        required_error: "Shipping address is required",
+        invalid_type_error: "Shipping address must be a string"
+      })
+      .trim()
+      .min(1, "Shipping address is required"),
+    items: z
+      .array(orderItemSchema, {
+        required_error: "Order items are required",
+        invalid_type_error: "Order items must be an array"
+      })
+      .min(1, "Order must include at least one item"),
+    deliveryFee: nonNegativeNumber("Delivery fee").optional().default(0),
+    discount: nonNegativeNumber("Discount").optional().default(0),
+    totalAmount: positiveNumber("Total amount").optional(),
+    paymentMethod: z.enum(paymentMethods, {
+      required_error: "Payment method is required",
+      invalid_type_error: "Payment method is invalid"
+    }),
+    paymentStatus: z.enum(paymentStatuses).optional().default("unpaid"),
+    status: z.enum(orderStatuses).optional().default("pending")
+  })
+});
+
+export const listOrdersSchema = z.object({
+  query: z.object({
+    ...paginationQuerySchema,
+    status: z.enum(orderStatuses).optional()
+  })
+});
+
+export const getOrderByIdSchema = z.object({
+  params: z.object({
+    id: z.string().regex(/^[a-f\d]{24}$/i, "Invalid order ID")
+  })
+});
+
+export const updateOrderStatusSchema = z.object({
+  params: z.object({
+    id: z.string().regex(/^[a-f\d]{24}$/i, "Invalid order ID")
+  }),
+  body: z.object({
+    status: z.enum(orderStatuses, {
+      required_error: "Order status is required",
+      invalid_type_error: "Order status is invalid"
+    })
+  })
+});
+
+export type CreateOrderInput = z.infer<typeof createOrderSchema>["body"];
+export type ListOrdersQuery = z.infer<typeof listOrdersSchema>["query"];
+export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>["body"];

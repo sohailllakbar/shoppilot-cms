@@ -1,0 +1,389 @@
+import type { FilterQuery, SortOrder } from "mongoose";
+import { ContactMessageModel, type ContactMessage } from "../models/contactMessage.model.js";
+import { ApiError } from "../utils/api-error.js";
+import type {
+  AssignContactMessageInput,
+  CreateContactMessageInput,
+  ListContactMessagesQuery,
+  MarkContactMessageReadInput,
+  UpdateContactMessageInput,
+  UpdateContactMessagePriorityInput,
+  UpdateContactMessageStatusInput
+} from "../validations/contact.validation.js";
+
+type RequestMetadata = {
+  ipAddress?: string;
+  userAgent?: string;
+  userId?: string;
+};
+
+const populateContactRelations = [
+  { path: "userId", select: "name email role" },
+  { path: "assignedTo", select: "name email role" },
+  { path: "respondedBy", select: "name email role" },
+  { path: "orderId", select: "customerName customerEmail totalAmount status createdAt" },
+  { path: "productId", select: "name slug images price discountPrice" }
+];
+
+const buildSearchFilter = (search?: string) => {
+  if (!search) {
+    return {};
+  }
+
+  const searchPattern = new RegExp(search, "i");
+
+  return {
+    $or: [
+      { name: searchPattern },
+      { email: searchPattern },
+      { phone: searchPattern },
+      { subject: searchPattern },
+      { message: searchPattern },
+      { type: searchPattern },
+      { category: searchPattern },
+      { status: searchPattern },
+      { priority: searchPattern },
+      { adminNotes: searchPattern },
+      { responseMessage: searchPattern }
+    ]
+  };
+};
+
+const buildContactMessageFilter = (query: ListContactMessagesQuery): FilterQuery<ContactMessage> => {
+  const filter: FilterQuery<ContactMessage> = {
+    ...buildSearchFilter(query.search)
+  };
+
+  if (query.status) {
+    filter.status = query.status;
+  } else {
+    filter.status = { $ne: "spam" };
+  }
+
+  if (query.priority) {
+    filter.priority = query.priority;
+  }
+
+  if (query.type) {
+    filter.type = query.type;
+  }
+
+  if (query.category) {
+    filter.category = query.category;
+  }
+
+  if (typeof query.isRead === "boolean") {
+    filter.isRead = query.isRead;
+  }
+
+  if (query.assignedTo) {
+    filter.assignedTo = query.assignedTo;
+  }
+
+  if (query.source) {
+    filter.source = query.source;
+  }
+
+  if (query.dateFrom || query.dateTo) {
+    filter.createdAt = {
+      ...(query.dateFrom ? { $gte: query.dateFrom } : {}),
+      ...(query.dateTo ? { $lte: query.dateTo } : {})
+    };
+  }
+
+  return filter;
+};
+
+const buildContactMessageSort = (query: ListContactMessagesQuery): Record<string, SortOrder> => {
+  return {
+    [query.sortBy]: query.sortOrder === "asc" ? 1 : -1
+  };
+};
+
+const getContactMessagesSummary = async () => {
+  const [total, newCount, readCount, inProgress, resolved, urgent, unread] = await Promise.all([
+    ContactMessageModel.countDocuments(),
+    ContactMessageModel.countDocuments({ status: "new" }),
+    ContactMessageModel.countDocuments({ status: "read" }),
+    ContactMessageModel.countDocuments({ status: "in_progress" }),
+    ContactMessageModel.countDocuments({ status: "resolved" }),
+    ContactMessageModel.countDocuments({ priority: "urgent" }),
+    ContactMessageModel.countDocuments({ isRead: false })
+  ]);
+
+  return {
+    total,
+    new: newCount,
+    read: readCount,
+    inProgress,
+    resolved,
+    urgent,
+    unread
+  };
+};
+
+const applyStatusSideEffects = (
+  status: UpdateContactMessageStatusInput["status"],
+  existingMessage: ContactMessage,
+  adminUserId: string
+) => {
+  const updatePayload: {
+    status: UpdateContactMessageStatusInput["status"];
+    updatedBy: string;
+    isRead?: boolean;
+    readAt?: Date;
+    resolvedAt?: Date;
+    respondedAt?: Date;
+  } = {
+    status,
+    updatedBy: adminUserId
+  };
+
+  if (status === "read") {
+    updatePayload.isRead = true;
+    updatePayload.readAt = existingMessage.readAt ?? new Date();
+  }
+
+  if (status === "replied" && (existingMessage.responseMessage || !existingMessage.respondedAt)) {
+    updatePayload.respondedAt = existingMessage.respondedAt ?? new Date();
+  }
+
+  if (status === "resolved" || status === "closed") {
+    updatePayload.resolvedAt = new Date();
+    updatePayload.isRead = true;
+    updatePayload.readAt = existingMessage.readAt ?? new Date();
+  }
+
+  return updatePayload;
+};
+
+export const createContactMessage = async (input: CreateContactMessageInput, metadata: RequestMetadata) => {
+  return ContactMessageModel.create({
+    ...input,
+    status: "new",
+    isRead: false,
+    userId: metadata.userId ?? null,
+    createdBy: metadata.userId ?? null,
+    updatedBy: metadata.userId ?? null,
+    ipAddress: metadata.ipAddress ?? "",
+    userAgent: metadata.userAgent ?? ""
+  });
+};
+
+export const listContactMessages = async (query: ListContactMessagesQuery) => {
+  const filter = buildContactMessageFilter(query);
+  const skip = (query.page - 1) * query.limit;
+
+  const [messages, total, summary] = await Promise.all([
+    ContactMessageModel.find(filter)
+      .populate(populateContactRelations)
+      .sort(buildContactMessageSort(query))
+      .skip(skip)
+      .limit(query.limit),
+    ContactMessageModel.countDocuments(filter),
+    getContactMessagesSummary()
+  ]);
+
+  return {
+    messages,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit)
+    },
+    summary
+  };
+};
+
+export const getContactMessageById = async (id: string) => {
+  const message = await ContactMessageModel.findById(id).populate(populateContactRelations);
+
+  if (!message) {
+    throw new ApiError(404, "Contact message not found");
+  }
+
+  return message;
+};
+
+export const updateContactMessage = async (
+  id: string,
+  input: UpdateContactMessageInput,
+  adminUserId: string
+) => {
+  const message = await ContactMessageModel.findById(id);
+
+  if (!message) {
+    throw new ApiError(404, "Contact message not found");
+  }
+
+  const updatePayload: {
+    subject?: string;
+    category?: UpdateContactMessageInput["category"];
+    type?: UpdateContactMessageInput["type"];
+    adminNotes?: string;
+    responseMessage?: string;
+    assignedTo?: string | null;
+    respondedAt?: Date;
+    respondedBy?: string;
+    status?: ContactMessage["status"];
+    updatedBy: string;
+  } = {
+    ...input,
+    updatedBy: adminUserId
+  };
+
+  if (typeof input.responseMessage === "string" && input.responseMessage.trim()) {
+    updatePayload.respondedAt = new Date();
+    updatePayload.respondedBy = adminUserId;
+
+    if (!["resolved", "closed", "spam"].includes(message.status)) {
+      updatePayload.status = "replied";
+    }
+  }
+
+  const updatedMessage = await ContactMessageModel.findByIdAndUpdate(id, updatePayload, {
+    new: true,
+    runValidators: true
+  }).populate(populateContactRelations);
+
+  if (!updatedMessage) {
+    throw new ApiError(404, "Contact message not found");
+  }
+
+  return updatedMessage;
+};
+
+export const updateContactMessageStatus = async (
+  id: string,
+  input: UpdateContactMessageStatusInput,
+  adminUserId: string
+) => {
+  const message = await ContactMessageModel.findById(id);
+
+  if (!message) {
+    throw new ApiError(404, "Contact message not found");
+  }
+
+  const updatedMessage = await ContactMessageModel.findByIdAndUpdate(
+    id,
+    applyStatusSideEffects(input.status, message, adminUserId),
+    {
+      new: true,
+      runValidators: true
+    }
+  ).populate(populateContactRelations);
+
+  if (!updatedMessage) {
+    throw new ApiError(404, "Contact message not found");
+  }
+
+  return updatedMessage;
+};
+
+export const updateContactMessagePriority = async (
+  id: string,
+  input: UpdateContactMessagePriorityInput,
+  adminUserId: string
+) => {
+  const message = await ContactMessageModel.findByIdAndUpdate(
+    id,
+    {
+      priority: input.priority,
+      updatedBy: adminUserId
+    },
+    {
+      new: true,
+      runValidators: true
+    }
+  ).populate(populateContactRelations);
+
+  if (!message) {
+    throw new ApiError(404, "Contact message not found");
+  }
+
+  return message;
+};
+
+export const assignContactMessage = async (id: string, input: AssignContactMessageInput, adminUserId: string) => {
+  const message = await ContactMessageModel.findById(id);
+
+  if (!message) {
+    throw new ApiError(404, "Contact message not found");
+  }
+
+  const updatePayload: {
+    assignedTo: string | null;
+    updatedBy: string;
+    status?: ContactMessage["status"];
+  } = {
+    assignedTo: input.assignedTo ?? null,
+    updatedBy: adminUserId
+  };
+
+  if (input.assignedTo && !["resolved", "closed", "spam"].includes(message.status)) {
+    updatePayload.status = "in_progress";
+  }
+
+  const updatedMessage = await ContactMessageModel.findByIdAndUpdate(id, updatePayload, {
+    new: true,
+    runValidators: true
+  }).populate(populateContactRelations);
+
+  if (!updatedMessage) {
+    throw new ApiError(404, "Contact message not found");
+  }
+
+  return updatedMessage;
+};
+
+export const markContactMessageAsRead = async (
+  id: string,
+  input: MarkContactMessageReadInput,
+  adminUserId: string
+) => {
+  const message = await ContactMessageModel.findById(id);
+
+  if (!message) {
+    throw new ApiError(404, "Contact message not found");
+  }
+
+  const updatePayload: {
+    isRead: boolean;
+    updatedBy: string;
+    readAt?: Date | null;
+    status?: ContactMessage["status"];
+  } = {
+    isRead: input.isRead,
+    updatedBy: adminUserId
+  };
+
+  if (input.isRead) {
+    updatePayload.readAt = message.readAt ?? new Date();
+
+    if (message.status === "new") {
+      updatePayload.status = "read";
+    }
+  } else {
+    updatePayload.readAt = null;
+  }
+
+  const updatedMessage = await ContactMessageModel.findByIdAndUpdate(id, updatePayload, {
+    new: true,
+    runValidators: true
+  }).populate(populateContactRelations);
+
+  if (!updatedMessage) {
+    throw new ApiError(404, "Contact message not found");
+  }
+
+  return updatedMessage;
+};
+
+export const deleteContactMessage = async (id: string) => {
+  const message = await ContactMessageModel.findByIdAndDelete(id);
+
+  if (!message) {
+    throw new ApiError(404, "Contact message not found");
+  }
+};

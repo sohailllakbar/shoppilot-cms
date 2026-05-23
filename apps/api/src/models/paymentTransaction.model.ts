@@ -1,0 +1,60 @@
+import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+
+export const paymentStatuses = ["pending", "paid", "verified", "failed", "cancelled", "refunded", "partially_refunded"] as const;
+export const paymentMethods = ["cod", "online", "card", "bank_transfer", "wallet", "cash", "other"] as const;
+export const paymentProviders = ["manual", "stripe", "paypal", "razorpay", "payfast", "easypaisa", "jazzcash", "bank", "cod", "other"] as const;
+
+const paymentTransactionSchema = new Schema(
+  {
+    transactionNumber: { type: String, required: true, unique: true, trim: true, index: true },
+    transactionPrefix: { type: String, default: "PAY", trim: true },
+    transactionDate: { type: Date, default: Date.now, index: true },
+    orderId: { type: Schema.Types.ObjectId, ref: "Order", default: null, index: true },
+    invoiceId: { type: Schema.Types.ObjectId, ref: "Invoice", default: null, index: true },
+    customerId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    userId: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    customerName: { type: String, required: true, trim: true, minlength: 2 },
+    customerEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
+    customerPhone: { type: String, default: "", trim: true, index: true },
+    amount: { type: Number, required: true, min: 0 },
+    currency: { type: String, default: "PKR", trim: true },
+    paymentMethod: { type: String, enum: paymentMethods, required: true, index: true },
+    paymentProvider: { type: String, enum: paymentProviders, default: "manual", required: true, index: true },
+    paymentStatus: { type: String, enum: paymentStatuses, default: "pending", required: true, index: true },
+    paymentReference: { type: String, default: "", trim: true },
+    gatewayTransactionId: { type: String, default: "", trim: true },
+    refundedAmount: { type: Number, default: 0, min: 0 },
+    refundReference: { type: String, default: "", trim: true },
+    refundedAt: { type: Date, default: null },
+    refundedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    verifiedAt: { type: Date, default: null },
+    verifiedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    failureReason: { type: String, default: "", trim: true },
+    failedAt: { type: Date, default: null },
+    notes: { type: String, default: "", trim: true },
+    internalNotes: { type: String, default: "", trim: true },
+    metadata: { type: Schema.Types.Mixed, default: {} },
+    createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    updatedBy: { type: Schema.Types.ObjectId, ref: "User", required: true }
+  },
+  { timestamps: true }
+);
+
+paymentTransactionSchema.index({ paymentStatus: 1, createdAt: -1 });
+paymentTransactionSchema.index({ paymentMethod: 1, paymentProvider: 1 });
+paymentTransactionSchema.index({ customerEmail: 1, createdAt: -1 });
+paymentTransactionSchema.index({ orderId: 1, createdAt: -1 });
+paymentTransactionSchema.index({ invoiceId: 1, createdAt: -1 });
+paymentTransactionSchema.index({
+  transactionNumber: "text",
+  customerName: "text",
+  customerEmail: "text",
+  customerPhone: "text",
+  paymentReference: "text",
+  gatewayTransactionId: "text",
+  notes: "text",
+  internalNotes: "text"
+});
+
+export type PaymentTransaction = InferSchemaType<typeof paymentTransactionSchema> & { _id: Types.ObjectId };
+export const PaymentTransactionModel = model("PaymentTransaction", paymentTransactionSchema);
