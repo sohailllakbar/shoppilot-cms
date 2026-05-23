@@ -1,50 +1,45 @@
 # AGENTS.md
 
-## Project Intent
+## Project Name
 
-ShopPilot CMS is a reusable white-label clothing e-commerce CMS platform. The goal is to support rapid client delivery by keeping the storefront, admin CMS, dashboard, backend API, and shared packages organized from the beginning.
+ShopPilot CMS
 
-## Current Boundary
+## Project Goal
 
-This repository currently contains structure and documentation only.
+ShopPilot CMS is a reusable white-label ecommerce CMS platform with three main layers:
 
-Do not add features, routes, database models, authentication flows, UI screens, or business logic unless explicitly requested.
+- Backend API
+- Admin CMS dashboard
+- Customer storefront
 
-## Expected Architecture
+The goal is to build a client-ready ecommerce system that can be reused for Fiverr, Upwork, and direct client projects by changing branding, products, settings, content, and configuration.
 
-- `apps/storefront`: Next.js customer storefront.
-- `apps/admin`: Next.js admin CMS and dashboard.
-- `apps/api`: Node.js and Express.js backend API.
-- `packages/shared`: Shared TypeScript types, constants, utilities, and validation schemas.
-- `packages/ui`: Reusable UI components for white-label delivery.
-- `packages/config`: Shared project configuration.
-- `docs`: Architecture, deployment, and client handoff documentation.
-- `scripts`: Local setup and delivery automation scripts.
+## Main Rules
 
-## Engineering Rules
+- Work one scoped task at a time.
+- Read `API_MATRIX.md` before API work.
+- Do not recreate existing modules.
+- Do not touch unrelated files.
+- Do not start the next module automatically.
+- Update `API_MATRIX.md` when endpoints change.
+- Update Postman files when API tests change.
+- Run affected lint/typecheck checks, not a full build every time.
+- Ask before adding dependencies.
+- Do not commit automatically.
+- Summarize files changed and checks to run.
 
-- Use TypeScript across application and package code.
-- Keep client-specific values in environment variables or documented settings.
-- Prefer reusable, white-label abstractions only when they reduce real duplication.
-- Keep storefront, admin, and API concerns separate.
-- Use RBAC terminology consistently: `super_admin`, `admin`, `manager`, `staff`, and `customer`.
-- Avoid introducing dependencies before the apps are initialized.
-- Do not commit real secrets, credentials, tokens, API keys, database URLs, or client private data.
+## Engineering Boundaries
 
-## Delivery Mindset
+- Do not modify application code unless the user explicitly approves a scoped coding task.
+- Keep backend, admin, storefront, docs, and Postman work separated by task scope.
+- Prefer existing project patterns over introducing new structure.
+- Avoid broad refactors during module work.
+- Keep client-specific values in environment variables, settings, or documented configuration.
 
-This platform should remain easy to clone, brand, configure, deploy, and hand off.
+## Workflow Discipline
 
-When adding future features, document any client-specific setup steps in `docs/client-handoff` or `docs/deployment`.
+Use this default flow for implementation tasks:
 
-## Naming Conventions
+Plan -> Build -> Update API Matrix -> Update Postman -> Test -> Review -> Commit
 
-- Use clear domain names: `product`, `category`, `collection`, `variant`, `order`, `customer`, `media`, `role`, and `permission`.
-- Prefer folder names that describe product areas instead of technical implementation details.
-- Keep file and folder names lowercase with hyphens where practical.
-
-## Environment Variables
-
-Use `.env.example` as the source template for required configuration.
-
-Local `.env` files should remain untracked.
+Stop after the requested scope is complete and report the result. Wait for the user before moving to another module.
