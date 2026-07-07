@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  getCustomerMeController,
   getCustomerActivityController,
   getCustomerByEmailController,
   getCustomerByIdController,
@@ -19,6 +20,7 @@ import {
   customerActivitySchema,
   customerEmailSchema,
   customerIdSchema,
+  customerMeSchema,
   customerSummarySchema,
   listCustomersSchema,
   updateCustomerSchema,
@@ -26,10 +28,12 @@ import {
 } from "../validations/customer.validation.js";
 
 const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
+const customerOnly = [authenticate, authorizeRoles("customer")];
 
 export const customerRoutes = Router();
 
 customerRoutes.get("/summary", ...adminOnly, validate(customerSummarySchema), getCustomerSummaryController);
+customerRoutes.get("/me", ...customerOnly, validate(customerMeSchema), getCustomerMeController);
 customerRoutes.get("/email/:email", ...adminOnly, validate(customerEmailSchema), getCustomerByEmailController);
 customerRoutes.get("/", ...adminOnly, validate(listCustomersSchema), listCustomersController);
 customerRoutes.get("/:id/orders", ...adminOnly, validate(customerIdSchema), getCustomerOrdersController);

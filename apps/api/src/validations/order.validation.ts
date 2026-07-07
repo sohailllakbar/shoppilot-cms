@@ -17,6 +17,13 @@ const nonNegativeNumber = (fieldName: string) =>
     })
     .min(0, `${fieldName} cannot be negative`);
 
+const selectedOptionSchema = z.object({
+  optionId: z.string().trim().min(1).max(80),
+  optionLabel: z.string().trim().min(1).max(80),
+  valueId: z.string().trim().min(1).max(80),
+  valueLabel: z.string().trim().min(1).max(80)
+});
+
 const orderItemSchema = z.object({
   product: z
     .string({
@@ -34,7 +41,11 @@ const orderItemSchema = z.object({
   image: z.string().trim().url("Image must be a valid URL").or(z.literal("")).optional().default(""),
   price: positiveNumber("Price"),
   quantity: positiveNumber("Quantity"),
-  total: positiveNumber("Item total").optional()
+  total: positiveNumber("Item total").optional(),
+  selectedOptions: z.array(selectedOptionSchema).max(12).optional().default([]),
+  variantId: z.string().trim().max(120).optional().default(""),
+  variantTitle: z.string().trim().max(180).optional().default(""),
+  sku: z.string().trim().max(120).optional().default("")
 });
 
 export const createOrderSchema = z.object({
@@ -89,6 +100,7 @@ export const createOrderSchema = z.object({
 export const listOrdersSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
+    search: z.string().trim().max(120).optional(),
     status: z.enum(orderStatuses).optional()
   })
 });

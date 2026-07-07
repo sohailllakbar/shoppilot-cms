@@ -51,6 +51,7 @@ export const listPaymentsSchema = z.object({
     dateTo: z.coerce.date().optional(),
     minAmount: z.coerce.number().min(0).optional(),
     maxAmount: z.coerce.number().min(0).optional(),
+    search: z.string().trim().optional(),
     sortBy: z.enum(["createdAt", "updatedAt", "transactionDate", "amount"]).optional().default("createdAt"),
     sortOrder: z.enum(["asc", "desc"]).optional().default("desc")
   }).refine((query) => !query.maxAmount || !query.minAmount || query.maxAmount >= query.minAmount, {

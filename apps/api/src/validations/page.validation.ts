@@ -55,6 +55,7 @@ export const createPageSchema = z.object({
 export const listPagesSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
+    search: z.string().trim().max(120).optional(),
     status: z.enum(pageStatuses).optional(),
     isFeatured: booleanQuerySchema,
     sortBy: z.enum(["createdAt", "updatedAt", "title", "sortOrder"]).optional().default("createdAt"),

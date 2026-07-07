@@ -15,10 +15,21 @@ const quantitySchema = z
   .int("Quantity must be a whole number")
   .positive("Quantity must be at least 1");
 
+const selectedOptionSchema = z.object({
+  optionId: z.string().trim().min(1).max(80),
+  optionLabel: z.string().trim().min(1).max(80),
+  valueId: z.string().trim().min(1).max(80),
+  valueLabel: z.string().trim().min(1).max(80)
+});
+
+const optionSignatureSchema = z.string().trim().max(1000).optional();
+
 export const addCartItemSchema = z.object({
   body: z.object({
     product: productIdSchema,
-    quantity: quantitySchema
+    quantity: quantitySchema,
+    selectedOptions: z.array(selectedOptionSchema).max(12).optional().default([]),
+    selectedVariantId: z.string().trim().max(120).optional().default("")
   })
 });
 
@@ -33,13 +44,17 @@ export const updateCartItemSchema = z.object({
         invalid_type_error: "Quantity must be a number"
       })
       .int("Quantity must be a whole number")
-      .min(0, "Quantity must be at least 0")
+      .min(0, "Quantity must be at least 0"),
+    optionSignature: optionSignatureSchema
   })
 });
 
 export const removeCartItemSchema = z.object({
   params: z.object({
     productId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid product ID")
+  }),
+  query: z.object({
+    optionSignature: optionSignatureSchema
   })
 });
 

@@ -25,12 +25,14 @@ const populateContactRelations = [
   { path: "productId", select: "name slug images price discountPrice" }
 ];
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const buildSearchFilter = (search?: string) => {
   if (!search) {
     return {};
   }
 
-  const searchPattern = new RegExp(search, "i");
+  const searchPattern = new RegExp(escapeRegex(search), "i");
 
   return {
     $or: [

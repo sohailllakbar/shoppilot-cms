@@ -20,6 +20,10 @@ const buildCategoryFilter = (query: ListCategoriesQuery): FilterQuery<Category> 
     filter.$or = [{ name: searchPattern }, { slug: searchPattern }, { description: searchPattern }];
   }
 
+  if (typeof query.isActive === "boolean") {
+    filter.isActive = query.isActive;
+  }
+
   return filter;
 };
 

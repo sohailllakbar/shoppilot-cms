@@ -29,6 +29,7 @@ type ReturnRequestHistorySnapshot = {
 };
 
 export const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const snapshotReturnRequest = (request: ReturnRequest): ReturnRequestHistorySnapshot => ({
   _id: request._id,
@@ -140,7 +141,7 @@ const buildFilter = (query: ListReturnRequestsQuery): FilterQuery<ReturnRequest>
   if (query.dateFrom || query.dateTo) filter.requestDate = { ...(query.dateFrom ? { $gte: query.dateFrom } : {}), ...(query.dateTo ? { $lte: query.dateTo } : {}) };
   if (query.minAmount || query.maxAmount) filter.requestedRefundAmount = { ...(query.minAmount ? { $gte: query.minAmount } : {}), ...(query.maxAmount ? { $lte: query.maxAmount } : {}) };
   if (query.search) {
-    const pattern = new RegExp(query.search, "i");
+    const pattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [{ requestNumber: pattern }, { customerName: pattern }, { customerEmail: pattern }, { customerPhone: pattern }, { reasonDetails: pattern }, { customerNotes: pattern }, { adminNotes: pattern }, { refundReference: pattern }];
   }
   return filter;

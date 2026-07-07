@@ -3,6 +3,7 @@ import {
   createReviewController,
   deleteReviewController,
   getReviewController,
+  listPublicTestimonialsController,
   listProductReviewsController,
   listReviewsController,
   updateReviewController,
@@ -15,6 +16,7 @@ import {
   createReviewSchema,
   getReviewByIdSchema,
   listProductReviewsSchema,
+  listPublicTestimonialsSchema,
   listReviewsSchema,
   updateReviewSchema,
   updateReviewStatusSchema
@@ -25,6 +27,7 @@ const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
 export const reviewRoutes = Router();
 
 reviewRoutes.post("/", validate(createReviewSchema), createReviewController);
+reviewRoutes.get("/testimonials", validate(listPublicTestimonialsSchema), listPublicTestimonialsController);
 reviewRoutes.get("/product/:productId", validate(listProductReviewsSchema), listProductReviewsController);
 reviewRoutes.get("/", ...adminOnly, validate(listReviewsSchema), listReviewsController);
 reviewRoutes.get("/:id", ...adminOnly, validate(getReviewByIdSchema), getReviewController);

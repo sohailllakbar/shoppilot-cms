@@ -2,8 +2,129 @@ import { z } from "zod";
 import { booleanQuerySchema, objectIdSchema, paginationQuerySchema } from "./common.validation.js";
 
 const optionalStringArraySchema = z.array(z.string().trim().min(1).max(80)).optional().default([]);
+const attributeFieldTypeSchema = z.enum(["text", "textarea", "number", "boolean", "select", "multiSelect", "color", "measurement", "url"]);
+const slugKeySchema = z.string().trim().min(1).max(80).regex(/^[a-z0-9]+(?:[-_][a-z0-9]+)*$/, "Use lowercase letters, numbers, dashes, or underscores");
 
-const productBodySchema = z.object({
+const measurementSchema = z.object({
+  value: z.number().finite("Measurement value must be a number"),
+  unit: z.string().trim().min(1).max(30)
+});
+
+const productAttributeSchema = z.object({
+  id: slugKeySchema,
+  definition: objectIdSchema.nullable().optional().default(null),
+  key: slugKeySchema,
+  label: z.string().trim().min(1).max(120),
+  type: attributeFieldTypeSchema,
+  group: objectIdSchema.nullable().optional().default(null),
+  groupLabel: z.string().trim().max(80).optional().default(""),
+  value: z.union([z.string().trim().max(1000), z.number(), z.boolean(), z.array(z.string().trim().min(1).max(120)), z.null()]).optional().default(null),
+  measurement: measurementSchema.nullable().optional().default(null),
+  unit: z.string().trim().max(30).optional().default(""),
+  showOnStorefront: z.boolean().optional().default(true),
+  useForVariants: z.boolean().optional().default(false),
+  order: z.number().int().min(0).optional().default(0),
+  source: z.enum(["definition", "custom"]).optional().default("custom")
+}).superRefine((attribute, context) => {
+  if (attribute.type === "measurement" && !attribute.measurement) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["measurement"], message: "Measurement attributes require a value and unit" });
+  }
+  if (attribute.type === "url" && typeof attribute.value === "string" && attribute.value && !/^https?:\/\//i.test(attribute.value) && !attribute.value.startsWith("/")) {
+    context.addIssue({ code: z.ZodIssueCode.custom, path: ["value"], message: "URL attributes must be an internal path or a valid URL" });
+  }
+});
+
+const productOptionChoiceSchema = z.object({
+  id: slugKeySchema,
+  label: z.string().trim().min(1).max(80),
+  value: z.string().trim().min(1).max(80),
+  colorHex: z.string().trim().regex(/^#(?:[0-9a-fA-F]{3}){1,2}$/, "Color must be a valid hex value").or(z.literal("")).optional().default(""),
+  image: z.string().trim().url("Choice image must be a valid URL").or(z.literal("")).optional().default(""),
+  order: z.number().int().min(0).optional().default(0),
+  enabled: z.boolean().optional().default(true)
+});
+
+const productOptionSchema = z.object({
+  id: slugKeySchema,
+  definition: objectIdSchema.nullable().optional().default(null),
+  name: z.string().trim().min(1).max(80),
+  key: slugKeySchema,
+  type: z.enum(["select", "button", "color"]).optional().default("button"),
+  required: z.boolean().optional().default(true),
+  showOnStorefront: z.boolean().optional().default(true),
+  supportLabel: z.string().trim().max(80).optional().default(""),
+  supportUrl: z.string().trim().refine((value) => value === "" || value.startsWith("/") || /^https?:\/\//i.test(value), "Support URL must be an internal path or URL").optional().default(""),
+  order: z.number().int().min(0).optional().default(0),
+  choices: z.array(productOptionChoiceSchema).max(60).optional().default([]),
+  source: z.enum(["definition", "legacy", "custom"]).optional().default("custom")
+}).superRefine((option, context) => {
+  const choiceValues = new Set<string>();
+  option.choices.forEach((choice, index) => {
+    const normalized = choice.value.toLowerCase();
+    if (choiceValues.has(normalized)) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ["choices", index, "value"], message: "Choice values must be unique" });
+    }
+    choiceValues.add(normalized);
+  });
+});
+
+const productVariantOptionValueSchema = z.object({
+  optionId: slugKeySchema,
+  optionLabel: z.string().trim().min(1).max(80),
+  valueId: slugKeySchema,
+  valueLabel: z.string().trim().min(1).max(80)
+});
+
+const productVariantSchema = z.object({
+  id: slugKeySchema,
+  title: z.string().trim().min(1).max(180),
+  optionSignature: z.string().trim().min(1).max(1000),
+  optionValues: z.array(productVariantOptionValueSchema).min(1).max(12),
+  sku: z.string().trim().max(120).optional().default(""),
+  price: z.number().min(0).nullable().optional().default(null),
+  discountPrice: z.number().min(0).nullable().optional().default(null),
+  stock: z.number().int().min(0).optional().default(0),
+  image: z.string().trim().url("Variant image must be a valid URL").or(z.literal("")).optional().default(""),
+  enabled: z.boolean().optional().default(true)
+}).superRefine((variant, context) => {
+  if (variant.price !== null && variant.discountPrice !== null && variant.discountPrice > variant.price) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["discountPrice"],
+      message: "Variant discount price cannot be greater than variant price"
+    });
+  }
+});
+
+const validateProductVariants = (body: { variants?: Array<{ optionSignature: string; sku?: string }> }, context: z.RefinementCtx) => {
+  const signatures = new Set<string>();
+  const variantSkus = new Set<string>();
+
+  (body.variants ?? []).forEach((variant, index) => {
+    if (signatures.has(variant.optionSignature)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["variants", index, "optionSignature"],
+        message: "Variant option combinations must be unique"
+      });
+    }
+    signatures.add(variant.optionSignature);
+
+    if (variant.sku) {
+      const normalizedSku = variant.sku.toLowerCase();
+      if (variantSkus.has(normalizedSku)) {
+        context.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["variants", index, "sku"],
+          message: "Variant SKUs must be unique within this product"
+        });
+      }
+      variantSkus.add(normalizedSku);
+    }
+  });
+};
+
+const productBodyBaseSchema = z.object({
   name: z
     .string({
       required_error: "Product name is required",
@@ -39,6 +160,9 @@ const productBodySchema = z.object({
   images: z.array(z.string().trim().url()).optional().default([]),
   sizes: optionalStringArraySchema,
   colors: optionalStringArraySchema,
+  attributes: z.array(productAttributeSchema).max(80).optional().default([]),
+  options: z.array(productOptionSchema).max(12).optional().default([]),
+  variants: z.array(productVariantSchema).max(300).optional().default([]),
   stock: z.number().int().min(0).optional().default(0),
   sku: z
     .string({
@@ -56,6 +180,8 @@ const productBodySchema = z.object({
   metaDescription: z.string().trim().max(300).optional().default("")
 });
 
+const productBodySchema = productBodyBaseSchema.superRefine(validateProductVariants);
+
 const createProductBodySchema = productBodySchema.refine(
   (body) => body.discountPrice === null || body.discountPrice <= body.price,
   {
@@ -64,7 +190,7 @@ const createProductBodySchema = productBodySchema.refine(
   }
 );
 
-const updateProductBodySchema = productBodySchema.partial().refine((body) => Object.keys(body).length > 0, {
+const updateProductBodySchema = productBodyBaseSchema.partial().superRefine(validateProductVariants).refine((body) => Object.keys(body).length > 0, {
   message: "At least one product field is required"
 });
 
@@ -88,10 +214,26 @@ export const getProductByIdSchema = z.object({
 export const listProductsSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
+    search: z.string().trim().min(1).max(120).optional(),
     category: objectIdSchema.optional(),
     isActive: booleanQuerySchema,
-    isFeatured: booleanQuerySchema
+    isFeatured: booleanQuerySchema,
+    inStockOnly: booleanQuerySchema,
+    minPrice: z.coerce.number().min(0).optional(),
+    maxPrice: z.coerce.number().min(0).optional(),
+    tag: z.string().trim().min(1).max(80).optional(),
+    attribute: z.string().trim().min(1).max(200).optional(),
+    sort: z.enum(["relevance", "newest", "price-asc", "price-desc", "name-asc", "featured"]).optional().default("relevance")
   })
+}).superRefine((schema, context) => {
+  const { minPrice, maxPrice } = schema.query;
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["query", "minPrice"],
+      message: "Minimum price cannot be greater than maximum price"
+    });
+  }
 });
 
 export type CreateProductInput = z.infer<typeof createProductSchema>["body"];

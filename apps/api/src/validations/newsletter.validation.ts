@@ -32,6 +32,7 @@ export const subscribeNewsletterSchema = z.object({
 export const listSubscribersSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
+    search: z.string().trim().max(120).optional(),
     status: z.enum(subscriberStatuses).optional(),
     source: z.enum(subscriberSources).optional(),
     acceptsMarketing: booleanQuerySchema,

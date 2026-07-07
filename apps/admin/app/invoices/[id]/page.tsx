@@ -24,12 +24,19 @@ const statusStyles: Record<string, string> = {
   failed: "bg-red-50 text-red-700 ring-red-200"
 };
 
+const fallbackBadgeStyle = "bg-slate-100 text-slate-700 ring-slate-200";
 const invoiceStatusOptions: InvoiceStatus[] = ["draft", "issued", "sent", "paid", "partially_paid", "overdue", "cancelled", "refunded", "void"];
 const paymentMethodOptions = ["cod", "online", "card", "bank_transfer", "wallet", "cash", "other"];
 
 const formatMoney = (value: number, currency = "PKR") => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ");
 const dateInputValue = (value: string | null) => (value ? value.slice(0, 10) : "");
+const badgeClass = (value: string) => statusStyles[value] ?? fallbackBadgeStyle;
+const readPositiveAmount = (value: string, label: string) => {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error(`${label} must be a positive number.`);
+  return amount;
+};
 
 export default function InvoiceDetailPage() {
   const params = useParams<{ id: string }>();
@@ -55,6 +62,8 @@ export default function InvoiceDetailPage() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [runningAction, setRunningAction] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const syncForm = (loadedInvoice: Invoice | null) => {
     setInvoice(loadedInvoice);
@@ -124,6 +133,7 @@ export default function InvoiceDetailPage() {
   const runAction = async (path: string, body: Record<string, unknown>, successMessage: string) => {
     setMessage("");
     setError("");
+    setRunningAction(path);
     try {
       const response = await apiFetch<InvoiceActionResponse>(`/api/invoices/${invoiceId}/${path}`, {
         method: "PATCH",
@@ -133,17 +143,25 @@ export default function InvoiceDetailPage() {
       setMessage(successMessage);
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : "Unable to update invoice");
+    } finally {
+      setRunningAction("");
     }
   };
 
   const deleteInvoice = async () => {
+    const confirmed = window.confirm("Delete this invoice? This action cannot be undone.");
+    if (!confirmed) return;
+
     setMessage("");
     setError("");
+    setIsDeleting(true);
     try {
       await apiFetch(`/api/invoices/${invoiceId}`, { method: "DELETE" });
       router.replace("/invoices");
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : "Unable to delete invoice");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -161,10 +179,10 @@ export default function InvoiceDetailPage() {
             </div>
             {invoice ? (
               <div className="flex flex-wrap gap-2">
-                <span className={`w-fit rounded-full px-3 py-1.5 text-xs font-bold capitalize ring-1 ${statusStyles[invoice.invoiceStatus]}`}>
+                <span className={`w-fit rounded-full px-3 py-1.5 text-xs font-bold capitalize ring-1 ${badgeClass(invoice.invoiceStatus)}`}>
                   {formatLabel(invoice.invoiceStatus)}
                 </span>
-                <span className={`w-fit rounded-full px-3 py-1.5 text-xs font-bold capitalize ring-1 ${statusStyles[invoice.paymentStatus]}`}>
+                <span className={`w-fit rounded-full px-3 py-1.5 text-xs font-bold capitalize ring-1 ${badgeClass(invoice.paymentStatus)}`}>
                   {formatLabel(invoice.paymentStatus)}
                 </span>
               </div>
@@ -219,7 +237,7 @@ export default function InvoiceDetailPage() {
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                             <div>
                               <p className="font-semibold text-slate-950">{item.name}</p>
-                              <p className="mt-1 text-sm text-slate-500">{item.sku || "No SKU"} · Qty {item.quantity} · {formatMoney(item.unitPrice, invoice.currency)} each</p>
+                              <p className="mt-1 text-sm text-slate-500">{item.sku || "No SKU"} - Qty {item.quantity} - {formatMoney(item.unitPrice, invoice.currency)} each</p>
                             </div>
                             <p className="font-semibold text-slate-950">{formatMoney(item.total, invoice.currency)}</p>
                           </div>
@@ -237,37 +255,43 @@ export default function InvoiceDetailPage() {
                       <Select label="Payment method" value={paymentMethod} onChange={setPaymentMethod} options={paymentMethodOptions} />
                       <button
                         type="button"
+                        disabled={Boolean(runningAction)}
                         onClick={() => runAction("status", { invoiceStatus, reason: "Manual admin status update", note: actionNote }, "Invoice status updated.")}
-                        className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-left text-sm font-semibold text-blue-700 hover:bg-blue-100"
+                        className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-left text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        Update status
+                        {runningAction === "status" ? "Updating..." : "Update status"}
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          runAction(
-                            "mark-paid",
-                            { amountPaid: Number(paymentAmount), paymentMethod, paymentReference, note: actionNote || "Payment recorded from admin UI." },
-                            "Invoice payment recorded."
-                          )
-                        }
-                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-left text-sm font-semibold text-emerald-700 hover:bg-emerald-100"
+                        disabled={Boolean(runningAction)}
+                        onClick={() => {
+                          try {
+                            const amountPaid = readPositiveAmount(paymentAmount, "Payment amount");
+                            void runAction("mark-paid", { amountPaid, paymentMethod, paymentReference, note: actionNote || "Payment recorded from admin UI." }, "Invoice payment recorded.");
+                          } catch (paymentError) {
+                            setMessage("");
+                            setError(paymentError instanceof Error ? paymentError.message : "Enter a valid payment amount.");
+                          }
+                        }}
+                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-left text-sm font-semibold text-emerald-700 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        Mark paid
+                        {runningAction === "mark-paid" ? "Recording..." : "Mark paid"}
                       </button>
                       <button
                         type="button"
+                        disabled={Boolean(runningAction)}
                         onClick={() => runAction("mark-unpaid", { reason: "Payment reset by admin", note: actionNote || "Marked unpaid from admin UI." }, "Invoice marked unpaid.")}
-                        className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm font-semibold text-amber-700 hover:bg-amber-100"
+                        className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm font-semibold text-amber-700 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        Mark unpaid
+                        {runningAction === "mark-unpaid" ? "Updating..." : "Mark unpaid"}
                       </button>
                       <button
                         type="button"
+                        disabled={Boolean(runningAction)}
                         onClick={() => runAction("cancel", { cancellationReason: cancelReason, note: actionNote || "Cancelled from admin UI." }, "Invoice cancelled.")}
-                        className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-left text-sm font-semibold text-red-700 hover:bg-red-100"
+                        className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-left text-sm font-semibold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        Cancel invoice
+                        {runningAction === "cancel" ? "Cancelling..." : "Cancel invoice"}
                       </button>
                     </div>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -298,8 +322,8 @@ export default function InvoiceDetailPage() {
                   <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                     <h2 className="text-lg font-semibold text-slate-950">Delete</h2>
                     <p className="mt-1 text-sm leading-6 text-slate-500">Paid invoices cannot be deleted by default. Issued or sent invoices should be cancelled before deletion.</p>
-                    <button type="button" onClick={deleteInvoice} className="mt-4 rounded-lg border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50">
-                      Delete invoice
+                    <button type="button" disabled={isDeleting} onClick={deleteInvoice} className="mt-4 rounded-lg border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
+                      {isDeleting ? "Deleting..." : "Delete invoice"}
                     </button>
                   </section>
                 </div>

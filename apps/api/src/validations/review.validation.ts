@@ -66,6 +66,7 @@ export const listReviewsSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
     product: objectIdWithMessage("Invalid product ID").optional(),
+    search: z.string().trim().max(120).optional(),
     status: z.enum(reviewStatuses).optional()
   })
 });
@@ -78,6 +79,12 @@ export const listProductReviewsSchema = z.object({
     page: z.coerce.number().int().positive().default(1),
     limit: z.coerce.number().int().positive().max(100).default(10),
     status: z.enum(reviewStatuses).optional().default("approved")
+  })
+});
+
+export const listPublicTestimonialsSchema = z.object({
+  query: z.object({
+    limit: z.coerce.number().int().positive().max(12).default(6)
   })
 });
 
@@ -107,6 +114,7 @@ export const updateReviewStatusSchema = z.object({
 });
 
 export type CreateReviewInput = z.infer<typeof createReviewSchema>["body"];
+export type ListPublicTestimonialsQuery = z.infer<typeof listPublicTestimonialsSchema>["query"];
 export type ListProductReviewsQuery = z.infer<typeof listProductReviewsSchema>["query"];
 export type ListReviewsQuery = z.infer<typeof listReviewsSchema>["query"];
 export type UpdateReviewInput = z.infer<typeof updateReviewSchema>["body"];

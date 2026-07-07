@@ -20,6 +20,7 @@ type InvoiceHistorySnapshot = Pick<
 >;
 
 export const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const generateInvoiceNumber = async (prefix = "INV") => {
   const year = new Date().getFullYear();
@@ -113,7 +114,7 @@ const buildInvoiceFilter = (query: ListInvoicesQuery): FilterQuery<Invoice> => {
   if (query.dateFrom || query.dateTo) filter.invoiceDate = { ...(query.dateFrom ? { $gte: query.dateFrom } : {}), ...(query.dateTo ? { $lte: query.dateTo } : {}) };
   if (query.minAmount || query.maxAmount) filter.grandTotal = { ...(query.minAmount ? { $gte: query.minAmount } : {}), ...(query.maxAmount ? { $lte: query.maxAmount } : {}) };
   if (query.search) {
-    const pattern = new RegExp(query.search, "i");
+    const pattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [{ invoiceNumber: pattern }, { customerName: pattern }, { customerEmail: pattern }, { customerPhone: pattern }, { paymentReference: pattern }, { notes: pattern }, { internalNotes: pattern }];
   }
   return filter;

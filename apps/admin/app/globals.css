@@ -3,18 +3,598 @@
 @tailwind utilities;
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background: #f8fafc;
-  color: #111827;
-  font-family:
-    Inter, "SF Pro Display", "SF Pro Text", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-    sans-serif;
+  background: #0d031b;
+  color: #e5e7eb;
+  font-family: var(--font-admin-ui), "SF Pro Text", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+.font-admin-heading {
+  font-family: var(--font-admin-heading), var(--font-admin-ui), ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-admin-ui {
+  font-family: var(--font-admin-ui), ui-sans-serif, system-ui, sans-serif;
+}
+
+.font-admin-mono {
+  font-family: var(--font-admin-mono), "SF Mono", Consolas, ui-monospace, monospace;
+}
+
+.admin-dark-surface {
+  min-height: calc(100vh - 76px);
+  background:
+    radial-gradient(circle at top left, rgba(16, 185, 129, 0.08), transparent 30rem),
+    linear-gradient(135deg, #10051f 0%, #0d031b 46%, #05030a 100%);
+  color: #e5e7eb;
+}
+
+.admin-dark-surface h1,
+.admin-dark-surface h2,
+.admin-dark-surface h3,
+.admin-dark-surface .text-slate-950,
+.admin-dark-surface .text-slate-900,
+.admin-dark-surface .text-slate-800 {
+  color: #f8fafc;
+}
+
+.admin-dark-surface p,
+.admin-dark-surface .text-slate-700,
+.admin-dark-surface .text-slate-600,
+.admin-dark-surface .text-slate-500,
+.admin-dark-surface .text-slate-400 {
+  color: #a1a1aa;
+}
+
+.admin-dark-surface .bg-white,
+.admin-dark-surface .bg-white\/90,
+.admin-dark-surface .bg-white\/95,
+.admin-dark-surface .bg-slate-50,
+.admin-dark-surface .bg-slate-100 {
+  background-color: rgba(24, 24, 27, 0.88);
+}
+
+.admin-dark-surface .border-slate-100,
+.admin-dark-surface .border-slate-200,
+.admin-dark-surface .border-slate-300 {
+  border-color: #3f3f46;
+}
+
+.admin-dark-surface section,
+.admin-dark-surface article,
+.admin-dark-surface aside > section,
+.admin-dark-surface .rounded-xl.border,
+.admin-dark-surface .rounded-2xl.border,
+.admin-dark-surface .rounded-lg.border {
+  border-color: rgba(63, 63, 70, 0.9);
+}
+
+.admin-dark-surface input,
+.admin-dark-surface select,
+.admin-dark-surface textarea {
+  border-color: #3f3f46;
+  background-color: #09090b;
+  color: #f8fafc;
+}
+
+.admin-dark-surface input::placeholder,
+.admin-dark-surface textarea::placeholder {
+  color: #71717a;
+}
+
+.admin-dark-surface input:focus,
+.admin-dark-surface select:focus,
+.admin-dark-surface textarea:focus {
+  border-color: #34d399;
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.12);
+}
+
+.admin-dark-surface label,
+.admin-dark-surface label > span:first-child {
+  color: #d4d4d8;
+}
+
+.admin-dark-surface table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid #3f3f46;
+  background: rgba(9, 9, 11, 0.92);
+}
+
+.admin-dark-surface thead {
+  background: rgba(24, 24, 27, 0.96);
+}
+
+.admin-dark-surface th,
+.admin-dark-surface td {
+  border: 1px solid #3f3f46;
+}
+
+.admin-dark-surface th {
+  color: #d4d4d8;
+}
+
+.admin-dark-surface td {
+  color: #e5e7eb;
+}
+
+.admin-dark-surface tbody tr {
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.admin-dark-surface tbody tr:hover {
+  background: rgba(39, 39, 42, 0.84);
+}
+
+.admin-dark-surface table button,
+.admin-dark-surface table a {
+  min-height: 34px;
+  border-radius: 0 !important;
+  border: 1px solid #52525b;
+}
+
+.admin-dark-surface button,
+.admin-dark-surface a {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.admin-dark-surface .bg-emerald-50 {
+  background-color: rgba(6, 78, 59, 0.36);
+}
+
+.admin-dark-surface .text-emerald-700,
+.admin-dark-surface .text-emerald-800 {
+  color: #6ee7b7;
+}
+
+.admin-dark-surface .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.42);
+}
+
+.admin-dark-surface .bg-red-50 {
+  background-color: rgba(127, 29, 29, 0.34);
+}
+
+.admin-dark-surface .text-red-700,
+.admin-dark-surface .text-red-800 {
+  color: #fca5a5;
+}
+
+.admin-dark-surface .border-red-200 {
+  border-color: rgba(248, 113, 113, 0.38);
+}
+
+.admin-dark-surface .bg-amber-50,
+.admin-dark-surface .bg-yellow-50 {
+  background-color: rgba(120, 53, 15, 0.32);
+}
+
+.admin-dark-surface .text-amber-700,
+.admin-dark-surface .text-amber-800,
+.admin-dark-surface .text-yellow-700,
+.admin-dark-surface .text-yellow-800 {
+  color: #fbbf24;
+}
+
+.admin-dark-surface .border-amber-200,
+.admin-dark-surface .border-yellow-200 {
+  border-color: rgba(245, 158, 11, 0.42);
+}
+
+.admin-dark-surface img {
+  border-color: #3f3f46;
+}
+
+@keyframes announcement-admin-preview-marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.announcement-admin-preview-track {
+  animation: announcement-admin-preview-marquee 28s linear infinite;
+}
+
+.website-builder-surface {
+  min-height: calc(100vh - 76px);
+  background:
+    radial-gradient(circle at top left, rgba(16, 185, 129, 0.1), transparent 32rem),
+    linear-gradient(135deg, #10051f 0%, #0d031b 42%, #05030a 100%);
+  color: #e5e7eb;
+}
+
+.website-builder-surface > div > section,
+.website-builder-surface form > section,
+.website-builder-surface aside > section,
+.website-builder-surface details,
+.website-builder-surface .rounded-xl.border,
+.website-builder-surface .rounded-2xl.border {
+  border-color: rgba(63, 63, 70, 0.9);
+  background-color: rgba(24, 24, 27, 0.9);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+}
+
+.website-builder-surface details[open] {
+  background-color: rgba(24, 24, 27, 0.96);
+}
+
+.website-builder-surface h1,
+.website-builder-surface h2,
+.website-builder-surface h3,
+.website-builder-surface .text-slate-950,
+.website-builder-surface .text-slate-900,
+.website-builder-surface .text-slate-800 {
+  color: #f8fafc;
+}
+
+.website-builder-surface p,
+.website-builder-surface .text-slate-600,
+.website-builder-surface .text-slate-500,
+.website-builder-surface .text-slate-400,
+.website-builder-surface .text-slate-700 {
+  color: #a1a1aa;
+}
+
+.website-builder-surface .uppercase,
+.website-builder-surface .tracking-\[0\.22em\],
+.website-builder-surface .tracking-wide {
+  color: #34d399;
+}
+
+.website-builder-surface input,
+.website-builder-surface select,
+.website-builder-surface textarea {
+  border-color: #3f3f46;
+  background-color: #09090b;
+  color: #f8fafc;
+}
+
+.website-builder-surface input::placeholder,
+.website-builder-surface textarea::placeholder {
+  color: #71717a;
+}
+
+.website-builder-surface input:focus,
+.website-builder-surface select:focus,
+.website-builder-surface textarea:focus {
+  border-color: #34d399;
+  box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.12);
+}
+
+.website-builder-surface label > span:first-child {
+  color: #d4d4d8;
+}
+
+.website-builder-surface button,
+.website-builder-surface a {
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.website-builder-surface .bg-slate-950 {
+  background-color: #10b981;
+  color: #03110b;
+}
+
+.website-builder-surface .hover\:bg-slate-800:hover {
+  background-color: #34d399;
+  color: #03110b;
+}
+
+.website-builder-surface .border-slate-300,
+.website-builder-surface .border-slate-200,
+.website-builder-surface .border-slate-100 {
+  border-color: #3f3f46;
+}
+
+.website-builder-surface .bg-slate-50,
+.website-builder-surface .bg-slate-100,
+.website-builder-surface .bg-white\/95,
+.website-builder-surface .bg-white {
+  background-color: rgba(39, 39, 42, 0.72);
+}
+
+.website-builder-surface .bg-emerald-50 {
+  background-color: rgba(6, 78, 59, 0.36);
+}
+
+.website-builder-surface .text-emerald-700 {
+  color: #6ee7b7;
+}
+
+.website-builder-surface .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.42);
+}
+
+.website-builder-surface .bg-red-50 {
+  background-color: rgba(127, 29, 29, 0.34);
+}
+
+.website-builder-surface .text-red-700 {
+  color: #fca5a5;
+}
+
+.website-builder-surface .border-red-200 {
+  border-color: rgba(248, 113, 113, 0.38);
+}
+
+.website-builder-surface .bg-amber-50 {
+  background-color: rgba(120, 53, 15, 0.32);
+}
+
+.website-builder-surface .text-amber-800,
+.website-builder-surface .text-amber-700 {
+  color: #fbbf24;
+}
+
+.website-builder-surface .border-amber-200 {
+  border-color: rgba(245, 158, 11, 0.42);
+}
+
+.website-builder-surface [class*="sticky"][class*="border"] {
+  background-color: rgba(24, 24, 27, 0.94);
+  backdrop-filter: blur(18px);
+}
+
+.website-builder-surface table,
+.website-builder-surface .admin-builder-table {
+  border-collapse: collapse;
+  overflow: hidden;
+  border-radius: 0;
+  border: 1px solid #3f3f46;
+  background: rgba(24, 24, 27, 0.92);
+}
+
+.website-builder-surface th,
+.website-builder-surface td {
+  border: 1px solid #3f3f46;
+}
+
+.website-builder-surface table button,
+.website-builder-surface table a {
+  border-radius: 0 !important;
+  border: 1px solid #52525b;
+}
+
+.website-builder-surface th {
+  background: rgba(9, 9, 11, 0.88);
+  color: #d4d4d8;
+}
+
+.website-builder-surface td {
+  border-color: #3f3f46;
+  color: #e5e7eb;
+}
+
+.admin-dark-surface .bg-slate-200,
+.admin-dark-surface .bg-slate-300,
+.admin-dark-surface .bg-gray-50,
+.admin-dark-surface .bg-gray-100,
+.admin-dark-surface .bg-gray-200,
+.admin-dark-surface .bg-neutral-50,
+.admin-dark-surface .bg-neutral-100,
+.admin-dark-surface .bg-zinc-50,
+.admin-dark-surface .bg-zinc-100,
+.admin-dark-surface .bg-stone-50,
+.admin-dark-surface .bg-stone-100 {
+  background-color: rgba(39, 39, 42, 0.88);
+}
+
+.admin-dark-surface .bg-slate-950 {
+  background-color: #059669;
+  color: #ecfdf5;
+}
+
+.admin-dark-surface .hover\:bg-slate-800:hover,
+.admin-dark-surface .hover\:bg-slate-950:hover {
+  background-color: #10b981;
+  color: #03110b;
+}
+
+.admin-dark-surface .hover\:bg-slate-50:hover,
+.admin-dark-surface .hover\:bg-slate-100:hover,
+.admin-dark-surface .hover\:bg-white:hover,
+.admin-dark-surface .hover\:bg-white\/80:hover {
+  background-color: rgba(39, 39, 42, 0.94);
+  color: #f8fafc;
+}
+
+.admin-dark-surface .border-gray-100,
+.admin-dark-surface .border-gray-200,
+.admin-dark-surface .border-gray-300,
+.admin-dark-surface .border-neutral-100,
+.admin-dark-surface .border-neutral-200,
+.admin-dark-surface .border-zinc-100,
+.admin-dark-surface .border-zinc-200,
+.admin-dark-surface .border-stone-100,
+.admin-dark-surface .border-stone-200 {
+  border-color: #3f3f46;
+}
+
+.admin-dark-surface .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+.admin-dark-surface .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+.admin-dark-surface .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+.admin-dark-surface .divide-gray-200 > :not([hidden]) ~ :not([hidden]),
+.admin-dark-surface .divide-zinc-100 > :not([hidden]) ~ :not([hidden]),
+.admin-dark-surface .divide-zinc-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #3f3f46;
+}
+
+.admin-dark-surface .ring-slate-100,
+.admin-dark-surface .ring-slate-200,
+.admin-dark-surface .ring-gray-100,
+.admin-dark-surface .ring-gray-200,
+.admin-dark-surface .ring-zinc-100,
+.admin-dark-surface .ring-zinc-200 {
+  --tw-ring-color: #3f3f46;
+}
+
+.admin-dark-surface .text-slate-300,
+.admin-dark-surface .text-gray-300,
+.admin-dark-surface .text-gray-400,
+.admin-dark-surface .text-gray-500,
+.admin-dark-surface .text-gray-600,
+.admin-dark-surface .text-gray-700,
+.admin-dark-surface .text-neutral-400,
+.admin-dark-surface .text-neutral-500,
+.admin-dark-surface .text-neutral-600,
+.admin-dark-surface .text-neutral-700,
+.admin-dark-surface .text-zinc-400,
+.admin-dark-surface .text-zinc-500,
+.admin-dark-surface .text-zinc-600,
+.admin-dark-surface .text-zinc-700,
+.admin-dark-surface .text-stone-400,
+.admin-dark-surface .text-stone-500,
+.admin-dark-surface .text-stone-600,
+.admin-dark-surface .text-stone-700 {
+  color: #a1a1aa;
+}
+
+.admin-dark-surface .text-gray-800,
+.admin-dark-surface .text-gray-900,
+.admin-dark-surface .text-neutral-800,
+.admin-dark-surface .text-neutral-900,
+.admin-dark-surface .text-zinc-800,
+.admin-dark-surface .text-zinc-900,
+.admin-dark-surface .text-stone-800,
+.admin-dark-surface .text-stone-900 {
+  color: #f4f4f5;
+}
+
+.admin-dark-surface .hover\:text-slate-950:hover,
+.admin-dark-surface .hover\:text-gray-950:hover,
+.admin-dark-surface .hover\:text-zinc-950:hover {
+  color: #f8fafc;
+}
+
+.admin-dark-surface .bg-blue-50,
+.admin-dark-surface .bg-indigo-50,
+.admin-dark-surface .bg-violet-50,
+.admin-dark-surface .bg-purple-50,
+.admin-dark-surface .bg-cyan-50 {
+  background-color: rgba(30, 64, 175, 0.24);
+}
+
+.admin-dark-surface .text-blue-700,
+.admin-dark-surface .text-blue-800,
+.admin-dark-surface .text-indigo-700,
+.admin-dark-surface .text-indigo-800,
+.admin-dark-surface .text-violet-700,
+.admin-dark-surface .text-violet-800,
+.admin-dark-surface .text-purple-700,
+.admin-dark-surface .text-purple-800,
+.admin-dark-surface .text-cyan-700,
+.admin-dark-surface .text-cyan-800 {
+  color: #93c5fd;
+}
+
+.admin-dark-surface .border-blue-200,
+.admin-dark-surface .border-indigo-200,
+.admin-dark-surface .border-violet-200,
+.admin-dark-surface .border-purple-200,
+.admin-dark-surface .border-cyan-200,
+.admin-dark-surface .ring-blue-200,
+.admin-dark-surface .ring-indigo-200,
+.admin-dark-surface .ring-violet-200,
+.admin-dark-surface .ring-purple-200,
+.admin-dark-surface .ring-cyan-200 {
+  border-color: rgba(96, 165, 250, 0.42);
+  --tw-ring-color: rgba(96, 165, 250, 0.42);
+}
+
+.admin-dark-surface .disabled\:bg-slate-200:disabled,
+.admin-dark-surface .disabled\:bg-slate-400:disabled,
+.admin-dark-surface .disabled\:bg-gray-200:disabled,
+.admin-dark-surface .disabled\:bg-gray-400:disabled {
+  background-color: #27272a;
+  color: #71717a;
+}
+
+.admin-dark-surface .disabled\:text-slate-400:disabled,
+.admin-dark-surface .disabled\:text-slate-500:disabled,
+.admin-dark-surface .disabled\:text-gray-400:disabled,
+.admin-dark-surface .disabled\:text-gray-500:disabled {
+  color: #71717a;
+}
+
+.admin-dark-surface [class*="focus:ring-slate"]:focus,
+.admin-dark-surface [class*="focus:ring-gray"]:focus,
+.admin-dark-surface [class*="focus:ring-zinc"]:focus,
+.admin-dark-surface [class*="focus:ring-indigo"]:focus {
+  --tw-ring-color: rgba(52, 211, 153, 0.16);
+}
+
+.admin-dark-surface [class*="shadow-slate"],
+.admin-dark-surface .shadow-sm,
+.admin-dark-surface .shadow {
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.2);
+}
+
+.admin-dark-surface [role="dialog"],
+.admin-dark-surface [data-radix-popper-content-wrapper],
+.admin-dark-surface [class*="popover"],
+.admin-dark-surface [class*="dropdown"] {
+  color: #e5e7eb;
+}
+
+.admin-dark-surface input[type="file"]::file-selector-button {
+  border: 0;
+  background: #059669;
+  color: #ecfdf5;
+}
+
+.admin-dark-surface input[type="checkbox"],
+.admin-dark-surface input[type="radio"] {
+  accent-color: #10b981;
+}
+
+.admin-dark-surface table .rounded-lg,
+.admin-dark-surface table .rounded-xl,
+.admin-dark-surface table .rounded-2xl,
+.admin-dark-surface table .rounded-full {
+  border-radius: 0 !important;
+}
+
+.admin-dark-surface table .bg-white,
+.admin-dark-surface table .bg-slate-50,
+.admin-dark-surface table .bg-slate-100 {
+  background-color: rgba(24, 24, 27, 0.92);
+}
+
+.admin-dark-surface table .hover\:bg-red-50:hover {
+  background-color: rgba(127, 29, 29, 0.42);
+}
+
+.admin-dark-surface .bg-white\/15,
+.admin-dark-surface .bg-white\/20,
+.admin-dark-surface .bg-white\/70,
+.admin-dark-surface .bg-white\/80,
+.admin-dark-surface .bg-white\/90 {
+  background-color: rgba(39, 39, 42, 0.86);
+}
+
+.admin-dark-surface .border-dashed {
+  border-color: #52525b;
 }

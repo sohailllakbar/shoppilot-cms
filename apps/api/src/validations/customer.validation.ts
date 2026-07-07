@@ -9,6 +9,7 @@ const tagsSchema = z.array(z.string().trim().min(1)).optional();
 export const listCustomersSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
+    search: z.string().trim().max(120).optional(),
     status: z.enum(customerProfileStatuses).optional(),
     isActive: z.enum(["true", "false"]).transform((value) => value === "true").optional(),
     tag: z.string().trim().optional(),
@@ -63,8 +64,15 @@ export const customerSummarySchema = z.object({
   })
 });
 
+export const customerMeSchema = z.object({
+  query: z.object({
+    limit: z.coerce.number().int().positive().max(25).optional().default(10)
+  })
+});
+
 export type ListCustomersQuery = z.infer<typeof listCustomersSchema>["query"];
 export type UpdateCustomerInput = z.infer<typeof updateCustomerSchema>["body"];
 export type UpdateCustomerStatusInput = z.infer<typeof updateCustomerStatusSchema>["body"];
 export type CustomerActivityQuery = z.infer<typeof customerActivitySchema>["query"];
 export type CustomerSummaryQuery = z.infer<typeof customerSummarySchema>["query"];
+export type CustomerMeQuery = z.infer<typeof customerMeSchema>["query"];

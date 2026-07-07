@@ -51,9 +51,11 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (isChecking) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-100 px-6">
-        <div className="rounded-lg border border-slate-200 bg-white px-5 py-4 text-sm font-medium text-slate-700 shadow-sm">
-          Checking admin session...
+      <main suppressHydrationWarning className="flex min-h-screen items-center justify-center bg-[#07020f] px-6 text-zinc-100">
+        <div suppressHydrationWarning className="w-full max-w-sm border border-zinc-800 bg-[#0d031b] px-6 py-5 text-center shadow-[0_24px_90px_rgba(0,0,0,0.32)]">
+          <div className="mx-auto mb-4 h-10 w-10 animate-pulse border border-emerald-500/30 bg-zinc-950" />
+          <p className="text-sm font-semibold text-white">Checking admin session...</p>
+          <p className="mt-2 text-xs leading-5 text-zinc-500">Preparing your secure CMS workspace.</p>
         </div>
       </main>
     );

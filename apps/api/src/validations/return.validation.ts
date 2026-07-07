@@ -56,6 +56,7 @@ export const createReturnRequestSchema = z.object({
 export const listReturnRequestsSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
+    search: z.string().trim().max(120).optional(),
     requestType: z.enum(returnRequestTypes).optional(),
     requestStatus: z.enum(returnRequestStatuses).optional(),
     refundStatus: z.enum(returnRefundStatuses).optional(),

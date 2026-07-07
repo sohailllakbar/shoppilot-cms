@@ -1,363 +1,343 @@
 # ShopPilot CMS API Matrix
 
-This matrix documents the current backend API surface from route, controller, service, and validation inspection. It is intended as a planning and Postman testing reference before adding more features.
-
-## High Priority Follow-Ups
-
-1. Decide whether `POST /api/uploads/image` should require admin authentication. It is currently public.
-2. Align RBAC terminology between documentation and code. Project docs mention `admin`, `manager`, and `staff`; current API code uses `super_admin`, `store_admin`, and `customer`.
-3. Confirm whether public create routes are intentional for `POST /api/orders`, `POST /api/reviews`, and `POST /api/returns`.
-4. Build and run a Postman collection against a seeded database. Endpoints are implemented in code, but this matrix does not represent runtime test results.
-
-## Recommended Postman Dependency Order
-
-1. Auth
-2. Categories
-3. Products
-4. Cart
-5. Checkout
-6. Orders
-7. Invoices
-8. Payments
-9. Returns
-10. CMS modules
-
-## Status Legend
-
-- `implemented`: Route, controller, service, and validation are present.
-- `partial`: Route exists but has an open implementation, security, environment, or policy concern.
-- `needs testing`: Should be validated in Postman/runtime before considering stable.
-- `missing`: Expected endpoint is not present.
-
-## Response Format
-
-Most API success responses use:
-
-```json
-{
-  "success": true,
-  "message": "Operation message",
-  "data": {}
-}
-```
-
-## Auth Notes
-
-- Public endpoints do not require an Authorization header.
-- Authenticated endpoints require `Authorization: Bearer <token>`.
-- Admin-only endpoints currently authorize `super_admin` and `store_admin`.
-
-## Health
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| GET | `/health` | Public | Check API and database health. | None. | Service name, API status, database status, timestamp. | implemented | Expect 200 with `status: ok`. | - |
-
-## Auth
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/auth/register` | Public, development-only | Bootstrap a user account. | Body: `name`, `email`, `password`, optional `role`. | `token`, safe `user`. | partial | In development, create admin and customer users. | `admin_token` or `customer_token` |
-| POST | `/api/auth/login` | Public | Authenticate an existing user. | Body: `email`, `password`. | `token`, safe `user`. | implemented | Login with admin and customer credentials. | `admin_token` or `customer_token` |
-| GET | `/api/auth/me` | Authenticated | Fetch the current authenticated user. | None. | Safe `user`. | implemented | Call with saved bearer token. | - |
-
-## Categories
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| GET | `/api/categories` | Public | List categories. | Query: pagination. | Categories and pagination. | implemented | List after creating a category. | `category_id` |
-| GET | `/api/categories/:id` | Public | Fetch one category. | Params: category ID. | Category. | implemented | Fetch saved `category_id`. | - |
-| POST | `/api/categories` | Admin | Create a category. | Body: `name`, `slug`, optional `description`, `image`, `isActive`, `sortOrder`. | Created category. | implemented | Create a test category. | `category_id` |
-| PATCH | `/api/categories/:id` | Admin | Update a category. | Params: category ID. Body: one or more category fields. | Updated category. | implemented | Update name or sort order. | - |
-| DELETE | `/api/categories/:id` | Admin | Delete a category. | Params: category ID. | Deleted category or success message. | implemented | Delete disposable category. | - |
-
-## Products
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| GET | `/api/products` | Public | List products. | Query: pagination, `category`, `isActive`, `isFeatured`. | Products and pagination. | implemented | Filter by saved `category_id`. | `product_id` |
-| GET | `/api/products/:id` | Public | Fetch one product. | Params: product ID. | Product. | implemented | Fetch saved `product_id`. | - |
-| POST | `/api/products` | Admin | Create a product. | Body: `name`, `slug`, `category`, `price`, `sku`, optional descriptions, images, sizes, colors, stock, tags, flags, SEO fields. | Created product. | implemented | Create product using `category_id`. | `product_id` |
-| PATCH | `/api/products/:id` | Admin | Update a product. | Params: product ID. Body: one or more product fields. | Updated product. | implemented | Update price, stock, or featured status. | - |
-| DELETE | `/api/products/:id` | Admin | Delete a product. | Params: product ID. | Deleted product or success message. | implemented | Delete disposable product. | - |
-
-## Cart
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/cart` | Authenticated | Add a product to cart. | Body: `product`, `quantity`. | Cart. | implemented | Add saved `product_id`. | - |
-| GET | `/api/cart` | Authenticated | Fetch current user's cart. | None. | Cart. | implemented | Fetch cart after adding item. | - |
-| DELETE | `/api/cart` | Authenticated | Clear current user's cart. | None. | Cart or success message. | implemented | Clear cart. | - |
-| PATCH | `/api/cart/:productId` | Authenticated | Update cart item quantity. | Params: product ID. Body: `quantity`. | Cart. | implemented | Change quantity to 2, then 0. | - |
-| DELETE | `/api/cart/:productId` | Authenticated | Remove product from cart. | Params: product ID. | Cart. | implemented | Remove saved `product_id`. | - |
-
-## Checkout
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/checkout/summary` | Authenticated | Calculate checkout summary from cart. | Body: optional `couponCode`, optional `deliveryFee`. | Checkout totals and discount summary. | implemented | Add cart item, then request summary. | - |
-| POST | `/api/checkout` | Authenticated | Complete checkout from cart. | Body: customer name, email, phone, shipping address, optional coupon, delivery fee, payment method. | Checkout result and order. | implemented | Complete checkout after cart setup. | `order_id` |
-
-## Orders
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/orders` | Public | Create an order directly. | Body: customer details, shipping address, items, fees, discount, total, payment method/status, order status. | Created order. | implemented | Create direct order with `product_id`. | `order_id` |
-| GET | `/api/orders` | Admin | List orders. | Query: pagination, optional status. | Orders and pagination. | implemented | List orders as admin. | `order_id` |
-| GET | `/api/orders/:id` | Admin | Fetch one order. | Params: order ID. | Order. | implemented | Fetch saved `order_id`. | - |
-| PATCH | `/api/orders/:id/status` | Admin | Update order status. | Params: order ID. Body: `status`. | Updated order. | implemented | Move pending order to processing. | - |
-| DELETE | `/api/orders/:id` | Admin | Delete order. | Params: order ID. | Success message. | implemented | Delete disposable order. | - |
-
-## Coupons
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/coupons/validate` | Public | Validate and apply a coupon. | Body: coupon code and order/cart amount context. | Coupon validation and discount result. | implemented | Validate an active coupon. | - |
-| GET | `/api/coupons` | Admin | List coupons. | Query: pagination and filters. | Coupons and pagination. | implemented | List coupons as admin. | `coupon_id` |
-| GET | `/api/coupons/:id` | Admin | Fetch one coupon. | Params: coupon ID. | Coupon. | implemented | Fetch saved `coupon_id`. | - |
-| POST | `/api/coupons` | Admin | Create a coupon. | Body: code, type, value, limits, dates, status fields. | Created coupon. | implemented | Create test coupon. | `coupon_id` |
-| PATCH | `/api/coupons/:id` | Admin | Update a coupon. | Params: coupon ID. Body: one or more coupon fields. | Updated coupon. | implemented | Disable or change coupon value. | - |
-| DELETE | `/api/coupons/:id` | Admin | Delete a coupon. | Params: coupon ID. | Success message. | implemented | Delete test coupon. | - |
-
-## Wishlist
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/wishlist` | Authenticated | Add product to wishlist. | Body: `product`. | Wishlist item. | implemented | Add saved `product_id`. | - |
-| GET | `/api/wishlist` | Authenticated | Fetch current user's wishlist. | None. | Wishlist items. | implemented | Fetch wishlist after adding item. | - |
-| DELETE | `/api/wishlist` | Authenticated | Clear wishlist. | None. | Success message. | implemented | Clear wishlist. | - |
-| DELETE | `/api/wishlist/:productId` | Authenticated | Remove product from wishlist. | Params: product ID. | Success message. | implemented | Remove saved `product_id`. | - |
-
-## Customers
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| GET | `/api/customers/summary` | Admin | Fetch customer metrics. | Query: date/filter fields. | Customer summary. | implemented | Fetch dashboard summary. | - |
-| GET | `/api/customers/email/:email` | Admin | Find customer by email. | Params: email. | Customer. | implemented | Fetch known customer email. | `customer_id` |
-| GET | `/api/customers` | Admin | List customers. | Query: pagination and filters. | Customers and pagination. | implemented | List customers as admin. | `customer_id` |
-| GET | `/api/customers/:id/orders` | Admin | Fetch customer orders. | Params: customer ID. | Orders. | implemented | Fetch orders for saved customer. | `order_id` |
-| GET | `/api/customers/:id/invoices` | Admin | Fetch customer invoices. | Params: customer ID. | Invoices. | implemented | Fetch invoices for saved customer. | `invoice_id` |
-| GET | `/api/customers/:id/returns` | Admin | Fetch customer returns. | Params: customer ID. | Return/refund requests. | implemented | Fetch returns for saved customer. | `return_id` |
-| GET | `/api/customers/:id/reviews` | Admin | Fetch customer reviews. | Params: customer ID. | Reviews. | implemented | Fetch reviews for saved customer. | - |
-| GET | `/api/customers/:id/activity` | Admin | Fetch customer activity. | Params: customer ID. Query: activity filters. | Activity records. | implemented | Fetch customer activity. | - |
-| PATCH | `/api/customers/:id/status` | Admin | Update customer status. | Params: customer ID. Body: status fields. | Updated customer. | implemented | Toggle customer status. | - |
-| GET | `/api/customers/:id` | Admin | Fetch one customer. | Params: customer ID. | Customer. | implemented | Fetch saved `customer_id`. | - |
-| PATCH | `/api/customers/:id` | Admin | Update customer. | Params: customer ID. Body: customer fields. | Updated customer. | implemented | Update customer profile fields. | - |
-
-## Inventory
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/inventory` | Admin | Create inventory record. | Body: product, stock, reserved stock, threshold, status fields. | Inventory record. | implemented | Create inventory for `product_id`. | - |
-| GET | `/api/inventory` | Admin | List inventory. | Query: pagination and filters. | Inventory records and pagination. | implemented | List inventory as admin. | `product_id` |
-| GET | `/api/inventory/low-stock` | Admin | List low-stock inventory. | Query: threshold/filter fields. | Inventory records and count. | implemented | Seed low stock and fetch. | - |
-| GET | `/api/inventory/out-of-stock` | Admin | List out-of-stock inventory. | Query: filter fields. | Inventory records and count. | implemented | Seed zero stock and fetch. | - |
-| GET | `/api/inventory/product/:productId` | Admin | Fetch inventory by product. | Params: product ID. | Inventory record. | implemented | Fetch inventory for `product_id`. | - |
-| GET | `/api/inventory/:id/history` | Admin | Fetch inventory history. | Params: inventory ID. Query: pagination. | History and pagination. | implemented | Adjust stock, then fetch history. | - |
-| PATCH | `/api/inventory/:id/adjust` | Admin | Adjust stock. | Body: quantity, reason, note fields. | Inventory and history. | implemented | Adjust stock up and down. | - |
-| PATCH | `/api/inventory/:id/restock` | Admin | Restock inventory. | Body: quantity, reason, note fields. | Inventory and history. | implemented | Restock item. | - |
-| PATCH | `/api/inventory/:id/reserve` | Admin | Reserve stock. | Body: quantity, reason, note fields. | Inventory and history. | implemented | Reserve stock. | - |
-| PATCH | `/api/inventory/:id/release` | Admin | Release reserved stock. | Body: quantity, reason, note fields. | Inventory and history. | implemented | Release reserved stock. | - |
-| PATCH | `/api/inventory/:id/status` | Admin | Update inventory status. | Body: status fields. | Inventory and history. | implemented | Toggle inventory status. | - |
-| GET | `/api/inventory/:id` | Admin | Fetch one inventory record. | Params: inventory ID. | Inventory record. | implemented | Fetch inventory ID. | - |
-| PATCH | `/api/inventory/:id` | Admin | Update inventory record. | Body: inventory fields. | Updated inventory. | implemented | Update threshold. | - |
-| DELETE | `/api/inventory/:id` | Admin | Delete inventory record. | Query: optional `force`. | Success message. | implemented | Delete empty inventory or force delete test record. | - |
-
-## Invoices
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/invoices` | Admin | Create invoice. | Body: customer/order/items/totals/payment fields. | Created invoice. | implemented | Create invoice for `order_id`. | `invoice_id` |
-| GET | `/api/invoices` | Admin | List invoices. | Query: pagination and filters. | Invoices, pagination, summary. | implemented | List invoices as admin. | `invoice_id` |
-| GET | `/api/invoices/summary` | Admin | Fetch invoice metrics. | Query: optional date range. | Summary and recent invoices. | implemented | Fetch invoice summary. | - |
-| GET | `/api/invoices/number/:invoiceNumber` | Admin | Fetch invoice by number. | Params: invoice number. | Invoice. | implemented | Fetch created invoice by number. | - |
-| GET | `/api/invoices/order/:orderId` | Admin | Fetch invoices for order. | Params: order ID. | Invoices. | implemented | Fetch by saved `order_id`. | `invoice_id` |
-| GET | `/api/invoices/:id` | Admin | Fetch one invoice. | Params: invoice ID. | Invoice. | implemented | Fetch saved `invoice_id`. | - |
-| PATCH | `/api/invoices/:id` | Admin | Update invoice. | Body: invoice fields. | Updated invoice. | implemented | Update invoice fields. | - |
-| PATCH | `/api/invoices/:id/status` | Admin | Update invoice status. | Body: `invoiceStatus`, optional reason and note. | Invoice and history. | implemented | Mark invoice issued or sent. | - |
-| PATCH | `/api/invoices/:id/mark-paid` | Admin | Record invoice payment. | Body: amount paid, payment method, reference, note. | Invoice and history. | implemented | Mark invoice paid. | `payment_id` |
-| PATCH | `/api/invoices/:id/mark-unpaid` | Admin | Mark invoice unpaid. | Body: optional reason and note. | Invoice and history. | implemented | Mark invoice unpaid. | - |
-| PATCH | `/api/invoices/:id/cancel` | Admin | Cancel invoice. | Body: cancellation reason and optional note. | Invoice and history. | implemented | Cancel unpaid invoice. | - |
-| DELETE | `/api/invoices/:id` | Admin | Delete invoice. | Query: optional `force`. | Success message. | implemented | Delete draft invoice. | - |
-
-## Payments
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/payments` | Admin | Create payment transaction. | Body: order ID, invoice ID, amount, method, status, reference fields. | Created payment. | implemented | Create payment for order or invoice. | `payment_id` |
-| GET | `/api/payments` | Admin | List payments. | Query: pagination and filters. | Payments, pagination, summary. | implemented | List payments as admin. | `payment_id` |
-| GET | `/api/payments/summary` | Admin | Fetch payment metrics. | Query: optional date range. | Payment summary. | implemented | Fetch payment summary. | - |
-| GET | `/api/payments/order/:orderId` | Admin | Fetch payments by order. | Params: order ID. | Payments. | implemented | Fetch by saved `order_id`. | `payment_id` |
-| GET | `/api/payments/invoice/:invoiceId` | Admin | Fetch payments by invoice. | Params: invoice ID. | Payments. | implemented | Fetch by saved `invoice_id`. | `payment_id` |
-| GET | `/api/payments/:id` | Admin | Fetch one payment. | Params: payment ID. | Payment. | implemented | Fetch saved `payment_id`. | - |
-| GET | `/api/payments/:id/history` | Admin | Fetch payment history. | Params: payment ID. Query: pagination. | History and pagination. | implemented | Update payment, then fetch history. | - |
-| PATCH | `/api/payments/:id` | Admin | Update payment transaction. | Body: payment fields. | Updated payment. | implemented | Update payment reference. | - |
-| PATCH | `/api/payments/:id/status` | Admin | Update payment status. | Body: payment status, reason, note. | Payment and history. | implemented | Change payment status. | - |
-| PATCH | `/api/payments/:id/mark-paid` | Admin | Mark payment paid. | Body: paid date/reference/note fields. | Payment and history. | implemented | Mark payment paid. | - |
-| PATCH | `/api/payments/:id/mark-failed` | Admin | Mark payment failed. | Body: failure reason and note. | Payment and history. | implemented | Mark payment failed. | - |
-| PATCH | `/api/payments/:id/mark-refunded` | Admin | Mark payment refunded. | Body: refunded amount, reference, note. | Payment and history. | implemented | Refund payment. | - |
-| DELETE | `/api/payments/:id` | Admin | Delete payment transaction. | Query: optional `force`. | Success message. | implemented | Delete unpaid test payment. | - |
-
-## Returns
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/returns` | Public | Create return/refund request. | Body: order ID, invoice ID, customer info, items, reason, requested amounts. | Created return request. | implemented | Create return for `order_id`. | `return_id` |
-| GET | `/api/returns` | Admin | List return requests. | Query: pagination and filters. | Requests, pagination, summary. | implemented | List returns as admin. | `return_id` |
-| GET | `/api/returns/summary` | Admin | Fetch return metrics. | Query: optional date range. | Summary and recent requests. | implemented | Fetch return summary. | - |
-| GET | `/api/returns/order/:orderId` | Admin | Fetch returns by order. | Params: order ID. | Requests. | implemented | Fetch by saved `order_id`. | `return_id` |
-| GET | `/api/returns/customer/:email` | Admin | Fetch returns by customer email. | Params: customer email. | Requests. | implemented | Fetch by customer email. | `return_id` |
-| GET | `/api/returns/:id` | Admin | Fetch one return request. | Params: return ID. | Return request. | implemented | Fetch saved `return_id`. | - |
-| PATCH | `/api/returns/:id` | Admin | Update return request. | Body: return request fields. | Updated request. | implemented | Update admin notes. | - |
-| PATCH | `/api/returns/:id/status` | Admin | Update return status. | Body: request status, reason, note. | Request and history. | implemented | Move return status. | - |
-| PATCH | `/api/returns/:id/approve` | Admin | Approve return request. | Body: approved refund amount, refund method, restock flag, note. | Request and history. | implemented | Approve pending return. | - |
-| PATCH | `/api/returns/:id/reject` | Admin | Reject return request. | Body: rejection reason, admin notes, note. | Request and history. | implemented | Reject pending return. | - |
-| PATCH | `/api/returns/:id/mark-received` | Admin | Mark returned item received. | Body: item condition, restock flag, admin notes, note. | Request and history. | implemented | Receive approved return. | - |
-| PATCH | `/api/returns/:id/mark-refunded` | Admin | Mark return refunded. | Body: refunded amount, refund method, reference, admin notes, note. | Request and history. | implemented | Refund approved return. | - |
-| DELETE | `/api/returns/:id` | Admin | Delete return request. | Query: optional `force`. | Success message. | implemented | Delete disposable return. | - |
-
-## Reviews
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/reviews` | Public | Create product review. | Body: product, customer/rating/comment/status fields. | Created review. | implemented | Review saved `product_id`. | - |
-| GET | `/api/reviews/product/:productId` | Public | List reviews for product. | Params: product ID. Query: pagination. | Reviews and pagination. | implemented | Fetch product reviews. | - |
-| GET | `/api/reviews` | Admin | List all reviews. | Query: pagination and filters. | Reviews and pagination. | implemented | List reviews as admin. | - |
-| GET | `/api/reviews/:id` | Admin | Fetch one review. | Params: review ID. | Review. | implemented | Fetch review ID. | - |
-| PATCH | `/api/reviews/:id` | Admin | Update review. | Body: review fields. | Updated review. | implemented | Edit review/admin fields. | - |
-| PATCH | `/api/reviews/:id/status` | Admin | Moderate review. | Body: status or approval fields. | Updated review. | implemented | Approve or reject review. | - |
-| DELETE | `/api/reviews/:id` | Admin | Delete review. | Params: review ID. | Success message. | implemented | Delete test review. | - |
-
-## Banners
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| GET | `/api/banners` | Public | List banners. | Query: pagination and filters. | Banners and pagination. | implemented | List banners. | - |
-| GET | `/api/banners/active` | Public | List active banners. | Query: placement/filter fields. | Active banners. | implemented | Fetch active banners. | - |
-| GET | `/api/banners/:id` | Public | Fetch one banner. | Params: banner ID. | Banner. | implemented | Fetch banner ID. | - |
-| POST | `/api/banners` | Admin | Create banner. | Body: title, image, link, placement, dates, status fields. | Created banner. | implemented | Create test banner. | - |
-| PATCH | `/api/banners/:id/status` | Admin | Update banner status. | Body: status or active flag. | Updated banner. | implemented | Toggle active status. | - |
-| PATCH | `/api/banners/:id` | Admin | Update banner. | Body: banner fields. | Updated banner. | implemented | Update image or link. | - |
-| DELETE | `/api/banners/:id` | Admin | Delete banner. | Params: banner ID. | Success message. | implemented | Delete test banner. | - |
-
-## Pages
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| GET | `/api/pages` | Public | List CMS pages. | Query: pagination and filters. | Pages and pagination. | implemented | List pages. | - |
-| GET | `/api/pages/slug/:slug` | Public | Fetch page by slug. | Params: page slug. | Page. | implemented | Fetch known slug. | - |
-| GET | `/api/pages/:id` | Public | Fetch one page. | Params: page ID. | Page. | implemented | Fetch page ID. | - |
-| POST | `/api/pages` | Admin | Create CMS page. | Body: title, slug, content, status, SEO fields. | Created page. | implemented | Create test page. | - |
-| PATCH | `/api/pages/:id/status` | Admin | Update page status. | Body: status or publish flag. | Updated page. | implemented | Publish or unpublish page. | - |
-| PATCH | `/api/pages/:id` | Admin | Update page. | Body: page fields. | Updated page. | implemented | Update page content. | - |
-| DELETE | `/api/pages/:id` | Admin | Delete page. | Params: page ID. | Success message. | implemented | Delete test page. | - |
-
-## FAQs
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| GET | `/api/faqs` | Public | List FAQs. | Query: pagination and filters. | FAQs and pagination. | implemented | List FAQs. | - |
-| GET | `/api/faqs/active` | Public | List active FAQs. | Query: category/filter fields. | Active FAQs. | implemented | Fetch active FAQs. | - |
-| GET | `/api/faqs/:id` | Public | Fetch one FAQ. | Params: FAQ ID. | FAQ. | implemented | Fetch FAQ ID. | - |
-| POST | `/api/faqs` | Admin | Create FAQ. | Body: question, answer, category, sort/status fields. | Created FAQ. | implemented | Create test FAQ. | - |
-| PATCH | `/api/faqs/:id/status` | Admin | Update FAQ status. | Body: status or active flag. | Updated FAQ. | implemented | Toggle active status. | - |
-| PATCH | `/api/faqs/:id` | Admin | Update FAQ. | Body: FAQ fields. | Updated FAQ. | implemented | Update FAQ answer. | - |
-| DELETE | `/api/faqs/:id` | Admin | Delete FAQ. | Params: FAQ ID. | Success message. | implemented | Delete test FAQ. | - |
-
-## Newsletter
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/newsletter/subscribe` | Public | Subscribe email. | Body: email and optional name/source fields. | Subscriber. | implemented | Subscribe a new email. | - |
-| PATCH | `/api/newsletter/unsubscribe` | Public | Unsubscribe email. | Body: email and optional reason fields. | Subscriber or success message. | implemented | Unsubscribe test email. | - |
-| GET | `/api/newsletter/subscribers/active` | Admin | List active subscribers. | Query: filter fields. | Subscribers. | implemented | Fetch active subscribers. | - |
-| GET | `/api/newsletter/subscribers` | Admin | List subscribers. | Query: pagination and filters. | Subscribers and pagination. | implemented | List subscribers as admin. | - |
-| GET | `/api/newsletter/subscribers/:id` | Admin | Fetch one subscriber. | Params: subscriber ID. | Subscriber. | implemented | Fetch subscriber ID. | - |
-| PATCH | `/api/newsletter/subscribers/:id/status` | Admin | Update subscriber status. | Body: status or active flag. | Updated subscriber. | implemented | Toggle subscriber status. | - |
-| PATCH | `/api/newsletter/subscribers/:id` | Admin | Update subscriber. | Body: subscriber fields. | Updated subscriber. | implemented | Update name or tags. | - |
-| DELETE | `/api/newsletter/subscribers/:id` | Admin | Delete subscriber. | Params: subscriber ID. | Success message. | implemented | Delete test subscriber. | - |
-
-## Contact
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/contact/messages` | Public | Submit contact message. | Body: name, email, subject, message, optional metadata fields. | Created message. | implemented | Submit contact form. | - |
-| GET | `/api/contact/messages` | Admin | List contact messages. | Query: pagination and filters. | Messages and pagination. | implemented | List inbox as admin. | - |
-| GET | `/api/contact/messages/:id` | Admin | Fetch one contact message. | Params: message ID. | Message. | implemented | Fetch message ID. | - |
-| PATCH | `/api/contact/messages/:id` | Admin | Update contact message. | Body: message/admin fields. | Updated message. | implemented | Update notes. | - |
-| PATCH | `/api/contact/messages/:id/read` | Admin | Mark contact message read. | Body: read fields if supplied. | Updated message. | implemented | Mark message read. | - |
-| PATCH | `/api/contact/messages/:id/status` | Admin | Update contact message status. | Body: status. | Updated message. | implemented | Open or close message. | - |
-| PATCH | `/api/contact/messages/:id/priority` | Admin | Update contact message priority. | Body: priority. | Updated message. | implemented | Set high priority. | - |
-| PATCH | `/api/contact/messages/:id/assign` | Admin | Assign contact message. | Body: assignee/admin ID fields. | Updated message. | implemented | Assign to admin. | - |
-| DELETE | `/api/contact/messages/:id` | Admin | Delete contact message. | Params: message ID. | Success message. | implemented | Delete test message. | - |
-
-## Settings
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| GET | `/api/settings` | Public | Fetch store settings. | None. | Store settings. | implemented | Fetch settings. | - |
-| PATCH | `/api/settings` | Admin | Update store settings. | Body: one or more store settings fields. | Updated settings. | implemented | Update store name or socials. | - |
-| POST | `/api/settings/reset` | Admin | Reset store settings. | None. | Reset settings. | implemented | Run only in test environment. | - |
-
-## Shipping
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| GET | `/api/shipping/zones/active` | Public | List active shipping zones. | Query: filter fields. | Active zones. | implemented | Fetch active zones. | - |
-| POST | `/api/shipping/check-availability` | Public | Check delivery availability. | Body: city/address/postal context. | Availability result. | implemented | Check target city. | - |
-| POST | `/api/shipping/calculate` | Public | Calculate shipping fee. | Body: destination/order amount/items context. | Shipping fee result. | implemented | Calculate shipping for cart total. | - |
-| GET | `/api/shipping/city/:city` | Public | Fetch shipping zone by city. | Params: city. | Shipping zone. | implemented | Fetch known city. | - |
-| POST | `/api/shipping/zones` | Admin | Create shipping zone. | Body: zone, city, rates, rules, status fields. | Created zone. | implemented | Create test zone. | - |
-| GET | `/api/shipping/zones` | Admin | List shipping zones. | Query: pagination and filters. | Zones and pagination. | implemented | List zones as admin. | - |
-| GET | `/api/shipping/zones/:id` | Admin | Fetch one shipping zone. | Params: zone ID. | Zone. | implemented | Fetch zone ID. | - |
-| PATCH | `/api/shipping/zones/:id/status` | Admin | Update shipping zone status. | Body: `isActive`. | Updated zone. | implemented | Toggle active status. | - |
-| PATCH | `/api/shipping/zones/:id` | Admin | Update shipping zone. | Body: zone fields. | Updated zone. | implemented | Update rate or city list. | - |
-| DELETE | `/api/shipping/zones/:id` | Admin | Delete shipping zone. | Params: zone ID. | Success message. | implemented | Delete test zone. | - |
-
-## Tax
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| GET | `/api/tax/rules/active` | Public | List active tax rules. | Query: filter fields. | Active rules. | implemented | Fetch active tax rules. | - |
-| POST | `/api/tax/calculate` | Public | Calculate tax. | Body: amount/items/location/tax context. | Tax calculation result. | implemented | Calculate tax for sample cart. | - |
-| POST | `/api/tax/checkout-preview` | Public | Calculate checkout tax preview. | Body: amount/items/location/tax context. | Checkout tax preview. | implemented | Preview checkout tax. | - |
-| GET | `/api/tax/summary` | Admin | Fetch tax metrics. | None. | Tax summary. | implemented | Fetch tax summary. | - |
-| POST | `/api/tax/rules` | Admin | Create tax rule. | Body: name, slug, calculation type, rate/fixed amount, scope, dates, status. | Created rule. | implemented | Create test tax rule. | - |
-| GET | `/api/tax/rules` | Admin | List tax rules. | Query: pagination and filters. | Rules, pagination, summary. | implemented | List tax rules as admin. | - |
-| GET | `/api/tax/rules/:id` | Admin | Fetch one tax rule. | Params: rule ID. | Rule. | implemented | Fetch rule ID. | - |
-| PATCH | `/api/tax/rules/:id/status` | Admin | Update tax rule status. | Body: `isActive`. | Updated rule. | implemented | Toggle active status. | - |
-| PATCH | `/api/tax/rules/:id` | Admin | Update tax rule. | Body: tax rule fields. | Updated rule. | implemented | Update tax rate. | - |
-| DELETE | `/api/tax/rules/:id` | Admin | Delete tax rule. | Params: rule ID. | Success message. | implemented | Delete test rule. | - |
-
-## Notifications
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/notifications` | Admin | Create notification. | Body: title, message, type, recipient/role, priority, expiry fields. | Created notification. | implemented | Create notification. | - |
-| GET | `/api/notifications` | Admin | List notifications. | Query: pagination and filters. | Notifications, pagination, summary. | implemented | List notifications as admin. | - |
-| GET | `/api/notifications/my` | Admin | List notifications for current admin. | Query: pagination and filters. | Notifications and pagination. | implemented | Fetch current user's notifications. | - |
-| GET | `/api/notifications/unread` | Admin | List unread notifications. | Query: filter fields. | Unread notifications and count. | implemented | Fetch unread notifications. | - |
-| PATCH | `/api/notifications/mark-all-read` | Admin | Mark notifications as read. | Query: scope filters. | Modified count/result. | implemented | Mark all current user notifications read. | - |
-| DELETE | `/api/notifications/read/clear` | Admin | Clear read notifications. | Query: scope filters. | Deleted count/result. | implemented | Clear read notifications. | - |
-| PATCH | `/api/notifications/:id/read` | Admin | Mark one notification read. | Params: notification ID. | Updated notification. | implemented | Mark one read. | - |
-| PATCH | `/api/notifications/:id/unread` | Admin | Mark one notification unread. | Params: notification ID. | Updated notification. | implemented | Mark one unread. | - |
-| GET | `/api/notifications/:id` | Admin | Fetch one notification. | Params: notification ID. | Notification. | implemented | Fetch notification ID. | - |
-| PATCH | `/api/notifications/:id` | Admin | Update notification. | Body: notification fields. | Updated notification. | implemented | Update priority. | - |
-| DELETE | `/api/notifications/:id` | Admin | Delete notification. | Params: notification ID. | Success message. | implemented | Delete notification. | - |
-
-## Analytics
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| GET | `/api/analytics/overview` | Admin | Fetch dashboard overview. | None. | Overview metrics. | implemented | Fetch overview as admin. | - |
-| GET | `/api/analytics/sales` | Admin | Fetch sales analytics. | Query: date/group fields. | Sales metrics. | implemented | Fetch date range. | - |
-| GET | `/api/analytics/orders` | Admin | Fetch order analytics. | None. | Order metrics. | implemented | Fetch order stats. | - |
-| GET | `/api/analytics/products` | Admin | Fetch product analytics. | Query: product analytics filters. | Product metrics. | implemented | Fetch product stats. | `product_id` |
-| GET | `/api/analytics/recent-activity` | Admin | Fetch recent activity. | Query: limit/type filters. | Recent activity. | implemented | Fetch recent activity. | - |
-
-## Uploads
-
-| Method | Path | Auth | Purpose | Body/query summary | Response summary | Status | Suggested Postman test | Variable to save |
-|---|---|---|---|---|---|---|---|---|
-| POST | `/api/uploads/image` | Public currently | Upload image to Cloudinary. | Multipart form-data field `image`; JPG, JPEG, PNG, or WEBP; max 5 MB. | Uploaded image `url` and `publicId`. | partial | Upload a valid image and verify whether admin auth should be required. | - |
-
+This document tracks backend API documentation, Postman readiness, and tested status by module.
+
+**Last control-room audit:** 2026-06-20. Postman collection was synced with the current route surface through Collections, Navigation Builder, Page Sections, Hero Section Builder, Announcement Bar Builder, Product Attributes / Options, checkout delivery/payment rules, and structured product cart/checkout payloads. The 2026-06-20 end-to-end business workflow QA passed for admin auth, category creation, structured product creation, public product visibility, customer registration, cart add with selected options/variant, checkout order creation, cart clearing, stock/variant-stock decrement, admin order read, and order status update.
+
+## Status Rules
+
+- Endpoint status values: `working`, `partial`, `broken`, `missing`, `untested`.
+- Module status values: `Pending`, `In Progress`, `Ready for Postman Testing`, `Tested - Working`, `Tested - Partial`, `Tested - Broken`, `Missing`, `Needs Fix`, `Retest Required`, `Complete`.
+- A P0 module is marked `Complete` only when its required P0 endpoints are documented and reported working from Postman testing.
+- This matrix currently uses the user's 2026-05-24 Postman testing report as test evidence for P0 module completion.
+
+## Priority Rules
+
+- `P0`: Critical platform modules required before more admin/storefront work.
+- `P1`: Important commerce, storefront, and CMS modules.
+- `P2`: Supporting admin/reporting modules.
+
+## Module Status Summary
+
+| No. | Priority | Module | Module status | Notes |
+|---|---|---|---|---|
+| 01 | P0 | Health | Complete | Tested in Postman; required endpoint working. |
+| 02 | P0 | Auth | Complete | Tested in Postman; token dependency for protected modules. |
+| 03 | P0 | Categories | Complete | Tested in Postman; provides category IDs for products. |
+| 04 | P0 | Products | Tested - Partial | Core product endpoints tested in Postman; 2026-06-20 E2E QA passed structured product create/list/get with attributes, options, variants, and stock decrement. Product update/delete with expanded contract still needs formal Postman retest. |
+| 05 | P0 | Customers | Complete | Tested in Postman; admin customer operations working. Customer-owned `/api/customers/me` passed local smoke testing for account summary and order history. |
+| 06 | P0 | Orders | Complete | Tested in Postman; upstream for invoices, payments, and returns. |
+| 07 | P0 | Inventory | Complete | Tested in Postman; product stock operations working. |
+| 08 | P0 | Payments | Complete | Tested in Postman; payment lifecycle operations working. |
+| 09 | P0 | Invoices | Complete | Tested in Postman; invoice lifecycle operations working. |
+| 10 | P0 | Returns | Complete | Tested in Postman; return/refund lifecycle operations working. |
+| 11 | P0 | Settings | Tested - Partial | Core settings tested in Postman; 2026-06-20 local retest confirmed public settings read for payment/delivery rules. Expanded Product Detail Page Builder save/load fields still need focused Postman retest. |
+| 12 | P1 | Cart | Tested - Working | Tested app module API; 2026-06-20 E2E QA passed cart add with selected options and selected variant. |
+| 13 | P1 | Checkout | Tested - Working | Tested app module API; 2026-06-20 focused retest confirmed store-controlled delivery fee, payment-method availability enforcement against store settings, order creation, cart clearing, and stock decrement. |
+| 14 | P1 | Coupons | Tested - Working | Tested app module API. |
+| 15 | P1 | Wishlist | Tested - Working | Tested app module API. |
+| 16 | P1 | Reviews | Retest Required | Added public approved-featured testimonials endpoint for storefront home sections. |
+| 17 | P1 | CMS - Banners | Tested - Working | Tested app module API. |
+| 18 | P1 | CMS - Pages | Tested - Working | Tested app module API. |
+| 19 | P1 | CMS - FAQs | Tested - Working | Tested app module API. |
+| 20 | P1 | Newsletter | Tested - Working | Tested app module API. |
+| 21 | P1 | Contact | Tested - Working | Tested app module API. |
+| 22 | P1 | Shipping | Tested - Working | Tested app module API; 2026-06-20 focused retest aligned admin zone search query validation and escaped shipping zone regex filters. |
+| 23 | P1 | Tax | Tested - Working | Tested app module API. |
+| 24 | P1 | Uploads | Tested - Working | Tested app module API. |
+| 25 | P2 | Notifications | Tested - Working | Tested app module API. |
+| 26 | P2 | Analytics | Tested - Working | Tested app module API. |
+| 27 | P1 | Navigation Builder | Ready for Postman Testing | Postman folder synced on 2026-06-20; implemented and smoke-tested public active endpoint. |
+| 28 | P1 | Page Sections | Ready for Postman Testing | Postman folder synced on 2026-06-20; implemented and smoke-tested public active endpoint. |
+| 29 | P1 | Collections | Ready for Postman Testing | Postman folder synced on 2026-06-20; collection slug filtering/sorting passed local storefront catalog smoke testing. |
+| 30 | P1 | Announcement Bar | Ready for Postman Testing | Postman folder synced on 2026-06-20 for public bar, settings, item CRUD/status/reorder; formal Postman run still pending. |
+| 31 | P1 | Hero Section Builder | Ready for Postman Testing | Postman folder synced on 2026-06-20 for admin get/update and public active hero endpoint. |
+| 32 | P1 | Product Attributes / Options | Ready for Postman Testing | Postman folder synced on 2026-06-20; structured product/cart/checkout E2E path passed, endpoint-level attributes/definitions Postman retest pending. |
+| 33 | P1 | Product Detail Page Builder Settings | Retest Required | Stored through `/api/settings`; gallery, info block order, attributes/options display, purchase controls, and trust/info settings need focused save/load/storefront retest. |
+
+## Tested Dependency Chain
+
+1. Auth provides admin bearer tokens.
+2. Categories provide category IDs.
+3. Products provide product IDs.
+4. Orders provide downstream order IDs.
+5. Inventory, Invoices, Payments, and Returns use product/order/customer/payment records.
+6. Settings supports store configuration.
+
+## P0: Health
+
+**Module status:** Complete
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/health` | Public | Inline route in `health.routes.ts` / `getDatabaseStatus` | None | API service name, status, database status, timestamp | working |
+
+## P0: Auth
+
+**Module status:** Complete
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/auth/register` | Public; development environment only | `registerController` / `registerUser` | Body: `name`, `email`, `password`, optional `role` | Auth `token` and safe `user`; 403 outside development | working |
+| POST | `/api/auth/login` | Public | `loginController` / `loginUser` | Body: `email`, `password` | Auth `token` and safe `user`; updates `lastLoginAt` | working |
+| GET | `/api/auth/me` | Authenticated bearer token | `meController` / `UserModel.findById` | Header: `Authorization: Bearer <token>` | Current safe `user` | working |
+
+## P0: Categories
+
+**Module status:** Complete
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/categories` | Public | `listCategoriesController` / `listCategories` | Pagination query, optional `search`, `isActive` | Category `items` and `pagination` | working |
+| GET | `/api/categories/:id` | Public | `getCategoryController` / `getCategoryById` | Param: category ObjectId | `category` | working |
+| POST | `/api/categories` | Admin: `super_admin`, `store_admin` | `createCategoryController` / `createCategory` | Body: category fields | Created `category` | working |
+| PATCH | `/api/categories/:id` | Admin: `super_admin`, `store_admin` | `updateCategoryController` / `updateCategory` | Param: category ObjectId; body: category fields | Updated `category` | working |
+| DELETE | `/api/categories/:id` | Admin: `super_admin`, `store_admin` | `deleteCategoryController` / `deleteCategory` | Param: category ObjectId | Deleted `category` | working |
+
+## P0: Products
+
+**Module status:** Retest Required
+
+Core product CRUD was previously tested and working. Since then, product create/update gained structured attributes, customer-selectable options, embedded variants, and downstream selected-option cart/order behavior. Retest product create/update before returning this module to complete.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/products` | Public | `listProductsController` / `listProducts` | Pagination query, optional `category`, `isActive`, `isFeatured`, `search`, `minPrice`, `maxPrice`, `inStockOnly`, `tag`, `attribute`, `sort` | Product `items` with populated category and `pagination`; supports storefront search/filter/sort UX | working |
+| GET | `/api/products/:id` | Public | `getProductController` / `getProductById` | Param: product ObjectId | `product` with populated category | working |
+| POST | `/api/products` | Admin: `super_admin`, `store_admin` | `createProductController` / `createProduct` | Body: product catalog fields, including newer optional structured `attributes`, customer-selectable `options`, and embedded `variants` | Created `product` | partial |
+| PATCH | `/api/products/:id` | Admin: `super_admin`, `store_admin` | `updateProductController` / `updateProduct` | Param: product ObjectId; body: product fields, including newer optional structured `attributes`, customer-selectable `options`, and embedded `variants` | Updated `product` | partial |
+| DELETE | `/api/products/:id` | Admin: `super_admin`, `store_admin` | `deleteProductController` / `deleteProduct` | Param: product ObjectId | Deleted `product` | working |
+
+## P0: Customers
+
+**Module status:** Complete
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/customers/summary` | Admin: `super_admin`, `store_admin` | `getCustomerSummaryController` / customer service | Summary query | Customer totals and summary metrics | working |
+| GET | `/api/customers/me` | Authenticated customer bearer token | `getCustomerMeController` / `getAuthenticatedCustomerAccount` | Query: optional `limit` for recent orders | Current customer profile, stats, and recent orders tied to the authenticated customer's email | working |
+| GET | `/api/customers/email/:email` | Admin: `super_admin`, `store_admin` | `getCustomerByEmailController` / customer service | Param: customer email | Customer profile by email | working |
+| GET | `/api/customers` | Admin: `super_admin`, `store_admin` | `listCustomersController` / customer service | Pagination/filter query | Customer list and pagination | working |
+| GET | `/api/customers/:id/orders` | Admin: `super_admin`, `store_admin` | `getCustomerOrdersController` / customer service | Param: customer ObjectId | Customer orders | working |
+| GET | `/api/customers/:id/invoices` | Admin: `super_admin`, `store_admin` | `getCustomerInvoicesController` / customer service | Param: customer ObjectId | Customer invoices | working |
+| GET | `/api/customers/:id/returns` | Admin: `super_admin`, `store_admin` | `getCustomerReturnsController` / customer service | Param: customer ObjectId | Customer return requests | working |
+| GET | `/api/customers/:id/reviews` | Admin: `super_admin`, `store_admin` | `getCustomerReviewsController` / customer service | Param: customer ObjectId | Customer reviews | working |
+| GET | `/api/customers/:id/activity` | Admin: `super_admin`, `store_admin` | `getCustomerActivityController` / customer service | Param: customer ObjectId; activity query | Customer activity timeline | working |
+| PATCH | `/api/customers/:id/status` | Admin: `super_admin`, `store_admin` | `updateCustomerStatusController` / customer service | Param: customer ObjectId; body: status data | Updated customer status | working |
+| GET | `/api/customers/:id` | Admin: `super_admin`, `store_admin` | `getCustomerByIdController` / customer service | Param: customer ObjectId | Customer detail | working |
+| PATCH | `/api/customers/:id` | Admin: `super_admin`, `store_admin` | `updateCustomerController` / customer service | Param: customer ObjectId; body: editable profile fields | Updated customer profile | working |
+
+## P0: Orders
+
+**Module status:** Complete
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/orders` | Public | `createOrderController` / `createOrder` | Body: customer, shipping, item, amount, payment fields | Created `order` with calculated totals | working |
+| GET | `/api/orders` | Admin: `super_admin`, `store_admin` | `listOrdersController` / `listOrders` | Pagination query, optional `status`, `search` | `orders` and `pagination` | working |
+| GET | `/api/orders/:id` | Admin: `super_admin`, `store_admin` | `getOrderController` / `getOrderById` | Param: order ObjectId | `order` | working |
+| PATCH | `/api/orders/:id/status` | Admin: `super_admin`, `store_admin` | `updateOrderStatusController` / `updateOrderStatus` | Param: order ObjectId; body: `status` | Updated `order` | working |
+| DELETE | `/api/orders/:id` | Admin: `super_admin`, `store_admin` | `deleteOrderController` / `deleteOrder` | Param: order ObjectId | Delete success message | working |
+
+## P0: Inventory
+
+**Module status:** Complete
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/inventory` | Admin: `super_admin`, `store_admin` | `createInventoryController` / inventory service | Body: inventory record fields | Created inventory record | working |
+| GET | `/api/inventory` | Admin: `super_admin`, `store_admin` | `listInventoryController` / inventory service | Pagination/filter query, including `search`, `stockStatus`, `isActive`, low-stock, warehouse/supplier, product, and sorting | Inventory list and pagination | working |
+| GET | `/api/inventory/low-stock` | Admin: `super_admin`, `store_admin` | `listLowStockInventoryController` / inventory service | Low-stock query | Low-stock inventory records | working |
+| GET | `/api/inventory/out-of-stock` | Admin: `super_admin`, `store_admin` | `listOutOfStockInventoryController` / inventory service | Query | Out-of-stock inventory records | working |
+| GET | `/api/inventory/product/:productId` | Admin: `super_admin`, `store_admin` | `getInventoryByProductController` / inventory service | Param: product ObjectId | Inventory record for product | working |
+| GET | `/api/inventory/:id/history` | Admin: `super_admin`, `store_admin` | `listInventoryHistoryController` / inventory service | Param: inventory ObjectId; history query | Inventory history records | working |
+| PATCH | `/api/inventory/:id/adjust` | Admin: `super_admin`, `store_admin` | `adjustStockController` / inventory service | Param: inventory ObjectId; body: adjustment data | Adjusted stock | working |
+| PATCH | `/api/inventory/:id/restock` | Admin: `super_admin`, `store_admin` | `restockInventoryController` / inventory service | Param: inventory ObjectId; body: restock data | Restocked inventory | working |
+| PATCH | `/api/inventory/:id/reserve` | Admin: `super_admin`, `store_admin` | `reserveStockController` / inventory service | Param: inventory ObjectId; body: reserve data | Reserved stock | working |
+| PATCH | `/api/inventory/:id/release` | Admin: `super_admin`, `store_admin` | `releaseReservedStockController` / inventory service | Param: inventory ObjectId; body: release data | Released reserved stock | working |
+| PATCH | `/api/inventory/:id/status` | Admin: `super_admin`, `store_admin` | `updateInventoryStatusController` / inventory service | Param: inventory ObjectId; body: status data | Updated inventory status | working |
+| GET | `/api/inventory/:id` | Admin: `super_admin`, `store_admin` | `getInventoryByIdController` / inventory service | Param: inventory ObjectId | Inventory detail | working |
+| PATCH | `/api/inventory/:id` | Admin: `super_admin`, `store_admin` | `updateInventoryController` / inventory service | Param: inventory ObjectId; body: inventory fields | Updated inventory record | working |
+| DELETE | `/api/inventory/:id` | Admin: `super_admin`, `store_admin` | `deleteInventoryController` / inventory service | Param: inventory ObjectId | Deleted inventory record | working |
+
+## P0: Payments
+
+**Module status:** Complete
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/payments` | Admin: `super_admin`, `store_admin` | `createPaymentTransactionController` / payment service | Body: payment transaction fields | Created payment transaction | working |
+| GET | `/api/payments/summary` | Admin: `super_admin`, `store_admin` | `getPaymentSummaryController` / payment service | Summary query | Payment summary metrics | working |
+| GET | `/api/payments/order/:orderId` | Admin: `super_admin`, `store_admin` | `getPaymentsByOrderController` / payment service | Param: order ObjectId | Payments for order | working |
+| GET | `/api/payments/invoice/:invoiceId` | Admin: `super_admin`, `store_admin` | `getPaymentsByInvoiceController` / payment service | Param: invoice ObjectId | Payments for invoice | working |
+| GET | `/api/payments` | Admin: `super_admin`, `store_admin` | `listPaymentTransactionsController` / payment service | Pagination/filter query, including `search`, `paymentStatus`, `paymentMethod`, amount/date filters, and sorting | Payment transaction list with filtered summary | working |
+| PATCH | `/api/payments/:id/status` | Admin: `super_admin`, `store_admin` | `updatePaymentStatusController` / payment service | Param: payment ObjectId; body: status data | Updated payment status | working |
+| PATCH | `/api/payments/:id/mark-paid` | Admin: `super_admin`, `store_admin` | `markPaymentAsPaidController` / payment service | Param: payment ObjectId; body: paid data | Payment marked paid | working |
+| PATCH | `/api/payments/:id/mark-failed` | Admin: `super_admin`, `store_admin` | `markPaymentAsFailedController` / payment service | Param: payment ObjectId; body: failure data | Payment marked failed | working |
+| PATCH | `/api/payments/:id/mark-refunded` | Admin: `super_admin`, `store_admin` | `markPaymentAsRefundedController` / payment service | Param: payment ObjectId; body: refund data | Payment marked refunded | working |
+| GET | `/api/payments/:id/history` | Admin: `super_admin`, `store_admin` | `getPaymentHistoryController` / payment service | Param: payment ObjectId; history query | Payment history | working |
+| GET | `/api/payments/:id` | Admin: `super_admin`, `store_admin` | `getPaymentTransactionByIdController` / payment service | Param: payment ObjectId | Payment detail | working |
+| PATCH | `/api/payments/:id` | Admin: `super_admin`, `store_admin` | `updatePaymentTransactionController` / payment service | Param: payment ObjectId; body: payment fields | Updated payment transaction | working |
+| DELETE | `/api/payments/:id` | Admin: `super_admin`, `store_admin` | `deletePaymentTransactionController` / payment service | Param: payment ObjectId | Deleted payment transaction | working |
+
+## P0: Invoices
+
+**Module status:** Complete
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/invoices/summary` | Admin: `super_admin`, `store_admin` | `getInvoiceSummaryController` / invoice service | Summary query | Invoice summary metrics | working |
+| GET | `/api/invoices/number/:invoiceNumber` | Admin: `super_admin`, `store_admin` | `getInvoiceByNumberController` / invoice service | Param: invoice number | Invoice by number | working |
+| GET | `/api/invoices/order/:orderId` | Admin: `super_admin`, `store_admin` | `getInvoicesByOrderController` / invoice service | Param: order ObjectId | Invoices for order | working |
+| POST | `/api/invoices` | Admin: `super_admin`, `store_admin` | `createInvoiceController` / invoice service | Body: invoice fields | Created invoice | working |
+| GET | `/api/invoices` | Admin: `super_admin`, `store_admin` | `listInvoicesController` / invoice service | Pagination/filter query, including `search`, `invoiceStatus`, `paymentStatus`, method, amount/date filters, and sorting | Invoice list | working |
+| PATCH | `/api/invoices/:id/status` | Admin: `super_admin`, `store_admin` | `updateInvoiceStatusController` / invoice service | Param: invoice ObjectId; body: status data | Updated invoice status | working |
+| PATCH | `/api/invoices/:id/mark-paid` | Admin: `super_admin`, `store_admin` | `markInvoicePaidController` / invoice service | Param: invoice ObjectId; body: paid data | Invoice marked paid | working |
+| PATCH | `/api/invoices/:id/mark-unpaid` | Admin: `super_admin`, `store_admin` | `markInvoiceUnpaidController` / invoice service | Param: invoice ObjectId; body: unpaid data | Invoice marked unpaid | working |
+| PATCH | `/api/invoices/:id/cancel` | Admin: `super_admin`, `store_admin` | `cancelInvoiceController` / invoice service | Param: invoice ObjectId; body: cancellation data | Invoice cancelled | working |
+| GET | `/api/invoices/:id` | Admin: `super_admin`, `store_admin` | `getInvoiceByIdController` / invoice service | Param: invoice ObjectId | Invoice detail | working |
+| PATCH | `/api/invoices/:id` | Admin: `super_admin`, `store_admin` | `updateInvoiceController` / invoice service | Param: invoice ObjectId; body: invoice fields | Updated invoice | working |
+| DELETE | `/api/invoices/:id` | Admin: `super_admin`, `store_admin` | `deleteInvoiceController` / invoice service | Param: invoice ObjectId | Deleted invoice | working |
+
+## P0: Returns
+
+**Module status:** Complete
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/returns` | Public | `createReturnRequestController` / return service | Body: return request fields | Created return request | working |
+| GET | `/api/returns/summary` | Admin: `super_admin`, `store_admin` | `getReturnRequestSummaryController` / return service | Summary query | Return request summary metrics | working |
+| GET | `/api/returns/order/:orderId` | Admin: `super_admin`, `store_admin` | `getReturnRequestsByOrderController` / return service | Param: order ObjectId | Return requests for order | working |
+| GET | `/api/returns/customer/:email` | Admin: `super_admin`, `store_admin` | `getReturnRequestsByCustomerController` / return service | Param: customer email | Return requests for customer | working |
+| GET | `/api/returns` | Admin: `super_admin`, `store_admin` | `listReturnRequestsController` / return service | Pagination/filter query, including `search`, request/refund/return status, type, reason, amount/date filters, and sorting | Return request list | working |
+| PATCH | `/api/returns/:id/status` | Admin: `super_admin`, `store_admin` | `updateReturnRequestStatusController` / return service | Param: return ObjectId; body: status data | Updated return status | working |
+| PATCH | `/api/returns/:id/approve` | Admin: `super_admin`, `store_admin` | `approveReturnRequestController` / return service | Param: return ObjectId; body: approval data | Return request approved | working |
+| PATCH | `/api/returns/:id/reject` | Admin: `super_admin`, `store_admin` | `rejectReturnRequestController` / return service | Param: return ObjectId; body: rejection data | Return request rejected | working |
+| PATCH | `/api/returns/:id/mark-received` | Admin: `super_admin`, `store_admin` | `markReturnReceivedController` / return service | Param: return ObjectId; body: receipt data | Return marked received | working |
+| PATCH | `/api/returns/:id/mark-refunded` | Admin: `super_admin`, `store_admin` | `markRefundProcessedController` / return service | Param: return ObjectId; body: refund data | Refund marked processed | working |
+| GET | `/api/returns/:id` | Admin: `super_admin`, `store_admin` | `getReturnRequestByIdController` / return service | Param: return ObjectId | Return request detail | working |
+| PATCH | `/api/returns/:id` | Admin: `super_admin`, `store_admin` | `updateReturnRequestController` / return service | Param: return ObjectId; body: return request fields | Updated return request | working |
+| DELETE | `/api/returns/:id` | Admin: `super_admin`, `store_admin` | `deleteReturnRequestController` / return service | Param: return ObjectId | Deleted return request | working |
+
+## P0: Settings
+
+**Module status:** Retest Required
+
+Core settings endpoints were previously tested and working. The endpoint contract has since expanded with Product Detail Page Builder controls, so a focused settings retest is required before marking this module complete again.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/settings` | Public | `getStoreSettingsController` / settings service | None | Current store settings, including storefront header logo/name/action visibility fields, announcement bar fields, social links, policy links, footer defaults, and product detail page builder fields | partial |
+| PATCH | `/api/settings` | Admin: `super_admin`, `store_admin` | `updateStoreSettingsController` / settings service | Body: store settings fields, including `headerLogoEnabled`, `headerStoreNameEnabled`, `headerSearchEnabled`, `headerAccountEnabled`, `headerWishlistEnabled`, `headerCartEnabled`, `headerCartLabel`, `announcementBarEnabled`, `announcementText`, `announcementLinkLabel`, `announcementLinkUrl`, internal/external policy URLs, and product detail controls such as `productPageTemplate`, `productPageBreadcrumbStyle`, `productPageMediaLayout`, gallery settings (`productPageImageFit`, `productPageImageAspectRatio`, `productPageZoomMode`, `productPageShowThumbnails`, `productPageBadgePosition`, `productPageMobileGalleryMode`), `productPageInfoStyle`, `productPageInfoBlocks` ordered block configuration, `productPageInfoSections` long-form section configuration, `productPageDefaultProductType`, purchase controls (`productPagePrimaryCtaLabel`, `productPageShowBuyNow`, `productPageBuyNowLabel`, `productPageShowWishlistButton`, `productPageWishlistLabel`, `productPageShowQuantitySelector`, `productPageCartFeedbackStyle`, `productPageSoldOutLabel`, `productPageShowLowStockMessage`, `productPageLowStockThreshold`, `productPagePurchaseButtonLayout`, `productPagePurchaseButtonSize`, `productPageStickyBuyEnabled`), trust controls (`productPageShowTrustNotes`, `productPageTrustBlockLayout`, `productPageTrustBlocks` for delivery/returns/secure checkout/support/guarantee/payment confidence), recommendation controls (`productPageRelatedTitle`, `productPageRelatedEyebrow`, `productPageRelatedDescription`, `productPageRelatedSource`, `productPageRelatedLimit`, `productPageRelatedLayout`, `productPageRelatedDesktopColumns`, `productPageRelatedMobileColumns`, `productPageRelatedShowViewAll`), size guide, product attributes/specifications controls (`productPageShowAttributes`, `productPageAttributesTitle`, `productPageAttributesDisplayMode`, `productPageShowAttributeGroups`, `productPageMobileAttributesMode`), variant summary controls (`productPageShowVariantSummary`, `productPageVariantSummaryLabel`), legacy SKU/category/tag visibility fallback, care/shipping copy, ask-question visibility fallback, and related products visibility | Updated store settings | partial |
+| POST | `/api/settings/reset` | Admin: `super_admin`, `store_admin` | `resetStoreSettingsController` / settings service | None | Reset/default store settings | working |
+
+## P1: Product Attributes / Options
+
+**Module status:** Ready for Postman Testing
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/product-attributes/groups` | Admin: `super_admin`, `store_admin` | `listAttributeGroupsController` / product attribute service | Query: pagination, optional `search` | Attribute groups and pagination | untested |
+| POST | `/api/product-attributes/groups` | Admin: `super_admin`, `store_admin` | `createAttributeGroupController` / product attribute service | Body: `name`, `slug`, optional `description`, `order`, `enabled` | Created attribute group | untested |
+| PATCH | `/api/product-attributes/groups/:id` | Admin: `super_admin`, `store_admin` | `updateAttributeGroupController` / product attribute service | Param: group ObjectId; body: editable group fields | Updated attribute group | untested |
+| DELETE | `/api/product-attributes/groups/:id` | Admin: `super_admin`, `store_admin` | `disableAttributeGroupController` / product attribute service | Param: group ObjectId | Disabled attribute group | untested |
+| GET | `/api/product-attributes/definitions` | Admin: `super_admin`, `store_admin` | `listAttributeDefinitionsController` / product attribute service | Query: pagination, optional `search`, `type`, `enabled`, `useForVariants` | Attribute definitions and pagination | untested |
+| POST | `/api/product-attributes/definitions` | Admin: `super_admin`, `store_admin` | `createAttributeDefinitionController` / product attribute service | Body: reusable definition fields including type, group, choices, behavior flags, category IDs | Created attribute definition | untested |
+| PATCH | `/api/product-attributes/definitions/:id` | Admin: `super_admin`, `store_admin` | `updateAttributeDefinitionController` / product attribute service | Param: definition ObjectId; body: editable definition fields | Updated attribute definition | untested |
+| DELETE | `/api/product-attributes/definitions/:id` | Admin: `super_admin`, `store_admin` | `disableAttributeDefinitionController` / product attribute service | Param: definition ObjectId | Disabled attribute definition with product usage count | untested |
+
+Product create/update now accepts structured `attributes`, customer-selectable `options`, and embedded `variants` while preserving legacy `sizes` and `colors`. Cart add accepts optional `selectedOptions` and `selectedVariantId`; cart update/remove can target the option signature; checkout/order item snapshots preserve readable selected option labels, variant ID/title, SKU, and variant-derived price/image. Checkout totals now calculate delivery from store settings (`deliveryFee` and `freeDeliveryThreshold`) instead of trusting a customer-submitted delivery fee.
+
+## P1: Reviews / Testimonials
+
+**Module status:** Retest Required
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/reviews` | Public | `createReviewController` / `createReview` | Body: product, customer, rating, comment/testimonial fields | Created review pending moderation | working |
+| GET | `/api/reviews/testimonials` | Public | `listPublicTestimonialsController` / `listPublicTestimonials` | Optional query: `limit` up to 12 | Approved and featured reviews for storefront testimonial sections | untested |
+| GET | `/api/reviews/product/:productId` | Public | `listProductReviewsController` / `listProductReviews` | Param: product ObjectId; pagination/status query | Reviews for a product | working |
+| GET | `/api/reviews` | Admin: `super_admin`, `store_admin` | `listReviewsController` / `listReviews` | Pagination query, optional `product`, `status` | Review list and pagination for admin moderation | working |
+| GET | `/api/reviews/:id` | Admin: `super_admin`, `store_admin` | `getReviewController` / `getReviewById` | Param: review ObjectId | Review detail | working |
+| PATCH | `/api/reviews/:id` | Admin: `super_admin`, `store_admin` | `updateReviewController` / `updateReview` | Param: review ObjectId; editable review fields except product/status | Updated review | working |
+| PATCH | `/api/reviews/:id/status` | Admin: `super_admin`, `store_admin` | `updateReviewStatusController` / `updateReviewStatus` | Param: review ObjectId; body: `status` | Updated review status | working |
+| DELETE | `/api/reviews/:id` | Admin: `super_admin`, `store_admin` | `deleteReviewController` / `deleteReview` | Param: review ObjectId | Deleted review | working |
+
+## P1: Announcement Bar
+
+**Module status:** Retest Required
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/cms/announcement-bar` | Public | `getPublicAnnouncementBarController` / announcement bar service | None | Public `settings` and active valid `items` sorted by display order, including close/position and badge fields | untested |
+| GET | `/api/cms/announcement-bar/settings` | Admin: `super_admin`, `store_admin` | `getAnnouncementBarSettingsController` / announcement bar service | None | Current announcement bar settings; creates defaults when missing | untested |
+| PATCH | `/api/cms/announcement-bar/settings` | Admin: `super_admin`, `store_admin` | `updateAnnouncementBarSettingsController` / announcement bar service | Body: announcement bar design/behavior settings, including `isFullWidth`, `showCloseButton`, `rememberClose`, and `position` | Updated `settings` | untested |
+| POST | `/api/cms/announcement-bar/settings/reset` | Admin: `super_admin`, `store_admin` | `resetAnnouncementBarSettingsController` / announcement bar service | None | Default `settings` | working |
+| POST | `/api/cms/announcement-bar/items` | Admin: `super_admin`, `store_admin` | `createAnnouncementItemController` / announcement bar service | Body: message, icon, link, target, status, order, schedule, highlight, and badge fields | Created `item` | untested |
+| GET | `/api/cms/announcement-bar/items` | Admin: `super_admin`, `store_admin` | `listAnnouncementItemsController` / announcement bar service | Optional query: `search`, `isActive` | All announcement `items` sorted by display order | working |
+| GET | `/api/cms/announcement-bar/items/:id` | Admin: `super_admin`, `store_admin` | `getAnnouncementItemController` / announcement bar service | Param: announcement ObjectId | Single `item` | working |
+| PATCH | `/api/cms/announcement-bar/items/:id` | Admin: `super_admin`, `store_admin` | `updateAnnouncementItemController` / announcement bar service | Param: announcement ObjectId; body: editable item fields including highlight and badge styling | Updated `item` | untested |
+| PATCH | `/api/cms/announcement-bar/items/:id/status` | Admin: `super_admin`, `store_admin` | `updateAnnouncementItemStatusController` / announcement bar service | Param: announcement ObjectId; body: `isActive` | Updated item status | working |
+| PATCH | `/api/cms/announcement-bar/items/reorder` | Admin: `super_admin`, `store_admin` | `reorderAnnouncementItemsController` / announcement bar service | Body: item IDs and new `sortOrder` values | Reordered `items` | working |
+| DELETE | `/api/cms/announcement-bar/items/:id` | Admin: `super_admin`, `store_admin` | `deleteAnnouncementItemController` / announcement bar service | Param: announcement ObjectId | Deleted item | working |
+
+## P1: Hero Section Builder
+
+**Module status:** Ready for Postman Testing
+
+**Contract note:** Home hero supports compatible professional builder fields including image ratio, hero size, crop mode, focal point, designed-banner display, image dimension metadata, mobile-specific copy, and same-tab/new-tab CTA targets. Existing saved hero records remain compatible through defaults.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/cms/pages/:pageKey/sections/hero` | Admin: `super_admin`, `store_admin` | `getHeroSectionController` / hero section service | Param: `pageKey`; creates default `home/hero` config if missing | Full admin hero configuration | untested |
+| PATCH | `/api/cms/pages/:pageKey/sections/hero` | Admin: `super_admin`, `store_admin` | `updateHeroSectionController` / hero section service | Param: `pageKey`; body: hero status, layout, content, media, image quality metadata, buttons/targets, mobile content, design, slider, schedule, SEO fields | Updated hero configuration | untested |
+| GET | `/api/cms/public/pages/:pageKey/sections/hero` | Public | `getPublicHeroSectionController` / hero section service | Param: `pageKey`; schedule/status applied | Active public hero data only, including content, media, mobile content, buttons, design, slider, and device visibility | working |
+
+## P1: Navigation Builder
+
+**Module status:** Ready for Postman Testing
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/navigation` | Public | `listNavigationItemsController` / navigation service | Pagination query, optional `location`, `isActive`, `parentId`, `search` | Navigation items and pagination | untested |
+| GET | `/api/navigation/active` | Public | `listActiveNavigationItemsController` / navigation service | Query: optional `location` | Active navigation items | untested |
+| GET | `/api/navigation/:id` | Public | `getNavigationItemByIdController` / navigation service | Param: navigation item ObjectId | Navigation item detail | untested |
+| POST | `/api/navigation` | Admin: `super_admin`, `store_admin` | `createNavigationItemController` / navigation service | Body: label, location, link type/value including `dropdown`, `collection`, `category`, `product`, `page`, `custom`, parent, sort/status fields | Created navigation item | untested |
+| PATCH | `/api/navigation/:id/status` | Admin: `super_admin`, `store_admin` | `updateNavigationItemStatusController` / navigation service | Param: navigation item ObjectId; body: `isActive` | Updated navigation item status | untested |
+| PATCH | `/api/navigation/:id` | Admin: `super_admin`, `store_admin` | `updateNavigationItemController` / navigation service | Param: navigation item ObjectId; body: editable navigation fields | Updated navigation item | untested |
+| DELETE | `/api/navigation/:id` | Admin: `super_admin`, `store_admin` | `deleteNavigationItemController` / navigation service | Param: navigation item ObjectId | Deleted navigation item | untested |
+
+## P1: Page Sections
+
+**Module status:** Ready for Postman Testing
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/page-sections` | Public | `listPageSectionsController` / page section service | Pagination query, optional `pageKey`, `type`, `isActive`, `search` | Page sections and pagination | untested |
+| GET | `/api/page-sections/active` | Public | `listActivePageSectionsController` / page section service | Query: optional `pageKey` | Active page sections | untested |
+| GET | `/api/page-sections/:id` | Public | `getPageSectionByIdController` / page section service | Param: page section ObjectId | Page section detail | untested |
+| POST | `/api/page-sections` | Admin: `super_admin`, `store_admin` | `createPageSectionController` / page section service | Body: page key, type, content, data source, links, layout, sort/status fields | Created page section | untested |
+| PATCH | `/api/page-sections/:id/status` | Admin: `super_admin`, `store_admin` | `updatePageSectionStatusController` / page section service | Param: page section ObjectId; body: `isActive` | Updated page section status | untested |
+| PATCH | `/api/page-sections/:id` | Admin: `super_admin`, `store_admin` | `updatePageSectionController` / page section service | Param: page section ObjectId; body: editable section fields | Updated page section | untested |
+| DELETE | `/api/page-sections/:id` | Admin: `super_admin`, `store_admin` | `deletePageSectionController` / page section service | Param: page section ObjectId | Deleted page section | untested |
+
+## P1: Collections
+
+**Module status:** Ready for Postman Testing
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/collections` | Public | `listCollectionsController` / collection service | Pagination query, optional `search`, `isActive`, `sourceType` | Collections and pagination | untested |
+| GET | `/api/collections/slug/:slug` | Public | `getCollectionBySlugController` / collection service | Param: collection slug; pagination query; optional `sort`, `search`, `minPrice`, `maxPrice`, `size`, `color`, `category`, `inStockOnly`, `tag`, `attribute` | Collection with filtered/sorted products and pagination | working |
+| GET | `/api/collections/:id` | Public | `getCollectionController` / collection service | Param: collection ObjectId | Collection detail | untested |
+| POST | `/api/collections` | Admin: `super_admin`, `store_admin` | `createCollectionController` / collection service | Body: collection page fields, source type, linked category/products/tags, filter rules, SEO fields, display settings | Created collection | untested |
+| PATCH | `/api/collections/:id` | Admin: `super_admin`, `store_admin` | `updateCollectionController` / collection service | Param: collection ObjectId; body: editable collection page/source/filter/SEO/display fields | Updated collection | untested |
+| DELETE | `/api/collections/:id` | Admin: `super_admin`, `store_admin` | `deleteCollectionController` / collection service | Param: collection ObjectId | Deleted collection | untested |
+
+## Next API Control Priority
+
+1. Run the synced Postman folders added on 2026-06-20: Product Attributes / Options, Announcement Bar Builder, Hero Section Builder, Navigation Builder, Page Sections, and Collections.
+2. Retest expanded `/api/settings` Product Detail Page Builder fields.
+3. Retest product update/delete with attributes, options, and variants after the E2E create/list/get path passed.
+4. Retest cart update/remove with `selectedOptions` option signatures.
+5. Retest checkout/order snapshots in Postman for selected options, variant title, SKU, price, image, payment-method availability, and store-controlled delivery fee.

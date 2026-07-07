@@ -1,4 +1,90 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { productAttributeFieldTypes } from "./productAttribute.model.js";
+
+const measurementValueSchema = new Schema(
+  {
+    value: { type: Number, required: true },
+    unit: { type: String, required: true, trim: true }
+  },
+  { _id: false }
+);
+
+const productAttributeValueSchema = new Schema(
+  {
+    id: { type: String, required: true, trim: true },
+    definition: { type: Schema.Types.ObjectId, ref: "AttributeDefinition", default: null },
+    key: { type: String, required: true, trim: true },
+    label: { type: String, required: true, trim: true },
+    type: { type: String, enum: productAttributeFieldTypes, required: true },
+    group: { type: Schema.Types.ObjectId, ref: "AttributeGroup", default: null },
+    groupLabel: { type: String, default: "", trim: true },
+    value: { type: Schema.Types.Mixed, default: null },
+    measurement: { type: measurementValueSchema, default: null },
+    unit: { type: String, default: "", trim: true },
+    showOnStorefront: { type: Boolean, default: true },
+    useForVariants: { type: Boolean, default: false },
+    order: { type: Number, default: 0, min: 0 },
+    source: { type: String, enum: ["definition", "custom"], default: "custom" }
+  },
+  { _id: false }
+);
+
+const productOptionChoiceSchema = new Schema(
+  {
+    id: { type: String, required: true, trim: true },
+    label: { type: String, required: true, trim: true },
+    value: { type: String, required: true, trim: true },
+    colorHex: { type: String, default: "", trim: true },
+    image: { type: String, default: "", trim: true },
+    order: { type: Number, default: 0, min: 0 },
+    enabled: { type: Boolean, default: true }
+  },
+  { _id: false }
+);
+
+const productOptionSchema = new Schema(
+  {
+    id: { type: String, required: true, trim: true },
+    definition: { type: Schema.Types.ObjectId, ref: "AttributeDefinition", default: null },
+    name: { type: String, required: true, trim: true },
+    key: { type: String, required: true, trim: true },
+    type: { type: String, enum: ["select", "button", "color"], default: "button" },
+    required: { type: Boolean, default: true },
+    showOnStorefront: { type: Boolean, default: true },
+    supportLabel: { type: String, default: "", trim: true },
+    supportUrl: { type: String, default: "", trim: true },
+    order: { type: Number, default: 0, min: 0 },
+    choices: { type: [productOptionChoiceSchema], default: [] },
+    source: { type: String, enum: ["definition", "legacy", "custom"], default: "custom" }
+  },
+  { _id: false }
+);
+
+const productVariantOptionValueSchema = new Schema(
+  {
+    optionId: { type: String, required: true, trim: true },
+    optionLabel: { type: String, required: true, trim: true },
+    valueId: { type: String, required: true, trim: true },
+    valueLabel: { type: String, required: true, trim: true }
+  },
+  { _id: false }
+);
+
+const productVariantSchema = new Schema(
+  {
+    id: { type: String, required: true, trim: true },
+    title: { type: String, required: true, trim: true },
+    optionSignature: { type: String, required: true, trim: true },
+    optionValues: { type: [productVariantOptionValueSchema], default: [] },
+    sku: { type: String, default: "", trim: true },
+    price: { type: Number, default: null, min: 0 },
+    discountPrice: { type: Number, default: null, min: 0 },
+    stock: { type: Number, default: 0, min: 0 },
+    image: { type: String, default: "", trim: true },
+    enabled: { type: Boolean, default: true }
+  },
+  { _id: false }
+);
 
 const productSchema = new Schema(
   {
@@ -51,6 +137,18 @@ const productSchema = new Schema(
     },
     colors: {
       type: [String],
+      default: []
+    },
+    attributes: {
+      type: [productAttributeValueSchema],
+      default: []
+    },
+    options: {
+      type: [productOptionSchema],
+      default: []
+    },
+    variants: {
+      type: [productVariantSchema],
       default: []
     },
     stock: {

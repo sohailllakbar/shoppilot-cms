@@ -8,6 +8,8 @@ import type {
   UpdatePageStatusInput
 } from "../validations/page.validation.js";
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const buildPageFilter = (query: ListPagesQuery): FilterQuery<Page> => {
   const filter: FilterQuery<Page> = {};
 
@@ -20,7 +22,7 @@ const buildPageFilter = (query: ListPagesQuery): FilterQuery<Page> => {
   }
 
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
 
     filter.$or = [
       { title: searchPattern },

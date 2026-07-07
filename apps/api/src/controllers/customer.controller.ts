@@ -1,5 +1,6 @@
 import type { Request, RequestHandler } from "express";
 import {
+  getAuthenticatedCustomerAccount,
   getCustomerActivity,
   getCustomerByEmail,
   getCustomerById,
@@ -14,7 +15,7 @@ import {
 } from "../services/customer.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
-import type { CustomerActivityQuery, CustomerSummaryQuery, ListCustomersQuery } from "../validations/customer.validation.js";
+import type { CustomerActivityQuery, CustomerMeQuery, CustomerSummaryQuery, ListCustomersQuery } from "../validations/customer.validation.js";
 
 const adminUserId = (req: Request) => {
   if (!req.authUser) throw new ApiError(401, "Authentication required");
@@ -104,6 +105,14 @@ export const getCustomerActivityController: RequestHandler = async (req, res, ne
 export const getCustomerSummaryController: RequestHandler = async (req, res, next) => {
   try {
     sendSuccess(res, 200, "Customer summary fetched successfully", await getCustomerSummary(req.query as unknown as CustomerSummaryQuery));
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getCustomerMeController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Customer account fetched successfully", await getAuthenticatedCustomerAccount(adminUserId(req), req.query as unknown as CustomerMeQuery));
   } catch (error) {
     next(error);
   }

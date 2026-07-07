@@ -1,4 +1,4 @@
-import type { FilterQuery } from "mongoose";
+import type { FilterQuery, SortOrder } from "mongoose";
 import { CategoryModel } from "../models/category.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
@@ -12,20 +12,52 @@ type MutationContext = {
   userId: string;
 };
 
-const buildProductFilter = (query: ListProductsQuery): FilterQuery<Product> => {
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const effectivePriceExpression = {
+  $ifNull: ["$discountPrice", "$price"]
+};
+
+const parseAttributeFilter = (value?: string) => {
+  if (!value) return null;
+  const [key, ...rest] = value.split(":");
+  const attributeValue = rest.join(":").trim();
+  if (!key?.trim() || !attributeValue) return null;
+  return {
+    key: key.trim(),
+    value: attributeValue
+  };
+};
+
+const buildProductFilter = async (query: ListProductsQuery): Promise<FilterQuery<Product>> => {
   const filter: FilterQuery<Product> = {};
+  const andFilters: FilterQuery<Product>[] = [];
 
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
+    const matchedCategories = await CategoryModel.find({
+      $or: [{ name: searchPattern }, { slug: searchPattern }, { description: searchPattern }]
+    }).select("_id");
 
-    filter.$or = [
+    andFilters.push({
+      $or: [
       { name: searchPattern },
       { slug: searchPattern },
       { description: searchPattern },
       { shortDescription: searchPattern },
       { sku: searchPattern },
-      { tags: searchPattern }
-    ];
+      { tags: searchPattern },
+      { saleLabel: searchPattern },
+      { metaTitle: searchPattern },
+      { metaDescription: searchPattern },
+      { "attributes.label": searchPattern },
+      { "attributes.value": searchPattern },
+      { "attributes.groupLabel": searchPattern },
+      { "options.name": searchPattern },
+      { "options.choices.label": searchPattern },
+      ...(matchedCategories.length ? [{ category: { $in: matchedCategories.map((category) => category._id) } }] : [])
+      ]
+    });
   }
 
   if (query.category) {
@@ -40,7 +72,49 @@ const buildProductFilter = (query: ListProductsQuery): FilterQuery<Product> => {
     filter.isFeatured = query.isFeatured;
   }
 
+  if (typeof query.inStockOnly === "boolean" && query.inStockOnly) {
+    andFilters.push({ $or: [{ stock: { $gt: 0 } }, { "variants.stock": { $gt: 0, $exists: true } }] });
+  }
+
+  if (query.tag) {
+    filter.tags = new RegExp(escapeRegex(query.tag), "i");
+  }
+
+  const attributeFilter = parseAttributeFilter(query.attribute);
+  if (attributeFilter) {
+    filter.attributes = {
+      $elemMatch: {
+        key: attributeFilter.key,
+        value: new RegExp(escapeRegex(attributeFilter.value), "i")
+      }
+    };
+  }
+
+  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+    andFilters.push({
+      $expr: {
+      $and: [
+        ...(query.minPrice !== undefined ? [{ $gte: [effectivePriceExpression, query.minPrice] }] : []),
+        ...(query.maxPrice !== undefined ? [{ $lte: [effectivePriceExpression, query.maxPrice] }] : [])
+      ]
+      }
+    });
+  }
+
+  if (andFilters.length) {
+    filter.$and = andFilters;
+  }
+
   return filter;
+};
+
+const buildProductSort = (query: ListProductsQuery): Record<string, SortOrder> => {
+  if (query.sort === "newest") return { createdAt: -1 };
+  if (query.sort === "price-asc") return { discountPrice: 1, price: 1, createdAt: -1 };
+  if (query.sort === "price-desc") return { discountPrice: -1, price: -1, createdAt: -1 };
+  if (query.sort === "name-asc") return { name: 1 };
+  if (query.sort === "featured") return { isFeatured: -1, createdAt: -1 };
+  return { isFeatured: -1, createdAt: -1 };
 };
 
 const ensureCategoryExists = async (categoryId: string) => {
@@ -51,15 +125,17 @@ const ensureCategoryExists = async (categoryId: string) => {
   }
 };
 
-const ensureUniqueProductFields = async (input: { slug?: string; sku?: string }, productId?: string) => {
+const ensureUniqueProductFields = async (input: { slug?: string; sku?: string; variantSkus?: string[] }, productId?: string) => {
   const duplicateConditions: FilterQuery<Product>[] = [];
+  const skuValues = [input.sku, ...(input.variantSkus ?? [])].filter((value): value is string => Boolean(value));
 
   if (input.slug) {
     duplicateConditions.push({ slug: input.slug });
   }
 
-  if (input.sku) {
-    duplicateConditions.push({ sku: input.sku });
+  if (skuValues.length) {
+    duplicateConditions.push({ sku: { $in: skuValues } });
+    duplicateConditions.push({ "variants.sku": { $in: skuValues } });
   }
 
   if (duplicateConditions.length === 0) {
@@ -86,7 +162,8 @@ export const createProduct = async (input: CreateProductInput, context: Mutation
   await ensureCategoryExists(input.category);
   await ensureUniqueProductFields({
     sku: input.sku,
-    slug: input.slug
+    slug: input.slug,
+    variantSkus: input.variants.map((variant) => variant.sku).filter(Boolean)
   });
 
   return ProductModel.create({
@@ -97,13 +174,14 @@ export const createProduct = async (input: CreateProductInput, context: Mutation
 };
 
 export const listProducts = async (query: ListProductsQuery) => {
-  const filter = buildProductFilter(query);
+  const filter = await buildProductFilter(query);
   const skip = (query.page - 1) * query.limit;
+  const sort = buildProductSort(query);
 
   const [items, total] = await Promise.all([
     ProductModel.find(filter)
       .populate("category", "name slug")
-      .sort({ isFeatured: -1, createdAt: -1 })
+      .sort(sort)
       .skip(skip)
       .limit(query.limit),
     ProductModel.countDocuments(filter)
@@ -138,7 +216,8 @@ export const updateProduct = async (id: string, input: UpdateProductInput, conte
   await ensureUniqueProductFields(
     {
       sku: input.sku,
-      slug: input.slug
+      slug: input.slug,
+      variantSkus: input.variants?.map((variant) => variant.sku).filter(Boolean)
     },
     id
   );

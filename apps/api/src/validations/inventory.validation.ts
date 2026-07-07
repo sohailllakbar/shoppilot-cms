@@ -43,6 +43,7 @@ export const createInventorySchema = z.object({
 export const listInventorySchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
+    search: z.string().trim().max(120).optional(),
     stockStatus: z.enum(stockStatuses).optional(),
     isActive: booleanQuerySchema,
     lowStock: booleanQuerySchema,

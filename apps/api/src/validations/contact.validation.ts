@@ -64,6 +64,7 @@ export const listContactMessagesSchema = z.object({
   query: z
     .object({
       ...paginationQuerySchema,
+      search: z.string().trim().max(120).optional(),
       status: z.enum(contactMessageStatuses).optional(),
       priority: z.enum(contactMessagePriorities).optional(),
       type: z.enum(contactMessageTypes).optional(),

@@ -28,6 +28,8 @@ const activeExpiryFilter = () => {
   return { $or: [{ expiresAt: null }, { expiresAt: { $gte: now } }] };
 };
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const relevantNotificationFilter = (auth: AuthContext): FilterQuery<Notification> => ({
   $or: [
     { recipientType: "all_admins" },
@@ -41,7 +43,7 @@ const buildSearchFilter = (search?: string) => {
     return {};
   }
 
-  const searchPattern = new RegExp(search, "i");
+  const searchPattern = new RegExp(escapeRegex(search), "i");
 
   return {
     $or: [

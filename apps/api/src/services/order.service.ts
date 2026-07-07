@@ -7,6 +7,8 @@ import type {
   UpdateOrderStatusInput
 } from "../validations/order.validation.js";
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const buildOrderFilter = (query: ListOrdersQuery): FilterQuery<Order> => {
   const filter: FilterQuery<Order> = {};
 
@@ -15,7 +17,7 @@ const buildOrderFilter = (query: ListOrdersQuery): FilterQuery<Order> => {
   }
 
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
 
     filter.$or = [
       { customerName: searchPattern },

@@ -15,6 +15,78 @@ const socialLinksSchema = new Schema(
   }
 );
 
+const productInfoBlockSchema = new Schema(
+  {
+    id: {
+      type: String,
+      enum: [
+        "productLabel",
+        "title",
+        "shortDescription",
+        "price",
+        "discountBadge",
+        "category",
+        "sku",
+        "tags",
+        "stockStatus",
+        "wishlist",
+        "supportLink"
+      ],
+      required: true,
+      trim: true
+    },
+    enabled: { type: Boolean, default: true },
+    order: { type: Number, default: 0, min: 0 },
+    customLabel: { type: String, default: "", trim: true },
+    settings: { type: Schema.Types.Mixed, default: () => ({}) }
+  },
+  {
+    _id: false
+  }
+);
+
+const productPageInfoSectionSchema = new Schema(
+  {
+    id: {
+      type: String,
+      enum: ["description", "sizeGuide", "shipping", "returns", "care", "specifications", "faqs", "reviews", "dynamicAttributes"],
+      required: true,
+      trim: true
+    },
+    enabled: { type: Boolean, default: true },
+    order: { type: Number, default: 0, min: 0 },
+    label: { type: String, default: "", trim: true },
+    displayMode: { type: String, enum: ["accordion", "tabs", "stacked", "cards", "spec_table"], default: "accordion", trim: true },
+    defaultOpen: { type: Boolean, default: false },
+    content: { type: String, default: "", trim: true },
+    settings: { type: Schema.Types.Mixed, default: () => ({}) }
+  },
+  { _id: false }
+);
+
+const productPageTrustBlockSchema = new Schema(
+  {
+    id: {
+      type: String,
+      enum: ["delivery", "returns", "secureCheckout", "support", "guarantee", "payment"],
+      required: true,
+      trim: true
+    },
+    enabled: { type: Boolean, default: true },
+    order: { type: Number, default: 0, min: 0 },
+    title: { type: String, default: "", trim: true },
+    text: { type: String, default: "", trim: true },
+    icon: {
+      type: String,
+      enum: ["truck", "refresh", "shield", "support", "badge", "payment"],
+      default: "badge",
+      trim: true
+    },
+    settings: { type: Schema.Types.Mixed, default: () => ({}) }
+  },
+  { _id: false }
+);
+
 const settingsSchema = new Schema(
   {
     singletonKey: {
@@ -34,6 +106,17 @@ const settingsSchema = new Schema(
     logoPublicId: { type: String, default: "", trim: true },
     favicon: { type: String, default: "", trim: true },
     faviconPublicId: { type: String, default: "", trim: true },
+    headerLogoEnabled: { type: Boolean, default: true },
+    headerStoreNameEnabled: { type: Boolean, default: true },
+    headerSearchEnabled: { type: Boolean, default: true },
+    headerAccountEnabled: { type: Boolean, default: true },
+    headerWishlistEnabled: { type: Boolean, default: true },
+    headerCartEnabled: { type: Boolean, default: true },
+    headerCartLabel: { type: String, default: "Basket", trim: true },
+    announcementBarEnabled: { type: Boolean, default: true },
+    announcementText: { type: String, default: "", trim: true },
+    announcementLinkLabel: { type: String, default: "", trim: true },
+    announcementLinkUrl: { type: String, default: "", trim: true },
     primaryColor: { type: String, required: true, trim: true },
     secondaryColor: { type: String, required: true, trim: true },
     metaTitle: { type: String, required: true, trim: true },
@@ -63,6 +146,69 @@ const settingsSchema = new Schema(
     privacyPolicyUrl: { type: String, default: "", trim: true },
     termsAndConditionsUrl: { type: String, default: "", trim: true },
     returnPolicyUrl: { type: String, default: "", trim: true },
+    productPageTemplate: { type: String, enum: ["balanced", "editorial", "compact"], default: "balanced", trim: true },
+    productPageBreadcrumbStyle: { type: String, enum: ["minimal", "boutique", "editorial"], default: "minimal", trim: true },
+    productPageMediaLayout: { type: String, enum: ["thumbs_left", "thumbs_bottom", "clean"], default: "thumbs_left", trim: true },
+    productPageImageFit: { type: String, enum: ["cover", "contain"], default: "cover", trim: true },
+    productPageImageAspectRatio: { type: String, enum: ["portrait", "square", "landscape", "natural"], default: "portrait", trim: true },
+    productPageZoomMode: { type: String, enum: ["hover", "click", "disabled"], default: "hover", trim: true },
+    productPageShowThumbnails: { type: Boolean, default: true },
+    productPageBadgePosition: { type: String, enum: ["top_left", "top_right", "bottom_left", "bottom_right"], default: "top_left", trim: true },
+    productPageMobileGalleryMode: { type: String, enum: ["thumbnails", "swipe_only"], default: "thumbnails", trim: true },
+    productPageInfoStyle: { type: String, enum: ["clean", "card", "editorial"], default: "clean", trim: true },
+    productPagePrimaryCtaLabel: { type: String, default: "Add to bag", trim: true },
+    productPageShowBuyNow: { type: Boolean, default: true },
+    productPageBuyNowLabel: { type: String, default: "Buy it now", trim: true },
+    productPageShowWishlistButton: { type: Boolean, default: true },
+    productPageWishlistLabel: { type: String, default: "Wishlist", trim: true },
+    productPageShowQuantitySelector: { type: Boolean, default: true },
+    productPageCartFeedbackStyle: { type: String, enum: ["inline", "toast", "redirect"], default: "inline", trim: true },
+    productPageSoldOutLabel: { type: String, default: "Sold out", trim: true },
+    productPageShowLowStockMessage: { type: Boolean, default: true },
+    productPageLowStockThreshold: { type: Number, default: 5, min: 0 },
+    productPagePurchaseButtonLayout: { type: String, enum: ["stacked", "inline"], default: "stacked", trim: true },
+    productPagePurchaseButtonSize: { type: String, enum: ["compact", "standard", "large"], default: "standard", trim: true },
+    productPageBackLinkLabel: { type: String, default: "Back to products", trim: true },
+    productPageProductLabel: { type: String, default: "Product detail", trim: true },
+    productPageRelatedTitle: { type: String, default: "You may also like", trim: true },
+    productPageRelatedEyebrow: { type: String, default: "Complete the look", trim: true },
+    productPageRelatedDescription: { type: String, default: "Explore pieces selected from the same collection or category.", trim: true },
+    productPageRelatedSource: { type: String, enum: ["same_category", "latest", "featured"], default: "same_category", trim: true },
+    productPageRelatedLimit: { type: Number, default: 4, min: 1, max: 12 },
+    productPageRelatedLayout: { type: String, enum: ["grid", "carousel"], default: "grid", trim: true },
+    productPageRelatedDesktopColumns: { type: Number, default: 4, min: 2, max: 5 },
+    productPageRelatedMobileColumns: { type: Number, default: 2, min: 1, max: 2 },
+    productPageRelatedShowPrice: { type: Boolean, default: true },
+    productPageRelatedShowWishlist: { type: Boolean, default: true },
+    productPageRelatedShowViewAll: { type: Boolean, default: true },
+    productPageStickyBuyEnabled: { type: Boolean, default: true },
+    productPageShowTrustNotes: { type: Boolean, default: true },
+    productPageShowRelatedProducts: { type: Boolean, default: true },
+    productPageDefaultProductType: { type: String, enum: ["general", "clothing", "shoes", "handbag", "accessories"], default: "clothing", trim: true },
+    productPageShowSizeGuide: { type: Boolean, default: true },
+    productPageSizeGuideLabel: { type: String, default: "Size guide", trim: true },
+    productPageSizeGuideUrl: { type: String, default: "", trim: true },
+    productPageShowSku: { type: Boolean, default: true },
+    productPageShowCategoryMeta: { type: Boolean, default: true },
+    productPageShowTags: { type: Boolean, default: true },
+    productPageShowCareInfo: { type: Boolean, default: true },
+    productPageCareInfoTitle: { type: String, default: "Care instructions", trim: true },
+    productPageCareInfoText: { type: String, default: "Follow the product label and handle delicate materials with care.", trim: true },
+    productPageShowShippingInfo: { type: Boolean, default: true },
+    productPageShippingInfoTitle: { type: String, default: "Delivery and exchange", trim: true },
+    productPageShippingInfoText: { type: String, default: "Orders are prepared with care and delivered through the store delivery setup. Exchange support is available for eligible items.", trim: true },
+    productPageShowAskQuestion: { type: Boolean, default: true },
+    productPageTrustBlockLayout: { type: String, enum: ["compact", "cards", "inline"], default: "compact", trim: true },
+    productPageTrustBlocks: { type: [productPageTrustBlockSchema], default: [] },
+    productPageShowAttributes: { type: Boolean, default: true },
+    productPageAttributesTitle: { type: String, default: "Specifications", trim: true },
+    productPageAttributesDisplayMode: { type: String, enum: ["table", "stacked", "accordion"], default: "table", trim: true },
+    productPageShowAttributeGroups: { type: Boolean, default: true },
+    productPageShowVariantSummary: { type: Boolean, default: true },
+    productPageVariantSummaryLabel: { type: String, default: "Selected options", trim: true },
+    productPageMobileAttributesMode: { type: String, enum: ["accordion", "stacked"], default: "accordion", trim: true },
+    productPageInfoBlocks: { type: [productInfoBlockSchema], default: [] },
+    productPageInfoSections: { type: [productPageInfoSectionSchema], default: [] },
     updatedBy: {
       type: Schema.Types.ObjectId,
       ref: "User",

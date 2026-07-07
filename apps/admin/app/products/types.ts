@@ -10,7 +10,71 @@ export type Category = {
   updatedAt: string;
 };
 
-export type ProductCategory = string | Pick<Category, "_id" | "name" | "slug">;
+export type ProductCategory = string | Pick<Category, "_id" | "name" | "slug"> | null;
+
+export type ProductAttributeFieldType = "text" | "textarea" | "number" | "boolean" | "select" | "multiSelect" | "color" | "measurement" | "url";
+
+export type ProductAttributeValue = {
+  id: string;
+  definition?: string | null;
+  key: string;
+  label: string;
+  type: ProductAttributeFieldType;
+  group?: string | null;
+  groupLabel?: string;
+  value?: string | number | boolean | string[] | null;
+  measurement?: { value: number; unit: string } | null;
+  unit?: string;
+  showOnStorefront: boolean;
+  useForVariants: boolean;
+  order: number;
+  source: "definition" | "custom";
+};
+
+export type ProductOptionChoice = {
+  id: string;
+  label: string;
+  value: string;
+  colorHex?: string;
+  image?: string;
+  order: number;
+  enabled: boolean;
+};
+
+export type ProductOption = {
+  id: string;
+  definition?: string | null;
+  name: string;
+  key: string;
+  type: "select" | "button" | "color";
+  required: boolean;
+  showOnStorefront: boolean;
+  supportLabel?: string;
+  supportUrl?: string;
+  order: number;
+  choices: ProductOptionChoice[];
+  source: "definition" | "legacy" | "custom";
+};
+
+export type ProductVariantOptionValue = {
+  optionId: string;
+  optionLabel: string;
+  valueId: string;
+  valueLabel: string;
+};
+
+export type ProductVariant = {
+  id: string;
+  title: string;
+  optionSignature: string;
+  optionValues: ProductVariantOptionValue[];
+  sku: string;
+  price: number | null;
+  discountPrice: number | null;
+  stock: number;
+  image: string;
+  enabled: boolean;
+};
 
 export type Product = {
   _id: string;
@@ -24,6 +88,9 @@ export type Product = {
   images: string[];
   sizes: string[];
   colors: string[];
+  attributes?: ProductAttributeValue[];
+  options?: ProductOption[];
+  variants?: ProductVariant[];
   stock: number;
   sku: string;
   tags: string[];

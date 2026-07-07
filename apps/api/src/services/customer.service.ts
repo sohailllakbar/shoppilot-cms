@@ -12,6 +12,7 @@ import { WishlistModel } from "../models/wishlist.model.js";
 import { ApiError } from "../utils/api-error.js";
 import type {
   CustomerActivityQuery,
+  CustomerMeQuery,
   CustomerSummaryQuery,
   ListCustomersQuery,
   UpdateCustomerInput,
@@ -21,6 +22,8 @@ import type {
 const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const getCustomerOrThrow = async (id: string) => {
   const customer = await UserModel.findOne({ _id: id, role: "customer" });
@@ -164,7 +167,7 @@ const buildEmailCustomerResponse = async (email: string, adminId?: string | null
 export const listCustomers = async (query: ListCustomersQuery, adminId?: string | null) => {
   const filter: FilterQuery<UserDocument> = { role: "customer" };
   if (query.search) {
-    const pattern = new RegExp(query.search, "i");
+    const pattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [{ name: pattern }, { email: pattern }];
   }
   if (query.isActive !== undefined) filter.isActive = query.isActive;
@@ -201,6 +204,20 @@ export const getCustomerById = async (id: string, adminId?: string | null) => {
 };
 
 export const getCustomerByEmail = (email: string, adminId?: string | null) => buildEmailCustomerResponse(email, adminId);
+
+export const getAuthenticatedCustomerAccount = async (userId: string, query: CustomerMeQuery) => {
+  const customer = await getCustomerOrThrow(userId);
+  const normalizedEmail = normalizeEmail(customer.email);
+  const [account, orders] = await Promise.all([
+    buildCustomerResponse(customer),
+    OrderModel.find({ customerEmail: normalizedEmail }).sort({ createdAt: -1 }).limit(query.limit)
+  ]);
+
+  return {
+    customer: account,
+    orders
+  };
+};
 
 export const updateCustomer = async (id: string, input: UpdateCustomerInput, adminId: string) => {
   const customer = await getCustomerOrThrow(id);

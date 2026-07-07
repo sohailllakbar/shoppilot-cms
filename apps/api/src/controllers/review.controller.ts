@@ -3,6 +3,7 @@ import {
   createReview,
   deleteReview,
   getReviewById,
+  listPublicTestimonials,
   listReviews,
   listReviewsByProduct,
   updateReview,
@@ -11,6 +12,7 @@ import {
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
 import type {
+  ListPublicTestimonialsQuery,
   ListProductReviewsQuery,
   ListReviewsQuery
 } from "../validations/review.validation.js";
@@ -50,6 +52,16 @@ export const listReviewsController: RequestHandler = async (req, res, next) => {
     const result = await listReviews(req.query as unknown as ListReviewsQuery);
 
     sendSuccess(res, 200, "Reviews fetched successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listPublicTestimonialsController: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await listPublicTestimonials(req.query as unknown as ListPublicTestimonialsQuery);
+
+    sendSuccess(res, 200, "Testimonials fetched successfully", result);
   } catch (error) {
     next(error);
   }

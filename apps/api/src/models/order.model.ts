@@ -13,6 +13,18 @@ export const paymentStatuses = ["unpaid", "paid", "failed", "refunded"] as const
 
 export const paymentMethods = ["cash_on_delivery", "bank_transfer", "card"] as const;
 
+const selectedOptionSchema = new Schema(
+  {
+    optionId: { type: String, required: true, trim: true },
+    optionLabel: { type: String, required: true, trim: true },
+    valueId: { type: String, required: true, trim: true },
+    valueLabel: { type: String, required: true, trim: true }
+  },
+  {
+    _id: false
+  }
+);
+
 const orderItemSchema = new Schema(
   {
     product: {
@@ -44,6 +56,25 @@ const orderItemSchema = new Schema(
       type: Number,
       required: true,
       min: 0
+    },
+    selectedOptions: {
+      type: [selectedOptionSchema],
+      default: []
+    },
+    variantId: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    variantTitle: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    sku: {
+      type: String,
+      default: "",
+      trim: true
     }
   },
   {

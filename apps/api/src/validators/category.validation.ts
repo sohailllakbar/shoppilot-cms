@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { paginationQuerySchema } from "./common.validation.js";
+import { booleanQuerySchema, paginationQuerySchema } from "./common.validation.js";
 
 const categoryBodySchema = z.object({
   name: z
@@ -45,7 +45,11 @@ export const getCategoryByIdSchema = z.object({
 });
 
 export const listCategoriesSchema = z.object({
-  query: z.object(paginationQuerySchema)
+  query: z.object({
+    ...paginationQuerySchema,
+    search: z.string().trim().min(1).max(120).optional(),
+    isActive: booleanQuerySchema
+  })
 });
 
 export type CreateCategoryInput = z.infer<typeof createCategorySchema>["body"];

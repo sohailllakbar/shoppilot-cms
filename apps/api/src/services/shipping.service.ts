@@ -15,6 +15,7 @@ const createSlug = (value: string) =>
 
 const normalizeValue = (value: string) => value.trim().toLowerCase();
 const normalizeArray = (values: string[]) => [...new Set(values.map(normalizeValue).filter(Boolean))];
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const ensureSlugIsUnique = async (slug: string, zoneId?: string) => {
   const existingZone = await ShippingZoneModel.exists({
@@ -44,14 +45,14 @@ const preparePayload = (input: CreateShippingZoneInput | UpdateShippingZoneInput
 
 const buildZoneFilter = (query: ListShippingZonesQuery): FilterQuery<ShippingZone> => {
   const filter: FilterQuery<ShippingZone> = {};
-  if (query.country) filter.country = new RegExp(query.country, "i");
-  if (query.province) filter.province = new RegExp(query.province, "i");
+  if (query.country) filter.country = new RegExp(escapeRegex(query.country), "i");
+  if (query.province) filter.province = new RegExp(escapeRegex(query.province), "i");
   if (query.city) filter.cities = normalizeValue(query.city);
   if (typeof query.isActive === "boolean") filter.isActive = query.isActive;
   if (typeof query.supportsCOD === "boolean") filter.supportsCOD = query.supportsCOD;
   if (typeof query.supportsExpressDelivery === "boolean") filter.supportsExpressDelivery = query.supportsExpressDelivery;
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [
       { name: searchPattern },
       { slug: searchPattern },
@@ -115,8 +116,8 @@ export const listShippingZones = async (query: ListShippingZonesQuery) => {
 export const listActiveShippingZones = async (query: ActiveShippingZonesQuery) => {
   const filter: FilterQuery<ShippingZone> = { isActive: true };
   if (query.city) filter.cities = normalizeValue(query.city);
-  if (query.country) filter.country = new RegExp(query.country, "i");
-  if (query.province) filter.province = new RegExp(query.province, "i");
+  if (query.country) filter.country = new RegExp(escapeRegex(query.country), "i");
+  if (query.province) filter.province = new RegExp(escapeRegex(query.province), "i");
   const zones = await ShippingZoneModel.find(filter).sort({ sortOrder: 1, createdAt: -1 });
   return { zones };
 };

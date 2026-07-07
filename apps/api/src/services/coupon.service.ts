@@ -8,6 +8,8 @@ import type {
   ValidateCouponInput
 } from "../validations/coupon.validation.js";
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const buildCouponFilter = (query: ListCouponsQuery): FilterQuery<Coupon> => {
   const filter: FilterQuery<Coupon> = {};
 
@@ -16,7 +18,7 @@ const buildCouponFilter = (query: ListCouponsQuery): FilterQuery<Coupon> => {
   }
 
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
 
     filter.$or = [{ code: searchPattern }, { title: searchPattern }, { description: searchPattern }];
   }

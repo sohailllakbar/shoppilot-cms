@@ -20,6 +20,7 @@ type StockStatus = (typeof stockStatuses)[number];
 const populateProduct = { path: "product", select: "name slug images price category stock sku" };
 
 const availableQuantity = (quantity: number, reservedQuantity: number) => Math.max(quantity - reservedQuantity, 0);
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const calculateStockStatus = (
   quantity: number,
@@ -103,17 +104,37 @@ const ensureUniqueInventory = async (product: string, variantId: string, invento
   }
 };
 
+const syncProductStock = async (inventory: Inventory) => {
+  const available = availableQuantity(inventory.quantity, inventory.reservedQuantity);
+
+  if (!inventory.variantId) {
+    await ProductModel.updateOne({ _id: inventory.product }, { $set: { stock: available } });
+    return;
+  }
+
+  await ProductModel.updateOne(
+    { _id: inventory.product, "variants.id": inventory.variantId },
+    { $set: { "variants.$.stock": available } }
+  );
+
+  const product = await ProductModel.findById(inventory.product).select("variants").lean<{ variants?: Array<{ stock?: number }> }>();
+  if (!product?.variants?.length) return;
+
+  const totalVariantStock = product.variants.reduce((sum, variant) => sum + Math.max(variant.stock ?? 0, 0), 0);
+  await ProductModel.updateOne({ _id: inventory.product }, { $set: { stock: totalVariantStock } });
+};
+
 const buildInventoryFilter = (query: ListInventoryQuery): FilterQuery<Inventory> => {
   const filter: FilterQuery<Inventory> = {};
 
   if (query.stockStatus) filter.stockStatus = query.stockStatus;
   if (typeof query.isActive === "boolean") filter.isActive = query.isActive;
   if (query.product) filter.product = query.product;
-  if (query.warehouseLocation) filter.warehouseLocation = new RegExp(query.warehouseLocation, "i");
-  if (query.supplierName) filter.supplierName = new RegExp(query.supplierName, "i");
+  if (query.warehouseLocation) filter.warehouseLocation = new RegExp(escapeRegex(query.warehouseLocation), "i");
+  if (query.supplierName) filter.supplierName = new RegExp(escapeRegex(query.supplierName), "i");
 
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [
       { sku: searchPattern },
       { warehouseLocation: searchPattern },
@@ -186,6 +207,7 @@ export const createInventory = async (input: CreateInventoryInput, userId: strin
     reason: "inventory_created",
     performedBy: userId
   });
+  await syncProductStock(inventory);
 
   return inventory.populate(populateProduct);
 };
@@ -213,8 +235,8 @@ export const listInventory = async (query: ListInventoryQuery) => {
 
 export const listLowStockInventory = async (query: ListLowStockInventoryQuery) => {
   const filter: FilterQuery<Inventory> = { stockStatus: "low_stock", isActive: true };
-  if (query.warehouseLocation) filter.warehouseLocation = new RegExp(query.warehouseLocation, "i");
-  if (query.supplierName) filter.supplierName = new RegExp(query.supplierName, "i");
+  if (query.warehouseLocation) filter.warehouseLocation = new RegExp(escapeRegex(query.warehouseLocation), "i");
+  if (query.supplierName) filter.supplierName = new RegExp(escapeRegex(query.supplierName), "i");
 
   const inventory = await InventoryModel.find(filter).populate(populateProduct).sort({ quantity: 1 }).limit(query.limit);
   return { inventory, count: inventory.length };
@@ -222,8 +244,8 @@ export const listLowStockInventory = async (query: ListLowStockInventoryQuery) =
 
 export const listOutOfStockInventory = async (query: ListLowStockInventoryQuery) => {
   const filter: FilterQuery<Inventory> = { stockStatus: "out_of_stock", isActive: true };
-  if (query.warehouseLocation) filter.warehouseLocation = new RegExp(query.warehouseLocation, "i");
-  if (query.supplierName) filter.supplierName = new RegExp(query.supplierName, "i");
+  if (query.warehouseLocation) filter.warehouseLocation = new RegExp(escapeRegex(query.warehouseLocation), "i");
+  if (query.supplierName) filter.supplierName = new RegExp(escapeRegex(query.supplierName), "i");
 
   const inventory = await InventoryModel.find(filter).populate(populateProduct).sort({ quantity: 1 }).limit(query.limit);
   return { inventory, count: inventory.length };
@@ -253,6 +275,7 @@ export const updateInventory = async (id: string, input: UpdateInventoryInput, u
     updatedBy: userId
   });
   await inventory.save();
+  await syncProductStock(inventory);
 
   const history = await createHistory({
     inventory,
@@ -287,6 +310,7 @@ export const adjustStock = async (id: string, input: AdjustStockInput, userId: s
     updatedBy: userId
   });
   await inventory.save();
+  await syncProductStock(inventory);
 
   const history = await createHistory({
     inventory,
@@ -319,6 +343,7 @@ export const restockInventory = async (id: string, input: RestockInventoryInput,
     updatedBy: userId
   });
   await inventory.save();
+  await syncProductStock(inventory);
 
   const history = await createHistory({
     inventory,
@@ -353,6 +378,7 @@ export const reserveStock = async (id: string, input: RestockInventoryInput, use
     updatedBy: userId
   });
   await inventory.save();
+  await syncProductStock(inventory);
 
   const history = await createHistory({
     inventory,
@@ -387,6 +413,7 @@ export const releaseReservedStock = async (id: string, input: RestockInventoryIn
     updatedBy: userId
   });
   await inventory.save();
+  await syncProductStock(inventory);
 
   const history = await createHistory({
     inventory,
@@ -416,6 +443,7 @@ export const updateInventoryStatus = async (id: string, input: UpdateInventorySt
       : calculateStockStatus(inventory.quantity, inventory.reservedQuantity, inventory.lowStockThreshold);
   inventory.set({ updatedBy: userId });
   await inventory.save();
+  await syncProductStock(inventory);
   const history = await createHistory({
     inventory,
     actionType: "status_change",

@@ -72,6 +72,7 @@ export const listNotificationsSchema = z.object({
   query: z
     .object({
       ...paginationQuerySchema,
+      search: z.string().trim().max(120).optional(),
       type: z.enum(notificationTypes).optional(),
       category: z.enum(notificationCategories).optional(),
       priority: z.enum(notificationPriorities).optional(),

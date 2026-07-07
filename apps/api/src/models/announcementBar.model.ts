@@ -1,0 +1,194 @@
+import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+
+export const announcementScrollSpeeds = ["slow", "medium", "fast"] as const;
+export const announcementDirections = ["left", "right"] as const;
+export const announcementFontSizes = ["small", "medium", "large"] as const;
+export const announcementBarHeights = ["compact", "normal", "large"] as const;
+export const announcementTargets = ["same_tab", "new_tab"] as const;
+export const announcementPositions = ["top", "below_header"] as const;
+
+const announcementBarSettingsSchema = new Schema(
+  {
+    isEnabled: {
+      type: Boolean,
+      default: true,
+      required: true
+    },
+    enableMarquee: {
+      type: Boolean,
+      default: true,
+      required: true
+    },
+    scrollSpeed: {
+      type: String,
+      enum: announcementScrollSpeeds,
+      default: "medium",
+      required: true
+    },
+    direction: {
+      type: String,
+      enum: announcementDirections,
+      default: "left",
+      required: true
+    },
+    pauseOnHover: {
+      type: Boolean,
+      default: true,
+      required: true
+    },
+    showSeparator: {
+      type: Boolean,
+      default: true,
+      required: true
+    },
+    separator: {
+      type: String,
+      default: "\u2022",
+      trim: true
+    },
+    backgroundColor: {
+      type: String,
+      default: "#111827",
+      trim: true
+    },
+    textColor: {
+      type: String,
+      default: "#ffffff",
+      trim: true
+    },
+    fontSize: {
+      type: String,
+      enum: announcementFontSizes,
+      default: "medium",
+      required: true
+    },
+    barHeight: {
+      type: String,
+      enum: announcementBarHeights,
+      default: "normal",
+      required: true
+    },
+    isFullWidth: {
+      type: Boolean,
+      default: true,
+      required: true
+    },
+    showCloseButton: {
+      type: Boolean,
+      default: false,
+      required: true
+    },
+    rememberClose: {
+      type: Boolean,
+      default: false,
+      required: true
+    },
+    position: {
+      type: String,
+      enum: announcementPositions,
+      default: "top",
+      required: true
+    }
+  },
+  {
+    timestamps: true
+  }
+);
+
+const announcementItemSchema = new Schema(
+  {
+    text: {
+      type: String,
+      required: true,
+      trim: true
+    },
+    icon: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    href: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    target: {
+      type: String,
+      enum: announcementTargets,
+      default: "same_tab",
+      required: true
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+      required: true,
+      index: true
+    },
+    sortOrder: {
+      type: Number,
+      default: 0,
+      min: 0,
+      index: true
+    },
+    alwaysShow: {
+      type: Boolean,
+      default: true,
+      required: true
+    },
+    startDate: {
+      type: Date,
+      default: null
+    },
+    endDate: {
+      type: Date,
+      default: null
+    },
+    isHighlighted: {
+      type: Boolean,
+      default: false,
+      required: true
+    },
+    badgeText: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    badgeBackgroundColor: {
+      type: String,
+      default: "#ef4444",
+      trim: true
+    },
+    badgeTextColor: {
+      type: String,
+      default: "#ffffff",
+      trim: true
+    },
+    createdBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true
+    },
+    updatedBy: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      required: true
+    }
+  },
+  {
+    timestamps: true
+  }
+);
+
+announcementItemSchema.index({ isActive: 1, alwaysShow: 1, sortOrder: 1, createdAt: -1 });
+announcementItemSchema.index({ text: "text", href: "text" });
+
+export type AnnouncementBarSettings = InferSchemaType<typeof announcementBarSettingsSchema> & {
+  _id: Types.ObjectId;
+};
+
+export type AnnouncementItem = InferSchemaType<typeof announcementItemSchema> & {
+  _id: Types.ObjectId;
+};
+
+export const AnnouncementBarSettingsModel = model("AnnouncementBarSettings", announcementBarSettingsSchema);
+export const AnnouncementItemModel = model("AnnouncementItem", announcementItemSchema);

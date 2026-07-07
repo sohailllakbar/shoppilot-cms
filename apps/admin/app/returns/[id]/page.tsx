@@ -22,6 +22,7 @@ const statusStyles: Record<string, string> = {
   closed: "bg-slate-100 text-slate-700 ring-slate-200"
 };
 
+const fallbackBadgeStyle = "bg-slate-100 text-slate-700 ring-slate-200";
 const requestStatusOptions: ReturnRequestStatus[] = [
   "pending",
   "under_review",
@@ -40,6 +41,17 @@ const refundMethodOptions = ["original_payment_method", "wallet", "bank_transfer
 
 const formatMoney = (value: number, currency = "PKR") => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ");
+const badgeClass = (value: string) => statusStyles[value] ?? fallbackBadgeStyle;
+const readPositiveAmount = (value: string, label: string) => {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error(`${label} must be a positive number.`);
+  return amount;
+};
+const readNonNegativeAmount = (value: string, label: string) => {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount < 0) throw new Error(`${label} must be zero or more.`);
+  return amount;
+};
 
 export default function ReturnDetailPage() {
   const params = useParams<{ id: string }>();
@@ -63,6 +75,8 @@ export default function ReturnDetailPage() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [runningAction, setRunningAction] = useState("");
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const syncForm = (loadedRequest: ReturnRequest | null) => {
     setRequest(loadedRequest);
@@ -124,6 +138,7 @@ export default function ReturnDetailPage() {
   const runAction = async (path: string, body: Record<string, unknown>, successMessage: string) => {
     setMessage("");
     setError("");
+    setRunningAction(path);
     try {
       const response = await apiFetch<ReturnRequestActionResponse>(`/api/returns/${requestId}/${path}`, {
         method: "PATCH",
@@ -133,17 +148,25 @@ export default function ReturnDetailPage() {
       setMessage(successMessage);
     } catch (actionError) {
       setError(actionError instanceof Error ? actionError.message : "Unable to update return request");
+    } finally {
+      setRunningAction("");
     }
   };
 
   const deleteRequest = async () => {
+    const confirmed = window.confirm("Delete this return/refund request? This action cannot be undone.");
+    if (!confirmed) return;
+
     setMessage("");
     setError("");
+    setIsDeleting(true);
     try {
       await apiFetch(`/api/returns/${requestId}`, { method: "DELETE" });
       router.replace("/returns");
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : "Unable to delete return request");
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -160,7 +183,7 @@ export default function ReturnDetailPage() {
               <p className="mt-1 text-sm text-slate-500">{request?.customerEmail ?? "Loading return/refund request..."}</p>
             </div>
             {request ? (
-              <span className={`w-fit rounded-full px-3 py-1.5 text-xs font-bold capitalize ring-1 ${statusStyles[request.requestStatus]}`}>
+              <span className={`w-fit rounded-full px-3 py-1.5 text-xs font-bold capitalize ring-1 ${badgeClass(request.requestStatus)}`}>
                 {formatLabel(request.requestStatus)}
               </span>
             ) : null}
@@ -209,7 +232,7 @@ export default function ReturnDetailPage() {
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                             <div>
                               <p className="font-semibold text-slate-950">{item.name}</p>
-                              <p className="mt-1 text-sm text-slate-500">{item.sku || "No SKU"} · Qty {item.quantity} · {formatLabel(item.condition)}</p>
+                              <p className="mt-1 text-sm text-slate-500">{item.sku || "No SKU"} - Qty {item.quantity} - {formatLabel(item.condition)}</p>
                             </div>
                             <p className="font-semibold text-slate-950">{formatMoney(item.requestedRefundAmount || item.total, request.currency)}</p>
                           </div>
@@ -229,36 +252,35 @@ export default function ReturnDetailPage() {
                       </div>
                       <button
                         type="button"
+                        disabled={Boolean(runningAction)}
                         onClick={() => runAction("status", { requestStatus, reason: "Manual admin status update", note: actionNote }, "Return request status updated.")}
-                        className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-left text-sm font-semibold text-blue-700 hover:bg-blue-100"
+                        className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-left text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        Update status
+                        {runningAction === "status" ? "Updating..." : "Update status"}
                       </button>
                       <button
                         type="button"
-                        onClick={() =>
-                          runAction(
-                            "approve",
-                            {
-                              approvedRefundAmount: Number(approvedRefundAmount),
-                              adminNotes,
-                              refundMethod: refundMethod || null,
-                              restockAllowed,
-                              note: actionNote || "Approved from admin UI."
-                            },
-                            "Return request approved."
-                          )
-                        }
-                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-left text-sm font-semibold text-emerald-700 hover:bg-emerald-100"
+                        disabled={Boolean(runningAction)}
+                        onClick={() => {
+                          try {
+                            const amount = readNonNegativeAmount(approvedRefundAmount, "Approved refund amount");
+                            void runAction("approve", { approvedRefundAmount: amount, adminNotes, refundMethod: refundMethod || null, restockAllowed, note: actionNote || "Approved from admin UI." }, "Return request approved.");
+                          } catch (amountError) {
+                            setMessage("");
+                            setError(amountError instanceof Error ? amountError.message : "Enter a valid approved refund amount.");
+                          }
+                        }}
+                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-left text-sm font-semibold text-emerald-700 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        Approve request
+                        {runningAction === "approve" ? "Approving..." : "Approve request"}
                       </button>
                       <button
                         type="button"
+                        disabled={Boolean(runningAction)}
                         onClick={() => runAction("reject", { rejectionReason, adminNotes, note: actionNote || "Rejected from admin UI." }, "Return request rejected.")}
-                        className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-left text-sm font-semibold text-red-700 hover:bg-red-100"
+                        className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-left text-sm font-semibold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
                       >
-                        Reject request
+                        {runningAction === "reject" ? "Rejecting..." : "Reject request"}
                       </button>
                     </div>
                     <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -281,12 +303,13 @@ export default function ReturnDetailPage() {
                     </div>
                     <button
                       type="button"
+                      disabled={Boolean(runningAction)}
                       onClick={() =>
                         runAction("mark-received", { itemCondition, restockAllowed, adminNotes, note: actionNote || "Returned item received from admin UI." }, "Returned item marked received.")
                       }
-                      className="mt-4 rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm font-semibold text-cyan-700 hover:bg-cyan-100"
+                      className="mt-4 rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm font-semibold text-cyan-700 hover:bg-cyan-100 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      Mark item received
+                      {runningAction === "mark-received" ? "Updating..." : "Mark item received"}
                     </button>
                   </section>
 
@@ -298,24 +321,27 @@ export default function ReturnDetailPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() =>
-                        runAction(
-                          "mark-refunded",
-                          { refundedAmount: Number(refundedAmount), refundMethod: refundMethod || null, refundReference, adminNotes, note: actionNote || "Refund processed from admin UI." },
-                          "Refund marked processed."
-                        )
-                      }
-                      className="mt-4 rounded-lg border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-semibold text-violet-700 hover:bg-violet-100"
+                      disabled={Boolean(runningAction)}
+                      onClick={() => {
+                        try {
+                          const amount = readPositiveAmount(refundedAmount, "Refunded amount");
+                          void runAction("mark-refunded", { refundedAmount: amount, refundMethod: refundMethod || null, refundReference, adminNotes, note: actionNote || "Refund processed from admin UI." }, "Refund marked processed.");
+                        } catch (amountError) {
+                          setMessage("");
+                          setError(amountError instanceof Error ? amountError.message : "Enter a valid refunded amount.");
+                        }
+                      }}
+                      className="mt-4 rounded-lg border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-semibold text-violet-700 hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      Mark refund processed
+                      {runningAction === "mark-refunded" ? "Processing..." : "Mark refund processed"}
                     </button>
                   </section>
 
                   <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                     <h2 className="text-lg font-semibold text-slate-950">Delete</h2>
                     <p className="mt-1 text-sm leading-6 text-slate-500">Pending, rejected, or cancelled requests can be deleted safely. Completed/refunded requests are protected by the API.</p>
-                    <button type="button" onClick={deleteRequest} className="mt-4 rounded-lg border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50">
-                      Delete request
+                    <button type="button" disabled={isDeleting} onClick={deleteRequest} className="mt-4 rounded-lg border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
+                      {isDeleting ? "Deleting..." : "Delete request"}
                     </button>
                   </section>
                 </div>
@@ -332,7 +358,7 @@ function InfoCard({ label, value }: { label: string; value: string }) {
   return (
     <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <p className="text-sm font-semibold text-slate-500">{label}</p>
-      <p className="mt-3 text-2xl font-semibold capitalize text-slate-950">{value}</p>
+      <p className="mt-3 text-2xl font-semibold text-slate-950">{value}</p>
     </article>
   );
 }

@@ -25,8 +25,10 @@ const statusStyles: Record<string, string> = {
   failed: "bg-red-50 text-red-700 ring-red-200"
 };
 
+const fallbackBadgeStyle = "bg-slate-100 text-slate-700 ring-slate-200";
 const formatMoney = (value: number, currency = "PKR") => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ");
+const badgeClass = (value: string) => statusStyles[value] ?? fallbackBadgeStyle;
 
 export default function InvoicesPage() {
   const [invoices, setInvoices] = useState<InvoiceListResponse["invoices"]>([]);
@@ -168,12 +170,12 @@ export default function InvoicesPage() {
                           <p className="mt-1 text-slate-500">{invoice.customerEmail}</p>
                         </td>
                         <td className="px-4 py-4">
-                          <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ${statusStyles[invoice.invoiceStatus]}`}>
+                          <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ${badgeClass(invoice.invoiceStatus)}`}>
                             {formatLabel(invoice.invoiceStatus)}
                           </span>
                         </td>
                         <td className="px-4 py-4">
-                          <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ${statusStyles[invoice.paymentStatus]}`}>
+                          <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ${badgeClass(invoice.paymentStatus)}`}>
                             {formatLabel(invoice.paymentStatus)}
                           </span>
                         </td>

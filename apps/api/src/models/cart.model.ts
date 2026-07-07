@@ -1,5 +1,17 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
 
+const selectedOptionSchema = new Schema(
+  {
+    optionId: { type: String, required: true, trim: true },
+    optionLabel: { type: String, required: true, trim: true },
+    valueId: { type: String, required: true, trim: true },
+    valueLabel: { type: String, required: true, trim: true }
+  },
+  {
+    _id: false
+  }
+);
+
 const cartItemSchema = new Schema(
   {
     product: {
@@ -31,6 +43,30 @@ const cartItemSchema = new Schema(
       type: Number,
       required: true,
       min: 0
+    },
+    selectedOptions: {
+      type: [selectedOptionSchema],
+      default: []
+    },
+    optionSignature: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    variantId: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    variantTitle: {
+      type: String,
+      default: "",
+      trim: true
+    },
+    sku: {
+      type: String,
+      default: "",
+      trim: true
     }
   },
   {

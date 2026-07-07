@@ -59,7 +59,8 @@ export const updateCartItemQuantityController: RequestHandler = async (req, res,
 
 export const removeProductFromCartController: RequestHandler = async (req, res, next) => {
   try {
-    const cart = await removeProductFromCart(readAuthUserId(req), readProductIdParam(req));
+    const optionSignature = typeof req.query.optionSignature === "string" ? req.query.optionSignature : undefined;
+    const cart = await removeProductFromCart(readAuthUserId(req), readProductIdParam(req), optionSignature);
 
     sendSuccess(res, 200, "Product removed from cart successfully", { cart });
   } catch (error) {

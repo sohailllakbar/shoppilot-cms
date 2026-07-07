@@ -1,0 +1,956 @@
+"use client";
+
+import { ArrowDown, ArrowUp, CalendarDays, Eye, EyeOff, Link as LinkIcon, Megaphone, Pencil, Plus, RotateCcw, Save, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import type { FormEvent } from "react";
+import { AdminLayout } from "../components/AdminLayout";
+import { AuthGuard } from "../components/AuthGuard";
+import { apiFetch } from "../lib/api";
+import type {
+  AnnouncementBarHeight,
+  AnnouncementBarSettings,
+  AnnouncementDirection,
+  AnnouncementFontSize,
+  AnnouncementItem,
+  AnnouncementItemResponse,
+  AnnouncementItemsResponse,
+  AnnouncementPosition,
+  AnnouncementScrollSpeed,
+  AnnouncementSettingsResponse,
+  AnnouncementTarget
+} from "./types";
+
+const defaultSettings: AnnouncementBarSettings = {
+  _id: "",
+  isEnabled: true,
+  enableMarquee: true,
+  scrollSpeed: "medium",
+  direction: "left",
+  pauseOnHover: true,
+  showSeparator: true,
+  separator: "\u2022",
+  backgroundColor: "#111827",
+  textColor: "#ffffff",
+  fontSize: "medium",
+  barHeight: "normal",
+  isFullWidth: true,
+  showCloseButton: false,
+  rememberClose: false,
+  position: "top",
+  createdAt: "",
+  updatedAt: ""
+};
+
+const emptyForm = {
+  text: "",
+  icon: "",
+  href: "",
+  target: "same_tab" as AnnouncementTarget,
+  isActive: true,
+  sortOrder: "0",
+  alwaysShow: true,
+  startDate: "",
+  endDate: "",
+  isHighlighted: false,
+  badgeText: "",
+  badgeBackgroundColor: "#ef4444",
+  badgeTextColor: "#ffffff"
+};
+
+type AnnouncementForm = typeof emptyForm;
+type AnnouncementLinkMode = "no_link" | "website_page" | "custom_url";
+
+const messageCharacterLimit = 120;
+
+const speedOptions: Array<{ label: string; value: AnnouncementScrollSpeed }> = [
+  { label: "Slow", value: "slow" },
+  { label: "Medium", value: "medium" },
+  { label: "Fast", value: "fast" }
+];
+
+const directionOptions: Array<{ label: string; value: AnnouncementDirection }> = [
+  { label: "Right to Left", value: "left" },
+  { label: "Left to Right", value: "right" }
+];
+
+const fontSizeOptions: Array<{ label: string; value: AnnouncementFontSize }> = [
+  { label: "Small", value: "small" },
+  { label: "Medium", value: "medium" },
+  { label: "Large", value: "large" }
+];
+
+const heightOptions: Array<{ label: string; value: AnnouncementBarHeight }> = [
+  { label: "Compact", value: "compact" },
+  { label: "Normal", value: "normal" },
+  { label: "Large", value: "large" }
+];
+
+const targetOptions: Array<{ label: string; value: AnnouncementTarget }> = [
+  { label: "Same Tab", value: "same_tab" },
+  { label: "New Tab", value: "new_tab" }
+];
+
+const linkModeOptions: Array<{ label: string; value: AnnouncementLinkMode; help: string }> = [
+  { label: "No Link", value: "no_link", help: "Message is not clickable" },
+  { label: "Website Page", value: "website_page", help: "Use paths like /products" },
+  { label: "Custom URL", value: "custom_url", help: "Use full website links" }
+];
+
+const positionOptions: Array<{ label: string; value: AnnouncementPosition }> = [
+  { label: "Top of Website", value: "top" },
+  { label: "Below Header", value: "below_header" }
+];
+
+const announcementExamples = [
+  { label: "Free delivery", text: "Free delivery on orders over Rs. 3000", icon: "Delivery", href: "/shipping" },
+  { label: "New collection", text: "New Eid collection is live", icon: "New", href: "/collections/eid-collection" },
+  { label: "Easy returns", text: "Easy 7-day returns on selected items", icon: "Returns", href: "/pages/returns" },
+  { label: "Sale offer", text: "Limited-time sale up to 40% off", icon: "Sale", href: "/collections/sale" }
+];
+
+const toDateInput = (value: string | null) => (value ? new Date(value).toISOString().slice(0, 10) : "");
+const formatDate = (value: string | null) => (value ? new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(new Date(value)) : "");
+const speedDuration: Record<AnnouncementScrollSpeed, string> = {
+  slow: "42s",
+  medium: "28s",
+  fast: "16s"
+};
+const fontSizeClass: Record<AnnouncementFontSize, string> = {
+  small: "text-xs",
+  medium: "text-sm",
+  large: "text-base"
+};
+const heightClass: Record<AnnouncementBarHeight, string> = {
+  compact: "min-h-8",
+  normal: "min-h-10",
+  large: "min-h-12"
+};
+
+const formFromItem = (item: AnnouncementItem): AnnouncementForm => ({
+  text: item.text,
+  icon: item.icon,
+  href: item.href,
+  target: item.target,
+  isActive: item.isActive,
+  sortOrder: String(item.sortOrder),
+  alwaysShow: item.alwaysShow,
+  startDate: toDateInput(item.startDate),
+  endDate: toDateInput(item.endDate),
+  isHighlighted: item.isHighlighted ?? false,
+  badgeText: item.badgeText || "",
+  badgeBackgroundColor: item.badgeBackgroundColor || "#ef4444",
+  badgeTextColor: item.badgeTextColor || "#ffffff"
+});
+
+const linkModeFromHref = (href: string): AnnouncementLinkMode => {
+  if (!href) return "no_link";
+  if (href.startsWith("/")) return "website_page";
+  return "custom_url";
+};
+
+const isValidLinkForMode = (href: string, linkMode: AnnouncementLinkMode) => {
+  if (linkMode === "no_link") return true;
+  if (linkMode === "website_page") return href.startsWith("/");
+  return /^https?:\/\/[^\s]+$/i.test(href);
+};
+
+const scheduleStatus = (form: AnnouncementForm) => {
+  if (!form.isActive) return "Hidden";
+  if (form.alwaysShow) return "Always show";
+  if (!form.startDate || !form.endDate) return "Scheduled";
+
+  const today = new Date();
+  const startDate = new Date(form.startDate);
+  const endDate = new Date(form.endDate);
+
+  if (today < startDate) return "Upcoming";
+  if (today > endDate) return "Expired";
+  return "Scheduled";
+};
+
+const payloadFromForm = (form: AnnouncementForm) => ({
+  text: form.text,
+  icon: form.icon,
+  href: form.href,
+  target: form.target,
+  isActive: form.isActive,
+  sortOrder: Number(form.sortOrder),
+  alwaysShow: form.alwaysShow,
+  startDate: form.alwaysShow ? null : form.startDate || null,
+  endDate: form.alwaysShow ? null : form.endDate || null,
+  isHighlighted: form.isHighlighted,
+  badgeText: form.badgeText,
+  badgeBackgroundColor: form.badgeBackgroundColor,
+  badgeTextColor: form.badgeTextColor
+});
+
+export default function AnnouncementBarPage() {
+  const [settings, setSettings] = useState<AnnouncementBarSettings>(defaultSettings);
+  const [items, setItems] = useState<AnnouncementItem[]>([]);
+  const [form, setForm] = useState<AnnouncementForm>(emptyForm);
+  const [linkMode, setLinkMode] = useState<AnnouncementLinkMode>("no_link");
+  const [editingId, setEditingId] = useState("");
+  const [deletingItem, setDeletingItem] = useState<AnnouncementItem | null>(null);
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [isSavingItem, setIsSavingItem] = useState(false);
+  const [isOrdering, setIsOrdering] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const activePreviewItems = useMemo(() => items.filter((item) => item.isActive), [items]);
+  const scheduledItems = useMemo(() => items.filter((item) => !item.alwaysShow), [items]);
+  const clickableItems = useMemo(() => items.filter((item) => Boolean(item.href)), [items]);
+
+  const loadAnnouncementBar = async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const [settingsResponse, itemsResponse] = await Promise.all([
+        apiFetch<AnnouncementSettingsResponse>("/api/cms/announcement-bar/settings"),
+        apiFetch<AnnouncementItemsResponse>("/api/cms/announcement-bar/items")
+      ]);
+      setSettings({ ...defaultSettings, ...(settingsResponse.data?.settings ?? {}) });
+      setItems(itemsResponse.data?.items ?? []);
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Unable to load announcement bar");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    void loadAnnouncementBar();
+  }, []);
+
+  const updateSettings = <TKey extends keyof AnnouncementBarSettings>(field: TKey, value: AnnouncementBarSettings[TKey]) => {
+    setSettings((current) => ({ ...current, [field]: value }));
+  };
+
+  const updateForm = (field: keyof AnnouncementForm, value: string | boolean) => {
+    setForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const saveSettings = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setIsSavingSettings(true);
+    setMessage("");
+    setError("");
+    try {
+      const response = await apiFetch<AnnouncementSettingsResponse>("/api/cms/announcement-bar/settings", {
+        method: "PATCH",
+        body: JSON.stringify({
+          isEnabled: settings.isEnabled,
+          enableMarquee: settings.enableMarquee,
+          scrollSpeed: settings.scrollSpeed,
+          direction: settings.direction,
+          pauseOnHover: settings.pauseOnHover,
+          showSeparator: settings.showSeparator,
+          separator: settings.separator,
+          backgroundColor: settings.backgroundColor,
+          textColor: settings.textColor,
+          fontSize: settings.fontSize,
+          barHeight: settings.barHeight,
+          isFullWidth: settings.isFullWidth,
+          showCloseButton: settings.showCloseButton,
+          rememberClose: settings.rememberClose,
+          position: settings.position
+        })
+      });
+      setSettings({ ...defaultSettings, ...(response.data?.settings ?? settings) });
+      setMessage("Announcement settings saved successfully.");
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Unable to save announcement settings");
+    } finally {
+      setIsSavingSettings(false);
+    }
+  };
+
+  const resetSettings = async () => {
+    setIsSavingSettings(true);
+    setMessage("");
+    setError("");
+    try {
+      const response = await apiFetch<AnnouncementSettingsResponse>("/api/cms/announcement-bar/settings/reset", {
+        method: "POST"
+      });
+      setSettings({ ...defaultSettings, ...(response.data?.settings ?? {}) });
+      setMessage("Announcement settings saved successfully.");
+    } catch (resetError) {
+      setError(resetError instanceof Error ? resetError.message : "Unable to reset announcement settings");
+    } finally {
+      setIsSavingSettings(false);
+    }
+  };
+
+  const openCreateForm = () => {
+    setEditingId("");
+    setForm({ ...emptyForm, sortOrder: String(items.length) });
+    setLinkMode("no_link");
+    setIsFormOpen(true);
+    setMessage("");
+    setError("");
+  };
+
+  const openEditForm = (item: AnnouncementItem) => {
+    setEditingId(item._id);
+    setForm(formFromItem(item));
+    setLinkMode(linkModeFromHref(item.href));
+    setIsFormOpen(true);
+    setMessage("");
+    setError("");
+  };
+
+  const updateLinkMode = (value: AnnouncementLinkMode) => {
+    setLinkMode(value);
+    if (value === "no_link") {
+      updateForm("href", "");
+    }
+  };
+
+  const saveItem = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!form.text.trim()) {
+      setMessage("");
+      setError("Announcement message is required.");
+      return;
+    }
+
+    if (form.text.trim().length > messageCharacterLimit) {
+      setMessage("");
+      setError("Announcement message should be short and clear.");
+      return;
+    }
+
+    if (!isValidLinkForMode(form.href.trim(), linkMode)) {
+      setMessage("");
+      setError("Please enter a valid link.");
+      return;
+    }
+
+    if (!form.alwaysShow) {
+      if (!form.startDate || !form.endDate) {
+        setMessage("");
+        setError("Start date and end date are required when Always Show is turned off.");
+        return;
+      }
+
+      if (new Date(form.endDate) < new Date(form.startDate)) {
+        setMessage("");
+        setError("End date cannot be before start date.");
+        return;
+      }
+    }
+
+    setIsSavingItem(true);
+    setMessage("");
+    setError("");
+    try {
+      if (editingId) {
+        await apiFetch<AnnouncementItemResponse>(`/api/cms/announcement-bar/items/${editingId}`, {
+          method: "PATCH",
+          body: JSON.stringify(payloadFromForm(form))
+        });
+        setMessage("Announcement updated successfully.");
+      } else {
+        await apiFetch<AnnouncementItemResponse>("/api/cms/announcement-bar/items", {
+          method: "POST",
+          body: JSON.stringify(payloadFromForm(form))
+        });
+        setMessage("Announcement created successfully.");
+      }
+      setIsFormOpen(false);
+      setEditingId("");
+      setForm(emptyForm);
+      setLinkMode("no_link");
+      await loadAnnouncementBar();
+      setMessage("Announcement saved successfully.");
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Unable to save announcement");
+    } finally {
+      setIsSavingItem(false);
+    }
+  };
+
+  const updateItemStatus = async (item: AnnouncementItem) => {
+    setMessage("");
+    setError("");
+    try {
+      await apiFetch<AnnouncementItemResponse>(`/api/cms/announcement-bar/items/${item._id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ isActive: !item.isActive })
+      });
+      setMessage("Announcement status updated successfully.");
+      await loadAnnouncementBar();
+    } catch (statusError) {
+      setError(statusError instanceof Error ? statusError.message : "Unable to update announcement status");
+    }
+  };
+
+  const moveItem = async (item: AnnouncementItem, direction: -1 | 1) => {
+    const currentIndex = items.findIndex((candidate) => candidate._id === item._id);
+    const nextIndex = currentIndex + direction;
+    if (currentIndex < 0 || nextIndex < 0 || nextIndex >= items.length) return;
+    const reorderedItems = [...items];
+    const [movedItem] = reorderedItems.splice(currentIndex, 1);
+    if (!movedItem) return;
+    reorderedItems.splice(nextIndex, 0, movedItem);
+    const payload = reorderedItems.map((candidate, index) => ({ id: candidate._id, sortOrder: index }));
+
+    setIsOrdering(true);
+    setMessage("");
+    setError("");
+    try {
+      await apiFetch<AnnouncementItemsResponse>("/api/cms/announcement-bar/items/reorder", {
+        method: "PATCH",
+        body: JSON.stringify({ items: payload })
+      });
+      setMessage("Announcement order updated successfully.");
+      await loadAnnouncementBar();
+    } catch (orderError) {
+      setError(orderError instanceof Error ? orderError.message : "Unable to update announcement order");
+    } finally {
+      setIsOrdering(false);
+    }
+  };
+
+  const deleteItem = async () => {
+    if (!deletingItem) return;
+    setMessage("");
+    setError("");
+    try {
+      await apiFetch(`/api/cms/announcement-bar/items/${deletingItem._id}`, { method: "DELETE" });
+      setMessage("Announcement deleted successfully.");
+      setDeletingItem(null);
+      await loadAnnouncementBar();
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Unable to delete announcement");
+    }
+  };
+
+  return (
+    <AuthGuard>
+      <AdminLayout>
+        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 sm:px-4 lg:px-5">
+          <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+            <div className="flex flex-col justify-between gap-5 p-5 sm:p-6 lg:flex-row lg:items-start">
+              <div className="min-w-0">
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+                  <Megaphone className="h-3.5 w-3.5" />
+                  Storewide message builder
+                </div>
+                <p className="font-admin-mono mt-5 text-xs font-semibold uppercase tracking-[0.28em] text-emerald-400">Home Page Builder</p>
+                <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Announcement Bar</h1>
+                <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Create concise store updates, control their schedule, and preview the exact customer experience.</p>
+              </div>
+              <button type="button" onClick={openCreateForm} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-500 bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400">
+                <Plus className="h-4 w-4" />
+                Add announcement
+              </button>
+            </div>
+            <div className="grid border-t border-zinc-800 bg-zinc-900/40 sm:grid-cols-2 xl:grid-cols-4">
+              <DashboardMetric label="Bar status" value={settings.isEnabled ? "Enabled" : "Hidden"} tone={settings.isEnabled ? "success" : "muted"} />
+              <DashboardMetric label="Active messages" value={`${activePreviewItems.length}/${items.length}`} tone={activePreviewItems.length ? "success" : "muted"} />
+              <DashboardMetric label="Scheduled" value={`${scheduledItems.length}`} tone={scheduledItems.length ? "warning" : "muted"} />
+              <DashboardMetric label="Clickable" value={`${clickableItems.length}`} tone={clickableItems.length ? "info" : "muted"} />
+            </div>
+          </section>
+
+          {message ? <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-300">{message}</div> : null}
+          {error ? <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300">{error}</div> : null}
+
+          <div className="grid min-w-0 gap-5 2xl:grid-cols-[minmax(0,1fr)_420px]">
+            <form onSubmit={saveSettings} className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
+              <div className="border-b border-zinc-800 pb-4">
+                <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-400">Step 1</p>
+                <h2 className="font-admin-heading text-xl font-semibold text-white">Appearance &amp; behavior</h2>
+                <p className="mt-1 text-sm text-zinc-400">Set visibility, movement, colors, size, and dismiss behavior.</p>
+              </div>
+              <div className="mt-5 grid gap-4 lg:grid-cols-2">
+                <ToggleField label="Show announcement bar" help="Display this bar across the storefront." checked={settings.isEnabled} onChange={(value) => updateSettings("isEnabled", value)} />
+                <ToggleField label="Move messages automatically" help="Continuously scroll active messages across the bar." checked={settings.enableMarquee} onChange={(value) => updateSettings("enableMarquee", value)} />
+                <SelectField label="Scrolling Speed" help="Choose how fast the announcement text should move." value={settings.scrollSpeed} options={speedOptions} onChange={(value) => updateSettings("scrollSpeed", value)} />
+                <SelectField label="Scrolling Direction" help="Choose the direction in which announcements should move." value={settings.direction} options={directionOptions} onChange={(value) => updateSettings("direction", value)} />
+                <ToggleField label="Pause on hover" help="Pause movement while a customer points at the bar." checked={settings.pauseOnHover} onChange={(value) => updateSettings("pauseOnHover", value)} />
+                <ToggleField label="Separate messages" help="Place a small symbol between each announcement." checked={settings.showSeparator} onChange={(value) => updateSettings("showSeparator", value)} />
+                <TextField label="Separator Symbol" help="Example: dot, vertical bar, star, or sparkle." value={settings.separator} onChange={(value) => updateSettings("separator", value)} />
+                <SelectField label="Text Size" help="Choose how large the announcement text should appear." value={settings.fontSize} options={fontSizeOptions} onChange={(value) => updateSettings("fontSize", value)} />
+                <ColorField label="Background Color" help="Choose the background color of the announcement bar." value={settings.backgroundColor} onChange={(value) => updateSettings("backgroundColor", value)} />
+                <ColorField label="Text Color" help="Choose the text color of the announcement messages." value={settings.textColor} onChange={(value) => updateSettings("textColor", value)} />
+                <SelectField label="Bar Height" help="Choose the height of the announcement bar." value={settings.barHeight} options={heightOptions} onChange={(value) => updateSettings("barHeight", value)} />
+                <ToggleField label="Full-width bar" help="Extend the announcement background across the storefront." checked={settings.isFullWidth} onChange={(value) => updateSettings("isFullWidth", value)} />
+                <SelectField label="Bar Position" help="Choose where the announcement bar should appear." value={settings.position} options={positionOptions} onChange={(value) => updateSettings("position", value)} />
+                <ToggleField label="Allow customers to dismiss" help="Show a close control on the storefront bar." checked={settings.showCloseButton} onChange={(value) => updateSettings("showCloseButton", value)} />
+                <ToggleField label="Remember dismissal" help="Keep the bar hidden when the same customer returns." checked={settings.rememberClose} onChange={(value) => updateSettings("rememberClose", value)} />
+              </div>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <button type="submit" disabled={isSavingSettings} className="inline-flex h-11 items-center gap-2 rounded-xl border border-emerald-500 bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-500">
+                  <Save className="h-4 w-4" />
+                  {isSavingSettings ? "Saving..." : "Save Settings"}
+                </button>
+                <button type="button" disabled={isSavingSettings} onClick={() => void resetSettings()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:opacity-60">
+                  <RotateCcw className="h-4 w-4" />
+                  Restore defaults
+                </button>
+              </div>
+            </form>
+
+            <section className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl 2xl:sticky 2xl:top-24 2xl:self-start">
+              <p className="font-admin-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-400">Storefront Result</p>
+              <h2 className="font-admin-heading mt-2 text-xl font-semibold text-white">Live Preview</h2>
+              <p className="mt-1 text-sm text-zinc-400">Preview the current colors, height, messages, and motion.</p>
+              <div className="mt-5 overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-900 p-3">
+                <PreviewBar settings={settings} items={activePreviewItems} />
+              </div>
+              <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
+                <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">Client tip</p>
+                <p className="mt-2 text-sm leading-6 text-zinc-400">Use one short message per announcement. Keep delivery, sale, and collection updates as separate rows so clients can reorder them easily.</p>
+              </div>
+            </section>
+          </div>
+
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-xl">
+            <div className="flex flex-col justify-between gap-3 border-b border-zinc-800 p-5 sm:flex-row sm:items-center">
+              <div>
+                <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-400">Step 2</p>
+                <h2 className="font-admin-heading text-xl font-semibold text-white">Messages</h2>
+                <p className="mt-1 text-sm text-zinc-400">Manage the wording, destination, schedule, and storefront order.</p>
+              </div>
+              <p className="w-fit rounded-full border border-zinc-700 bg-zinc-900 px-3 py-1.5 font-admin-mono text-xs font-semibold text-zinc-300">{items.length} messages</p>
+            </div>
+
+            {isLoading ? <div className="p-10 text-center text-sm font-semibold text-zinc-500">Loading announcements...</div> : null}
+            {!isLoading && !items.length ? (
+              <div className="p-10 text-center">
+                <p className="font-admin-heading text-base font-semibold text-white">No announcements yet.</p>
+                <p className="mt-2 text-sm text-zinc-500">Add your first announcement to start showing messages on your website.</p>
+              </div>
+            ) : null}
+            {!isLoading && items.length ? (
+              <div>
+                <div className="hidden overflow-x-auto xl:block">
+                <table className="w-full min-w-[820px] table-fixed border-collapse text-sm">
+                  <thead className="border-b border-zinc-700 bg-zinc-900/80">
+                    <tr>
+                      <th className="w-[13%] border-r border-zinc-700 px-3 py-3 text-left font-admin-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-400">Order</th>
+                      <th className="w-[27%] border-r border-zinc-700 px-4 py-3 text-left font-admin-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-400">Message</th>
+                      <th className="w-[15%] border-r border-zinc-700 px-4 py-3 text-left font-admin-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-400">Destination</th>
+                      <th className="w-[10%] border-r border-zinc-700 px-4 py-3 text-center font-admin-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-400">Status</th>
+                      <th className="w-[15%] border-r border-zinc-700 px-4 py-3 text-left font-admin-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-400">Schedule</th>
+                      <th className="w-[20%] px-4 py-3 text-right font-admin-mono text-[11px] font-semibold uppercase tracking-[0.18em] text-zinc-400">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((item, index) => (
+                      <tr key={item._id} className="border-b border-zinc-800 align-middle transition last:border-b-0 hover:bg-zinc-900/70">
+                        <td className="border-r border-zinc-800 px-3 py-4">
+                          <div className="flex items-center gap-1">
+                            <button type="button" title="Move up" aria-label={`Move ${item.text} up`} disabled={index === 0 || isOrdering} onClick={() => void moveItem(item, -1)} className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-35">
+                              <ArrowUp className="h-4 w-4" />
+                            </button>
+                            <button type="button" title="Move down" aria-label={`Move ${item.text} down`} disabled={index === items.length - 1 || isOrdering} onClick={() => void moveItem(item, 1)} className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-35">
+                              <ArrowDown className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </td>
+                        <td className="border-r border-zinc-800 px-4 py-4">
+                          <div className="flex min-w-0 items-start gap-3">
+                            <div className="grid h-9 w-9 shrink-0 place-items-center border border-zinc-700 bg-zinc-900 text-base text-zinc-100">{item.icon || item.badgeText?.slice(0, 1) || "-"}</div>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                {item.badgeText ? <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide" style={{ backgroundColor: item.badgeBackgroundColor, color: item.badgeTextColor }}>{item.badgeText}</span> : null}
+                                {item.isHighlighted ? <span className="border border-amber-800/60 bg-amber-950/40 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">Highlighted</span> : null}
+                              </div>
+                              <p className="mt-1 line-clamp-2 font-semibold leading-5 text-white">{item.text}</p>
+                              <p className="mt-1 font-admin-mono text-[11px] text-zinc-500">Display order {item.sortOrder}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="border-r border-zinc-800 px-4 py-4">
+                          <p className="truncate font-admin-mono text-xs text-zinc-300" title={item.href || "Not clickable"}>{item.href || "Not clickable"}</p>
+                          <p className="mt-1 text-xs text-zinc-500">{item.target === "new_tab" ? "New tab" : "Same tab"}</p>
+                        </td>
+                        <td className="border-r border-zinc-800 px-4 py-4 text-center">
+                          <span className={`inline-flex border px-2.5 py-1 text-xs font-semibold ${item.isActive ? "border-emerald-800 bg-emerald-950/50 text-emerald-300" : "border-zinc-700 bg-zinc-900 text-zinc-400"}`}>{item.isActive ? "Active" : "Inactive"}</span>
+                        </td>
+                        <td className="border-r border-zinc-800 px-4 py-4 text-sm text-zinc-400">{item.alwaysShow ? "Always show" : <span className="line-clamp-2">{formatDate(item.startDate)} to {formatDate(item.endDate)}</span>}</td>
+                        <td className="px-4 py-4">
+                          <div className="flex justify-end gap-1.5">
+                            <button type="button" title="Edit" aria-label={`Edit ${item.text}`} onClick={() => openEditForm(item)} className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">
+                              <Pencil className="h-4 w-4" />
+                            </button>
+                            <button type="button" title={item.isActive ? "Deactivate" : "Activate"} aria-label={`${item.isActive ? "Deactivate" : "Activate"} ${item.text}`} onClick={() => void updateItemStatus(item)} className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">
+                              {item.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                            <button type="button" title="Delete" aria-label={`Delete ${item.text}`} onClick={() => setDeletingItem(item)} className="border border-red-900/70 bg-red-950/30 p-2 text-red-400 transition hover:bg-red-950/60">
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                </div>
+
+                <div className="divide-y divide-zinc-800 xl:hidden">
+                  {items.map((item, index) => (
+                    <article key={item._id} className="p-4 sm:p-5">
+                      <div className="flex min-w-0 items-start gap-3">
+                        <div className="grid h-10 w-10 shrink-0 place-items-center border border-zinc-700 bg-zinc-900 text-base text-white">{item.icon || item.badgeText?.slice(0, 1) || "-"}</div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2">
+                            {item.badgeText ? <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide" style={{ backgroundColor: item.badgeBackgroundColor, color: item.badgeTextColor }}>{item.badgeText}</span> : null}
+                            {item.isHighlighted ? <span className="border border-amber-800/60 bg-amber-950/40 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-300">Highlighted</span> : null}
+                            <span className={`border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${item.isActive ? "border-emerald-800 bg-emerald-950/50 text-emerald-300" : "border-zinc-700 bg-zinc-900 text-zinc-400"}`}>{item.isActive ? "Active" : "Inactive"}</span>
+                          </div>
+                          <h3 className="mt-2 break-words font-admin-heading text-base font-semibold leading-6 text-white">{item.text}</h3>
+                        </div>
+                      </div>
+
+                      <dl className="mt-4 grid gap-3 border-y border-zinc-800 py-3 text-sm sm:grid-cols-3">
+                        <div className="min-w-0">
+                          <dt className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Destination</dt>
+                          <dd className="mt-1 truncate text-zinc-300" title={item.href || "Not clickable"}>{item.href || "Not clickable"}</dd>
+                        </div>
+                        <div>
+                          <dt className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Opens in</dt>
+                          <dd className="mt-1 text-zinc-300">{item.target === "new_tab" ? "New tab" : "Same tab"}</dd>
+                        </div>
+                        <div>
+                          <dt className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Schedule</dt>
+                          <dd className="mt-1 text-zinc-300">{item.alwaysShow ? "Always show" : `${formatDate(item.startDate)} to ${formatDate(item.endDate)}`}</dd>
+                        </div>
+                      </dl>
+
+                      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="flex items-center gap-2">
+                          <span className="font-admin-mono text-[11px] text-zinc-500">Order {item.sortOrder}</span>
+                          <button type="button" aria-label={`Move ${item.text} up`} disabled={index === 0 || isOrdering} onClick={() => void moveItem(item, -1)} className="grid h-9 w-9 place-items-center border border-zinc-700 bg-zinc-900 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-35"><ArrowUp className="h-4 w-4" /></button>
+                          <button type="button" aria-label={`Move ${item.text} down`} disabled={index === items.length - 1 || isOrdering} onClick={() => void moveItem(item, 1)} className="grid h-9 w-9 place-items-center border border-zinc-700 bg-zinc-900 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-35"><ArrowDown className="h-4 w-4" /></button>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 sm:flex">
+                          <button type="button" onClick={() => openEditForm(item)} className="inline-flex h-9 items-center justify-center gap-2 border border-zinc-700 bg-zinc-900 px-3 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800"><Pencil className="h-3.5 w-3.5" /> Edit</button>
+                          <button type="button" onClick={() => void updateItemStatus(item)} className="inline-flex h-9 items-center justify-center gap-2 border border-zinc-700 bg-zinc-900 px-3 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800">{item.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />} {item.isActive ? "Hide" : "Show"}</button>
+                          <button type="button" onClick={() => setDeletingItem(item)} className="inline-flex h-9 items-center justify-center gap-2 border border-red-900/70 bg-red-950/30 px-3 text-xs font-semibold text-red-400 transition hover:bg-red-950/60"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </section>
+        </div>
+
+        {isFormOpen ? (
+          <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-3 backdrop-blur-sm sm:p-5">
+            <form onSubmit={saveItem} className="max-h-[92vh] w-full max-w-5xl overflow-y-auto border border-zinc-700 bg-zinc-950 shadow-2xl">
+              <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-zinc-800 bg-zinc-950 px-5 py-4">
+                <div>
+                  <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">Announcement Builder</p>
+                  <h2 className="font-admin-heading mt-1 text-2xl font-semibold text-white">{editingId ? "Edit Announcement" : "Add Announcement"}</h2>
+                  <p className="mt-1 text-sm text-zinc-400">Create a short store message your customers can read at a glance.</p>
+                </div>
+                <button type="button" title="Cancel" onClick={() => setIsFormOpen(false)} className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+                <div className="space-y-5">
+                  <section className="border border-zinc-800 bg-zinc-900/45 p-4">
+                    <div className="flex items-center gap-2">
+                      <Megaphone className="h-4 w-4 text-emerald-400" />
+                      <h3 className="font-admin-heading text-sm font-semibold text-white">Message Content</h3>
+                    </div>
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      <div className="sm:col-span-2">
+                        <TextAreaField label="Announcement Message" required help="Write a short message customers can quickly read." placeholder="Example: Free delivery on orders over Rs. 3000" value={form.text} maxLength={messageCharacterLimit} onChange={(value) => updateForm("text", value)} />
+                        <div className="mt-1 flex items-center justify-between gap-3">
+                          <p className="text-xs font-medium text-zinc-500">Keep it short, clear, and action-focused.</p>
+                          <p className={`font-admin-mono text-xs font-semibold ${form.text.length > messageCharacterLimit ? "text-red-400" : "text-zinc-500"}`}>{form.text.length} / {messageCharacterLimit}</p>
+                        </div>
+                      </div>
+                      <TextField label="Icon or Emoji" help="Add a small icon, emoji, or short label before the message." placeholder="Example: Delivery, Sale, New" value={form.icon} onChange={(value) => updateForm("icon", value)} />
+                      <NumberField label="Display Order" help="Lower numbers appear first." value={form.sortOrder} onChange={(value) => updateForm("sortOrder", value)} />
+                    </div>
+                    <div className="mt-4">
+                      <p className="mb-2 font-admin-mono text-xs font-semibold uppercase tracking-wide text-zinc-500">Quick examples</p>
+                      <div className="flex flex-wrap gap-2">
+                        {announcementExamples.map((example) => (
+                          <button
+                            key={example.label}
+                            type="button"
+                            onClick={() => {
+                              setForm((current) => ({ ...current, text: example.text, icon: example.icon, href: example.href }));
+                              setLinkMode("website_page");
+                            }}
+                            className="border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-emerald-700 hover:text-white"
+                          >
+                            {example.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="border border-zinc-800 bg-zinc-900/20 p-4">
+                    <div className="flex items-center gap-2">
+                      <LinkIcon className="h-4 w-4 text-emerald-400" />
+                      <h3 className="font-admin-heading text-sm font-semibold text-white">Click Destination</h3>
+                    </div>
+                    <div className="mt-4 space-y-4">
+                      <SegmentedField label="Link Type" value={linkMode} options={linkModeOptions} onChange={updateLinkMode} />
+                      <div className="grid gap-4 sm:grid-cols-2">
+                        {linkMode !== "no_link" ? (
+                          <TextField
+                            label="Where should this announcement go?"
+                            help="Leave empty if this announcement should not be clickable."
+                            placeholder={linkMode === "website_page" ? "Example: /sale, /products, /eid-collection" : "Example: https://example.com"}
+                            value={form.href}
+                            onChange={(value) => updateForm("href", value)}
+                          />
+                        ) : null}
+                        <SelectField label="How should the link open?" help="Choose whether the link opens in the same tab or a new tab." value={form.target} options={targetOptions} onChange={(value) => updateForm("target", value)} />
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="border border-zinc-800 bg-zinc-900/20 p-4">
+                    <div className="flex items-center gap-2">
+                      <CalendarDays className="h-4 w-4 text-emerald-400" />
+                      <h3 className="font-admin-heading text-sm font-semibold text-white">Visibility and Schedule</h3>
+                    </div>
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      <ToggleField label="Active" help="Only active announcements appear on your website." checked={form.isActive} onChange={(value) => updateForm("isActive", value)} />
+                      <ToggleField label="Always Show" help="Turn this on if this announcement should always be visible." checked={form.alwaysShow} onChange={(value) => updateForm("alwaysShow", value)} />
+                      {!form.alwaysShow ? (
+                        <>
+                          <TextField label="Start Date" type="date" help="Choose when this announcement should start showing." value={form.startDate} onChange={(value) => updateForm("startDate", value)} />
+                          <TextField label="End Date" type="date" help="Choose when this announcement should stop showing." value={form.endDate} onChange={(value) => updateForm("endDate", value)} />
+                        </>
+                      ) : null}
+                    </div>
+                  </section>
+
+                  <section className="border border-zinc-800 bg-zinc-900/20 p-4">
+                    <div className="flex items-center gap-2">
+                      <Megaphone className="h-4 w-4 text-emerald-400" />
+                      <h3 className="font-admin-heading text-sm font-semibold text-white">Badge and Highlight</h3>
+                    </div>
+                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                      <ToggleField label="Highlight Message" help="Use this for important messages like sales, new arrivals, or urgent updates." checked={form.isHighlighted} onChange={(value) => updateForm("isHighlighted", value)} />
+                      <TextField label="Message Badge" help="A small label shown before the announcement message." placeholder="Example: New, Sale, Hot" value={form.badgeText} onChange={(value) => updateForm("badgeText", value)} />
+                      {form.badgeText.trim() ? (
+                        <>
+                          <ColorField label="Badge Background Color" help="Choose the badge background color." value={form.badgeBackgroundColor} onChange={(value) => updateForm("badgeBackgroundColor", value)} />
+                          <ColorField label="Badge Text Color" help="Choose the badge text color." value={form.badgeTextColor} onChange={(value) => updateForm("badgeTextColor", value)} />
+                        </>
+                      ) : null}
+                    </div>
+                  </section>
+                </div>
+
+                <aside className="space-y-4">
+                  <section className="border border-zinc-700 bg-zinc-900 p-4 text-white">
+                    <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">Live Message Preview</p>
+                    <p className="mt-1 text-xs leading-5 text-white/60">See how this announcement will look before saving.</p>
+                    <div className="mt-4 overflow-hidden border border-white/10" style={{ backgroundColor: settings.backgroundColor, color: settings.textColor }}>
+                      <div className={`group flex ${heightClass[settings.barHeight]} items-center whitespace-nowrap px-4`}>
+                        <div
+                          className={`flex min-w-max items-center ${settings.enableMarquee ? "announcement-admin-preview-track" : ""} ${settings.pauseOnHover ? "group-hover:[animation-play-state:paused]" : ""}`}
+                          style={{ animationDuration: speedDuration[settings.scrollSpeed], animationDirection: settings.direction === "right" ? "reverse" : "normal" }}
+                        >
+                          {(settings.enableMarquee ? [0, 1] : [0]).map((index) => (
+                            <span key={index} className={`inline-flex items-center gap-2 px-4 font-bold ${form.isHighlighted || (linkMode !== "no_link" && form.href) ? "underline decoration-current/40 underline-offset-4" : ""} ${fontSizeClass[settings.fontSize]}`}>
+                              {form.icon ? <span>{form.icon}</span> : null}
+                              {form.badgeText ? <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide" style={{ backgroundColor: form.badgeBackgroundColor, color: form.badgeTextColor }}>{form.badgeText}</span> : null}
+                              <span>{form.text || "Your announcement message will appear here"}</span>
+                              {settings.showSeparator ? <span className="opacity-60">{settings.separator || "\u2022"}</span> : null}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  <section className="border border-zinc-800 bg-zinc-900/20 p-4">
+                    <h3 className="font-admin-heading text-sm font-semibold text-white">Storefront Result</h3>
+                    <div className="mt-3 space-y-2 text-sm text-zinc-400">
+                      <ResultRow label="Status" value={form.isActive ? "Visible" : "Hidden"} active={form.isActive} />
+                      <ResultRow label="Link" value={linkMode !== "no_link" && form.href ? "Clickable" : "Not clickable"} active={linkMode !== "no_link" && Boolean(form.href)} />
+                      <ResultRow label="Schedule" value={scheduleStatus(form)} active={scheduleStatus(form) !== "Hidden" && scheduleStatus(form) !== "Expired"} />
+                      <ResultRow label="Badge" value={form.badgeText.trim() ? "Enabled" : "Disabled"} active={Boolean(form.badgeText.trim())} />
+                      <ResultRow label="Highlight" value={form.isHighlighted ? "Enabled" : "Disabled"} active={form.isHighlighted} />
+                    </div>
+                  </section>
+                </aside>
+              </div>
+
+              <div className="sticky bottom-0 flex flex-wrap justify-end gap-3 border-t border-zinc-800 bg-zinc-950 px-5 py-4">
+                <button type="button" onClick={() => setIsFormOpen(false)} className="h-11 border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">Cancel</button>
+                <button type="submit" disabled={isSavingItem} className="inline-flex h-11 items-center gap-2 border border-emerald-500 bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-500">
+                  <Save className="h-4 w-4" />
+                  {isSavingItem ? "Saving..." : "Save Announcement"}
+                </button>
+              </div>
+            </form>
+          </div>
+        ) : null}
+
+        {deletingItem ? (
+          <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm">
+            <div className="w-full max-w-md border border-zinc-700 bg-zinc-950 p-5 shadow-2xl">
+              <h2 className="font-admin-heading text-xl font-semibold text-white">Delete announcement?</h2>
+              <p className="mt-2 text-sm text-zinc-400">This will remove "{deletingItem.text}" from your CMS.</p>
+              <div className="mt-5 flex justify-end gap-3">
+                <button type="button" onClick={() => setDeletingItem(null)} className="h-11 border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">Cancel</button>
+                <button type="button" onClick={() => void deleteItem()} className="h-11 border border-red-600 bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-500">Delete</button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </AdminLayout>
+    </AuthGuard>
+  );
+}
+
+function PreviewBar({ settings, items }: { settings: AnnouncementBarSettings; items: AnnouncementItem[] }) {
+  if (!settings.isEnabled || !items.length) {
+    return <div className="rounded-xl border border-zinc-700 bg-zinc-950 px-4 py-8 text-center text-sm font-semibold text-zinc-500">No active announcements to preview.</div>;
+  }
+
+  const previewItems = settings.enableMarquee ? [...items, ...items] : items;
+
+  return (
+    <div className="overflow-hidden rounded-xl" style={{ backgroundColor: settings.backgroundColor, color: settings.textColor }}>
+      <div className={`flex ${heightClass[settings.barHeight]} items-center whitespace-nowrap px-3`}>
+        <div
+          className={`flex min-w-max items-center ${settings.enableMarquee ? "announcement-admin-preview-track" : ""} ${settings.pauseOnHover ? "hover:[animation-play-state:paused]" : ""}`}
+          style={{
+            animationDuration: speedDuration[settings.scrollSpeed],
+            animationDirection: settings.direction === "right" ? "reverse" : "normal"
+          }}
+        >
+          {previewItems.map((item, index) => (
+            <span key={`${item._id}-${index}`} className={`inline-flex items-center gap-2 px-4 font-bold ${fontSizeClass[settings.fontSize]} ${item.isHighlighted ? "underline decoration-current/40 underline-offset-4" : ""}`}>
+              {item.icon ? <span>{item.icon}</span> : null}
+              {item.badgeText ? <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide" style={{ backgroundColor: item.badgeBackgroundColor, color: item.badgeTextColor }}>{item.badgeText}</span> : null}
+              <span>{item.text}</span>
+              {settings.showSeparator ? <span className="opacity-60">{settings.separator || "\u2022"}</span> : null}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DashboardMetric({ label, value, tone }: { label: string; value: string; tone: "success" | "warning" | "info" | "muted" }) {
+  const toneClass = tone === "success" ? "text-emerald-300" : tone === "warning" ? "text-amber-300" : tone === "info" ? "text-sky-300" : "text-zinc-400";
+  return (
+    <div className="border-b border-zinc-800 px-5 py-4 sm:border-r sm:last:border-r-0 xl:border-b-0">
+      <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">{label}</p>
+      <p className={`mt-2 text-2xl font-semibold ${toneClass}`}>{value}</p>
+    </div>
+  );
+}
+
+function ToggleField({ label, help, checked, onChange }: { label: string; help: string; checked: boolean; onChange: (value: boolean) => void }) {
+  return (
+    <label className="flex min-h-24 items-start justify-between gap-4 rounded-2xl border border-zinc-800 bg-zinc-900/45 px-4 py-3 transition hover:border-zinc-700">
+      <span>
+        <span className="block text-sm font-semibold text-zinc-200">{label}</span>
+        <span className="mt-1 block text-xs leading-5 text-zinc-500">{help}</span>
+      </span>
+      <span className={`mt-1 h-6 w-11 shrink-0 rounded-full p-0.5 transition ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}>
+        <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
+        <span className={`block h-5 w-5 rounded-full bg-white transition ${checked ? "translate-x-5" : ""}`} />
+      </span>
+    </label>
+  );
+}
+
+function SelectField<TValue extends string>({ label, help, value, options, onChange }: { label: string; help?: string; value: TValue; options: Array<{ label: string; value: TValue }>; onChange: (value: TValue) => void }) {
+  return (
+    <label className="block">
+      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
+      <select value={value} onChange={(event) => onChange(event.target.value as TValue)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-medium text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15">
+        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+      {help ? <span className="mt-1 block text-xs leading-5 text-zinc-500">{help}</span> : null}
+    </label>
+  );
+}
+
+function SegmentedField<TValue extends string>({ label, value, options, onChange }: { label: string; value: TValue; options: Array<{ label: string; value: TValue; help: string }>; onChange: (value: TValue) => void }) {
+  return (
+    <div>
+      <p className="mb-2 text-sm font-semibold text-zinc-300">{label}</p>
+      <div className="grid gap-2 sm:grid-cols-3">
+        {options.map((option) => {
+          const isSelected = value === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              onClick={() => onChange(option.value)}
+              className={`rounded-2xl border px-3 py-2 text-left transition ${isSelected ? "border-emerald-500 bg-emerald-500 text-zinc-950" : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-500"}`}
+            >
+              <span className="block text-sm font-semibold">{option.label}</span>
+              <span className={`mt-1 block text-xs leading-4 ${isSelected ? "text-zinc-900/75" : "text-zinc-500"}`}>{option.help}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function TextField({ label, help, value, onChange, placeholder = "", type = "text" }: { label: string; help?: string; value: string; onChange: (value: string) => void; placeholder?: string; type?: string }) {
+  return (
+    <label className="block">
+      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
+      <input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15" />
+      {help ? <span className="mt-1 block text-xs leading-5 text-zinc-500">{help}</span> : null}
+    </label>
+  );
+}
+
+function TextAreaField({ label, help, value, onChange, placeholder = "", required = false, maxLength }: { label: string; help?: string; value: string; onChange: (value: string) => void; placeholder?: string; required?: boolean; maxLength?: number }) {
+  return (
+    <label className="block">
+      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
+      <textarea required={required} maxLength={maxLength} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} rows={3} className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15" />
+      {help ? <span className="mt-1 block text-xs leading-5 text-zinc-500">{help}</span> : null}
+    </label>
+  );
+}
+
+function NumberField({ label, help, value, onChange }: { label: string; help?: string; value: string; onChange: (value: string) => void }) {
+  return <TextField label={label} help={help} type="number" value={value} onChange={onChange} />;
+}
+
+function ColorField({ label, help, value, onChange }: { label: string; help: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="block">
+      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
+      <div className="flex gap-2">
+        <input type="color" value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-12 rounded-xl border border-zinc-700 bg-zinc-900 p-1" />
+        <input type="text" value={value} onChange={(event) => onChange(event.target.value)} className="h-11 min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-3 font-admin-mono text-sm font-medium text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15" />
+      </div>
+      <span className="mt-1 block text-xs leading-5 text-zinc-500">{help}</span>
+    </label>
+  );
+}
+
+function ResultRow({ label, value, active }: { label: string; value: string; active: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2">
+      <span className="font-admin-mono text-[11px] font-semibold uppercase tracking-wide text-zinc-500">{label}</span>
+      <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${active ? "border-emerald-800 bg-emerald-950/50 text-emerald-300" : "border-zinc-700 bg-zinc-950 text-zinc-500"}`}>{value}</span>
+    </div>
+  );
+}

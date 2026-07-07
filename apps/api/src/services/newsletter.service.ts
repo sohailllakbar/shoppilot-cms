@@ -15,12 +15,14 @@ type RequestMetadata = {
   userAgent?: string;
 };
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const buildSubscriberSearchFilter = (search?: string) => {
   if (!search) {
     return {};
   }
 
-  const searchPattern = new RegExp(search, "i");
+  const searchPattern = new RegExp(escapeRegex(search), "i");
 
   return {
     $or: [

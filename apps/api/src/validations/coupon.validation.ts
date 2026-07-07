@@ -84,6 +84,7 @@ export const createCouponSchema = z.object({
 export const listCouponsSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
+    search: z.string().trim().max(120).optional(),
     isActive: booleanQuerySchema
   })
 });

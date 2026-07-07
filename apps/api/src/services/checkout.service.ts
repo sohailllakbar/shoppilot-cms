@@ -3,6 +3,7 @@ import { CartModel, type Cart } from "../models/cart.model.js";
 import { CouponModel } from "../models/coupon.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
+import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { applyCouponToAmount } from "./coupon.service.js";
 import type { CheckoutInput, CheckoutSummaryInput } from "../validations/checkout.validation.js";
@@ -18,6 +19,27 @@ type CheckoutItem = {
   price: number;
   quantity: number;
   total: number;
+  variantId: string;
+  variantTitle: string;
+  sku: string;
+  selectedOptions: Array<{
+    optionId: string;
+    optionLabel: string;
+    valueId: string;
+    valueLabel: string;
+  }>;
+};
+
+type ProductVariantSnapshot = {
+  id: string;
+  title: string;
+  optionSignature: string;
+  sku?: string;
+  price?: number | null;
+  discountPrice?: number | null;
+  stock: number;
+  image?: string;
+  enabled?: boolean;
 };
 
 const getCartOrFail = async (userId: string, session?: ClientSession) => {
@@ -31,12 +53,53 @@ const getCartOrFail = async (userId: string, session?: ClientSession) => {
   return cart;
 };
 
-const getSnapshotPrice = (product: ProductDocument) => {
+const variantSnapshot = (variant: unknown): ProductVariantSnapshot => {
+  const plain = typeof (variant as { toObject?: () => unknown }).toObject === "function"
+    ? (variant as { toObject: () => ProductVariantSnapshot }).toObject()
+    : variant as ProductVariantSnapshot;
+
+  return plain;
+};
+
+const resolveCartVariant = (product: ProductDocument, variantId = "", optionSignature = "") => {
+  const variants = Array.isArray(product.variants) ? product.variants.map((variant) => variantSnapshot(variant)) : [];
+
+  if (!variants.length) return null;
+
+  const variant = variants.find((item) => item.enabled !== false && ((variantId && item.id === variantId) || item.optionSignature === optionSignature));
+  if (!variant) {
+    throw new ApiError(400, `${product.name} variant is no longer available`);
+  }
+
+  return variant;
+};
+
+const getSnapshotPrice = (product: ProductDocument, variant?: ProductVariantSnapshot | null) => {
+  if (variant && variant.price !== null && variant.price !== undefined) {
+    return variant.discountPrice ?? variant.price;
+  }
+
   return product.discountPrice ?? product.price;
 };
 
-const getSnapshotImage = (product: ProductDocument) => {
+const getSnapshotImage = (product: ProductDocument, variant?: ProductVariantSnapshot | null) => {
+  if (variant?.image) return variant.image;
+
   return product.images[0] ?? "";
+};
+
+const assertPaymentMethodEnabled = async (paymentMethod: CheckoutInput["paymentMethod"]) => {
+  const settings = await SettingsModel.findOne({ singletonKey: "store-settings" }).lean();
+  const isEnabled =
+    paymentMethod === "cash_on_delivery"
+      ? settings?.cashOnDeliveryEnabled !== false
+      : paymentMethod === "bank_transfer"
+        ? settings?.bankTransferEnabled === true
+        : settings?.onlinePaymentEnabled === true;
+
+  if (!isEnabled) {
+    throw new ApiError(400, "Selected payment method is not available");
+  }
 };
 
 const readProductForCheckout = async (productId: string, session?: ClientSession) => {
@@ -59,20 +122,26 @@ const buildCheckoutItems = async (cart: Cart, session?: ClientSession) => {
 
   for (const cartItem of cart.items) {
     const product = await readProductForCheckout(cartItem.product.toString(), session);
+    const variant = resolveCartVariant(product, cartItem.variantId, cartItem.optionSignature);
+    const availableStock = variant?.stock ?? product.stock;
 
-    if (cartItem.quantity > product.stock) {
-      throw new ApiError(400, `Only ${product.stock} items available in stock for ${product.name}`);
+    if (cartItem.quantity > availableStock) {
+      throw new ApiError(400, `Only ${availableStock} items available in stock for ${product.name}`);
     }
 
-    const price = getSnapshotPrice(product);
+    const price = getSnapshotPrice(product, variant);
 
     items.push({
       product: product._id,
       name: product.name,
-      image: getSnapshotImage(product),
+      image: getSnapshotImage(product, variant),
       price,
       quantity: cartItem.quantity,
-      total: price * cartItem.quantity
+      total: price * cartItem.quantity,
+      variantId: variant?.id ?? cartItem.variantId ?? "",
+      variantTitle: variant?.title ?? cartItem.variantTitle ?? "",
+      sku: variant?.sku || cartItem.sku || product.sku,
+      selectedOptions: cartItem.selectedOptions ?? []
     });
   }
 
@@ -86,11 +155,15 @@ const calculateCheckoutTotals = async (
   const subtotal = items.reduce((sum, item) => sum + item.total, 0);
   const couponResult = input.couponCode ? await applyCouponToAmount(input.couponCode, subtotal) : null;
   const discount = couponResult?.discountAmount ?? 0;
-  const totalAmount = Math.max(subtotal + input.deliveryFee - discount, 0);
+  const settings = await SettingsModel.findOne({ singletonKey: "store-settings" }).lean();
+  const baseDeliveryFee = Math.max(0, settings?.deliveryFee ?? 0);
+  const freeDeliveryThreshold = Math.max(0, settings?.freeDeliveryThreshold ?? 0);
+  const deliveryFee = freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold ? 0 : baseDeliveryFee;
+  const totalAmount = Math.max(subtotal + deliveryFee - discount, 0);
 
   return {
     couponResult,
-    deliveryFee: input.deliveryFee,
+    deliveryFee,
     discount,
     subtotal,
     totalAmount
@@ -113,6 +186,7 @@ export const calculateCheckoutSummary = async (userId: string, input: CheckoutSu
 };
 
 export const completeCheckout = async (userId: string, input: CheckoutInput) => {
+  await assertPaymentMethodEnabled(input.paymentMethod);
   const session = await mongoose.startSession();
 
   try {
@@ -145,11 +219,19 @@ export const completeCheckout = async (userId: string, input: CheckoutInput) => 
       createdOrder = order;
 
       for (const item of items) {
-        await ProductModel.updateOne(
-          { _id: item.product },
-          { $inc: { stock: -item.quantity } },
-          { session }
-        );
+        if (item.variantId) {
+          await ProductModel.updateOne(
+            { _id: item.product, "variants.id": item.variantId },
+            { $inc: { stock: -item.quantity, "variants.$.stock": -item.quantity } },
+            { session }
+          );
+        } else {
+          await ProductModel.updateOne(
+            { _id: item.product },
+            { $inc: { stock: -item.quantity } },
+            { session }
+          );
+        }
       }
 
       if (totals.couponResult) {

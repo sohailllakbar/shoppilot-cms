@@ -35,8 +35,10 @@ const statusStyles: Record<string, string> = {
   closed: "bg-slate-100 text-slate-700 ring-slate-200"
 };
 
+const fallbackBadgeStyle = "bg-slate-100 text-slate-700 ring-slate-200";
 const formatMoney = (value: number, currency = "PKR") => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ");
+const badgeClass = (value: string) => statusStyles[value] ?? fallbackBadgeStyle;
 
 export default function ReturnsPage() {
   const [requests, setRequests] = useState<ReturnRequestListResponse["requests"]>([]);
@@ -179,7 +181,7 @@ export default function ReturnsPage() {
                         </td>
                         <td className="px-4 py-4 font-medium capitalize text-slate-700">{formatLabel(request.requestType)}</td>
                         <td className="px-4 py-4">
-                          <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ${statusStyles[request.requestStatus]}`}>
+                          <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ${badgeClass(request.requestStatus)}`}>
                             {formatLabel(request.requestStatus)}
                           </span>
                         </td>

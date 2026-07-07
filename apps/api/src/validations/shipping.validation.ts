@@ -80,6 +80,7 @@ export const updateShippingZoneSchema = z.object({
 export const listShippingZonesSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
+    search: z.string().trim().max(120).optional(),
     country: z.string().trim().optional(),
     province: z.string().trim().optional(),
     city: z.string().trim().optional(),

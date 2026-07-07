@@ -4,6 +4,7 @@ import { ReviewModel, type Review } from "../models/review.model.js";
 import { ApiError } from "../utils/api-error.js";
 import type {
   CreateReviewInput,
+  ListPublicTestimonialsQuery,
   ListProductReviewsQuery,
   ListReviewsQuery,
   UpdateReviewInput,
@@ -26,6 +27,8 @@ const emptyRatingBreakdown = (): RatingBreakdown => ({
   1: 0
 });
 
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 const ensureProductExists = async (productId: string) => {
   const product = await ProductModel.exists({ _id: productId });
 
@@ -46,11 +49,12 @@ const buildReviewFilter = (query: ListReviewsQuery): FilterQuery<Review> => {
   }
 
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
 
     filter.$or = [
       { customerName: searchPattern },
       { customerEmail: searchPattern },
+      { title: searchPattern },
       { comment: searchPattern }
     ];
   }
@@ -109,6 +113,18 @@ export const listReviews = async (query: ListReviewsQuery) => {
       totalPages: Math.ceil(total / query.limit)
     }
   };
+};
+
+export const listPublicTestimonials = async (query: ListPublicTestimonialsQuery) => {
+  const reviews = await ReviewModel.find({
+    status: "approved",
+    isFeatured: true
+  })
+    .populate("product", "name slug images")
+    .sort({ createdAt: -1 })
+    .limit(query.limit);
+
+  return { reviews };
 };
 
 export const listReviewsByProduct = async (productId: string, query: ListProductReviewsQuery) => {
