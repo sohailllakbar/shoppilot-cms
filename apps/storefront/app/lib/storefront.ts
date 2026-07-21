@@ -124,6 +124,7 @@ export type ProductListResponse = {
 export const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 export const customerTokenKey = "shoppilot_customer_token";
 export const fallbackImage = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1400&q=80";
+const apiTimeoutMs = 3500;
 
 export const formatMoney = (value: number, currency = "Rs") => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 
@@ -131,29 +132,51 @@ export const productImage = (product: Product) => product.images?.[0] || fallbac
 
 export const categoryName = (category: Product["category"]) => (typeof category === "string" ? "Catalog" : category?.name ?? "Catalog");
 
+type StorefrontFetchOptions = RequestInit & {
+  next?: {
+    revalidate: number;
+  };
+};
+
+const createTimeoutSignal = () => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), apiTimeoutMs);
+  return { signal: controller.signal, cleanup: () => clearTimeout(timeout) };
+};
+
 export async function fetchStorefrontApi<TData>(path: string, fallback: TData, revalidate = 0) {
+  const timeout = createTimeoutSignal();
   try {
-    const response = await fetch(`${apiBaseUrl}${path}`, revalidate > 0 ? { next: { revalidate } } : { cache: "no-store" });
+    const requestOptions: StorefrontFetchOptions = revalidate > 0 ? { next: { revalidate }, signal: timeout.signal } : { cache: "no-store", signal: timeout.signal };
+    const response = await fetch(`${apiBaseUrl}${path}`, requestOptions);
     const payload = (await response.json()) as ApiResponse<TData>;
     if (!response.ok || !payload.success || !payload.data) return fallback;
     return payload.data;
   } catch {
     return fallback;
+  } finally {
+    timeout.cleanup();
   }
 }
 
 export async function requestStorefrontApi<TData>(path: string, options: RequestInit = {}, token = "") {
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers
-    }
-  });
-  const payload = (await response.json().catch(() => ({ success: false, message: "Invalid API response" }))) as ApiResponse<TData>;
-  if (!response.ok || !payload.success) throw new Error(payload.message || "Request failed");
-  return payload;
+  const timeout = createTimeoutSignal();
+  try {
+    const response = await fetch(`${apiBaseUrl}${path}`, {
+      ...options,
+      signal: options.signal ?? timeout.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers
+      }
+    });
+    const payload = (await response.json().catch(() => ({ success: false, message: "Invalid API response" }))) as ApiResponse<TData>;
+    if (!response.ok || !payload.success) throw new Error(payload.message || "Request failed");
+    return payload;
+  } finally {
+    timeout.cleanup();
+  }
 }
 
 export const getCustomerToken = () => window.localStorage.getItem(customerTokenKey) ?? "";

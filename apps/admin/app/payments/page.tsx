@@ -96,7 +96,7 @@ export default function PaymentsPage() {
     <AuthGuard>
       <AdminLayout>
         <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
-          <section className="flex flex-col gap-5 rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
+          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div className="min-w-0">
               <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Finance</p>
               <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Payment Management</h1>
@@ -109,12 +109,12 @@ export default function PaymentsPage() {
               <button
                 type="button"
                 onClick={() => void loadPayments()}
-                className="inline-flex h-11 items-center gap-2 border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800"
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800"
               >
                 <RefreshCw className="h-4 w-4" />
                 Reload
               </button>
-              <Link href="/dashboard" className="inline-flex h-11 items-center gap-2 border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">
+              <Link href="/dashboard" className="inline-flex h-11 items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">
                 <ArrowLeft className="h-4 w-4" />
                 Back to Dashboard
               </Link>
@@ -130,7 +130,7 @@ export default function PaymentsPage() {
 
           {error ? <div className="rounded-3xl border border-red-900/50 bg-red-950/50 p-5 text-sm font-semibold text-red-400">{error}</div> : null}
 
-          <section className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
             <div className="flex flex-col gap-4 border-b border-zinc-800 bg-zinc-900 px-5 py-5 lg:flex-row lg:items-center lg:justify-between">
               <div className="min-w-0">
                 <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">All Payments</h2>
@@ -142,12 +142,12 @@ export default function PaymentsPage() {
                   <button
                     type="button"
                     onClick={clearFilters}
-                    className="inline-flex h-11 items-center border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800"
+                    className="inline-flex h-11 items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800"
                   >
                     Clear Filters
                   </button>
                 ) : null}
-                <span className="inline-flex h-11 items-center border border-emerald-500/40 bg-emerald-500/10 px-4 font-admin-mono text-sm font-semibold text-emerald-400">
+                <span className="inline-flex h-11 items-center rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 font-admin-mono text-sm font-semibold text-emerald-400">
                   {summary?.totalPayments ?? 0} Records
                 </span>
               </div>
@@ -163,7 +163,7 @@ export default function PaymentsPage() {
                     setPage(1);
                   }}
                   placeholder="Search transaction, customer, reference..."
-                  className="h-11 w-full border border-zinc-700 bg-zinc-900 pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30"
+                  className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 pl-11 pr-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 />
               </div>
 
@@ -173,7 +173,7 @@ export default function PaymentsPage() {
                   setPaymentStatus(event.target.value);
                   setPage(1);
                 }}
-                className="h-11 min-w-0 border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30"
+                className="h-11 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               >
                 <option value="">All Statuses</option>
                 {statusOptions.map((status) => (
@@ -189,7 +189,7 @@ export default function PaymentsPage() {
                   setPaymentMethod(event.target.value);
                   setPage(1);
                 }}
-                className="h-11 min-w-0 border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30"
+                className="h-11 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               >
                 <option value="">All Methods</option>
                 <option value="cod">COD</option>
@@ -245,13 +245,13 @@ export default function PaymentsPage() {
                         </td>
 
                         <td className="border-r border-zinc-800 px-5 py-5">
-                          <span className={`inline-flex border px-3 py-2 text-[11px] font-semibold uppercase tracking-wide ${statusStyles[payment.paymentStatus] ?? "border-zinc-600 bg-zinc-800 text-zinc-400"}`}>
+                          <span className={`inline-flex rounded-full border px-3 py-2 text-[11px] font-semibold uppercase tracking-wide ${statusStyles[payment.paymentStatus] ?? "border-zinc-600 bg-zinc-800 text-zinc-400"}`}>
                             {formatStatus(payment.paymentStatus)}
                           </span>
                         </td>
 
                         <td className="border-r border-zinc-800 px-5 py-5">
-                          <span className="inline-flex border border-zinc-700 bg-zinc-900 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-300">
+                          <span className="inline-flex rounded-full border border-zinc-700 bg-zinc-900 px-3 py-2 text-[11px] font-semibold uppercase tracking-wide text-zinc-300">
                             {formatStatus(payment.paymentMethod)}
                           </span>
                         </td>
@@ -271,7 +271,7 @@ export default function PaymentsPage() {
                         <td className="px-5 py-5">
                           <Link
                             href={`/payments/${payment._id}`}
-                            className="inline-flex h-10 items-center gap-2 border border-zinc-600 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800"
+                            className="inline-flex h-10 items-center gap-2 rounded-xl border border-zinc-600 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800"
                           >
                             <Eye className="h-4 w-4" />
                             View
@@ -302,7 +302,7 @@ export default function PaymentsPage() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((value) => Math.max(1, value - 1))}
-                  className="h-10 border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="h-10 rounded-xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Previous
                 </button>
@@ -311,7 +311,7 @@ export default function PaymentsPage() {
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage((value) => value + 1)}
-                  className="h-10 border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="h-10 rounded-xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Next
                 </button>
@@ -326,14 +326,14 @@ export default function PaymentsPage() {
 
 function SummaryCard({ icon: Icon, label, value, helper }: { icon: typeof Wallet; label: string; value: string; helper: string }) {
   return (
-    <article className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700 sm:p-6">
+    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-zinc-300">{label}</p>
-          <p className="font-admin-mono mt-4 truncate text-3xl font-semibold tracking-tight text-white">{value}</p>
+          <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p>
+          <p className="mt-3 truncate text-3xl font-semibold tracking-tight text-white">{value}</p>
           <p className="mt-2 text-xs leading-5 text-zinc-500">{helper}</p>
         </div>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
           <Icon className="h-5 w-5" />
         </span>
       </div>

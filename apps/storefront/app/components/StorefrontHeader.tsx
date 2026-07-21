@@ -9,6 +9,8 @@ import { useCartCount } from "./CartActionLink";
 import { StorefrontFooter } from "./StorefrontFooter";
 import { useWishlistCount } from "./WishlistActionLink";
 
+const headerFetchTimeoutMs = 2500;
+
 type NavigationItem = {
   _id: string;
   label: string;
@@ -69,11 +71,14 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
 
   useEffect(() => {
     const loadHeader = async () => {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), headerFetchTimeoutMs);
+
       try {
         const [settingsResponse, navigationResponse, announcementResponse] = await Promise.all([
-          fetch(`${apiBaseUrl}/api/settings`),
-          fetch(`${apiBaseUrl}/api/navigation/active?location=header`),
-          fetch(`${apiBaseUrl}/api/cms/announcement-bar`)
+          fetch(`${apiBaseUrl}/api/settings`, { signal: controller.signal }),
+          fetch(`${apiBaseUrl}/api/navigation/active?location=header`, { signal: controller.signal }),
+          fetch(`${apiBaseUrl}/api/cms/announcement-bar`, { signal: controller.signal })
         ]);
         const settingsPayload = await settingsResponse.json();
         const navigationPayload = await navigationResponse.json();
@@ -101,6 +106,8 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
         }
       } catch {
         setSettings((current) => current);
+      } finally {
+        window.clearTimeout(timeout);
       }
     };
 
@@ -179,7 +186,7 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
           aria-label="Open menu"
           aria-expanded={mobileMenuOpen}
           onClick={() => setMobileMenuOpen(true)}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-950 transition hover:border-slate-400 hover:bg-slate-50 lg:hidden"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-950 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-slate-50 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10 lg:hidden"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M4 7h16" />
@@ -253,9 +260,9 @@ function DesktopDropdown({ parent, childrenItems }: { parent: NavigationItem; ch
   return (
     <div className="invisible absolute left-1/2 top-full z-40 mt-4 w-[340px] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white p-3 opacity-0 shadow-2xl shadow-slate-950/10 transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
       <div className="rounded-xl bg-slate-950 px-4 py-3 text-white">
-        <p className="text-xs font-bold uppercase text-white/55">{navTypeLabel(parent)}</p>
+        <p className="text-xs font-bold uppercase text-white/50">{navTypeLabel(parent)}</p>
         <p className="mt-1 text-base font-bold">{parent.label}</p>
-        <p className="mt-1 text-xs leading-5 text-white/65">{navDescription(parent)}</p>
+        <p className="mt-1 text-xs leading-5 text-white/70">{navDescription(parent)}</p>
       </div>
       <div className="mt-2 space-y-1">
         {childrenItems.map((child) => (
@@ -397,9 +404,9 @@ function PremiumMobileMenuDrawer({
 
         <nav className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
           <div className="mb-4 rounded-2xl bg-slate-950 px-4 py-4 text-white">
-            <p className="text-xs font-bold uppercase text-white/55">Shop by style</p>
+            <p className="text-xs font-bold uppercase text-white/50">Shop by style</p>
             <p className="mt-1 text-lg font-bold">Explore the store</p>
-            <p className="mt-1 text-sm leading-5 text-white/65">Collections, pages, and key shopping areas in one clean menu.</p>
+            <p className="mt-1 text-sm leading-5 text-white/70">Collections, pages, and key shopping areas in one clean menu.</p>
           </div>
           <div className="space-y-2">
             {items.map((item) => {
@@ -445,16 +452,16 @@ function MobileQuickLink({ href, label, icon, count, onClick }: { href: string; 
     <Link href={href} onClick={onClick} className="flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-800 transition hover:border-slate-300 hover:bg-white">
       <HeaderActionIcon icon={icon} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {typeof count === "number" ? <span className="rounded-full bg-slate-950 px-2 py-0.5 text-[11px] font-bold text-white">{count}</span> : null}
+      {typeof count === "number" && count > 0 ? <span className="rounded-full bg-slate-950 px-2 py-0.5 text-[11px] font-bold text-white">{count}</span> : null}
     </Link>
   );
 }
 
 function HeaderActionLink({ href, label, icon, count, className = "inline-flex" }: { href: string; label: string; icon: "search" | "account" | "heart" | "basket"; count?: number; className?: string }) {
   return (
-    <Link href={href} aria-label={typeof count === "number" ? `${label}, ${count} item${count === 1 ? "" : "s"}` : label} title={label} className={`relative h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 sm:h-10 sm:w-10 ${className}`}>
+    <Link href={href} aria-label={typeof count === "number" ? `${label}, ${count} item${count === 1 ? "" : "s"}` : label} title={label} className={`group relative h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-slate-50 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10 sm:h-10 sm:w-10 ${className}`}>
       <HeaderActionIcon icon={icon} />
-      {typeof count === "number" ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-950 px-1 text-[10px] font-bold text-white">{count}</span> : null}
+      {typeof count === "number" && count > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-950 px-1 text-[10px] font-black text-white shadow-sm ring-2 ring-white">{count}</span> : null}
       <span className="sr-only">{label}</span>
     </Link>
   );

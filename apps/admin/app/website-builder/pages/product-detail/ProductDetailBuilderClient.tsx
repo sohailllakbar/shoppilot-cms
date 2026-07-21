@@ -845,7 +845,7 @@ export function ProductDetailBuilderClient() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <main className="min-w-0 overflow-x-hidden rounded-2xl bg-zinc-950">
+        <main className="min-w-0 overflow-x-hidden rounded-3xl bg-zinc-950">
           <BuilderHeader
             dirty={dirty}
             isLoading={isLoading}
@@ -857,13 +857,13 @@ export function ProductDetailBuilderClient() {
           />
 
           <div className="border-b border-zinc-800 bg-zinc-950 px-3 py-3 lg:hidden">
-            <div className="grid grid-cols-2 bg-zinc-900 p-1">
+            <div className="grid grid-cols-2 rounded-2xl border border-zinc-800 bg-zinc-900 p-1">
               {(["edit", "preview"] as const).map((mode) => (
                 <button
                   key={mode}
                   type="button"
                   onClick={() => setMobileMode(mode)}
-                  className={`h-10 text-sm font-semibold capitalize ${mobileMode === mode ? "bg-emerald-500 text-zinc-950" : "text-zinc-500"}`}
+                  className={`min-h-11 rounded-xl px-3 text-sm font-semibold capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 ${mobileMode === mode ? "bg-emerald-500 text-zinc-950 shadow-lg shadow-emerald-950/20" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"}`}
                 >
                   {mode}
                 </button>
@@ -874,22 +874,22 @@ export function ProductDetailBuilderClient() {
           {message ? <StatusBanner tone="success">{message}</StatusBanner> : null}
           {error ? <StatusBanner tone="error">{error}</StatusBanner> : null}
 
-          <div className="mx-auto grid w-full max-w-[1800px] min-w-0 gap-5 px-3 py-5 sm:px-4 lg:grid-cols-[210px_minmax(0,1fr)] lg:px-5 min-[1400px]:grid-cols-[210px_minmax(0,1fr)_400px] 2xl:grid-cols-[220px_minmax(0,1fr)_440px]">
+          <div className="mx-auto grid w-full max-w-[1800px] min-w-0 gap-5 px-3 py-5 sm:gap-6 sm:px-4 lg:grid-cols-[220px_minmax(0,1fr)] lg:px-5 min-[1400px]:grid-cols-[220px_minmax(0,1fr)_400px] 2xl:grid-cols-[230px_minmax(0,1fr)_440px]">
             <BuilderNavigation activeSection={activeSection} onSelect={scrollToSection} hiddenOnMobile={mobileMode !== "edit"} />
 
             <section className={`min-w-0 space-y-4 lg:space-y-5 ${mobileMode === "preview" ? "hidden lg:block" : ""}`}>
               {isLoading ? <LoadingSkeleton /> : (
                 <>
-                  <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 shadow-xl sm:p-5">
+                  <div className="rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-950 p-4 shadow-xl shadow-black/20 sm:p-5">
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0">
                         <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">Step {activeStepIndex + 1} of {sectionLinks.length}</p>
                         <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">{activeStep.label}</h2>
                         <p className="mt-1 text-sm leading-6 text-zinc-400">Make one clear change at a time. The live preview stays beside you on desktop and moves into Preview mode on mobile.</p>
                       </div>
-                      <div className="flex shrink-0 gap-2">
-                        <button type="button" onClick={() => setActiveSection(previousStep.id)} disabled={activeStepIndex === 0} className="h-10 rounded-xl border border-zinc-700 px-3 text-xs font-black uppercase tracking-[0.12em] text-zinc-300 transition hover:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
-                        <button type="button" onClick={() => setActiveSection(nextStep.id)} disabled={activeStepIndex === sectionLinks.length - 1} className="h-10 rounded-xl bg-emerald-500 px-3 text-xs font-black uppercase tracking-[0.12em] text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-600">Next</button>
+                      <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
+                        <button type="button" onClick={() => setActiveSection(previousStep.id)} disabled={activeStepIndex === 0} className="min-h-11 rounded-2xl border border-zinc-700 px-4 text-xs font-black uppercase tracking-[0.12em] text-zinc-300 transition hover:border-emerald-500 hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
+                        <button type="button" onClick={() => setActiveSection(nextStep.id)} disabled={activeStepIndex === sectionLinks.length - 1} className="min-h-11 rounded-2xl bg-emerald-500 px-4 text-xs font-black uppercase tracking-[0.12em] text-zinc-950 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-600 disabled:shadow-none">Next</button>
                       </div>
                     </div>
                   </div>
@@ -1115,7 +1115,7 @@ function BuilderHeader({
   onSave: () => void;
 }) {
   return (
-    <header className="sticky top-[76px] z-20 border-b border-zinc-800 bg-zinc-950/95 px-3 py-4 shadow-xl backdrop-blur sm:px-4 lg:px-5">
+    <header className="sticky top-[76px] z-20 border-b border-zinc-800 bg-zinc-950/90 px-3 py-4 shadow-2xl shadow-black/20 backdrop-blur-xl sm:px-4 lg:px-5">
       <div className="mx-auto flex max-w-[1800px] min-w-0 flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 flex-1">
           <p className="font-admin-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-400">Website Builder</p>
@@ -1124,16 +1124,16 @@ function BuilderHeader({
             Configure the global fashion product page for clothing, shoes, accessories, boutique pieces, kids wear, and mixed fashion catalogs.
           </p>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 xl:justify-end">
+        <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center xl:w-auto xl:justify-end">
           <SaveStatus state={saveState} />
-          <Link href={previewUrl} target="_blank" className="inline-flex h-10 min-w-0 items-center justify-center border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 sm:px-4">
+          <Link href={previewUrl} target="_blank" className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-center text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 sm:px-4">
             Preview storefront
           </Link>
-          <button type="button" onClick={onReset} disabled={isLoading || isSaving} className="inline-flex h-10 items-center justify-center gap-2 border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4">
+          <button type="button" onClick={onReset} disabled={isLoading || isSaving} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4">
             <RotateCcw className="h-4 w-4" />
             Restore defaults
           </button>
-          <button type="button" onClick={onSave} disabled={isLoading || isSaving || !dirty} className="inline-flex h-10 items-center justify-center gap-2 bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-600 sm:px-5">
+          <button type="button" onClick={onSave} disabled={isLoading || isSaving || !dirty} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-600 disabled:shadow-none sm:col-span-1 sm:px-5">
             <Save className="h-4 w-4" />
             {isSaving ? "Saving..." : "Save changes"}
           </button>
@@ -1145,18 +1145,18 @@ function BuilderHeader({
 
 function SaveStatus({ state }: { state: string }) {
   const style = state === "Saved" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : state === "Save failed" ? "border-red-500/30 bg-red-500/10 text-red-400" : state === "Saving" ? "border-sky-500/30 bg-sky-500/10 text-sky-400" : "border-amber-500/30 bg-amber-500/10 text-amber-300";
-  return <span className={`inline-flex h-10 shrink-0 items-center border px-3 text-xs font-semibold uppercase tracking-[0.12em] ${style}`}>{state}</span>;
+  return <span className={`col-span-2 inline-flex min-h-10 shrink-0 items-center justify-center rounded-2xl border px-3 text-xs font-semibold uppercase tracking-[0.12em] sm:col-span-1 ${style}`}>{state}</span>;
 }
 
 function BuilderNavigation({ activeSection, onSelect, hiddenOnMobile }: { activeSection: string; onSelect: (id: string) => void; hiddenOnMobile: boolean }) {
   return (
     <aside className={`${hiddenOnMobile ? "hidden lg:block" : ""} min-w-0 lg:sticky lg:top-[172px] lg:self-start`}>
-      <nav className="flex max-w-full gap-2 overflow-x-auto border border-zinc-800 bg-zinc-950 p-2 shadow-xl [scrollbar-width:none] lg:block lg:overflow-visible" aria-label="Product page builder sections">
+      <nav className="flex max-w-full gap-2 overflow-x-auto rounded-3xl border border-zinc-800 bg-zinc-950 p-2 shadow-xl shadow-black/20 [scrollbar-width:none] lg:block lg:overflow-visible" aria-label="Product page builder sections">
         {sectionLinks.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;
           return (
-            <button key={item.id} type="button" aria-current={isActive ? "step" : undefined} onClick={() => onSelect(item.id)} className={`flex h-10 shrink-0 items-center gap-2 px-3 text-left text-sm font-semibold transition lg:mb-1 lg:w-full lg:shrink lg:last:mb-0 ${isActive ? "bg-emerald-500 text-zinc-950" : "text-zinc-500 hover:bg-zinc-900 hover:text-zinc-200"}`}>
+            <button key={item.id} type="button" aria-current={isActive ? "step" : undefined} onClick={() => onSelect(item.id)} className={`flex min-h-11 shrink-0 items-center gap-2 rounded-2xl px-3 text-left text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 lg:mb-1 lg:w-full lg:shrink lg:last:mb-0 ${isActive ? "bg-emerald-500 text-zinc-950 shadow-lg shadow-emerald-950/20" : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-100"}`}>
               <Icon className="h-4 w-4 shrink-0" />
               <span className="whitespace-nowrap lg:min-w-0 lg:truncate lg:whitespace-normal">{item.label}</span>
             </button>
@@ -1171,20 +1171,20 @@ function BuilderSection({ id, active, title, description, children }: { id: stri
   if (!active) return null;
 
   return (
-    <section id={`builder-${id}`} className="scroll-mt-40 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-xl">
-      <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-4">
+    <section id={`builder-${id}`} className="scroll-mt-40 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl shadow-black/20">
+      <div className="border-b border-zinc-800 bg-gradient-to-r from-zinc-900 to-zinc-950 px-4 py-4 sm:px-5">
         <h2 className="font-admin-heading text-xl font-semibold text-white">{title}</h2>
         <p className="mt-1.5 text-sm leading-6 text-zinc-500">{description}</p>
       </div>
-      <div className="p-5">{children}</div>
+      <div className="p-4 sm:p-5">{children}</div>
     </section>
   );
 }
 
 function VisualOptionCard({ selected, title, description, icon, onClick }: { selected: boolean; title: string; description: string; icon: ReactNode; onClick: () => void }) {
   return (
-    <button type="button" aria-pressed={selected} onClick={onClick} className={`min-h-28 border p-4 text-left transition focus:outline-none focus:ring-2 focus:ring-emerald-500/20 ${selected ? "border-emerald-500 bg-emerald-500/10 text-white" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-600 hover:bg-zinc-800"}`}>
-      <span className={`grid h-9 w-9 place-items-center border ${selected ? "border-emerald-500 bg-emerald-500 text-zinc-950" : "border-zinc-700 bg-zinc-950 text-zinc-500"}`}>{icon}</span>
+    <button type="button" aria-pressed={selected} onClick={onClick} className={`min-h-32 rounded-2xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 ${selected ? "border-emerald-500 bg-emerald-500/10 text-white shadow-lg shadow-emerald-950/20" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:-translate-y-0.5 hover:border-zinc-600 hover:bg-zinc-800"}`}>
+      <span className={`grid h-10 w-10 place-items-center rounded-xl border ${selected ? "border-emerald-500 bg-emerald-500 text-zinc-950" : "border-zinc-700 bg-zinc-950 text-zinc-400"}`}>{icon}</span>
       <span className="mt-3 block text-sm font-semibold">{title}</span>
       <span className={`mt-2 block text-xs leading-5 ${selected ? "text-emerald-100/70" : "text-zinc-500"}`}>{description}</span>
     </button>
@@ -1193,7 +1193,7 @@ function VisualOptionCard({ selected, title, description, icon, onClick }: { sel
 
 function ToggleTile({ title, checked, onChange }: { title: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
-    <button type="button" aria-pressed={checked} onClick={() => onChange(!checked)} className={`flex min-h-14 items-center justify-between gap-3 border px-4 py-3 text-left transition focus:outline-none focus:ring-2 focus:ring-emerald-500/20 ${checked ? "border-emerald-500/40 bg-emerald-500/10 text-white" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-600"}`}>
+    <button type="button" aria-pressed={checked} onClick={() => onChange(!checked)} className={`flex min-h-16 items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 ${checked ? "border-emerald-500/40 bg-emerald-500/10 text-white shadow-sm shadow-emerald-950/20" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-600 hover:bg-zinc-800"}`}>
       <span>
         <span className="block text-sm font-semibold">{title}</span>
         <span className={`mt-1 block text-xs font-medium ${checked ? "text-emerald-300" : "text-zinc-500"}`}>{checked ? "Visible" : "Hidden"}</span>
@@ -1219,7 +1219,7 @@ function ProductInfoBlockEditor({
   const orderedBlocks = normalizeProductInfoBlocks(blocks);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950">
+    <div className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
       <div className="grid grid-cols-[minmax(0,1fr)_112px_96px] gap-3 border-b border-zinc-800 bg-zinc-900 px-4 py-3 text-[10px] font-black uppercase tracking-[0.16em] text-zinc-500 max-md:hidden">
         <span>Block</span>
         <span>Visibility</span>
@@ -1252,7 +1252,7 @@ function ProductInfoBlockEditor({
                           value={labelValue}
                           onChange={(event) => onLabelChange(block.id, event.target.value)}
                           placeholder={definition.defaultLabel}
-                          className="mt-1 h-10 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                          className="mt-1 min-h-11 w-full rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                         />
                       </label>
                     ) : null}
@@ -1264,7 +1264,7 @@ function ProductInfoBlockEditor({
                 type="button"
                 disabled={definition.required}
                 onClick={() => onToggle(block.id)}
-                className={`h-10 rounded-xl border px-3 text-xs font-black uppercase tracking-[0.1em] transition disabled:cursor-not-allowed disabled:opacity-60 ${block.enabled ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300" : "border-zinc-800 bg-zinc-900 text-zinc-500"}`}
+                className={`min-h-11 rounded-2xl border px-3 text-xs font-black uppercase tracking-[0.1em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-60 ${block.enabled ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300" : "border-zinc-800 bg-zinc-900 text-zinc-500"}`}
               >
                 {block.enabled ? "Visible" : "Hidden"}
               </button>
@@ -1275,7 +1275,7 @@ function ProductInfoBlockEditor({
                   aria-label={`Move ${definition.title} up`}
                   disabled={index === 0}
                   onClick={() => onMove(block.id, "up")}
-                  className="h-10 rounded-xl border border-zinc-700 text-sm font-black text-zinc-300 transition hover:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-35"
+                  className="min-h-11 rounded-2xl border border-zinc-700 text-sm font-black text-zinc-300 transition hover:border-emerald-500 hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   Up
                 </button>
@@ -1284,7 +1284,7 @@ function ProductInfoBlockEditor({
                   aria-label={`Move ${definition.title} down`}
                   disabled={index === orderedBlocks.length - 1}
                   onClick={() => onMove(block.id, "down")}
-                  className="h-10 rounded-xl border border-zinc-700 text-sm font-black text-zinc-300 transition hover:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-35"
+                  className="min-h-11 rounded-2xl border border-zinc-700 text-sm font-black text-zinc-300 transition hover:border-emerald-500 hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-35"
                 >
                   Down
                 </button>
@@ -1311,7 +1311,7 @@ function TrustBlocksEditor({
   return (
     <div className="mt-5 space-y-3">
       {blocks.map((block, index) => (
-        <div key={block.id} className={`rounded-2xl border border-zinc-800 bg-zinc-950 p-4 shadow-sm ${block.enabled ? "" : "opacity-75"}`}>
+        <div key={block.id} className={`rounded-3xl border border-zinc-800 bg-zinc-900/50 p-4 shadow-sm transition sm:p-5 ${block.enabled ? "" : "opacity-75"}`}>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -1324,12 +1324,12 @@ function TrustBlocksEditor({
               <p className="mt-1 text-xs leading-5 text-zinc-500">Shown near Add to Cart to answer delivery, payment, support, and confidence questions.</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => onMove(block.id, -1)} disabled={index === 0} className="rounded-full border border-zinc-700 px-3 py-2 text-xs font-black text-zinc-300 hover:border-emerald-500 disabled:opacity-40">Up</button>
-              <button type="button" onClick={() => onMove(block.id, 1)} disabled={index === blocks.length - 1} className="rounded-full border border-zinc-700 px-3 py-2 text-xs font-black text-zinc-300 hover:border-emerald-500 disabled:opacity-40">Down</button>
+              <button type="button" onClick={() => onMove(block.id, -1)} disabled={index === 0} className="min-h-10 rounded-xl border border-zinc-700 px-3 py-2 text-xs font-black text-zinc-300 transition hover:border-emerald-500 hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:opacity-40">Up</button>
+              <button type="button" onClick={() => onMove(block.id, 1)} disabled={index === blocks.length - 1} className="min-h-10 rounded-xl border border-zinc-700 px-3 py-2 text-xs font-black text-zinc-300 transition hover:border-emerald-500 hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:opacity-40">Down</button>
               <button
                 type="button"
                 onClick={() => onUpdate(block.id, { enabled: !block.enabled })}
-                className={`rounded-full px-3 py-2 text-xs font-black ${block.enabled ? "bg-emerald-500 text-zinc-950" : "border border-zinc-700 text-zinc-400 hover:border-zinc-500"}`}
+                className={`min-h-10 rounded-xl px-3 py-2 text-xs font-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 ${block.enabled ? "bg-emerald-500 text-zinc-950" : "border border-zinc-700 text-zinc-400 hover:border-zinc-500 hover:bg-zinc-900"}`}
               >
                 {block.enabled ? "Visible" : "Hidden"}
               </button>
@@ -1355,7 +1355,7 @@ function TextField({ label, value, onChange, placeholder = "", type = "text" }: 
   return (
     <label className="block">
       <span className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</span>
-      <input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="mt-2 h-11 w-full border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+      <input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="mt-2 min-h-12 w-full rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
     </label>
   );
 }
@@ -1364,7 +1364,7 @@ function TextareaField({ label, value, onChange }: { label: string; value: strin
   return (
     <label className="block">
       <span className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</span>
-      <textarea value={value} onChange={(event) => onChange(event.target.value)} rows={5} className="mt-2 w-full resize-y border border-zinc-700 bg-zinc-900 px-3 py-3 text-sm leading-6 text-white outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+      <textarea value={value} onChange={(event) => onChange(event.target.value)} rows={5} className="mt-2 min-h-32 w-full resize-y rounded-2xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm leading-6 text-white outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
     </label>
   );
 }
@@ -1373,7 +1373,7 @@ function SelectField({ label, value, options, onChange }: { label: string; value
   return (
     <label className="block">
       <span className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 h-11 w-full border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-white outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">
+      <select value={value} onChange={(event) => onChange(event.target.value)} className="mt-2 min-h-12 w-full rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-white outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">
         {options.map(([optionValue, optionLabel]) => <option key={optionValue} value={optionValue}>{optionLabel}</option>)}
       </select>
     </label>
@@ -1394,20 +1394,20 @@ function InfoSectionsEditor({
   return (
     <div className="space-y-4">
       <div className="grid gap-3 md:grid-cols-3">
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-3">
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 px-4 py-4">
           <p className="text-xs font-black uppercase tracking-[0.14em] text-zinc-500">Visible sections</p>
           <p className="mt-2 text-2xl font-black text-white">{sections.filter((section) => section.enabled).length}</p>
         </div>
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-3 md:col-span-2">
+        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 px-4 py-4 md:col-span-2">
           <p className="text-xs font-black uppercase tracking-[0.14em] text-zinc-500">Storefront behavior</p>
           <p className="mt-2 text-sm leading-6 text-zinc-400">Sections render in this order below the purchase area. Hidden sections are skipped automatically.</p>
         </div>
       </div>
-      <div className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950">
+      <div className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
         {sections.map((section, index) => {
           const definition = infoSectionDefinitions.find((item) => item.id === section.id);
           return (
-            <div key={section.id} className="grid gap-3 border-b border-zinc-800 p-4 last:border-b-0 xl:grid-cols-[minmax(0,1fr)_170px_120px_160px] xl:items-center">
+            <div key={section.id} className="grid gap-4 border-b border-zinc-800 p-4 last:border-b-0 sm:p-5 xl:grid-cols-[minmax(0,1fr)_170px_120px_160px] xl:items-center">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-zinc-900 px-2.5 py-1 text-xs font-black text-zinc-500">{index + 1}</span>
@@ -1423,9 +1423,9 @@ function InfoSectionsEditor({
               <SelectField label="Display" value={section.displayMode} onChange={(value) => onUpdate(section.id, { displayMode: value as InfoSectionDisplayMode })} options={[["accordion", "Accordion"], ["tabs", "Tabs"], ["stacked", "Stacked"], ["cards", "Cards"], ["spec_table", "Spec table"]]} />
               <ToggleTile title="Visible" checked={section.enabled} onChange={(value) => onUpdate(section.id, { enabled: value })} />
               <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => onMove(section.id, -1)} disabled={index === 0} className="h-10 rounded-xl border border-zinc-700 text-xs font-black text-zinc-300 hover:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">Move up</button>
-                <button type="button" onClick={() => onMove(section.id, 1)} disabled={index === sections.length - 1} className="h-10 rounded-xl border border-zinc-700 text-xs font-black text-zinc-300 hover:border-emerald-500 disabled:cursor-not-allowed disabled:opacity-40">Move down</button>
-                <label className="col-span-2 flex items-center gap-2 rounded-xl border border-zinc-700 px-3 py-2 text-xs font-black text-zinc-400">
+                <button type="button" onClick={() => onMove(section.id, -1)} disabled={index === 0} className="min-h-11 rounded-2xl border border-zinc-700 text-xs font-black text-zinc-300 transition hover:border-emerald-500 hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-40">Move up</button>
+                <button type="button" onClick={() => onMove(section.id, 1)} disabled={index === sections.length - 1} className="min-h-11 rounded-2xl border border-zinc-700 text-xs font-black text-zinc-300 transition hover:border-emerald-500 hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-40">Move down</button>
+                <label className="col-span-2 flex min-h-11 items-center gap-2 rounded-2xl border border-zinc-700 px-3 py-2 text-xs font-black text-zinc-400">
                   <input type="checkbox" checked={section.defaultOpen} onChange={(event) => onUpdate(section.id, { defaultOpen: event.target.checked })} />
                   Open by default
                 </label>
@@ -1469,8 +1469,8 @@ function ProductDetailPreview({
 
   return (
     <aside className={`${hiddenOnMobile ? "hidden lg:block" : ""} min-w-0 lg:col-start-2 min-[1400px]:col-start-auto min-[1400px]:sticky min-[1400px]:top-[172px] min-[1400px]:self-start`}>
-      <section className="min-w-0 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-        <div className="border-b border-zinc-800 bg-zinc-900 p-4">
+      <section className="min-w-0 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl shadow-black/30">
+        <div className="border-b border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-950 p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">Responsive Canvas</p>
@@ -1478,11 +1478,11 @@ function ProductDetailPreview({
             </div>
             <Link href={previewUrl} target="_blank" className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 hover:text-emerald-400">Open</Link>
           </div>
-          <div className="mt-4 grid grid-cols-3 bg-zinc-950 p-1">
+          <div className="mt-4 grid grid-cols-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-1">
             {(["desktop", "tablet", "mobile"] as const).map((item) => {
               const Icon = item === "desktop" ? Monitor : item === "tablet" ? Tablet : Smartphone;
               return (
-                <button key={item} type="button" onClick={() => onDeviceChange(item)} className={`flex h-9 items-center justify-center gap-1 text-xs font-semibold capitalize ${device === item ? "bg-emerald-500 text-zinc-950" : "text-zinc-500 hover:bg-zinc-800"}`}>
+                <button key={item} type="button" onClick={() => onDeviceChange(item)} className={`flex min-h-10 items-center justify-center gap-1 rounded-xl text-xs font-semibold capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 ${device === item ? "bg-emerald-500 text-zinc-950 shadow-sm" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"}`}>
                   <Icon className="h-3.5 w-3.5" />
                   {item}
                 </button>
@@ -1494,8 +1494,8 @@ function ProductDetailPreview({
           </div>
         </div>
 
-        <div className="min-w-0 bg-zinc-950 p-3 sm:p-4">
-          <div className={`mx-auto min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${previewWidth}`}>
+        <div className="min-w-0 bg-zinc-950 p-3 sm:p-5">
+          <div className={`mx-auto min-w-0 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-black/20 ${previewWidth}`}>
             <div className="border-b border-slate-200 px-4 py-2 text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">
               Home / Products / {sample.title}
             </div>
@@ -1715,7 +1715,7 @@ function LoadingSkeleton() {
   return (
     <div className="space-y-5">
       {[1, 2, 3].map((item) => (
-        <div key={item} className="h-48 animate-pulse rounded-2xl border border-zinc-800 bg-zinc-900 p-5">
+        <div key={item} className="h-48 animate-pulse rounded-3xl border border-zinc-800 bg-zinc-900 p-5">
           <div className="h-5 w-48 rounded bg-zinc-800" />
           <div className="mt-4 grid grid-cols-3 gap-3">
             <div className="h-24 rounded-2xl bg-zinc-800" />

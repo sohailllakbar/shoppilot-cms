@@ -218,12 +218,13 @@ export default function HomePageBuilder() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 sm:px-4 lg:px-5">
-          <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-            <div className="p-5 sm:p-6">
+        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 pb-24 sm:px-4 lg:px-5">
+          <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-950 via-zinc-950 to-emerald-950/40 shadow-2xl">
+            <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
+            <div className="relative p-5 sm:p-6 lg:p-7">
               <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">Page Builder</p>
-              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Home Page Builder</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Create CMS-controlled sections for the storefront Home page.</p>
+              <h1 className="font-admin-heading mt-2 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">Home Page Builder</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Create, arrange, and publish storefront sections from one guided editor.</p>
             </div>
             <div className="grid border-t border-zinc-800 bg-zinc-900/50 sm:grid-cols-3">
               <Metric label="Total sections" value={isLoading ? "..." : String(sections.length)} tone="sky" />
@@ -232,21 +233,21 @@ export default function HomePageBuilder() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-xl sm:p-6">
             <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">Step 1</p>
             <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">Create Home section</h2>
             <p className="mt-1 text-sm leading-6 text-zinc-400">Add one storefront block at a time, then adjust order below.</p>
-            <form onSubmit={createSection} className="mt-4 space-y-4">
+            <form onSubmit={createSection} className="mt-5 space-y-4">
               <SectionFields form={form} onChange={(field, value) => setForm((current) => ({ ...current, [field]: value }))} onUploadingChange={setIsImageUploading} />
-              <button disabled={isSaving || isImageUploading} className="h-11 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">{isImageUploading ? "Uploading image..." : isSaving ? "Saving..." : "Create section"}</button>
+              <button disabled={isSaving || isImageUploading} className="min-h-12 w-full rounded-2xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500 sm:w-auto">{isImageUploading ? "Uploading image..." : isSaving ? "Saving..." : "Create section"}</button>
             </form>
           </section>
 
           {message ? <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm font-semibold text-emerald-300">{message}</div> : null}
           {error ? <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-semibold text-red-300">{error}</div> : null}
 
-          <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-xl">
-            <div className="border-b border-zinc-800 bg-zinc-900/70 p-5">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
+            <div className="border-b border-zinc-800 bg-zinc-900/70 p-4 sm:p-5">
               <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">Step 2</p>
               <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">Home sections</h2>
               <p className="mt-1 text-sm text-zinc-400">Sections render on storefront Home by sort order.</p>
@@ -254,18 +255,18 @@ export default function HomePageBuilder() {
             <div className="divide-y divide-zinc-800">
               {isLoading ? <div className="p-8 text-center text-sm text-zinc-500">Loading Home sections...</div> : null}
               {!isLoading && sections.length ? sections.map((section) => (
-                <article key={section._id} className="p-4">
+                <article key={section._id} className="p-3 sm:p-4">
                   {editingId === section._id ? (
-                    <form onSubmit={saveSection} className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
+                    <form onSubmit={saveSection} className="space-y-4 rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
                       <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">Editing {section.title || formatLabel(section.type)}</p>
                       <SectionFields form={editForm} onChange={(field, value) => setEditForm((current) => ({ ...current, [field]: value }))} onUploadingChange={setIsImageUploading} />
-                      <div className="flex gap-2">
-                        <button disabled={isSaving || isImageUploading} className="h-10 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 disabled:bg-zinc-800 disabled:text-zinc-500">{isImageUploading ? "Uploading image..." : isSaving ? "Saving..." : "Save"}</button>
-                        <button type="button" onClick={() => setEditingId("")} className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300">Cancel</button>
+                      <div className="grid gap-2 sm:flex">
+                        <button disabled={isSaving || isImageUploading} className="min-h-11 rounded-2xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:bg-zinc-800 disabled:text-zinc-500">{isImageUploading ? "Uploading image..." : isSaving ? "Saving..." : "Save changes"}</button>
+                        <button type="button" onClick={() => setEditingId("")} className="min-h-11 rounded-2xl border border-zinc-700 bg-zinc-900 px-5 text-sm font-semibold text-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">Cancel</button>
                       </div>
                     </form>
                   ) : (
-                    <div className="grid gap-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-4 lg:grid-cols-[1fr_auto] lg:items-start">
+                    <div className="grid gap-5 rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-950 to-zinc-900/50 p-4 transition hover:border-zinc-700 sm:p-5 lg:grid-cols-[1fr_auto] lg:items-start">
                       <div>
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs font-bold uppercase text-zinc-400">{formatLabel(section.type)}</span>
@@ -276,10 +277,10 @@ export default function HomePageBuilder() {
                         <p className="mt-1 text-sm text-zinc-400">{section.subtitle || section.description || "No copy configured."}</p>
                         <p className="mt-2 text-xs font-semibold text-zinc-500">Layout {formatLabel(section.layout)} | Sort {section.sortOrder}</p>
                       </div>
-                      <div className="flex flex-wrap gap-2">
-                        <button type="button" onClick={() => void toggleStatus(section)} className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-300">{section.isActive ? "Deactivate" : "Activate"}</button>
-                        <button type="button" onClick={() => { setEditingId(section._id); setEditForm(formFromSection(section)); }} className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-300">Edit</button>
-                        <button type="button" onClick={() => void deleteSection(section)} className="rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-300">Delete</button>
+                      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap lg:justify-end">
+                        <button type="button" onClick={() => void toggleStatus(section)} className="min-h-11 rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">{section.isActive ? "Deactivate" : "Activate"}</button>
+                        <button type="button" onClick={() => { setEditingId(section._id); setEditForm(formFromSection(section)); }} className="min-h-11 rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-300 transition hover:border-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">Edit</button>
+                        <button type="button" onClick={() => void deleteSection(section)} className="col-span-2 min-h-11 rounded-2xl border border-red-500/30 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition hover:bg-red-500/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 sm:col-span-1">Delete</button>
                       </div>
                     </div>
                   )}
@@ -296,32 +297,51 @@ export default function HomePageBuilder() {
 
 function SectionFields({ form, onChange, onUploadingChange }: { form: SectionForm; onChange: (field: keyof SectionForm, value: string | boolean) => void; onUploadingChange: (isUploading: boolean) => void }) {
   return (
-    <>
-      <div className="grid gap-4 lg:grid-cols-4">
-        <SelectInput label="Type" value={form.type} options={sectionTypes} onChange={(value) => onChange("type", value)} />
-        <SelectInput label="Data source" value={form.dataSource} options={dataSources} onChange={(value) => onChange("dataSource", value)} />
-        <SelectInput label="Layout" value={form.layout} options={layouts} onChange={(value) => onChange("layout", value)} />
-        <Input label="Sort order" type="number" value={form.sortOrder} onChange={(value) => onChange("sortOrder", value)} />
+    <div className="space-y-4">
+      <div className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
+        <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-400">Section setup</p>
+        <p className="mt-1 text-xs leading-5 text-zinc-500">Choose what this block displays and where it appears.</p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <SelectInput label="Type" value={form.type} options={sectionTypes} onChange={(value) => onChange("type", value)} />
+          <SelectInput label="Data source" value={form.dataSource} options={dataSources} onChange={(value) => onChange("dataSource", value)} />
+          <SelectInput label="Layout" value={form.layout} options={layouts} onChange={(value) => onChange("layout", value)} />
+          <Input label="Sort order" type="number" value={form.sortOrder} onChange={(value) => onChange("sortOrder", value)} />
+        </div>
       </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Input label="Title" value={form.title} onChange={(value) => onChange("title", value)} />
-        <Input label="Subtitle" value={form.subtitle} onChange={(value) => onChange("subtitle", value)} />
-        <ImageUploadField label="Section image" value={form.image} onChange={(value) => onChange("image", value)} onUploadingChange={onUploadingChange} helperText="Upload a hero or section image from your computer, or paste a hosted image URL." />
+
+      <div className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
+        <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-400">Content</p>
+        <p className="mt-1 text-xs leading-5 text-zinc-500">Add the customer-facing copy and image for this block.</p>
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+          <Input label="Title" value={form.title} onChange={(value) => onChange("title", value)} />
+          <Input label="Subtitle" value={form.subtitle} onChange={(value) => onChange("subtitle", value)} />
+        </div>
+        <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
+          <Textarea label="Description / content" value={form.description} onChange={(value) => onChange("description", value)} />
+          <ImageUploadField label="Section image" value={form.image} onChange={(value) => onChange("image", value)} onUploadingChange={onUploadingChange} helperText="Upload a hero or section image from your computer, or paste a hosted image URL." />
+        </div>
       </div>
-      <Textarea label="Description / content" value={form.description} onChange={(value) => onChange("description", value)} />
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Input label="Button text" value={form.buttonText} onChange={(value) => onChange("buttonText", value)} />
-        <Input label="Button link" value={form.buttonLink} onChange={(value) => onChange("buttonLink", value)} />
-        <Input label="Linked category ID" value={form.linkedCategory} onChange={(value) => onChange("linkedCategory", value)} />
-        <Input label="Linked product IDs" value={form.linkedProducts} onChange={(value) => onChange("linkedProducts", value)} />
-        <Input label="Linked banner ID" value={form.linkedBanner} onChange={(value) => onChange("linkedBanner", value)} />
+
+      <div className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
+        <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-400">Action and linked content</p>
+        <p className="mt-1 text-xs leading-5 text-zinc-500">Connect the button and optional CMS records used by this section.</p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <Input label="Button text" value={form.buttonText} onChange={(value) => onChange("buttonText", value)} />
+          <Input label="Button link" value={form.buttonLink} onChange={(value) => onChange("buttonLink", value)} />
+          <Input label="Linked category ID" value={form.linkedCategory} onChange={(value) => onChange("linkedCategory", value)} />
+          <Input label="Linked product IDs" value={form.linkedProducts} onChange={(value) => onChange("linkedProducts", value)} />
+          <Input label="Linked banner ID" value={form.linkedBanner} onChange={(value) => onChange("linkedBanner", value)} />
+        </div>
+        <div className="mt-4">
+          <Checkbox label="Active on storefront" checked={form.isActive} onChange={(value) => onChange("isActive", value)} />
+        </div>
       </div>
-      <Checkbox label="Active" checked={form.isActive} onChange={(value) => onChange("isActive", value)} />
+
       {form.type === "category_grid" ? (
-        <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
+        <div className="rounded-3xl border border-emerald-500/20 bg-emerald-500/5 p-4 sm:p-5">
           <h3 className="text-sm font-semibold text-white">Shop by Collection design</h3>
           <p className="mt-1 text-xs leading-5 text-zinc-500">For the best result, use the same image ratio for every collection. For a 4:5 layout, upload images around 1200 x 1500 pixels.</p>
-          <div className="mt-4 grid gap-4 lg:grid-cols-4">
+          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <SelectInput label="Title display" value={form.titleDisplayMode} options={["hidden", "always", "hover"]} onChange={(value) => onChange("titleDisplayMode", value)} />
             <SelectInput label="Desktop columns" value={form.desktopColumns} options={["2", "3", "4"]} onChange={(value) => onChange("desktopColumns", value)} />
             <SelectInput label="Mobile columns" value={form.mobileColumns} options={["1", "2"]} onChange={(value) => onChange("mobileColumns", value)} />
@@ -336,25 +356,25 @@ function SectionFields({ form, onChange, onUploadingChange }: { form: SectionFor
           </div>
         </div>
       ) : null}
-    </>
+    </div>
   );
 }
 
 function Input({ label, value, onChange, type = "text" }: { label: string; value: string; onChange: (value: string) => void; type?: string }) {
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><input type={type} value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15" /></label>;
+  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><input type={type} value={value} onChange={(event) => onChange(event.target.value)} className="min-h-12 w-full rounded-2xl border border-zinc-700 bg-zinc-950 px-3.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15" /></label>;
 }
 
 function SelectInput({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (value: string) => void }) {
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><select value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15">{options.map((option) => <option key={option} value={option}>{formatLabel(option)}</option>)}</select></label>;
+  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><select value={value} onChange={(event) => onChange(event.target.value)} className="min-h-12 w-full rounded-2xl border border-zinc-700 bg-zinc-950 px-3.5 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15">{options.map((option) => <option key={option} value={option}>{formatLabel(option)}</option>)}</select></label>;
 }
 
 function Textarea({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><textarea value={value} onChange={(event) => onChange(event.target.value)} rows={4} className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15" /></label>;
+  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><textarea value={value} onChange={(event) => onChange(event.target.value)} rows={5} className="w-full rounded-2xl border border-zinc-700 bg-zinc-950 px-3.5 py-3 text-sm leading-6 text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15" /></label>;
 }
 
 function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
-    <label className="flex h-11 w-fit items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-300">
+    <label className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-2xl border border-zinc-700 bg-zinc-950 px-3.5 text-sm font-semibold text-zinc-300 transition hover:border-zinc-600 focus-within:ring-2 focus-within:ring-emerald-500/30 sm:w-fit">
       <span className={`h-6 w-11 rounded-full p-0.5 transition ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}>
         <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
         <span className={`block h-5 w-5 rounded-full bg-white transition ${checked ? "translate-x-5" : ""}`} />

@@ -230,6 +230,7 @@ type RouteParams = {
 };
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const apiTimeoutMs = 3500;
 const fallbackSettings: Settings = {
   storeName: "Store",
   storeTagline: "Curated fashion for everyday style",
@@ -312,13 +313,18 @@ const fallbackSettings: Settings = {
 };
 
 const fetchApi = async <TData,>(path: string, fallback: TData) => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), apiTimeoutMs);
+
   try {
-    const response = await fetch(`${apiBaseUrl}${path}`, { cache: "no-store" });
+    const response = await fetch(`${apiBaseUrl}${path}`, { cache: "no-store", signal: controller.signal });
     const payload = (await response.json()) as ApiResponse<TData>;
     if (!response.ok || !payload.success || !payload.data) return fallback;
     return payload.data;
   } catch {
     return fallback;
+  } finally {
+    clearTimeout(timeout);
   }
 };
 

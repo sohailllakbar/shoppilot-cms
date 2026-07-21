@@ -107,14 +107,14 @@ export default function UploadsPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-7xl space-y-6">
-          <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
+          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase text-slate-500">Uploads</p>
-              <h1 className="mt-1 text-2xl font-semibold text-slate-950">Image Upload Console</h1>
-              <p className="mt-1 text-sm text-slate-500">Upload catalog and CMS images to the configured media provider.</p>
+              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Uploads</p>
+              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Image Upload Console</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Upload catalog and CMS images to the configured media provider.</p>
             </div>
-            <Link href="/dashboard" className="w-fit rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+            <Link href="/dashboard" className="inline-flex h-11 w-fit items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">
               Back to dashboard
             </Link>
           </section>
@@ -125,29 +125,29 @@ export default function UploadsPage() {
             <SummaryCard label="Accepted formats" value="JPG PNG WEBP" />
           </section>
 
-          {message ? <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{message}</div> : null}
-          {error ? <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div> : null}
+          {message ? <div className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 px-4 py-3 text-sm font-semibold text-emerald-400">{message}</div> : null}
+          {error ? <div className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold text-red-400">{error}</div> : null}
 
           <section className="grid gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
-            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-lg font-semibold text-slate-950">Upload image</h2>
-              <label className="mt-5 flex min-h-44 cursor-pointer flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 text-center hover:bg-slate-100">
+            <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl">
+              <h2 className="text-lg font-semibold text-white">Upload image</h2>
+              <label className="mt-5 flex min-h-44 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/70 px-4 text-center transition hover:border-emerald-500/50 hover:bg-zinc-900">
                 <input type="file" accept="image/jpeg,image/jpg,image/png,image/webp" className="sr-only" onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
-                <span className="text-sm font-semibold text-slate-700">Choose image file</span>
-                <span className="mt-1 text-xs text-slate-500">JPG, PNG, or WEBP up to 5MB</span>
+                <span className="text-sm font-semibold text-zinc-200">Choose image file</span>
+                <span className="mt-1 text-xs text-zinc-500">JPG, PNG, or WEBP up to 5MB</span>
               </label>
 
               {selectedFile ? (
-                <div className="mt-4 rounded-lg border border-slate-200 bg-white p-3">
-                  <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3">
+                  <div className="overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={previewUrl} alt={selectedFile.name} className="aspect-video w-full object-cover" />
                   </div>
-                  <div className="mt-3 text-sm text-slate-600">
-                    <p className="font-semibold text-slate-950">{selectedFile.name}</p>
+                  <div className="mt-3 text-sm text-zinc-400">
+                    <p className="font-semibold text-white">{selectedFile.name}</p>
                     <p className="mt-1">{selectedFile.type} / {formatBytes(selectedFile.size)}</p>
                   </div>
-                  <button type="button" disabled={isUploading} onClick={() => void uploadImage()} className="mt-4 h-10 w-full rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400">
+                  <button type="button" disabled={isUploading} onClick={() => void uploadImage()} className="mt-4 h-11 w-full rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-500">
                     {isUploading ? "Uploading..." : "Upload image"}
                   </button>
                 </div>
@@ -155,56 +155,56 @@ export default function UploadsPage() {
             </section>
 
             <section className="space-y-4">
-              <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <h2 className="text-lg font-semibold text-slate-950">Latest upload</h2>
+              <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl">
+                <h2 className="text-lg font-semibold text-white">Latest upload</h2>
                 {latestAsset ? (
                   <div className="mt-4 grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
-                    <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                    <div className="overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-900">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={latestAsset.url} alt={latestAsset.fileName} className="aspect-square w-full object-cover" />
                     </div>
                     <div className="min-w-0 space-y-3">
                       <FieldValue label="URL" value={latestAsset.url} copied={copiedValue === latestAsset.url} onCopy={() => void copyText(latestAsset.url)} />
                       <FieldValue label="Public ID" value={latestAsset.publicId} copied={copiedValue === latestAsset.publicId} onCopy={() => void copyText(latestAsset.publicId)} />
-                      <p className="text-sm text-slate-500">{latestAsset.fileName} / {formatBytes(latestAsset.fileSize)} / {formatDate(latestAsset.uploadedAt)}</p>
+                      <p className="text-sm text-zinc-500">{latestAsset.fileName} / {formatBytes(latestAsset.fileSize)} / {formatDate(latestAsset.uploadedAt)}</p>
                     </div>
                   </div>
                 ) : (
-                  <div className="mt-4 rounded-lg border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">No image uploaded in this session yet.</div>
+                  <div className="mt-4 rounded-2xl border border-dashed border-zinc-700 p-8 text-center text-sm text-zinc-500">No image uploaded in this session yet.</div>
                 )}
               </section>
 
-              <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-                <div className="border-b border-slate-200 px-4 py-3">
-                  <h2 className="text-lg font-semibold text-slate-950">Session history</h2>
+              <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+                <div className="border-b border-zinc-800 px-4 py-3">
+                  <h2 className="text-lg font-semibold text-white">Session history</h2>
                 </div>
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                    <thead className="bg-zinc-900 text-xs uppercase tracking-[0.16em] text-zinc-300">
                       <tr>
-                        <th className="px-4 py-3 font-semibold">Image</th>
-                        <th className="px-4 py-3 font-semibold">File</th>
-                        <th className="px-4 py-3 font-semibold">Public ID</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Image</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">File</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Public ID</th>
                         <th className="px-4 py-3 font-semibold">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-zinc-800">
                       {uploadedAssets.length ? (
                         uploadedAssets.map((asset) => (
-                          <tr key={`${asset.publicId}-${asset.uploadedAt}`} className="hover:bg-slate-50">
-                            <td className="px-4 py-3">
-                              <div className="h-14 w-14 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                          <tr key={`${asset.publicId}-${asset.uploadedAt}`} className="transition hover:bg-zinc-900/70">
+                            <td className="border-r border-zinc-800 px-4 py-3">
+                              <div className="h-14 w-14 overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900">
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img src={asset.url} alt={asset.fileName} className="h-full w-full object-cover" />
                               </div>
                             </td>
-                            <td className="px-4 py-3">
-                              <p className="font-semibold text-slate-950">{asset.fileName}</p>
-                              <p className="mt-1 text-xs text-slate-500">{formatBytes(asset.fileSize)} / {formatDate(asset.uploadedAt)}</p>
+                            <td className="border-r border-zinc-800 px-4 py-3">
+                              <p className="font-semibold text-white">{asset.fileName}</p>
+                              <p className="mt-1 text-xs text-zinc-500">{formatBytes(asset.fileSize)} / {formatDate(asset.uploadedAt)}</p>
                             </td>
-                            <td className="max-w-xs truncate px-4 py-3 text-slate-600">{asset.publicId}</td>
+                            <td className="max-w-xs truncate border-r border-zinc-800 px-4 py-3 text-zinc-400">{asset.publicId}</td>
                             <td className="px-4 py-3">
-                              <button type="button" onClick={() => void copyText(asset.url)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                              <button type="button" onClick={() => void copyText(asset.url)} className="rounded-xl border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900">
                                 Copy URL
                               </button>
                             </td>
@@ -212,7 +212,7 @@ export default function UploadsPage() {
                         ))
                       ) : (
                         <tr>
-                          <td className="px-4 py-10 text-center text-slate-500" colSpan={4}>No uploads in this session.</td>
+                          <td className="px-4 py-20 text-center text-zinc-400" colSpan={4}>No uploads in this session.</td>
                         </tr>
                       )}
                     </tbody>
@@ -229,9 +229,9 @@ export default function UploadsPage() {
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-sm font-semibold text-slate-500">{label}</p>
-      <p className="mt-3 text-2xl font-semibold text-slate-950">{value}</p>
+    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700">
+      <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p>
+      <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
     </article>
   );
 }
@@ -239,10 +239,10 @@ function SummaryCard({ label, value }: { label: string; value: string }) {
 function FieldValue({ label, value, copied, onCopy }: { label: string; value: string; copied: boolean; onCopy: () => void }) {
   return (
     <div>
-      <p className="text-sm font-semibold text-slate-700">{label}</p>
+      <p className="text-sm font-semibold text-zinc-300">{label}</p>
       <div className="mt-2 flex gap-2">
-        <input readOnly value={value} className="h-10 min-w-0 flex-1 rounded-lg border border-slate-300 bg-slate-50 px-3 text-sm text-slate-700" />
-        <button type="button" onClick={onCopy} className="rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+        <input readOnly value={value} className="h-10 min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-300" />
+        <button type="button" onClick={onCopy} className="rounded-xl border border-zinc-700 px-3 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900">
           {copied ? "Copied" : "Copy"}
         </button>
       </div>

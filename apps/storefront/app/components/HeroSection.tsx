@@ -276,7 +276,7 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
           {hero.heroStyle === "video" && hero.media.videoUrl ? <video className="absolute inset-0 h-full w-full object-cover" src={hero.media.videoUrl} autoPlay muted loop playsInline poster={hero.media.videoFallbackImage || desktopImage} /> : null}
           {hero.design.enableOverlay ? <div className="absolute inset-0" style={{ backgroundColor: hero.design.overlayColor, opacity: hero.design.overlayOpacity / 100 }} /> : null}
           {hero.design.enableGradient ? <div className="absolute inset-0" style={{ background: gradientToCss(hero) }} /> : null}
-          <div className="relative w-full px-4 py-12 sm:px-8 lg:px-12">
+          <div className="relative w-full px-4 py-10 sm:px-8 sm:py-12 lg:px-12">
             <div className={`flex h-full ${positionClasses[hero.textPosition]}`}>
               {imageOnlySlide ? null : <HeroCopy hero={hero} slide={activeSlide} />}
             </div>
@@ -285,14 +285,22 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
             <>
               {hero.slider.showArrows ? (
                 <div className="absolute bottom-5 right-5 flex gap-2">
-                  <button type="button" aria-label="Previous hero slide" onClick={() => setActiveSlideIndex((current) => (current - 1 + slides.length) % slides.length)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-slate-950 shadow-sm">{"<"}</button>
-                  <button type="button" aria-label="Next hero slide" onClick={() => setActiveSlideIndex((current) => (current + 1) % slides.length)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-slate-950 shadow-sm">{">"}</button>
+                  <button type="button" aria-label="Previous hero slide" onClick={() => setActiveSlideIndex((current) => (current - 1 + slides.length) % slides.length)} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/90 text-slate-950 shadow-lg backdrop-blur transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m15 18-6-6 6-6" />
+                    </svg>
+                  </button>
+                  <button type="button" aria-label="Next hero slide" onClick={() => setActiveSlideIndex((current) => (current + 1) % slides.length)} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/90 text-slate-950 shadow-lg backdrop-blur transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="m9 6 6 6-6 6" />
+                    </svg>
+                  </button>
                 </div>
               ) : null}
               {hero.slider.showDots ? (
                 <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 gap-2">
                   {slides.map((slide, index) => (
-                    <button key={slide.id ?? index} type="button" aria-label={`Show hero slide ${index + 1}`} onClick={() => setActiveSlideIndex(index)} className={`h-2.5 rounded-full transition-all ${activeSlideIndex === index ? "w-8 bg-white" : "w-2.5 bg-white/45"}`} />
+                    <button key={slide.id ?? index} type="button" aria-label={`Show hero slide ${index + 1}`} onClick={() => setActiveSlideIndex(index)} className={`h-2.5 rounded-full shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${activeSlideIndex === index ? "w-8 bg-white" : "w-2.5 bg-white/50"}`} />
                   ))}
                 </div>
               ) : null}
@@ -321,15 +329,15 @@ function HeroCopy({ hero, slide = null }: { hero: PublicHero; slide?: PublicHero
 
   return (
     <div className={`flex max-w-3xl flex-col ${alignClasses[hero.textAlign]}`} style={{ color: hero.content.textColor }}>
-      {badge ? <span className="mb-4 rounded-full px-3 py-1 text-xs font-black uppercase tracking-wide" style={{ backgroundColor: hero.content.badgeColor, color: hero.content.badgeTextColor }}>{badge}</span> : null}
-      {eyebrow ? <p className="text-sm font-black uppercase tracking-wide opacity-80">{eyebrow}</p> : null}
+      {badge ? <span className="mb-4 rounded-full px-3.5 py-1.5 text-xs font-black uppercase tracking-[0.16em] shadow-sm" style={{ backgroundColor: hero.content.badgeColor, color: hero.content.badgeTextColor }}>{badge}</span> : null}
+      {eyebrow ? <p className="text-xs font-black uppercase tracking-[0.24em] opacity-85 sm:text-sm">{eyebrow}</p> : null}
       <Heading className={`mt-3 font-black leading-[0.98] tracking-tight ${headingClasses[hero.content.headingSize]}`}>
         {mobileTitle ? <span className="sm:hidden">{mobileTitle}</span> : null}
         <span className={mobileTitle ? "hidden sm:inline" : ""}>{title}</span>
-        {hero.content.highlightedText ? <span className="block opacity-80">{hero.content.highlightedText}</span> : null}
+        {hero.content.highlightedText ? <span className="block opacity-85">{hero.content.highlightedText}</span> : null}
       </Heading>
       {subtitle || mobileSubtitle ? (
-        <p className={`mt-5 max-w-2xl leading-8 opacity-85 ${subtitleClasses[hero.content.subtitleSize]}`}>
+        <p className={`mt-5 max-w-2xl leading-8 opacity-90 ${subtitleClasses[hero.content.subtitleSize]}`}>
           {mobileSubtitle ? <span className="sm:hidden">{mobileSubtitle}</span> : null}
           {subtitle ? <span className={mobileSubtitle ? "hidden sm:inline" : ""}>{subtitle}</span> : null}
         </p>
@@ -352,7 +360,7 @@ function HeroButton({ button, text, mobileText, link, ariaLabel }: { button: Pub
   };
 
   return (
-    <Link href={link} target={isExternal || button.target === "new_tab" ? "_blank" : undefined} rel={isExternal || button.target === "new_tab" ? "noopener noreferrer" : undefined} aria-label={ariaLabel || mobileText || text} className="inline-flex min-h-12 items-center justify-center rounded-full border px-6 text-sm font-black transition hover:scale-[1.02]" style={style}>
+    <Link href={link} target={isExternal || button.target === "new_tab" ? "_blank" : undefined} rel={isExternal || button.target === "new_tab" ? "noopener noreferrer" : undefined} aria-label={ariaLabel || mobileText || text} className="inline-flex min-h-12 items-center justify-center rounded-full border px-6 text-sm font-black shadow-lg transition hover:-translate-y-0.5 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30 active:translate-y-0" style={style}>
       {mobileText ? <span className="sm:hidden">{mobileText}</span> : null}
       <span className={mobileText ? "hidden sm:inline" : ""}>{text}</span>
     </Link>

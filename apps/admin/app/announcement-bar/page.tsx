@@ -432,8 +432,8 @@ export default function AnnouncementBarPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 sm:px-4 lg:px-5">
-          <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 pb-24 sm:px-4 lg:px-5">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.16),transparent_34%),linear-gradient(135deg,#09090b_0%,#18181b_100%)] shadow-2xl">
             <div className="flex flex-col justify-between gap-5 p-5 sm:p-6 lg:flex-row lg:items-start">
               <div className="min-w-0">
                 <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
@@ -444,7 +444,7 @@ export default function AnnouncementBarPage() {
                 <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Announcement Bar</h1>
                 <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Create concise store updates, control their schedule, and preview the exact customer experience.</p>
               </div>
-              <button type="button" onClick={openCreateForm} className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-emerald-500 bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400">
+              <button type="button" onClick={openCreateForm} className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-2xl border border-emerald-400 bg-emerald-400 px-5 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-300 sm:w-auto">
                 <Plus className="h-4 w-4" />
                 Add announcement
               </button>
@@ -461,13 +461,13 @@ export default function AnnouncementBarPage() {
           {error ? <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300">{error}</div> : null}
 
           <div className="grid min-w-0 gap-5 2xl:grid-cols-[minmax(0,1fr)_420px]">
-            <form onSubmit={saveSettings} className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
+            <form onSubmit={saveSettings} className="min-w-0 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
               <div className="border-b border-zinc-800 pb-4">
                 <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-400">Step 1</p>
                 <h2 className="font-admin-heading text-xl font-semibold text-white">Appearance &amp; behavior</h2>
                 <p className="mt-1 text-sm text-zinc-400">Set visibility, movement, colors, size, and dismiss behavior.</p>
               </div>
-              <div className="mt-5 grid gap-4 lg:grid-cols-2">
+              <div className="mt-5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <ToggleField label="Show announcement bar" help="Display this bar across the storefront." checked={settings.isEnabled} onChange={(value) => updateSettings("isEnabled", value)} />
                 <ToggleField label="Move messages automatically" help="Continuously scroll active messages across the bar." checked={settings.enableMarquee} onChange={(value) => updateSettings("enableMarquee", value)} />
                 <SelectField label="Scrolling Speed" help="Choose how fast the announcement text should move." value={settings.scrollSpeed} options={speedOptions} onChange={(value) => updateSettings("scrollSpeed", value)} />
@@ -484,23 +484,23 @@ export default function AnnouncementBarPage() {
                 <ToggleField label="Allow customers to dismiss" help="Show a close control on the storefront bar." checked={settings.showCloseButton} onChange={(value) => updateSettings("showCloseButton", value)} />
                 <ToggleField label="Remember dismissal" help="Keep the bar hidden when the same customer returns." checked={settings.rememberClose} onChange={(value) => updateSettings("rememberClose", value)} />
               </div>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <button type="submit" disabled={isSavingSettings} className="inline-flex h-11 items-center gap-2 rounded-xl border border-emerald-500 bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-500">
+              <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
+                <button type="submit" disabled={isSavingSettings} className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-emerald-500 bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-500">
                   <Save className="h-4 w-4" />
                   {isSavingSettings ? "Saving..." : "Save Settings"}
                 </button>
-                <button type="button" disabled={isSavingSettings} onClick={() => void resetSettings()} className="inline-flex h-11 items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:opacity-60">
+                <button type="button" disabled={isSavingSettings} onClick={() => void resetSettings()} className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:opacity-60">
                   <RotateCcw className="h-4 w-4" />
                   Restore defaults
                 </button>
               </div>
             </form>
 
-            <section className="min-w-0 rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl 2xl:sticky 2xl:top-24 2xl:self-start">
+            <section className="min-w-0 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl 2xl:sticky 2xl:top-24 2xl:self-start">
               <p className="font-admin-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-400">Storefront Result</p>
               <h2 className="font-admin-heading mt-2 text-xl font-semibold text-white">Live Preview</h2>
               <p className="mt-1 text-sm text-zinc-400">Preview the current colors, height, messages, and motion.</p>
-              <div className="mt-5 overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-900 p-3">
+              <div className="mt-5 overflow-hidden rounded-3xl border border-zinc-700 bg-zinc-900 p-3">
                 <PreviewBar settings={settings} items={activePreviewItems} />
               </div>
               <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
@@ -510,7 +510,7 @@ export default function AnnouncementBarPage() {
             </section>
           </div>
 
-          <section className="min-w-0 overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-xl">
+          <section className="min-w-0 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
             <div className="flex flex-col justify-between gap-3 border-b border-zinc-800 p-5 sm:flex-row sm:items-center">
               <div>
                 <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-400">Step 2</p>
@@ -546,17 +546,17 @@ export default function AnnouncementBarPage() {
                       <tr key={item._id} className="border-b border-zinc-800 align-middle transition last:border-b-0 hover:bg-zinc-900/70">
                         <td className="border-r border-zinc-800 px-3 py-4">
                           <div className="flex items-center gap-1">
-                            <button type="button" title="Move up" aria-label={`Move ${item.text} up`} disabled={index === 0 || isOrdering} onClick={() => void moveItem(item, -1)} className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-35">
+                            <button type="button" title="Move up" aria-label={`Move ${item.text} up`} disabled={index === 0 || isOrdering} onClick={() => void moveItem(item, -1)} className="rounded-xl border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-35">
                               <ArrowUp className="h-4 w-4" />
                             </button>
-                            <button type="button" title="Move down" aria-label={`Move ${item.text} down`} disabled={index === items.length - 1 || isOrdering} onClick={() => void moveItem(item, 1)} className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-35">
+                            <button type="button" title="Move down" aria-label={`Move ${item.text} down`} disabled={index === items.length - 1 || isOrdering} onClick={() => void moveItem(item, 1)} className="rounded-xl border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-35">
                               <ArrowDown className="h-4 w-4" />
                             </button>
                           </div>
                         </td>
                         <td className="border-r border-zinc-800 px-4 py-4">
                           <div className="flex min-w-0 items-start gap-3">
-                            <div className="grid h-9 w-9 shrink-0 place-items-center border border-zinc-700 bg-zinc-900 text-base text-zinc-100">{item.icon || item.badgeText?.slice(0, 1) || "-"}</div>
+                            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-2xl border border-zinc-700 bg-zinc-900 text-base text-zinc-100">{item.icon || item.badgeText?.slice(0, 1) || "-"}</div>
                             <div className="min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
                                 {item.badgeText ? <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide" style={{ backgroundColor: item.badgeBackgroundColor, color: item.badgeTextColor }}>{item.badgeText}</span> : null}
@@ -577,13 +577,13 @@ export default function AnnouncementBarPage() {
                         <td className="border-r border-zinc-800 px-4 py-4 text-sm text-zinc-400">{item.alwaysShow ? "Always show" : <span className="line-clamp-2">{formatDate(item.startDate)} to {formatDate(item.endDate)}</span>}</td>
                         <td className="px-4 py-4">
                           <div className="flex justify-end gap-1.5">
-                            <button type="button" title="Edit" aria-label={`Edit ${item.text}`} onClick={() => openEditForm(item)} className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">
+                            <button type="button" title="Edit" aria-label={`Edit ${item.text}`} onClick={() => openEditForm(item)} className="rounded-xl border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">
                               <Pencil className="h-4 w-4" />
                             </button>
-                            <button type="button" title={item.isActive ? "Deactivate" : "Activate"} aria-label={`${item.isActive ? "Deactivate" : "Activate"} ${item.text}`} onClick={() => void updateItemStatus(item)} className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">
+                            <button type="button" title={item.isActive ? "Deactivate" : "Activate"} aria-label={`${item.isActive ? "Deactivate" : "Activate"} ${item.text}`} onClick={() => void updateItemStatus(item)} className="rounded-xl border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">
                               {item.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                             </button>
-                            <button type="button" title="Delete" aria-label={`Delete ${item.text}`} onClick={() => setDeletingItem(item)} className="border border-red-900/70 bg-red-950/30 p-2 text-red-400 transition hover:bg-red-950/60">
+                            <button type="button" title="Delete" aria-label={`Delete ${item.text}`} onClick={() => setDeletingItem(item)} className="rounded-xl border border-red-900/70 bg-red-950/30 p-2 text-red-400 transition hover:bg-red-950/60">
                               <Trash2 className="h-4 w-4" />
                             </button>
                           </div>
@@ -598,7 +598,7 @@ export default function AnnouncementBarPage() {
                   {items.map((item, index) => (
                     <article key={item._id} className="p-4 sm:p-5">
                       <div className="flex min-w-0 items-start gap-3">
-                        <div className="grid h-10 w-10 shrink-0 place-items-center border border-zinc-700 bg-zinc-900 text-base text-white">{item.icon || item.badgeText?.slice(0, 1) || "-"}</div>
+                        <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-zinc-700 bg-zinc-900 text-base text-white">{item.icon || item.badgeText?.slice(0, 1) || "-"}</div>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
                             {item.badgeText ? <span className="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide" style={{ backgroundColor: item.badgeBackgroundColor, color: item.badgeTextColor }}>{item.badgeText}</span> : null}
@@ -627,13 +627,13 @@ export default function AnnouncementBarPage() {
                       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-2">
                           <span className="font-admin-mono text-[11px] text-zinc-500">Order {item.sortOrder}</span>
-                          <button type="button" aria-label={`Move ${item.text} up`} disabled={index === 0 || isOrdering} onClick={() => void moveItem(item, -1)} className="grid h-9 w-9 place-items-center border border-zinc-700 bg-zinc-900 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-35"><ArrowUp className="h-4 w-4" /></button>
-                          <button type="button" aria-label={`Move ${item.text} down`} disabled={index === items.length - 1 || isOrdering} onClick={() => void moveItem(item, 1)} className="grid h-9 w-9 place-items-center border border-zinc-700 bg-zinc-900 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-35"><ArrowDown className="h-4 w-4" /></button>
+                          <button type="button" aria-label={`Move ${item.text} up`} disabled={index === 0 || isOrdering} onClick={() => void moveItem(item, -1)} className="grid h-9 w-9 place-items-center rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-35"><ArrowUp className="h-4 w-4" /></button>
+                          <button type="button" aria-label={`Move ${item.text} down`} disabled={index === items.length - 1 || isOrdering} onClick={() => void moveItem(item, 1)} className="grid h-9 w-9 place-items-center rounded-xl border border-zinc-700 bg-zinc-900 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-35"><ArrowDown className="h-4 w-4" /></button>
                         </div>
-                        <div className="grid grid-cols-3 gap-2 sm:flex">
-                          <button type="button" onClick={() => openEditForm(item)} className="inline-flex h-9 items-center justify-center gap-2 border border-zinc-700 bg-zinc-900 px-3 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800"><Pencil className="h-3.5 w-3.5" /> Edit</button>
-                          <button type="button" onClick={() => void updateItemStatus(item)} className="inline-flex h-9 items-center justify-center gap-2 border border-zinc-700 bg-zinc-900 px-3 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800">{item.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />} {item.isActive ? "Hide" : "Show"}</button>
-                          <button type="button" onClick={() => setDeletingItem(item)} className="inline-flex h-9 items-center justify-center gap-2 border border-red-900/70 bg-red-950/30 px-3 text-xs font-semibold text-red-400 transition hover:bg-red-950/60"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
+                        <div className="grid gap-2 sm:grid-cols-3">
+                          <button type="button" onClick={() => openEditForm(item)} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800"><Pencil className="h-3.5 w-3.5" /> Edit</button>
+                          <button type="button" onClick={() => void updateItemStatus(item)} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-xs font-semibold text-zinc-200 transition hover:bg-zinc-800">{item.isActive ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />} {item.isActive ? "Hide" : "Show"}</button>
+                          <button type="button" onClick={() => setDeletingItem(item)} className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-red-900/70 bg-red-950/30 px-3 text-xs font-semibold text-red-400 transition hover:bg-red-950/60"><Trash2 className="h-3.5 w-3.5" /> Delete</button>
                         </div>
                       </div>
                     </article>
@@ -646,21 +646,21 @@ export default function AnnouncementBarPage() {
 
         {isFormOpen ? (
           <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-3 backdrop-blur-sm sm:p-5">
-            <form onSubmit={saveItem} className="max-h-[92vh] w-full max-w-5xl overflow-y-auto border border-zinc-700 bg-zinc-950 shadow-2xl">
-              <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-zinc-800 bg-zinc-950 px-5 py-4">
+            <form onSubmit={saveItem} className="max-h-[92vh] w-full max-w-5xl overflow-y-auto rounded-3xl border border-zinc-700 bg-zinc-950 shadow-2xl">
+              <div className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-zinc-800 bg-zinc-950/95 px-5 py-4 backdrop-blur">
                 <div>
                   <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">Announcement Builder</p>
                   <h2 className="font-admin-heading mt-1 text-2xl font-semibold text-white">{editingId ? "Edit Announcement" : "Add Announcement"}</h2>
                   <p className="mt-1 text-sm text-zinc-400">Create a short store message your customers can read at a glance.</p>
                 </div>
-                <button type="button" title="Cancel" onClick={() => setIsFormOpen(false)} className="border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">
+                <button type="button" title="Cancel" onClick={() => setIsFormOpen(false)} className="rounded-2xl border border-zinc-700 bg-zinc-900 p-2 text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">
                   <X className="h-4 w-4" />
                 </button>
               </div>
 
-              <div className="grid gap-5 p-5 lg:grid-cols-[minmax(0,1fr)_320px]">
+              <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_320px]">
                 <div className="space-y-5">
-                  <section className="border border-zinc-800 bg-zinc-900/45 p-4">
+                  <section className="rounded-3xl border border-zinc-800 bg-zinc-900/45 p-4">
                     <div className="flex items-center gap-2">
                       <Megaphone className="h-4 w-4 text-emerald-400" />
                       <h3 className="font-admin-heading text-sm font-semibold text-white">Message Content</h3>
@@ -687,7 +687,7 @@ export default function AnnouncementBarPage() {
                               setForm((current) => ({ ...current, text: example.text, icon: example.icon, href: example.href }));
                               setLinkMode("website_page");
                             }}
-                            className="border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-emerald-700 hover:text-white"
+                            className="rounded-full border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-xs font-semibold text-zinc-300 transition hover:border-emerald-700 hover:text-white"
                           >
                             {example.label}
                           </button>
@@ -696,7 +696,7 @@ export default function AnnouncementBarPage() {
                     </div>
                   </section>
 
-                  <section className="border border-zinc-800 bg-zinc-900/20 p-4">
+                  <section className="rounded-3xl border border-zinc-800 bg-zinc-900/20 p-4">
                     <div className="flex items-center gap-2">
                       <LinkIcon className="h-4 w-4 text-emerald-400" />
                       <h3 className="font-admin-heading text-sm font-semibold text-white">Click Destination</h3>
@@ -718,7 +718,7 @@ export default function AnnouncementBarPage() {
                     </div>
                   </section>
 
-                  <section className="border border-zinc-800 bg-zinc-900/20 p-4">
+                  <section className="rounded-3xl border border-zinc-800 bg-zinc-900/20 p-4">
                     <div className="flex items-center gap-2">
                       <CalendarDays className="h-4 w-4 text-emerald-400" />
                       <h3 className="font-admin-heading text-sm font-semibold text-white">Visibility and Schedule</h3>
@@ -735,7 +735,7 @@ export default function AnnouncementBarPage() {
                     </div>
                   </section>
 
-                  <section className="border border-zinc-800 bg-zinc-900/20 p-4">
+                  <section className="rounded-3xl border border-zinc-800 bg-zinc-900/20 p-4">
                     <div className="flex items-center gap-2">
                       <Megaphone className="h-4 w-4 text-emerald-400" />
                       <h3 className="font-admin-heading text-sm font-semibold text-white">Badge and Highlight</h3>
@@ -754,10 +754,10 @@ export default function AnnouncementBarPage() {
                 </div>
 
                 <aside className="space-y-4">
-                  <section className="border border-zinc-700 bg-zinc-900 p-4 text-white">
+                  <section className="rounded-3xl border border-zinc-700 bg-zinc-900 p-4 text-white">
                     <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">Live Message Preview</p>
                     <p className="mt-1 text-xs leading-5 text-white/60">See how this announcement will look before saving.</p>
-                    <div className="mt-4 overflow-hidden border border-white/10" style={{ backgroundColor: settings.backgroundColor, color: settings.textColor }}>
+                    <div className="mt-4 overflow-hidden rounded-2xl border border-white/10" style={{ backgroundColor: settings.backgroundColor, color: settings.textColor }}>
                       <div className={`group flex ${heightClass[settings.barHeight]} items-center whitespace-nowrap px-4`}>
                         <div
                           className={`flex min-w-max items-center ${settings.enableMarquee ? "announcement-admin-preview-track" : ""} ${settings.pauseOnHover ? "group-hover:[animation-play-state:paused]" : ""}`}
@@ -776,7 +776,7 @@ export default function AnnouncementBarPage() {
                     </div>
                   </section>
 
-                  <section className="border border-zinc-800 bg-zinc-900/20 p-4">
+                  <section className="rounded-3xl border border-zinc-800 bg-zinc-900/20 p-4">
                     <h3 className="font-admin-heading text-sm font-semibold text-white">Storefront Result</h3>
                     <div className="mt-3 space-y-2 text-sm text-zinc-400">
                       <ResultRow label="Status" value={form.isActive ? "Visible" : "Hidden"} active={form.isActive} />
@@ -789,9 +789,9 @@ export default function AnnouncementBarPage() {
                 </aside>
               </div>
 
-              <div className="sticky bottom-0 flex flex-wrap justify-end gap-3 border-t border-zinc-800 bg-zinc-950 px-5 py-4">
-                <button type="button" onClick={() => setIsFormOpen(false)} className="h-11 border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">Cancel</button>
-                <button type="submit" disabled={isSavingItem} className="inline-flex h-11 items-center gap-2 border border-emerald-500 bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-500">
+              <div className="sticky bottom-0 grid gap-3 border-t border-zinc-800 bg-zinc-950/95 px-5 py-4 backdrop-blur sm:flex sm:justify-end">
+                <button type="button" onClick={() => setIsFormOpen(false)} className="h-11 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">Cancel</button>
+                <button type="submit" disabled={isSavingItem} className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-emerald-500 bg-emerald-600 px-4 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-500">
                   <Save className="h-4 w-4" />
                   {isSavingItem ? "Saving..." : "Save Announcement"}
                 </button>
@@ -802,12 +802,12 @@ export default function AnnouncementBarPage() {
 
         {deletingItem ? (
           <div className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-md border border-zinc-700 bg-zinc-950 p-5 shadow-2xl">
+            <div className="w-full max-w-md rounded-3xl border border-zinc-700 bg-zinc-950 p-5 shadow-2xl">
               <h2 className="font-admin-heading text-xl font-semibold text-white">Delete announcement?</h2>
               <p className="mt-2 text-sm text-zinc-400">This will remove "{deletingItem.text}" from your CMS.</p>
-              <div className="mt-5 flex justify-end gap-3">
-                <button type="button" onClick={() => setDeletingItem(null)} className="h-11 border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">Cancel</button>
-                <button type="button" onClick={() => void deleteItem()} className="h-11 border border-red-600 bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-500">Delete</button>
+              <div className="mt-5 grid gap-3 sm:flex sm:justify-end">
+                <button type="button" onClick={() => setDeletingItem(null)} className="h-11 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800">Cancel</button>
+                <button type="button" onClick={() => void deleteItem()} className="h-11 rounded-2xl border border-red-600 bg-red-600 px-4 text-sm font-semibold text-white transition hover:bg-red-500">Delete</button>
               </div>
             </div>
           </div>

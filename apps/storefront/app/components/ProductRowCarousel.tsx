@@ -28,14 +28,14 @@ const intervalBySpeed = {
 };
 
 function CarouselArrow({ direction, label, onClick }: { direction: "prev" | "next"; label: string; onClick: () => void }) {
-  const sideClass = direction === "prev" ? "left-1 sm:left-2 lg:left-4" : "right-1 sm:right-2 lg:right-4";
+  const sideClass = direction === "prev" ? "left-2 sm:left-3 lg:left-5" : "right-2 sm:right-3 lg:right-5";
 
   return (
     <button
       type="button"
       aria-label={label}
       onClick={onClick}
-      className={`absolute ${sideClass} top-[42%] z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/80 bg-white/92 text-slate-950 shadow-[0_18px_50px_rgba(15,23,42,0.18)] outline-none backdrop-blur-md transition duration-300 hover:scale-105 hover:border-slate-950 hover:bg-slate-950 hover:text-white focus:ring-4 focus:ring-slate-950/15 active:scale-95 sm:h-11 sm:w-11 lg:h-12 lg:w-12 lg:opacity-90 lg:group-hover/lane:opacity-100`}
+      className={`absolute ${sideClass} top-[43%] z-20 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/90 bg-white/95 text-slate-950 shadow-[0_18px_50px_rgba(15,23,42,0.2)] outline-none backdrop-blur-md transition duration-300 hover:scale-105 hover:border-slate-950 hover:bg-slate-950 hover:text-white focus:ring-4 focus:ring-slate-950/15 active:scale-95 sm:h-12 sm:w-12 lg:opacity-0 lg:group-hover/lane:opacity-100 lg:group-focus-within/lane:opacity-100`}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 sm:h-5 sm:w-5" fill="none" stroke="currentColor" strokeWidth="2.15" strokeLinecap="round" strokeLinejoin="round">
         {direction === "prev" ? <path d="m15 18-6-6 6-6" /> : <path d="m9 6 6 6-6 6" />}
@@ -119,16 +119,18 @@ export function ProductRowCarousel({
       onFocus={() => setIsPaused(true)}
       onBlur={() => setIsPaused(false)}
     >
-      <div className="space-y-7">
+      <div className="space-y-6">
         {lanes.map((lane, laneIndex) => (
-          <div key={`lane-${laneIndex}`} className="group/lane relative overflow-hidden rounded-sm">
+          <div key={`lane-${laneIndex}`} className="group/lane relative overflow-hidden rounded-[1.75rem] border border-white bg-white/55 px-3 py-3 shadow-[0_18px_55px_rgba(15,23,42,0.06)] ring-1 ring-slate-200/60 sm:px-4 sm:py-4">
             <CarouselArrow direction="prev" label={`Previous products row ${laneIndex + 1}`} onClick={() => move(laneIndex, "prev")} />
             <CarouselArrow direction="next" label={`Next products row ${laneIndex + 1}`} onClick={() => move(laneIndex, "next")} />
+            <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-white via-white/75 to-transparent opacity-0 transition group-hover/lane:opacity-100 sm:w-16" />
+            <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-white via-white/75 to-transparent opacity-0 transition group-hover/lane:opacity-100 sm:w-16" />
             <div
               ref={(node) => {
                 scrollerRefs.current[laneIndex] = node;
               }}
-              className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-2 sm:gap-4 lg:gap-4"
+              className="no-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto scroll-smooth pb-1 sm:gap-4 lg:gap-4"
             >
               {lane.map((product) => (
                 <div key={product._id} className={`${mobileWidthClass} ${desktopWidthClass} shrink-0 snap-start sm:basis-[calc((100%_-_1rem)/2)]`}>

@@ -23,19 +23,19 @@ const requestStatusOptions: ReturnRequestStatus[] = [
 const typeOptions = ["return", "refund", "exchange", "cancellation_refund", "damaged_item", "wrong_item", "missing_item", "partial_refund", "other"];
 
 const statusStyles: Record<string, string> = {
-  pending: "bg-amber-50 text-amber-700 ring-amber-200",
-  under_review: "bg-blue-50 text-blue-700 ring-blue-200",
-  approved: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  rejected: "bg-red-50 text-red-700 ring-red-200",
-  item_received: "bg-cyan-50 text-cyan-700 ring-cyan-200",
-  refund_processing: "bg-indigo-50 text-indigo-700 ring-indigo-200",
-  refunded: "bg-violet-50 text-violet-700 ring-violet-200",
-  completed: "bg-slate-100 text-slate-700 ring-slate-200",
-  cancelled: "bg-rose-50 text-rose-700 ring-rose-200",
-  closed: "bg-slate-100 text-slate-700 ring-slate-200"
+  pending: "border-amber-500/50 bg-amber-500/10 text-amber-400",
+  under_review: "border-sky-500/50 bg-sky-500/10 text-sky-400",
+  approved: "border-emerald-500/50 bg-emerald-500/10 text-emerald-400",
+  rejected: "border-red-500/50 bg-red-500/10 text-red-400",
+  item_received: "border-cyan-500/50 bg-cyan-500/10 text-cyan-400",
+  refund_processing: "border-indigo-500/50 bg-indigo-500/10 text-indigo-400",
+  refunded: "border-violet-500/50 bg-violet-500/10 text-violet-400",
+  completed: "border-zinc-700 bg-zinc-800 text-zinc-300",
+  cancelled: "border-rose-500/50 bg-rose-500/10 text-rose-400",
+  closed: "border-zinc-700 bg-zinc-800 text-zinc-300"
 };
 
-const fallbackBadgeStyle = "bg-slate-100 text-slate-700 ring-slate-200";
+const fallbackBadgeStyle = "border-zinc-700 bg-zinc-800 text-zinc-300";
 const formatMoney = (value: number, currency = "PKR") => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ");
 const badgeClass = (value: string) => statusStyles[value] ?? fallbackBadgeStyle;
@@ -84,14 +84,14 @@ export default function ReturnsPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-7xl space-y-6">
-          <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
+          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase text-slate-500">Returns</p>
-              <h1 className="mt-1 text-2xl font-semibold text-slate-950">Returns & Refunds</h1>
-              <p className="mt-1 text-sm text-slate-500">Review return requests, approve claims, receive items, and record refunds.</p>
+              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Returns</p>
+              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Returns & Refunds</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Review return requests, approve claims, receive items, and record refunds.</p>
             </div>
-            <Link href="/dashboard" className="w-fit rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+            <Link href="/dashboard" className="inline-flex h-11 w-fit items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">
               Back to dashboard
             </Link>
           </section>
@@ -103,8 +103,8 @@ export default function ReturnsPage() {
             <SummaryCard label="Refunded" value={formatMoney(summary?.totalRefundedAmount ?? 0)} />
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="grid gap-3 border-b border-slate-200 p-4 md:grid-cols-[1fr_190px_190px]">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+            <div className="grid gap-3 border-b border-zinc-800 p-4 sm:p-5 md:grid-cols-[1fr_190px_190px]">
               <input
                 value={search}
                 onChange={(event) => {
@@ -112,7 +112,7 @@ export default function ReturnsPage() {
                   setPage(1);
                 }}
                 placeholder="Search request, customer, reason"
-                className="h-10 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+                className="h-11 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               />
               <select
                 value={requestStatus}
@@ -120,7 +120,7 @@ export default function ReturnsPage() {
                   setRequestStatus(event.target.value);
                   setPage(1);
                 }}
-                className="h-10 rounded-lg border border-slate-300 px-3 text-sm capitalize outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+                className="h-11 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               >
                 <option value="">All statuses</option>
                 {requestStatusOptions.map((status) => (
@@ -135,7 +135,7 @@ export default function ReturnsPage() {
                   setRequestType(event.target.value);
                   setPage(1);
                 }}
-                className="h-10 rounded-lg border border-slate-300 px-3 text-sm capitalize outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+                className="h-11 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               >
                 <option value="">All types</option>
                 {typeOptions.map((type) => (
@@ -146,49 +146,49 @@ export default function ReturnsPage() {
               </select>
             </div>
 
-            {error ? <div className="m-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">{error}</div> : null}
+            {error ? <div className="m-4 rounded-2xl border border-red-900/50 bg-red-950/50 px-3 py-2 text-sm font-medium text-red-400">{error}</div> : null}
 
             <div className="overflow-x-auto">
               <table className="min-w-full text-left text-sm">
-                <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                <thead className="bg-zinc-900 text-xs uppercase tracking-[0.16em] text-zinc-300">
                   <tr>
-                    <th className="px-4 py-3 font-semibold">Request</th>
-                    <th className="px-4 py-3 font-semibold">Customer</th>
-                    <th className="px-4 py-3 font-semibold">Type</th>
-                    <th className="px-4 py-3 font-semibold">Status</th>
-                    <th className="px-4 py-3 font-semibold">Requested</th>
-                    <th className="px-4 py-3 font-semibold">Refunded</th>
+                    <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Request</th>
+                    <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Customer</th>
+                    <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Type</th>
+                    <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Status</th>
+                    <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Requested</th>
+                    <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Refunded</th>
                     <th className="px-4 py-3 font-semibold">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-zinc-800">
                   {isLoading ? (
                     <tr>
-                      <td className="px-4 py-8 text-center text-slate-500" colSpan={7}>
+                      <td className="px-4 py-20 text-center text-zinc-400" colSpan={7}>
                         Loading return requests...
                       </td>
                     </tr>
                   ) : requests.length ? (
                     requests.map((request) => (
-                      <tr key={request._id} className="hover:bg-slate-50">
-                        <td className="px-4 py-4">
-                          <p className="font-semibold text-slate-950">{request.requestNumber}</p>
-                          <p className="mt-1 text-slate-500 capitalize">{formatLabel(request.reason)}</p>
+                      <tr key={request._id} className="transition hover:bg-zinc-900/70">
+                        <td className="border-r border-zinc-800 px-4 py-4">
+                          <p className="font-semibold text-white">{request.requestNumber}</p>
+                          <p className="mt-1 text-zinc-500 capitalize">{formatLabel(request.reason)}</p>
                         </td>
-                        <td className="px-4 py-4">
-                          <p className="font-semibold text-slate-950">{request.customerName}</p>
-                          <p className="mt-1 text-slate-500">{request.customerEmail}</p>
+                        <td className="border-r border-zinc-800 px-4 py-4">
+                          <p className="font-semibold text-white">{request.customerName}</p>
+                          <p className="mt-1 text-zinc-500">{request.customerEmail}</p>
                         </td>
-                        <td className="px-4 py-4 font-medium capitalize text-slate-700">{formatLabel(request.requestType)}</td>
-                        <td className="px-4 py-4">
-                          <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ${badgeClass(request.requestStatus)}`}>
+                        <td className="border-r border-zinc-800 px-4 py-4 font-medium capitalize text-zinc-300">{formatLabel(request.requestType)}</td>
+                        <td className="border-r border-zinc-800 px-4 py-4">
+                          <span className={`rounded-full border px-2.5 py-1 text-xs font-bold capitalize ${badgeClass(request.requestStatus)}`}>
                             {formatLabel(request.requestStatus)}
                           </span>
                         </td>
-                        <td className="px-4 py-4 font-semibold text-slate-950">{formatMoney(request.requestedRefundAmount, request.currency)}</td>
-                        <td className="px-4 py-4 font-medium text-slate-700">{formatMoney(request.refundedAmount, request.currency)}</td>
+                        <td className="border-r border-zinc-800 px-4 py-4 font-semibold text-white">{formatMoney(request.requestedRefundAmount, request.currency)}</td>
+                        <td className="border-r border-zinc-800 px-4 py-4 font-medium text-zinc-300">{formatMoney(request.refundedAmount, request.currency)}</td>
                         <td className="px-4 py-4">
-                          <Link href={`/returns/${request._id}`} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                          <Link href={`/returns/${request._id}`} className="inline-flex rounded-xl border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800">
                             View
                           </Link>
                         </td>
@@ -196,7 +196,7 @@ export default function ReturnsPage() {
                     ))
                   ) : (
                     <tr>
-                      <td className="px-4 py-8 text-center text-slate-500" colSpan={7}>
+                      <td className="px-4 py-20 text-center text-zinc-400" colSpan={7}>
                         No return/refund requests found.
                       </td>
                     </tr>
@@ -205,8 +205,8 @@ export default function ReturnsPage() {
               </table>
             </div>
 
-            <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-              <p className="text-sm text-slate-500">
+            <div className="flex flex-col gap-4 border-t border-zinc-800 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-zinc-400">
                 Page {page} of {totalPages}
               </p>
               <div className="flex gap-2">
@@ -214,7 +214,7 @@ export default function ReturnsPage() {
                   type="button"
                   disabled={page <= 1}
                   onClick={() => setPage((value) => Math.max(1, value - 1))}
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Previous
                 </button>
@@ -222,7 +222,7 @@ export default function ReturnsPage() {
                   type="button"
                   disabled={page >= totalPages}
                   onClick={() => setPage((value) => value + 1)}
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Next
                 </button>
@@ -237,9 +237,9 @@ export default function ReturnsPage() {
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-sm font-semibold text-slate-500">{label}</p>
-      <p className="mt-3 text-2xl font-semibold text-slate-950">{value}</p>
+    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700">
+      <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p>
+      <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
     </article>
   );
 }

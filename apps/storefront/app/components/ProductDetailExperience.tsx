@@ -546,10 +546,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
   const infoSections = normalizeInfoSections(settings.productPageInfoSections).filter((section) => section.enabled !== false);
   const productGridClass = template === "editorial" ? "lg:grid-cols-[minmax(0,1.08fr)_minmax(380px,0.92fr)]" : template === "compact" ? "lg:grid-cols-[minmax(0,0.92fr)_minmax(380px,1.08fr)]" : "lg:grid-cols-[minmax(0,1fr)_minmax(380px,0.95fr)]";
   const infoPanelClass = infoStyle === "card"
-    ? "rounded-[1.35rem] bg-white p-5 shadow-sm ring-1 ring-black/5 sm:p-6 lg:p-7"
+    ? "rounded-3xl bg-white p-5 shadow-[0_20px_60px_rgba(69,48,27,0.09)] ring-1 ring-[#e8dfd2] sm:p-6 lg:p-7"
     : infoStyle === "editorial"
-      ? "border-l border-slate-200 pl-0 lg:pl-7"
-      : "rounded-[1.35rem] bg-white p-5 shadow-sm ring-1 ring-black/5 sm:p-6 lg:rounded-none lg:p-0 lg:shadow-none lg:ring-0";
+      ? "rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_50px_rgba(69,48,27,0.07)] sm:p-6 lg:p-7"
+      : "rounded-3xl bg-white p-5 shadow-[0_18px_50px_rgba(69,48,27,0.07)] ring-1 ring-[#e8dfd2] sm:p-6 lg:p-7";
   const purchaseButtonHeightClass = purchaseButtonSize === "large" ? "h-14" : purchaseButtonSize === "compact" ? "h-10" : "h-12";
   const purchaseButtonTextClass = purchaseButtonSize === "compact" ? "text-xs tracking-[0.1em]" : "text-sm tracking-[0.14em]";
   const purchaseButtonGridClass = purchaseButtonLayout === "inline" && showBuyNow ? "sm:grid-cols-2" : "";
@@ -657,10 +657,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
   };
 
   return (
-    <div className="bg-white pb-28 md:pb-0">
+    <div className="bg-[#fbfaf8] pb-28 md:pb-0">
       <ProductBreadcrumb productName={product.name} settings={settings} />
 
-      <section className={`mx-auto grid max-w-[1250px] items-start gap-7 px-4 py-5 sm:px-6 md:py-8 ${productGridClass} lg:gap-[30px] lg:px-0`}>
+      <section className={`mx-auto grid max-w-[1400px] items-start gap-8 px-4 py-6 sm:px-6 md:py-10 ${productGridClass} lg:gap-10 lg:px-8 lg:py-12`}>
         <ProductGallery
           activeImage={activeImage}
           images={images}
@@ -704,7 +704,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
             </div>
 
             {hasVariants ? (
-              <div className="mt-6 border-y border-slate-200 py-4">
+              <div className="mt-6 rounded-3xl border border-[#e8dfd2] bg-[#fbfaf8] p-4 sm:p-5">
                 {productOptions.map((option) => (
                   <ProductOptionSelector
                     key={option.id}
@@ -739,17 +739,17 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
               />
             ) : null}
 
-            {lowStockLabel ? <p className="mt-5 rounded-full bg-amber-50 px-4 py-2 text-center text-xs font-black uppercase tracking-[0.14em] text-amber-800">{lowStockLabel}</p> : null}
+            {lowStockLabel ? <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-xs font-black uppercase tracking-[0.14em] text-amber-800">{lowStockLabel}</p> : null}
 
             {showQuantitySelector ? <div className="mt-5">
               <p className="text-sm font-bold text-slate-900">Quantity</p>
-              <div className="mt-2 flex h-12 w-full max-w-[170px] items-center justify-between rounded-full border border-slate-300 bg-white px-2 shadow-inner shadow-slate-100">
+              <div className="mt-2 flex min-h-12 w-full items-center justify-between rounded-2xl border border-slate-300 bg-white px-2 shadow-inner shadow-slate-100 sm:max-w-[180px]">
                 <button
                   type="button"
                   aria-label="Decrease quantity"
                   disabled={!canBuy || quantity <= 1}
                   onClick={() => setQuantity((value) => clampQuantity(value - 1))}
-                  className="grid h-9 w-9 place-items-center rounded-full text-xl font-semibold text-slate-700 hover:bg-slate-100 disabled:text-slate-300"
+                  className="grid h-10 w-10 place-items-center rounded-xl text-xl font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300"
                 >
                   -
                 </button>
@@ -759,7 +759,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
                   aria-label="Increase quantity"
                   disabled={!canBuy || quantity >= maxPurchasableQuantity}
                   onClick={() => setQuantity((value) => clampQuantity(value + 1))}
-                  className="grid h-9 w-9 place-items-center rounded-full text-xl font-semibold text-slate-700 hover:bg-slate-100 disabled:text-slate-300"
+                  className="grid h-10 w-10 place-items-center rounded-xl text-xl font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300"
                 >
                   +
                 </button>
@@ -771,7 +771,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
                 type="button"
                 disabled={!canBuy || isCartSaving}
                 onClick={() => void addToCart(cartFeedbackStyle === "redirect" ? "/cart" : undefined)}
-                className={`flex ${purchaseButtonHeightClass} items-center justify-center rounded-full bg-slate-950 px-6 font-black uppercase ${purchaseButtonTextClass} text-white transition hover:-translate-y-0.5 hover:bg-slate-800 disabled:translate-y-0 disabled:bg-slate-300`}
+                className={`flex ${purchaseButtonHeightClass} items-center justify-center rounded-2xl bg-slate-950 px-6 font-black uppercase ${purchaseButtonTextClass} text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none`}
               >
                 {cartButtonLabel}
               </button>
@@ -780,7 +780,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
                   type="button"
                   disabled={!canBuy || isCartSaving}
                   onClick={() => void addToCart("/checkout")}
-                  className={`flex ${purchaseButtonHeightClass} items-center justify-center rounded-full border border-slate-950 bg-white px-6 font-black uppercase ${purchaseButtonTextClass} text-slate-950 transition hover:-translate-y-0.5 hover:bg-slate-950 hover:text-white disabled:translate-y-0 disabled:border-slate-200 disabled:text-slate-300`}
+                  className={`flex ${purchaseButtonHeightClass} items-center justify-center rounded-2xl border border-slate-950 bg-white px-6 font-black uppercase ${purchaseButtonTextClass} text-slate-950 transition hover:-translate-y-0.5 hover:bg-slate-950 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:border-slate-200 disabled:text-slate-300`}
                 >
                   {buyNowLabel}
                 </button>
@@ -809,17 +809,17 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
         </aside>
       </section>
 
-      {showRelatedProducts ? <section className="bg-white">
-        <div className="mx-auto max-w-[1235px] px-4 py-10 sm:px-6 lg:px-[15px] lg:py-14">
-          <div className="flex flex-col gap-4 border-t border-slate-200 pt-10 sm:flex-row sm:items-end sm:justify-between">
+      {showRelatedProducts ? <section className="border-t border-[#eee5d8] bg-white">
+        <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
               {settings.productPageRelatedEyebrow ? <p className="text-xs font-black uppercase tracking-[0.24em] text-slate-400">{settings.productPageRelatedEyebrow}</p> : null}
               <h2 className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl">{settings.productPageRelatedTitle || "You may also like"}</h2>
               {settings.productPageRelatedDescription ? <p className="mt-2 text-sm leading-6 text-slate-500">{settings.productPageRelatedDescription}</p> : null}
             </div>
-            {settings.productPageRelatedShowViewAll !== false ? <Link href="/products" className="w-fit rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">View all</Link> : null}
+            {settings.productPageRelatedShowViewAll !== false ? <Link href="/products" className="inline-flex min-h-11 w-fit items-center justify-center rounded-2xl border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">View all</Link> : null}
           </div>
-          <div className={relatedLayout === "carousel" ? "mt-6 flex snap-x gap-3 overflow-x-auto pb-3 sm:gap-4" : `mt-6 grid ${relatedGridClass} gap-3 sm:gap-4`}>
+          <div className={relatedLayout === "carousel" ? "mt-8 flex snap-x gap-4 overflow-x-auto pb-3" : `mt-8 grid ${relatedGridClass} gap-4 sm:gap-5`}>
             {relatedProducts.length ? relatedProducts.map((related) => (
               <div key={related._id} className={relatedLayout === "carousel" ? "w-[72vw] max-w-[260px] shrink-0 snap-start sm:w-[240px] lg:w-[250px]" : "min-w-0"}>
                 <ProductCard
@@ -835,13 +835,13 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
                 />
               </div>
             )) : (
-              <div className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500 sm:col-span-2 lg:col-span-4">No related products found yet.</div>
+              <div className="rounded-3xl border border-dashed border-[#d8cbb9] bg-[#fbfaf8] p-10 text-center text-sm font-medium text-slate-500 sm:col-span-2 lg:col-span-4">No related products found yet.</div>
             )}
           </div>
         </div>
       </section> : null}
 
-      <div className={`product-sticky-buy fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-[0_-12px_30px_rgba(15,23,42,0.12)] backdrop-blur transition md:hidden ${stickyBuyEnabled && showStickyBuy ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"}`}>
+      <div className={`product-sticky-buy fixed inset-x-0 bottom-0 z-40 border-t border-[#e8dfd2] bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_40px_rgba(15,23,42,0.14)] backdrop-blur-xl transition md:hidden ${stickyBuyEnabled && showStickyBuy ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"}`}>
         <div className="mx-auto flex max-w-md items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-semibold text-slate-500">{product.name}</p>
@@ -851,7 +851,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
             type="button"
             disabled={!canBuy || isCartSaving}
             onClick={() => void addToCart(cartFeedbackStyle === "redirect" ? "/cart" : undefined)}
-            className="h-11 shrink-0 rounded-full bg-slate-950 px-5 text-sm font-black uppercase tracking-[0.1em] text-white disabled:bg-slate-300"
+            className="min-h-11 shrink-0 rounded-2xl bg-slate-950 px-5 text-sm font-black uppercase tracking-[0.1em] text-white shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:bg-slate-300 disabled:shadow-none"
           >
             {cartButtonLabel}
           </button>
@@ -956,7 +956,7 @@ function ProductInfoBlockRenderer({
         type="button"
         disabled={isWishlistSaving}
         onClick={onWishlist}
-        className="inline-flex h-11 w-fit items-center justify-center rounded-full border border-slate-300 px-5 text-sm font-bold text-slate-800 transition hover:border-slate-950 hover:bg-slate-50 disabled:cursor-wait"
+        className="inline-flex min-h-11 w-fit items-center justify-center rounded-2xl border border-slate-300 px-5 text-sm font-bold text-slate-800 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:cursor-wait"
       >
         {isWishlistSaving ? "Saving..." : label || wishlistLabel}
       </button>
@@ -965,7 +965,7 @@ function ProductInfoBlockRenderer({
 
   if (block.id === "supportLink") {
     return (
-      <Link href={`/contact?product=${encodeURIComponent(product.name)}`} className="inline-flex w-fit items-center gap-2 rounded-full border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-slate-950/15">
+      <Link href={`/contact?product=${encodeURIComponent(product.name)}`} className="inline-flex min-h-11 w-fit items-center gap-2 rounded-2xl border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
         <QuestionIcon />
         {label || "Ask about this product"}
       </Link>
@@ -1212,7 +1212,7 @@ function ProductGallery({
             }}
             onMouseMove={canHoverZoom ? updateZoomWithMouse : undefined}
             onMouseLeave={closeZoom}
-            className={`product-zoom-frame group relative block w-full overflow-hidden rounded-sm bg-[#f3f0eb] text-left ring-1 ring-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-950 ${canOpenLightbox ? "cursor-zoom-in" : "cursor-default"}`}
+            className={`product-zoom-frame group relative block w-full overflow-hidden rounded-3xl bg-[#f3f0eb] text-left shadow-[0_20px_55px_rgba(69,48,27,0.1)] ring-1 ring-[#e8dfd2] focus:outline-none focus:ring-2 focus:ring-slate-950 ${canOpenLightbox ? "cursor-zoom-in" : "cursor-default"}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -1403,7 +1403,7 @@ function GalleryThumb({
       aria-label={`Show product image ${index + 1}`}
       aria-current={isActive}
       onClick={onClick}
-      className={`shrink-0 overflow-hidden rounded-none bg-white ring-1 transition duration-200 hover:opacity-100 hover:ring-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-950 ${
+      className={`shrink-0 overflow-hidden rounded-2xl bg-white ring-1 transition duration-200 hover:opacity-100 hover:ring-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-950 ${
         compact ? "h-20 w-20" : "h-[118px] w-full"
       } ${isActive ? "opacity-100 ring-2 ring-slate-950" : "opacity-55 ring-slate-200"}`}
     >
@@ -1443,7 +1443,7 @@ function ProductOptionSelector({
         <select
           value={selectedValue}
           onChange={(event) => onSelect(event.target.value)}
-          className="mt-2 h-11 w-full rounded-xl border border-slate-300 px-3 text-sm font-semibold outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+          className="mt-2 min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
         >
           <option value="">Choose {option.name.toLowerCase()}</option>
           {option.choices.filter((choice) => choice.enabled !== false).map((choice) => (
@@ -1466,7 +1466,7 @@ function ProductOptionSelector({
                 aria-label={`${disabled ? "Unavailable" : "Select"} ${choice.label} for ${option.name}`}
                 disabled={disabled}
                 onClick={() => onSelect(choice.id)}
-                className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition ${
+                className={`inline-flex min-h-11 items-center gap-2 rounded-2xl border px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${
                   isSelected ? "border-slate-950 bg-slate-950 text-white" : disabled ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 line-through" : "border-slate-300 bg-white text-slate-700 hover:border-slate-950"
                 }`}
               >
@@ -1483,7 +1483,7 @@ function ProductOptionSelector({
 
 function VariantSummary({ label, selectedOptions, selectedSku, stockLabel }: { label: string; selectedOptions: SelectedOptionSnapshot[]; selectedSku: string; stockLabel: string }) {
   return (
-    <section className="mt-4 rounded-2xl border border-slate-200 bg-[#fbfaf8] px-4 py-4">
+    <section className="mt-5 rounded-3xl border border-[#e8dfd2] bg-[#fbfaf8] p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">{label}</p>
@@ -1600,7 +1600,7 @@ function ProductLongFormSections({
 
   if (hasTabs) {
     return (
-      <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="mt-6 rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-sm">
         <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
           {renderableSections.map((section) => <span key={section.id} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-black text-slate-600">{section.label}</span>)}
         </div>
@@ -1615,7 +1615,7 @@ function ProductLongFormSections({
     return (
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {renderableSections.map((section) => (
-          <section key={section.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+          <section key={section.id} className="rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-sm">
             <h3 className="text-sm font-black text-slate-950">{section.label}</h3>
             <div className="mt-3">{section.content}</div>
           </section>
@@ -1651,7 +1651,7 @@ function ProductAttributesSection({ attributes, displayMode, showGroups }: { att
       {groups.map((group) => (
         <section key={group.label}>
           {showGroups ? <h3 className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">{group.label}</h3> : null}
-          <dl className={displayMode === "stacked" ? "mt-3 grid gap-3 sm:grid-cols-2" : "mt-3 divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200"}>
+          <dl className={displayMode === "stacked" ? "mt-3 grid gap-3 sm:grid-cols-2" : "mt-3 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200"}>
             {group.attributes.map((attribute) => {
               const value = formatProductAttributeValue(attribute);
               if (!value) return null;
@@ -1683,7 +1683,7 @@ function NoticeBox({ notice, floating = false }: { notice: Notice; floating?: bo
   };
 
   return (
-    <div className={`${floating ? "fixed left-4 right-4 top-4 z-50 mx-auto max-w-md shadow-xl" : "mt-4"} rounded-xl border px-4 py-3 text-sm font-semibold ${styles[notice.tone]}`}>
+    <div className={`${floating ? "fixed left-4 right-4 top-4 z-50 mx-auto max-w-md shadow-xl" : "mt-4"} rounded-2xl border px-4 py-3 text-sm font-semibold ${styles[notice.tone]}`}>
       {notice.text} {notice.tone === "warning" ? <Link href="/account" className="underline">Account</Link> : null}
     </div>
   );
@@ -1710,7 +1710,7 @@ function ProductTrustBlocks({ blocks, layout }: { blocks: ProductPageTrustBlock[
                 : "rounded-xl bg-[#fbfaf8] px-4 py-3 ring-1 ring-slate-200/70"
           }
         >
-          <span className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-black ${layout === "inline" ? "bg-slate-100 text-slate-700" : "bg-white text-slate-950 ring-1 ring-slate-200"}`} aria-hidden="true">
+          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xs font-black ${layout === "inline" ? "bg-slate-100 text-slate-700" : "bg-white text-slate-950 ring-1 ring-slate-200"}`} aria-hidden="true">
             {trustIconLabel(block.icon)}
           </span>
           <div className="min-w-0">
@@ -1735,7 +1735,7 @@ function trustIconLabel(icon: ProductPageTrustBlock["icon"]) {
 function DetailAccordion({ title, children, open = false }: { title: string; children: ReactNode; open?: boolean }) {
   return (
     <details open={open} className="border-b border-slate-200 last:border-b-0">
-      <summary className="cursor-pointer list-none px-5 py-4 text-sm font-bold text-slate-950 marker:hidden">
+      <summary className="flex min-h-14 cursor-pointer list-none items-center px-5 py-4 text-sm font-bold text-slate-950 marker:hidden">
         <span className="flex items-center justify-between gap-4">
           {title}
           <span aria-hidden="true" className="text-lg font-light text-slate-400">+</span>

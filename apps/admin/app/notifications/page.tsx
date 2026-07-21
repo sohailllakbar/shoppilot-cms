@@ -50,17 +50,17 @@ type SortBy = (typeof sortOptions)[number];
 type SortDirection = (typeof sortDirections)[number];
 
 const priorityStyles: Record<NotificationPriority, string> = {
-  low: "bg-slate-100 text-slate-700",
-  normal: "bg-sky-50 text-sky-700",
-  high: "bg-orange-50 text-orange-700",
-  urgent: "bg-red-50 text-red-700"
+  low: "border-zinc-700 bg-zinc-800 text-zinc-300",
+  normal: "border-sky-500/40 bg-sky-500/10 text-sky-300",
+  high: "border-orange-500/40 bg-orange-500/10 text-orange-300",
+  urgent: "border-red-500/40 bg-red-500/10 text-red-300"
 };
 const typeStyles: Record<NotificationType, string> = {
-  info: "bg-blue-50 text-blue-700 ring-blue-200",
-  success: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  warning: "bg-amber-50 text-amber-700 ring-amber-200",
-  error: "bg-red-50 text-red-700 ring-red-200",
-  system: "bg-slate-100 text-slate-700 ring-slate-200"
+  info: "border-sky-500/50 bg-sky-500/10 text-sky-400",
+  success: "border-emerald-500/50 bg-emerald-500/10 text-emerald-400",
+  warning: "border-amber-500/50 bg-amber-500/10 text-amber-400",
+  error: "border-red-500/50 bg-red-500/10 text-red-400",
+  system: "border-zinc-700 bg-zinc-800 text-zinc-300"
 };
 
 const splitList = (value: string) => value.split(",").map((item) => item.trim()).filter(Boolean);
@@ -302,17 +302,17 @@ export default function NotificationsPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-7xl space-y-6">
-          <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
+          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase text-slate-500">Notifications</p>
-              <h1 className="mt-1 text-2xl font-semibold text-slate-950">Admin Notification Center</h1>
-              <p className="mt-1 text-sm text-slate-500">Create operational alerts, filter inbox events, and manage read state.</p>
+              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Notifications</p>
+              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Admin Notification Center</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Create operational alerts, filter inbox events, and manage read state.</p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => void markAllRead()} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Mark all read</button>
-              <button type="button" onClick={() => void clearRead()} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50">Clear read</button>
-              <Link href="/dashboard" className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Dashboard</Link>
+              <button type="button" onClick={() => void markAllRead()} className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800">Mark all read</button>
+              <button type="button" onClick={() => void clearRead()} className="rounded-xl border border-red-900/70 px-3 py-2 text-sm font-semibold text-red-400 transition hover:border-red-600 hover:text-white">Clear read</button>
+              <Link href="/dashboard" className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800">Dashboard</Link>
             </div>
           </section>
 
@@ -324,12 +324,12 @@ export default function NotificationsPage() {
             <SummaryCard label="High" value={String(summary.high)} />
           </section>
 
-          {message ? <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{message}</div> : null}
-          {error ? <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div> : null}
+          {message ? <div className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 px-4 py-3 text-sm font-semibold text-emerald-400">{message}</div> : null}
+          {error ? <div className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold text-red-400">{error}</div> : null}
 
           <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
             <div className="space-y-4">
-              <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-2xl">
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                   <Input label="Search" value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Title, message, URL..." />
                   <Select value={type} onChange={(value) => { setType(value); setPage(1); }} options={typeOptions} label="All types" />
@@ -344,78 +344,78 @@ export default function NotificationsPage() {
                 </div>
               </section>
 
-              <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+              <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                    <thead className="bg-zinc-900 text-xs uppercase tracking-[0.16em] text-zinc-300">
                       <tr>
-                        <th className="px-4 py-3 font-semibold">Notification</th>
-                        <th className="px-4 py-3 font-semibold">Type</th>
-                        <th className="px-4 py-3 font-semibold">Recipient</th>
-                        <th className="px-4 py-3 font-semibold">Status</th>
-                        <th className="px-4 py-3 font-semibold">Date</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Notification</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Type</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Recipient</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Status</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Date</th>
                         <th className="px-4 py-3 font-semibold">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-zinc-800">
                       {isLoading ? (
-                        <tr><td className="px-4 py-10 text-center text-slate-500" colSpan={6}>Loading notifications...</td></tr>
+                        <tr><td className="px-4 py-20 text-center text-zinc-400" colSpan={6}>Loading notifications...</td></tr>
                       ) : notifications.length ? (
                         notifications.map((notification) => (
-                          <tr key={notification._id} className={`align-top hover:bg-slate-50 ${selectedNotification?._id === notification._id ? "bg-slate-50" : ""}`}>
-                            <td className="min-w-[320px] px-4 py-4">
-                              <p className="font-semibold text-slate-950">{notification.title}</p>
-                              <p className="mt-1 max-w-xl text-slate-500">{notification.message}</p>
-                              {notification.actionUrl ? <p className="mt-1 text-xs font-semibold text-blue-700">{notification.actionLabel || notification.actionUrl}</p> : null}
+                          <tr key={notification._id} className={`align-top transition hover:bg-zinc-900/70 ${selectedNotification?._id === notification._id ? "bg-zinc-900/70" : ""}`}>
+                            <td className="min-w-[320px] border-r border-zinc-800 px-4 py-4">
+                              <p className="font-semibold text-white">{notification.title}</p>
+                              <p className="mt-1 max-w-xl text-zinc-400">{notification.message}</p>
+                              {notification.actionUrl ? <p className="mt-1 text-xs font-semibold text-sky-400">{notification.actionLabel || notification.actionUrl}</p> : null}
                             </td>
-                            <td className="px-4 py-4">
+                            <td className="border-r border-zinc-800 px-4 py-4">
                               <div className="flex flex-col gap-2">
-                                <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ${typeStyles[notification.type]}`}>{notification.type}</span>
-                                <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-bold capitalize ${priorityStyles[notification.priority]}`}>{notification.priority}</span>
-                                <span className="text-xs capitalize text-slate-500">{formatLabel(notification.category)}</span>
+                                <span className={`w-fit rounded-full border px-2.5 py-1 text-xs font-bold capitalize ${typeStyles[notification.type]}`}>{notification.type}</span>
+                                <span className={`w-fit rounded-full border px-2.5 py-1 text-xs font-bold capitalize ${priorityStyles[notification.priority]}`}>{notification.priority}</span>
+                                <span className="text-xs capitalize text-zinc-500">{formatLabel(notification.category)}</span>
                               </div>
                             </td>
-                            <td className="px-4 py-4">
-                              <p className="font-medium capitalize text-slate-700">{formatLabel(notification.recipientType)}</p>
-                              <p className="mt-1 text-xs text-slate-500">{notification.recipientType === "role_based" ? notification.roles.join(", ") : relationName(notification.recipient)}</p>
+                            <td className="border-r border-zinc-800 px-4 py-4">
+                              <p className="font-medium capitalize text-zinc-300">{formatLabel(notification.recipientType)}</p>
+                              <p className="mt-1 text-xs text-zinc-500">{notification.recipientType === "role_based" ? notification.roles.join(", ") : relationName(notification.recipient)}</p>
                             </td>
-                            <td className="px-4 py-4">
-                              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${notification.isRead ? "bg-slate-100 text-slate-700 ring-slate-200" : "bg-blue-50 text-blue-700 ring-blue-200"}`}>{notification.isRead ? "Read" : "Unread"}</span>
-                              <p className="mt-2 text-xs text-slate-500">Expires {formatDate(notification.expiresAt)}</p>
+                            <td className="border-r border-zinc-800 px-4 py-4">
+                              <span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${notification.isRead ? "border-zinc-700 bg-zinc-800 text-zinc-400" : "border-sky-500/50 bg-sky-500/10 text-sky-400"}`}>{notification.isRead ? "Read" : "Unread"}</span>
+                              <p className="mt-2 text-xs text-zinc-500">Expires {formatDate(notification.expiresAt)}</p>
                             </td>
-                            <td className="px-4 py-4 text-slate-500">{formatDate(notification.createdAt)}</td>
+                            <td className="border-r border-zinc-800 px-4 py-4 text-zinc-500">{formatDate(notification.createdAt)}</td>
                             <td className="px-4 py-4">
                               <div className="flex w-36 flex-col gap-2">
-                                <button type="button" onClick={() => startEdit(notification)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
-                                <button type="button" onClick={() => void toggleRead(notification)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">{notification.isRead ? "Unread" : "Read"}</button>
-                                <button type="button" disabled={deletingId === notification._id} onClick={() => void deleteNotification(notification)} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">{deletingId === notification._id ? "Deleting..." : "Delete"}</button>
+                                <button type="button" onClick={() => startEdit(notification)} className="rounded-xl border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800">Edit</button>
+                                <button type="button" onClick={() => void toggleRead(notification)} className="rounded-xl border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900">{notification.isRead ? "Unread" : "Read"}</button>
+                                <button type="button" disabled={deletingId === notification._id} onClick={() => void deleteNotification(notification)} className="rounded-xl border border-red-900/70 px-3 py-2 text-sm font-semibold text-red-400 transition hover:border-red-600 hover:text-white disabled:opacity-50">{deletingId === notification._id ? "Deleting..." : "Delete"}</button>
                               </div>
                             </td>
                           </tr>
                         ))
                       ) : (
-                        <tr><td className="px-4 py-10 text-center text-slate-500" colSpan={6}>No notifications found.</td></tr>
+                        <tr><td className="px-4 py-20 text-center text-zinc-400" colSpan={6}>No notifications found.</td></tr>
                       )}
                     </tbody>
                   </table>
                 </div>
-                <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-                  <p className="text-sm text-slate-500">Page {page} of {totalPages}. Showing {notifications.length} of {totalNotifications}.</p>
+                <div className="flex flex-col gap-4 border-t border-zinc-800 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-zinc-400">Page {page} of {totalPages}. Showing {notifications.length} of {totalNotifications}.</p>
                   <div className="flex gap-2">
-                    <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">Previous</button>
-                    <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">Next</button>
+                    <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50">Previous</button>
+                    <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50">Next</button>
                   </div>
                 </div>
               </section>
             </div>
 
-            <aside className="h-fit rounded-xl border border-slate-200 bg-white p-5 shadow-sm xl:sticky xl:top-24">
+            <aside className="h-fit rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl xl:sticky xl:top-24">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold uppercase text-slate-500">{mode === "edit" ? "Edit notification" : "Create notification"}</p>
-                  <h2 className="mt-1 text-xl font-semibold text-slate-950">{mode === "edit" ? selectedNotification?.title ?? "Selected notification" : "New notification"}</h2>
+                  <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">{mode === "edit" ? "Edit notification" : "Create notification"}</p>
+                  <h2 className="mt-1 text-xl font-semibold text-white">{mode === "edit" ? selectedNotification?.title ?? "Selected notification" : "New notification"}</h2>
                 </div>
-                <button type="button" onClick={startCreate} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">New</button>
+                <button type="button" onClick={startCreate} className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800">New</button>
               </div>
               <form className="mt-5 space-y-4" onSubmit={saveNotification}>
                 <Input label="Title" value={form.title} onChange={(value) => updateForm("title", value)} />
@@ -436,7 +436,7 @@ export default function NotificationsPage() {
                 </div>
                 <Input label="Expires at" value={form.expiresAt} onChange={(value) => updateForm("expiresAt", value)} type="datetime-local" />
                 <Textarea label="Metadata JSON" value={form.metadata} onChange={(value) => updateForm("metadata", value)} rows={5} />
-                <button type="submit" disabled={isSaving} className="h-10 w-full rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:bg-slate-400">{isSaving ? "Saving..." : mode === "edit" ? "Save notification" : "Create notification"}</button>
+                <button type="submit" disabled={isSaving} className="h-11 w-full rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:bg-zinc-700 disabled:text-zinc-500">{isSaving ? "Saving..." : mode === "edit" ? "Save notification" : "Create notification"}</button>
               </form>
             </aside>
           </section>
@@ -447,17 +447,17 @@ export default function NotificationsPage() {
 }
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
-  return <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-sm font-semibold text-slate-500">{label}</p><p className="mt-3 text-2xl font-semibold text-slate-950">{value}</p></article>;
+  return <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 shadow-xl transition hover:border-zinc-700"><p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p><p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p></article>;
 }
 
 function Select({ value, onChange, options, label }: { value: string; onChange: (value: string) => void; options: readonly string[]; label: string }) {
-  return <select value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm capitalize outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"><option value="">{label}</option>{options.map((option) => <option key={option} value={option}>{formatLabel(option)}</option>)}</select>;
+  return <select value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"><option value="">{label}</option>{options.map((option) => <option key={option} value={option}>{formatLabel(option)}</option>)}</select>;
 }
 
 function Input({ label, value, onChange, type = "text", placeholder = "" }: { label: string; value: string; onChange: (value: string) => void; type?: string; placeholder?: string }) {
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span><input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" /></label>;
+  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" /></label>;
 }
 
 function Textarea({ label, value, onChange, rows }: { label: string; value: string; onChange: (value: string) => void; rows: number }) {
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span><textarea value={value} onChange={(event) => onChange(event.target.value)} rows={rows} className="w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" /></label>;
+  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><textarea value={value} onChange={(event) => onChange(event.target.value)} rows={rows} className="w-full resize-none rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" /></label>;
 }

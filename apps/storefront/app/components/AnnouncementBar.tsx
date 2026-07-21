@@ -165,7 +165,7 @@ export function AnnouncementBar({
           aria-label="Dismiss announcement"
           title="Dismiss"
           onClick={onDismiss}
-          className={`absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full ${textClassName} transition hover:bg-white/10`}
+          className={`absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-white/10 ${textClassName} shadow-sm transition hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60`}
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M18 6 6 18" />
@@ -179,11 +179,11 @@ export function AnnouncementBar({
 
 function AnnouncementItem({ announcement, textClassName, showSeparator, separator }: { announcement: AnnouncementBarItem; textClassName: string; showSeparator: boolean; separator: string }) {
   const content = (
-    <span className={`inline-flex items-center gap-2 px-5 font-semibold uppercase tracking-wide sm:px-7 ${announcement.isHighlighted ? "underline decoration-current/40 underline-offset-4" : ""} ${textClassName}`}>
-      {announcement.icon ? <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-white/10 text-[11px] sm:h-6 sm:w-6 sm:text-xs">{announcement.icon}</span> : null}
-      {announcement.badgeText ? <span className="rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide" style={{ backgroundColor: announcement.badgeBackgroundColor || "#ef4444", color: announcement.badgeTextColor || "#ffffff" }}>{announcement.badgeText}</span> : null}
-      <span>{announcement.text}</span>
-      {showSeparator ? <span className="ml-3 opacity-60" aria-hidden="true">{separator || "\u2022"}</span> : null}
+    <span className={`inline-flex items-center gap-2.5 px-4 font-bold uppercase tracking-[0.12em] sm:px-6 ${textClassName}`}>
+      {announcement.icon ? <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white/12 text-[11px] shadow-sm ring-1 ring-white/10 sm:h-7 sm:w-7 sm:text-xs">{announcement.icon}</span> : null}
+      {announcement.badgeText ? <span className="shrink-0 rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] shadow-sm" style={{ backgroundColor: announcement.badgeBackgroundColor || "#ef4444", color: announcement.badgeTextColor || "#ffffff" }}>{announcement.badgeText}</span> : null}
+      <span className={`${announcement.isHighlighted ? "underline decoration-current/40 underline-offset-4" : ""}`}>{announcement.text}</span>
+      {showSeparator ? <span className="ml-2 opacity-50" aria-hidden="true">{separator || "\u2022"}</span> : null}
     </span>
   );
 
@@ -192,7 +192,7 @@ function AnnouncementItem({ announcement, textClassName, showSeparator, separato
   }
 
   return (
-    <Link href={announcement.href} target={announcement.target === "new_tab" ? "_blank" : undefined} rel={announcement.target === "new_tab" ? "noopener noreferrer" : undefined} className="transition opacity-95 hover:opacity-100">
+    <Link href={announcement.href} target={announcement.target === "new_tab" ? "_blank" : undefined} rel={announcement.target === "new_tab" ? "noopener noreferrer" : undefined} className="rounded-full transition opacity-95 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
       {content}
     </Link>
   );

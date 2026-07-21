@@ -97,8 +97,8 @@ export default function SiteBuilderPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 sm:px-4 lg:px-5">
-          <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 pb-24 sm:px-4 lg:px-5">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.16),transparent_34%),linear-gradient(135deg,#09090b_0%,#18181b_100%)] shadow-2xl">
             <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_380px]">
               <div className="min-w-0">
                 <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
@@ -110,10 +110,10 @@ export default function SiteBuilderPage() {
                 <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
                   Choose a page, review its publishing state, then open the focused builder workspace for fashion storefront sections.
                 </p>
-                <div className="mt-5 flex flex-wrap gap-3">
+                <div className="mt-5 grid gap-3 sm:flex sm:flex-wrap">
                   <Link
                     href="/site-builder/home"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-emerald-500 bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-emerald-500 bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
                   >
                     Start with Home
                     <ArrowRight className="h-4 w-4" />
@@ -121,14 +121,14 @@ export default function SiteBuilderPage() {
                   <Link
                     href={storefrontUrl}
                     target="_blank"
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-5 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800"
+                    className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900/80 px-5 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800"
                   >
                     <Eye className="h-4 w-4" />
                     Preview storefront
                   </Link>
                 </div>
               </div>
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+              <div className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-4">
                 <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">Recommended flow</p>
                 <div className="mt-4 space-y-3">
                   {["Open Home builder", "Edit visible sections", "Preview storefront"].map((step, index) => (
@@ -150,7 +150,7 @@ export default function SiteBuilderPage() {
             ].map((item) => (
               <div
                 key={item.label}
-                className="group rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:-translate-y-0.5 hover:border-emerald-500/40 hover:bg-zinc-900"
+                className="group rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:-translate-y-0.5 hover:border-emerald-500/40 hover:bg-zinc-900"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div>
@@ -166,7 +166,7 @@ export default function SiteBuilderPage() {
 
           {error ? <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300">{error}</div> : null}
 
-          <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-xl">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
             <div className="flex flex-col gap-3 border-b border-zinc-800 bg-zinc-900/70 px-5 py-5 md:flex-row md:items-center md:justify-between">
               <div>
                 <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-400">Page workspace</p>
@@ -175,7 +175,7 @@ export default function SiteBuilderPage() {
               </div>
               <Link
                 href="/pages"
-                className="inline-flex h-10 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800"
+                className="inline-flex h-10 w-full items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800 sm:w-auto"
               >
                 Manage CMS pages
               </Link>
@@ -188,7 +188,7 @@ export default function SiteBuilderPage() {
                 {builderPages.map((page) => (
                   <article
                     key={page.id}
-                    className="group flex min-h-[236px] flex-col rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-500/40 hover:bg-zinc-900"
+                    className="group flex min-h-[236px] flex-col rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-500/40 hover:bg-zinc-900"
                   >
                     <div className="flex flex-1 flex-col">
                       <div className="flex items-start justify-between gap-3">
@@ -207,17 +207,17 @@ export default function SiteBuilderPage() {
                         {page.sectionsLabel}
                       </div>
                     </div>
-                    <div className="mt-5 flex flex-wrap gap-2">
+                    <div className="mt-5 grid gap-2 sm:flex sm:flex-wrap">
                       <Link
                         href={page.href}
-                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
+                        className="inline-flex h-10 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
                       >
                         Open builder
                         <ArrowRight className="h-4 w-4" />
                       </Link>
                       <Link
                         href={page.manageHref}
-                        className="inline-flex h-10 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800"
+                        className="inline-flex h-10 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800"
                       >
                         Manage content
                       </Link>
@@ -232,5 +232,4 @@ export default function SiteBuilderPage() {
     </AuthGuard>
   );
 }
-
 

@@ -365,8 +365,8 @@ export default function NavigationPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 sm:px-4 lg:px-5">
-          <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 pb-24 sm:px-4 lg:px-5">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.16),transparent_34%),linear-gradient(135deg,#09090b_0%,#18181b_100%)] shadow-2xl">
             <div className="p-5 sm:p-6">
               <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">Page Builder</p>
               <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Navigation Builder</h1>
@@ -379,7 +379,7 @@ export default function NavigationPage() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
             <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
               <div>
                 <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">Step 1</p>
@@ -430,7 +430,7 @@ export default function NavigationPage() {
                     <p className="mt-1 text-2xl font-semibold text-white">{activeHeaderCount}</p>
                     <p className="text-xs text-zinc-500">active header links</p>
                   </div>
-                  <a href="#create-nav-item" className="mt-4 inline-flex h-10 items-center justify-center rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400">
+                  <a href="#create-nav-item" className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400">
                     Add menu link
                   </a>
                 </div>
@@ -458,11 +458,11 @@ export default function NavigationPage() {
                   </div>
                 </div>
               </div>
-              <button disabled={isSaving} className="h-11 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">{isSaving ? "Saving..." : "Save header settings"}</button>
+              <button disabled={isSaving} className="h-11 w-full rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500 sm:w-auto">{isSaving ? "Saving..." : "Save header settings"}</button>
             </form>
           </section>
 
-          <section id="create-nav-item" className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
+          <section id="create-nav-item" className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
             <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">Step 2</p>
             <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">Create nav item</h2>
             <form onSubmit={createItem} className="mt-4 space-y-4">
@@ -475,14 +475,14 @@ export default function NavigationPage() {
                 parentOptions={parentOptions}
                 onChange={(field, value) => setForm((current) => ({ ...current, [field]: value }))}
               />
-              <button disabled={isSaving} className="h-11 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">{isSaving ? "Saving..." : "Create nav item"}</button>
+              <button disabled={isSaving} className="h-11 w-full rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500 sm:w-auto">{isSaving ? "Saving..." : "Create nav item"}</button>
             </form>
           </section>
 
           {message ? <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm font-semibold text-emerald-300">{message}</div> : null}
           {error ? <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-semibold text-red-300">{error}</div> : null}
 
-          <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-xl">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
             <div className="grid gap-3 border-b border-zinc-800 bg-zinc-900/70 p-4 sm:grid-cols-[1fr_180px]">
               <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search navigation" className="h-11 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-emerald-500" />
               <select value={location} onChange={(event) => setLocation(event.target.value as NavigationLocation | "")} className="h-11 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm capitalize text-white outline-none focus:border-emerald-500">
@@ -490,7 +490,7 @@ export default function NavigationPage() {
                 {locations.map((item) => <option key={item} value={item}>{item}</option>)}
               </select>
             </div>
-            <div className="overflow-x-auto">
+            <div className="hidden overflow-x-auto xl:block">
               <table className="min-w-full text-left text-sm">
                 <thead className="bg-zinc-900 text-xs uppercase text-zinc-500">
                   <tr>
@@ -518,9 +518,9 @@ export default function NavigationPage() {
                               parentOptions={parentOptions}
                               onChange={(field, value) => setEditForm((current) => ({ ...current, [field]: value }))}
                             />
-                            <div className="flex gap-2">
-                              <button disabled={isSaving} className="h-10 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 disabled:bg-zinc-800 disabled:text-zinc-500">Save</button>
-                              <button type="button" onClick={() => setEditingId("")} className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300">Cancel</button>
+                            <div className="grid gap-2 sm:flex">
+                              <button disabled={isSaving} className="h-10 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 disabled:bg-zinc-800 disabled:text-zinc-500">Save</button>
+                              <button type="button" onClick={() => setEditingId("")} className="h-10 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300">Cancel</button>
                             </div>
                           </form>
                         </td>
@@ -545,6 +545,62 @@ export default function NavigationPage() {
                   {!isLoading && !items.length ? <tr><td colSpan={6} className="px-4 py-8 text-center text-zinc-500">No navigation items found.</td></tr> : null}
                 </tbody>
               </table>
+            </div>
+            <div className="divide-y divide-zinc-800 xl:hidden">
+              {isLoading ? <div className="p-8 text-center text-sm font-semibold text-zinc-500">Loading navigation...</div> : null}
+              {!isLoading && items.length ? items.map((item) => (
+                <article key={item._id} className="p-4 sm:p-5">
+                  {editingId === item._id ? (
+                    <form onSubmit={saveItem} className="space-y-4 rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4">
+                      <NavigationFields
+                        form={editForm}
+                        categories={categories}
+                        collections={collections}
+                        products={products}
+                        pages={pages}
+                        parentOptions={parentOptions}
+                        onChange={(field, value) => setEditForm((current) => ({ ...current, [field]: value }))}
+                      />
+                      <div className="grid gap-2 sm:flex">
+                        <button disabled={isSaving} className="h-11 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 disabled:bg-zinc-800 disabled:text-zinc-500">Save</button>
+                        <button type="button" onClick={() => setEditingId("")} className="h-11 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300">Cancel</button>
+                      </div>
+                    </form>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${item.isActive ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-zinc-700 bg-zinc-900 text-zinc-500"}`}>{item.isActive ? "Active" : "Inactive"}</span>
+                            <span className="rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs font-semibold capitalize text-zinc-400">{locationLabels[item.location]}</span>
+                          </div>
+                          <h3 className="mt-2 break-words font-admin-heading text-base font-semibold text-white">{item.label}</h3>
+                          <p className="mt-1 font-admin-mono text-xs text-zinc-500">Sort {item.sortOrder}</p>
+                        </div>
+                      </div>
+
+                      <dl className="mt-4 grid gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-3 text-sm sm:grid-cols-2">
+                        <div>
+                          <dt className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Destination</dt>
+                          <dd className="mt-1 text-zinc-300">{linkTypeLabels[item.linkType]}</dd>
+                          <dd className="mt-1 break-all text-xs text-zinc-500">{item.linkType === "dropdown" ? "Dropdown only" : item.linkValue}</dd>
+                        </div>
+                        <div>
+                          <dt className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Parent</dt>
+                          <dd className="mt-1 text-zinc-300">{items.find((parent) => parent._id === item.parentId)?.label ?? "Top level"}</dd>
+                        </div>
+                      </dl>
+
+                      <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                        <button type="button" onClick={() => void toggleStatus(item)} className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-300">{item.isActive ? "Deactivate" : "Activate"}</button>
+                        <button type="button" onClick={() => { setEditingId(item._id); setEditForm(formFromItem(item)); }} className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-300">Edit</button>
+                        <button type="button" onClick={() => void deleteItem(item)} className="h-10 rounded-xl border border-red-500/30 bg-red-500/10 px-3 text-sm font-semibold text-red-300">Delete</button>
+                      </div>
+                    </>
+                  )}
+                </article>
+              )) : null}
+              {!isLoading && !items.length ? <div className="p-8 text-center text-sm font-semibold text-zinc-500">No navigation items found.</div> : null}
             </div>
           </section>
         </div>
@@ -606,7 +662,7 @@ function NavigationFields({
 
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
+      <div className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4">
         <div className="flex items-start gap-3">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-sm font-bold text-zinc-950 shadow-sm">1</div>
           <div className="w-full">
@@ -621,7 +677,7 @@ function NavigationFields({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
+      <div className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4">
         <div className="flex items-start gap-3">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-sm font-bold text-zinc-950 shadow-sm">2</div>
           <div className="w-full">
@@ -633,7 +689,7 @@ function NavigationFields({
                   key={choice}
                   type="button"
                   onClick={() => chooseDestination(choice)}
-                  className={`min-h-10 rounded-xl border px-3 py-2 text-left text-sm font-semibold transition ${
+                  className={`min-h-11 rounded-2xl border px-3 py-2 text-left text-sm font-semibold transition ${
                     destinationChoice === choice
                       ? "border-emerald-500 bg-emerald-500 text-zinc-950"
                       : "border-zinc-700 bg-zinc-900 text-zinc-300 hover:border-zinc-500"
@@ -646,7 +702,7 @@ function NavigationFields({
 
             <div className="mt-4">
               {destinationChoice === "dropdown" ? (
-                <div className="rounded-2xl border border-dashed border-zinc-700 bg-zinc-950 px-4 py-4 text-sm leading-6 text-zinc-400">
+                <div className="rounded-3xl border border-dashed border-zinc-700 bg-zinc-950 px-4 py-4 text-sm leading-6 text-zinc-400">
                   This menu item will act as a heading only. Add child links under it in Step 3, for example Kids to Girls, Boys, Shoes.
                 </div>
               ) : null}
@@ -710,7 +766,7 @@ function NavigationFields({
               ) : null}
             </div>
 
-            <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-950 px-4 py-3">
+            <div className="mt-4 rounded-3xl border border-zinc-800 bg-zinc-950 px-4 py-3">
               <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">Preview</p>
               <p className="mt-1 text-sm font-semibold text-white">{form.label || "This menu item"} will open: {storefrontPathFromForm(form)}</p>
             </div>
@@ -718,7 +774,7 @@ function NavigationFields({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
+      <div className="rounded-3xl border border-zinc-800 bg-zinc-900/60 p-4">
         <div className="flex items-start gap-3">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500 text-sm font-bold text-zinc-950 shadow-sm">3</div>
           <div className="w-full">
@@ -733,7 +789,7 @@ function NavigationFields({
                 </select>
                 <span className="mt-1 block text-xs leading-5 text-zinc-500">Example: put Kids Shoes under Kids.</span>
               </label>
-              <div className="flex flex-wrap items-end gap-3">
+              <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-end">
                 <Checkbox label="Show on store" checked={form.isActive} onChange={(value) => onChange("isActive", value)} />
                 <Checkbox label="Open in new tab" checked={form.opensInNewTab} onChange={(value) => onChange("opensInNewTab", value)} />
               </div>

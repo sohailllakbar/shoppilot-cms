@@ -10,19 +10,19 @@ import { apiFetch } from "../../lib/api";
 import type { ReturnRequest, ReturnRequestActionResponse, ReturnRequestDetailResponse, ReturnRequestStatus } from "../types";
 
 const statusStyles: Record<string, string> = {
-  pending: "bg-amber-50 text-amber-700 ring-amber-200",
-  under_review: "bg-blue-50 text-blue-700 ring-blue-200",
-  approved: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  rejected: "bg-red-50 text-red-700 ring-red-200",
-  item_received: "bg-cyan-50 text-cyan-700 ring-cyan-200",
-  refund_processing: "bg-indigo-50 text-indigo-700 ring-indigo-200",
-  refunded: "bg-violet-50 text-violet-700 ring-violet-200",
-  completed: "bg-slate-100 text-slate-700 ring-slate-200",
-  cancelled: "bg-rose-50 text-rose-700 ring-rose-200",
-  closed: "bg-slate-100 text-slate-700 ring-slate-200"
+  pending: "border-amber-500/50 bg-amber-500/10 text-amber-300",
+  under_review: "border-blue-500/50 bg-blue-500/10 text-blue-300",
+  approved: "border-emerald-500/50 bg-emerald-500/10 text-emerald-300",
+  rejected: "border-red-500/50 bg-red-500/10 text-red-300",
+  item_received: "border-cyan-500/50 bg-cyan-500/10 text-cyan-300",
+  refund_processing: "border-indigo-500/50 bg-indigo-500/10 text-indigo-300",
+  refunded: "border-violet-500/50 bg-violet-500/10 text-violet-300",
+  completed: "border-zinc-600 bg-zinc-800 text-zinc-300",
+  cancelled: "border-rose-500/50 bg-rose-500/10 text-rose-300",
+  closed: "border-zinc-600 bg-zinc-800 text-zinc-300"
 };
 
-const fallbackBadgeStyle = "bg-slate-100 text-slate-700 ring-slate-200";
+const fallbackBadgeStyle = "border-zinc-700 bg-zinc-800 text-zinc-300";
 const requestStatusOptions: ReturnRequestStatus[] = [
   "pending",
   "under_review",
@@ -173,25 +173,28 @@ export default function ReturnDetailPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-7xl space-y-6">
-          <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <Link href="/returns" className="text-sm font-semibold text-slate-500 hover:text-slate-950">
-                Back to returns
-              </Link>
-              <h1 className="mt-2 text-2xl font-semibold text-slate-950">{request?.requestNumber ?? "Return request detail"}</h1>
-              <p className="mt-1 text-sm text-slate-500">{request?.customerEmail ?? "Loading return/refund request..."}</p>
+        <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 pb-24 sm:space-y-8 sm:px-6 sm:py-8">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
+            <div className="flex flex-col gap-5 p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
+              <div className="min-w-0">
+                <Link href="/returns" className="text-sm font-semibold text-zinc-500 transition hover:text-emerald-400">
+                  Back to returns
+                </Link>
+                <p className="font-admin-mono mt-4 text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Support / Return Detail</p>
+                <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">{request?.requestNumber ?? "Return request detail"}</h1>
+                <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">{request?.customerEmail ?? "Loading return/refund request..."}</p>
+              </div>
+              {request ? (
+                <span className={`inline-flex h-11 w-fit items-center justify-center rounded-xl border px-4 text-xs font-semibold uppercase tracking-wide ${badgeClass(request.requestStatus)}`}>
+                  {formatLabel(request.requestStatus)}
+                </span>
+              ) : null}
             </div>
-            {request ? (
-              <span className={`w-fit rounded-full px-3 py-1.5 text-xs font-bold capitalize ring-1 ${badgeClass(request.requestStatus)}`}>
-                {formatLabel(request.requestStatus)}
-              </span>
-            ) : null}
           </section>
 
-          {isLoading ? <div className="rounded-xl border border-slate-200 bg-white p-5 text-sm text-slate-500 shadow-sm">Loading return request...</div> : null}
-          {error ? <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">{error}</div> : null}
-          {message ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-700">{message}</div> : null}
+          {isLoading ? <div className="rounded-3xl border border-zinc-800 bg-zinc-950 px-5 py-12 text-center text-sm font-semibold text-zinc-400 shadow-xl">Loading return request...</div> : null}
+          {error ? <div className="rounded-3xl border border-red-900/50 bg-red-950/50 p-5 text-sm font-semibold text-red-400">{error}</div> : null}
+          {message ? <div className="rounded-3xl border border-emerald-900/50 bg-emerald-950/50 p-5 text-sm font-semibold text-emerald-400">{message}</div> : null}
 
           {request ? (
             <>
@@ -204,9 +207,12 @@ export default function ReturnDetailPage() {
 
               <section className="grid gap-6 xl:grid-cols-[0.95fr_1.05fr]">
                 <div className="space-y-4">
-                  <form className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" onSubmit={saveRequest}>
-                    <h2 className="text-lg font-semibold text-slate-950">Request details</h2>
-                    <div className="mt-5 space-y-4">
+                  <form className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl" onSubmit={saveRequest}>
+                    <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-5">
+                      <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">Request details</h2>
+                      <p className="mt-1 text-sm text-zinc-400">Update customer notes, refund method, and internal handling details.</p>
+                    </div>
+                    <div className="space-y-5 p-5 sm:p-6">
                       <div className="grid gap-3 sm:grid-cols-2">
                         <Input label="Customer phone" value={customerPhone} onChange={setCustomerPhone} />
                         <Select label="Refund method" value={refundMethod} onChange={setRefundMethod} options={refundMethodOptions} />
@@ -214,29 +220,35 @@ export default function ReturnDetailPage() {
                       <Textarea label="Reason details" value={reasonDetails} onChange={setReasonDetails} />
                       <Textarea label="Customer notes" value={customerNotes} onChange={setCustomerNotes} />
                       <Textarea label="Admin notes" value={adminNotes} onChange={setAdminNotes} />
+                      <div className="flex flex-col gap-3 border-t border-zinc-800 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                        <p className="text-sm text-zinc-500">Save request notes without changing lifecycle status.</p>
+                        <button
+                          type="submit"
+                          disabled={isSaving}
+                          className="h-11 w-full rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-500 sm:w-auto"
+                        >
+                          {isSaving ? "Saving..." : "Save details"}
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      type="submit"
-                      disabled={isSaving}
-                      className="mt-5 h-10 rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400"
-                    >
-                      {isSaving ? "Saving..." : "Save details"}
-                    </button>
                   </form>
 
-                  <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h2 className="text-lg font-semibold text-slate-950">Returned items</h2>
-                    <div className="mt-4 divide-y divide-slate-100 rounded-lg border border-slate-200">
+                  <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+                    <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-5">
+                      <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">Returned items</h2>
+                      <p className="mt-1 text-sm text-zinc-400">Products included in this return request.</p>
+                    </div>
+                    <div className="divide-y divide-zinc-800">
                       {request.items.map((item, index) => (
-                        <div key={`${item.sku}-${index}`} className="p-4">
+                        <div key={`${item.sku}-${index}`} className="p-5">
                           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                            <div>
-                              <p className="font-semibold text-slate-950">{item.name}</p>
-                              <p className="mt-1 text-sm text-slate-500">{item.sku || "No SKU"} - Qty {item.quantity} - {formatLabel(item.condition)}</p>
+                            <div className="min-w-0">
+                              <p className="font-semibold text-white">{item.name}</p>
+                              <p className="mt-1 text-sm text-zinc-500">{item.sku || "No SKU"} - Qty {item.quantity} - {formatLabel(item.condition)}</p>
                             </div>
-                            <p className="font-semibold text-slate-950">{formatMoney(item.requestedRefundAmount || item.total, request.currency)}</p>
+                            <p className="font-admin-mono font-semibold text-white">{formatMoney(item.requestedRefundAmount || item.total, request.currency)}</p>
                           </div>
-                          {item.reason ? <p className="mt-3 text-sm leading-6 text-slate-500">{item.reason}</p> : null}
+                          {item.reason ? <p className="mt-3 text-sm leading-6 text-zinc-500">{item.reason}</p> : null}
                         </div>
                       ))}
                     </div>
@@ -244,9 +256,12 @@ export default function ReturnDetailPage() {
                 </div>
 
                 <div className="space-y-4">
-                  <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h2 className="text-lg font-semibold text-slate-950">Lifecycle actions</h2>
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+                    <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-5">
+                      <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">Lifecycle actions</h2>
+                      <p className="mt-1 text-sm text-zinc-400">Review, approve, reject, and annotate the request.</p>
+                    </div>
+                    <div className="grid gap-3 p-5 sm:grid-cols-2">
                       <div className="sm:col-span-2">
                         <Select label="Manual status" value={requestStatus} onChange={(value) => setRequestStatus(value as ReturnRequestStatus)} options={requestStatusOptions} />
                       </div>
@@ -254,7 +269,7 @@ export default function ReturnDetailPage() {
                         type="button"
                         disabled={Boolean(runningAction)}
                         onClick={() => runAction("status", { requestStatus, reason: "Manual admin status update", note: actionNote }, "Return request status updated.")}
-                        className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-left text-sm font-semibold text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="min-h-[88px] rounded-2xl border border-blue-500/50 bg-blue-500/10 px-4 py-3 text-left text-sm font-semibold text-blue-300 transition hover:bg-blue-500/20 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {runningAction === "status" ? "Updating..." : "Update status"}
                       </button>
@@ -270,7 +285,7 @@ export default function ReturnDetailPage() {
                             setError(amountError instanceof Error ? amountError.message : "Enter a valid approved refund amount.");
                           }
                         }}
-                        className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-left text-sm font-semibold text-emerald-700 hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="min-h-[88px] rounded-2xl border border-emerald-500/50 bg-emerald-500/10 px-4 py-3 text-left text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {runningAction === "approve" ? "Approving..." : "Approve request"}
                       </button>
@@ -278,26 +293,29 @@ export default function ReturnDetailPage() {
                         type="button"
                         disabled={Boolean(runningAction)}
                         onClick={() => runAction("reject", { rejectionReason, adminNotes, note: actionNote || "Rejected from admin UI." }, "Return request rejected.")}
-                        className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-left text-sm font-semibold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="min-h-[88px] rounded-2xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-left text-sm font-semibold text-red-300 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {runningAction === "reject" ? "Rejecting..." : "Reject request"}
                       </button>
                     </div>
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="grid gap-3 px-5 pb-5 sm:grid-cols-2">
                       <Input label="Approved refund amount" value={approvedRefundAmount} onChange={setApprovedRefundAmount} />
                       <Input label="Rejection reason" value={rejectionReason} onChange={setRejectionReason} />
                     </div>
-                    <div className="mt-4">
+                    <div className="px-5 pb-5">
                       <Textarea label="Action note" value={actionNote} onChange={setActionNote} />
                     </div>
                   </section>
 
-                  <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h2 className="text-lg font-semibold text-slate-950">Receive item</h2>
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+                    <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-5">
+                      <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">Receive item</h2>
+                      <p className="mt-1 text-sm text-zinc-400">Record condition and restock eligibility.</p>
+                    </div>
+                    <div className="grid gap-3 p-5 sm:grid-cols-2">
                       <Select label="Item condition" value={itemCondition} onChange={setItemCondition} options={itemConditionOptions} />
-                      <label className="flex h-10 items-center gap-2 self-end rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700">
-                        <input type="checkbox" checked={restockAllowed} onChange={(event) => setRestockAllowed(event.target.checked)} className="h-4 w-4 rounded border-slate-300" />
+                      <label className="flex h-12 items-center gap-3 self-end rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300">
+                        <input type="checkbox" checked={restockAllowed} onChange={(event) => setRestockAllowed(event.target.checked)} className="h-4 w-4 rounded border-zinc-600 bg-zinc-900 accent-emerald-500" />
                         Restock allowed
                       </label>
                     </div>
@@ -307,15 +325,18 @@ export default function ReturnDetailPage() {
                       onClick={() =>
                         runAction("mark-received", { itemCondition, restockAllowed, adminNotes, note: actionNote || "Returned item received from admin UI." }, "Returned item marked received.")
                       }
-                      className="mt-4 rounded-lg border border-cyan-200 bg-cyan-50 px-4 py-3 text-sm font-semibold text-cyan-700 hover:bg-cyan-100 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="mx-5 mb-5 h-11 w-[calc(100%-2.5rem)] rounded-xl border border-cyan-500/50 bg-cyan-500/10 px-5 text-sm font-semibold text-cyan-300 transition hover:bg-cyan-500/20 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                     >
                       {runningAction === "mark-received" ? "Updating..." : "Mark item received"}
                     </button>
                   </section>
 
-                  <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h2 className="text-lg font-semibold text-slate-950">Refund processing</h2>
-                    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+                  <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+                    <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-5">
+                      <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">Refund processing</h2>
+                      <p className="mt-1 text-sm text-zinc-400">Record refunded amount and reference.</p>
+                    </div>
+                    <div className="grid gap-3 p-5 sm:grid-cols-2">
                       <Input label="Refunded amount" value={refundedAmount} onChange={setRefundedAmount} />
                       <Input label="Refund reference" value={refundReference} onChange={setRefundReference} />
                     </div>
@@ -331,18 +352,22 @@ export default function ReturnDetailPage() {
                           setError(amountError instanceof Error ? amountError.message : "Enter a valid refunded amount.");
                         }
                       }}
-                      className="mt-4 rounded-lg border border-violet-200 bg-violet-50 px-4 py-3 text-sm font-semibold text-violet-700 hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="mx-5 mb-5 h-11 w-[calc(100%-2.5rem)] rounded-xl border border-violet-500/50 bg-violet-500/10 px-5 text-sm font-semibold text-violet-300 transition hover:bg-violet-500/20 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
                     >
                       {runningAction === "mark-refunded" ? "Processing..." : "Mark refund processed"}
                     </button>
                   </section>
 
-                  <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                    <h2 className="text-lg font-semibold text-slate-950">Delete</h2>
-                    <p className="mt-1 text-sm leading-6 text-slate-500">Pending, rejected, or cancelled requests can be deleted safely. Completed/refunded requests are protected by the API.</p>
-                    <button type="button" disabled={isDeleting} onClick={deleteRequest} className="mt-4 rounded-lg border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60">
-                      {isDeleting ? "Deleting..." : "Delete request"}
-                    </button>
+                  <section className="overflow-hidden rounded-3xl border border-red-500/30 bg-red-950/20 shadow-2xl">
+                    <div className="border-b border-red-500/20 px-5 py-5">
+                      <h2 className="font-admin-heading text-xl font-semibold text-red-300">Delete</h2>
+                      <p className="mt-1 text-sm leading-6 text-red-200/60">Pending, rejected, or cancelled requests can be deleted safely. Completed/refunded requests are protected by the API.</p>
+                    </div>
+                    <div className="p-5">
+                      <button type="button" disabled={isDeleting} onClick={deleteRequest} className="h-11 w-full rounded-xl border border-red-500/50 bg-red-500/10 px-5 text-sm font-semibold text-red-300 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto">
+                        {isDeleting ? "Deleting..." : "Delete request"}
+                      </button>
+                    </div>
                   </section>
                 </div>
               </section>
@@ -356,9 +381,9 @@ export default function ReturnDetailPage() {
 
 function InfoCard({ label, value }: { label: string; value: string }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-sm font-semibold text-slate-500">{label}</p>
-      <p className="mt-3 text-2xl font-semibold text-slate-950">{value}</p>
+    <article className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700 sm:p-6">
+      <p className="text-sm font-medium text-zinc-300">{label}</p>
+      <p className="font-admin-mono mt-4 truncate text-3xl font-semibold tracking-tight text-white">{value}</p>
     </article>
   );
 }
@@ -366,11 +391,11 @@ function InfoCard({ label, value }: { label: string; value: string }) {
 function Input({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span>
+      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
       <input
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+        className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
       />
     </label>
   );
@@ -379,11 +404,11 @@ function Input({ label, value, onChange }: { label: string; value: string; onCha
 function Select({ label, value, onChange, options }: { label: string; value: string; onChange: (value: string) => void; options: readonly string[] }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span>
+      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm capitalize outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+        className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -398,12 +423,12 @@ function Select({ label, value, onChange, options }: { label: string; value: str
 function Textarea({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span>
+      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
       <textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={4}
-        className="w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+        className="w-full resize-y rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
       />
     </label>
   );

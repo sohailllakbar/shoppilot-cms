@@ -46,58 +46,58 @@ export default async function FAQsPage({ searchParams }: { searchParams: Promise
 
   return (
     <StorefrontShell label="FAQs">
-      <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6 sm:py-14 lg:px-10">
+      <section className="border-b border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.82),_transparent_34%),white]">
+        <div className="mx-auto max-w-[1500px] px-4 py-12 sm:px-6 sm:py-16 lg:px-10 lg:py-20">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Help center</p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Frequently asked questions</h1>
-          <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-500">Find answers about orders, shipping, payments, returns, and product support. Use search or filter by topic to move faster.</p>
+          <h1 className="mt-3 max-w-4xl text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl lg:text-6xl">Frequently asked questions</h1>
+          <p className="mt-5 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">Find answers about orders, shipping, payments, returns, and product support. Use search or filter by topic to move faster.</p>
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-[1200px] gap-6 px-4 py-8 sm:px-6 sm:py-10 lg:grid-cols-[280px_minmax(0,1fr)] lg:px-10">
-        <aside className="space-y-4 lg:sticky lg:top-20 lg:h-fit">
-          <form className="rounded-[1.35rem] border border-slate-200 bg-white p-4 shadow-sm">
+      <section className="mx-auto grid max-w-[1500px] gap-7 px-4 py-8 sm:px-6 sm:py-12 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8 lg:px-10 lg:py-14">
+        <aside className="space-y-4 lg:sticky lg:top-24 lg:h-fit">
+          <form className="rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_48px_-42px_rgba(15,23,42,0.42)]">
             <input type="hidden" name="category" value={params.category || ""} />
             <label className="sr-only" htmlFor="faq-search">Search FAQs</label>
-            <input id="faq-search" name="q" defaultValue={params.q || ""} placeholder="Search FAQs" className="h-11 w-full rounded-xl border border-slate-300 px-3 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
-            <button className="mt-3 h-11 w-full rounded-full bg-slate-950 text-sm font-bold text-white transition hover:bg-slate-800">Search</button>
+            <input id="faq-search" name="q" defaultValue={params.q || ""} placeholder="Search FAQs" className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
+            <button className="mt-3 min-h-12 w-full rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20">Search</button>
           </form>
-          <div className="rounded-[1.35rem] border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_48px_-42px_rgba(15,23,42,0.42)]">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Categories</p>
-            <div className="mt-3 flex gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible lg:pb-0">
+            <div className="mt-4 flex gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1.5 lg:overflow-visible lg:pb-0">
               <FilterLink href={categoryHref()} active={!params.category}>All FAQs</FilterLink>
               {categories.map((category) => <FilterLink key={category} href={categoryHref(category)} active={params.category === category}>{category}</FilterLink>)}
             </div>
           </div>
         </aside>
 
-        <div className="min-w-0 space-y-3">
-          <div className="rounded-[1.35rem] border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-500 shadow-sm">
+        <div className="min-w-0 space-y-4">
+          <div className="rounded-2xl border border-[#e8dfd2] bg-[#fbfaf8] px-5 py-4 text-sm font-semibold text-slate-600 shadow-[0_14px_36px_-32px_rgba(15,23,42,0.35)]">
             {faqs.length} {faqs.length === 1 ? "answer" : "answers"}{params.category ? ` in ${params.category}` : ""}{params.q ? ` for "${params.q}"` : ""}
           </div>
           {faqs.length ? faqs.map((faq) => (
-            <details key={faq._id} className="group rounded-[1.35rem] border border-slate-200 bg-white p-4 shadow-sm open:border-slate-300 sm:p-5">
-              <summary className="cursor-pointer list-none text-base font-semibold text-slate-950 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">
+            <details key={faq._id} className="group rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_48px_-42px_rgba(15,23,42,0.42)] transition open:border-[#d8cdbf] open:shadow-[0_24px_54px_-40px_rgba(15,23,42,0.45)] sm:p-6">
+              <summary className="cursor-pointer list-none rounded-xl text-base font-semibold text-slate-950 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">
                 <span className="flex items-start justify-between gap-4">
                   <span className="leading-7">{faq.question}</span>
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-100 text-slate-500 transition group-open:rotate-45">+</span>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-200 bg-[#fbfaf8] text-lg text-slate-500 transition group-open:rotate-45 group-open:border-slate-300 group-open:bg-white">+</span>
                 </span>
               </summary>
-              <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-slate-600">{faq.answer}</p>
+              <p className="mt-5 whitespace-pre-wrap border-t border-[#eee7dc] pt-5 text-sm leading-7 text-slate-600">{faq.answer}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold uppercase text-slate-600">{faq.category}</span>
-                {faq.isFeatured ? <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">Featured</span> : null}
-                {faq.tags.map((tag) => <span key={tag} className="rounded-full bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-500">{tag}</span>)}
+                <span className="rounded-full border border-slate-200 bg-slate-100 px-2.5 py-1 text-xs font-bold uppercase text-slate-600">{faq.category}</span>
+                {faq.isFeatured ? <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">Featured</span> : null}
+                {faq.tags.map((tag) => <span key={tag} className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-500">{tag}</span>)}
               </div>
             </details>
           )) : (
-            <div className="rounded-[1.5rem] border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm sm:p-12">
+            <div className="rounded-3xl border border-dashed border-[#d8cdbf] bg-[#fbfaf8] px-5 py-12 text-center shadow-[0_18px_48px_-44px_rgba(15,23,42,0.35)] sm:px-8 sm:py-16">
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">No answers found</p>
-              <h2 className="mt-2 text-2xl font-semibold text-slate-950">No FAQs match this view</h2>
-              <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-500">Try another keyword, choose a different category, or contact support for help.</p>
-              <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-                <Link href="/faqs" className="rounded-full border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">Clear filters</Link>
-                <Link href="/contact" className="rounded-full bg-slate-950 px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-800">Contact support</Link>
+              <h2 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">No FAQs match this view</h2>
+              <p className="mx-auto mt-4 max-w-lg text-sm leading-7 text-slate-600">Try another keyword, choose a different category, or contact support for help.</p>
+              <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+                <Link href="/faqs" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">Clear filters</Link>
+                <Link href="/contact" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20">Contact support</Link>
               </div>
             </div>
           )}
@@ -108,5 +108,5 @@ export default async function FAQsPage({ searchParams }: { searchParams: Promise
 }
 
 function FilterLink({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
-  return <Link href={href} className={`block shrink-0 rounded-full px-3 py-2 text-sm font-semibold capitalize transition lg:rounded-lg ${active ? "bg-slate-950 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{children}</Link>;
+  return <Link href={href} className={`inline-flex min-h-11 shrink-0 items-center rounded-2xl px-3.5 py-2 text-sm font-semibold capitalize transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10 lg:flex lg:w-full lg:rounded-xl ${active ? "bg-slate-950 text-white" : "text-slate-600 hover:bg-slate-100"}`}>{children}</Link>;
 }

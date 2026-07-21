@@ -64,10 +64,10 @@ function LoginForm() {
 
   return (
     <main className="min-h-screen bg-[#07020f] text-zinc-100">
-      <section className="mx-auto grid min-h-screen w-full max-w-[1440px] border-x border-zinc-900 bg-[#0d031b] lg:grid-cols-[minmax(420px,0.92fr)_minmax(520px,1.08fr)]">
-        <div className="hidden min-h-screen border-r border-zinc-800 bg-[#090313] px-10 py-9 text-white lg:flex lg:flex-col">
+      <section className="mx-auto grid min-h-screen w-full max-w-[1440px] overflow-hidden border-x border-zinc-900 bg-[#0d031b] lg:grid-cols-[minmax(420px,0.92fr)_minmax(520px,1.08fr)]">
+        <div className="hidden min-h-screen border-r border-zinc-800 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.16),transparent_36%),linear-gradient(135deg,#090313_0%,#120522_100%)] px-10 py-9 text-white lg:flex lg:flex-col">
           <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center border border-emerald-500/30 bg-zinc-950 text-base font-bold text-emerald-300 shadow-sm">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-zinc-950 text-base font-bold text-emerald-300 shadow-sm">
               SP
             </div>
             <div>
@@ -87,10 +87,10 @@ function LoginForm() {
           </div>
 
           <div className="grid gap-3">
-            <div className="border border-zinc-800 bg-zinc-950/70 p-4">
+            <div className="rounded-3xl border border-zinc-800 bg-zinc-950/70 p-4">
               <div className="flex items-center justify-between gap-4">
                 <p className="text-sm font-semibold text-white">Backend connection</p>
-                <span className="border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-300">
                   Ready
                 </span>
               </div>
@@ -99,10 +99,10 @@ function LoginForm() {
           </div>
         </div>
 
-        <div className="flex min-h-screen items-center justify-center bg-[#0d031b] px-5 py-8 sm:px-8 lg:px-12">
-          <div className="w-full max-w-[430px]">
+        <div className="flex min-h-screen items-center justify-center bg-[radial-gradient(circle_at_bottom_right,rgba(16,185,129,0.08),transparent_34%),#0d031b] px-4 py-8 sm:px-8 lg:px-12">
+          <div className="w-full max-w-[460px] rounded-3xl border border-zinc-800 bg-zinc-950/45 p-5 shadow-2xl shadow-black/30 backdrop-blur sm:p-7 lg:border-transparent lg:bg-transparent lg:p-0 lg:shadow-none">
             <div className="mb-8 lg:hidden">
-              <div className="mb-4 flex h-12 w-12 items-center justify-center border border-emerald-500/30 bg-zinc-950 text-base font-bold text-emerald-300 shadow-sm">
+              <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-zinc-950 text-base font-bold text-emerald-300 shadow-sm">
                 SP
               </div>
               <p className="text-base font-semibold text-white">ShopPilot CMS</p>
@@ -129,7 +129,7 @@ function LoginForm() {
                 autoComplete="email"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="h-12 w-full border border-zinc-700 bg-zinc-950 px-3.5 text-[15px] text-white outline-none transition placeholder:text-zinc-600 hover:border-zinc-500 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
+                className="h-12 w-full rounded-2xl border border-zinc-700 bg-zinc-950 px-3.5 text-[15px] text-white outline-none transition placeholder:text-zinc-600 hover:border-zinc-500 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10"
                 placeholder="admin@example.com"
                 required
               />
@@ -141,7 +141,7 @@ function LoginForm() {
                   Password
                 </label>
               </div>
-              <div className="flex h-12 border border-zinc-700 bg-zinc-950 transition hover:border-zinc-500 focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/10">
+              <div className="flex h-12 rounded-2xl border border-zinc-700 bg-zinc-950 transition hover:border-zinc-500 focus-within:border-emerald-500 focus-within:ring-4 focus-within:ring-emerald-500/10">
                 <input
                   id="password"
                   name="password"
@@ -155,7 +155,7 @@ function LoginForm() {
                 />
                 <button
                   type="button"
-                  className="w-[72px] border-l border-zinc-700 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900"
+                  className="w-[72px] rounded-r-2xl border-l border-zinc-700 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900"
                   onClick={() => setShowPassword((value) => !value)}
                 >
                   {showPassword ? "Hide" : "Show"}
@@ -164,7 +164,7 @@ function LoginForm() {
             </div>
 
             {error ? (
-              <div className="border border-red-500/40 bg-red-950/40 px-3.5 py-3 text-sm font-medium text-red-300" role="alert">
+              <div className="rounded-2xl border border-red-500/40 bg-red-950/40 px-3.5 py-3 text-sm font-medium text-red-300" role="alert">
                 {error}
               </div>
             ) : null}
@@ -172,7 +172,7 @@ function LoginForm() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex h-12 w-full items-center justify-center border border-emerald-500 bg-emerald-600 px-4 text-[15px] font-semibold text-white shadow-sm transition hover:bg-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-500"
+              className="flex h-12 w-full items-center justify-center rounded-2xl border border-emerald-500 bg-emerald-600 px-4 text-[15px] font-semibold text-white shadow-sm transition hover:bg-emerald-500 focus:outline-none focus:ring-4 focus:ring-emerald-500/20 disabled:cursor-not-allowed disabled:border-zinc-700 disabled:bg-zinc-800 disabled:text-zinc-500"
             >
               {isSubmitting ? "Signing in..." : "Sign in"}
             </button>
@@ -191,8 +191,8 @@ function LoginForm() {
 function LoginShellFallback() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#07020f] px-5 text-zinc-100">
-      <div className="w-full max-w-[430px] border border-zinc-800 bg-[#0d031b] p-6 text-center shadow-[0_24px_90px_rgba(0,0,0,0.32)]">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center border border-emerald-500/30 bg-zinc-950 text-base font-bold text-emerald-300 shadow-sm">
+      <div className="w-full max-w-[430px] rounded-3xl border border-zinc-800 bg-[#0d031b] p-6 text-center shadow-[0_24px_90px_rgba(0,0,0,0.32)]">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-zinc-950 text-base font-bold text-emerald-300 shadow-sm">
           SP
         </div>
         <p className="mt-4 text-base font-semibold text-white">ShopPilot CMS</p>

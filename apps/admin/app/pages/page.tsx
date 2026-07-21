@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
@@ -232,16 +232,18 @@ export default function PagesAdminPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 sm:px-4 lg:px-5">
-          <section className="flex flex-col gap-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 pb-24 sm:px-4 lg:px-5">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.16),transparent_34%),linear-gradient(135deg,#09090b_0%,#18181b_100%)] shadow-2xl">
+            <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">CMS - Pages</p>
+              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">CMS · Pages</p>
               <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Page Management</h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Create client-facing content pages, legal pages, landing pages, and SEO metadata.</p>
             </div>
-            <Link href="/dashboard" className="w-fit rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800">
+            <Link href="/dashboard" className="inline-flex h-11 w-full items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900/80 px-4 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800 sm:w-auto">
               Back to dashboard
             </Link>
+            </div>
           </section>
 
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -251,7 +253,7 @@ export default function PagesAdminPage() {
             <SummaryCard label="Featured on page" value={String(featuredOnPage)} />
           </section>
 
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
             <div>
               <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">Step 1</p>
               <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">Create page</h2>
@@ -259,9 +261,9 @@ export default function PagesAdminPage() {
             </div>
             <form className="mt-5 space-y-4" onSubmit={createPage}>
               <PageFields form={form} onChange={updateForm} />
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-center">
                 <Checkbox label="Featured" checked={form.isFeatured} onChange={(value) => updateForm("isFeatured", value)} />
-                <button type="submit" disabled={isCreating} className="h-11 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">
+                <button type="submit" disabled={isCreating} className="h-11 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">
                   {isCreating ? "Creating..." : "Create page"}
                 </button>
               </div>
@@ -271,7 +273,7 @@ export default function PagesAdminPage() {
           {message ? <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm font-semibold text-emerald-300">{message}</div> : null}
           {error ? <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-semibold text-red-300">{error}</div> : null}
 
-          <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-xl">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
             <div className="grid gap-3 border-b border-zinc-800 bg-zinc-900/70 p-4 md:grid-cols-[1fr_170px_170px]">
               <input
                 value={search}
@@ -311,7 +313,7 @@ export default function PagesAdminPage() {
               </select>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="hidden overflow-x-auto xl:block">
               <table className="min-w-full text-left text-sm">
                 <thead className="bg-zinc-900 text-xs uppercase text-zinc-500">
                   <tr>
@@ -334,14 +336,14 @@ export default function PagesAdminPage() {
                       <tr key={cmsPage._id} className="align-top hover:bg-zinc-900/60">
                         {editingId === cmsPage._id ? (
                           <td className="px-4 py-4" colSpan={5}>
-                            <form className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4" onSubmit={savePage}>
+                            <form className="space-y-4 rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4" onSubmit={savePage}>
                               <PageFields form={editForm} onChange={updateEditForm} />
-                              <div className="flex flex-wrap items-center gap-3">
+                              <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-center">
                                 <Checkbox label="Featured" checked={editForm.isFeatured} onChange={(value) => updateEditForm("isFeatured", value)} />
-                                <button type="submit" disabled={isSaving} className="h-10 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">
+                                <button type="submit" disabled={isSaving} className="h-10 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">
                                   {isSaving ? "Saving..." : "Save page"}
                                 </button>
-                                <button type="button" onClick={() => setEditingId("")} className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 hover:bg-zinc-800">
+                                <button type="button" onClick={() => setEditingId("")} className="h-10 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 hover:bg-zinc-800">
                                   Cancel
                                 </button>
                               </div>
@@ -416,11 +418,83 @@ export default function PagesAdminPage() {
               </table>
             </div>
 
-            <div className="flex items-center justify-between border-t border-zinc-800 px-4 py-3">
+            <div className="divide-y divide-zinc-800 xl:hidden">
+              {isLoading ? (
+                <div className="p-8 text-center text-sm font-semibold text-zinc-500">Loading pages...</div>
+              ) : pages.length ? (
+                pages.map((cmsPage) => (
+                  <article key={cmsPage._id} className="p-4 sm:p-5">
+                    {editingId === cmsPage._id ? (
+                      <form className="space-y-4 rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4" onSubmit={savePage}>
+                        <PageFields form={editForm} onChange={updateEditForm} />
+                        <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-center">
+                          <Checkbox label="Featured" checked={editForm.isFeatured} onChange={(value) => updateEditForm("isFeatured", value)} />
+                          <button type="submit" disabled={isSaving} className="h-11 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">
+                            {isSaving ? "Saving..." : "Save page"}
+                          </button>
+                          <button type="button" onClick={() => setEditingId("")} className="h-11 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 hover:bg-zinc-800">
+                            Cancel
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <>
+                        <div className="flex min-w-0 items-start gap-4">
+                          <PageImage page={cmsPage} />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className={`rounded-full border px-2.5 py-1 text-xs font-bold capitalize ${statusStyles[cmsPage.status]}`}>{cmsPage.status}</span>
+                              {cmsPage.isFeatured ? <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-1 text-xs font-bold text-sky-300">Featured</span> : null}
+                            </div>
+                            <h3 className="mt-2 break-words font-admin-heading text-base font-semibold leading-6 text-white">{cmsPage.title}</h3>
+                            <p className="mt-1 break-all font-admin-mono text-xs text-zinc-500">/{cmsPage.slug}</p>
+                          </div>
+                        </div>
+
+                        <p className="mt-4 text-sm leading-6 text-zinc-500">{cmsPage.excerpt || cmsPage.content.slice(0, 180) || "No excerpt yet."}</p>
+
+                        <dl className="mt-4 grid gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-3 text-sm sm:grid-cols-2">
+                          <div>
+                            <dt className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">SEO title</dt>
+                            <dd className="mt-1 text-zinc-300">{cmsPage.metaTitle || "No meta title"}</dd>
+                          </div>
+                          <div>
+                            <dt className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Published</dt>
+                            <dd className="mt-1 text-zinc-300">{formatDate(cmsPage.publishedAt)}</dd>
+                          </div>
+                        </dl>
+
+                        <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto_auto]">
+                          <select
+                            value={cmsPage.status}
+                            onChange={(event) => void updatePageStatus(cmsPage, event.target.value as PageStatus)}
+                            className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold capitalize text-zinc-300 outline-none focus:border-emerald-500"
+                          >
+                            {statusOptions.map((option) => (
+                              <option key={option} value={option}>{option}</option>
+                            ))}
+                          </select>
+                          <button type="button" onClick={() => beginEdit(cmsPage)} className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-300 hover:bg-zinc-800">
+                            Edit
+                          </button>
+                          <button type="button" disabled={deletingId === cmsPage._id} onClick={() => void deletePage(cmsPage)} className="h-10 rounded-xl border border-red-500/30 bg-red-500/10 px-3 text-sm font-semibold text-red-300 hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-50">
+                            {deletingId === cmsPage._id ? "Deleting..." : "Delete"}
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </article>
+                ))
+              ) : (
+                <div className="p-8 text-center text-sm font-semibold text-zinc-500">No pages found.</div>
+              )}
+            </div>
+
+            <div className="grid gap-3 border-t border-zinc-800 px-4 py-3 sm:flex sm:items-center sm:justify-between">
               <p className="text-sm text-zinc-500">
                 Page {page} of {totalPages}
               </p>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:flex">
                 <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-300 disabled:cursor-not-allowed disabled:opacity-50">
                   Previous
                 </button>
@@ -438,38 +512,58 @@ export default function PagesAdminPage() {
 
 function PageFields({ form, onChange }: { form: PageForm; onChange: (field: keyof PageForm, value: string | boolean) => void }) {
   return (
-    <>
-      <div className="grid gap-4 lg:grid-cols-4">
-        <Input label="Title" value={form.title} onChange={(value) => onChange("title", value)} />
-        <Input label="Slug" value={form.slug} onChange={(value) => onChange("slug", value)} />
-        <label className="block">
-          <span className="mb-2 block text-sm font-semibold text-zinc-300">Status</span>
-          <select
-            value={form.status}
-            onChange={(event) => onChange("status", event.target.value as PageStatus)}
-            className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm capitalize text-white outline-none focus:border-emerald-500"
-          >
-            {statusOptions.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Input label="Sort order" value={form.sortOrder} onChange={(value) => onChange("sortOrder", value)} type="number" />
+    <div className="space-y-4">
+      <FieldGroup eyebrow="Content" title="Page identity and body">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Input label="Title" value={form.title} onChange={(value) => onChange("title", value)} />
+          <Input label="Slug" value={form.slug} onChange={(value) => onChange("slug", value)} />
+          <label className="block">
+            <span className="mb-2 block text-sm font-semibold text-zinc-300">Status</span>
+            <select
+              value={form.status}
+              onChange={(event) => onChange("status", event.target.value as PageStatus)}
+              className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm capitalize text-white outline-none focus:border-emerald-500"
+            >
+              {statusOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Input label="Sort order" value={form.sortOrder} onChange={(value) => onChange("sortOrder", value)} type="number" />
+        </div>
+        <Textarea label="Excerpt" value={form.excerpt} onChange={(value) => onChange("excerpt", value)} rows={3} />
+        <Textarea label="Content" value={form.content} onChange={(value) => onChange("content", value)} rows={8} />
+      </FieldGroup>
+
+      <FieldGroup eyebrow="Media" title="Page and share images">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Input label="Featured image URL" value={form.featuredImage} onChange={(value) => onChange("featuredImage", value)} />
+          <Input label="Open Graph image URL" value={form.ogImage} onChange={(value) => onChange("ogImage", value)} />
+        </div>
+      </FieldGroup>
+
+      <FieldGroup eyebrow="SEO" title="Search metadata">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Input label="Meta title" value={form.metaTitle} onChange={(value) => onChange("metaTitle", value)} />
+          <Input label="Meta keywords, comma separated" value={form.metaKeywords} onChange={(value) => onChange("metaKeywords", value)} />
+        </div>
+        <Textarea label="Meta description" value={form.metaDescription} onChange={(value) => onChange("metaDescription", value)} rows={3} />
+      </FieldGroup>
+    </div>
+  );
+}
+
+function FieldGroup({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-3xl border border-zinc-800 bg-zinc-900/35 p-4">
+      <div className="mb-4">
+        <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-400">{eyebrow}</p>
+        <h3 className="font-admin-heading mt-1 text-sm font-semibold text-white">{title}</h3>
       </div>
-      <Textarea label="Excerpt" value={form.excerpt} onChange={(value) => onChange("excerpt", value)} rows={3} />
-      <Textarea label="Content" value={form.content} onChange={(value) => onChange("content", value)} rows={8} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Input label="Featured image URL" value={form.featuredImage} onChange={(value) => onChange("featuredImage", value)} />
-        <Input label="Open Graph image URL" value={form.ogImage} onChange={(value) => onChange("ogImage", value)} />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Input label="Meta title" value={form.metaTitle} onChange={(value) => onChange("metaTitle", value)} />
-        <Input label="Meta keywords, comma separated" value={form.metaKeywords} onChange={(value) => onChange("metaKeywords", value)} />
-      </div>
-      <Textarea label="Meta description" value={form.metaDescription} onChange={(value) => onChange("metaDescription", value)} rows={3} />
-    </>
+      <div className="space-y-4">{children}</div>
+    </section>
   );
 }
 
@@ -490,7 +584,7 @@ function PageImage({ page }: { page: CmsPage }) {
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl">
+    <article className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl">
       <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p>
       <p className="mt-3 text-2xl font-semibold text-white">{value}</p>
     </article>

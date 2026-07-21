@@ -186,20 +186,20 @@ export default function AccountPage() {
 
   return (
     <StorefrontShell label="Customer account">
-      <section className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
-        <div className="rounded-[1.75rem] border border-slate-200 bg-white p-5 shadow-sm sm:p-7 lg:p-9">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+      <section className="mx-auto max-w-[1500px] px-4 py-8 sm:px-6 sm:py-12 lg:px-10 lg:py-14">
+        <div className="overflow-hidden rounded-[2rem] border border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.7),_transparent_32%),white] p-5 shadow-[0_24px_70px_-42px_rgba(15,23,42,0.4)] sm:p-8 lg:p-10">
+          <div className="flex flex-col gap-6 border-b border-[#eee7dc] pb-7 lg:flex-row lg:items-end lg:justify-between lg:pb-8">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Customer Account</p>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950 sm:text-4xl">Your shopping desk</h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-500">
+              <p className="text-xs font-bold uppercase tracking-[0.24em] text-slate-500">Customer Account</p>
+              <h1 className="mt-3 max-w-3xl text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl">Your shopping desk</h1>
+              <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
                 Manage your session, review recent orders, and continue shopping with cart and wishlist connected.
               </p>
             </div>
             {token && user ? (
               <div className="flex flex-wrap gap-3">
-                <Link href="/wishlist" className="rounded-full border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50">Wishlist</Link>
-                <Link href="/cart" className="rounded-full bg-slate-950 px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-800">View cart</Link>
+                <Link href="/wishlist" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">Wishlist</Link>
+                <Link href="/cart" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20">View cart</Link>
               </div>
             ) : null}
           </div>
@@ -210,9 +210,9 @@ export default function AccountPage() {
           {isLoading ? (
             <AccountSkeleton />
           ) : token && user ? (
-            <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+            <div className="mt-8 grid gap-7 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-8">
               <div className="min-w-0 space-y-6">
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                   <StatCard label="Orders" value={String(stats.totalOrders)} helper="Placed from this account" />
                   <StatCard label="Total spent" value={formatMoney(stats.totalSpent)} helper="Excludes cancelled orders" />
                   <StatCard label="Wishlist" value={String(stats.wishlistItems)} helper="Saved pieces" />
@@ -221,26 +221,26 @@ export default function AccountPage() {
                 <OrderHistory orders={orders} />
               </div>
 
-              <aside className="h-fit rounded-2xl border border-slate-200 bg-slate-50 p-5">
+              <aside className="h-fit rounded-3xl border border-[#e8dfd2] bg-[#fbfaf8] p-5 shadow-[0_18px_50px_-38px_rgba(15,23,42,0.45)] sm:p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Signed in as</p>
                     <h2 className="mt-2 break-words text-xl font-semibold text-slate-950">{account?.name ?? user.name}</h2>
                     <p className="mt-1 break-words text-sm text-slate-500">{account?.email ?? user.email}</p>
                   </div>
-                  <span className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold uppercase text-emerald-700">{account?.status ?? "active"}</span>
+                  <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-emerald-700">{account?.status ?? "active"}</span>
                 </div>
 
-                <div className="mt-5 grid gap-3 border-t border-slate-200 pt-5">
+                <div className="mt-6 grid gap-4 border-t border-[#e8dfd2] pt-6">
                   <Info label="Last login" value={formatDate(account?.lastLoginAt ?? user.lastLoginAt)} />
                   <Info label="Last order" value={formatDate(stats.lastOrderAt)} />
                   <Info label="Average order" value={formatMoney(stats.averageOrderValue)} />
                 </div>
 
-                <div className="mt-6 grid gap-3">
-                  <Link href="/products" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-sm font-bold text-slate-800 transition hover:border-slate-400">Continue shopping</Link>
-                  <Link href="/checkout" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-center text-sm font-bold text-slate-800 transition hover:border-slate-400">Checkout</Link>
-                  <button type="button" onClick={signOut} className="rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-bold text-red-700 transition hover:bg-red-50">Sign out</button>
+                <div className="mt-7 grid gap-3">
+                  <Link href="/products" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[#ddd3c5] bg-white px-4 py-3 text-center text-sm font-bold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">Continue shopping</Link>
+                  <Link href="/checkout" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-[#ddd3c5] bg-white px-4 py-3 text-center text-sm font-bold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">Checkout</Link>
+                  <button type="button" onClick={signOut} className="min-h-12 rounded-2xl border border-red-200 bg-white px-4 py-3 text-sm font-bold text-red-700 transition hover:border-red-300 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100">Sign out</button>
                 </div>
               </aside>
             </div>
@@ -262,27 +262,27 @@ function SignedOutPanel({ mode, setMode, form, setForm, isSaving, submitAuth }: 
   submitAuth: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   return (
-    <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(320px,0.65fr)]">
-      <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6">
+    <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(340px,0.65fr)] lg:gap-8">
+      <div className="rounded-3xl border border-[#e8dfd2] bg-[#fbfaf8] p-5 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.4)] sm:p-7">
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Why sign in?</p>
-        <h2 className="mt-2 text-2xl font-semibold text-slate-950">A smoother shopping journey</h2>
-        <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+        <h2 className="mt-3 max-w-xl text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">A smoother shopping journey</h2>
+        <div className="mt-7 grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
           <Benefit title="Cart stays connected" text="Add products, refresh, and continue checkout without losing your basket." />
           <Benefit title="Order history" text="Review recent orders, totals, payment status, and fulfilment progress." />
           <Benefit title="Wishlist access" text="Save styles while browsing and return to them when you are ready." />
         </div>
       </div>
 
-      <form onSubmit={submitAuth} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-        <div className="grid grid-cols-2 rounded-full border border-slate-200 bg-slate-50 p-1">
-          <button type="button" onClick={() => setMode("login")} className={`rounded-full px-4 py-2.5 text-sm font-bold transition ${mode === "login" ? "bg-slate-950 text-white shadow-sm" : "text-slate-600 hover:text-slate-950"}`}>Sign in</button>
-          <button type="button" onClick={() => setMode("register")} className={`rounded-full px-4 py-2.5 text-sm font-bold transition ${mode === "register" ? "bg-slate-950 text-white shadow-sm" : "text-slate-600 hover:text-slate-950"}`}>Create account</button>
+      <form onSubmit={submitAuth} className="rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_24px_60px_-42px_rgba(15,23,42,0.5)] sm:p-7">
+        <div className="grid grid-cols-2 rounded-2xl border border-slate-200 bg-slate-50 p-1.5">
+          <button type="button" onClick={() => setMode("login")} className={`min-h-11 rounded-xl px-3 py-2.5 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10 sm:px-4 ${mode === "login" ? "bg-slate-950 text-white shadow-sm" : "text-slate-600 hover:bg-white hover:text-slate-950"}`}>Sign in</button>
+          <button type="button" onClick={() => setMode("register")} className={`min-h-11 rounded-xl px-3 py-2.5 text-sm font-bold transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10 sm:px-4 ${mode === "register" ? "bg-slate-950 text-white shadow-sm" : "text-slate-600 hover:bg-white hover:text-slate-950"}`}>Create account</button>
         </div>
         <div className="mt-5 space-y-4">
           {mode === "register" ? <Field label="Name" value={form.name} onChange={(value) => setForm({ ...form, name: value })} required /> : null}
           <Field label="Email" type="email" value={form.email} onChange={(value) => setForm({ ...form, email: value })} required />
           <Field label="Password" type="password" value={form.password} onChange={(value) => setForm({ ...form, password: value })} required />
-          <button disabled={isSaving} className="h-12 w-full rounded-full bg-slate-950 px-5 text-sm font-bold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300">
+          <button disabled={isSaving} className="min-h-12 w-full rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20 disabled:cursor-not-allowed disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none">
             {isSaving ? "Please wait..." : mode === "login" ? "Sign in securely" : "Create customer account"}
           </button>
         </div>
@@ -293,8 +293,8 @@ function SignedOutPanel({ mode, setMode, form, setForm, isSaving, submitAuth }: 
 
 function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white">
-      <div className="flex flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="overflow-hidden rounded-3xl border border-[#e8dfd2] bg-white shadow-[0_18px_50px_-42px_rgba(15,23,42,0.45)]">
+      <div className="flex flex-col gap-2 border-b border-[#e8dfd2] bg-[#fbfaf8] p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
         <div>
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">Order history</p>
           <h2 className="mt-1 text-xl font-semibold text-slate-950">Recent orders</h2>
@@ -305,7 +305,7 @@ function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
       {orders.length ? (
         <div className="divide-y divide-slate-200">
           {orders.map((order) => (
-            <article key={order._id} className="p-5">
+            <article key={order._id} className="p-5 sm:p-6">
               <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -323,7 +323,7 @@ function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
 
               <div className="mt-4 grid gap-3">
                 {order.items.slice(0, 3).map((item, index) => (
-                  <div key={`${order._id}-${item.name}-${index}`} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <div key={`${order._id}-${item.name}-${index}`} className="rounded-2xl border border-[#e8dfd2] bg-[#fbfaf8] p-4 sm:p-5">
                     <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                       <div className="min-w-0">
                         <p className="font-semibold text-slate-950">{item.name}</p>
@@ -345,10 +345,10 @@ function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
           ))}
         </div>
       ) : (
-        <div className="p-8 text-center">
+        <div className="px-5 py-12 text-center sm:px-8 sm:py-14">
           <h3 className="text-lg font-semibold text-slate-950">No orders yet</h3>
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">When you place an order, it will appear here with its status, payment details, and product summary.</p>
-          <Link href="/products" className="mt-5 inline-flex rounded-full bg-slate-950 px-5 py-3 text-sm font-bold text-white transition hover:bg-slate-800">Start shopping</Link>
+          <Link href="/products" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20">Start shopping</Link>
         </div>
       )}
     </div>
@@ -357,14 +357,14 @@ function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
 
 function AccountSkeleton() {
   return (
-    <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+    <div className="mt-8 grid gap-7 xl:grid-cols-[minmax(0,1fr)_380px] xl:gap-8">
       <div className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-4">
-          {[0, 1, 2, 3].map((item) => <div key={item} className="h-28 animate-pulse rounded-2xl bg-slate-100" />)}
+          {[0, 1, 2, 3].map((item) => <div key={item} className="h-28 animate-pulse rounded-3xl bg-slate-100" />)}
         </div>
-        <div className="h-80 animate-pulse rounded-2xl bg-slate-100" />
+        <div className="h-80 animate-pulse rounded-3xl bg-slate-100" />
       </div>
-      <div className="h-80 animate-pulse rounded-2xl bg-slate-100" />
+      <div className="h-80 animate-pulse rounded-3xl bg-slate-100" />
     </div>
   );
 }
@@ -373,7 +373,7 @@ function Field({ label, value, onChange, type = "text", required = false }: { la
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span>
-      <input required={required} minLength={type === "password" ? 8 : undefined} type={type} value={value} onChange={(event) => onChange(event.target.value)} className="h-12 w-full rounded-xl border border-slate-300 px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-2 focus:ring-slate-950/10" />
+      <input required={required} minLength={type === "password" ? 8 : undefined} type={type} value={value} onChange={(event) => onChange(event.target.value)} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
     </label>
   );
 }
@@ -384,7 +384,7 @@ function Info({ label, value }: { label: string; value: string }) {
 
 function StatCard({ label, value, helper }: { label: string; value: string; helper: string }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+    <div className="rounded-3xl border border-[#e8dfd2] bg-[#fbfaf8] p-5 shadow-[0_14px_36px_-32px_rgba(15,23,42,0.45)]">
       <p className="text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{label}</p>
       <p className="mt-2 break-words text-2xl font-semibold text-slate-950">{value}</p>
       <p className="mt-1 text-xs text-slate-500">{helper}</p>
@@ -394,7 +394,7 @@ function StatCard({ label, value, helper }: { label: string; value: string; help
 
 function Benefit({ title, text }: { title: string; text: string }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4">
+    <div className="rounded-2xl border border-[#e8dfd2] bg-white p-5 shadow-[0_14px_34px_-32px_rgba(15,23,42,0.35)]">
       <h3 className="text-sm font-semibold text-slate-950">{title}</h3>
       <p className="mt-2 text-sm leading-6 text-slate-500">{text}</p>
     </div>
@@ -402,9 +402,9 @@ function Benefit({ title, text }: { title: string; text: string }) {
 }
 
 function Status({ tone, text }: { tone: "green" | "red"; text: string }) {
-  return <div className={`mt-5 rounded-xl border px-4 py-3 text-sm font-semibold ${tone === "green" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-red-200 bg-red-50 text-red-700"}`}>{text}</div>;
+  return <div className={`mt-5 rounded-2xl border px-4 py-3.5 text-sm font-semibold shadow-sm ${tone === "green" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-red-200 bg-red-50 text-red-700"}`}>{text}</div>;
 }
 
 function Badge({ children, className }: { children: string; className: string }) {
-  return <span className={`rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-[0.12em] ${className}`}>{children}</span>;
+  return <span className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-[0.12em] ${className}`}>{children}</span>;
 }

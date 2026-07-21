@@ -28,20 +28,20 @@ const sortOptions = ["createdAt", "updatedAt", "subject", "priority", "status"] 
 const sortDirections = ["asc", "desc"] as const;
 
 const statusStyles: Record<ContactMessageStatus, string> = {
-  new: "bg-blue-50 text-blue-700 ring-blue-200",
-  read: "bg-slate-100 text-slate-700 ring-slate-200",
-  in_progress: "bg-amber-50 text-amber-700 ring-amber-200",
-  replied: "bg-indigo-50 text-indigo-700 ring-indigo-200",
-  resolved: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  closed: "bg-slate-200 text-slate-700 ring-slate-300",
-  spam: "bg-red-50 text-red-700 ring-red-200"
+  new: "border-sky-500/50 bg-sky-500/10 text-sky-400",
+  read: "border-zinc-700 bg-zinc-800 text-zinc-300",
+  in_progress: "border-amber-500/50 bg-amber-500/10 text-amber-400",
+  replied: "border-indigo-500/50 bg-indigo-500/10 text-indigo-400",
+  resolved: "border-emerald-500/50 bg-emerald-500/10 text-emerald-400",
+  closed: "border-zinc-600 bg-zinc-800 text-zinc-300",
+  spam: "border-red-500/50 bg-red-500/10 text-red-400"
 };
 
 const priorityStyles: Record<ContactMessagePriority, string> = {
-  low: "bg-slate-100 text-slate-700",
-  normal: "bg-sky-50 text-sky-700",
-  high: "bg-orange-50 text-orange-700",
-  urgent: "bg-red-50 text-red-700"
+  low: "border-zinc-700 bg-zinc-800 text-zinc-300",
+  normal: "border-sky-500/50 bg-sky-500/10 text-sky-400",
+  high: "border-orange-500/50 bg-orange-500/10 text-orange-400",
+  urgent: "border-red-500/50 bg-red-500/10 text-red-400"
 };
 
 const emptySummary: ContactMessagesSummary = {
@@ -304,14 +304,14 @@ export default function ContactMessagesPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-7xl space-y-6">
-          <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
+          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase text-slate-500">Contact messages</p>
-              <h1 className="mt-1 text-2xl font-semibold text-slate-950">Customer Inbox</h1>
-              <p className="mt-1 text-sm text-slate-500">Review customer messages, manage priority and status, and record admin responses.</p>
+              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Contact messages</p>
+              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Customer Inbox</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Review customer messages, manage priority and status, and record admin responses.</p>
             </div>
-            <Link href="/dashboard" className="w-fit rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+            <Link href="/dashboard" className="inline-flex h-11 w-fit items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">
               Back to dashboard
             </Link>
           </section>
@@ -325,12 +325,12 @@ export default function ContactMessagesPage() {
             <SummaryCard label="Urgent" value={String(summary.urgent)} />
           </section>
 
-          {message ? <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{message}</div> : null}
-          {error ? <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div> : null}
+          {message ? <div className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 px-4 py-3 text-sm font-semibold text-emerald-400">{message}</div> : null}
+          {error ? <div className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold text-red-400">{error}</div> : null}
 
           <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
             <div className="space-y-4">
-              <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-2xl">
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                   <Input label="Search messages" value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Name, email, subject..." />
                   <Select value={status} onChange={(value) => { setStatus(value); setPage(1); }} options={statusOptions} label="All statuses" />
@@ -346,63 +346,63 @@ export default function ContactMessagesPage() {
                 </div>
               </section>
 
-              <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+              <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                    <thead className="bg-zinc-900 text-xs uppercase tracking-[0.16em] text-zinc-300">
                       <tr>
-                        <th className="px-4 py-3 font-semibold">Message</th>
-                        <th className="px-4 py-3 font-semibold">Type</th>
-                        <th className="px-4 py-3 font-semibold">Status</th>
-                        <th className="px-4 py-3 font-semibold">Priority</th>
-                        <th className="px-4 py-3 font-semibold">Received</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Message</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Type</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Status</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Priority</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Received</th>
                         <th className="px-4 py-3 font-semibold">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-zinc-800">
                       {isLoading ? (
                         <tr>
-                          <td className="px-4 py-10 text-center text-slate-500" colSpan={6}>
+                          <td className="px-4 py-20 text-center text-zinc-400" colSpan={6}>
                             Loading contact messages...
                           </td>
                         </tr>
                       ) : messages.length ? (
                         messages.map((contactMessage) => (
-                          <tr key={contactMessage._id} className={`align-top hover:bg-slate-50 ${selectedMessage?._id === contactMessage._id ? "bg-slate-50" : ""}`}>
-                            <td className="min-w-[340px] px-4 py-4">
+                          <tr key={contactMessage._id} className={`align-top transition hover:bg-zinc-900/70 ${selectedMessage?._id === contactMessage._id ? "bg-zinc-900/70" : ""}`}>
+                            <td className="min-w-[340px] border-r border-zinc-800 px-4 py-4">
                               <button type="button" onClick={() => void selectMessage(contactMessage)} className="flex w-full items-start gap-3 text-left">
-                                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${contactMessage.isRead ? "bg-slate-100 text-slate-600" : "bg-slate-950 text-white"}`}>
+                                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border text-xs font-bold ${contactMessage.isRead ? "border-zinc-700 bg-zinc-800 text-zinc-300" : "border-emerald-500/50 bg-emerald-500/10 text-emerald-300"}`}>
                                   {messageInitials(contactMessage)}
                                 </div>
                                 <div>
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <p className="font-semibold text-slate-950">{contactMessage.subject}</p>
-                                    {!contactMessage.isRead ? <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">Unread</span> : null}
+                                    <p className="font-semibold text-white">{contactMessage.subject}</p>
+                                    {!contactMessage.isRead ? <span className="rounded-full border border-sky-500/50 bg-sky-500/10 px-2 py-0.5 text-xs font-bold text-sky-400">Unread</span> : null}
                                   </div>
-                                  <p className="mt-1 text-slate-700">{contactMessage.name} - {contactMessage.email}</p>
-                                  <p className="mt-1 max-w-xl text-slate-500">{messagePreview(contactMessage.message)}</p>
+                                  <p className="mt-1 text-zinc-300">{contactMessage.name} - {contactMessage.email}</p>
+                                  <p className="mt-1 max-w-xl text-zinc-500">{messagePreview(contactMessage.message)}</p>
                                 </div>
                               </button>
                             </td>
-                            <td className="px-4 py-4">
+                            <td className="border-r border-zinc-800 px-4 py-4">
                               <div className="flex flex-col gap-2">
-                                <span className="w-fit rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold capitalize text-slate-700">{formatLabel(contactMessage.type)}</span>
-                                <span className="w-fit rounded-full bg-slate-50 px-2.5 py-1 text-xs font-semibold capitalize text-slate-500">{formatLabel(contactMessage.category)}</span>
+                                <span className="w-fit rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs font-bold capitalize text-zinc-300">{formatLabel(contactMessage.type)}</span>
+                                <span className="w-fit rounded-full border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs font-semibold capitalize text-zinc-500">{formatLabel(contactMessage.category)}</span>
                               </div>
                             </td>
-                            <td className="px-4 py-4">
-                              <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ${statusStyles[contactMessage.status]}`}>{formatLabel(contactMessage.status)}</span>
+                            <td className="border-r border-zinc-800 px-4 py-4">
+                              <span className={`rounded-full border px-2.5 py-1 text-xs font-bold capitalize ${statusStyles[contactMessage.status]}`}>{formatLabel(contactMessage.status)}</span>
                             </td>
-                            <td className="px-4 py-4">
-                              <span className={`rounded-full px-2.5 py-1 text-xs font-bold capitalize ${priorityStyles[contactMessage.priority]}`}>{contactMessage.priority}</span>
+                            <td className="border-r border-zinc-800 px-4 py-4">
+                              <span className={`rounded-full border px-2.5 py-1 text-xs font-bold capitalize ${priorityStyles[contactMessage.priority]}`}>{contactMessage.priority}</span>
                             </td>
-                            <td className="px-4 py-4 text-slate-500">{formatDate(contactMessage.createdAt)}</td>
+                            <td className="border-r border-zinc-800 px-4 py-4 text-zinc-500">{formatDate(contactMessage.createdAt)}</td>
                             <td className="px-4 py-4">
                               <div className="flex w-40 flex-col gap-2">
                                 <select
                                   value={contactMessage.status}
                                   onChange={(event) => void updateStatus(contactMessage, event.target.value as ContactMessageStatus)}
-                                  className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold capitalize text-slate-700 outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+                                  className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold capitalize text-white outline-none focus:border-emerald-500"
                                 >
                                   {statusOptions.map((option) => (
                                     <option key={option} value={option}>
@@ -410,14 +410,14 @@ export default function ContactMessagesPage() {
                                     </option>
                                   ))}
                                 </select>
-                                <button type="button" onClick={() => void toggleRead(contactMessage)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                                <button type="button" onClick={() => void toggleRead(contactMessage)} className="rounded-xl border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900">
                                   {contactMessage.isRead ? "Mark unread" : "Mark read"}
                                 </button>
                                 <button
                                   type="button"
                                   disabled={deletingId === contactMessage._id}
                                   onClick={() => void deleteMessage(contactMessage)}
-                                  className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                  className="rounded-xl border border-red-900/70 px-3 py-2 text-sm font-semibold text-red-400 transition hover:border-red-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                   {deletingId === contactMessage._id ? "Deleting..." : "Delete"}
                                 </button>
@@ -427,7 +427,7 @@ export default function ContactMessagesPage() {
                         ))
                       ) : (
                         <tr>
-                          <td className="px-4 py-10 text-center text-slate-500" colSpan={6}>
+                          <td className="px-4 py-20 text-center text-zinc-400" colSpan={6}>
                             No contact messages found.
                           </td>
                         </tr>
@@ -435,15 +435,15 @@ export default function ContactMessagesPage() {
                     </tbody>
                   </table>
                 </div>
-                <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-                  <p className="text-sm text-slate-500">
+                <div className="flex flex-col gap-4 border-t border-zinc-800 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-zinc-400">
                     Page {page} of {totalPages}. Showing {messages.length} of {totalMessages}.
                   </p>
                   <div className="flex gap-2">
-                    <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50">
                       Previous
                     </button>
-                    <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50">
+                    <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50">
                       Next
                     </button>
                   </div>
@@ -451,22 +451,22 @@ export default function ContactMessagesPage() {
               </section>
             </div>
 
-            <aside className="h-fit rounded-xl border border-slate-200 bg-white p-5 shadow-sm xl:sticky xl:top-24">
+            <aside className="h-fit rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl xl:sticky xl:top-24">
               {selectedMessage ? (
                 <form className="space-y-4" onSubmit={saveMessage}>
                   <div className="flex items-start justify-between gap-4">
                     <div>
-                      <p className="text-sm font-semibold uppercase text-slate-500">Message detail</p>
-                      <h2 className="mt-1 text-xl font-semibold text-slate-950">{selectedMessage.subject}</h2>
-                      <p className="mt-1 text-sm text-slate-500">{selectedMessage.name} - {selectedMessage.email}</p>
+                      <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">Message detail</p>
+                      <h2 className="mt-1 text-xl font-semibold text-white">{selectedMessage.subject}</h2>
+                      <p className="mt-1 text-sm text-zinc-500">{selectedMessage.name} - {selectedMessage.email}</p>
                     </div>
-                    {isDetailLoading ? <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold text-slate-500">Loading</span> : null}
+                    {isDetailLoading ? <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs font-bold text-zinc-400">Loading</span> : null}
                   </div>
 
-                  <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
-                    <p className="text-xs font-semibold uppercase text-slate-500">Customer message</p>
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">{selectedMessage.message}</p>
-                    <div className="mt-3 grid gap-2 text-xs text-slate-500 sm:grid-cols-2">
+                  <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3">
+                    <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">Customer message</p>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-zinc-300">{selectedMessage.message}</p>
+                    <div className="mt-3 grid gap-2 text-xs text-zinc-500 sm:grid-cols-2">
                       <p>Phone: {selectedMessage.phone || "None"}</p>
                       <p>Source: {formatLabel(selectedMessage.source)}</p>
                       <p>Created: {formatDate(selectedMessage.createdAt)}</p>
@@ -477,19 +477,19 @@ export default function ContactMessagesPage() {
                   <Input label="Subject" value={form.subject} onChange={(value) => updateForm("subject", value)} />
                   <div className="grid gap-3 sm:grid-cols-2">
                     <label>
-                      <span className="mb-2 block text-sm font-semibold text-slate-700">Status</span>
+                      <span className="mb-2 block text-sm font-semibold text-zinc-300">Status</span>
                       <Select value={form.status} onChange={(value) => updateForm("status", value as ContactMessageStatus)} options={statusOptions} label="Select status" />
                     </label>
                     <label>
-                      <span className="mb-2 block text-sm font-semibold text-slate-700">Priority</span>
+                      <span className="mb-2 block text-sm font-semibold text-zinc-300">Priority</span>
                       <Select value={form.priority} onChange={(value) => updateForm("priority", value as ContactMessagePriority)} options={priorityOptions} label="Select priority" />
                     </label>
                     <label>
-                      <span className="mb-2 block text-sm font-semibold text-slate-700">Type</span>
+                      <span className="mb-2 block text-sm font-semibold text-zinc-300">Type</span>
                       <Select value={form.type} onChange={(value) => updateForm("type", value as ContactMessageType)} options={typeOptions} label="Select type" />
                     </label>
                     <label>
-                      <span className="mb-2 block text-sm font-semibold text-slate-700">Category</span>
+                      <span className="mb-2 block text-sm font-semibold text-zinc-300">Category</span>
                       <Select value={form.category} onChange={(value) => updateForm("category", value as ContactMessageCategory)} options={categoryOptions} label="Select category" />
                     </label>
                   </div>
@@ -497,14 +497,14 @@ export default function ContactMessagesPage() {
                   <Textarea label="Admin notes" value={form.adminNotes} onChange={(value) => updateForm("adminNotes", value)} rows={4} />
                   <Textarea label="Response message" value={form.responseMessage} onChange={(value) => updateForm("responseMessage", value)} rows={5} />
                   <Checkbox label="Marked as read" checked={form.isRead} onChange={(value) => updateForm("isRead", value)} />
-                  <button type="submit" disabled={isSaving || !form.subject.trim()} className="h-10 w-full rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400">
+                  <button type="submit" disabled={isSaving || !form.subject.trim()} className="h-11 w-full rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-500">
                     {isSaving ? "Saving..." : "Save message"}
                   </button>
                 </form>
               ) : (
-                <div className="rounded-lg border border-dashed border-slate-300 p-8 text-center">
-                  <p className="text-sm font-semibold text-slate-700">No message selected</p>
-                  <p className="mt-1 text-sm text-slate-500">Select a contact message to review details and add admin notes.</p>
+                <div className="rounded-2xl border border-dashed border-zinc-700 p-8 text-center">
+                  <p className="text-sm font-semibold text-zinc-300">No message selected</p>
+                  <p className="mt-1 text-sm text-zinc-500">Select a contact message to review details and add admin notes.</p>
                 </div>
               )}
             </aside>
@@ -517,9 +517,9 @@ export default function ContactMessagesPage() {
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <p className="text-sm font-semibold text-slate-500">{label}</p>
-      <p className="mt-3 text-2xl font-semibold text-slate-950">{value}</p>
+    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 shadow-xl transition hover:border-zinc-700">
+      <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p>
+      <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
     </article>
   );
 }
@@ -529,7 +529,7 @@ function Select({ value, onChange, options, label }: { value: string; onChange: 
     <select
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm capitalize outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+      className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
     >
       <option value="">{label}</option>
       {options.map((option) => (
@@ -544,12 +544,12 @@ function Select({ value, onChange, options, label }: { value: string; onChange: 
 function Input({ label, value, onChange, placeholder = "" }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span>
+      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
       <input
         value={value}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+        className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
       />
     </label>
   );
@@ -558,12 +558,12 @@ function Input({ label, value, onChange, placeholder = "" }: { label: string; va
 function Textarea({ label, value, onChange, rows }: { label: string; value: string; onChange: (value: string) => void; rows: number }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span>
+      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
       <textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={rows}
-        className="w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+        className="w-full resize-none rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
       />
     </label>
   );
@@ -571,9 +571,12 @@ function Textarea({ label, value, onChange, rows }: { label: string; value: stri
 
 function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
-    <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700">
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="h-4 w-4 rounded border-slate-300" />
-      {label}
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-200">
+      <span className={`relative h-6 w-11 rounded-full p-0.5 transition ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}>
+        <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
+        <span className={`block h-5 w-5 rounded-full bg-white shadow-sm transition ${checked ? "translate-x-5" : ""}`} />
+      </span>
+      <span>{label}</span>
     </label>
   );
 }

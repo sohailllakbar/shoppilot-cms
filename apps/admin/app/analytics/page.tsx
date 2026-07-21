@@ -74,17 +74,17 @@ export default function AnalyticsPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-7xl space-y-6">
-          <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
+          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase text-slate-500">Analytics</p>
-              <h1 className="mt-1 text-2xl font-semibold text-slate-950">Business Analytics</h1>
-              <p className="mt-1 text-sm text-slate-500">Track sales, order health, product movement, and recent operational activity.</p>
+              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Analytics</p>
+              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Business Analytics</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Track sales, order health, product movement, and recent operational activity.</p>
             </div>
-            <Link href="/dashboard" className="w-fit rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Back to dashboard</Link>
+            <Link href="/dashboard" className="inline-flex h-11 w-fit items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">Back to dashboard</Link>
           </section>
 
-          {error ? <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div> : null}
+          {error ? <div className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold text-red-400">{error}</div> : null}
 
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <SummaryCard label="Total revenue" value={formatMoney(overview?.totalRevenue ?? 0)} />
@@ -102,7 +102,7 @@ export default function AnalyticsPage() {
             <SummaryCard label="Pending reviews" value={String(overview?.pendingReviews ?? 0)} />
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-2xl">
             <div className="grid gap-3 md:grid-cols-5">
               <Select value={period} onChange={(value) => setPeriod(value as SalesPeriod)} options={periods} label="Sales period" />
               <Input label="Year" value={year} onChange={setYear} type="number" />
@@ -113,32 +113,32 @@ export default function AnalyticsPage() {
           </section>
 
           <section className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(360px,0.65fr)]">
-            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                  <h2 className="text-lg font-semibold text-slate-950">Sales performance</h2>
-                  <p className="text-sm text-slate-500">{sales?.totalOrders ?? 0} orders / AOV {formatMoney(sales?.averageOrderValue ?? 0)}</p>
+                  <h2 className="text-lg font-semibold text-white">Sales performance</h2>
+                  <p className="text-sm text-zinc-500">{sales?.totalOrders ?? 0} orders / AOV {formatMoney(sales?.averageOrderValue ?? 0)}</p>
                 </div>
-                <p className="text-2xl font-semibold text-slate-950">{formatMoney(sales?.totalRevenue ?? 0)}</p>
+                <p className="text-2xl font-semibold text-white">{formatMoney(sales?.totalRevenue ?? 0)}</p>
               </div>
-              <div className="mt-5 flex h-64 items-end gap-2 overflow-x-auto border-b border-slate-200 pb-3">
+              <div className="mt-5 flex h-64 items-end gap-2 overflow-x-auto border-b border-zinc-800 pb-3">
                 {isLoading ? (
-                  <div className="flex h-full flex-1 items-center justify-center text-sm text-slate-500">Loading sales analytics...</div>
+                  <div className="flex h-full flex-1 items-center justify-center text-sm text-zinc-500">Loading sales analytics...</div>
                 ) : sales?.chartData.length ? (
                   sales.chartData.map((item) => (
                     <div key={item.label} className="flex min-w-10 flex-1 flex-col items-center justify-end gap-2">
-                      <div className="w-full rounded-t bg-slate-950" style={{ height: `${Math.max((item.revenue / maxRevenue) * 210, item.revenue ? 8 : 2)}px` }} title={`${item.label}: ${formatMoney(item.revenue)}`} />
-                      <span className="text-xs font-semibold text-slate-500">{item.label}</span>
+                      <div className="w-full rounded-t bg-emerald-500" style={{ height: `${Math.max((item.revenue / maxRevenue) * 210, item.revenue ? 8 : 2)}px` }} title={`${item.label}: ${formatMoney(item.revenue)}`} />
+                      <span className="text-xs font-semibold text-zinc-500">{item.label}</span>
                     </div>
                   ))
                 ) : (
-                  <div className="flex h-full flex-1 items-center justify-center text-sm text-slate-500">No sales data found.</div>
+                  <div className="flex h-full flex-1 items-center justify-center text-sm text-zinc-500">No sales data found.</div>
                 )}
               </div>
             </section>
 
-            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-lg font-semibold text-slate-950">Order status</h2>
+            <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl">
+              <h2 className="text-lg font-semibold text-white">Order status</h2>
               <div className="mt-4 space-y-3">
                 {(orders?.statusBreakdown ?? []).map((item) => (
                   <MetricRow key={item.status} label={formatLabel(item.status)} value={item.count} total={orders?.totalOrders ?? 0} />
@@ -148,37 +148,37 @@ export default function AnalyticsPage() {
           </section>
 
           <section className="grid gap-6 xl:grid-cols-2">
-            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-lg font-semibold text-slate-950">Top selling products</h2>
-              <div className="mt-4 divide-y divide-slate-100">
+            <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl">
+              <h2 className="text-lg font-semibold text-white">Top selling products</h2>
+              <div className="mt-4 divide-y divide-zinc-800">
                 {products?.topSellingProducts.length ? products.topSellingProducts.map((product) => (
                   <div key={product.product} className="flex items-center gap-3 py-3">
-                    <div className="h-12 w-12 overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
+                    <div className="h-12 w-12 overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900">
                       {product.image ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
                       ) : null}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold text-slate-950">{product.name}</p>
-                      <p className="text-sm text-slate-500">{product.totalSold} sold</p>
+                      <p className="truncate font-semibold text-white">{product.name}</p>
+                      <p className="text-sm text-zinc-500">{product.totalSold} sold</p>
                     </div>
-                    <p className="font-semibold text-slate-950">{formatMoney(product.revenue)}</p>
+                    <p className="font-semibold text-white">{formatMoney(product.revenue)}</p>
                   </div>
                 )) : <EmptyText text="No top sellers yet." />}
               </div>
             </section>
 
-            <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <h2 className="text-lg font-semibold text-slate-950">Low stock products</h2>
-              <div className="mt-4 divide-y divide-slate-100">
+            <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl">
+              <h2 className="text-lg font-semibold text-white">Low stock products</h2>
+              <div className="mt-4 divide-y divide-zinc-800">
                 {products?.lowStockList.length ? products.lowStockList.map((product) => (
                   <div key={product._id} className="flex items-center gap-3 py-3">
                     <div className="min-w-0 flex-1">
-                      <p className="truncate font-semibold text-slate-950">{product.name}</p>
-                      <p className="text-sm text-slate-500">{product.slug}</p>
+                      <p className="truncate font-semibold text-white">{product.name}</p>
+                      <p className="text-sm text-zinc-500">{product.slug}</p>
                     </div>
-                    <span className="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700">{product.stock} left</span>
+                    <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-bold text-amber-300">{product.stock} left</span>
                   </div>
                 )) : <EmptyText text="No low stock products at this threshold." />}
               </div>
@@ -198,26 +198,26 @@ export default function AnalyticsPage() {
 }
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
-  return <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-sm font-semibold text-slate-500">{label}</p><p className="mt-3 text-2xl font-semibold text-slate-950">{value}</p></article>;
+  return <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 shadow-xl transition hover:border-zinc-700"><p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p><p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p></article>;
 }
 
 function MetricRow({ label, value, total }: { label: string; value: number; total: number }) {
   const percent = total ? Math.round((value / total) * 100) : 0;
-  return <div><div className="flex justify-between text-sm"><span className="font-semibold text-slate-700">{label}</span><span className="text-slate-500">{value}</span></div><div className="mt-2 h-2 rounded-full bg-slate-100"><div className="h-2 rounded-full bg-slate-950" style={{ width: `${percent}%` }} /></div></div>;
+  return <div><div className="flex justify-between text-sm"><span className="font-semibold text-zinc-300">{label}</span><span className="text-zinc-500">{value}</span></div><div className="mt-2 h-2 rounded-full bg-zinc-800"><div className="h-2 rounded-full bg-emerald-500" style={{ width: `${percent}%` }} /></div></div>;
 }
 
 function ActivityList({ title, items, primaryKey, fallbackKey }: { title: string; items: Array<Record<string, unknown>>; primaryKey: string; fallbackKey: string }) {
-  return <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"><h2 className="text-lg font-semibold text-slate-950">{title}</h2><div className="mt-4 divide-y divide-slate-100">{items.length ? items.map((item, index) => <div key={`${title}-${index}`} className="py-3"><p className="truncate font-semibold text-slate-950">{readText(item, primaryKey) || readText(item, fallbackKey) || "Record"}</p><p className="mt-1 text-sm text-slate-500">{readDate(item)}</p></div>) : <EmptyText text="No recent records." />}</div></section>;
+  return <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl"><h2 className="text-lg font-semibold text-white">{title}</h2><div className="mt-4 divide-y divide-zinc-800">{items.length ? items.map((item, index) => <div key={`${title}-${index}`} className="py-3"><p className="truncate font-semibold text-white">{readText(item, primaryKey) || readText(item, fallbackKey) || "Record"}</p><p className="mt-1 text-sm text-zinc-500">{readDate(item)}</p></div>) : <EmptyText text="No recent records." />}</div></section>;
 }
 
 function EmptyText({ text }: { text: string }) {
-  return <div className="py-8 text-center text-sm text-slate-500">{text}</div>;
+  return <div className="py-8 text-center text-sm text-zinc-500">{text}</div>;
 }
 
 function Select({ value, onChange, options, label }: { value: string; onChange: (value: string) => void; options: readonly string[]; label: string }) {
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span><select value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm capitalize outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">{options.map((option) => <option key={option} value={option}>{formatLabel(option)}</option>)}</select></label>;
+  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><select value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">{options.map((option) => <option key={option} value={option}>{formatLabel(option)}</option>)}</select></label>;
 }
 
 function Input({ label, value, onChange, type = "text" }: { label: string; value: string; onChange: (value: string) => void; type?: string }) {
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span><input type={type} value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" /></label>;
+  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><input type={type} value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" /></label>;
 }

@@ -340,14 +340,14 @@ export default function TaxPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-7xl space-y-6">
-          <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
+          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase text-slate-500">Tax</p>
-              <h1 className="mt-1 text-2xl font-semibold text-slate-950">Tax Rules</h1>
-              <p className="mt-1 text-sm text-slate-500">Manage tax and fee rules, locations, checkout display, and calculation behavior.</p>
+              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Tax</p>
+              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Tax Rules</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Manage tax and fee rules, locations, checkout display, and calculation behavior.</p>
             </div>
-            <Link href="/dashboard" className="w-fit rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">Back to dashboard</Link>
+            <Link href="/dashboard" className="inline-flex h-11 w-fit items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">Back to dashboard</Link>
           </section>
 
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
@@ -359,12 +359,12 @@ export default function TaxPage() {
             <SummaryCard label="Defaults" value={String(summary.defaultRules)} />
           </section>
 
-          {message ? <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{message}</div> : null}
-          {error ? <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</div> : null}
+          {message ? <div className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 px-4 py-3 text-sm font-semibold text-emerald-400">{message}</div> : null}
+          {error ? <div className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold text-red-400">{error}</div> : null}
 
           <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_430px]">
             <div className="space-y-4">
-              <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-2xl">
                 <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                   <Input label="Search" value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Rule, label, city..." />
                   <Select value={ruleType} onChange={(value) => { setRuleType(value); setPage(1); }} options={ruleTypes} label="All rule types" />
@@ -381,73 +381,73 @@ export default function TaxPage() {
                 </div>
               </section>
 
-              <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+              <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
                 <div className="overflow-x-auto">
                   <table className="min-w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                    <thead className="bg-zinc-900 text-xs uppercase tracking-[0.16em] text-zinc-300">
                       <tr>
-                        <th className="px-4 py-3 font-semibold">Rule</th>
-                        <th className="px-4 py-3 font-semibold">Calculation</th>
-                        <th className="px-4 py-3 font-semibold">Scope</th>
-                        <th className="px-4 py-3 font-semibold">Visibility</th>
-                        <th className="px-4 py-3 font-semibold">Status</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Rule</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Calculation</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Scope</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Visibility</th>
+                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Status</th>
                         <th className="px-4 py-3 font-semibold">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-zinc-800">
                       {isLoading ? (
-                        <tr><td className="px-4 py-10 text-center text-slate-500" colSpan={6}>Loading tax rules...</td></tr>
+                        <tr><td className="px-4 py-20 text-center text-zinc-400" colSpan={6}>Loading tax rules...</td></tr>
                       ) : rules.length ? (
                         rules.map((rule) => (
-                          <tr key={rule._id} className={`align-top hover:bg-slate-50 ${selectedRule?._id === rule._id ? "bg-slate-50" : ""}`}>
-                            <td className="min-w-[260px] px-4 py-4">
-                              <p className="font-semibold text-slate-950">{rule.name}</p>
-                              <p className="mt-1 text-slate-500">{rule.slug}</p>
-                              <p className="mt-1 text-xs text-slate-400">{rule.label || formatLabel(rule.ruleType)}</p>
+                          <tr key={rule._id} className={`align-top transition hover:bg-zinc-900/70 ${selectedRule?._id === rule._id ? "bg-zinc-900/70" : ""}`}>
+                            <td className="min-w-[260px] border-r border-zinc-800 px-4 py-4">
+                              <p className="font-semibold text-white">{rule.name}</p>
+                              <p className="mt-1 text-zinc-500">{rule.slug}</p>
+                              <p className="mt-1 text-xs text-zinc-500">{rule.label || formatLabel(rule.ruleType)}</p>
                             </td>
-                            <td className="px-4 py-4">
-                              <p className="font-semibold text-slate-950">{rule.calculationType === "percentage" ? `${rule.rate}%` : formatMoney(rule.fixedAmount)}</p>
-                              <p className="mt-1 text-xs text-slate-500 capitalize">{rule.feeType} / {rule.priceMode}</p>
+                            <td className="border-r border-zinc-800 px-4 py-4">
+                              <p className="font-semibold text-white">{rule.calculationType === "percentage" ? `${rule.rate}%` : formatMoney(rule.fixedAmount)}</p>
+                              <p className="mt-1 text-xs text-zinc-500 capitalize">{rule.feeType} / {rule.priceMode}</p>
                             </td>
-                            <td className="px-4 py-4">
-                              <p className="font-medium capitalize text-slate-700">{formatLabel(rule.appliesTo)}</p>
-                              <p className="mt-1 text-xs text-slate-500">{[rule.city, rule.province, rule.country].filter(Boolean).join(", ") || "Global"}</p>
+                            <td className="border-r border-zinc-800 px-4 py-4">
+                              <p className="font-medium capitalize text-zinc-300">{formatLabel(rule.appliesTo)}</p>
+                              <p className="mt-1 text-xs text-zinc-500">{[rule.city, rule.province, rule.country].filter(Boolean).join(", ") || "Global"}</p>
                             </td>
-                            <td className="px-4 py-4">
+                            <td className="border-r border-zinc-800 px-4 py-4">
                               <div className="flex flex-wrap gap-1.5">
                                 {rule.displayOnCheckout ? <Badge label="Checkout" tone="blue" /> : null}
                                 {rule.displayOnInvoice ? <Badge label="Invoice" tone="slate" /> : null}
                                 {rule.isDefault ? <Badge label="Default" tone="amber" /> : null}
                               </div>
                             </td>
-                            <td className="px-4 py-4">
-                              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${rule.isActive ? "bg-emerald-50 text-emerald-700 ring-emerald-200" : "bg-slate-100 text-slate-700 ring-slate-200"}`}>{rule.isActive ? "Active" : "Inactive"}</span>
+                            <td className="border-r border-zinc-800 px-4 py-4">
+                              <span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${rule.isActive ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400" : "border-zinc-700 bg-zinc-800 text-zinc-400"}`}>{rule.isActive ? "Active" : "Inactive"}</span>
                             </td>
                             <td className="px-4 py-4">
                               <div className="flex w-36 flex-col gap-2">
-                                <button type="button" onClick={() => startEdit(rule)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
-                                <button type="button" onClick={() => void toggleStatus(rule)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">{rule.isActive ? "Deactivate" : "Activate"}</button>
-                                <button type="button" disabled={deletingId === rule._id} onClick={() => void deleteRule(rule)} className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">{deletingId === rule._id ? "Deleting..." : "Delete"}</button>
+                                <button type="button" onClick={() => startEdit(rule)} className="rounded-xl border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800">Edit</button>
+                                <button type="button" onClick={() => void toggleStatus(rule)} className="rounded-xl border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900">{rule.isActive ? "Deactivate" : "Activate"}</button>
+                                <button type="button" disabled={deletingId === rule._id} onClick={() => void deleteRule(rule)} className="rounded-xl border border-red-900/70 px-3 py-2 text-sm font-semibold text-red-400 transition hover:border-red-600 hover:text-white disabled:opacity-50">{deletingId === rule._id ? "Deleting..." : "Delete"}</button>
                               </div>
                             </td>
                           </tr>
                         ))
                       ) : (
-                        <tr><td className="px-4 py-10 text-center text-slate-500" colSpan={6}>No tax rules found.</td></tr>
+                        <tr><td className="px-4 py-20 text-center text-zinc-400" colSpan={6}>No tax rules found.</td></tr>
                       )}
                     </tbody>
                   </table>
                 </div>
-                <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-                  <p className="text-sm text-slate-500">Page {page} of {totalPages}. Showing {rules.length} of {totalRules}.</p>
+                <div className="flex flex-col gap-4 border-t border-zinc-800 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-sm text-zinc-400">Page {page} of {totalPages}. Showing {rules.length} of {totalRules}.</p>
                   <div className="flex gap-2">
-                    <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">Previous</button>
-                    <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">Next</button>
+                    <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50">Previous</button>
+                    <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50">Next</button>
                   </div>
                 </div>
               </section>
 
-              <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-2xl">
                 <div className="grid gap-3 lg:grid-cols-[120px_120px_120px_1fr_140px_140px_auto]">
                   <Input label="Subtotal" value={calcSubtotal} onChange={setCalcSubtotal} type="number" />
                   <Input label="Shipping" value={calcShipping} onChange={setCalcShipping} type="number" />
@@ -455,7 +455,7 @@ export default function TaxPage() {
                   <Input label="City" value={calcCity} onChange={setCalcCity} />
                   <Select value={calcPayment} onChange={setCalcPayment} options={paymentMethods} label="Payment" />
                   <Select value={calcShippingMethod} onChange={setCalcShippingMethod} options={shippingMethods} label="Shipping" />
-                  <button type="button" disabled={isCalculating} onClick={() => void calculateTax()} className="mt-7 h-10 rounded-lg bg-slate-950 px-3 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-50">Calculate</button>
+                  <button type="button" disabled={isCalculating} onClick={() => void calculateTax()} className="mt-7 h-10 rounded-xl bg-emerald-500 px-3 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:bg-zinc-700 disabled:text-zinc-500 disabled:opacity-50">Calculate</button>
                 </div>
                 {calcResult ? (
                   <div className="mt-4 grid gap-3 text-sm sm:grid-cols-4">
@@ -468,13 +468,13 @@ export default function TaxPage() {
               </section>
             </div>
 
-            <aside className="h-fit rounded-xl border border-slate-200 bg-white p-5 shadow-sm xl:sticky xl:top-24">
+            <aside className="h-fit rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl xl:sticky xl:top-24">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold uppercase text-slate-500">{mode === "edit" ? "Edit rule" : "Create rule"}</p>
-                  <h2 className="mt-1 text-xl font-semibold text-slate-950">{mode === "edit" ? selectedRule?.name ?? "Selected rule" : "New tax rule"}</h2>
+                  <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">{mode === "edit" ? "Edit rule" : "Create rule"}</p>
+                  <h2 className="mt-1 text-xl font-semibold text-white">{mode === "edit" ? selectedRule?.name ?? "Selected rule" : "New tax rule"}</h2>
                 </div>
-                <button type="button" onClick={startCreate} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">New</button>
+                <button type="button" onClick={startCreate} className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800">New</button>
               </div>
               <form className="mt-5 space-y-4" onSubmit={saveRule}>
                 <Input label="Name" value={form.name} onChange={(value) => updateForm("name", value)} />
@@ -518,7 +518,7 @@ export default function TaxPage() {
                   <Checkbox label="Checkout" checked={form.displayOnCheckout} onChange={(value) => updateForm("displayOnCheckout", value)} />
                   <Checkbox label="Invoice" checked={form.displayOnInvoice} onChange={(value) => updateForm("displayOnInvoice", value)} />
                 </div>
-                <button type="submit" disabled={isSaving} className="h-10 w-full rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:bg-slate-400">{isSaving ? "Saving..." : mode === "edit" ? "Save tax rule" : "Create tax rule"}</button>
+                <button type="submit" disabled={isSaving} className="h-11 w-full rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:bg-zinc-700 disabled:text-zinc-500">{isSaving ? "Saving..." : mode === "edit" ? "Save tax rule" : "Create tax rule"}</button>
               </form>
             </aside>
           </section>
@@ -529,30 +529,30 @@ export default function TaxPage() {
 }
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
-  return <article className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-sm font-semibold text-slate-500">{label}</p><p className="mt-3 text-2xl font-semibold text-slate-950">{value}</p></article>;
+  return <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 shadow-xl transition hover:border-zinc-700"><p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p><p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p></article>;
 }
 
 function Badge({ label, tone }: { label: string; tone: "amber" | "blue" | "slate" }) {
-  const styles = { amber: "bg-amber-50 text-amber-700", blue: "bg-blue-50 text-blue-700", slate: "bg-slate-100 text-slate-700" };
-  return <span className={`rounded-full px-2 py-1 text-xs font-bold ${styles[tone]}`}>{label}</span>;
+  const styles = { amber: "border-amber-500/40 bg-amber-500/10 text-amber-300", blue: "border-sky-500/40 bg-sky-500/10 text-sky-300", slate: "border-zinc-700 bg-zinc-800 text-zinc-300" };
+  return <span className={`rounded-full border px-2 py-1 text-xs font-bold ${styles[tone]}`}>{label}</span>;
 }
 
 function Result({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-lg border border-slate-200 bg-slate-50 p-3"><p className="text-xs font-semibold uppercase text-slate-500">{label}</p><p className="mt-1 font-semibold text-slate-950">{value}</p></div>;
+  return <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3"><p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p><p className="mt-1 font-semibold text-white">{value}</p></div>;
 }
 
 function Select({ value, onChange, options, label }: { value: string; onChange: (value: string) => void; options: readonly string[]; label: string }) {
-  return <select value={value} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm capitalize outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"><option value="">{label}</option>{options.map((option) => <option key={option} value={option}>{formatLabel(option)}</option>)}</select>;
+  return <select value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"><option value="">{label}</option>{options.map((option) => <option key={option} value={option}>{formatLabel(option)}</option>)}</select>;
 }
 
 function Input({ label, value, onChange, type = "text", placeholder = "" }: { label: string; value: string; onChange: (value: string) => void; type?: string; placeholder?: string }) {
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span><input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" /></label>;
+  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" /></label>;
 }
 
 function Textarea({ label, value, onChange, rows }: { label: string; value: string; onChange: (value: string) => void; rows: number }) {
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span><textarea value={value} onChange={(event) => onChange(event.target.value)} rows={rows} className="w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" /></label>;
+  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><textarea value={value} onChange={(event) => onChange(event.target.value)} rows={rows} className="w-full resize-none rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" /></label>;
 }
 
 function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
-  return <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700"><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="h-4 w-4 rounded border-slate-300" />{label}</label>;
+  return <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-200"><span className={`relative h-6 w-11 rounded-full p-0.5 transition ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" /><span className={`block h-5 w-5 rounded-full bg-white shadow-sm transition ${checked ? "translate-x-5" : ""}`} /></span><span>{label}</span></label>;
 }

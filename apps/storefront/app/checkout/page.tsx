@@ -170,14 +170,14 @@ export default function CheckoutPage() {
   if (!token) {
     return (
       <StorefrontShell label="Checkout">
-        <section className="mx-auto max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 text-center shadow-sm sm:p-8">
+        <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+          <div className="rounded-3xl border border-[#e8dfd2] bg-white p-6 text-center shadow-[0_20px_60px_rgba(69,48,27,0.08)] sm:p-10">
             <p className="text-sm font-semibold uppercase text-slate-500">Checkout</p>
             <h1 className="mt-2 text-3xl font-semibold text-slate-950">Sign in to checkout</h1>
             <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">Create or sign in to a customer account before placing an order. Your cart will continue automatically after sign in.</p>
             <div className="mt-6 grid gap-3 sm:flex sm:justify-center">
-              <Link href="/account" className="rounded-lg bg-slate-950 px-4 py-3 text-sm font-bold text-white hover:bg-slate-800">Sign in or register</Link>
-              <Link href="/cart" className="rounded-lg border border-slate-300 px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Back to cart</Link>
+              <Link href="/account" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Sign in or register</Link>
+              <Link href="/cart" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Back to cart</Link>
             </div>
           </div>
         </section>
@@ -187,11 +187,11 @@ export default function CheckoutPage() {
 
   return (
     <StorefrontShell label="Checkout">
-      <section className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:px-8">
+      <section className="mx-auto grid max-w-[1400px] gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 lg:px-8 lg:py-12">
         <form onSubmit={submitCheckout} className="space-y-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_50px_rgba(69,48,27,0.07)] sm:p-6 lg:p-7">
             <p className="text-xs font-black uppercase tracking-[0.22em] text-slate-400">Secure checkout</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.03em] text-slate-950">Delivery details</h1>
+            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.035em] text-slate-950 sm:text-4xl">Delivery details</h1>
             <p className="mt-3 text-sm leading-6 text-slate-500">Add accurate contact and delivery details. Delivery is calculated from store settings before your order is placed.</p>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
               <Field label="Name" value={form.customerName} onChange={(value) => setForm({ ...form, customerName: value })} required />
@@ -199,43 +199,43 @@ export default function CheckoutPage() {
               <Field label="Phone" value={form.customerPhone} onChange={(value) => setForm({ ...form, customerPhone: value })} required />
               <label className="block">
                 <span className="mb-2 block text-sm font-semibold text-slate-700">Payment method</span>
-                <select value={form.paymentMethod} onChange={(event) => setForm({ ...form, paymentMethod: event.target.value })} className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-950">
+                <select value={form.paymentMethod} onChange={(event) => setForm({ ...form, paymentMethod: event.target.value })} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">
                   {enabledPaymentMethods(settings).map((method) => <option key={method.value} value={method.value}>{method.label}</option>)}
                 </select>
                 {!enabledPaymentMethods(settings).length ? <span className="mt-1 block text-xs font-semibold text-red-600">No payment method is currently enabled.</span> : null}
               </label>
               <label className="block sm:col-span-2">
                 <span className="mb-2 block text-sm font-semibold text-slate-700">Shipping address</span>
-                <textarea required value={form.shippingAddress} onChange={(event) => setForm({ ...form, shippingAddress: event.target.value })} rows={4} className="w-full rounded-lg border border-slate-300 px-3 py-3 text-sm outline-none focus:border-slate-950" />
+                <textarea required value={form.shippingAddress} onChange={(event) => setForm({ ...form, shippingAddress: event.target.value })} rows={4} className="min-h-32 w-full resize-y rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm leading-6 outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
               </label>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+          <div className="rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_50px_rgba(69,48,27,0.07)] sm:p-6 lg:p-7">
             <h2 className="text-lg font-semibold text-slate-950">Offers</h2>
             <p className="mt-1 text-sm leading-6 text-slate-500">Apply a coupon if one is available. Delivery is calculated automatically.</p>
             <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
               <Field label="Coupon code" value={couponCode} onChange={setCouponCode} />
-              <button type="button" onClick={() => void loadSummary(token)} className="mt-7 h-11 rounded-lg border border-slate-300 px-4 text-sm font-bold text-slate-700 hover:bg-slate-50">Update</button>
+              <button type="button" onClick={() => void loadSummary(token)} className="mt-7 min-h-12 rounded-2xl border border-slate-300 px-5 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Update</button>
             </div>
           </div>
 
           {message ? <Status tone="green" text={message} /> : null}
           {error ? <Status tone="red" text={error} /> : null}
 
-          <button disabled={isSaving || isLoading || !summary.items.length || !form.paymentMethod} className="h-12 w-full rounded-full bg-slate-950 px-4 text-sm font-black uppercase tracking-[0.12em] text-white transition hover:bg-slate-800 disabled:bg-slate-300">
+          <button disabled={isSaving || isLoading || !summary.items.length || !form.paymentMethod} className="min-h-14 w-full rounded-2xl bg-slate-950 px-5 text-sm font-black uppercase tracking-[0.12em] text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none">
             {isSaving ? "Placing order..." : "Place order"}
           </button>
         </form>
 
-        <aside className="h-fit rounded-2xl border border-slate-200 bg-white p-5 shadow-sm lg:sticky lg:top-20">
+        <aside className="h-fit rounded-3xl border border-[#e8dfd2] bg-white p-6 shadow-[0_20px_60px_rgba(69,48,27,0.09)] lg:sticky lg:top-24">
           <h2 className="text-lg font-semibold text-slate-950">Order summary</h2>
           {isLoading ? <p className="mt-4 text-sm font-semibold text-slate-500">Loading summary...</p> : summary.items.length ? (
             <>
               <div className="mt-4 space-y-3">
                 {summary.items.map((item) => (
-                  <div key={`${item.product}-${item.variantId ?? item.selectedOptions?.map((option) => option.valueId).join("-") ?? "default"}`} className="flex gap-3 border-b border-slate-100 pb-3">
-                    <div className="relative h-14 w-14 overflow-hidden rounded-lg bg-slate-100">
+                  <div key={`${item.product}-${item.variantId ?? item.selectedOptions?.map((option) => option.valueId).join("-") ?? "default"}`} className="flex gap-3 rounded-2xl border border-[#eee5d8] bg-[#fbfaf8] p-3">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[#e8dfd2] bg-slate-100">
                       {item.image ? <Image src={item.image} alt={item.name} fill sizes="56px" unoptimized className="object-cover" /> : null}
                     </div>
                     <div className="min-w-0 flex-1">
@@ -260,7 +260,7 @@ export default function CheckoutPage() {
               </div>
             </>
           ) : (
-            <div className="mt-4 rounded-lg border border-dashed border-slate-300 p-5 text-center text-sm text-slate-500">
+            <div className="mt-4 rounded-2xl border border-dashed border-[#d8cbb9] bg-[#fbfaf8] p-6 text-center text-sm text-slate-500">
               Cart is empty. <Link href="/products" className="font-bold text-slate-950">Shop products</Link>
             </div>
           )}
@@ -274,7 +274,7 @@ function Field({ label, value, onChange, type = "text", required = false }: { la
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span>
-      <input required={required} type={type} value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-950" />
+      <input required={required} type={type} value={value} onChange={(event) => onChange(event.target.value)} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
     </label>
   );
 }
@@ -284,5 +284,5 @@ function SummaryRow({ label, value, strong = false }: { label: string; value: st
 }
 
 function Status({ tone, text }: { tone: "green" | "red"; text: string }) {
-  return <div className={`rounded-lg border px-4 py-3 text-sm font-semibold ${tone === "green" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-red-200 bg-red-50 text-red-700"}`}>{text}</div>;
+  return <div className={`rounded-2xl border px-4 py-3 text-sm font-semibold shadow-sm ${tone === "green" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-red-200 bg-red-50 text-red-700"}`}>{text}</div>;
 }

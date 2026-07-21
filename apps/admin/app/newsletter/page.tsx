@@ -14,9 +14,9 @@ const sortOptions = ["createdAt", "updatedAt", "email", "subscribedAt"] as const
 const sortDirections = ["asc", "desc"] as const;
 
 const statusStyles: Record<SubscriberStatus, string> = {
-  subscribed: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  unsubscribed: "bg-amber-50 text-amber-700 ring-amber-200",
-  blocked: "bg-red-50 text-red-700 ring-red-200"
+  subscribed: "border-emerald-500/50 bg-emerald-500/10 text-emerald-400",
+  unsubscribed: "border-amber-500/50 bg-amber-500/10 text-amber-400",
+  blocked: "border-red-500/50 bg-red-500/10 text-red-400"
 };
 
 const emptyForm = {
@@ -260,14 +260,14 @@ export default function NewsletterPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-7xl space-y-6">
-          <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
+          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <p className="text-sm font-semibold uppercase text-slate-500">Newsletter</p>
-              <h1 className="mt-1 text-2xl font-semibold text-slate-950">Subscriber Management</h1>
-              <p className="mt-1 text-sm text-slate-500">Manage marketing subscribers, sources, interests, tags, and subscription status.</p>
+              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Newsletter</p>
+              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Subscriber Management</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Manage marketing subscribers, sources, interests, tags, and subscription status.</p>
             </div>
-            <Link href="/dashboard" className="w-fit rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50">
+            <Link href="/dashboard" className="inline-flex h-11 w-fit items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">
               Back to dashboard
             </Link>
           </section>
@@ -279,12 +279,12 @@ export default function NewsletterPage() {
             <SummaryCard label="Blocked page" value={String(blockedOnPage)} />
           </section>
 
-          {message ? <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-700">{message}</div> : null}
-          {error ? <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">{error}</div> : null}
+          {message ? <div className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 p-4 text-sm font-medium text-emerald-400">{message}</div> : null}
+          {error ? <div className="rounded-2xl border border-red-900/50 bg-red-950/50 p-4 text-sm font-medium text-red-400">{error}</div> : null}
 
           <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-            <section className="rounded-xl border border-slate-200 bg-white shadow-sm">
-              <div className="grid gap-3 border-b border-slate-200 p-4 2xl:grid-cols-[minmax(260px,1fr)_155px_165px_150px_145px_115px]">
+            <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+              <div className="grid gap-3 border-b border-zinc-800 p-4 sm:p-5 2xl:grid-cols-[minmax(260px,1fr)_155px_165px_150px_145px_115px]">
                 <input
                   value={search}
                   onChange={(event) => {
@@ -292,7 +292,7 @@ export default function NewsletterPage() {
                     setPage(1);
                   }}
                   placeholder="Search email, name, phone, source, tags"
-                  className="h-10 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+                  className="h-11 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 />
                 <Select value={status} onChange={setStatus} options={statusOptions} label="All status" />
                 <Select value={source} onChange={setSource} options={sourceOptions} label="All sources" />
@@ -302,7 +302,7 @@ export default function NewsletterPage() {
                     setAcceptsMarketing(event.target.value);
                     setPage(1);
                   }}
-                  className="h-10 rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+                  className="h-11 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                 >
                   <option value="">All marketing</option>
                   <option value="true">Accepts</option>
@@ -314,51 +314,51 @@ export default function NewsletterPage() {
 
               <div className="overflow-x-auto">
                 <table className="min-w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                  <thead className="bg-zinc-900 text-xs uppercase tracking-[0.16em] text-zinc-300">
                     <tr>
-                      <th className="px-4 py-3 font-semibold">Subscriber</th>
-                      <th className="px-4 py-3 font-semibold">Source</th>
-                      <th className="px-4 py-3 font-semibold">Interests</th>
-                      <th className="px-4 py-3 font-semibold">Status</th>
-                      <th className="px-4 py-3 font-semibold">Dates</th>
+                      <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Subscriber</th>
+                      <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Source</th>
+                      <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Interests</th>
+                      <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Status</th>
+                      <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Dates</th>
                       <th className="px-4 py-3 font-semibold">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-zinc-800">
                     {isLoading ? (
                       <tr>
-                        <td className="px-4 py-10 text-center text-slate-500" colSpan={6}>
+                        <td className="px-4 py-20 text-center text-zinc-400" colSpan={6}>
                           Loading subscribers...
                         </td>
                       </tr>
                     ) : subscribers.length ? (
                       subscribers.map((subscriber) => (
-                        <tr key={subscriber._id} className={`align-top hover:bg-slate-50 ${selectedSubscriber?._id === subscriber._id ? "bg-slate-50" : ""}`}>
-                          <td className="min-w-[300px] px-4 py-4">
+                        <tr key={subscriber._id} className={`align-top transition hover:bg-zinc-900/70 ${selectedSubscriber?._id === subscriber._id ? "bg-zinc-900/70" : ""}`}>
+                          <td className="min-w-[300px] border-r border-zinc-800 px-4 py-4">
                             <div className="flex items-start gap-3">
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-xs font-bold text-white">{initials(subscriber)}</div>
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-800 text-xs font-bold text-zinc-300">{initials(subscriber)}</div>
                               <div>
-                                <p className="font-semibold text-slate-950">{subscriber.email}</p>
-                                <p className="mt-1 text-slate-700">{subscriber.name || "No name"}</p>
-                                <p className="mt-1 text-slate-500">{subscriber.phone || "No phone"}</p>
+                                <p className="font-semibold text-white">{subscriber.email}</p>
+                                <p className="mt-1 text-zinc-300">{subscriber.name || "No name"}</p>
+                                <p className="mt-1 text-zinc-500">{subscriber.phone || "No phone"}</p>
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-4">
-                            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-bold capitalize text-slate-700">{formatLabel(subscriber.source)}</span>
+                          <td className="border-r border-zinc-800 px-4 py-4">
+                            <span className="rounded-full border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs font-bold capitalize text-zinc-300">{formatLabel(subscriber.source)}</span>
                           </td>
-                          <td className="px-4 py-4">
+                          <td className="border-r border-zinc-800 px-4 py-4">
                             <TagList values={[...subscriber.interests, ...subscriber.tags]} />
                           </td>
-                          <td className="px-4 py-4">
+                          <td className="border-r border-zinc-800 px-4 py-4">
                             <div className="flex flex-col gap-2">
-                              <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-bold capitalize ring-1 ${statusStyles[subscriber.status]}`}>{subscriber.status}</span>
-                              <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-bold ring-1 ${subscriber.acceptsMarketing ? "bg-blue-50 text-blue-700 ring-blue-200" : "bg-slate-100 text-slate-700 ring-slate-200"}`}>
+                              <span className={`w-fit rounded-full border px-2.5 py-1 text-xs font-bold capitalize ${statusStyles[subscriber.status]}`}>{subscriber.status}</span>
+                              <span className={`w-fit rounded-full border px-2.5 py-1 text-xs font-bold ${subscriber.acceptsMarketing ? "border-sky-500/50 bg-sky-500/10 text-sky-400" : "border-zinc-700 bg-zinc-800 text-zinc-400"}`}>
                                 {subscriber.acceptsMarketing ? "Marketing" : "No marketing"}
                               </span>
                             </div>
                           </td>
-                          <td className="px-4 py-4 text-slate-500">
+                          <td className="border-r border-zinc-800 px-4 py-4 text-zinc-500">
                             <p>Sub: {formatDate(subscriber.subscribedAt)}</p>
                             <p className="mt-1">Unsub: {formatDate(subscriber.unsubscribedAt)}</p>
                           </td>
@@ -367,7 +367,7 @@ export default function NewsletterPage() {
                               <select
                                 value={subscriber.status}
                                 onChange={(event) => void updateSubscriberStatus(subscriber, event.target.value as SubscriberStatus)}
-                                className="h-10 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold capitalize text-slate-700 outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+                                className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold capitalize text-white outline-none focus:border-emerald-500"
                               >
                                 {statusOptions.map((option) => (
                                   <option key={option} value={option}>
@@ -376,19 +376,19 @@ export default function NewsletterPage() {
                                 ))}
                               </select>
                               <div className="flex gap-2">
-                                <button type="button" onClick={() => startEdit(subscriber)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                                <button type="button" onClick={() => startEdit(subscriber)} className="rounded-xl border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800">
                                   Edit
                                 </button>
                                 <button
                                   type="button"
                                   disabled={deletingId === subscriber._id}
                                   onClick={() => void deleteSubscriber(subscriber)}
-                                  className="rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                  className="rounded-xl border border-red-900/70 px-3 py-2 text-sm font-semibold text-red-400 transition hover:border-red-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
                                 >
                                   {deletingId === subscriber._id ? "Deleting..." : "Delete"}
                                 </button>
                               </div>
-                              <button type="button" disabled={subscriber.status === "unsubscribed"} onClick={() => void unsubscribeSubscriber(subscriber)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50">
+                              <button type="button" disabled={subscriber.status === "unsubscribed"} onClick={() => void unsubscribeSubscriber(subscriber)} className="rounded-xl border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50">
                                 Unsubscribe
                               </button>
                             </div>
@@ -397,7 +397,7 @@ export default function NewsletterPage() {
                       ))
                     ) : (
                       <tr>
-                        <td className="px-4 py-10 text-center text-slate-500" colSpan={6}>
+                        <td className="px-4 py-20 text-center text-zinc-400" colSpan={6}>
                           No subscribers found.
                         </td>
                       </tr>
@@ -406,28 +406,28 @@ export default function NewsletterPage() {
                 </table>
               </div>
 
-              <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3">
-                <p className="text-sm text-slate-500">
+              <div className="flex flex-col gap-4 border-t border-zinc-800 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-zinc-400">
                   Page {page} of {totalPages}
                 </p>
                 <div className="flex gap-2">
-                  <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50">
+                  <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50">
                     Previous
                   </button>
-                  <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50">
+                  <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50">
                     Next
                   </button>
                 </div>
               </div>
             </section>
 
-            <aside className="h-fit rounded-xl border border-slate-200 bg-white p-5 shadow-sm xl:sticky xl:top-24">
+            <aside className="h-fit rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl xl:sticky xl:top-24">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-sm font-semibold uppercase text-slate-500">{mode === "edit" ? "Edit subscriber" : "Add subscriber"}</p>
-                  <h2 className="mt-1 text-xl font-semibold text-slate-950">{mode === "edit" ? selectedSubscriber?.email ?? "Selected subscriber" : "New subscriber"}</h2>
+                  <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">{mode === "edit" ? "Edit subscriber" : "Add subscriber"}</p>
+                  <h2 className="mt-1 text-xl font-semibold text-white">{mode === "edit" ? selectedSubscriber?.email ?? "Selected subscriber" : "New subscriber"}</h2>
                 </div>
-                <button type="button" onClick={startCreate} className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+                <button type="button" onClick={startCreate} className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800">
                   New
                 </button>
               </div>
@@ -436,20 +436,20 @@ export default function NewsletterPage() {
                 <Input label="Name" value={form.name} onChange={(value) => updateForm("name", value)} />
                 <Input label="Phone" value={form.phone} onChange={(value) => updateForm("phone", value)} />
                 <label className="block">
-                  <span className="mb-2 block text-sm font-semibold text-slate-700">Source</span>
+                  <span className="mb-2 block text-sm font-semibold text-zinc-300">Source</span>
                   <Select value={form.source} onChange={(value) => updateForm("source", value as SubscriberSource)} options={sourceOptions} label="Select source" />
                 </label>
                 <Input label="Interests, comma separated" value={form.interests} onChange={(value) => updateForm("interests", value)} />
                 <Input label="Tags, comma separated" value={form.tags} onChange={(value) => updateForm("tags", value)} />
                 {mode === "edit" ? (
                   <label className="block">
-                    <span className="mb-2 block text-sm font-semibold text-slate-700">Current status</span>
+                    <span className="mb-2 block text-sm font-semibold text-zinc-300">Current status</span>
                     <Select value={form.status} onChange={(value) => updateForm("status", value as SubscriberStatus)} options={statusOptions} label="Select status" />
                   </label>
                 ) : null}
                 <Checkbox label="Accepts marketing" checked={form.acceptsMarketing} onChange={(value) => updateForm("acceptsMarketing", value)} />
                 {mode === "edit" && form.status === "unsubscribed" ? <Textarea label="Unsubscribe reason" value={form.unsubscribeReason} onChange={(value) => updateForm("unsubscribeReason", value)} /> : null}
-                <button type="submit" disabled={isSaving || !form.email.trim()} className="h-10 w-full rounded-lg bg-slate-950 px-4 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400">
+                <button type="submit" disabled={isSaving || !form.email.trim()} className="h-11 w-full rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-500">
                   {isSaving ? "Saving..." : mode === "edit" ? "Save subscriber" : "Add subscriber"}
                 </button>
               </form>
@@ -463,9 +463,9 @@ export default function NewsletterPage() {
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <article className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="text-sm font-semibold text-slate-500">{label}</p>
-      <p className="mt-3 text-2xl font-semibold text-slate-950">{value}</p>
+    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700">
+      <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p>
+      <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
     </article>
   );
 }
@@ -475,12 +475,12 @@ function TagList({ values }: { values: string[] }) {
     <div className="flex max-w-xs flex-wrap gap-1.5">
       {values.length ? (
         values.map((value) => (
-          <span key={value} className="rounded-full bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">
+          <span key={value} className="rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-1 text-xs font-semibold text-sky-300">
             {value}
           </span>
         ))
       ) : (
-        <span className="text-slate-400">No tags</span>
+        <span className="text-zinc-500">No tags</span>
       )}
     </div>
   );
@@ -491,7 +491,7 @@ function Select({ value, onChange, options, label }: { value: string; onChange: 
     <select
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm capitalize outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+      className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
     >
       <option value="">{label}</option>
       {options.map((option) => (
@@ -506,12 +506,12 @@ function Select({ value, onChange, options, label }: { value: string; onChange: 
 function Input({ label, value, onChange, disabled = false }: { label: string; value: string; onChange: (value: string) => void; disabled?: boolean }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span>
+      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
       <input
         value={value}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
-        className="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10 disabled:bg-slate-100 disabled:text-slate-500"
+        className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 disabled:bg-zinc-800 disabled:text-zinc-500"
       />
     </label>
   );
@@ -520,12 +520,12 @@ function Input({ label, value, onChange, disabled = false }: { label: string; va
 function Textarea({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span>
+      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
       <textarea
         value={value}
         onChange={(event) => onChange(event.target.value)}
         rows={3}
-        className="w-full resize-none rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+        className="w-full resize-none rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
       />
     </label>
   );
@@ -533,9 +533,12 @@ function Textarea({ label, value, onChange }: { label: string; value: string; on
 
 function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
-    <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 text-sm font-semibold text-slate-700">
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="h-4 w-4 rounded border-slate-300" />
-      {label}
+    <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-200">
+      <span className={`relative h-6 w-11 rounded-full p-0.5 transition ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}>
+        <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
+        <span className={`block h-5 w-5 rounded-full bg-white shadow-sm transition ${checked ? "translate-x-5" : ""}`} />
+      </span>
+      <span>{label}</span>
     </label>
   );
 }

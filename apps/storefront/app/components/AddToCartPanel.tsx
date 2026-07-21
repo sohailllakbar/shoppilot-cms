@@ -18,6 +18,11 @@ export function AddToCartPanel({ productId, stock }: { productId: string; stock:
   const [error, setError] = useState("");
 
   const canBuy = stock > 0;
+  const maxQuantity = Math.max(stock, 1);
+
+  const updateQuantity = (nextQuantity: number) => {
+    setQuantity(Math.min(Math.max(1, nextQuantity || 1), maxQuantity));
+  };
 
   const addToCart = async () => {
     const token = getCustomerToken();
@@ -50,35 +55,61 @@ export function AddToCartPanel({ productId, stock }: { productId: string; stock:
   };
 
   return (
-    <div className="mt-5 space-y-3">
-      <div className="grid gap-3 sm:grid-cols-[120px_minmax(0,1fr)]">
-        <label className="block">
-          <span className="mb-2 block text-sm font-semibold text-slate-700">Qty</span>
-          <input
-            min="1"
-            max={Math.max(stock, 1)}
-            value={quantity}
-            type="number"
-            onChange={(event) => setQuantity(Math.min(Math.max(1, Number(event.target.value) || 1), Math.max(stock, 1)))}
-            disabled={!canBuy || isSaving}
-            className="h-11 w-full rounded-lg border border-slate-300 px-3 text-sm outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10 disabled:bg-slate-100"
-          />
-        </label>
+    <div className="mt-5 space-y-3 rounded-[1.5rem] border border-slate-200 bg-white p-4 shadow-[0_16px_45px_rgba(15,23,42,0.06)]">
+      <div className="grid gap-3 sm:grid-cols-[156px_minmax(0,1fr)] sm:items-end">
+        <div>
+          <p className="mb-2 text-sm font-bold text-slate-800">Quantity</p>
+          <div className="grid h-12 grid-cols-[42px_minmax(0,1fr)_42px] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+            <button
+              type="button"
+              aria-label="Decrease quantity"
+              disabled={!canBuy || isSaving || quantity <= 1}
+              onClick={() => updateQuantity(quantity - 1)}
+              className="grid place-items-center text-lg font-bold text-slate-700 transition hover:bg-white disabled:cursor-not-allowed disabled:text-slate-300"
+            >
+              -
+            </button>
+            <label className="min-w-0 border-x border-slate-200">
+              <span className="sr-only">Quantity</span>
+              <input
+                min="1"
+                max={maxQuantity}
+                value={quantity}
+                type="number"
+                onChange={(event) => updateQuantity(Number(event.target.value))}
+                disabled={!canBuy || isSaving}
+                className="h-full w-full bg-transparent px-2 text-center text-sm font-black text-slate-950 outline-none disabled:text-slate-400"
+              />
+            </label>
+            <button
+              type="button"
+              aria-label="Increase quantity"
+              disabled={!canBuy || isSaving || quantity >= maxQuantity}
+              onClick={() => updateQuantity(quantity + 1)}
+              className="grid place-items-center text-lg font-bold text-slate-700 transition hover:bg-white disabled:cursor-not-allowed disabled:text-slate-300"
+            >
+              +
+            </button>
+          </div>
+        </div>
         <button
           type="button"
           disabled={!canBuy || isSaving}
           onClick={() => void addToCart()}
-          className="mt-7 flex h-11 items-center justify-center rounded-lg bg-slate-950 px-4 text-sm font-bold text-white hover:bg-slate-800 disabled:bg-slate-300"
+          className="flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-5 text-sm font-black text-white shadow-lg shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10 disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none"
         >
           {isSaving ? "Adding..." : canBuy ? "Add to basket" : "Out of stock"}
         </button>
       </div>
+      <p className="text-xs font-semibold text-slate-500">
+        {canBuy ? `${stock} item${stock === 1 ? "" : "s"} available for this product.` : "This product is currently unavailable."}
+      </p>
       {error ? (
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
           {error} <Link href="/account" className="underline">Account</Link>
         </div>
       ) : null}
-      {message ? <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{message}</div> : null}
+      {message ? <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{message}</div> : null}
     </div>
   );
 }

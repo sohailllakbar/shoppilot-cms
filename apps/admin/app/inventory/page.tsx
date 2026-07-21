@@ -203,13 +203,13 @@ export default function InventoryPage() {
     <AuthGuard>
       <AdminLayout>
         <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
-          <section className="flex flex-col gap-5 rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
+          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div className="min-w-0">
               <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Inventory</p>
               <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Inventory Management</h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Track stock, reserved quantity, low stock, warehouse and supplier details.</p>
             </div>
-            <Link href="/dashboard" className="inline-flex h-11 w-fit items-center border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">
+            <Link href="/dashboard" className="inline-flex h-11 w-fit items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">
               Back to dashboard
             </Link>
           </section>
@@ -221,7 +221,7 @@ export default function InventoryPage() {
             <SummaryCard label="Out of stock" value={String(summary?.outOfStock ?? 0)} />
           </section>
 
-          <section className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl sm:p-6">
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl sm:p-6">
             <div className="flex flex-col gap-1">
               <h2 className="font-admin-heading text-2xl font-semibold text-white">Create inventory record</h2>
               <p className="text-sm text-zinc-400">Search and select a product, then create its stock record.</p>
@@ -239,10 +239,10 @@ export default function InventoryPage() {
                         updateCreateField("product", "");
                       }}
                       placeholder="Search by product name, SKU, slug, or tag"
-                      className="h-11 w-full rounded-md border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                      className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
                     />
                   </label>
-                  <div className="mt-3 max-h-64 overflow-y-auto rounded-md border border-zinc-800">
+                  <div className="mt-3 max-h-64 overflow-y-auto rounded-2xl border border-zinc-800">
                     {isLoadingProducts ? (
                       <div className="p-4 text-sm text-zinc-400">Searching products...</div>
                     ) : products.length ? (
@@ -259,7 +259,7 @@ export default function InventoryPage() {
                             <span className="block font-semibold text-white">{product.name}</span>
                             <span className="mt-1 block text-zinc-500">{product.sku || "No SKU"} | Product stock {product.stock ?? 0}</span>
                           </span>
-                          <span className="border border-zinc-700 px-2 py-1 text-xs font-semibold text-zinc-300">Select</span>
+                          <span className="rounded-full border border-zinc-700 px-2 py-1 text-xs font-semibold text-zinc-300">Select</span>
                         </button>
                       ))
                     ) : (
@@ -268,8 +268,8 @@ export default function InventoryPage() {
                   </div>
                 </div>
 
-                <div className="rounded-md border border-zinc-800 bg-zinc-900/70 p-4">
-                  <p className="text-sm font-semibold text-zinc-400">Selected product</p>
+                <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+                  <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">Selected product</p>
                   {selectedProduct ? (
                     <div className="mt-3 space-y-2">
                       <p className="text-lg font-semibold text-white">{selectedProduct.name}</p>
@@ -296,7 +296,7 @@ export default function InventoryPage() {
               <button
                 type="submit"
                 disabled={isCreating || !createForm.product}
-                className="h-11 bg-emerald-600 px-5 text-sm font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-zinc-700"
+                className="h-11 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-500"
               >
                 {isCreating ? "Creating..." : "Create record"}
               </button>
@@ -306,7 +306,7 @@ export default function InventoryPage() {
           {message ? <div className="rounded-xl border border-emerald-900/50 bg-emerald-950/50 p-4 text-sm font-medium text-emerald-400">{message}</div> : null}
           {error ? <div className="rounded-xl border border-red-900/50 bg-red-950/50 p-4 text-sm font-medium text-red-400">{error}</div> : null}
 
-          <section className="rounded-xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
             <div className="grid gap-3 border-b border-zinc-800 p-4 sm:p-5 lg:grid-cols-[minmax(240px,1fr)_190px_170px]">
               <input
                 value={search}
@@ -315,7 +315,7 @@ export default function InventoryPage() {
                   setPage(1);
                 }}
                 placeholder="Search SKU, warehouse, supplier"
-                className="h-11 min-w-0 border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               />
               <select
                 value={stockStatus}
@@ -323,7 +323,7 @@ export default function InventoryPage() {
                   setStockStatus(event.target.value);
                   setPage(1);
                 }}
-                className="h-11 min-w-0 border border-zinc-700 bg-zinc-900 px-4 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               >
                 <option value="">All stock statuses</option>
                 {stockStatusOptions.map((status) => (
@@ -338,7 +338,7 @@ export default function InventoryPage() {
                   setIsActive(event.target.value);
                   setPage(1);
                 }}
-                className="h-11 min-w-0 border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                className="h-11 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               >
                 <option value="">All activity</option>
                 <option value="true">Active</option>
@@ -374,7 +374,7 @@ export default function InventoryPage() {
                           <p className="mt-1 max-w-[280px] truncate text-xs text-zinc-500">{item.sku || "No SKU"} | {item.warehouseLocation || "No warehouse"}</p>
                         </td>
                         <td className="border-r border-zinc-800 px-5 py-5 text-center">
-                          <span className={`inline-flex border px-3 py-2 text-[11px] font-semibold capitalize ${badgeClass(item.stockStatus ?? "")}`}>
+                          <span className={`inline-flex rounded-full border px-3 py-2 text-[11px] font-semibold capitalize ${badgeClass(item.stockStatus ?? "")}`}>
                             {formatLabel(item.stockStatus ?? "unknown")}
                           </span>
                         </td>
@@ -383,7 +383,7 @@ export default function InventoryPage() {
                         <td className="border-r border-zinc-800 px-5 py-5 text-center font-medium text-emerald-400">{availableQuantity(item.quantity, item.reservedQuantity, item.availableQuantity)}</td>
                         <td className="border-r border-zinc-800 px-5 py-5 text-right font-medium text-zinc-300">{formatMoney(item.costPrice)}</td>
                         <td className="px-5 py-5 text-center">
-                          <Link href={`/inventory/${item._id}`} className="inline-flex h-10 items-center border border-zinc-600 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800">
+                          <Link href={`/inventory/${item._id}`} className="inline-flex h-10 items-center rounded-xl border border-zinc-600 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800">
                             View
                           </Link>
                         </td>
@@ -405,10 +405,10 @@ export default function InventoryPage() {
                 Page {page} of {totalPages}
               </p>
               <div className="flex gap-2">
-                <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="h-10 border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50">
+                <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="h-10 rounded-xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50">
                   Previous
                 </button>
-                <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="h-10 border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50">
+                <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="h-10 rounded-xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50">
                   Next
                 </button>
               </div>
@@ -422,9 +422,9 @@ export default function InventoryPage() {
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <article className="rounded-xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700 sm:p-6">
-      <p className="text-sm font-medium text-zinc-300">{label}</p>
-      <p className="font-admin-mono mt-4 text-3xl font-semibold tracking-tight text-white">{value}</p>
+    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700 sm:p-6">
+      <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p>
+      <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
     </article>
   );
 }
@@ -437,7 +437,7 @@ function Input({ label, value, onChange, type = "text" }: { label: string; value
         type={type}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-full rounded-md border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+        className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
       />
     </label>
   );

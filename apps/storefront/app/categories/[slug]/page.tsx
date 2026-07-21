@@ -81,7 +81,13 @@ export default async function CategoryPage({ params, searchParams }: { params: P
         emptyTitle="No products found in this category"
         emptyDescription="Try removing filters, adjusting the price range, or browsing all products in the catalog."
         heroMedia={category.image ? (
-          <div className="min-h-44 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 bg-cover bg-center shadow-sm lg:min-h-56" style={{ backgroundImage: `url(${category.image})` }} aria-label={category.name} />
+          <div className="group relative min-h-52 overflow-hidden rounded-3xl border border-[#e8dfd2] bg-slate-100 bg-cover bg-center shadow-[0_20px_55px_rgba(69,48,27,0.12)] lg:min-h-64" style={{ backgroundImage: `url(${category.image})` }} role="img" aria-label={category.name}>
+            <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/10 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-6">
+              <p className="text-[10px] font-black uppercase tracking-[0.24em] text-white/70">Shop the category</p>
+              <p className="mt-1 text-xl font-semibold tracking-[-0.02em] sm:text-2xl">{category.name}</p>
+            </div>
+          </div>
         ) : undefined}
       />
     </StorefrontShell>

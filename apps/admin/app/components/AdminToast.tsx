@@ -21,15 +21,27 @@ type AdminToastContextValue = {
 const AdminToastContext = createContext<AdminToastContextValue | null>(null);
 
 const toneStyles: Record<ToastTone, string> = {
-  success: "border-emerald-500/40 bg-emerald-950/95 text-emerald-100 shadow-emerald-950/30",
-  error: "border-red-500/40 bg-red-950/95 text-red-100 shadow-red-950/30",
-  info: "border-zinc-600 bg-zinc-950/95 text-zinc-100 shadow-black/30"
+  success: "border-emerald-400/30 bg-emerald-950/95 text-emerald-50 shadow-emerald-950/40",
+  error: "border-rose-400/30 bg-rose-950/95 text-rose-50 shadow-rose-950/40",
+  info: "border-cyan-400/25 bg-zinc-950/95 text-zinc-50 shadow-black/40",
+};
+
+const toneAccentStyles: Record<ToastTone, string> = {
+  success: "bg-emerald-300 text-emerald-950",
+  error: "bg-rose-300 text-rose-950",
+  info: "bg-cyan-300 text-cyan-950",
+};
+
+const toneIcons: Record<ToastTone, string> = {
+  success: "✓",
+  error: "!",
+  info: "i",
 };
 
 const toneLabels: Record<ToastTone, string> = {
   success: "Success",
   error: "Action needed",
-  info: "Notice"
+  info: "Notice",
 };
 
 export function AdminToastProvider({ children }: { children: ReactNode }) {
@@ -46,7 +58,9 @@ export function AdminToastProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!toasts.length) return;
-    const timers = toasts.map((toast) => window.setTimeout(() => dismiss(toast.id), toast.tone === "error" ? 6500 : 4200));
+    const timers = toasts.map((toast) =>
+      window.setTimeout(() => dismiss(toast.id), toast.tone === "error" ? 6500 : 4200),
+    );
     return () => {
       timers.forEach(window.clearTimeout);
     };
@@ -57,25 +71,44 @@ export function AdminToastProvider({ children }: { children: ReactNode }) {
       showToast,
       success: (message) => showToast(message, "success"),
       error: (message) => showToast(message, "error"),
-      info: (message) => showToast(message, "info")
+      info: (message) => showToast(message, "info"),
     }),
-    [showToast]
+    [showToast],
   );
 
   return (
     <AdminToastContext.Provider value={value}>
       {children}
-      <div className="pointer-events-none fixed right-4 top-4 z-[80] flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-3 sm:right-6 sm:top-6" aria-live="polite" aria-atomic="true">
+      <div
+        className="pointer-events-none fixed inset-x-3 top-3 z-[80] flex flex-col gap-3 sm:inset-x-auto sm:right-6 sm:top-6 sm:w-full sm:max-w-sm"
+        aria-live="polite"
+        aria-atomic="true"
+      >
         {toasts.map((toast) => (
-          <div key={toast.id} className={`pointer-events-auto border px-4 py-3 shadow-2xl backdrop-blur ${toneStyles[toast.tone]}`}>
+          <div
+            key={toast.id}
+            className={`pointer-events-auto overflow-hidden rounded-3xl border px-4 py-3 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl ${toneStyles[toast.tone]}`}
+          >
             <div className="flex items-start gap-3">
-              <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-current" aria-hidden="true" />
-              <div className="min-w-0 flex-1">
-                <p className="text-xs font-black uppercase tracking-[0.18em] opacity-70">{toneLabels[toast.tone]}</p>
-                <p className="mt-1 text-sm font-semibold leading-5">{toast.message}</p>
+              <div
+                className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-2xl text-sm font-black shadow-lg shadow-black/20 ${toneAccentStyles[toast.tone]}`}
+                aria-hidden="true"
+              >
+                {toneIcons[toast.tone]}
               </div>
-              <button type="button" onClick={() => dismiss(toast.id)} className="shrink-0 px-2 text-lg leading-none opacity-70 transition hover:opacity-100" aria-label="Dismiss notification">
-                ×
+              <div className="min-w-0 flex-1">
+                <p className="font-admin-mono text-[10px] font-black uppercase tracking-[0.2em] opacity-70">
+                  {toneLabels[toast.tone]}
+                </p>
+                <p className="mt-1 text-sm font-semibold leading-5 text-current">{toast.message}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => dismiss(toast.id)}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-2xl text-lg leading-none opacity-70 transition hover:bg-white/10 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
+                aria-label="Dismiss notification"
+              >
+                &times;
               </button>
             </div>
           </div>

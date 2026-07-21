@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
 import { ImageUploadField } from "../components/ImageUploadField";
@@ -281,16 +281,18 @@ export default function BannersPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 sm:px-4 lg:px-5">
-          <section className="flex flex-col gap-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 pb-24 sm:px-4 lg:px-5">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.16),transparent_34%),linear-gradient(135deg,#09090b_0%,#18181b_100%)] shadow-2xl">
+            <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">CMS - Banners</p>
+              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">CMS · Banners</p>
               <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Banner Management</h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Manage homepage, global, product, and category promotional banners.</p>
             </div>
-            <Link href="/dashboard" className="w-fit rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800">
+            <Link href="/dashboard" className="inline-flex h-11 w-full items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900/80 px-4 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800 sm:w-auto">
               Back to dashboard
             </Link>
+            </div>
           </section>
 
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -300,7 +302,7 @@ export default function BannersPage() {
             <SummaryCard label="Hero on page" value={String(heroOnPage)} />
           </section>
 
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
             <div>
               <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">Step 1</p>
               <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">Create banner</h2>
@@ -308,9 +310,9 @@ export default function BannersPage() {
             </div>
             <form className="mt-5 space-y-4" onSubmit={createBanner}>
               <BannerFields form={form} onChange={updateForm} onUploadingChange={updateImageUploadState} />
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-center">
                 <Checkbox label="Active" checked={form.isActive} onChange={(value) => updateForm("isActive", value)} />
-                <button type="submit" disabled={isCreating || isImageUploading} className="h-11 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">
+                <button type="submit" disabled={isCreating || isImageUploading} className="h-11 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">
                   {isImageUploading ? "Uploading image..." : isCreating ? "Creating..." : "Create banner"}
                 </button>
               </div>
@@ -320,7 +322,7 @@ export default function BannersPage() {
           {message ? <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm font-semibold text-emerald-300">{message}</div> : null}
           {error ? <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-semibold text-red-300">{error}</div> : null}
 
-          <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-xl">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
             <div className="grid gap-3 border-b border-zinc-800 bg-zinc-900/70 p-4 md:grid-cols-[1fr_170px_210px_150px]">
               <input
                 value={search}
@@ -347,7 +349,7 @@ export default function BannersPage() {
               </select>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="hidden overflow-x-auto xl:block">
               <table className="min-w-full text-left text-sm">
                 <thead className="bg-zinc-900 text-xs uppercase text-zinc-500">
                   <tr>
@@ -373,14 +375,14 @@ export default function BannersPage() {
                         <tr key={banner._id} className="align-top hover:bg-zinc-900/60">
                           {editingId === banner._id ? (
                             <td className="px-4 py-4" colSpan={6}>
-                              <form className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4" onSubmit={saveBanner}>
+                              <form className="space-y-4 rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4" onSubmit={saveBanner}>
                                 <BannerFields form={editForm} onChange={updateEditForm} onUploadingChange={updateImageUploadState} />
-                                <div className="flex flex-wrap items-center gap-3">
+                                <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-center">
                                   <Checkbox label="Active" checked={editForm.isActive} onChange={(value) => updateEditForm("isActive", value)} />
-                                  <button type="submit" disabled={isSaving || isImageUploading} className="h-10 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">
+                                  <button type="submit" disabled={isSaving || isImageUploading} className="h-10 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">
                                     {isImageUploading ? "Uploading image..." : isSaving ? "Saving..." : "Save banner"}
                                   </button>
-                                  <button type="button" onClick={() => setEditingId("")} className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 hover:bg-zinc-800">
+                                  <button type="button" onClick={() => setEditingId("")} className="h-10 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 hover:bg-zinc-800">
                                     Cancel
                                   </button>
                                 </div>
@@ -453,11 +455,88 @@ export default function BannersPage() {
               </table>
             </div>
 
-            <div className="flex items-center justify-between border-t border-zinc-800 px-4 py-3">
+            <div className="divide-y divide-zinc-800 xl:hidden">
+              {isLoading ? (
+                <div className="p-8 text-center text-sm font-semibold text-zinc-500">Loading banners...</div>
+              ) : banners.length ? (
+                banners.map((banner) => {
+                  const status = bannerState(banner);
+                  return (
+                    <article key={banner._id} className="p-4 sm:p-5">
+                      {editingId === banner._id ? (
+                        <form className="space-y-4 rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4" onSubmit={saveBanner}>
+                          <BannerFields form={editForm} onChange={updateEditForm} onUploadingChange={updateImageUploadState} />
+                          <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-center">
+                            <Checkbox label="Active" checked={editForm.isActive} onChange={(value) => updateEditForm("isActive", value)} />
+                            <button type="submit" disabled={isSaving || isImageUploading} className="h-11 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">
+                              {isImageUploading ? "Uploading image..." : isSaving ? "Saving..." : "Save banner"}
+                            </button>
+                            <button type="button" onClick={() => setEditingId("")} className="h-11 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 hover:bg-zinc-800">
+                              Cancel
+                            </button>
+                          </div>
+                        </form>
+                      ) : (
+                        <>
+                          <div className="flex min-w-0 items-start gap-4">
+                            <BannerPreview banner={banner} />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className={`rounded-full border px-2.5 py-1 text-xs font-bold capitalize ${statusStyle(status)}`}>{status}</span>
+                                <span className="rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs font-semibold capitalize text-zinc-400">{formatLabel(banner.type)}</span>
+                              </div>
+                              <h3 className="mt-2 break-words font-admin-heading text-base font-semibold leading-6 text-white">{banner.title}</h3>
+                              <p className="mt-1 text-sm text-zinc-400">{banner.subtitle || "No subtitle"}</p>
+                            </div>
+                          </div>
+
+                          <dl className="mt-4 grid gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-3 text-sm sm:grid-cols-2">
+                            <div>
+                              <dt className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Placement</dt>
+                              <dd className="mt-1 capitalize text-zinc-300">{formatLabel(banner.position)}</dd>
+                            </div>
+                            <div>
+                              <dt className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Page</dt>
+                              <dd className="mt-1 text-zinc-300">{banner.page || "All pages"}</dd>
+                            </div>
+                            <div>
+                              <dt className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Schedule</dt>
+                              <dd className="mt-1 text-zinc-300">{formatDate(banner.startDate)} → {formatDate(banner.endDate)}</dd>
+                            </div>
+                            <div>
+                              <dt className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-500">Linked</dt>
+                              <dd className="mt-1 text-zinc-300">{relationName(banner.linkedProduct) || relationName(banner.linkedCategory) || "No product/category"}</dd>
+                            </div>
+                          </dl>
+
+                          {banner.description ? <p className="mt-3 text-sm leading-6 text-zinc-500">{banner.description}</p> : null}
+
+                          <div className="mt-4 grid gap-2 sm:grid-cols-3">
+                            <button type="button" onClick={() => void updateBannerStatus(banner)} className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-300 hover:bg-zinc-800">
+                              {banner.isActive ? "Deactivate" : "Activate"}
+                            </button>
+                            <button type="button" onClick={() => beginEdit(banner)} className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-300 hover:bg-zinc-800">
+                              Edit
+                            </button>
+                            <button type="button" disabled={deletingId === banner._id} onClick={() => void deleteBanner(banner)} className="h-10 rounded-xl border border-red-500/30 bg-red-500/10 px-3 text-sm font-semibold text-red-300 hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-50">
+                              {deletingId === banner._id ? "Deleting..." : "Delete"}
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </article>
+                  );
+                })
+              ) : (
+                <div className="p-8 text-center text-sm font-semibold text-zinc-500">No banners found.</div>
+              )}
+            </div>
+
+            <div className="grid gap-3 border-t border-zinc-800 px-4 py-3 sm:flex sm:items-center sm:justify-between">
               <p className="text-sm text-zinc-500">
                 Page {page} of {totalPages}
               </p>
-              <div className="flex gap-2">
+              <div className="grid grid-cols-2 gap-2 sm:flex">
                 <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-300 disabled:cursor-not-allowed disabled:opacity-50">
                   Previous
                 </button>
@@ -483,37 +562,65 @@ function BannerFields({
   onUploadingChange: (isUploading: boolean) => void;
 }) {
   return (
-    <>
-      <div className="grid gap-4 lg:grid-cols-4">
-        <Input label="Title" value={form.title} onChange={(value) => onChange("title", value)} />
-        <Input label="Subtitle" value={form.subtitle} onChange={(value) => onChange("subtitle", value)} />
-        <SelectInput label="Type" value={form.type} options={bannerTypes} onChange={(value) => onChange("type", value)} />
-        <SelectInput label="Position" value={form.position} options={bannerPositions} onChange={(value) => onChange("position", value)} />
+    <div className="space-y-4">
+      <FieldGroup eyebrow="Content" title="Banner copy">
+        <div className="grid gap-4 lg:grid-cols-4">
+          <Input label="Title" value={form.title} onChange={(value) => onChange("title", value)} />
+          <Input label="Subtitle" value={form.subtitle} onChange={(value) => onChange("subtitle", value)} />
+          <SelectInput label="Type" value={form.type} options={bannerTypes} onChange={(value) => onChange("type", value)} />
+          <SelectInput label="Position" value={form.position} options={bannerPositions} onChange={(value) => onChange("position", value)} />
+        </div>
+        <Textarea label="Description" value={form.description} onChange={(value) => onChange("description", value)} />
+      </FieldGroup>
+
+      <FieldGroup eyebrow="Artwork" title="Desktop and mobile images">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <ImageUploadField label="Desktop image" value={form.image} onChange={(value) => onChange("image", value)} onUploadingChange={onUploadingChange} helperText="Upload the main hero/banner image from your computer, or paste a hosted URL." />
+          <ImageUploadField label="Mobile image" value={form.mobileImage} onChange={(value) => onChange("mobileImage", value)} onUploadingChange={onUploadingChange} helperText="Optional mobile-specific image. Upload a portrait crop for better phone screens." />
+        </div>
+      </FieldGroup>
+
+      <FieldGroup eyebrow="Actions" title="Buttons and destinations">
+        <div className="grid gap-4 lg:grid-cols-4">
+          <Input label="Primary button text" value={form.buttonText} onChange={(value) => onChange("buttonText", value)} />
+          <Input label="Primary button link" value={form.buttonLink} onChange={(value) => onChange("buttonLink", value)} />
+          <Input label="Secondary button text" value={form.secondaryButtonText} onChange={(value) => onChange("secondaryButtonText", value)} />
+          <Input label="Secondary button link" value={form.secondaryButtonLink} onChange={(value) => onChange("secondaryButtonLink", value)} />
+        </div>
+      </FieldGroup>
+
+      <FieldGroup eyebrow="Targeting" title="Schedule and linked records">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <Input label="Page key" value={form.page} onChange={(value) => onChange("page", value)} />
+          <Input label="Linked product ID" value={form.linkedProduct} onChange={(value) => onChange("linkedProduct", value)} />
+          <Input label="Linked category ID" value={form.linkedCategory} onChange={(value) => onChange("linkedCategory", value)} />
+          <Input label="Sort order" value={form.sortOrder} onChange={(value) => onChange("sortOrder", value)} type="number" />
+          <Input label="Start date" value={form.startDate} onChange={(value) => onChange("startDate", value)} type="date" />
+          <Input label="End date" value={form.endDate} onChange={(value) => onChange("endDate", value)} type="date" />
+        </div>
+      </FieldGroup>
+
+      <FieldGroup eyebrow="Style" title="Colors and overlay">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <ColorInput label="Text color" value={form.textColor} onChange={(value) => onChange("textColor", value)} />
+          <ColorInput label="Background color" value={form.backgroundColor} onChange={(value) => onChange("backgroundColor", value)} />
+          <ColorInput label="Overlay color" value={form.overlayColor} onChange={(value) => onChange("overlayColor", value)} />
+          <Input label="Overlay opacity" value={form.overlayOpacity} onChange={(value) => onChange("overlayOpacity", value)} type="number" />
+        </div>
+      </FieldGroup>
+    </div>
+  );
+}
+
+function FieldGroup({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-3xl border border-zinc-800 bg-zinc-900/35 p-4">
+      <div className="mb-4">
+        <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-400">{eyebrow}</p>
+        <h3 className="font-admin-heading mt-1 text-sm font-semibold text-white">{title}</h3>
       </div>
-      <Textarea label="Description" value={form.description} onChange={(value) => onChange("description", value)} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <ImageUploadField label="Desktop image" value={form.image} onChange={(value) => onChange("image", value)} onUploadingChange={onUploadingChange} helperText="Upload the main hero/banner image from your computer, or paste a hosted URL." />
-        <ImageUploadField label="Mobile image" value={form.mobileImage} onChange={(value) => onChange("mobileImage", value)} onUploadingChange={onUploadingChange} helperText="Optional mobile-specific image. Upload a portrait crop for better phone screens." />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-4">
-        <Input label="Primary button text" value={form.buttonText} onChange={(value) => onChange("buttonText", value)} />
-        <Input label="Primary button link" value={form.buttonLink} onChange={(value) => onChange("buttonLink", value)} />
-        <Input label="Secondary button text" value={form.secondaryButtonText} onChange={(value) => onChange("secondaryButtonText", value)} />
-        <Input label="Secondary button link" value={form.secondaryButtonLink} onChange={(value) => onChange("secondaryButtonLink", value)} />
-      </div>
-      <div className="grid gap-4 lg:grid-cols-4">
-        <Input label="Page key" value={form.page} onChange={(value) => onChange("page", value)} />
-        <Input label="Linked product ID" value={form.linkedProduct} onChange={(value) => onChange("linkedProduct", value)} />
-        <Input label="Linked category ID" value={form.linkedCategory} onChange={(value) => onChange("linkedCategory", value)} />
-        <Input label="Sort order" value={form.sortOrder} onChange={(value) => onChange("sortOrder", value)} type="number" />
-        <Input label="Start date" value={form.startDate} onChange={(value) => onChange("startDate", value)} type="date" />
-        <Input label="End date" value={form.endDate} onChange={(value) => onChange("endDate", value)} type="date" />
-        <ColorInput label="Text color" value={form.textColor} onChange={(value) => onChange("textColor", value)} />
-        <ColorInput label="Background color" value={form.backgroundColor} onChange={(value) => onChange("backgroundColor", value)} />
-        <ColorInput label="Overlay color" value={form.overlayColor} onChange={(value) => onChange("overlayColor", value)} />
-        <Input label="Overlay opacity" value={form.overlayOpacity} onChange={(value) => onChange("overlayOpacity", value)} type="number" />
-      </div>
-    </>
+      <div className="space-y-4">{children}</div>
+    </section>
   );
 }
 

@@ -225,8 +225,8 @@ export default function CollectionsPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 sm:px-4 lg:px-5">
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl sm:p-6">
+        <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 pb-24 sm:space-y-8 sm:px-6 sm:py-8">
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl sm:p-6">
             <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">Fashion merchandising</p>
             <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Collections</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
@@ -234,7 +234,7 @@ export default function CollectionsPage() {
             </p>
           </section>
 
-          <section className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
+          <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
             <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
               <div>
                 <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">Step 1</p>
@@ -252,9 +252,9 @@ export default function CollectionsPage() {
           {message ? <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm font-semibold text-emerald-300">{message}</div> : null}
           {error ? <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-semibold text-red-300">{error}</div> : null}
 
-          <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-xl">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
             <div className="border-b border-zinc-800 bg-zinc-900/70 p-4">
-              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search collections" className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-emerald-500" />
+              <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search collections" className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-full text-left text-sm">
@@ -267,15 +267,15 @@ export default function CollectionsPage() {
                     <th className="px-4 py-3">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-zinc-800">
                   {isLoading ? <tr><td colSpan={5} className="px-4 py-8 text-center text-zinc-500">Loading collections...</td></tr> : null}
                   {!isLoading && collections.map((collection) => (
                     <tr key={collection._id} className="align-top">
                       {editingId === collection._id ? (
                         <td colSpan={5} className="px-4 py-4">
-                          <form onSubmit={saveCollection} className="space-y-4">
+                          <form onSubmit={saveCollection} className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4">
                             <CollectionFields form={editForm} categories={categories} onChange={updateEditForm} />
-                            <div className="flex gap-2">
+                            <div className="grid gap-2 sm:flex">
                               <button disabled={isSaving} className="h-10 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 disabled:bg-zinc-800 disabled:text-zinc-500">Save</button>
                               <button type="button" onClick={() => setEditingId("")} className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300">Cancel</button>
                             </div>
@@ -396,7 +396,7 @@ function CollectionFields({ form, categories, onChange }: { form: CollectionForm
               <SelectInput label="Layout" value={form.layout} options={layouts} labels={{ grid: "Grid", editorial: "Editorial", compact: "Compact" }} onChange={(value) => onChange("layout", value)} />
               <Input label="Products per row" type="number" value={form.productsPerRow} onChange={(value) => onChange("productsPerRow", value)} />
               <SelectInput label="Banner position" value={form.bannerPosition} options={bannerPositions} labels={{ top: "Top", inline: "Inline", hidden: "Hidden" }} onChange={(value) => onChange("bannerPosition", value)} />
-              <div className="flex flex-wrap items-end gap-3">
+                  <div className="flex flex-wrap items-end gap-3">
                 <Checkbox label="Show filters" checked={form.showFilters} onChange={(value) => onChange("showFilters", value)} />
                 <Checkbox label="Show sorting" checked={form.showSorting} onChange={(value) => onChange("showSorting", value)} />
               </div>
@@ -436,7 +436,7 @@ function Input({ label, value, onChange, type = "text", helper }: { label: strin
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <input type={type} value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none focus:border-emerald-500" />
+      <input type={type} value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
       {helper ? <span className="mt-1 block text-xs leading-5 text-zinc-500">{helper}</span> : null}
     </label>
   );
@@ -455,8 +455,8 @@ function CategoryMultiSelect({ label, value, categories, onChange }: { label: st
       <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
       <div className="max-h-28 overflow-y-auto rounded-xl border border-zinc-700 bg-zinc-900 p-2">
         {categories.length ? categories.map((category) => (
-          <label key={category._id} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800">
-            <input type="checkbox" checked={selected.includes(category._id)} onChange={() => toggleCategory(category._id)} className="h-4 w-4" />
+          <label key={category._id} className="flex items-center gap-2 rounded-xl px-2 py-1.5 text-sm text-zinc-300 hover:bg-zinc-800">
+            <input type="checkbox" checked={selected.includes(category._id)} onChange={() => toggleCategory(category._id)} className="h-4 w-4 rounded border-zinc-600 bg-zinc-900 accent-emerald-500" />
             {category.name}
           </label>
         )) : <p className="px-2 py-2 text-xs text-zinc-500">No categories available.</p>}
@@ -470,7 +470,7 @@ function SelectInput({ label, value, options, labels, onChange }: { label: strin
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none focus:border-emerald-500">
+      <select value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">
         {options.map((option) => <option key={option} value={option}>{labels[option]}</option>)}
       </select>
     </label>
@@ -479,7 +479,7 @@ function SelectInput({ label, value, options, labels, onChange }: { label: strin
 
 function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
-    <label className="flex h-11 w-fit items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-300">
+    <label className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-300 sm:w-fit">
       <span className={`h-6 w-11 rounded-full p-0.5 transition ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}>
         <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
         <span className={`block h-5 w-5 rounded-full bg-white transition ${checked ? "translate-x-5" : ""}`} />

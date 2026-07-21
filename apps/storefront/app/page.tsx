@@ -175,6 +175,7 @@ type PageSection = {
 };
 
 const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+const apiTimeoutMs = 3500;
 
 const fallbackSettings: Settings = {
   storeName: "Store",
@@ -206,13 +207,18 @@ const fallbackSettings: Settings = {
 const fallbackHeroImage = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1800&q=80";
 
 const fetchApi = async <TData,>(path: string, fallback: TData) => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), apiTimeoutMs);
+
   try {
-    const response = await fetch(`${apiBaseUrl}${path}`, { cache: "no-store" });
+    const response = await fetch(`${apiBaseUrl}${path}`, { cache: "no-store", signal: controller.signal });
     const payload = (await response.json()) as ApiResponse<TData>;
     if (!response.ok || !payload.success || !payload.data) return fallback;
     return payload.data;
   } catch {
     return fallback;
+  } finally {
+    clearTimeout(timeout);
   }
 };
 
@@ -306,7 +312,7 @@ export default async function HomePage() {
   ].sort((left, right) => left.sortOrder - right.sortOrder);
 
   return (
-    <main className="min-h-screen bg-[#f6f7f9] text-slate-950">
+    <main className="min-h-screen overflow-x-hidden bg-[#f8f6f2] text-slate-950">
       <StorefrontHeader label={settings.storeName} />
 
       {displaySections.length ? (
@@ -323,34 +329,34 @@ export default async function HomePage() {
       {cmsHero ? (
         <HeroSection hero={cmsHero} />
       ) : (
-      <section className="relative overflow-hidden bg-slate-950">
+      <section className="relative isolate overflow-hidden bg-slate-950">
         <div className="absolute inset-0">
           <Image src={heroImage} alt={heroTitle} fill sizes="100vw" priority unoptimized className="object-cover" />
-          <div className="absolute inset-0 bg-slate-950/55" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/55 to-slate-950/20" />
         </div>
-        <div className="relative mx-auto grid min-h-[500px] max-w-7xl content-end px-4 pb-10 pt-24 sm:min-h-[560px] sm:px-6 sm:pb-12 lg:px-8">
+        <div className="relative mx-auto grid min-h-[540px] max-w-7xl content-end px-4 pb-12 pt-28 sm:min-h-[620px] sm:px-6 sm:pb-16 lg:min-h-[680px] lg:px-8 lg:pb-20">
           <div className="max-w-3xl text-white">
-            <p className="text-sm font-semibold uppercase tracking-wide text-white/75">{heroSubtitle}</p>
-            <h1 className="mt-4 text-4xl font-semibold leading-tight sm:text-5xl lg:text-6xl">{heroTitle}</h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-white/80 sm:text-lg sm:leading-8">{heroDescription}</p>
+            <p className="text-xs font-black uppercase tracking-[0.28em] text-white/75 sm:text-sm">{heroSubtitle}</p>
+            <h1 className="mt-4 max-w-4xl text-[clamp(2.75rem,8vw,5rem)] font-semibold leading-[0.98] tracking-[-0.04em]">{heroTitle}</h1>
+            <p className="mt-5 max-w-2xl text-base leading-7 text-white/80 sm:mt-6 sm:text-lg sm:leading-8">{heroDescription}</p>
             <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
-              <a href={hero?.buttonLink || "#shop"} className="rounded-lg bg-white px-5 py-3 text-center text-sm font-bold text-slate-950 hover:bg-slate-100">{hero?.buttonText || "Shop featured"}</a>
-              <a href={hero?.secondaryButtonLink || "#categories"} className="rounded-lg border border-white/40 px-5 py-3 text-center text-sm font-bold text-white hover:bg-white/10">{hero?.secondaryButtonText || "Explore categories"}</a>
+              <a href={hero?.buttonLink || "#shop"} className="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 py-3 text-center text-sm font-bold text-slate-950 shadow-xl shadow-black/20 transition hover:-translate-y-0.5 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">{hero?.buttonText || "Shop featured"}</a>
+              <a href={hero?.secondaryButtonLink || "#categories"} className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/50 bg-black/10 px-6 py-3 text-center text-sm font-bold text-white backdrop-blur-sm transition hover:-translate-y-0.5 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">{hero?.secondaryButtonText || "Explore categories"}</a>
             </div>
           </div>
         </div>
       </section>
       )}
 
-      <section className="border-b border-slate-200 bg-white">
-        <div className="mx-auto grid max-w-7xl gap-3 px-4 py-5 sm:grid-cols-3 sm:px-6 lg:px-8">
+      <section className="border-b border-[#e8dfd2] bg-white">
+        <div className="mx-auto grid max-w-7xl gap-3 px-4 py-6 sm:grid-cols-3 sm:px-6 lg:gap-4 lg:px-8">
           <TrustItem title="Delivery" text={settings.freeDeliveryThreshold ? `Free delivery above ${formatMoney(settings.freeDeliveryThreshold, settings)}` : "Reliable local delivery options"} />
           <TrustItem title="Payment" text={[settings.cashOnDeliveryEnabled ? "Cash on delivery" : "", settings.onlinePaymentEnabled ? "Online payments" : ""].filter(Boolean).join(" + ") || "Flexible payment setup"} />
           <TrustItem title="Support" text={settings.storeEmail || settings.supportEmail || "Customer support ready"} />
         </div>
       </section>
 
-      <section id="categories" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <section id="categories" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
         <div className="flex items-end justify-between gap-4">
           <div>
             <p className="text-sm font-semibold uppercase text-slate-500">Catalog</p>
@@ -359,7 +365,7 @@ export default async function HomePage() {
         </div>
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {categories.length ? categories.map((category) => (
-            <a key={category._id} href={`/categories/${category.slug}`} className="group overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+            <a key={category._id} href={`/categories/${category.slug}`} className="group overflow-hidden rounded-3xl border border-[#e8dfd2] bg-white shadow-[0_16px_45px_rgba(69,48,27,0.08)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_65px_rgba(69,48,27,0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
               <div className="aspect-[4/3] bg-slate-100">
                 {category.image ? (
                   <Image src={category.image} alt={category.name} width={640} height={480} unoptimized className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
@@ -375,13 +381,13 @@ export default async function HomePage() {
       </section>
 
       <section id="shop" className="bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-sm font-semibold uppercase text-slate-500">Featured</p>
               <h2 className="mt-1 text-3xl font-semibold text-slate-950">{products.length ? "Featured products" : "Products"}</h2>
             </div>
-            <Link href="/products" className="hidden rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 sm:inline-flex">View all</Link>
+            <Link href="/products" className="hidden min-h-11 items-center rounded-full border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-950 hover:bg-slate-950 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 sm:inline-flex">View all</Link>
           </div>
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {products.length ? products.map((product) => (
@@ -391,8 +397,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section id="newsletter" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid gap-6 rounded-xl border border-slate-200 bg-slate-950 p-5 text-white shadow-sm sm:p-6 lg:grid-cols-[1fr_420px] lg:items-center">
+      <section id="newsletter" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+        <div className="grid gap-8 overflow-hidden rounded-3xl border border-slate-800 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.12),transparent_35%),#0f172a] p-6 text-white shadow-[0_28px_80px_rgba(15,23,42,0.22)] sm:p-8 lg:grid-cols-[1fr_420px] lg:items-center lg:p-10">
           <div>
             <p className="text-sm font-semibold uppercase text-white/60">Newsletter</p>
             <h2 className="mt-2 text-3xl font-semibold">{settings.storeTagline || "Store updates and offers"}</h2>
@@ -413,17 +419,17 @@ function DynamicSection({ section, settings, categories, collections, products, 
   if (section.type === "hero") {
     const image = section.image || section.linkedBanner?.image || heroImage;
     return (
-      <section className="relative overflow-hidden bg-slate-950">
+      <section className="relative isolate overflow-hidden bg-slate-950">
         <div className="absolute inset-0">
           <Image src={image} alt={section.title || settings.storeName} fill sizes="100vw" priority unoptimized className="object-cover" />
-          <div className="absolute inset-0 bg-slate-950/55" />
+          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/55 to-slate-950/20" />
         </div>
-        <div className="relative mx-auto grid min-h-[500px] max-w-7xl content-end px-4 pb-10 pt-24 sm:min-h-[560px] sm:px-6 sm:pb-12 lg:px-8">
+        <div className="relative mx-auto grid min-h-[540px] max-w-7xl content-end px-4 pb-12 pt-28 sm:min-h-[620px] sm:px-6 sm:pb-16 lg:min-h-[680px] lg:px-8 lg:pb-20">
           <div className="max-w-3xl text-white">
-            {section.subtitle ? <p className="text-sm font-semibold uppercase tracking-wide text-white/75">{section.subtitle}</p> : null}
-            <h1 className="mt-4 text-4xl font-semibold leading-tight sm:text-5xl lg:text-6xl">{section.title || settings.storeName}</h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-white/80 sm:text-lg sm:leading-8">{section.description || settings.storeDescription}</p>
-            {section.buttonText && section.buttonLink ? <a href={section.buttonLink} className="mt-8 inline-flex rounded-lg bg-white px-5 py-3 text-center text-sm font-bold text-slate-950 hover:bg-slate-100">{section.buttonText}</a> : null}
+            {section.subtitle ? <p className="text-xs font-black uppercase tracking-[0.28em] text-white/75 sm:text-sm">{section.subtitle}</p> : null}
+            <h1 className="mt-4 max-w-4xl text-[clamp(2.75rem,8vw,5rem)] font-semibold leading-[0.98] tracking-[-0.04em]">{section.title || settings.storeName}</h1>
+            <p className="mt-5 max-w-2xl text-base leading-7 text-white/80 sm:mt-6 sm:text-lg sm:leading-8">{section.description || settings.storeDescription}</p>
+            {section.buttonText && section.buttonLink ? <a href={section.buttonLink} className="mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 py-3 text-center text-sm font-bold text-slate-950 shadow-xl shadow-black/20 transition hover:-translate-y-0.5 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">{section.buttonText}</a> : null}
           </div>
         </div>
       </section>
@@ -444,9 +450,9 @@ function DynamicSection({ section, settings, categories, collections, products, 
     const headingCentered = settings.headingAlign !== "left";
     const widthClass = settings.sectionWidth === "contained" ? "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" : settings.sectionWidth === "wide" ? "mx-auto max-w-[1600px] px-3 sm:px-5 lg:px-8" : "w-full px-2 sm:px-4 lg:px-6 2xl:px-8";
     return (
-      <section className="w-full bg-[#f8f6f2] py-14 sm:py-16 lg:py-24">
+      <section className="w-full bg-[#f8f6f2] py-12 sm:py-16 lg:py-24">
         <SectionHeading section={section} fallback="Shop by Category" centered={headingCentered} />
-        <div className={`mt-9 grid ${widthClass} ${gridClass} ${gapClass}`}>
+        <div className={`mt-8 grid sm:mt-10 ${widthClass} ${gridClass} ${gapClass}`}>
           {categories.length ? categories.map((category) => <CollectionCard key={category._id} category={category} section={section} />) : <EmptyBlock text="No collections are active yet." />}
         </div>
       </section>
@@ -467,9 +473,9 @@ function DynamicSection({ section, settings, categories, collections, products, 
     const headingCentered = settings.headingAlign !== "left";
     const widthClass = settings.sectionWidth === "contained" ? "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" : settings.sectionWidth === "wide" ? "mx-auto max-w-[1600px] px-3 sm:px-5 lg:px-8" : "w-full px-2 sm:px-4 lg:px-6 2xl:px-8";
     return (
-      <section className="w-full bg-white py-14 sm:py-16 lg:py-24">
+      <section className="w-full bg-white py-12 sm:py-16 lg:py-24">
         <SectionHeading section={section} fallback="Shop by Collection" centered={headingCentered} />
-        <div className={`mt-9 grid ${widthClass} ${gridClass} ${gapClass}`}>
+        <div className={`mt-8 grid sm:mt-10 ${widthClass} ${gridClass} ${gapClass}`}>
           {collections.length ? collections.map((collection) => <ImageLinkCard key={collection._id} item={collection} href={`/collections/${collection.slug}`} section={section} label="collection" />) : <EmptyBlock text="No collections are active yet." />}
         </div>
       </section>
@@ -512,7 +518,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
     );
 
     return (
-      <section className="bg-white py-14 sm:py-16 lg:py-24">
+      <section className="bg-white py-12 sm:py-16 lg:py-24">
         {animateCards ? (
           <style>{`
             @keyframes product-row-rise {
@@ -525,7 +531,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
             }
           `}</style>
         ) : null}
-        <div className="mx-auto w-full px-3 sm:px-5 lg:px-8 2xl:px-12">
+        <div className="mx-auto w-full max-w-[1700px] px-3 sm:px-5 lg:px-8 2xl:px-12">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <SectionHeading section={section} fallback="New Arrivals" centered={sectionSettings.headingAlign !== "left"} />
             {section.buttonText && section.buttonLink ? (
@@ -558,7 +564,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
           )}
           {section.buttonText && section.buttonLink ? (
             <div className="mt-10 text-center sm:hidden">
-              <a href={section.buttonLink} className="inline-flex border-b border-slate-950 pb-1 text-xs font-black uppercase tracking-[0.22em] text-slate-950">
+              <a href={section.buttonLink} className="inline-flex min-h-11 items-center justify-center rounded-full bg-slate-950 px-6 py-3 text-xs font-black uppercase tracking-[0.18em] text-white shadow-lg transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
                 {section.buttonText}
               </a>
             </div>
@@ -581,12 +587,12 @@ function DynamicSection({ section, settings, categories, collections, products, 
   }
 
   return (
-    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
+      <div className="overflow-hidden rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_55px_rgba(69,48,27,0.08)] sm:p-8">
         <SectionHeading section={section} fallback={section.type === "faqs" ? "FAQs" : "Content"} />
-        {section.image ? <Image src={section.image} alt={section.title} width={1200} height={675} unoptimized className="mt-5 aspect-[16/9] w-full rounded-lg object-cover" /> : null}
+        {section.image ? <Image src={section.image} alt={section.title} width={1200} height={675} unoptimized className="mt-6 aspect-[16/9] w-full rounded-2xl object-cover" /> : null}
         {section.description ? <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-slate-600">{section.description}</p> : null}
-        {section.buttonText && section.buttonLink ? <a href={section.buttonLink} className="mt-5 inline-flex rounded-lg bg-slate-950 px-4 py-3 text-sm font-bold text-white">{section.buttonText}</a> : null}
+        {section.buttonText && section.buttonLink ? <a href={section.buttonLink} className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-slate-950 px-6 py-3 text-sm font-bold text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{section.buttonText}</a> : null}
       </div>
     </section>
   );
@@ -684,8 +690,8 @@ function TestimonialsSection({ section, testimonials }: { section: PageSection; 
   const marqueeItems = visibleTestimonials.length > 2 ? visibleTestimonials : [...visibleTestimonials, ...visibleTestimonials];
 
   return (
-    <section className="bg-white px-0 py-10 sm:px-4 sm:py-12 lg:py-16">
-      <div className="mx-auto max-w-[1500px] overflow-hidden rounded-[18px] border border-[#eadfce] bg-[#f7efe4] px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+    <section className="bg-white px-3 py-12 sm:px-4 sm:py-16 lg:py-20">
+      <div className="mx-auto max-w-[1500px] overflow-hidden rounded-3xl border border-[#eadfce] bg-[#f7efe4] px-4 py-8 shadow-[0_22px_65px_rgba(69,48,27,0.09)] sm:px-6 sm:py-10 lg:px-8 lg:py-12">
         <div className="text-center">
           <p className="text-[11px] font-black uppercase tracking-[0.36em] text-[#806f5f]">Verified Style Notes</p>
           <h2 className="mt-3 font-serif text-3xl font-black leading-tight text-[#17120f] sm:text-4xl">
@@ -725,8 +731,8 @@ function NewsletterSection({ section, settings }: { section: PageSection; settin
 
   if (layout === "minimal") {
     return (
-      <section className="bg-white px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-        <div className="mx-auto max-w-4xl rounded-[1.15rem] border border-[#e4d8c7] bg-[#f7efe4] px-5 py-6 text-center text-[#17120f] shadow-[0_14px_38px_rgba(69,48,27,0.055)] sm:px-8 sm:py-7">
+      <section className="bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <div className="mx-auto max-w-4xl rounded-3xl border border-[#e4d8c7] bg-[#f7efe4] px-5 py-7 text-center text-[#17120f] shadow-[0_20px_60px_rgba(69,48,27,0.08)] sm:px-8 sm:py-9">
           <h2 className="newsletter-title mx-auto max-w-2xl text-3xl leading-tight sm:text-4xl">{title}</h2>
           <p className="newsletter-copy mx-auto mt-2 max-w-lg text-sm leading-6 text-[#6f6257]">{description}</p>
           <div className="mx-auto mt-5 max-w-xl">
@@ -739,8 +745,8 @@ function NewsletterSection({ section, settings }: { section: PageSection; settin
   }
 
   return (
-    <section className="bg-white px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
-      <div className={`mx-auto max-w-4xl rounded-[1.15rem] border border-[#e4d8c7] px-5 py-6 text-center shadow-[0_14px_38px_rgba(69,48,27,0.055)] sm:px-8 sm:py-7 ${isLight ? "bg-[#f7efe4] text-[#17120f]" : "bg-[#17120f] text-white"}`}>
+    <section className="bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+      <div className={`mx-auto max-w-4xl rounded-3xl border border-[#e4d8c7] px-5 py-7 text-center shadow-[0_20px_60px_rgba(69,48,27,0.1)] sm:px-8 sm:py-9 ${isLight ? "bg-[#f7efe4] text-[#17120f]" : "bg-[#17120f] text-white"}`}>
         <h2 className="newsletter-title mx-auto max-w-2xl text-3xl leading-tight sm:text-4xl">{title}</h2>
         <p className={`newsletter-copy mx-auto mt-2 max-w-lg text-sm leading-6 ${isLight ? "text-[#6f6257]" : "text-white/70"}`}>{description}</p>
         <div className="mx-auto mt-5 max-w-xl">
@@ -887,7 +893,7 @@ function BannerActions({
   const primaryClass = style === "outline" ? outlineClass : style === "minimal" ? "border-b border-current pb-1 text-xs font-black uppercase tracking-[0.22em]" : `rounded-full px-6 py-3 text-xs font-black uppercase tracking-[0.18em] ${solidClass}`;
 
   return (
-    <div className="mt-7 flex flex-wrap gap-3">
+    <div className="mt-7 grid gap-3 sm:flex sm:flex-wrap">
       {primaryText && primaryLink ? <a href={primaryLink} target={target} rel={rel} className={primaryClass}>{primaryText}</a> : null}
       {secondaryText && secondaryLink ? <a href={secondaryLink} target={target} rel={rel} className={outlineClass + " rounded-full px-6 py-3 text-xs font-black uppercase tracking-[0.18em]"}>{secondaryText}</a> : null}
     </div>
@@ -896,7 +902,7 @@ function BannerActions({
 
 function TrustItem({ title, text }: { title: string; text: string }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+    <div className="rounded-2xl border border-[#e8dfd2] bg-[#fbfaf8] px-4 py-4 shadow-sm">
       <p className="text-sm font-semibold text-slate-950">{title}</p>
       <p className="mt-1 text-sm text-slate-500">{text}</p>
     </div>
@@ -904,5 +910,5 @@ function TrustItem({ title, text }: { title: string; text: string }) {
 }
 
 function EmptyBlock({ text }: { text: string }) {
-  return <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500 sm:col-span-2 lg:col-span-4">{text}</div>;
+  return <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm font-medium text-slate-500 shadow-sm sm:col-span-2 lg:col-span-4">{text}</div>;
 }

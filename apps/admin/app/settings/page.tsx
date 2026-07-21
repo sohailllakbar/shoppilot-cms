@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
@@ -260,25 +260,26 @@ export default function SettingsPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 sm:px-4 lg:px-5">
-          <section className="flex flex-col gap-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 pb-24 sm:px-4 lg:px-5">
+          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.16),transparent_34%),linear-gradient(135deg,#09090b_0%,#18181b_100%)] shadow-2xl">
+            <div className="flex flex-col gap-5 p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div>
               <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">Settings</p>
               <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Store Settings</h1>
               <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Manage white-label identity, contact, branding, SEO, and commerce defaults.</p>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
-              <span className={`rounded-full border px-3 py-1 text-xs font-bold ${isDirty ? "border-amber-500/30 bg-amber-500/10 text-amber-300" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"}`}>
+            <div className="grid gap-3 sm:grid-cols-2 xl:flex xl:flex-wrap xl:items-center xl:justify-end">
+              <span className={`inline-flex h-10 items-center justify-center rounded-2xl border px-3 text-xs font-bold ${isDirty ? "border-amber-500/30 bg-amber-500/10 text-amber-300" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"}`}>
                 {isDirty ? "Unsaved changes" : "Saved"}
               </span>
-              <Link href="/dashboard" className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800">
+              <Link href="/dashboard" className="inline-flex h-10 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900/80 px-3 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800">
                 Dashboard
               </Link>
               <button
                 type="button"
                 disabled={isResetting || isSaving}
                 onClick={resetSettings}
-                className="h-10 rounded-xl border border-red-500/30 bg-red-500/10 px-4 text-sm font-semibold text-red-300 transition hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-10 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 text-sm font-semibold text-red-300 transition hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isResetting ? "Resetting..." : "Reset defaults"}
               </button>
@@ -286,10 +287,11 @@ export default function SettingsPage() {
                 type="submit"
                 form="store-settings-form"
                 disabled={isSaving || isResetting || !isDirty}
-                className="h-10 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
+                className="h-10 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
               >
                 {isSaving ? "Saving..." : "Save changes"}
               </button>
+            </div>
             </div>
           </section>
 
@@ -329,7 +331,7 @@ export default function SettingsPage() {
               </SettingsSection>
 
               <SettingsSection title="Announcement bar" description="Short promotional message shown above the storefront header.">
-                <div className="flex flex-wrap gap-3">
+                <div className="grid gap-3 sm:flex sm:flex-wrap">
                   <Checkbox label="Show announcement bar" checked={form.announcementBarEnabled} onChange={(value) => updateForm("announcementBarEnabled", value)} />
                 </div>
                 <div className="grid gap-4 lg:grid-cols-[1fr_220px_1fr]">
@@ -358,7 +360,7 @@ export default function SettingsPage() {
                   <Input label="Free delivery threshold" value={form.freeDeliveryThreshold} onChange={(value) => updateForm("freeDeliveryThreshold", value)} type="number" />
                   <Input label="Tax rate" value={form.taxRate} onChange={(value) => updateForm("taxRate", value)} type="number" />
                 </div>
-                <div className="flex flex-wrap gap-3">
+                <div className="grid gap-3 sm:flex sm:flex-wrap">
                   <Checkbox label="Cash on delivery" checked={form.cashOnDeliveryEnabled} onChange={(value) => updateForm("cashOnDeliveryEnabled", value)} />
                   <Checkbox label="Online payment" checked={form.onlinePaymentEnabled} onChange={(value) => updateForm("onlinePaymentEnabled", value)} />
                   <Checkbox label="Bank transfer" checked={form.bankTransferEnabled} onChange={(value) => updateForm("bankTransferEnabled", value)} />
@@ -381,7 +383,7 @@ export default function SettingsPage() {
               </SettingsSection>
 
               <SettingsSection title="Operations" description="Store availability, maintenance copy, and footer text.">
-                <div className="flex flex-wrap gap-3">
+                <div className="grid gap-3 sm:flex sm:flex-wrap">
                   <Checkbox label="Store active" checked={form.isStoreActive} onChange={(value) => updateForm("isStoreActive", value)} />
                   <Checkbox label="Maintenance mode" checked={form.maintenanceMode} onChange={(value) => updateForm("maintenanceMode", value)} />
                 </div>
@@ -389,23 +391,23 @@ export default function SettingsPage() {
                 <Input label="Copyright text" value={form.copyrightText} onChange={(value) => updateForm("copyrightText", value)} />
               </SettingsSection>
 
-              <section className="flex flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:flex-row sm:items-center sm:justify-between">
+              <section className="flex flex-col gap-4 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 lg:flex-row lg:items-center lg:justify-between">
                 <div>
                   <h2 className="font-admin-heading text-xl font-semibold text-white">Save settings</h2>
                   <p className="mt-1 text-sm text-zinc-500">
                     {formatUpdatedAt(settings?.updatedAt)}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <button
                     type="button"
                     disabled={isResetting}
                     onClick={resetSettings}
-                    className="h-10 rounded-xl border border-red-500/30 bg-red-500/10 px-4 text-sm font-semibold text-red-300 hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="h-11 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 text-sm font-semibold text-red-300 hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isResetting ? "Resetting..." : "Reset defaults"}
                   </button>
-                  <button type="submit" disabled={isSaving || !isDirty} className="h-10 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">
+                  <button type="submit" disabled={isSaving || !isDirty} className="h-11 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">
                     {isSaving ? "Saving..." : "Save settings"}
                   </button>
                 </div>
@@ -420,17 +422,17 @@ export default function SettingsPage() {
 
 function SummaryCard({ label, value }: { label: string; value: string }) {
   return (
-    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl">
+    <article className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl">
       <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p>
       <p className="mt-3 truncate text-2xl font-semibold text-white">{value}</p>
     </article>
   );
 }
 
-function SettingsSection({ title, description, children }: { title: string; description: string; children: React.ReactNode }) {
+function SettingsSection({ title, description, children }: { title: string; description: string; children: ReactNode }) {
   return (
-    <section className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
-      <div>
+    <section className="space-y-4 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
+      <div className="border-b border-zinc-800 pb-4">
         <h2 className="font-admin-heading text-xl font-semibold text-white">{title}</h2>
         <p className="mt-1 text-sm leading-6 text-zinc-400">{description}</p>
       </div>
@@ -481,7 +483,7 @@ function Textarea({ label, value, onChange }: { label: string; value: string; on
 
 function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
-    <label className="flex h-11 items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-300">
+    <label className="flex h-11 items-center gap-3 rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-300">
       <span className={`h-6 w-11 rounded-full p-0.5 transition ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}>
         <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
         <span className={`block h-5 w-5 rounded-full bg-white transition ${checked ? "translate-x-5" : ""}`} />
