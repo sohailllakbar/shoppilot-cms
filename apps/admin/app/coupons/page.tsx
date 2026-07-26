@@ -144,8 +144,8 @@ export default function CouponsPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [deletingId, setDeletingId] = useState("");
   const [editingId, setEditingId] = useState("");
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [summary, setSummary] = useState<CouponListResponse["summary"] | null>(null);
   const [form, setForm] = useState<CouponForm>(emptyForm);
   const [editForm, setEditForm] = useState<CouponForm>(emptyForm);
   const [validateCode, setValidateCode] = useState("");
@@ -168,6 +168,7 @@ export default function CouponsPage() {
       setCoupons(response.data?.coupons ?? []);
       setTotalPages(response.data?.pagination.totalPages || 1);
       setTotalCoupons(response.data?.pagination.total ?? 0);
+      setSummary(response.data?.summary ?? null);
     } catch (loadError) {
       const message = loadError instanceof Error ? loadError.message : "Unable to load coupons";
       setError(message);
@@ -198,7 +199,6 @@ export default function CouponsPage() {
   const createCoupon = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsCreating(true);
-    setMessage("");
     setError("");
     try {
       await apiFetch<CouponDetailResponse>("/api/coupons", {
@@ -206,7 +206,6 @@ export default function CouponsPage() {
         body: JSON.stringify(payloadFromForm(form)),
       });
       setForm(emptyForm);
-      setMessage("Coupon created successfully.");
       toast.success("Coupon created successfully.");
       await loadCoupons();
     } catch (createError) {
@@ -221,7 +220,6 @@ export default function CouponsPage() {
 
   const beginEdit = (coupon: Coupon) => {
     setEditingId(coupon._id);
-    setMessage("");
     setError("");
     setEditForm(formFromCoupon(coupon));
   };
@@ -231,7 +229,6 @@ export default function CouponsPage() {
     if (!editingId) return;
 
     setIsSaving(true);
-    setMessage("");
     setError("");
     try {
       await apiFetch<CouponDetailResponse>(`/api/coupons/${editingId}`, {
@@ -239,7 +236,6 @@ export default function CouponsPage() {
         body: JSON.stringify(payloadFromForm(editForm)),
       });
       setEditingId("");
-      setMessage("Coupon updated successfully.");
       toast.success("Coupon updated successfully.");
       await loadCoupons();
     } catch (saveError) {
@@ -256,11 +252,9 @@ export default function CouponsPage() {
     if (!confirmed) return;
 
     setDeletingId(coupon._id);
-    setMessage("");
     setError("");
     try {
       await apiFetch(`/api/coupons/${coupon._id}`, { method: "DELETE" });
-      setMessage("Coupon deleted successfully.");
       toast.success("Coupon deleted successfully.");
       if (coupons.length === 1 && page > 1) {
         setPage((value) => Math.max(1, value - 1));
@@ -281,7 +275,6 @@ export default function CouponsPage() {
     event.preventDefault();
     setIsValidating(true);
     setValidationResult(null);
-    setMessage("");
     setError("");
     try {
       const code = validateCode.trim().toUpperCase();
@@ -293,7 +286,6 @@ export default function CouponsPage() {
         body: JSON.stringify({ code, orderAmount }),
       });
       setValidationResult(response.data ?? null);
-      setMessage("Coupon validation completed.");
       toast.success("Coupon validation completed.");
     } catch (validationError) {
       const message =
@@ -304,10 +296,6 @@ export default function CouponsPage() {
       setIsValidating(false);
     }
   };
-
-  const activeOnPage = coupons.filter((coupon) => couponStatus(coupon) === "active").length;
-  const usedOnPage = coupons.reduce((sum, coupon) => sum + coupon.usedCount, 0);
-  const limitedOnPage = coupons.filter((coupon) => coupon.usageLimit !== null).length;
 
   return (
     <AuthGuard>
@@ -337,18 +325,13 @@ export default function CouponsPage() {
           {/* Summary Cards */}
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <SummaryCard label="Total Coupons" value={String(totalCoupons)} />
-            <SummaryCard label="Active on Page" value={String(activeOnPage)} />
-            <SummaryCard label="Total Usage" value={String(usedOnPage)} />
-            <SummaryCard label="Limited Usage" value={String(limitedOnPage)} />
+            <SummaryCard label="Active Now" value={String(summary?.active ?? 0)} helper={`${summary?.scheduled ?? 0} scheduled`} />
+            <SummaryCard label="Total Usage" value={String(summary?.totalUsage ?? 0)} helper={`${summary?.usedUp ?? 0} used up`} />
+            <SummaryCard label="Limited Campaigns" value={String(summary?.limitedUsage ?? 0)} helper={`${summary?.expired ?? 0} expired`} />
           </section>
 
           {/* Create + Validate Section */}
 
-          {message && (
-            <div className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 p-4 text-sm font-medium text-emerald-400">
-              {message}
-            </div>
-          )}
           {error && (
             <div className="rounded-2xl border border-red-900/50 bg-red-950/50 p-4 text-sm font-medium text-red-400">
               {error}
@@ -848,13 +831,14 @@ function CouponFields({
   );
 }
 
-function SummaryCard({ label, value }: { label: string; value: string }) {
+function SummaryCard({ label, value, helper }: { label: string; value: string; helper?: string }) {
   return (
     <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700">
       <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">
         {label}
       </p>
       <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
+      {helper ? <p className="mt-2 text-xs font-medium text-zinc-500">{helper}</p> : null}
     </article>
   );
 }

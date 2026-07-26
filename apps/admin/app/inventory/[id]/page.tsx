@@ -27,9 +27,10 @@ const formatMoney = (value?: number | null) => `PKR ${new Intl.NumberFormat("en-
 const formatLabel = (value: string) => value.replaceAll("_", " ");
 const badgeClass = (value: string) => statusStyles[value] ?? fallbackBadgeStyle;
 const productName = (product: string | InventoryProduct | null | undefined) => {
-  if (!product) return "Product unavailable";
-  return typeof product === "string" ? product : product.name || product.slug || product._id || "Product unavailable";
+  if (!product) return "Linked product missing";
+  return typeof product === "string" ? product : product.name || product.slug || product._id || "Linked product missing";
 };
+const isMissingProduct = (product: string | InventoryProduct | null | undefined) => product === null || product === undefined;
 const availableQuantity = (inventory: InventoryRecord) => safeNumber(inventory.availableQuantity) || Math.max(safeNumber(inventory.quantity) - safeNumber(inventory.reservedQuantity), 0);
 const readPositiveInteger = (value: string, label: string) => {
   const quantity = Number(value);
@@ -69,7 +70,6 @@ export default function InventoryDetailPage() {
   const [source, setSource] = useState("admin");
   const [referenceType, setReferenceType] = useState("manual");
   const [statusNote, setStatusNote] = useState("");
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -122,7 +122,6 @@ export default function InventoryDetailPage() {
   const saveInventory = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSaving(true);
-    setMessage("");
     setError("");
     try {
       const response = await apiFetch<InventoryDetailResponse>(`/api/inventory/${inventoryId}`, {
@@ -139,7 +138,6 @@ export default function InventoryDetailPage() {
       });
       syncForm(response.data?.inventory ?? null);
       await loadHistory();
-      setMessage("Inventory details updated.");
       toast.success("Inventory details updated.");
     } catch (saveError) {
       const message = saveError instanceof Error ? saveError.message : "Unable to update inventory";
@@ -151,7 +149,6 @@ export default function InventoryDetailPage() {
   };
 
   const runMovement = async (path: string, body: Record<string, unknown>, successMessage: string) => {
-    setMessage("");
     setError("");
     setRunningAction(path);
     try {
@@ -161,7 +158,6 @@ export default function InventoryDetailPage() {
       });
       syncForm(response.data?.inventory ?? null);
       await loadHistory();
-      setMessage(successMessage);
       toast.success(successMessage);
     } catch (actionError) {
       const message = actionError instanceof Error ? actionError.message : "Unable to update stock";
@@ -180,11 +176,11 @@ export default function InventoryDetailPage() {
     const confirmed = window.confirm("Delete this inventory record? This action cannot be undone.");
     if (!confirmed) return;
 
-    setMessage("");
     setError("");
     setIsDeleting(true);
     try {
-      await apiFetch(`/api/inventory/${inventoryId}`, { method: "DELETE" });
+      const force = inventory && isMissingProduct(inventory.product) ? "?force=true" : "";
+      await apiFetch(`/api/inventory/${inventoryId}${force}`, { method: "DELETE" });
       toast.success("Inventory record deleted.");
       router.replace("/inventory");
     } catch (deleteError) {
@@ -220,10 +216,18 @@ export default function InventoryDetailPage() {
 
           {isLoading ? <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 text-sm text-zinc-500 shadow-xl">Loading inventory...</div> : null}
           {error ? <div className="rounded-2xl border border-red-900/50 bg-red-950/50 p-4 text-sm font-medium text-red-400">{error}</div> : null}
-          {message ? <div className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 p-4 text-sm font-medium text-emerald-400">{message}</div> : null}
 
           {inventory ? (
             <>
+              {isMissingProduct(inventory.product) ? (
+                <section className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
+                  <p className="font-semibold text-amber-200">This inventory record is not linked to an existing product.</p>
+                  <p className="mt-1 text-amber-100/80">
+                    Stock reports include these units, but merchants cannot sell or manage the deleted product. Review the SKU and delete this orphaned record if it is no longer needed.
+                  </p>
+                </section>
+              ) : null}
+
               <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <InfoCard label="Quantity" value={String(inventory.quantity)} />
                 <InfoCard label="Reserved" value={String(inventory.reservedQuantity)} />
@@ -311,7 +315,6 @@ export default function InventoryDetailPage() {
                           try {
                             void runMovement("restock", movementBody(readPositiveInteger(movementQuantity, "Movement quantity")), "Inventory restocked.");
                           } catch (movementError) {
-                            setMessage("");
                             const message = movementError instanceof Error ? movementError.message : "Enter a valid movement quantity.";
                             setError(message);
                             toast.error(message);
@@ -328,7 +331,6 @@ export default function InventoryDetailPage() {
                           try {
                             void runMovement("reserve", movementBody(readPositiveInteger(movementQuantity, "Movement quantity")), "Stock reserved.");
                           } catch (movementError) {
-                            setMessage("");
                             const message = movementError instanceof Error ? movementError.message : "Enter a valid movement quantity.";
                             setError(message);
                             toast.error(message);
@@ -345,7 +347,6 @@ export default function InventoryDetailPage() {
                           try {
                             void runMovement("release", movementBody(readPositiveInteger(movementQuantity, "Movement quantity")), "Reserved stock released.");
                           } catch (movementError) {
-                            setMessage("");
                             const message = movementError instanceof Error ? movementError.message : "Enter a valid movement quantity.";
                             setError(message);
                             toast.error(message);
@@ -362,7 +363,6 @@ export default function InventoryDetailPage() {
                           try {
                             void runMovement("adjust", adjustmentBody(readAdjustmentInteger(adjustQuantity)), "Stock adjusted.");
                           } catch (movementError) {
-                            setMessage("");
                             const message = movementError instanceof Error ? movementError.message : "Enter a valid adjustment quantity.";
                             setError(message);
                             toast.error(message);
@@ -394,7 +394,11 @@ export default function InventoryDetailPage() {
 
                   <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl">
                     <h2 className="text-lg font-semibold text-white">Delete</h2>
-                    <p className="mt-1 text-sm leading-6 text-zinc-500">Inventory with stock cannot be deleted unless force deletion is used through API testing.</p>
+                    <p className="mt-1 text-sm leading-6 text-zinc-500">
+                      {isMissingProduct(inventory.product)
+                        ? "This orphaned record can be deleted from the CMS after confirmation."
+                        : "Inventory with stock cannot be deleted from the CMS. Adjust stock to zero first, or use controlled API testing for force deletion."}
+                    </p>
                     <button type="button" disabled={isDeleting} onClick={deleteInventory} className="mt-4 rounded-xl border border-red-900/70 px-4 py-3 text-sm font-semibold text-red-400 transition hover:border-red-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-60">
                       {isDeleting ? "Deleting..." : "Delete inventory"}
                     </button>

@@ -6,7 +6,7 @@ import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
-import type { Order, OrderListResponse, OrderStatus } from "./types";
+import type { Order, OrderListResponse, OrderStatus, OrderSummaryResponse } from "./types";
 
 const statusOptions: OrderStatus[] = [
   "pending",
@@ -52,6 +52,7 @@ export default function OrdersPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalOrders, setTotalOrders] = useState(0);
+  const [summary, setSummary] = useState<OrderSummaryResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -79,13 +80,27 @@ export default function OrdersPage() {
     }
   };
 
+  const loadOrderSummary = async () => {
+    try {
+      const response = await apiFetch<OrderSummaryResponse>("/api/orders/summary");
+      setSummary(response.data ?? null);
+    } catch {
+      setSummary(null);
+    }
+  };
+
   useEffect(() => {
     void loadOrders();
   }, [query]);
 
-  const pageRevenue = orders.reduce((sum, order) => sum + order.totalAmount, 0);
-  const pendingOnPage = orders.filter((order) => order.status === "pending").length;
-  const deliveredOnPage = orders.filter((order) => order.status === "delivered").length;
+  useEffect(() => {
+    void loadOrderSummary();
+  }, []);
+
+  const openOrders = (summary?.pendingOrders ?? 0) + (summary?.confirmedOrders ?? 0) + (summary?.processingOrders ?? 0) + (summary?.shippedOrders ?? 0);
+  const deliveredRevenue = summary?.deliveredRevenue ?? orders.filter((order) => order.status === "delivered").reduce((sum, order) => sum + order.totalAmount, 0);
+  const openOrderValue = summary?.openOrderValue ?? orders.filter((order) => order.status !== "cancelled" && order.status !== "delivered").reduce((sum, order) => sum + order.totalAmount, 0);
+  const unpaidOrders = summary?.unpaidOrders ?? orders.filter((order) => order.paymentStatus === "unpaid").length;
 
   return (
     <AuthGuard>
@@ -114,10 +129,19 @@ export default function OrdersPage() {
 
           {/* Summary Cards */}
           <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4">
-            <SummaryCard label="Total Orders" value={String(totalOrders)} />
-            <SummaryCard label="Page Revenue" value={formatMoney(pageRevenue)} />
-            <SummaryCard label="Pending on Page" value={String(pendingOnPage)} />
-            <SummaryCard label="Delivered on Page" value={String(deliveredOnPage)} />
+            <SummaryCard label="Total Orders" value={String(summary?.totalOrders ?? totalOrders)} helper={`${openOrders} open`} />
+            <SummaryCard label="Delivered Revenue" value={formatMoney(deliveredRevenue)} helper="Completed orders only" />
+            <SummaryCard label="Open Order Value" value={formatMoney(openOrderValue)} helper="Pending to shipped" />
+            <SummaryCard label="Unpaid Orders" value={String(unpaidOrders)} helper={summary?.failedPayments ? `${summary.failedPayments} failed payments` : "Awaiting collection"} />
+          </section>
+
+          <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,180px),1fr))] gap-3">
+            <StatusSummary label="Pending" value={summary?.pendingOrders ?? 0} tone="amber" />
+            <StatusSummary label="Confirmed" value={summary?.confirmedOrders ?? 0} tone="sky" />
+            <StatusSummary label="Processing" value={summary?.processingOrders ?? 0} tone="blue" />
+            <StatusSummary label="Shipped" value={summary?.shippedOrders ?? 0} tone="violet" />
+            <StatusSummary label="Delivered" value={summary?.deliveredOrders ?? 0} tone="emerald" />
+            <StatusSummary label="Cancelled" value={summary?.cancelledOrders ?? 0} tone="red" />
           </section>
 
           {/* Messages */}
@@ -379,13 +403,32 @@ export default function OrdersPage() {
 
 /* ==================== DARK THEME COMPONENTS ==================== */
 
-function SummaryCard({ label, value }: { label: string; value: string }) {
+function SummaryCard({ label, value, helper }: { label: string; value: string; helper?: string }) {
   return (
     <article className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700 sm:p-6">
       <p className="text-sm font-medium text-zinc-300">{label}</p>
       <p className="font-admin-mono mt-4 text-3xl font-semibold tracking-tight text-white">
         {value}
       </p>
+      {helper ? <p className="mt-3 text-sm leading-5 text-zinc-500">{helper}</p> : null}
+    </article>
+  );
+}
+
+function StatusSummary({ label, value, tone }: { label: string; value: number; tone: "amber" | "sky" | "blue" | "violet" | "emerald" | "red" }) {
+  const toneClass = {
+    amber: "border-amber-500/30 bg-amber-500/10 text-amber-300",
+    sky: "border-sky-500/30 bg-sky-500/10 text-sky-300",
+    blue: "border-blue-500/30 bg-blue-500/10 text-blue-300",
+    violet: "border-violet-500/30 bg-violet-500/10 text-violet-300",
+    emerald: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
+    red: "border-red-500/30 bg-red-500/10 text-red-300"
+  }[tone];
+
+  return (
+    <article className={`rounded-2xl border px-4 py-3 ${toneClass}`}>
+      <p className="text-xs font-bold uppercase tracking-[0.14em]">{label}</p>
+      <p className="font-admin-mono mt-2 text-2xl font-semibold">{value}</p>
     </article>
   );
 }

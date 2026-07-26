@@ -3,6 +3,7 @@ import {
   createCategory,
   deleteCategory,
   getCategoryById,
+  getCategorySummary,
   listCategories,
   updateCategory
 } from "../services/category.service.js";
@@ -45,6 +46,16 @@ export const listCategoriesController: RequestHandler = async (req, res, next) =
     const result = await listCategories(req.query as unknown as ListCategoriesQuery);
 
     sendSuccess(res, 200, "Categories fetched successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const categorySummaryController: RequestHandler = async (_req, res, next) => {
+  try {
+    const result = await getCategorySummary();
+
+    sendSuccess(res, 200, "Category summary fetched successfully", result);
   } catch (error) {
     next(error);
   }

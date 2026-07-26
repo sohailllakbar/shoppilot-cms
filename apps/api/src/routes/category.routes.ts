@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  categorySummaryController,
   createCategoryController,
   deleteCategoryController,
   getCategoryController,
@@ -19,6 +20,7 @@ import {
 export const categoryRouter = Router();
 
 categoryRouter.get("/", validate(listCategoriesSchema), listCategoriesController);
+categoryRouter.get("/summary", authenticate, authorizeRoles("super_admin", "store_admin"), categorySummaryController);
 categoryRouter.get("/:id", validate(getCategoryByIdSchema), getCategoryController);
 categoryRouter.post(
   "/",

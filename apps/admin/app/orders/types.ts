@@ -44,3 +44,22 @@ export type OrderListResponse = {
 export type OrderDetailResponse = {
   order: Order;
 };
+
+export type OrderSummaryResponse = {
+  totalOrders: number;
+  pendingOrders: number;
+  confirmedOrders: number;
+  processingOrders: number;
+  shippedOrders: number;
+  deliveredOrders: number;
+  cancelledOrders: number;
+  unpaidOrders: number;
+  paidOrders: number;
+  failedPayments: number;
+  refundedPayments: number;
+  totalOrderValue: number;
+  deliveredRevenue: number;
+  openOrderValue: number;
+  statusBreakdown: Array<{ status: string; count: number; value: number }>;
+  paymentBreakdown: Array<{ paymentStatus: string; count: number; value: number }>;
+};

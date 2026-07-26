@@ -4,6 +4,7 @@ import {
   deleteOrderController,
   getOrderController,
   listOrdersController,
+  orderSummaryController,
   updateOrderStatusController
 } from "../controllers/order.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
@@ -22,6 +23,7 @@ export const orderRoutes = Router();
 
 orderRoutes.post("/", validate(createOrderSchema), createOrderController);
 orderRoutes.get("/", ...adminOnly, validate(listOrdersSchema), listOrdersController);
+orderRoutes.get("/summary", ...adminOnly, orderSummaryController);
 orderRoutes.get("/:id", ...adminOnly, validate(getOrderByIdSchema), getOrderController);
 orderRoutes.patch(
   "/:id/status",

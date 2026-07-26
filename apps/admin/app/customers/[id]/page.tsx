@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
+import { useAdminToast } from "../../components/AdminToast";
 import { apiFetch } from "../../lib/api";
 import type { Customer, CustomerDetailResponse } from "../types";
 
@@ -26,6 +27,7 @@ const customerInitials = (customer: Customer) => {
 };
 
 export default function CustomerDetailPage() {
+  const toast = useAdminToast();
   const params = useParams<{ id: string }>();
   const customerId = params.id;
   const [customer, setCustomer] = useState<Customer | null>(null);
@@ -36,7 +38,6 @@ export default function CustomerDetailPage() {
   const [phone, setPhone] = useState("");
   const [tags, setTags] = useState("");
   const [internalNotes, setInternalNotes] = useState("");
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [relatedWarning, setRelatedWarning] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -83,10 +84,27 @@ export default function CustomerDetailPage() {
     void loadCustomer();
   }, [customerId]);
 
+  const hasUnsavedProfileChanges =
+    Boolean(customer) &&
+    (phone !== (customer?.profile?.phone ?? "") ||
+      tags !== tagsToText(customer?.profile?.tags) ||
+      internalNotes !== (customer?.profile?.internalNotes ?? ""));
+
+  useEffect(() => {
+    if (!hasUnsavedProfileChanges) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedProfileChanges]);
+
   const saveProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSaving(true);
-    setMessage("");
     setError("");
 
     try {
@@ -108,16 +126,18 @@ export default function CustomerDetailPage() {
       setPhone(updatedCustomer?.profile?.phone ?? "");
       setTags(tagsToText(updatedCustomer?.profile?.tags));
       setInternalNotes(updatedCustomer?.profile?.internalNotes ?? "");
-      setMessage("Customer profile updated successfully.");
+      toast.success("Customer profile updated successfully.");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to save customer");
+      const saveMessage = saveError instanceof Error ? saveError.message : "Unable to save customer";
+      toast.error(saveMessage);
     } finally {
       setIsSaving(false);
     }
   };
 
   const updateStatus = async (status: "active" | "blocked") => {
-    setMessage("");
+    if (status === "blocked" && !window.confirm("Block this customer account? They will no longer be active in the store.")) return;
+
     setError("");
     setIsStatusSaving(true);
 
@@ -131,9 +151,10 @@ export default function CustomerDetailPage() {
       });
 
       setCustomer(response.data?.customer ?? null);
-      setMessage(status === "blocked" ? "Customer has been blocked." : "Customer has been activated.");
+      toast.success(status === "blocked" ? "Customer has been blocked." : "Customer has been activated.");
     } catch (statusError) {
-      setError(statusError instanceof Error ? statusError.message : "Unable to update customer status");
+      const statusMessage = statusError instanceof Error ? statusError.message : "Unable to update customer status";
+      toast.error(statusMessage);
     } finally {
       setIsStatusSaving(false);
     }
@@ -182,7 +203,6 @@ export default function CustomerDetailPage() {
           </section>
 
           {error ? <div className="rounded-3xl border border-red-900/50 bg-red-950/50 p-5 text-sm font-semibold text-red-400">{error}</div> : null}
-          {message ? <div className="rounded-3xl border border-emerald-900/50 bg-emerald-950/50 p-5 text-sm font-semibold text-emerald-400">{message}</div> : null}
           {relatedWarning ? <div className="rounded-3xl border border-amber-900/50 bg-amber-950/50 p-5 text-sm font-semibold text-amber-400">{relatedWarning}</div> : null}
 
           {isLoading ? (

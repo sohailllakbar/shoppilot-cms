@@ -26,6 +26,16 @@ export type CouponListResponse = {
     total: number;
     totalPages: number;
   };
+  summary?: {
+    total: number;
+    active: number;
+    scheduled: number;
+    expired: number;
+    inactive: number;
+    usedUp: number;
+    totalUsage: number;
+    limitedUsage: number;
+  };
 };
 
 export type CouponDetailResponse = {

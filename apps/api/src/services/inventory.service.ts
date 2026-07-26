@@ -124,7 +124,7 @@ const syncProductStock = async (inventory: Inventory) => {
   await ProductModel.updateOne({ _id: inventory.product }, { $set: { stock: totalVariantStock } });
 };
 
-const buildInventoryFilter = (query: ListInventoryQuery): FilterQuery<Inventory> => {
+const buildInventoryFilter = async (query: ListInventoryQuery): Promise<FilterQuery<Inventory>> => {
   const filter: FilterQuery<Inventory> = {};
 
   if (query.stockStatus) filter.stockStatus = query.stockStatus;
@@ -135,11 +135,19 @@ const buildInventoryFilter = (query: ListInventoryQuery): FilterQuery<Inventory>
 
   if (query.search) {
     const searchPattern = new RegExp(escapeRegex(query.search), "i");
+    const matchingProducts = await ProductModel.find({
+      $or: [{ name: searchPattern }, { slug: searchPattern }, { sku: searchPattern }]
+    })
+      .select("_id")
+      .limit(100)
+      .lean<{ _id: unknown }[]>();
+    const productIds = matchingProducts.map((product) => product._id);
     filter.$or = [
       { sku: searchPattern },
       { warehouseLocation: searchPattern },
       { supplierName: searchPattern },
-      { supplierContact: searchPattern }
+      { supplierContact: searchPattern },
+      ...(productIds.length ? [{ product: { $in: productIds } }] : [])
     ];
   }
 
@@ -155,7 +163,29 @@ const buildInventorySort = (query: ListInventoryQuery): Record<string, SortOrder
 });
 
 const getInventorySummary = async () => {
-  const inventory = await InventoryModel.find().select("quantity reservedQuantity stockStatus");
+  const inventory = await InventoryModel.aggregate<{
+    quantity: number;
+    reservedQuantity: number;
+    stockStatus: StockStatus;
+    linkedProductCount: number;
+  }>([
+    {
+      $lookup: {
+        from: "products",
+        localField: "product",
+        foreignField: "_id",
+        as: "linkedProduct"
+      }
+    },
+    {
+      $project: {
+        quantity: 1,
+        reservedQuantity: 1,
+        stockStatus: 1,
+        linkedProductCount: { $size: "$linkedProduct" }
+      }
+    }
+  ]);
 
   return inventory.reduce(
     (summary, item) => {
@@ -163,6 +193,7 @@ const getInventorySummary = async () => {
       summary.totalQuantity += item.quantity;
       summary.totalReserved += item.reservedQuantity;
       summary.totalAvailable += availableQuantity(item.quantity, item.reservedQuantity);
+      if (item.linkedProductCount === 0) summary.missingProducts += 1;
       if (item.stockStatus === "in_stock") summary.inStock += 1;
       if (item.stockStatus === "low_stock") summary.lowStock += 1;
       if (item.stockStatus === "out_of_stock") summary.outOfStock += 1;
@@ -175,6 +206,7 @@ const getInventorySummary = async () => {
       lowStock: 0,
       outOfStock: 0,
       discontinued: 0,
+      missingProducts: 0,
       totalQuantity: 0,
       totalReserved: 0,
       totalAvailable: 0
@@ -213,7 +245,7 @@ export const createInventory = async (input: CreateInventoryInput, userId: strin
 };
 
 export const listInventory = async (query: ListInventoryQuery) => {
-  const filter = buildInventoryFilter(query);
+  const filter = await buildInventoryFilter(query);
   const skip = (query.page - 1) * query.limit;
   const [inventory, total, summary] = await Promise.all([
     InventoryModel.find(filter).populate(populateProduct).sort(buildInventorySort(query)).skip(skip).limit(query.limit),

@@ -10,7 +10,7 @@ import { apiFetch } from "../lib/api";
 import type { Customer, CustomerListResponse, CustomerSummaryResponse } from "./types";
 
 const formatMoney = (value?: number | null) =>
-  `PKR ${new Intl.NumberFormat("en-PK").format(Number.isFinite(value ?? 0) ? (value ?? 0) : 0)}`;
+  `PKR ${new Intl.NumberFormat("en-PK", { maximumFractionDigits: 2 }).format(Number.isFinite(value ?? 0) ? (value ?? 0) : 0)}`;
 
 const customerInitials = (customer: Customer) => {
   const name = customer.name?.trim() || customer.email?.trim() || "Customer";
@@ -90,6 +90,11 @@ export default function CustomersPage() {
     setPage(1);
   };
 
+  const averageCustomerValue =
+    summary?.totalCustomers && summary.totalCustomers > 0
+      ? (summary.totalRevenue ?? 0) / summary.totalCustomers
+      : 0;
+
   return (
     <AuthGuard>
       <AdminLayout>
@@ -117,10 +122,10 @@ export default function CustomersPage() {
 
           {/* Summary Cards */}
           <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4">
-            <SummaryCard label="Total Customers" value={String(summary?.totalCustomers ?? 0)} />
-            <SummaryCard label="Active Customers" value={String(summary?.activeCustomers ?? 0)} />
-            <SummaryCard label="Total Orders" value={String(summary?.totalOrders ?? 0)} />
-            <SummaryCard label="Total Revenue" value={formatMoney(summary?.totalRevenue)} />
+            <SummaryCard label="Total Customers" value={String(summary?.totalCustomers ?? 0)} helper={`${summary?.newsletterSubscribers ?? 0} subscribed`} />
+            <SummaryCard label="Active Customers" value={String(summary?.activeCustomers ?? 0)} helper={`${summary?.blockedCustomers ?? 0} blocked`} />
+            <SummaryCard label="Average Customer Value" value={formatMoney(averageCustomerValue)} helper={`${summary?.totalOrders ?? 0} total orders`} />
+            <SummaryCard label="Total Revenue" value={formatMoney(summary?.totalRevenue)} helper={`${summary?.totalReturnRequests ?? 0} returns / ${formatMoney(summary?.totalRefunded)} refunded`} />
           </section>
 
           {/* Messages */}
@@ -297,7 +302,7 @@ export default function CustomersPage() {
             {/* Pagination */}
             <div className="flex flex-col gap-4 border-t border-zinc-800 px-5 py-5 text-sm sm:flex-row sm:items-center sm:justify-between">
               <p className="text-zinc-400">
-                Page {page} of {totalPages} - Showing {customers.length} customers
+                Page {page} of {totalPages} - Showing {customers.length} of {summary?.totalCustomers ?? customers.length} customers
               </p>
               <div className="flex gap-3">
                 <button
@@ -325,13 +330,14 @@ export default function CustomersPage() {
 
 /* ==================== DARK THEME COMPONENTS ==================== */
 
-function SummaryCard({ label, value }: { label: string; value: string }) {
+function SummaryCard({ label, value, helper }: { label: string; value: string; helper?: string }) {
   return (
     <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700 sm:p-6">
       <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">
         {label}
       </p>
       <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
+      {helper ? <p className="mt-3 text-sm leading-5 text-zinc-500">{helper}</p> : null}
     </article>
   );
 }

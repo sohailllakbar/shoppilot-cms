@@ -42,9 +42,10 @@ const formatMoney = (value?: number | null) => `PKR ${new Intl.NumberFormat("en-
 const formatLabel = (value: string) => value.replaceAll("_", " ");
 const badgeClass = (value: string) => statusStyles[value] ?? fallbackBadgeStyle;
 const productName = (product: string | InventoryProduct | null | undefined) => {
-  if (!product) return "Product unavailable";
-  return typeof product === "string" ? product : product.name || product.slug || product._id || "Product unavailable";
+  if (!product) return "Linked product missing";
+  return typeof product === "string" ? product : product.name || product.slug || product._id || "Linked product missing";
 };
+const isMissingProduct = (product: string | InventoryProduct | null | undefined) => product === null || product === undefined;
 const safeNumber = (value?: number | null) => (Number.isFinite(value ?? 0) ? value ?? 0 : 0);
 const availableQuantity = (quantity?: number | null, reserved?: number | null, available?: number | null) => safeNumber(available) || Math.max(safeNumber(quantity) - safeNumber(reserved), 0);
 const readNumber = (value: string, label: string, { integer = false, allowZero = true } = {}) => {
@@ -64,9 +65,9 @@ export default function InventoryPage() {
   const [isActive, setIsActive] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [totalRecords, setTotalRecords] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [productSearch, setProductSearch] = useState("");
   const [products, setProducts] = useState<ProductListItem[]>([]);
@@ -100,6 +101,7 @@ export default function InventoryPage() {
       setInventory(response.data?.inventory ?? []);
       setSummary(response.data?.summary ?? null);
       setTotalPages(response.data?.pagination.totalPages || 1);
+      setTotalRecords(response.data?.pagination.total ?? 0);
     } catch (loadError) {
       const loadMessage = loadError instanceof Error ? loadError.message : "Unable to load inventory";
       setError(loadMessage);
@@ -152,7 +154,6 @@ export default function InventoryPage() {
   const createInventory = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsCreating(true);
-    setMessage("");
     setError("");
     try {
       if (!createForm.product) throw new Error("Select a product before creating inventory.");
@@ -187,7 +188,6 @@ export default function InventoryPage() {
       });
       setSelectedProduct(null);
       setProductSearch("");
-      setMessage("Inventory record created.");
       toast.success("Inventory record created.");
       await loadInventory();
     } catch (createError) {
@@ -219,7 +219,17 @@ export default function InventoryPage() {
             <SummaryCard label="Available units" value={String(summary?.totalAvailable ?? 0)} />
             <SummaryCard label="Low stock" value={String(summary?.lowStock ?? 0)} />
             <SummaryCard label="Out of stock" value={String(summary?.outOfStock ?? 0)} />
+            <SummaryCard label="Product links needing cleanup" value={String(summary?.missingProducts ?? 0)} tone={(summary?.missingProducts ?? 0) > 0 ? "warning" : "default"} />
           </section>
+
+          {(summary?.missingProducts ?? 0) > 0 ? (
+            <section className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
+              <p className="font-semibold text-amber-200">Inventory cleanup needed</p>
+              <p className="mt-1 text-amber-100/80">
+                {summary?.missingProducts} inventory record{summary?.missingProducts === 1 ? "" : "s"} point to products that no longer exist. Review those rows before launch so stock reports stay accurate.
+              </p>
+            </section>
+          ) : null}
 
           <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl sm:p-6">
             <div className="flex flex-col gap-1">
@@ -303,7 +313,6 @@ export default function InventoryPage() {
             </form>
           </section>
 
-          {message ? <div className="rounded-xl border border-emerald-900/50 bg-emerald-950/50 p-4 text-sm font-medium text-emerald-400">{message}</div> : null}
           {error ? <div className="rounded-xl border border-red-900/50 bg-red-950/50 p-4 text-sm font-medium text-red-400">{error}</div> : null}
 
           <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
@@ -372,6 +381,11 @@ export default function InventoryPage() {
                         <td className="border-r border-zinc-800 px-5 py-5">
                           <p className="max-w-[280px] truncate font-semibold text-white" title={productName(item.product)}>{productName(item.product)}</p>
                           <p className="mt-1 max-w-[280px] truncate text-xs text-zinc-500">{item.sku || "No SKU"} | {item.warehouseLocation || "No warehouse"}</p>
+                          {isMissingProduct(item.product) ? (
+                            <p className="mt-2 inline-flex rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-300">
+                              Product deleted — review cleanup
+                            </p>
+                          ) : null}
                         </td>
                         <td className="border-r border-zinc-800 px-5 py-5 text-center">
                           <span className={`inline-flex rounded-full border px-3 py-2 text-[11px] font-semibold capitalize ${badgeClass(item.stockStatus ?? "")}`}>
@@ -402,7 +416,7 @@ export default function InventoryPage() {
 
             <div className="flex flex-col gap-4 border-t border-zinc-800 px-5 py-5 text-sm sm:flex-row sm:items-center sm:justify-between">
               <p className="text-zinc-400">
-                Page {page} of {totalPages}
+                Showing {inventory.length} of {totalRecords} records · Page {page} of {totalPages}
               </p>
               <div className="flex gap-2">
                 <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="h-10 rounded-xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50">
@@ -420,10 +434,10 @@ export default function InventoryPage() {
   );
 }
 
-function SummaryCard({ label, value }: { label: string; value: string }) {
+function SummaryCard({ label, value, tone = "default" }: { label: string; value: string; tone?: "default" | "warning" }) {
   return (
-    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700 sm:p-6">
-      <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p>
+    <article className={`rounded-2xl border p-5 shadow-xl transition sm:p-6 ${tone === "warning" ? "border-amber-500/30 bg-amber-500/10 hover:border-amber-500/50" : "border-zinc-800 bg-zinc-950 hover:border-zinc-700"}`}>
+      <p className={`font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] ${tone === "warning" ? "text-amber-300" : "text-zinc-500"}`}>{label}</p>
       <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
     </article>
   );

@@ -58,9 +58,9 @@ const formatDate = (value?: string | null) => {
 };
 
 const productName = (product: Review["product"]) => {
-  if (!product) return "Product unavailable";
-  if (typeof product === "string") return product || "Product unavailable";
-  return product.name || product.slug || product._id || "Product unavailable";
+  if (!product) return "Linked product missing";
+  if (typeof product === "string") return product || "Linked product missing";
+  return product.name || product.slug || product._id || "Linked product missing";
 };
 
 const productImage = (product: Review["product"]) => {
@@ -154,8 +154,8 @@ export default function ReviewsPage() {
   const [statusUpdatingId, setStatusUpdatingId] = useState("");
   const [editingId, setEditingId] = useState("");
   const [showCreate, setShowCreate] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [summary, setSummary] = useState<ReviewListResponse["summary"] | null>(null);
   const [editForm, setEditForm] = useState<ReviewForm>(emptyForm);
   const [createForm, setCreateForm] = useState<ReviewForm>(emptyForm);
 
@@ -174,6 +174,7 @@ export default function ReviewsPage() {
       setReviews(response.data?.reviews ?? []);
       setTotalPages(Math.max(1, response.data?.pagination.totalPages || 1));
       setTotalReviews(response.data?.pagination.total ?? 0);
+      setSummary(response.data?.summary ?? null);
     } catch (loadError) {
       const message = loadError instanceof Error ? loadError.message : "Unable to load reviews";
       setError(message);
@@ -214,7 +215,6 @@ export default function ReviewsPage() {
   const createReview = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSaving(true);
-    setMessage("");
     setError("");
     try {
       await apiFetch<ReviewDetailResponse>("/api/reviews", {
@@ -223,7 +223,6 @@ export default function ReviewsPage() {
       });
       setCreateForm(emptyForm);
       setShowCreate(false);
-      setMessage("Review created successfully. Approve it to make it visible.");
       toast.success("Review created successfully.");
       await loadReviews();
     } catch (createError) {
@@ -238,7 +237,6 @@ export default function ReviewsPage() {
 
   const beginEdit = (review: Review) => {
     setEditingId(review._id);
-    setMessage("");
     setError("");
     setEditForm(formFromReview(review));
   };
@@ -248,7 +246,6 @@ export default function ReviewsPage() {
     if (!editingId) return;
 
     setIsSaving(true);
-    setMessage("");
     setError("");
     try {
       await apiFetch<ReviewDetailResponse>(`/api/reviews/${editingId}`, {
@@ -256,7 +253,6 @@ export default function ReviewsPage() {
         body: JSON.stringify(payloadFromForm(editForm, { requireProduct: false })),
       });
       setEditingId("");
-      setMessage("Review updated successfully.");
       toast.success("Review updated successfully.");
       await loadReviews();
     } catch (saveError) {
@@ -270,7 +266,6 @@ export default function ReviewsPage() {
 
   const updateStatus = async (review: Review, nextStatus: ReviewStatus) => {
     if (review.status === nextStatus || statusUpdatingId) return;
-    setMessage("");
     setError("");
     setStatusUpdatingId(review._id);
     try {
@@ -278,7 +273,6 @@ export default function ReviewsPage() {
         method: "PATCH",
         body: JSON.stringify({ status: nextStatus }),
       });
-      setMessage(`Review marked as ${nextStatus}.`);
       toast.success(`Review marked as ${nextStatus}.`);
       await loadReviews();
     } catch (statusError) {
@@ -298,11 +292,9 @@ export default function ReviewsPage() {
     if (!confirmed) return;
 
     setDeletingId(review._id);
-    setMessage("");
     setError("");
     try {
       await apiFetch(`/api/reviews/${review._id}`, { method: "DELETE" });
-      setMessage("Review deleted successfully.");
       toast.success("Review deleted successfully.");
       if (reviews.length === 1 && page > 1) {
         setPage((value) => Math.max(1, value - 1));
@@ -318,10 +310,6 @@ export default function ReviewsPage() {
       setDeletingId("");
     }
   };
-
-  const pendingOnPage = reviews.filter((review) => review.status === "pending").length;
-  const approvedOnPage = reviews.filter((review) => review.status === "approved").length;
-  const featuredOnPage = reviews.filter((review) => review.isFeatured).length;
 
   return (
     <AuthGuard>
@@ -363,16 +351,11 @@ export default function ReviewsPage() {
           {/* Summary Cards */}
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <SummaryCard label="Total Reviews" value={String(totalReviews)} />
-            <SummaryCard label="Pending Moderation" value={String(pendingOnPage)} />
-            <SummaryCard label="Approved" value={String(approvedOnPage)} />
-            <SummaryCard label="Featured Testimonials" value={String(featuredOnPage)} />
+            <SummaryCard label="Pending Moderation" value={String(summary?.pending ?? 0)} helper={`${summary?.approved ?? 0} approved`} />
+            <SummaryCard label="Average Rating" value={`${summary?.averageRating ?? 0}/5`} helper={`${summary?.rejected ?? 0} rejected`} />
+            <SummaryCard label="Featured Testimonials" value={String(summary?.featured ?? 0)} helper={`${summary?.missingProducts ?? 0} missing product links`} />
           </section>
 
-          {message && (
-            <div className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 p-4 text-sm font-medium text-emerald-400">
-              {message}
-            </div>
-          )}
           {error && (
             <div className="rounded-2xl border border-red-900/50 bg-red-950/50 p-4 text-sm font-medium text-red-400">
               {error}
@@ -640,13 +623,14 @@ export default function ReviewsPage() {
 
 /* ==================== DARK MODE COMPONENTS ==================== */
 
-function SummaryCard({ label, value }: { label: string; value: string }) {
+function SummaryCard({ label, value, helper }: { label: string; value: string; helper?: string }) {
   return (
     <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700">
       <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">
         {label}
       </p>
       <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
+      {helper ? <p className="mt-2 text-xs font-medium text-zinc-500">{helper}</p> : null}
     </article>
   );
 }

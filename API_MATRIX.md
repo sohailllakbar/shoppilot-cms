@@ -34,9 +34,9 @@ This document tracks backend API documentation, Postman readiness, and tested st
 | 11 | P0 | Settings | Tested - Partial | Core settings tested in Postman; 2026-06-20 local retest confirmed public settings read for payment/delivery rules. Expanded Product Detail Page Builder save/load fields still need focused Postman retest. |
 | 12 | P1 | Cart | Tested - Working | Tested app module API; 2026-06-20 E2E QA passed cart add with selected options and selected variant. |
 | 13 | P1 | Checkout | Tested - Working | Tested app module API; 2026-06-20 focused retest confirmed store-controlled delivery fee, payment-method availability enforcement against store settings, order creation, cart clearing, and stock decrement. |
-| 14 | P1 | Coupons | Tested - Working | Tested app module API. |
+| 14 | P1 | Coupons | Tested - Working | Tested app module API; admin list summary now returns full promotion metrics with coupon pagination. |
 | 15 | P1 | Wishlist | Tested - Working | Tested app module API. |
-| 16 | P1 | Reviews | Retest Required | Added public approved-featured testimonials endpoint for storefront home sections. |
+| 16 | P1 | Reviews | Tested - Working | Added public approved-featured testimonials endpoint for storefront home sections; admin list now returns full moderation summary metrics and supports product-name search. |
 | 17 | P1 | CMS - Banners | Tested - Working | Tested app module API. |
 | 18 | P1 | CMS - Pages | Tested - Working | Tested app module API. |
 | 19 | P1 | CMS - FAQs | Tested - Working | Tested app module API. |
@@ -88,11 +88,12 @@ This document tracks backend API documentation, Postman readiness, and tested st
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
-| GET | `/api/categories` | Public | `listCategoriesController` / `listCategories` | Pagination query, optional `search`, `isActive` | Category `items` and `pagination` | working |
+| GET | `/api/categories` | Public | `listCategoriesController` / `listCategories` | Pagination query, optional `search`, `isActive` | Category `items` with `productCount` and `pagination` | working |
+| GET | `/api/categories/summary` | Admin: `super_admin`, `store_admin` | `categorySummaryController` / `getCategorySummary` | None | Total, active, and inactive category counts for CMS summary cards | working |
 | GET | `/api/categories/:id` | Public | `getCategoryController` / `getCategoryById` | Param: category ObjectId | `category` | working |
 | POST | `/api/categories` | Admin: `super_admin`, `store_admin` | `createCategoryController` / `createCategory` | Body: category fields | Created `category` | working |
 | PATCH | `/api/categories/:id` | Admin: `super_admin`, `store_admin` | `updateCategoryController` / `updateCategory` | Param: category ObjectId; body: category fields | Updated `category` | working |
-| DELETE | `/api/categories/:id` | Admin: `super_admin`, `store_admin` | `deleteCategoryController` / `deleteCategory` | Param: category ObjectId | Deleted `category` | working |
+| DELETE | `/api/categories/:id` | Admin: `super_admin`, `store_admin` | `deleteCategoryController` / `deleteCategory` | Param: category ObjectId | Deleted `category`; returns 409 when products still reference the category | working |
 
 ## P0: Products
 
@@ -134,7 +135,8 @@ Core product CRUD was previously tested and working. Since then, product create/
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | POST | `/api/orders` | Public | `createOrderController` / `createOrder` | Body: customer, shipping, item, amount, payment fields | Created `order` with calculated totals | working |
-| GET | `/api/orders` | Admin: `super_admin`, `store_admin` | `listOrdersController` / `listOrders` | Pagination query, optional `status`, `search` | `orders` and `pagination` | working |
+| GET | `/api/orders` | Admin: `super_admin`, `store_admin` | `listOrdersController` / `listOrders` | Pagination query, optional `status`, `search`; search supports customer name/email/phone and generated `ORD-xxxxxx` order references | `orders` and `pagination` | working |
+| GET | `/api/orders/summary` | Admin: `super_admin`, `store_admin` | `orderSummaryController` / `getOrderSummary` | None | Order counts by status/payment plus total, delivered, and open order value metrics | working |
 | GET | `/api/orders/:id` | Admin: `super_admin`, `store_admin` | `getOrderController` / `getOrderById` | Param: order ObjectId | `order` | working |
 | PATCH | `/api/orders/:id/status` | Admin: `super_admin`, `store_admin` | `updateOrderStatusController` / `updateOrderStatus` | Param: order ObjectId; body: `status` | Updated `order` | working |
 | DELETE | `/api/orders/:id` | Admin: `super_admin`, `store_admin` | `deleteOrderController` / `deleteOrder` | Param: order ObjectId | Delete success message | working |
@@ -146,7 +148,7 @@ Core product CRUD was previously tested and working. Since then, product create/
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | POST | `/api/inventory` | Admin: `super_admin`, `store_admin` | `createInventoryController` / inventory service | Body: inventory record fields | Created inventory record | working |
-| GET | `/api/inventory` | Admin: `super_admin`, `store_admin` | `listInventoryController` / inventory service | Pagination/filter query, including `search`, `stockStatus`, `isActive`, low-stock, warehouse/supplier, product, and sorting | Inventory list and pagination | working |
+| GET | `/api/inventory` | Admin: `super_admin`, `store_admin` | `listInventoryController` / inventory service | Pagination/filter query, including `search`, `stockStatus`, `isActive`, low-stock, warehouse/supplier, product, and sorting | Inventory list, pagination, and summary including missing product link cleanup count | working |
 | GET | `/api/inventory/low-stock` | Admin: `super_admin`, `store_admin` | `listLowStockInventoryController` / inventory service | Low-stock query | Low-stock inventory records | working |
 | GET | `/api/inventory/out-of-stock` | Admin: `super_admin`, `store_admin` | `listOutOfStockInventoryController` / inventory service | Query | Out-of-stock inventory records | working |
 | GET | `/api/inventory/product/:productId` | Admin: `super_admin`, `store_admin` | `getInventoryByProductController` / inventory service | Param: product ObjectId | Inventory record for product | working |

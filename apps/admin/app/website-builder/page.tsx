@@ -16,6 +16,7 @@ import {
 import Link from "next/link";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
+import { storefrontUrl } from "../lib/storefront";
 
 const homeSections = [
   {
@@ -143,7 +144,7 @@ export default function WebsiteBuilderOverviewPage() {
                   <Link href="/website-builder/pages/product-detail" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-5 text-center text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
                     Product page builder
                   </Link>
-                  <Link href="http://localhost:3000/" target="_blank" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-5 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
+                  <Link href={storefrontUrl()} target="_blank" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-5 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
                     <Eye className="h-4 w-4" />
                     Preview storefront
                   </Link>

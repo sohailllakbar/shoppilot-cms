@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
+import { useAdminToast } from "../../components/AdminToast";
 import { apiFetch } from "../../lib/api";
 import type { Order, OrderDetailResponse, OrderStatus } from "../types";
 
@@ -37,12 +38,12 @@ const badgeClass = (styles: Record<string, string>, value: string) => styles[val
 const orderNumber = (order: Order) => `ORD-${order._id.slice(-6).toUpperCase()}`;
 
 export default function OrderDetailPage() {
+  const toast = useAdminToast();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const orderId = params.id;
   const [order, setOrder] = useState<Order | null>(null);
   const [status, setStatus] = useState<OrderStatus>("pending");
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -73,7 +74,6 @@ export default function OrderDetailPage() {
 
   const updateStatus = async () => {
     setIsSaving(true);
-    setMessage("");
     setError("");
 
     try {
@@ -82,9 +82,10 @@ export default function OrderDetailPage() {
         body: JSON.stringify({ status })
       });
       syncOrder(response.data?.order ?? null);
-      setMessage("Order status updated successfully.");
+      toast.success("Order status updated successfully.");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to update order status");
+      const saveMessage = saveError instanceof Error ? saveError.message : "Unable to update order status";
+      toast.error(saveMessage);
     } finally {
       setIsSaving(false);
     }
@@ -95,14 +96,15 @@ export default function OrderDetailPage() {
     if (!confirmed) return;
 
     setIsDeleting(true);
-    setMessage("");
     setError("");
 
     try {
       await apiFetch(`/api/orders/${orderId}`, { method: "DELETE" });
+      toast.success("Order deleted successfully.");
       router.replace("/orders");
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Unable to delete order");
+      const deleteMessage = deleteError instanceof Error ? deleteError.message : "Unable to delete order";
+      toast.error(deleteMessage);
     } finally {
       setIsDeleting(false);
     }
@@ -136,7 +138,6 @@ export default function OrderDetailPage() {
           </section>
 
           {error ? <div className="rounded-3xl border border-red-900/50 bg-red-950/50 p-5 text-sm font-semibold text-red-400">{error}</div> : null}
-          {message ? <div className="rounded-3xl border border-emerald-900/50 bg-emerald-950/50 p-5 text-sm font-semibold text-emerald-400">{message}</div> : null}
 
           {isLoading ? (
             <div className="rounded-3xl border border-zinc-800 bg-zinc-950 px-5 py-12 text-center text-sm font-semibold text-zinc-400 shadow-xl">

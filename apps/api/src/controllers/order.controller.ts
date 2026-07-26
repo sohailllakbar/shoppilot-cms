@@ -3,6 +3,7 @@ import {
   createOrder,
   deleteOrder,
   getOrderById,
+  getOrderSummary,
   listOrders,
   updateOrderStatus
 } from "../services/order.service.js";
@@ -35,6 +36,16 @@ export const listOrdersController: RequestHandler = async (req, res, next) => {
     const result = await listOrders(req.query as unknown as ListOrdersQuery);
 
     sendSuccess(res, 200, "Orders fetched successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const orderSummaryController: RequestHandler = async (_req, res, next) => {
+  try {
+    const result = await getOrderSummary();
+
+    sendSuccess(res, 200, "Order summary fetched successfully", result);
   } catch (error) {
     next(error);
   }

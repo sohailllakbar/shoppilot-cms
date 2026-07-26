@@ -37,7 +37,7 @@ const ensureProductExists = async (productId: string) => {
   }
 };
 
-const buildReviewFilter = (query: ListReviewsQuery): FilterQuery<Review> => {
+const buildReviewFilter = async (query: ListReviewsQuery): Promise<FilterQuery<Review>> => {
   const filter: FilterQuery<Review> = {};
 
   if (query.status) {
@@ -50,16 +50,82 @@ const buildReviewFilter = (query: ListReviewsQuery): FilterQuery<Review> => {
 
   if (query.search) {
     const searchPattern = new RegExp(escapeRegex(query.search), "i");
+    const matchingProducts = await ProductModel.find({
+      $or: [{ name: searchPattern }, { slug: searchPattern }, { sku: searchPattern }]
+    })
+      .select("_id")
+      .limit(100)
+      .lean<{ _id: unknown }[]>();
+    const productIds = matchingProducts.map((product) => product._id);
 
     filter.$or = [
       { customerName: searchPattern },
       { customerEmail: searchPattern },
       { title: searchPattern },
-      { comment: searchPattern }
+      { comment: searchPattern },
+      ...(productIds.length ? [{ product: { $in: productIds } }] : [])
     ];
   }
 
   return filter;
+};
+
+const getReviewSummary = async () => {
+  const reviews = await ReviewModel.aggregate<{
+    rating: number;
+    status: "pending" | "approved" | "rejected";
+    isFeatured: boolean;
+    linkedProductCount: number;
+  }>([
+    {
+      $lookup: {
+        from: "products",
+        localField: "product",
+        foreignField: "_id",
+        as: "linkedProduct"
+      }
+    },
+    {
+      $project: {
+        rating: 1,
+        status: 1,
+        isFeatured: 1,
+        linkedProductCount: { $size: "$linkedProduct" }
+      }
+    }
+  ]);
+
+  const summary = reviews.reduce(
+    (result, review) => {
+      result.total += 1;
+      result.ratingTotal += Number.isFinite(review.rating) ? review.rating : 0;
+      if (review.status === "pending") result.pending += 1;
+      if (review.status === "approved") result.approved += 1;
+      if (review.status === "rejected") result.rejected += 1;
+      if (review.isFeatured) result.featured += 1;
+      if (review.linkedProductCount === 0) result.missingProducts += 1;
+      return result;
+    },
+    {
+      total: 0,
+      pending: 0,
+      approved: 0,
+      rejected: 0,
+      featured: 0,
+      missingProducts: 0,
+      ratingTotal: 0
+    }
+  );
+
+  return {
+    total: summary.total,
+    pending: summary.pending,
+    approved: summary.approved,
+    rejected: summary.rejected,
+    featured: summary.featured,
+    missingProducts: summary.missingProducts,
+    averageRating: summary.total === 0 ? 0 : Number((summary.ratingTotal / summary.total).toFixed(1))
+  };
 };
 
 const calculateProductReviewStats = async (productId: string) => {
@@ -92,16 +158,17 @@ export const createReview = async (input: CreateReviewInput) => {
 };
 
 export const listReviews = async (query: ListReviewsQuery) => {
-  const filter = buildReviewFilter(query);
+  const filter = await buildReviewFilter(query);
   const skip = (query.page - 1) * query.limit;
 
-  const [reviews, total] = await Promise.all([
+  const [reviews, total, summary] = await Promise.all([
     ReviewModel.find(filter)
       .populate("product", "name slug images")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(query.limit),
-    ReviewModel.countDocuments(filter)
+    ReviewModel.countDocuments(filter),
+    getReviewSummary()
   ]);
 
   return {
@@ -111,7 +178,8 @@ export const listReviews = async (query: ListReviewsQuery) => {
       limit: query.limit,
       total,
       totalPages: Math.ceil(total / query.limit)
-    }
+    },
+    summary
   };
 };
 

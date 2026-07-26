@@ -17,16 +17,109 @@ const buildOrderFilter = (query: ListOrdersQuery): FilterQuery<Order> => {
   }
 
   if (query.search) {
-    const searchPattern = new RegExp(escapeRegex(query.search), "i");
-
-    filter.$or = [
+    const normalizedSearch = query.search.trim();
+    const orderNumberSearch = normalizedSearch.replace(/^ord-/i, "");
+    const searchPattern = new RegExp(escapeRegex(normalizedSearch), "i");
+    const searchConditions: FilterQuery<Order>[] = [
       { customerName: searchPattern },
       { customerEmail: searchPattern },
       { customerPhone: searchPattern }
     ];
+
+    if (/^[a-f\d]{6,24}$/i.test(orderNumberSearch)) {
+      searchConditions.push({
+        $expr: {
+          $regexMatch: {
+            input: { $toString: "$_id" },
+            regex: `${escapeRegex(orderNumberSearch)}$`,
+            options: "i"
+          }
+        }
+      } as FilterQuery<Order>);
+    }
+
+    filter.$or = searchConditions;
   }
 
   return filter;
+};
+
+export const getOrderSummary = async () => {
+  const [totalOrders, statusRows, paymentRows, valueRows] = await Promise.all([
+    OrderModel.countDocuments(),
+    OrderModel.aggregate<{ _id: string; count: number; value: number }>([
+      {
+        $group: {
+          _id: "$status",
+          count: { $sum: 1 },
+          value: { $sum: "$totalAmount" }
+        }
+      }
+    ]),
+    OrderModel.aggregate<{ _id: string; count: number; value: number }>([
+      {
+        $group: {
+          _id: "$paymentStatus",
+          count: { $sum: 1 },
+          value: { $sum: "$totalAmount" }
+        }
+      }
+    ]),
+    OrderModel.aggregate<{ _id: null; totalOrderValue: number; deliveredRevenue: number; openOrderValue: number }>([
+      {
+        $group: {
+          _id: null,
+          totalOrderValue: { $sum: "$totalAmount" },
+          deliveredRevenue: {
+            $sum: {
+              $cond: [{ $eq: ["$status", "delivered"] }, "$totalAmount", 0]
+            }
+          },
+          openOrderValue: {
+            $sum: {
+              $cond: [{ $in: ["$status", ["pending", "confirmed", "processing", "shipped"]] }, "$totalAmount", 0]
+            }
+          }
+        }
+      }
+    ])
+  ]);
+
+  const countStatus = (status: string) => statusRows.find((row) => row._id === status)?.count ?? 0;
+  const countPayment = (paymentStatus: string) => paymentRows.find((row) => row._id === paymentStatus)?.count ?? 0;
+  const values = valueRows[0] ?? {
+    _id: null,
+    totalOrderValue: 0,
+    deliveredRevenue: 0,
+    openOrderValue: 0
+  };
+
+  return {
+    totalOrders,
+    pendingOrders: countStatus("pending"),
+    confirmedOrders: countStatus("confirmed"),
+    processingOrders: countStatus("processing"),
+    shippedOrders: countStatus("shipped"),
+    deliveredOrders: countStatus("delivered"),
+    cancelledOrders: countStatus("cancelled"),
+    unpaidOrders: countPayment("unpaid"),
+    paidOrders: countPayment("paid"),
+    failedPayments: countPayment("failed"),
+    refundedPayments: countPayment("refunded"),
+    totalOrderValue: values.totalOrderValue,
+    deliveredRevenue: values.deliveredRevenue,
+    openOrderValue: values.openOrderValue,
+    statusBreakdown: statusRows.map((row) => ({
+      status: row._id,
+      count: row.count,
+      value: row.value
+    })),
+    paymentBreakdown: paymentRows.map((row) => ({
+      paymentStatus: row._id,
+      count: row.count,
+      value: row.value
+    }))
+  };
 };
 
 const calculateOrderSummary = (input: CreateOrderInput) => {

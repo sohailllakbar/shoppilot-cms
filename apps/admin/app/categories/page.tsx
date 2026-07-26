@@ -7,7 +7,7 @@ import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
-import type { Category, CategoryDetailResponse, CategoryListResponse } from "./types";
+import type { Category, CategoryDetailResponse, CategoryListResponse, CategorySummaryResponse } from "./types";
 
 const slugify = (value: string) =>
   value
@@ -48,6 +48,7 @@ const validateCategoryForm = (form: CategoryForm) => {
 export default function CategoriesPage() {
   const toast = useAdminToast();
   const [categories, setCategories] = useState<Category[]>([]);
+  const [summary, setSummary] = useState<CategorySummaryResponse | null>(null);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -57,7 +58,6 @@ export default function CategoriesPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [deletingId, setDeletingId] = useState("");
   const [editingId, setEditingId] = useState("");
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [form, setForm] = useState<CategoryForm>(emptyForm);
   const [editForm, setEditForm] = useState<CategoryForm>(emptyForm);
@@ -68,8 +68,9 @@ export default function CategoriesPage() {
     return params.toString();
   }, [page, search]);
 
-  const activeCategories = categories.filter((category) => category.isActive).length;
-  const inactiveCategories = categories.length - activeCategories;
+  const activeCategories = summary?.activeCategories ?? categories.filter((category) => category.isActive).length;
+  const inactiveCategories = summary?.inactiveCategories ?? Math.max(0, totalCategories - activeCategories);
+  const categoryProductCount = categories.reduce((total, category) => total + (category.productCount ?? 0), 0);
 
   const loadCategories = async () => {
     setIsLoading(true);
@@ -86,9 +87,50 @@ export default function CategoriesPage() {
     }
   };
 
+  const loadCategorySummary = async () => {
+    try {
+      const response = await apiFetch<CategorySummaryResponse>("/api/categories/summary");
+      setSummary(response.data ?? null);
+    } catch {
+      setSummary(null);
+    }
+  };
+
   useEffect(() => {
     void loadCategories();
   }, [query]);
+
+  useEffect(() => {
+    void loadCategorySummary();
+  }, []);
+
+  const hasCreateDraft = useMemo(() => JSON.stringify(form) !== JSON.stringify(emptyForm), [form]);
+  const hasEditDraft = useMemo(() => {
+    if (!editingId) return false;
+    const category = categories.find((item) => item._id === editingId);
+    if (!category) return false;
+
+    return (
+      editForm.name !== category.name ||
+      editForm.slug !== category.slug ||
+      editForm.description !== category.description ||
+      editForm.image !== category.image ||
+      editForm.sortOrder !== String(category.sortOrder) ||
+      editForm.isActive !== category.isActive
+    );
+  }, [categories, editForm, editingId]);
+
+  useEffect(() => {
+    if (!hasCreateDraft && !hasEditDraft) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasCreateDraft, hasEditDraft]);
 
   const updateForm = (field: keyof CategoryForm, value: string | boolean) => {
     setForm((current) => {
@@ -115,8 +157,8 @@ export default function CategoriesPage() {
   };
 
   const beginEdit = (category: Category) => {
+    if (hasEditDraft && !window.confirm("Discard unsaved category changes?")) return;
     setEditingId(category._id);
-    setMessage("");
     setError("");
     setEditForm({
       name: category.name,
@@ -128,14 +170,17 @@ export default function CategoriesPage() {
     });
   };
 
+  const cancelEdit = () => {
+    if (hasEditDraft && !window.confirm("Discard unsaved category changes?")) return;
+    setEditingId("");
+  };
+
   const createCategory = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsCreating(true);
-    setMessage("");
     setError("");
     const validationError = validateCategoryForm(form);
     if (validationError) {
-      setError(validationError);
       toast.error(validationError);
       setIsCreating(false);
       return;
@@ -153,13 +198,12 @@ export default function CategoriesPage() {
         }),
       });
       resetCreateForm();
-      setMessage("Category created successfully.");
       toast.success("Category created successfully.");
       await loadCategories();
+      await loadCategorySummary();
     } catch (createError) {
       const createMessage =
         createError instanceof Error ? createError.message : "Unable to create category";
-      setError(createMessage);
       toast.error(createMessage);
     } finally {
       setIsCreating(false);
@@ -171,11 +215,9 @@ export default function CategoriesPage() {
     if (!editingId) return;
 
     setIsSaving(true);
-    setMessage("");
     setError("");
     const validationError = validateCategoryForm(editForm);
     if (validationError) {
-      setError(validationError);
       toast.error(validationError);
       setIsSaving(false);
       return;
@@ -193,13 +235,12 @@ export default function CategoriesPage() {
         }),
       });
       setEditingId("");
-      setMessage("Category updated successfully.");
       toast.success("Category updated successfully.");
       await loadCategories();
+      await loadCategorySummary();
     } catch (saveError) {
       const saveMessage =
         saveError instanceof Error ? saveError.message : "Unable to update category";
-      setError(saveMessage);
       toast.error(saveMessage);
     } finally {
       setIsSaving(false);
@@ -211,21 +252,19 @@ export default function CategoriesPage() {
     if (!confirmed) return;
 
     setDeletingId(category._id);
-    setMessage("");
     setError("");
     try {
       await apiFetch(`/api/categories/${category._id}`, { method: "DELETE" });
-      setMessage("Category deleted successfully.");
       toast.success("Category deleted successfully.");
       if (categories.length === 1 && page > 1) {
         setPage((value) => Math.max(1, value - 1));
       } else {
         await loadCategories();
       }
+      await loadCategorySummary();
     } catch (deleteError) {
       const deleteMessage =
         deleteError instanceof Error ? deleteError.message : "Unable to delete category";
-      setError(deleteMessage);
       toast.error(deleteMessage);
     } finally {
       setDeletingId("");
@@ -263,15 +302,10 @@ export default function CategoriesPage() {
             <SummaryCard label="Total categories" value={String(totalCategories)} />
             <SummaryCard label="Active" value={String(activeCategories)} />
             <SummaryCard label="Inactive" value={String(inactiveCategories)} />
-            <SummaryCard label="Visible on page" value={String(categories.length)} />
+            <SummaryCard label="Products in view" value={String(categoryProductCount)} />
           </section>
 
           {/* Messages */}
-          {message && (
-            <div className="rounded-3xl border border-emerald-900/50 bg-emerald-950/50 p-5 text-emerald-400">
-              {message}
-            </div>
-          )}
           {error && (
             <div className="rounded-3xl border border-red-900/50 bg-red-950/50 p-5 text-red-400">
               {error}
@@ -317,6 +351,9 @@ export default function CategoriesPage() {
                       Sort order
                     </th>
                     <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">
+                      Products
+                    </th>
+                    <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">
                       Status
                     </th>
                     <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">
@@ -340,7 +377,7 @@ export default function CategoriesPage() {
                       >
                         {editingId === category._id ? (
                           <td
-                            colSpan={5}
+                            colSpan={6}
                             className="border-b border-zinc-700 bg-zinc-900/50 px-5 py-6"
                           >
                             <form
@@ -404,7 +441,7 @@ export default function CategoriesPage() {
                                 </button>
                                 <button
                                   type="button"
-                                  onClick={() => setEditingId("")}
+                                  onClick={cancelEdit}
                                   className="h-11 rounded-xl border border-zinc-700 bg-zinc-900 px-5 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800"
                                 >
                                   Cancel
@@ -452,6 +489,11 @@ export default function CategoriesPage() {
                               {category.sortOrder}
                             </td>
                             <td className="border-r border-zinc-800 px-5 py-5 text-center">
+                              <span className={`inline-flex rounded-full border px-3 py-2 text-[11px] font-semibold ${category.productCount ? "border-sky-500/50 bg-sky-500/10 text-sky-300" : "border-zinc-700 bg-zinc-900 text-zinc-400"}`}>
+                                {category.productCount ?? 0} products
+                              </span>
+                            </td>
+                            <td className="border-r border-zinc-800 px-5 py-5 text-center">
                               <span
                                 className={`inline-flex rounded-full border px-3 py-2 text-[11px] font-semibold ${
                                   category.isActive
@@ -494,8 +536,8 @@ export default function CategoriesPage() {
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={5} className="px-8 py-24 text-center text-zinc-400">
-                        No categories found
+                      <td colSpan={6} className="px-8 py-24 text-center text-zinc-400">
+                        No categories found. Try a different search or create a new category below.
                       </td>
                     </tr>
                   )}

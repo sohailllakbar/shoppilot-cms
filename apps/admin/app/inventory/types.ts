@@ -62,6 +62,7 @@ export type InventoryListResponse = {
     lowStock: number;
     outOfStock: number;
     discontinued: number;
+    missingProducts?: number;
     totalQuantity: number;
     totalReserved: number;
     totalAvailable: number;

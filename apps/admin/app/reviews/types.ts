@@ -30,6 +30,15 @@ export type ReviewListResponse = {
     total: number;
     totalPages: number;
   };
+  summary?: {
+    total: number;
+    pending: number;
+    approved: number;
+    rejected: number;
+    featured: number;
+    averageRating: number;
+    missingProducts: number;
+  };
 };
 
 export type ReviewDetailResponse = {

@@ -6,6 +6,7 @@ import type { FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
+import type { ProductAnalytics } from "../analytics/types";
 import { apiFetch } from "../lib/api";
 import { ProductAttributesEditor } from "./ProductAttributesEditor";
 import type {
@@ -100,9 +101,9 @@ export default function ProductsPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreating, setIsCreating] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [totalProducts, setTotalProducts] = useState(0);
+  const [catalogSummary, setCatalogSummary] = useState<ProductAnalytics | null>(null);
   const [deletingProductId, setDeletingProductId] = useState("");
   const [form, setForm] = useState(productFormDefaults);
   const [attributes, setAttributes] = useState<ProductAttributeValue[]>(defaultAttributes);
@@ -133,6 +134,15 @@ export default function ProductsPage() {
     }
   };
 
+  const loadCatalogSummary = async () => {
+    try {
+      const response = await apiFetch<ProductAnalytics>("/api/analytics/products?lowStockThreshold=5");
+      setCatalogSummary(response.data ?? null);
+    } catch {
+      setCatalogSummary(null);
+    }
+  };
+
   const loadCategories = async () => {
     try {
       const response = await apiFetch<CategoryListResponse>("/api/categories?page=1&limit=100");
@@ -148,7 +158,29 @@ export default function ProductsPage() {
 
   useEffect(() => {
     void loadCategories();
+    void loadCatalogSummary();
   }, []);
+
+  const hasUnsavedProductDraft = useMemo(
+    () =>
+      JSON.stringify(form) !== JSON.stringify(productFormDefaults) ||
+      attributes.length > 0 ||
+      options.length > 0 ||
+      variants.length > 0,
+    [attributes.length, form, options.length, variants.length]
+  );
+
+  useEffect(() => {
+    if (!hasUnsavedProductDraft) return;
+
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [hasUnsavedProductDraft]);
 
   const updateForm = (field: keyof typeof form, value: string | boolean) => {
     setForm((current) => {
@@ -169,11 +201,9 @@ export default function ProductsPage() {
   const createProduct = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsCreating(true);
-    setMessage("");
     setError("");
     const validationError = validateProductForm(form);
     if (validationError) {
-      setError(validationError);
       toast.error(validationError);
       setIsCreating(false);
       return;
@@ -206,13 +236,12 @@ export default function ProductsPage() {
         }),
       });
       resetForm();
-      setMessage("Product created successfully.");
       toast.success("Product created successfully.");
       await loadProducts();
+      await loadCatalogSummary();
     } catch (createError) {
       const createMessage =
         createError instanceof Error ? createError.message : "Unable to create product";
-      setError(createMessage);
       toast.error(createMessage);
     } finally {
       setIsCreating(false);
@@ -226,23 +255,21 @@ export default function ProductsPage() {
     if (!confirmed) return;
 
     setDeletingProductId(product._id);
-    setMessage("");
     setError("");
 
     try {
       await apiFetch(`/api/products/${product._id}`, { method: "DELETE" });
-      setMessage(`Product "${product.name}" deleted successfully.`);
 
       if (products.length === 1 && page > 1) {
         setPage((currentPage) => Math.max(1, currentPage - 1));
       } else {
         await loadProducts();
       }
+      await loadCatalogSummary();
       toast.success(`Product "${product.name}" deleted successfully.`);
     } catch (deleteError) {
       const deleteMessage =
         deleteError instanceof Error ? deleteError.message : "Unable to delete product";
-      setError(deleteMessage);
       toast.error(deleteMessage);
     } finally {
       setDeletingProductId("");
@@ -250,9 +277,9 @@ export default function ProductsPage() {
   };
 
   const visibleProducts = products.length;
-  const activeProducts = products.filter((product) => product.isActive).length;
-  const featuredProducts = products.filter((product) => product.isFeatured).length;
-  const totalStock = products.reduce((sum, product) => sum + product.stock, 0);
+  const activeProducts = catalogSummary?.activeProducts ?? products.filter((product) => product.isActive).length;
+  const featuredProducts = catalogSummary?.featuredProducts ?? products.filter((product) => product.isFeatured).length;
+  const lowStockProducts = catalogSummary?.lowStockProducts ?? products.filter((product) => product.stock > 0 && product.stock <= 5).length;
   return (
     <AuthGuard>
       <AdminLayout>
@@ -290,16 +317,11 @@ export default function ProductsPage() {
           {/* Summary Cards */}
           <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4">
             <SummaryCard label="Total products" value={String(totalProducts)} />
-            <SummaryCard label="Active" value={String(activeProducts)} />
-            <SummaryCard label="Featured" value={String(featuredProducts)} />
-            <SummaryCard label="Stock on page" value={String(totalStock)} />
+            <SummaryCard label="Active catalog" value={String(activeProducts)} />
+            <SummaryCard label="Featured catalog" value={String(featuredProducts)} />
+            <SummaryCard label="Low stock" value={String(lowStockProducts)} />
           </section>
 
-          {message && (
-            <div className="rounded-3xl border border-emerald-900/50 bg-emerald-950/50 p-5 text-emerald-400">
-              {message}
-            </div>
-          )}
           {error && (
             <div className="rounded-3xl border border-red-900/50 bg-red-950/50 p-5 text-red-400">
               {error}
@@ -810,7 +832,7 @@ export default function ProductsPage() {
               <div className="pt-1">
                 <button
                   type="submit"
-                  disabled={isCreating || !form.category}
+                  disabled={isCreating}
                   className="min-h-12 w-full rounded-2xl bg-emerald-500 px-8 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:bg-zinc-700 disabled:text-zinc-400 sm:w-auto"
                 >
                   {isCreating ? "Creating Product..." : "Create Product"}
