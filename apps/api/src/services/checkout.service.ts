@@ -89,7 +89,7 @@ const getSnapshotImage = (product: ProductDocument, variant?: ProductVariantSnap
 };
 
 const assertPaymentMethodEnabled = async (paymentMethod: CheckoutInput["paymentMethod"]) => {
-  const settings = await SettingsModel.findOne({ singletonKey: "store-settings" }).lean();
+  const settings = await SettingsModel.findOne({}).lean();
   const isEnabled =
     paymentMethod === "cash_on_delivery"
       ? settings?.cashOnDeliveryEnabled !== false
@@ -155,7 +155,7 @@ const calculateCheckoutTotals = async (
   const subtotal = items.reduce((sum, item) => sum + item.total, 0);
   const couponResult = input.couponCode ? await applyCouponToAmount(input.couponCode, subtotal) : null;
   const discount = couponResult?.discountAmount ?? 0;
-  const settings = await SettingsModel.findOne({ singletonKey: "store-settings" }).lean();
+  const settings = await SettingsModel.findOne({}).lean();
   const baseDeliveryFee = Math.max(0, settings?.deliveryFee ?? 0);
   const freeDeliveryThreshold = Math.max(0, settings?.freeDeliveryThreshold ?? 0);
   const deliveryFee = freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold ? 0 : baseDeliveryFee;

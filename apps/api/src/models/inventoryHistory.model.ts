@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const inventoryActionTypes = [
   "create",
@@ -21,6 +22,12 @@ export const inventoryReferenceTypes = ["order", "return", "product", "manual", 
 
 const inventoryHistorySchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     inventory: {
       type: Schema.Types.ObjectId,
       ref: "Inventory",
@@ -88,6 +95,8 @@ const inventoryHistorySchema = new Schema(
 
 inventoryHistorySchema.index({ inventory: 1, createdAt: -1 });
 inventoryHistorySchema.index({ product: 1, createdAt: -1 });
+
+inventoryHistorySchema.plugin(tenantScopePlugin);
 
 export type InventoryHistory = InferSchemaType<typeof inventoryHistorySchema> & {
   _id: Types.ObjectId;

@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const pageSectionTypes = ["hero", "collection_grid", "category_grid", "product_grid", "banner", "content", "reviews", "faqs", "newsletter"] as const;
 export const pageSectionDataSources = ["manual", "featured_products", "latest_products", "sale_products", "category_products", "collections", "categories", "reviews", "faqs"] as const;
@@ -6,6 +7,12 @@ export const pageSectionLayouts = ["grid", "carousel", "split", "full_bleed", "c
 
 const pageSectionSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     pageKey: {
       type: String,
       required: true,
@@ -109,6 +116,8 @@ const pageSectionSchema = new Schema(
 
 pageSectionSchema.index({ pageKey: 1, isActive: 1, sortOrder: 1, createdAt: -1 });
 pageSectionSchema.index({ title: "text", subtitle: "text", description: "text" });
+
+pageSectionSchema.plugin(tenantScopePlugin);
 
 export type PageSection = InferSchemaType<typeof pageSectionSchema> & {
   _id: Types.ObjectId;

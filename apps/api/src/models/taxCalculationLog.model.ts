@@ -1,7 +1,9 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 const taxCalculationLogSchema = new Schema(
   {
+    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     subtotal: { type: Number, required: true, min: 0 },
     shippingFee: { type: Number, default: 0, min: 0 },
     discountAmount: { type: Number, default: 0, min: 0 },
@@ -29,6 +31,8 @@ const taxCalculationLogSchema = new Schema(
 
 taxCalculationLogSchema.index({ createdAt: -1 });
 taxCalculationLogSchema.index({ createdAt: -1, country: 1 });
+
+taxCalculationLogSchema.plugin(tenantScopePlugin);
 
 export type TaxCalculationLog = InferSchemaType<typeof taxCalculationLogSchema> & { _id: Types.ObjectId };
 export const TaxCalculationLogModel = model("TaxCalculationLog", taxCalculationLogSchema);

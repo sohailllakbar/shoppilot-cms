@@ -7,7 +7,8 @@
     "build": "tsc -p tsconfig.json",
     "dev": "tsx watch src/server.ts",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "migrate:multi-tenant": "tsx src/scripts/migrate-multi-tenant.ts"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

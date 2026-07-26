@@ -65,7 +65,7 @@ export type ProductPageTrustBlock = {
 
 export type StoreSettings = {
   _id: string;
-  singletonKey: string;
+  storeId: string;
   storeName: string;
   storeTagline: string;
   storeDescription: string;

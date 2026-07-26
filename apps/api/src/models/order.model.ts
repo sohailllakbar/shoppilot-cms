@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const orderStatuses = [
   "pending",
@@ -84,6 +85,12 @@ const orderItemSchema = new Schema(
 
 const orderSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     customerName: {
       type: String,
       required: true,
@@ -167,6 +174,8 @@ orderSchema.index({
   customerPhone: "text"
 });
 orderSchema.index({ status: 1, createdAt: -1 });
+
+orderSchema.plugin(tenantScopePlugin);
 
 export type Order = InferSchemaType<typeof orderSchema> & {
   _id: Types.ObjectId;

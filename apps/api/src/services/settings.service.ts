@@ -1,8 +1,6 @@
 import { SettingsModel } from "../models/settings.model.js";
 import type { UpdateSettingsInput } from "../validations/settings.validation.js";
 
-const singletonKey = "store-settings";
-
 const defaultProductInfoBlocks = [
   { id: "productLabel", enabled: true, order: 0, customLabel: "Product detail", settings: {} },
   { id: "title", enabled: true, order: 1, customLabel: "", settings: {} },
@@ -39,7 +37,6 @@ const defaultProductPageTrustBlocks = [
 ];
 
 export const defaultSettings = {
-  singletonKey,
   storeName: "ShopPilot Store",
   storeTagline: "Modern online shopping experience",
   storeDescription: "A professional e-commerce store powered by ShopPilot CMS",
@@ -164,7 +161,7 @@ export const defaultSettings = {
 
 export const getStoreSettings = async () => {
   return SettingsModel.findOneAndUpdate(
-    { singletonKey },
+    {},
     { $setOnInsert: defaultSettings },
     {
       new: true,
@@ -186,7 +183,7 @@ export const updateStoreSettings = async (input: UpdateSettingsInput, userId: st
   };
 
   return SettingsModel.findOneAndUpdate(
-    { singletonKey },
+    {},
     { $set: updatePayload },
     {
       new: true,
@@ -198,7 +195,7 @@ export const updateStoreSettings = async (input: UpdateSettingsInput, userId: st
 
 export const resetStoreSettings = async (userId: string) => {
   return SettingsModel.findOneAndUpdate(
-    { singletonKey },
+    {},
     {
       $set: {
         ...defaultSettings,

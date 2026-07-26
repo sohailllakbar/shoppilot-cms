@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const collectionSourceTypes = ["manual", "category", "tag", "sale", "latest", "featured"] as const;
 export const collectionLayouts = ["grid", "editorial", "compact"] as const;
@@ -6,6 +7,12 @@ export const collectionBannerPositions = ["top", "inline", "hidden"] as const;
 
 const collectionSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     name: {
       type: String,
       required: true,
@@ -14,10 +21,8 @@ const collectionSchema = new Schema(
     slug: {
       type: String,
       required: true,
-      unique: true,
       lowercase: true,
-      trim: true,
-      index: true
+      trim: true
     },
     description: {
       type: String,
@@ -160,6 +165,9 @@ const collectionSchema = new Schema(
 
 collectionSchema.index({ name: "text", slug: "text", description: "text", productTags: "text" });
 collectionSchema.index({ isActive: 1, sortOrder: 1 });
+collectionSchema.index({ storeId: 1, slug: 1 }, { unique: true });
+
+collectionSchema.plugin(tenantScopePlugin);
 
 export type Collection = InferSchemaType<typeof collectionSchema> & {
   _id: Types.ObjectId;

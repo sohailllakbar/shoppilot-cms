@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const returnRequestTypes = ["return", "refund", "exchange", "cancellation_refund", "damaged_item", "wrong_item", "missing_item", "partial_refund", "other"] as const;
 export const returnRequestStatuses = ["pending", "under_review", "approved", "rejected", "item_received", "refund_processing", "refunded", "completed", "cancelled", "closed"] as const;
@@ -37,7 +38,8 @@ const returnItemSchema = new Schema(
 
 const returnRequestSchema = new Schema(
   {
-    requestNumber: { type: String, required: true, unique: true, trim: true, index: true },
+    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
+    requestNumber: { type: String, required: true, trim: true, index: true },
     requestPrefix: { type: String, default: "RET", trim: true },
     requestDate: { type: Date, default: Date.now },
     orderId: { type: Schema.Types.ObjectId, ref: "Order", default: null, index: true },
@@ -87,6 +89,9 @@ returnRequestSchema.index({ customerEmail: 1, createdAt: -1 });
 returnRequestSchema.index({ orderId: 1, createdAt: -1 });
 returnRequestSchema.index({ createdAt: -1 });
 returnRequestSchema.index({ requestNumber: "text", customerName: "text", customerEmail: "text", customerPhone: "text", reasonDetails: "text", customerNotes: "text", adminNotes: "text", refundReference: "text" });
+returnRequestSchema.index({ storeId: 1, requestNumber: 1 }, { unique: true });
+
+returnRequestSchema.plugin(tenantScopePlugin);
 
 export type ReturnRequest = InferSchemaType<typeof returnRequestSchema> & { _id: Types.ObjectId };
 export const ReturnRequestModel = model("ReturnRequest", returnRequestSchema);

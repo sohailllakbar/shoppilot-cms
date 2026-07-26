@@ -1,7 +1,14 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 const categorySchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     name: {
       type: String,
       required: true,
@@ -10,10 +17,8 @@ const categorySchema = new Schema(
     slug: {
       type: String,
       required: true,
-      unique: true,
       lowercase: true,
-      trim: true,
-      index: true
+      trim: true
     },
     description: {
       type: String,
@@ -53,6 +58,9 @@ const categorySchema = new Schema(
 
 categorySchema.index({ name: "text", slug: "text", description: "text" });
 categorySchema.index({ isActive: 1, sortOrder: 1 });
+categorySchema.index({ storeId: 1, slug: 1 }, { unique: true });
+
+categorySchema.plugin(tenantScopePlugin);
 
 export type Category = InferSchemaType<typeof categorySchema> & {
   _id: Types.ObjectId;

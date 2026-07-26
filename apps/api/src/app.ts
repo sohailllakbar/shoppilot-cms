@@ -2,6 +2,7 @@ import express from "express";
 import { env } from "./config/env.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
+import { tenantContextMiddleware } from "./middleware/tenant-context.middleware.js";
 import { analyticsRoutes } from "./routes/analytics.routes.js";
 import { announcementBarRoutes } from "./routes/announcementBar.routes.js";
 import { authRouter } from "./routes/auth.routes.js";
@@ -31,6 +32,7 @@ import { reviewRoutes } from "./routes/review.routes.js";
 import { returnRoutes } from "./routes/return.routes.js";
 import { settingsRoutes } from "./routes/settings.routes.js";
 import { shippingRoutes } from "./routes/shipping.routes.js";
+import { storeRoutes } from "./routes/store.routes.js";
 import { taxRoutes } from "./routes/tax.routes.js";
 import { uploadRouter } from "./routes/upload.routes.js";
 import { wishlistRoutes } from "./routes/wishlist.routes.js";
@@ -58,6 +60,7 @@ export const createApp = () => {
   });
 
   app.use(express.json());
+  app.use(tenantContextMiddleware);
 
   app.use("/api/analytics", analyticsRoutes);
   app.use("/api/cms/announcement-bar", announcementBarRoutes);
@@ -87,6 +90,7 @@ export const createApp = () => {
   app.use("/api/returns", returnRoutes);
   app.use("/api/settings", settingsRoutes);
   app.use("/api/shipping", shippingRoutes);
+  app.use("/api/stores", storeRoutes);
   app.use("/api/tax", taxRoutes);
   app.use("/api/uploads", uploadRouter);
   app.use("/api/wishlist", wishlistRoutes);

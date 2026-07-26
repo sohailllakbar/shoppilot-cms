@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const notificationTypes = ["info", "success", "warning", "error", "system"] as const;
 
@@ -40,6 +41,12 @@ export const notificationEntityTypes = [
 
 const notificationSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     title: {
       type: String,
       required: true,
@@ -163,6 +170,8 @@ notificationSchema.index({ isRead: 1, createdAt: -1 });
 notificationSchema.index({ recipientType: 1, recipient: 1 });
 notificationSchema.index({ recipientType: 1, roles: 1 });
 notificationSchema.index({ category: 1, priority: 1 });
+
+notificationSchema.plugin(tenantScopePlugin);
 
 export type Notification = InferSchemaType<typeof notificationSchema> & {
   _id: Types.ObjectId;

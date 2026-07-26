@@ -1,9 +1,16 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const stockStatuses = ["in_stock", "low_stock", "out_of_stock", "discontinued"] as const;
 
 const inventorySchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     product: {
       type: Schema.Types.ObjectId,
       ref: "Product",
@@ -103,7 +110,7 @@ inventorySchema.virtual("availableQuantity").get(function getAvailableQuantity()
   return Math.max(this.quantity - this.reservedQuantity, 0);
 });
 
-inventorySchema.index({ product: 1, variantId: 1 }, { unique: true });
+inventorySchema.index({ storeId: 1, product: 1, variantId: 1 }, { unique: true });
 inventorySchema.index({ createdAt: -1 });
 inventorySchema.index({ stockStatus: 1, isActive: 1 });
 inventorySchema.index({
@@ -112,6 +119,8 @@ inventorySchema.index({
   supplierName: "text",
   supplierContact: "text"
 });
+
+inventorySchema.plugin(tenantScopePlugin);
 
 export type Inventory = InferSchemaType<typeof inventorySchema> & {
   _id: Types.ObjectId;

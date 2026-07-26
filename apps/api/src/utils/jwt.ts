@@ -7,6 +7,7 @@ const tokenExpiresIn = "7d";
 export type AuthTokenPayload = {
   userId: string;
   role: UserRole;
+  storeId: string | null;
 };
 
 export const signAuthToken = (payload: AuthTokenPayload) => {

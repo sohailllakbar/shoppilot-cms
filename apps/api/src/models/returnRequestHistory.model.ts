@@ -1,9 +1,11 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const returnRequestActionTypes = ["create", "update", "status_change", "approve", "reject", "mark_received", "mark_refunded", "cancel", "close", "delete"] as const;
 
 const returnRequestHistorySchema = new Schema(
   {
+    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     request: { type: Schema.Types.ObjectId, ref: "ReturnRequest", required: true, index: true },
     requestNumber: { type: String, required: true, trim: true, index: true },
     orderId: { type: Schema.Types.ObjectId, ref: "Order", default: null, index: true },
@@ -27,5 +29,8 @@ const returnRequestHistorySchema = new Schema(
 );
 
 returnRequestHistorySchema.index({ request: 1, createdAt: -1 });
+
+returnRequestHistorySchema.plugin(tenantScopePlugin);
+
 export type ReturnRequestHistory = InferSchemaType<typeof returnRequestHistorySchema> & { _id: Types.ObjectId };
 export const ReturnRequestHistoryModel = model("ReturnRequestHistory", returnRequestHistorySchema);

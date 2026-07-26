@@ -1,9 +1,11 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const paymentHistoryActionTypes = ["create", "update", "status_change", "mark_paid", "mark_failed", "mark_refunded", "delete"] as const;
 
 const paymentHistorySchema = new Schema(
   {
+    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     payment: { type: Schema.Types.ObjectId, ref: "PaymentTransaction", required: true, index: true },
     transactionNumber: { type: String, required: true, trim: true, index: true },
     orderId: { type: Schema.Types.ObjectId, ref: "Order", default: null, index: true },
@@ -25,6 +27,8 @@ const paymentHistorySchema = new Schema(
 paymentHistorySchema.index({ payment: 1, createdAt: -1 });
 paymentHistorySchema.index({ orderId: 1, createdAt: -1 });
 paymentHistorySchema.index({ invoiceId: 1, createdAt: -1 });
+
+paymentHistorySchema.plugin(tenantScopePlugin);
 
 export type PaymentHistory = InferSchemaType<typeof paymentHistorySchema> & { _id: Types.ObjectId };
 export const PaymentHistoryModel = model("PaymentHistory", paymentHistorySchema);

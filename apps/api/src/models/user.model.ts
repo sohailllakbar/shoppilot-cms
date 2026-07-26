@@ -1,15 +1,19 @@
 import bcrypt from "bcryptjs";
-import { Schema, model, type HydratedDocument, type Model } from "mongoose";
+import { Schema, model, type HydratedDocument, type Model, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
-export const userRoles = ["super_admin", "store_admin", "customer"] as const;
+export const userRoles = ["platform_admin", "super_admin", "store_admin", "customer"] as const;
 
 export type UserRole = (typeof userRoles)[number];
+
+const staffRoles: UserRole[] = ["platform_admin", "super_admin", "store_admin"];
 
 export type SafeUser = {
   id: string;
   name: string;
   email: string;
   role: UserRole;
+  storeId: string | null;
   isActive: boolean;
   lastLoginAt: Date | null;
   createdAt: Date;
@@ -21,6 +25,7 @@ export type User = {
   email: string;
   password: string;
   role: UserRole;
+  storeId: Types.ObjectId | null;
   isActive: boolean;
   lastLoginAt: Date | null;
   createdAt: Date;
@@ -46,10 +51,8 @@ const userSchema = new Schema<User, UserModel, UserMethods>(
     email: {
       type: String,
       required: true,
-      unique: true,
       lowercase: true,
-      trim: true,
-      index: true
+      trim: true
     },
     password: {
       type: String,
@@ -62,6 +65,15 @@ const userSchema = new Schema<User, UserModel, UserMethods>(
       enum: userRoles,
       default: "customer",
       required: true
+    },
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      default: null,
+      index: true,
+      required: function requiredUnlessPlatformAdmin(this: { role: UserRole }) {
+        return this.role !== "platform_admin";
+      }
     },
     isActive: {
       type: Boolean,
@@ -77,6 +89,23 @@ const userSchema = new Schema<User, UserModel, UserMethods>(
     timestamps: true
   }
 );
+
+// Staff (platform_admin/super_admin/store_admin) keep globally-unique email.
+// Customers get per-store uniqueness so the same shopper can hold independent
+// accounts at different client stores.
+userSchema.index(
+  { email: 1 },
+  { unique: true, partialFilterExpression: { role: { $in: staffRoles } } }
+);
+userSchema.index(
+  { storeId: 1, email: 1 },
+  { unique: true, partialFilterExpression: { role: "customer" } }
+);
+
+// authenticate() looks up the current user before that request's own tenant
+// context is known, so its lookup passes `{ skipTenantScope: true }` to opt out
+// of this plugin's automatic query scoping for that one call.
+userSchema.plugin(tenantScopePlugin);
 
 userSchema.pre("save", async function hashPassword(next) {
   if (!this.isModified("password")) {
@@ -98,6 +127,7 @@ userSchema.methods.toSafeUser = function toSafeUser() {
     name: this.name,
     email: this.email,
     role: this.role,
+    storeId: this.storeId ? String(this.storeId) : null,
     isActive: this.isActive,
     lastLoginAt: this.lastLoginAt,
     createdAt: this.createdAt,

@@ -1,9 +1,16 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const customerProfileStatuses = ["active", "blocked"] as const;
 
 const customerProfileSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     user: {
       type: Schema.Types.ObjectId,
       ref: "User",
@@ -13,10 +20,8 @@ const customerProfileSchema = new Schema(
     email: {
       type: String,
       required: true,
-      unique: true,
       lowercase: true,
-      trim: true,
-      index: true
+      trim: true
     },
     phone: {
       type: String,
@@ -62,6 +67,9 @@ const customerProfileSchema = new Schema(
 customerProfileSchema.index({ email: "text", phone: "text", tags: "text", internalNotes: "text" });
 customerProfileSchema.index({ status: 1, createdAt: -1 });
 customerProfileSchema.index({ user: 1, email: 1 });
+customerProfileSchema.index({ storeId: 1, email: 1 }, { unique: true });
+
+customerProfileSchema.plugin(tenantScopePlugin);
 
 export type CustomerProfile = InferSchemaType<typeof customerProfileSchema> & {
   _id: Types.ObjectId;

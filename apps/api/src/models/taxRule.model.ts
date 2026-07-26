@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const taxRuleTypes = ["tax", "vat", "gst", "sales_tax", "service_fee", "platform_fee", "processing_fee", "environmental_fee", "other_fee"] as const;
 export const taxValueTypes = ["percentage", "fixed"] as const;
@@ -11,8 +12,9 @@ export const taxShippingMethods = ["standard", "express", "pickup", "other"] as 
 
 const taxRuleSchema = new Schema(
   {
+    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     name: { type: String, required: true, trim: true, minlength: 2, maxlength: 120 },
-    slug: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+    slug: { type: String, required: true, lowercase: true, trim: true },
     description: { type: String, default: "", trim: true, maxlength: 500 },
     ruleType: { type: String, enum: taxRuleTypes, required: true, index: true },
     taxType: { type: String, enum: taxValueTypes, default: "percentage" },
@@ -57,6 +59,9 @@ taxRuleSchema.index({ isActive: 1, ruleType: 1 });
 taxRuleSchema.index({ isActive: 1, appliesTo: 1 });
 taxRuleSchema.index({ priority: -1, sortOrder: 1 });
 taxRuleSchema.index({ createdAt: -1 });
+taxRuleSchema.index({ storeId: 1, slug: 1 }, { unique: true });
+
+taxRuleSchema.plugin(tenantScopePlugin);
 
 export type TaxRule = InferSchemaType<typeof taxRuleSchema> & { _id: Types.ObjectId };
 export const TaxRuleModel = model("TaxRule", taxRuleSchema);

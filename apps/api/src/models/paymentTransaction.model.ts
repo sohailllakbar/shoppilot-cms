@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const paymentStatuses = ["pending", "authorized", "paid", "verified", "failed", "cancelled", "refunded", "partially_refunded"] as const;
 export const paymentMethods = ["cod", "online", "card", "bank_transfer", "wallet", "cash", "other"] as const;
@@ -6,7 +7,8 @@ export const paymentProviders = ["manual", "stripe", "paypal", "razorpay", "payf
 
 const paymentTransactionSchema = new Schema(
   {
-    transactionNumber: { type: String, required: true, unique: true, trim: true, index: true },
+    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
+    transactionNumber: { type: String, required: true, trim: true, index: true },
     transactionPrefix: { type: String, default: "PAY", trim: true },
     transactionDate: { type: Date, default: Date.now, index: true },
     orderId: { type: Schema.Types.ObjectId, ref: "Order", default: null, index: true },
@@ -55,6 +57,9 @@ paymentTransactionSchema.index({
   notes: "text",
   internalNotes: "text"
 });
+paymentTransactionSchema.index({ storeId: 1, transactionNumber: 1 }, { unique: true });
+
+paymentTransactionSchema.plugin(tenantScopePlugin);
 
 export type PaymentTransaction = InferSchemaType<typeof paymentTransactionSchema> & { _id: Types.ObjectId };
 export const PaymentTransactionModel = model("PaymentTransaction", paymentTransactionSchema);

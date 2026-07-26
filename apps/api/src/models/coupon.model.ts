@@ -1,16 +1,21 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const couponDiscountTypes = ["percentage", "fixed"] as const;
 
 const couponSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     code: {
       type: String,
       required: true,
-      unique: true,
       uppercase: true,
-      trim: true,
-      index: true
+      trim: true
     },
     title: {
       type: String,
@@ -73,6 +78,9 @@ const couponSchema = new Schema(
 
 couponSchema.index({ code: "text", title: "text", description: "text" });
 couponSchema.index({ isActive: 1, createdAt: -1 });
+couponSchema.index({ storeId: 1, code: 1 }, { unique: true });
+
+couponSchema.plugin(tenantScopePlugin);
 
 export type Coupon = InferSchemaType<typeof couponSchema> & {
   _id: Types.ObjectId;

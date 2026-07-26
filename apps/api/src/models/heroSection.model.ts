@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const heroStyles = ["background_image", "split_layout", "designed_banner", "slider", "video"] as const;
 export const heroHeights = ["small", "medium", "large", "full_screen"] as const;
@@ -44,6 +45,7 @@ const heroSlideSchema = new Schema(
 
 const heroSectionSchema = new Schema(
   {
+    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     pageKey: { type: String, default: "home", required: true, trim: true, lowercase: true, index: true },
     sectionKey: { type: String, default: "hero", required: true, trim: true, lowercase: true, index: true },
     sectionName: { type: String, default: "Homepage Hero", trim: true },
@@ -138,7 +140,9 @@ const heroSectionSchema = new Schema(
   { timestamps: true }
 );
 
-heroSectionSchema.index({ pageKey: 1, sectionKey: 1 }, { unique: true });
+heroSectionSchema.index({ storeId: 1, pageKey: 1, sectionKey: 1 }, { unique: true });
+
+heroSectionSchema.plugin(tenantScopePlugin);
 
 export type HeroSection = InferSchemaType<typeof heroSectionSchema> & {
   _id: Types.ObjectId;

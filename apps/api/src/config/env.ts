@@ -19,6 +19,7 @@ type EnvConfig = {
   cloudinaryApiSecret: string;
   cloudinaryCloudName: string;
   corsOrigins: string[];
+  defaultStoreId: string | null;
   jwtSecret: string;
   mongodbUri: string;
   nodeEnv: NodeEnvironment;
@@ -79,6 +80,7 @@ export const env: EnvConfig = {
   cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET ?? "",
   cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME ?? "",
   corsOrigins: readCorsOrigins(),
+  defaultStoreId: process.env.DEFAULT_STORE_ID ?? null,
   jwtSecret: readRequiredEnv("JWT_SECRET"),
   mongodbUri: readRequiredEnv("MONGODB_URI"),
   nodeEnv: readNodeEnv()

@@ -1,4 +1,5 @@
 import type { RequestHandler } from "express";
+import { setTenantContext } from "../context/tenant-context.js";
 import { UserModel } from "../models/user.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { verifyAuthToken } from "../utils/jwt.js";
@@ -20,16 +21,28 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
     }
 
     const payload = verifyAuthToken(token);
-    const user = await UserModel.findById(payload.userId).select("_id role isActive");
+    const user = await UserModel.findById(payload.userId)
+      .select("_id role isActive storeId")
+      .setOptions({ skipTenantScope: true });
 
     if (!user || !user.isActive) {
       throw new ApiError(401, "Authentication required");
     }
 
+    const storeId = user.storeId ? String(user.storeId) : null;
+
     req.authUser = {
       role: user.role,
-      userId: user.id
+      userId: user.id,
+      storeId
     };
+
+    setTenantContext({
+      storeId,
+      role: user.role,
+      userId: user.id,
+      isPlatformAdmin: user.role === "platform_admin"
+    });
 
     next();
   } catch (error) {

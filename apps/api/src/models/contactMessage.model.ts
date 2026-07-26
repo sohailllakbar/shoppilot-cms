@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const contactMessageTypes = [
   "contact",
@@ -42,6 +43,12 @@ export const contactMessageSources = [
 
 const contactMessageSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     name: {
       type: String,
       required: true,
@@ -204,6 +211,8 @@ contactMessageSchema.index({
 contactMessageSchema.index({ createdAt: -1 });
 contactMessageSchema.index({ status: 1, priority: 1 });
 contactMessageSchema.index({ status: 1, isRead: 1 });
+
+contactMessageSchema.plugin(tenantScopePlugin);
 
 export type ContactMessage = InferSchemaType<typeof contactMessageSchema> & {
   _id: Types.ObjectId;

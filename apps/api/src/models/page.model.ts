@@ -1,9 +1,16 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const pageStatuses = ["draft", "published", "archived"] as const;
 
 const pageSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     title: {
       type: String,
       required: true,
@@ -12,10 +19,8 @@ const pageSchema = new Schema(
     slug: {
       type: String,
       required: true,
-      unique: true,
       lowercase: true,
-      trim: true,
-      index: true
+      trim: true
     },
     excerpt: {
       type: String,
@@ -106,6 +111,9 @@ pageSchema.index({
   content: "text"
 });
 pageSchema.index({ status: 1, isFeatured: 1, sortOrder: 1, createdAt: -1 });
+pageSchema.index({ storeId: 1, slug: 1 }, { unique: true });
+
+pageSchema.plugin(tenantScopePlugin);
 
 export type Page = InferSchemaType<typeof pageSchema> & {
   _id: Types.ObjectId;

@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const invoiceStatuses = ["draft", "issued", "sent", "paid", "partially_paid", "overdue", "cancelled", "refunded", "void"] as const;
 export const invoicePaymentStatuses = ["unpaid", "pending", "paid", "partially_paid", "refunded", "failed", "cancelled"] as const;
@@ -35,7 +36,8 @@ const invoiceItemSchema = new Schema(
 
 const invoiceSchema = new Schema(
   {
-    invoiceNumber: { type: String, required: true, unique: true, trim: true, index: true },
+    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
+    invoiceNumber: { type: String, required: true, trim: true, index: true },
     invoicePrefix: { type: String, default: "INV", trim: true },
     invoiceDate: { type: Date, default: Date.now, index: true },
     dueDate: { type: Date, default: null, index: true },
@@ -85,6 +87,9 @@ invoiceSchema.index({ customerEmail: 1, createdAt: -1 });
 invoiceSchema.index({ orderId: 1, createdAt: -1 });
 invoiceSchema.index({ createdAt: -1 });
 invoiceSchema.index({ invoiceNumber: "text", customerName: "text", customerEmail: "text", customerPhone: "text", paymentReference: "text", notes: "text", internalNotes: "text" });
+invoiceSchema.index({ storeId: 1, invoiceNumber: 1 }, { unique: true });
+
+invoiceSchema.plugin(tenantScopePlugin);
 
 export type Invoice = InferSchemaType<typeof invoiceSchema> & { _id: Types.ObjectId };
 export const InvoiceModel = model("Invoice", invoiceSchema);

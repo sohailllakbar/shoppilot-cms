@@ -1,10 +1,17 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const navigationLocations = ["header", "footer", "mobile"] as const;
 export const navigationLinkTypes = ["dropdown", "collection", "category", "product", "page", "custom"] as const;
 
 const navigationItemSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     label: {
       type: String,
       required: true,
@@ -68,6 +75,8 @@ const navigationItemSchema = new Schema(
 
 navigationItemSchema.index({ location: 1, parentId: 1, sortOrder: 1, createdAt: -1 });
 navigationItemSchema.index({ label: "text", linkValue: "text" });
+
+navigationItemSchema.plugin(tenantScopePlugin);
 
 export type NavigationItem = InferSchemaType<typeof navigationItemSchema> & {
   _id: Types.ObjectId;

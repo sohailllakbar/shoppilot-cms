@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { notifyCartUpdated } from "../components/CartActionLink";
 import { StorefrontShell } from "../components/StorefrontHeader";
@@ -75,6 +76,7 @@ const enabledPaymentMethods = (settings: CheckoutSettings | null) =>
   });
 
 export default function CheckoutPage() {
+  const router = useRouter();
   const [token, setToken] = useState("");
   const [summary, setSummary] = useState<CheckoutSummary>(emptySummary);
   const [settings, setSettings] = useState<CheckoutSettings | null>(null);
@@ -159,7 +161,7 @@ export default function CheckoutPage() {
       const order = response.data?.order;
       if (order) window.localStorage.setItem("shoppilot_last_order", JSON.stringify(order));
       notifyCartUpdated();
-      window.location.href = `/order-success${order?._id ? `?order=${order._id}` : ""}`;
+      router.push(`/order-success${order?._id ? `?order=${order._id}` : ""}`);
     } catch (checkoutError) {
       setError(checkoutError instanceof Error ? checkoutError.message : "Unable to place order");
     } finally {

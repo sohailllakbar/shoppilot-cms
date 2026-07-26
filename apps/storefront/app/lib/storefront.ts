@@ -144,7 +144,7 @@ const createTimeoutSignal = () => {
   return { signal: controller.signal, cleanup: () => clearTimeout(timeout) };
 };
 
-export async function fetchStorefrontApi<TData>(path: string, fallback: TData, revalidate = 0) {
+export async function fetchStorefrontApi<TData>(path: string, fallback: TData, revalidate = 60) {
   const timeout = createTimeoutSignal();
   try {
     const requestOptions: StorefrontFetchOptions = revalidate > 0 ? { next: { revalidate }, signal: timeout.signal } : { cache: "no-store", signal: timeout.signal };

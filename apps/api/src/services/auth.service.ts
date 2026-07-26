@@ -1,3 +1,4 @@
+import { getTenantContext } from "../context/tenant-context.js";
 import { ApiError } from "../utils/api-error.js";
 import { signAuthToken } from "../utils/jwt.js";
 import { UserModel, type SafeUser } from "../models/user.model.js";
@@ -15,20 +16,29 @@ export const registerUser = async (input: RegisterInput): Promise<AuthResult> =>
     throw new ApiError(409, "Email is already registered");
   }
 
-  const user = await UserModel.create(input);
+  const storeId = input.role === "platform_admin" ? null : getTenantContext()?.storeId ?? null;
+  const user = await UserModel.create({ ...input, storeId });
   const safeUser = user.toSafeUser();
 
   return {
     token: signAuthToken({
       userId: safeUser.id,
-      role: safeUser.role
+      role: safeUser.role,
+      storeId: safeUser.storeId
     }),
     user: safeUser
   };
 };
 
 export const loginUser = async (input: LoginInput): Promise<AuthResult> => {
-  const user = await UserModel.findOne({ email: input.email }).select("+password");
+  // Login happens before any store is known for this request, so the lookup
+  // bypasses tenant scoping outright: staff email is globally unique so this is
+  // unambiguous; customer email is unique per store, so once storefront/admin
+  // requests carry a resolved storeId ahead of login (subdomain routing, future
+  // work), this should scope by that storeId instead of bypassing.
+  const user = await UserModel.findOne({ email: input.email })
+    .select("+password")
+    .setOptions({ skipTenantScope: true });
 
   if (!user || !(await user.comparePassword(input.password))) {
     throw new ApiError(401, "Invalid email or password");
@@ -46,7 +56,8 @@ export const loginUser = async (input: LoginInput): Promise<AuthResult> => {
   return {
     token: signAuthToken({
       userId: safeUser.id,
-      role: safeUser.role
+      role: safeUser.role,
+      storeId: safeUser.storeId
     }),
     user: safeUser
   };

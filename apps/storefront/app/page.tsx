@@ -211,7 +211,7 @@ const fetchApi = async <TData,>(path: string, fallback: TData) => {
   const timeout = setTimeout(() => controller.abort(), apiTimeoutMs);
 
   try {
-    const response = await fetch(`${apiBaseUrl}${path}`, { cache: "no-store", signal: controller.signal });
+    const response = await fetch(`${apiBaseUrl}${path}`, { next: { revalidate: 60 }, signal: controller.signal });
     const payload = (await response.json()) as ApiResponse<TData>;
     if (!response.ok || !payload.success || !payload.data) return fallback;
     return payload.data;

@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 const selectedOptionSchema = new Schema(
   {
@@ -76,11 +77,16 @@ const cartItemSchema = new Schema(
 
 const cartSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     user: {
       type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
-      unique: true,
       index: true
     },
     items: {
@@ -102,6 +108,10 @@ const cartSchema = new Schema(
     timestamps: true
   }
 );
+
+cartSchema.index({ storeId: 1, user: 1 }, { unique: true });
+
+cartSchema.plugin(tenantScopePlugin);
 
 export type Cart = InferSchemaType<typeof cartSchema> & {
   _id: Types.ObjectId;

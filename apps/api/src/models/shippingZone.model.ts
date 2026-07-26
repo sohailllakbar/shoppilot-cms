@@ -1,9 +1,11 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 const shippingZoneSchema = new Schema(
   {
+    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     name: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
-    slug: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+    slug: { type: String, required: true, lowercase: true, trim: true },
     description: { type: String, default: "", trim: true, maxlength: 500 },
     country: { type: String, required: true, default: "Pakistan", trim: true, index: true },
     province: { type: String, default: "", trim: true, index: true },
@@ -44,6 +46,9 @@ shippingZoneSchema.index({
 shippingZoneSchema.index({ isActive: 1, cities: 1 });
 shippingZoneSchema.index({ country: 1, province: 1 });
 shippingZoneSchema.index({ createdAt: -1 });
+shippingZoneSchema.index({ storeId: 1, slug: 1 }, { unique: true });
+
+shippingZoneSchema.plugin(tenantScopePlugin);
 
 export type ShippingZone = InferSchemaType<typeof shippingZoneSchema> & {
   _id: Types.ObjectId;

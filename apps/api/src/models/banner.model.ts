@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const bannerTypes = ["hero", "promotional", "sale", "category", "announcement", "cta"] as const;
 
@@ -15,6 +16,12 @@ export const bannerPositions = [
 
 const bannerSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     title: {
       type: String,
       required: true,
@@ -162,6 +169,8 @@ bannerSchema.index({
   position: "text"
 });
 bannerSchema.index({ isActive: 1, type: 1, position: 1, page: 1, sortOrder: 1, createdAt: -1 });
+
+bannerSchema.plugin(tenantScopePlugin);
 
 export type Banner = InferSchemaType<typeof bannerSchema> & {
   _id: Types.ObjectId;

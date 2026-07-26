@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const announcementScrollSpeeds = ["slow", "medium", "fast"] as const;
 export const announcementDirections = ["left", "right"] as const;
@@ -9,6 +10,12 @@ export const announcementPositions = ["top", "below_header"] as const;
 
 const announcementBarSettingsSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      unique: true
+    },
     isEnabled: {
       type: Boolean,
       default: true,
@@ -95,8 +102,16 @@ const announcementBarSettingsSchema = new Schema(
   }
 );
 
+announcementBarSettingsSchema.plugin(tenantScopePlugin);
+
 const announcementItemSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     text: {
       type: String,
       required: true,
@@ -181,6 +196,8 @@ const announcementItemSchema = new Schema(
 
 announcementItemSchema.index({ isActive: 1, alwaysShow: 1, sortOrder: 1, createdAt: -1 });
 announcementItemSchema.index({ text: "text", href: "text" });
+
+announcementItemSchema.plugin(tenantScopePlugin);
 
 export type AnnouncementBarSettings = InferSchemaType<typeof announcementBarSettingsSchema> & {
   _id: Types.ObjectId;

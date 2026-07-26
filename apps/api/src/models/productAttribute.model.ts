@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const productAttributeFieldTypes = [
   "text",
@@ -38,8 +39,9 @@ const validationSchema = new Schema(
 
 const attributeGroupSchema = new Schema(
   {
+    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     name: { type: String, required: true, trim: true },
-    slug: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+    slug: { type: String, required: true, lowercase: true, trim: true },
     description: { type: String, default: "", trim: true },
     order: { type: Number, default: 0, min: 0 },
     enabled: { type: Boolean, default: true },
@@ -49,10 +51,14 @@ const attributeGroupSchema = new Schema(
   { timestamps: true }
 );
 
+attributeGroupSchema.index({ storeId: 1, slug: 1 }, { unique: true });
+attributeGroupSchema.plugin(tenantScopePlugin);
+
 const attributeDefinitionSchema = new Schema(
   {
+    storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     name: { type: String, required: true, trim: true },
-    slug: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+    slug: { type: String, required: true, lowercase: true, trim: true },
     description: { type: String, default: "", trim: true },
     type: { type: String, enum: productAttributeFieldTypes, required: true, index: true },
     group: { type: Schema.Types.ObjectId, ref: "AttributeGroup", default: null, index: true },
@@ -77,6 +83,9 @@ const attributeDefinitionSchema = new Schema(
 
 attributeDefinitionSchema.index({ name: "text", slug: "text", description: "text" });
 attributeDefinitionSchema.index({ type: 1, enabled: 1, useForVariants: 1 });
+attributeDefinitionSchema.index({ storeId: 1, slug: 1 }, { unique: true });
+
+attributeDefinitionSchema.plugin(tenantScopePlugin);
 
 export type AttributeGroup = InferSchemaType<typeof attributeGroupSchema> & {
   _id: Types.ObjectId;

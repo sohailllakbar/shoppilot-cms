@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 import { productAttributeFieldTypes } from "./productAttribute.model.js";
 
 const measurementValueSchema = new Schema(
@@ -88,6 +89,12 @@ const productVariantSchema = new Schema(
 
 const productSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     name: {
       type: String,
       required: true,
@@ -96,10 +103,8 @@ const productSchema = new Schema(
     slug: {
       type: String,
       required: true,
-      unique: true,
       lowercase: true,
-      trim: true,
-      index: true
+      trim: true
     },
     description: {
       type: String,
@@ -160,7 +165,6 @@ const productSchema = new Schema(
     sku: {
       type: String,
       required: true,
-      unique: true,
       trim: true,
       index: true
     },
@@ -218,6 +222,10 @@ productSchema.index({
   tags: "text"
 });
 productSchema.index({ category: 1, isActive: 1, isFeatured: 1 });
+productSchema.index({ storeId: 1, slug: 1 }, { unique: true });
+productSchema.index({ storeId: 1, sku: 1 }, { unique: true });
+
+productSchema.plugin(tenantScopePlugin);
 
 export type Product = InferSchemaType<typeof productSchema> & {
   _id: Types.ObjectId;

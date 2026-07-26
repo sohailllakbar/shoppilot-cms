@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import type { MouseEvent, PointerEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -472,6 +473,7 @@ type SelectedOptionSnapshot = {
 type AttributeDisplayMode = "table" | "stacked" | "accordion";
 
 export function ProductDetailExperience({ product, relatedProducts, settings }: ProductDetailExperienceProps) {
+  const router = useRouter();
   const images = useMemo(() => (product.images?.length ? product.images : [fallbackImage]), [product.images]);
   const [activeImage, setActiveImage] = useState(images[0] || fallbackImage);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
@@ -622,7 +624,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
       }, token);
       notifyCartUpdated();
       setNotice({ tone: "success", text: "Added to basket." });
-      if (redirectTo) window.location.assign(redirectTo);
+      if (redirectTo) router.push(redirectTo);
       return true;
     } catch (error) {
       setNotice({ tone: "error", text: error instanceof Error ? error.message : "Unable to add this product to basket." });

@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 const socialLinksSchema = new Schema(
   {
@@ -89,11 +90,11 @@ const productPageTrustBlockSchema = new Schema(
 
 const settingsSchema = new Schema(
   {
-    singletonKey: {
-      type: String,
-      default: "store-settings",
-      unique: true,
-      immutable: true
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      unique: true
     },
     storeName: { type: String, required: true, trim: true },
     storeTagline: { type: String, default: "", trim: true },
@@ -219,6 +220,8 @@ const settingsSchema = new Schema(
     timestamps: true
   }
 );
+
+settingsSchema.plugin(tenantScopePlugin);
 
 export type Settings = InferSchemaType<typeof settingsSchema> & {
   _id: Types.ObjectId;

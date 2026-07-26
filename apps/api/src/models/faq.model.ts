@@ -1,4 +1,5 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
+import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
 export const faqCategories = [
   "general",
@@ -14,6 +15,12 @@ export const faqCategories = [
 
 const faqSchema = new Schema(
   {
+    storeId: {
+      type: Schema.Types.ObjectId,
+      ref: "Store",
+      required: true,
+      index: true
+    },
     question: {
       type: String,
       required: true,
@@ -28,10 +35,8 @@ const faqSchema = new Schema(
     slug: {
       type: String,
       required: true,
-      unique: true,
       lowercase: true,
-      trim: true,
-      index: true
+      trim: true
     },
     category: {
       type: String,
@@ -84,6 +89,9 @@ faqSchema.index({
   tags: "text"
 });
 faqSchema.index({ isActive: 1, isFeatured: 1, category: 1, sortOrder: 1, createdAt: -1 });
+faqSchema.index({ storeId: 1, slug: 1 }, { unique: true });
+
+faqSchema.plugin(tenantScopePlugin);
 
 export type FAQ = InferSchemaType<typeof faqSchema> & {
   _id: Types.ObjectId;
