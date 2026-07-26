@@ -1,8 +1,8 @@
 # ShopPilot CMS
 
-Reusable white-label clothing e-commerce CMS platform for fast client delivery.
+Multi-tenant e-commerce platform: a single deployment provisions each client an isolated CMS and storefront, with fully separated data and revenue.
 
-ShopPilot CMS is planned as a full-stack starter for clothing stores that need a customer-facing storefront, an admin CMS, and an operational dashboard. The structure is designed so each client project can be launched by swapping branding, domain, environment variables, database, and Cloudinary configuration.
+ShopPilot CMS is a full-stack platform for product-based stores that need a customer-facing storefront, an admin CMS, and an operational dashboard. Fashion is the primary reference vertical today, but the platform isn't locked to it — a client can start with clothing and expand into shoes, bags, or accessories without a structural rebuild. Each client store is created through the platform's own store-provisioning flow rather than a separate deployment per client.
 
 ## Tech Stack
 

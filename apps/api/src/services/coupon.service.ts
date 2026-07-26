@@ -26,6 +26,44 @@ const buildCouponFilter = (query: ListCouponsQuery): FilterQuery<Coupon> => {
   return filter;
 };
 
+export const getCouponStatus = (coupon: Pick<Coupon, "isActive" | "startDate" | "endDate" | "usageLimit" | "usedCount">) => {
+  const now = Date.now();
+  if (!coupon.isActive) return "inactive";
+  if (coupon.startDate && coupon.startDate.getTime() > now) return "scheduled";
+  if (coupon.endDate && coupon.endDate.getTime() < now) return "expired";
+  if (coupon.usageLimit != null && coupon.usedCount >= coupon.usageLimit) return "usedUp";
+  return "active";
+};
+
+const getCouponSummary = async () => {
+  const coupons = await CouponModel.find().select("isActive startDate endDate usageLimit usedCount").lean();
+
+  return coupons.reduce(
+    (summary, coupon) => {
+      const status = getCouponStatus(coupon);
+      summary.total += 1;
+      summary.totalUsage += coupon.usedCount ?? 0;
+      if (coupon.usageLimit != null) summary.limitedUsage += 1;
+      if (status === "active") summary.active += 1;
+      if (status === "scheduled") summary.scheduled += 1;
+      if (status === "expired") summary.expired += 1;
+      if (status === "inactive") summary.inactive += 1;
+      if (status === "usedUp") summary.usedUp += 1;
+      return summary;
+    },
+    {
+      total: 0,
+      active: 0,
+      scheduled: 0,
+      expired: 0,
+      inactive: 0,
+      usedUp: 0,
+      totalUsage: 0,
+      limitedUsage: 0
+    }
+  );
+};
+
 const ensureCouponCodeIsUnique = async (code: string, couponId?: string) => {
   const existingCoupon = await CouponModel.exists({
     ...(couponId ? { _id: { $ne: couponId } } : {}),
@@ -37,7 +75,7 @@ const ensureCouponCodeIsUnique = async (code: string, couponId?: string) => {
   }
 };
 
-const calculateDiscount = (coupon: Coupon, orderAmount: number) => {
+export const calculateDiscount = (coupon: Coupon, orderAmount: number) => {
   const rawDiscount =
     coupon.discountType === "percentage" ? (orderAmount * coupon.discountValue) / 100 : coupon.discountValue;
   const cappedDiscount = coupon.maximumDiscountAmount
@@ -102,9 +140,10 @@ export const listCoupons = async (query: ListCouponsQuery) => {
   const filter = buildCouponFilter(query);
   const skip = (query.page - 1) * query.limit;
 
-  const [coupons, total] = await Promise.all([
+  const [coupons, total, summary] = await Promise.all([
     CouponModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(query.limit),
-    CouponModel.countDocuments(filter)
+    CouponModel.countDocuments(filter),
+    getCouponSummary()
   ]);
 
   return {
@@ -114,7 +153,8 @@ export const listCoupons = async (query: ListCouponsQuery) => {
       limit: query.limit,
       total,
       totalPages: Math.ceil(total / query.limit)
-    }
+    },
+    summary
   };
 };
 

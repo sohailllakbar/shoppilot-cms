@@ -22,17 +22,21 @@ export default function LoginPage() {
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = sanitizeNextPath(searchParams.get("next"));
+  const explicitNextPath = searchParams.get("next");
+  const nextPath = sanitizeNextPath(explicitNextPath);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const resolveRedirect = (user: AuthUser) =>
+    explicitNextPath ? nextPath : defaultPathForRole(user.role);
+
   useEffect(() => {
     const token = getToken();
     const user = getStoredUser();
-    if (token && isAdminUser(user)) router.replace(nextPath);
+    if (token && isAdminUser(user)) router.replace(resolveRedirect(user));
   }, [nextPath, router]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -54,7 +58,7 @@ function LoginForm() {
       }
 
       setAuth(response.data.token, response.data.user);
-      router.replace(nextPath);
+      router.replace(resolveRedirect(response.data.user));
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : "Login failed");
     } finally {
@@ -205,4 +209,8 @@ function LoginShellFallback() {
 function sanitizeNextPath(value: string | null) {
   if (!value || !value.startsWith("/") || value.startsWith("//")) return "/dashboard";
   return value;
+}
+
+function defaultPathForRole(role: string) {
+  return role === "platform_admin" ? "/platform/stores" : "/dashboard";
 }

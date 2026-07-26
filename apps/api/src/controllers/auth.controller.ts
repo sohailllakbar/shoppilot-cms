@@ -35,7 +35,10 @@ export const meController: RequestHandler = async (req, res, next) => {
       throw new ApiError(401, "Authentication required");
     }
 
-    const user = await UserModel.findById(req.authUser.userId);
+    // Mirrors authenticate()'s own lookup: the caller's storeId (null for
+    // platform_admin) isn't necessarily the scope this lookup should run
+    // under, so it bypasses tenant scoping and matches strictly by _id.
+    const user = await UserModel.findById(req.authUser.userId).setOptions({ skipTenantScope: true });
 
     if (!user || !user.isActive) {
       throw new ApiError(401, "Authentication required");

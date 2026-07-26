@@ -1,3 +1,5 @@
+import { resolveStoreSlugFromHost, storeSlugHeaderName } from "./store-slug";
+
 export type ApiResponse<TData> = {
   success: boolean;
   message: string;
@@ -144,11 +146,36 @@ const createTimeoutSignal = () => {
   return { signal: controller.signal, cleanup: () => clearTimeout(timeout) };
 };
 
-export async function fetchStorefrontApi<TData>(path: string, fallback: TData, revalidate = 60) {
+// Direct browser fetches to the API cross an origin boundary Next.js middleware
+// never sees, so client-side calls resolve their own store slug from the page's
+// hostname. Server-side calls (Server Components) can't reach `window`, so they
+// pass the slug explicitly instead — see lib/server-fetch.ts.
+const resolveClientStoreSlug = (): string | undefined => {
+  if (typeof window === "undefined") return undefined;
+  return resolveStoreSlugFromHost(window.location.host) ?? undefined;
+};
+
+// Next.js's fetch data cache does not reliably key cached entries by custom
+// request headers, only by the URL/method/body — two stores hitting the same
+// path with only X-Store-Slug differing can otherwise collide and serve one
+// store's cached response to another. Folding the slug into the URL itself
+// (a param the API ignores; the header stays authoritative for auth) forces
+// each store onto its own cache entry.
+export const withStoreCacheKey = (path: string, storeSlug?: string) => {
+  if (!storeSlug) return path;
+  const separator = path.includes("?") ? "&" : "?";
+  return `${path}${separator}_store=${encodeURIComponent(storeSlug)}`;
+};
+
+export async function fetchStorefrontApi<TData>(path: string, fallback: TData, revalidate = 60, storeSlug?: string) {
   const timeout = createTimeoutSignal();
+  const resolvedSlug = storeSlug ?? resolveClientStoreSlug();
   try {
     const requestOptions: StorefrontFetchOptions = revalidate > 0 ? { next: { revalidate }, signal: timeout.signal } : { cache: "no-store", signal: timeout.signal };
-    const response = await fetch(`${apiBaseUrl}${path}`, requestOptions);
+    if (resolvedSlug) {
+      requestOptions.headers = { [storeSlugHeaderName]: resolvedSlug };
+    }
+    const response = await fetch(`${apiBaseUrl}${withStoreCacheKey(path, resolvedSlug)}`, requestOptions);
     const payload = (await response.json()) as ApiResponse<TData>;
     if (!response.ok || !payload.success || !payload.data) return fallback;
     return payload.data;
@@ -159,8 +186,9 @@ export async function fetchStorefrontApi<TData>(path: string, fallback: TData, r
   }
 }
 
-export async function requestStorefrontApi<TData>(path: string, options: RequestInit = {}, token = "") {
+export async function requestStorefrontApi<TData>(path: string, options: RequestInit = {}, token = "", storeSlug?: string) {
   const timeout = createTimeoutSignal();
+  const resolvedSlug = storeSlug ?? resolveClientStoreSlug();
   try {
     const response = await fetch(`${apiBaseUrl}${path}`, {
       ...options,
@@ -168,6 +196,7 @@ export async function requestStorefrontApi<TData>(path: string, options: Request
       headers: {
         "Content-Type": "application/json",
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(resolvedSlug ? { [storeSlugHeaderName]: resolvedSlug } : {}),
         ...options.headers
       }
     });

@@ -1,5 +1,5 @@
 import type { Request, RequestHandler } from "express";
-import { createStore, getStoreBySlug, listStores } from "../services/store.service.js";
+import { createStore, createStoreAdmin, getStoreBySlug, listStores } from "../services/store.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
 import type { ListStoresQuery } from "../validators/store.validation.js";
@@ -12,6 +12,16 @@ const readSlugParam = (req: Request) => {
   }
 
   return slug;
+};
+
+const readIdParam = (req: Request) => {
+  const id = req.params.id;
+
+  if (!id) {
+    throw new ApiError(400, "Invalid id");
+  }
+
+  return id;
 };
 
 export const createStoreController: RequestHandler = async (req, res, next) => {
@@ -39,6 +49,16 @@ export const getStoreBySlugController: RequestHandler = async (req, res, next) =
     const store = await getStoreBySlug(readSlugParam(req));
 
     sendSuccess(res, 200, "Store fetched successfully", { store });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const createStoreAdminController: RequestHandler = async (req, res, next) => {
+  try {
+    const admin = await createStoreAdmin(readIdParam(req), req.body);
+
+    sendSuccess(res, 201, "Store admin created successfully", { admin });
   } catch (error) {
     next(error);
   }

@@ -4,6 +4,7 @@ import {
   BarChart3,
   Bell,
   Boxes,
+  Building2,
   ChevronRight,
   CreditCard,
   FileText,
@@ -37,6 +38,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { getStoredUser, logout } from "../lib/auth";
+import { storefrontUrl } from "../lib/storefront";
 
 type SidebarNode = {
   id: string;
@@ -244,6 +246,15 @@ const sidebarItems: SidebarNode[] = [
   },
 ];
 
+const platformSidebarItems: SidebarNode[] = [
+  {
+    id: "platform",
+    label: "Platform",
+    icon: Building2,
+    children: [{ id: "platform-stores", label: "Client Stores", href: "/platform/stores", icon: Building2 }],
+  },
+];
+
 const storageKey = "shoppilot_admin_sidebar_open_groups";
 
 const splitUrl = (value: string) => {
@@ -282,9 +293,9 @@ const collectActiveIds = (nodes: SidebarNode[], currentUrl: string, ids = new Se
   return ids;
 };
 
-const defaultOpenGroups = (currentUrl: string) => {
-  const activeIds = collectActiveIds(sidebarItems, currentUrl);
-  return new Set<string>(["dashboard", "commerce", "website-builder", ...activeIds]);
+const defaultOpenGroups = (currentUrl: string, navItems: SidebarNode[]) => {
+  const activeIds = collectActiveIds(navItems, currentUrl);
+  return new Set<string>(["dashboard", "commerce", "website-builder", "platform", ...activeIds]);
 };
 
 export function AdminLayout({ children }: { children: ReactNode }) {
@@ -295,19 +306,21 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   const isWebsiteBuilderRoute =
     pathname.startsWith("/website-builder") || pathname === "/announcement-bar";
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => defaultOpenGroups(currentUrl));
   const user = getStoredUser();
+  const isPlatformAdmin = user?.role === "platform_admin";
+  const navItems = isPlatformAdmin ? platformSidebarItems : sidebarItems;
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => defaultOpenGroups(currentUrl, navItems));
 
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(storageKey);
       if (saved) {
-        setOpenGroups(new Set([...JSON.parse(saved), ...defaultOpenGroups(currentUrl)]));
+        setOpenGroups(new Set([...JSON.parse(saved), ...defaultOpenGroups(currentUrl, navItems)]));
       } else {
-        setOpenGroups(defaultOpenGroups(currentUrl));
+        setOpenGroups(defaultOpenGroups(currentUrl, navItems));
       }
     } catch {
-      setOpenGroups(defaultOpenGroups(currentUrl));
+      setOpenGroups(defaultOpenGroups(currentUrl, navItems));
     }
   }, [currentUrl]);
 
@@ -343,7 +356,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             <p className="text-[15px] font-black leading-none tracking-tight text-white">
               ShopPilot CMS
             </p>
-            <p className="mt-1 text-xs font-medium text-zinc-400">Fashion admin suite</p>
+            <p className="mt-1 text-xs font-medium text-zinc-400">Store admin suite</p>
           </div>
         </div>
         <button
@@ -361,13 +374,13 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           Today&apos;s focus
         </p>
         <p className="mt-1 text-sm font-semibold leading-5 text-white">
-          Build, preview, and manage your fashion store from one clean workspace.
+          Build, preview, and manage your store from one clean workspace.
         </p>
       </div>
 
       <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4 [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin]">
         <div className="space-y-2">
-          {sidebarItems.map((node) => (
+          {navItems.map((node) => (
             <SidebarNodeItem
               key={node.id}
               node={node}
@@ -381,15 +394,17 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         </div>
       </nav>
 
-      <div className="border-t border-white/10 p-3">
-        <Link
-          href="/website-builder"
-          onClick={() => setIsSidebarOpen(false)}
-          className="flex min-h-11 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3 text-sm font-black text-emerald-200 transition hover:bg-emerald-400 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-        >
-          Open Website Builder
-        </Link>
-      </div>
+      {!isPlatformAdmin && (
+        <div className="border-t border-white/10 p-3">
+          <Link
+            href="/website-builder"
+            onClick={() => setIsSidebarOpen(false)}
+            className="flex min-h-11 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3 text-sm font-black text-emerald-200 transition hover:bg-emerald-400 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+          >
+            Open Website Builder
+          </Link>
+        </div>
+      )}
     </aside>
   );
 
@@ -428,19 +443,23 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:flex-nowrap sm:gap-3">
-            <Link
-              href="/website-builder"
-              className="hidden min-h-10 items-center rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-zinc-200 transition hover:border-emerald-400/40 hover:bg-emerald-400/10 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 md:inline-flex"
-            >
-              Builder
-            </Link>
-            <Link
-              href="http://localhost:3000"
-              target="_blank"
-              className="hidden min-h-10 items-center rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-zinc-200 transition hover:border-cyan-400/40 hover:bg-cyan-400/10 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50 md:inline-flex"
-            >
-              Storefront
-            </Link>
+            {!isPlatformAdmin && (
+              <>
+                <Link
+                  href="/website-builder"
+                  className="hidden min-h-10 items-center rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-zinc-200 transition hover:border-emerald-400/40 hover:bg-emerald-400/10 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 md:inline-flex"
+                >
+                  Builder
+                </Link>
+                <Link
+                  href={storefrontUrl()}
+                  target="_blank"
+                  className="hidden min-h-10 items-center rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-zinc-200 transition hover:border-cyan-400/40 hover:bg-cyan-400/10 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50 md:inline-flex"
+                >
+                  Storefront
+                </Link>
+              </>
+            )}
             <div className="hidden items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2 shadow-sm sm:flex">
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-400 text-xs font-black text-zinc-950">
                 {(user?.name ?? "A").slice(0, 1)}

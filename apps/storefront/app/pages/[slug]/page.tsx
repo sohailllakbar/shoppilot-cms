@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StorefrontShell } from "../../components/StorefrontHeader";
-import { fetchStorefrontApi, fallbackImage } from "../../lib/storefront";
+import { fallbackImage } from "../../lib/storefront";
+import { fetchStorefrontApi } from "../../lib/server-fetch";
 
 type RouteParams = {
   slug: string;

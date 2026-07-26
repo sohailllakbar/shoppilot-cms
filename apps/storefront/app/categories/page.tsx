@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StorefrontShell } from "../components/StorefrontHeader";
-import { fetchStorefrontApi, fallbackImage, productImage, type Category, type ProductListResponse } from "../lib/storefront";
+import { fallbackImage, productImage, type Category, type ProductListResponse } from "../lib/storefront";
+import { fetchStorefrontApi } from "../lib/server-fetch";
 
 type CategoryWithCount = Category & {
   productCount: number;

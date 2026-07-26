@@ -148,6 +148,22 @@ const buildCheckoutItems = async (cart: Cart, session?: ClientSession) => {
   return items;
 };
 
+// Pure so it can be unit tested without a database — every client store's
+// checkout total depends on getting this right.
+export const calculateDeliveryFee = (subtotal: number, baseDeliveryFee: number, freeDeliveryThreshold: number) => {
+  const normalizedBaseFee = Math.max(0, baseDeliveryFee);
+  const normalizedThreshold = Math.max(0, freeDeliveryThreshold);
+
+  if (normalizedThreshold > 0 && subtotal >= normalizedThreshold) {
+    return 0;
+  }
+
+  return normalizedBaseFee;
+};
+
+export const calculateOrderTotal = (subtotal: number, deliveryFee: number, discount: number) =>
+  Math.max(subtotal + deliveryFee - discount, 0);
+
 const calculateCheckoutTotals = async (
   items: CheckoutItem[],
   input: CheckoutSummaryInput | CheckoutInput
@@ -156,10 +172,8 @@ const calculateCheckoutTotals = async (
   const couponResult = input.couponCode ? await applyCouponToAmount(input.couponCode, subtotal) : null;
   const discount = couponResult?.discountAmount ?? 0;
   const settings = await SettingsModel.findOne({}).lean();
-  const baseDeliveryFee = Math.max(0, settings?.deliveryFee ?? 0);
-  const freeDeliveryThreshold = Math.max(0, settings?.freeDeliveryThreshold ?? 0);
-  const deliveryFee = freeDeliveryThreshold > 0 && subtotal >= freeDeliveryThreshold ? 0 : baseDeliveryFee;
-  const totalAmount = Math.max(subtotal + deliveryFee - discount, 0);
+  const deliveryFee = calculateDeliveryFee(subtotal, settings?.deliveryFee ?? 0, settings?.freeDeliveryThreshold ?? 0);
+  const totalAmount = calculateOrderTotal(subtotal, deliveryFee, discount);
 
   return {
     couponResult,

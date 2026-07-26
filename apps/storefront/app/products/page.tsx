@@ -6,7 +6,8 @@ import {
   normaliseCatalogPage,
   type CatalogParams
 } from "../components/catalog/CatalogPage";
-import { fetchStorefrontApi, type Category, type ProductListResponse } from "../lib/storefront";
+import { type Category, type ProductListResponse } from "../lib/storefront";
+import { fetchStorefrontApi } from "../lib/server-fetch";
 
 type Settings = {
   storeName: string;

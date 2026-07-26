@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { ProductDetailExperience } from "../../components/ProductDetailExperience";
 import { StorefrontShell } from "../../components/StorefrontHeader";
+import { getRequestStoreSlug } from "../../lib/server-fetch";
+import { storeSlugHeaderName } from "../../lib/store-slug";
+import { withStoreCacheKey } from "../../lib/storefront";
 
 type ApiResponse<TData> = {
   success: boolean;
@@ -317,7 +320,12 @@ const fetchApi = async <TData,>(path: string, fallback: TData) => {
   const timeout = setTimeout(() => controller.abort(), apiTimeoutMs);
 
   try {
-    const response = await fetch(`${apiBaseUrl}${path}`, { next: { revalidate: 60 }, signal: controller.signal });
+    const storeSlug = await getRequestStoreSlug();
+    const response = await fetch(`${apiBaseUrl}${withStoreCacheKey(path, storeSlug)}`, {
+      next: { revalidate: 60 },
+      signal: controller.signal,
+      headers: storeSlug ? { [storeSlugHeaderName]: storeSlug } : undefined
+    });
     const payload = (await response.json()) as ApiResponse<TData>;
     if (!response.ok || !payload.success || !payload.data) return fallback;
     return payload.data;

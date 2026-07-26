@@ -14,7 +14,7 @@ export type AuthUser = {
 const tokenKey = "shoppilot_admin_token";
 const userKey = "shoppilot_admin_user";
 
-export const adminRoles = ["super_admin", "store_admin"] as const;
+export const adminRoles = ["platform_admin", "super_admin", "store_admin"] as const;
 
 const canUseStorage = () => typeof window !== "undefined";
 

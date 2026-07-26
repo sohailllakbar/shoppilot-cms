@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { StorefrontShell } from "../components/StorefrontHeader";
-import { fetchStorefrontApi } from "../lib/storefront";
+import { fetchStorefrontApi } from "../lib/server-fetch";
 
 type SearchParams = {
   category?: string;

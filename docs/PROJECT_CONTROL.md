@@ -2,15 +2,15 @@
 
 ## Project Vision
 
-ShopPilot CMS is a reusable fashion commerce CMS platform for client delivery. It should support a backend API, admin CMS dashboard, and customer storefront that can be adapted for clothing stores, shoes stores, accessories stores, boutiques, kids fashion, eastern/western wear, and mixed fashion stores through branding, products, categories, collections, promotions, content, settings, and deployment configuration.
+ShopPilot is a multi-tenant ecommerce platform: one deployment provisions an isolated CMS and storefront for each client store, with the client's own revenue and operations data fully separated from every other store on the platform. It supports a backend API, admin CMS dashboard, and customer storefront that can be adapted for any product-based store — starting with fashion, but not limited to it — through branding, products, categories, collections, promotions, content, settings, and deployment configuration.
 
-The project should stay professional, modular, and easy to hand off. It should not try to become a universal website builder for every industry; the strongest product direction is a focused fashion ecommerce CMS with polished, reusable fashion-store sections.
+The project should stay professional, modular, and easy to hand off. It is not locked to one vertical; a client should be able to start with clothing and pivot into shoes, bags, or accessories later without hitting a structural wall. Fashion remains the primary reference vertical for polished, reusable sections, but the platform itself is vertical-agnostic.
 
 ## Refined Product Direction
 
-ShopPilot should be built as a fashion ecommerce CMS, not a generic "any website" CMS.
+ShopPilot should be built as a vertical-agnostic ecommerce platform with fashion as its most polished reference vertical, not a CMS hardcoded to one product category.
 
-Primary supported store types:
+Primary supported store types today:
 
 - Clothing brands
 - Shoes stores
@@ -19,6 +19,8 @@ Primary supported store types:
 - Boutique brands
 - Eastern/western wear stores
 - Multi-category fashion stores
+
+More verticals are added as client demand and store-builder flexibility grow.
 
 Core storefront sections:
 

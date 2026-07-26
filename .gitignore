@@ -30,3 +30,8 @@ pnpm-debug.log*
 Thumbs.db
 .idea/
 .vscode/
+
+# Browser QA profile directories (screenshot/automation scratch profiles)
+.admin-qa-shot/
+.hero-qa-shot/
+.reviews-qa-shot/

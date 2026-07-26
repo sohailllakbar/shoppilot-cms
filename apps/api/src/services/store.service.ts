@@ -1,7 +1,8 @@
 import type { FilterQuery } from "mongoose";
 import { StoreModel, type Store } from "../models/store.model.js";
+import { UserModel } from "../models/user.model.js";
 import { ApiError } from "../utils/api-error.js";
-import type { CreateStoreInput, ListStoresQuery } from "../validators/store.validation.js";
+import type { CreateStoreAdminInput, CreateStoreInput, ListStoresQuery } from "../validators/store.validation.js";
 
 export const createStore = async (input: CreateStoreInput) => {
   const existingStore = await StoreModel.exists({ slug: input.slug });
@@ -10,11 +11,15 @@ export const createStore = async (input: CreateStoreInput) => {
     throw new ApiError(409, "Store slug already exists");
   }
 
+  // platform_admin creating a store through the console is itself the approval
+  // step today — there's no separate moderation workflow yet, so a store must
+  // be immediately reachable rather than stuck at "pending" with no way to
+  // activate it.
   return StoreModel.create({
     name: input.name,
     slug: input.slug,
     plan: input.plan,
-    status: "pending"
+    status: "active"
   });
 };
 
@@ -62,4 +67,30 @@ export const getStoreBySlug = async (slug: string) => {
   }
 
   return store;
+};
+
+export const createStoreAdmin = async (storeId: string, input: CreateStoreAdminInput) => {
+  const store = await StoreModel.findById(storeId);
+
+  if (!store) {
+    throw new ApiError(404, "Store not found");
+  }
+
+  // Staff email is globally unique (see the partial unique index on User), so
+  // this check intentionally runs outside any store's tenant scope.
+  const existingUser = await UserModel.findOne({ email: input.email }).setOptions({ skipTenantScope: true });
+
+  if (existingUser) {
+    throw new ApiError(409, "Email is already registered");
+  }
+
+  const user = await UserModel.create({
+    name: input.name,
+    email: input.email,
+    password: input.password,
+    role: "store_admin",
+    storeId: store._id
+  });
+
+  return user.toSafeUser();
 };
