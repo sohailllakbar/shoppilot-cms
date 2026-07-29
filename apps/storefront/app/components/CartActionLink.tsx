@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { apiBaseUrl, customerTokenKey } from "../lib/storefront";
+import { getCustomerToken, requestStorefrontApi } from "../lib/storefront";
 
 type CartResponse = {
   cart?: {
@@ -11,7 +11,6 @@ type CartResponse = {
 };
 
 const cartUpdatedEvent = "shoppilot-cart-updated";
-const cartCountTimeoutMs = 2500;
 
 export const notifyCartUpdated = () => {
   if (typeof window !== "undefined") {
@@ -24,28 +23,17 @@ export function useCartCount() {
 
   useEffect(() => {
     const loadCount = async () => {
-      const token = window.localStorage.getItem(customerTokenKey) ?? "";
+      const token = getCustomerToken();
       if (!token) {
         setCount(0);
         return;
       }
 
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), cartCountTimeoutMs);
-
       try {
-        const response = await fetch(`${apiBaseUrl}/api/cart`, {
-          signal: controller.signal,
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        });
-        const payload = (await response.json()) as { success?: boolean; data?: CartResponse };
-        setCount(payload.success ? payload.data?.cart?.totalItems ?? 0 : 0);
+        const payload = await requestStorefrontApi<CartResponse>("/api/cart", {}, token);
+        setCount(payload.data?.cart?.totalItems ?? 0);
       } catch {
         setCount(0);
-      } finally {
-        window.clearTimeout(timeout);
       }
     };
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { StorefrontShell } from "../components/StorefrontHeader";
-import { formatMoney } from "../lib/storefront";
+import { formatMoney, getStorefrontStorageItem } from "../lib/storefront";
 
 type OrderSnapshot = {
   _id: string;
@@ -21,7 +21,7 @@ export default function OrderSuccessPage() {
   const [order, setOrder] = useState<OrderSnapshot | null>(null);
 
   useEffect(() => {
-    const storedOrder = window.localStorage.getItem("shoppilot_last_order");
+    const storedOrder = getStorefrontStorageItem("shoppilot_last_order");
     if (!storedOrder) return;
     try {
       setOrder(JSON.parse(storedOrder) as OrderSnapshot);

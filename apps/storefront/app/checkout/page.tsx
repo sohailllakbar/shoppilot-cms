@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { notifyCartUpdated } from "../components/CartActionLink";
 import { StorefrontShell } from "../components/StorefrontHeader";
-import { getCustomerToken, requestStorefrontApi, formatMoney } from "../lib/storefront";
+import { getCustomerToken, requestStorefrontApi, formatMoney, setStorefrontStorageItem } from "../lib/storefront";
 
 type CheckoutItem = {
   product: string;
@@ -159,7 +159,7 @@ export default function CheckoutPage() {
         })
       }, token);
       const order = response.data?.order;
-      if (order) window.localStorage.setItem("shoppilot_last_order", JSON.stringify(order));
+      if (order) setStorefrontStorageItem("shoppilot_last_order", JSON.stringify(order));
       notifyCartUpdated();
       router.push(`/order-success${order?._id ? `?order=${order._id}` : ""}`);
     } catch (checkoutError) {

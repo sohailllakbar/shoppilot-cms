@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { StorefrontShell } from "../components/StorefrontHeader";
-import { apiBaseUrl, requestStorefrontApi } from "../lib/storefront";
+import { fetchStorefrontApi, requestStorefrontApi } from "../lib/storefront";
 
 type ContactSettings = {
   storeName: string;
@@ -44,10 +44,9 @@ export default function ContactPage() {
   useEffect(() => {
     const loadSettings = async () => {
       try {
-        const response = await fetch(`${apiBaseUrl}/api/settings`);
-        const payload = await response.json();
-        const loadedSettings = payload?.data?.settings;
-        if (payload?.success && loadedSettings) {
+        const payload = await fetchStorefrontApi<{ settings?: ContactSettings }>("/api/settings", {}, 0);
+        const loadedSettings = payload?.settings;
+        if (loadedSettings) {
           setSettings({ ...fallbackSettings, ...loadedSettings, socialLinks: loadedSettings.socialLinks ?? {} });
         }
       } catch {

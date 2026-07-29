@@ -6,12 +6,7 @@ import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { notifyCartUpdated } from "../components/CartActionLink";
 import { StorefrontShell } from "../components/StorefrontHeader";
-
-type ApiResponse<TData> = {
-  success: boolean;
-  message: string;
-  data?: TData;
-};
+import { getCustomerToken, requestStorefrontApi } from "../lib/storefront";
 
 type CartItem = {
   product: string | {
@@ -45,9 +40,6 @@ type CartResponse = {
   cart: Cart;
 };
 
-const apiBaseUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
-const customerTokenKey = "shoppilot_customer_token";
-
 const emptyCart: Cart = {
   items: [],
   subtotal: 0,
@@ -55,23 +47,8 @@ const emptyCart: Cart = {
 };
 
 const formatMoney = (value: number) => `Rs ${new Intl.NumberFormat("en-PK").format(value)}`;
-const getToken = () => window.localStorage.getItem(customerTokenKey) ?? "";
 const productId = (item: CartItem) => (typeof item.product === "string" ? item.product : item.product._id);
 const cartLineKey = (item: CartItem) => `${productId(item)}-${item.optionSignature ?? "default"}`;
-
-async function cartFetch<TData>(path: string, token: string, options: RequestInit = {}) {
-  const response = await fetch(`${apiBaseUrl}${path}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${token}`,
-      ...options.headers
-    }
-  });
-  const payload = (await response.json().catch(() => ({ success: false, message: "Invalid API response" }))) as ApiResponse<TData>;
-  if (!response.ok || !payload.success) throw new Error(payload.message || "Cart request failed");
-  return payload;
-}
 
 export default function CartPage() {
   return (
@@ -99,7 +76,7 @@ function CartContent() {
     setIsLoading(true);
     setError("");
     try {
-      const response = await cartFetch<CartResponse>("/api/cart", authToken);
+      const response = await requestStorefrontApi<CartResponse>("/api/cart", {}, authToken);
       setCart(response.data?.cart ?? emptyCart);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load cart");
@@ -109,7 +86,7 @@ function CartContent() {
   };
 
   useEffect(() => {
-    const storedToken = getToken();
+    const storedToken = getCustomerToken();
     setToken(storedToken);
     if (!storedToken) {
       setIsLoading(false);
@@ -121,10 +98,10 @@ function CartContent() {
         productAddAttempted.current = true;
         try {
           setIsSaving(productToAdd);
-          await cartFetch<CartResponse>("/api/cart", storedToken, {
+          await requestStorefrontApi<CartResponse>("/api/cart", {
             method: "POST",
             body: JSON.stringify({ product: productToAdd, quantity: 1 })
-          });
+          }, storedToken);
           setMessage("Product added to cart.");
           notifyCartUpdated();
         } catch (addError) {
@@ -147,10 +124,10 @@ function CartContent() {
     setError("");
     setMessage("");
     try {
-      const response = await cartFetch<CartResponse>(`/api/cart/${id}`, token, {
+      const response = await requestStorefrontApi<CartResponse>(`/api/cart/${id}`, {
         method: "PATCH",
         body: JSON.stringify({ quantity, optionSignature: item.optionSignature })
-      });
+      }, token);
       setCart(response.data?.cart ?? emptyCart);
       setMessage(quantity === 0 ? "Item removed from cart." : "Cart updated.");
       notifyCartUpdated();
@@ -170,7 +147,7 @@ function CartContent() {
     setError("");
     setMessage("");
     try {
-      const response = await cartFetch<CartResponse>(`/api/cart/${id}${signatureQuery}`, token, { method: "DELETE" });
+      const response = await requestStorefrontApi<CartResponse>(`/api/cart/${id}${signatureQuery}`, { method: "DELETE" }, token);
       setCart(response.data?.cart ?? emptyCart);
       setMessage("Item removed from cart.");
       notifyCartUpdated();
@@ -189,7 +166,7 @@ function CartContent() {
     setError("");
     setMessage("");
     try {
-      const response = await cartFetch<CartResponse>("/api/cart", token, { method: "DELETE" });
+      const response = await requestStorefrontApi<CartResponse>("/api/cart", { method: "DELETE" }, token);
       setCart(response.data?.cart ?? emptyCart);
       setMessage("Cart cleared.");
       notifyCartUpdated();

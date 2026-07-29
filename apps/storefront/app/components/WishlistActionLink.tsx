@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { apiBaseUrl, customerTokenKey } from "../lib/storefront";
+import { getCustomerToken, requestStorefrontApi } from "../lib/storefront";
 
 type WishlistResponse = {
   total?: number;
 };
 
 const wishlistUpdatedEvent = "shoppilot-wishlist-updated";
-const wishlistCountTimeoutMs = 2500;
 
 export const notifyWishlistUpdated = () => {
   if (typeof window !== "undefined") {
@@ -22,28 +21,17 @@ export function useWishlistCount() {
 
   useEffect(() => {
     const loadCount = async () => {
-      const token = window.localStorage.getItem(customerTokenKey) ?? "";
+      const token = getCustomerToken();
       if (!token) {
         setCount(0);
         return;
       }
 
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), wishlistCountTimeoutMs);
-
       try {
-        const response = await fetch(`${apiBaseUrl}/api/wishlist`, {
-          signal: controller.signal,
-          headers: {
-            Authorization: `Bearer ${token}`
-          }
-        });
-        const payload = (await response.json()) as { success?: boolean; data?: WishlistResponse };
-        setCount(payload.success ? payload.data?.total ?? 0 : 0);
+        const payload = await requestStorefrontApi<WishlistResponse>("/api/wishlist", {}, token);
+        setCount(payload.data?.total ?? 0);
       } catch {
         setCount(0);
-      } finally {
-        window.clearTimeout(timeout);
       }
     };
 

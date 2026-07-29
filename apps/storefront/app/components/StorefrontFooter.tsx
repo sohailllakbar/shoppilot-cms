@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { apiBaseUrl } from "../lib/storefront";
+import { fetchStorefrontApi } from "../lib/storefront";
 
 type FooterSettings = {
   storeName: string;
@@ -99,10 +99,9 @@ export function StorefrontFooter() {
   useEffect(() => {
     const loadSettings = async () => {
       try {
-        const response = await fetch(`${apiBaseUrl}/api/settings`);
-        const payload = await response.json();
-        const loadedSettings = payload?.data?.settings;
-        if (payload?.success && loadedSettings) {
+        const payload = await fetchStorefrontApi<{ settings?: FooterSettings }>("/api/settings", {}, 0);
+        const loadedSettings = payload?.settings;
+        if (loadedSettings) {
           setSettings({ ...fallbackSettings, ...loadedSettings, socialLinks: loadedSettings.socialLinks ?? {} });
         }
       } catch {

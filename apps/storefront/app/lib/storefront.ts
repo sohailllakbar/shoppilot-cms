@@ -155,6 +155,11 @@ const resolveClientStoreSlug = (): string | undefined => {
   return resolveStoreSlugFromHost(window.location.host) ?? undefined;
 };
 
+export const resolveCurrentStoreSlug = () => resolveClientStoreSlug();
+
+const scopedStorageKey = (baseKey: string, storeSlug = resolveClientStoreSlug()) =>
+  storeSlug ? `${baseKey}:${storeSlug}` : baseKey;
+
 // Next.js's fetch data cache does not reliably key cached entries by custom
 // request headers, only by the URL/method/body — two stores hitting the same
 // path with only X-Store-Slug differing can otherwise collide and serve one
@@ -208,8 +213,15 @@ export async function requestStorefrontApi<TData>(path: string, options: Request
   }
 }
 
-export const getCustomerToken = () => window.localStorage.getItem(customerTokenKey) ?? "";
+export const getCustomerToken = () => window.localStorage.getItem(scopedStorageKey(customerTokenKey)) ?? "";
 
-export const saveCustomerToken = (token: string) => window.localStorage.setItem(customerTokenKey, token);
+export const saveCustomerToken = (token: string) => window.localStorage.setItem(scopedStorageKey(customerTokenKey), token);
 
-export const clearCustomerToken = () => window.localStorage.removeItem(customerTokenKey);
+export const clearCustomerToken = () => window.localStorage.removeItem(scopedStorageKey(customerTokenKey));
+
+export const getStorefrontStorageItem = (baseKey: string) => window.localStorage.getItem(scopedStorageKey(baseKey));
+
+export const setStorefrontStorageItem = (baseKey: string, value: string) =>
+  window.localStorage.setItem(scopedStorageKey(baseKey), value);
+
+export const removeStorefrontStorageItem = (baseKey: string) => window.localStorage.removeItem(scopedStorageKey(baseKey));

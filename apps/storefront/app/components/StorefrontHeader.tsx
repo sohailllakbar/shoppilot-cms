@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { apiBaseUrl } from "../lib/storefront";
+import { fetchStorefrontApi, getStorefrontStorageItem, setStorefrontStorageItem } from "../lib/storefront";
 import { AnnouncementBar, type AnnouncementBarItem, type AnnouncementBarSettings } from "./AnnouncementBar";
 import { useCartCount } from "./CartActionLink";
 import { StorefrontFooter } from "./StorefrontFooter";
 import { useWishlistCount } from "./WishlistActionLink";
-
-const headerFetchTimeoutMs = 2500;
 
 type NavigationItem = {
   _id: string;
@@ -71,20 +69,14 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
 
   useEffect(() => {
     const loadHeader = async () => {
-      const controller = new AbortController();
-      const timeout = window.setTimeout(() => controller.abort(), headerFetchTimeoutMs);
-
       try {
-        const [settingsResponse, navigationResponse, announcementResponse] = await Promise.all([
-          fetch(`${apiBaseUrl}/api/settings`, { signal: controller.signal }),
-          fetch(`${apiBaseUrl}/api/navigation/active?location=header`, { signal: controller.signal }),
-          fetch(`${apiBaseUrl}/api/cms/announcement-bar`, { signal: controller.signal })
+        const [settingsPayload, navigationPayload, announcementPayload] = await Promise.all([
+          fetchStorefrontApi<{ settings?: typeof settings }>("/api/settings", {}, 0),
+          fetchStorefrontApi<{ navigationItems?: NavigationItem[] }>("/api/navigation/active?location=header", {}, 0),
+          fetchStorefrontApi<{ settings?: AnnouncementBarSettings; items?: AnnouncementBarItem[] }>("/api/cms/announcement-bar", {}, 0)
         ]);
-        const settingsPayload = await settingsResponse.json();
-        const navigationPayload = await navigationResponse.json();
-        const announcementPayload = await announcementResponse.json();
-        const loadedSettings = settingsPayload?.data?.settings;
-        if (settingsPayload?.success && loadedSettings) {
+        const loadedSettings = settingsPayload?.settings;
+        if (loadedSettings) {
           setSettings({
             storeName: loadedSettings.storeName || "Store",
             storeTagline: loadedSettings.storeTagline || label,
@@ -98,16 +90,14 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
             headerCartLabel: loadedSettings.headerCartLabel || "Basket"
           });
         }
-        if (navigationPayload?.success && navigationPayload?.data?.navigationItems) {
-          setNavigationItems(navigationPayload.data.navigationItems);
+        if (navigationPayload?.navigationItems) {
+          setNavigationItems(navigationPayload.navigationItems);
         }
-        if (announcementPayload?.success && announcementPayload?.data?.settings && announcementPayload?.data?.items) {
-          setAnnouncementBar(announcementPayload.data);
+        if (announcementPayload?.settings && announcementPayload?.items) {
+          setAnnouncementBar({ settings: announcementPayload.settings, items: announcementPayload.items });
         }
       } catch {
         setSettings((current) => current);
-      } finally {
-        window.clearTimeout(timeout);
       }
     };
 
@@ -121,7 +111,7 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
     }
 
     try {
-      const dismissed = window.localStorage.getItem(announcementDismissKey);
+      const dismissed = getStorefrontStorageItem(announcementDismissKey);
       setAnnouncementDismissed(dismissed === "true");
     } catch {
       setAnnouncementDismissed(false);
@@ -147,7 +137,7 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
   const dismissAnnouncement = () => {
     if (announcementBar?.settings.rememberClose && announcementDismissKey) {
       try {
-        window.localStorage.setItem(announcementDismissKey, "true");
+        setStorefrontStorageItem(announcementDismissKey, "true");
       } catch {
         // ignore
       }
