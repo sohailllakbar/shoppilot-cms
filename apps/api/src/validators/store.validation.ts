@@ -71,6 +71,41 @@ export const createStoreAdminSchema = z.object({
   })
 });
 
+const storeIdParamSchema = z.object({
+  id: z.string().regex(/^[a-f\d]{24}$/i, "Invalid store ID")
+});
+
+export const storeIdSchema = z.object({
+  params: storeIdParamSchema
+});
+
+export const updateStoreSchema = z.object({
+  params: storeIdParamSchema,
+  body: z
+    .object({
+      name: z.string().trim().min(2, "Store name must be at least 2 characters").max(120).optional(),
+      plan: z.enum(storePlans).optional(),
+      status: z.enum(storeStatuses).optional()
+    })
+    .refine((body) => Object.keys(body).length > 0, { message: "At least one field is required" })
+});
+
+export const deleteStoreSchema = z.object({
+  params: storeIdParamSchema,
+  body: z.object({
+    confirmSlug: z.string({ required_error: "Confirmation slug is required" }).trim()
+  })
+});
+
+export const resetStoreAdminPasswordSchema = z.object({
+  params: z.object({
+    id: z.string().regex(/^[a-f\d]{24}$/i, "Invalid store ID"),
+    adminId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid admin ID")
+  })
+});
+
 export type CreateStoreInput = z.infer<typeof createStoreSchema>["body"];
 export type ListStoresQuery = z.infer<typeof listStoresSchema>["query"];
 export type CreateStoreAdminInput = z.infer<typeof createStoreAdminSchema>["body"];
+export type UpdateStoreInput = z.infer<typeof updateStoreSchema>["body"];
+export type DeleteStoreInput = z.infer<typeof deleteStoreSchema>["body"];

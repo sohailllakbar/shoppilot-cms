@@ -1,4 +1,5 @@
 import { getTenantContext } from "../context/tenant-context.js";
+import { StoreModel } from "../models/store.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { signAuthToken } from "../utils/jwt.js";
 import { UserModel, type SafeUser } from "../models/user.model.js";
@@ -10,14 +11,24 @@ type AuthResult = {
 };
 
 export const registerUser = async (input: RegisterInput): Promise<AuthResult> => {
-  const existingUser = await UserModel.exists({ email: input.email });
+  const role = input.role ?? "customer";
+  const storeId = role === "platform_admin" ? null : getTenantContext()?.storeId ?? null;
+
+  if (role !== "platform_admin" && !storeId) {
+    throw new ApiError(400, "Store context required");
+  }
+
+  const existingUser = await UserModel.exists(
+    role === "customer" && storeId
+      ? { email: input.email, role: "customer", storeId }
+      : { email: input.email, role: { $ne: "customer" } }
+  ).setOptions({ skipTenantScope: true });
 
   if (existingUser) {
     throw new ApiError(409, "Email is already registered");
   }
 
-  const storeId = input.role === "platform_admin" ? null : getTenantContext()?.storeId ?? null;
-  const user = await UserModel.create({ ...input, storeId });
+  const user = await UserModel.create({ ...input, role, storeId });
   const safeUser = user.toSafeUser();
 
   return {
@@ -31,12 +42,18 @@ export const registerUser = async (input: RegisterInput): Promise<AuthResult> =>
 };
 
 export const loginUser = async (input: LoginInput): Promise<AuthResult> => {
-  // Login happens before any store is known for this request, so the lookup
-  // bypasses tenant scoping outright: staff email is globally unique so this is
-  // unambiguous; customer email is unique per store, so once storefront/admin
-  // requests carry a resolved storeId ahead of login (subdomain routing, future
-  // work), this should scope by that storeId instead of bypassing.
-  const user = await UserModel.findOne({ email: input.email })
+  const contextStoreId = getTenantContext()?.storeId ?? null;
+
+  // Staff email is globally unique, so a bypassed lookup is unambiguous for
+  // admins. Customer email is intentionally unique per store; when a storefront
+  // sends X-Store-Slug (or single-store deployments set DEFAULT_STORE_ID), keep
+  // the lookup inside that store so the same shopper email can safely exist at
+  // multiple client stores.
+  const user = await UserModel.findOne(
+    contextStoreId
+      ? { email: input.email, $or: [{ role: { $ne: "customer" } }, { storeId: contextStoreId }] }
+      : { email: input.email, role: { $ne: "customer" } }
+  )
     .select("+password")
     .setOptions({ skipTenantScope: true });
 
@@ -46,6 +63,18 @@ export const loginUser = async (input: LoginInput): Promise<AuthResult> => {
 
   if (!user.isActive) {
     throw new ApiError(403, "User account is inactive");
+  }
+
+  if (user.storeId) {
+    // Reject at login time too, not just on later protected requests — a
+    // suspended store's admin should get a clear "this store isn't active"
+    // message immediately, not a token that then mysteriously fails on the
+    // very next call.
+    const store = await StoreModel.findById(user.storeId).select("status");
+
+    if (!store || store.status !== "active") {
+      throw new ApiError(403, "This store is not currently active");
+    }
   }
 
   user.lastLoginAt = new Date();

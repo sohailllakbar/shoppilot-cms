@@ -54,6 +54,7 @@ This document tracks backend API documentation, Postman readiness, and tested st
 | 31 | P1 | Hero Section Builder | Ready for Postman Testing | Postman folder synced on 2026-06-20 for admin get/update and public active hero endpoint. |
 | 32 | P1 | Product Attributes / Options | Ready for Postman Testing | Postman folder synced on 2026-06-20; structured product/cart/checkout E2E path passed, endpoint-level attributes/definitions Postman retest pending. |
 | 33 | P1 | Product Detail Page Builder Settings | Retest Required | Stored through `/api/settings`; gallery, info block order, attributes/options display, purchase controls, and trust/info settings need focused save/load/storefront retest. |
+| 34 | P0 | Platform Stores / Multi-Tenant Isolation | Ready for Postman Testing | Store root entity, platform-admin store management, tenant-scoped models, storefront `X-Store-Slug` context, and migration/isolation scripts are implemented; formal Postman and two-store browser smoke testing still required. |
 
 ## Tested Dependency Chain
 
@@ -76,11 +77,37 @@ This document tracks backend API documentation, Postman readiness, and tested st
 
 **Module status:** Complete
 
+**Multi-store note:** `platform_admin` users are global and have `storeId: null`. Store-level users and customers require a resolved store context. Customer login/registration is scoped to the active store so the same customer email can safely exist at different client stores.
+
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | POST | `/api/auth/register` | Public; development environment only | `registerController` / `registerUser` | Body: `name`, `email`, `password`, optional `role` | Auth `token` and safe `user`; 403 outside development | working |
 | POST | `/api/auth/login` | Public | `loginController` / `loginUser` | Body: `email`, `password` | Auth `token` and safe `user`; updates `lastLoginAt` | working |
 | GET | `/api/auth/me` | Authenticated bearer token | `meController` / `UserModel.findById` | Header: `Authorization: Bearer <token>` | Current safe `user` | working |
+
+## P0: Platform Stores / Multi-Tenant Isolation
+
+**Module status:** Ready for Postman Testing
+
+Tenant context is seeded for every request by `tenantContextMiddleware`. Public storefront requests should send `X-Store-Slug: <store-slug>`; single-store/local deployments may use `DEFAULT_STORE_ID`. Tenant-scoped models fail closed when no store context exists unless a deliberate internal bypass is used.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/stores` | `platform_admin` | `createStoreController` / `createStore` | Body: `name`, `slug`, optional `plan` | Created active client store | untested |
+| GET | `/api/stores` | `platform_admin` | `listStoresController` / `listStores` | Pagination query, optional `search`, `status` | Store list with pagination | untested |
+| GET | `/api/stores/slug/:slug` | `platform_admin` | `getStoreBySlugController` / `getStoreBySlug` | Param: store slug | Store by slug | untested |
+| GET | `/api/stores/:id` | `platform_admin` | `getStoreOverviewController` / `getStoreOverview` | Param: store ObjectId | Store details, order summary, product/customer counts, admins | untested |
+| PATCH | `/api/stores/:id` | `platform_admin` | `updateStoreController` / `updateStore` | Body: optional `name`, `plan`, `status` | Updated store | untested |
+| DELETE | `/api/stores/:id` | `platform_admin` | `deleteStoreController` / `deleteStore` | Body: `confirmSlug` | Deletes store record after slug confirmation; tenant data is not cascaded | untested |
+| POST | `/api/stores/:id/admins` | `platform_admin` | `createStoreAdminController` / `createStoreAdmin` | Body: `name`, `email`, `password` | Created store admin safe user | untested |
+| PATCH | `/api/stores/:id/admins/:adminId/reset-password` | `platform_admin` | `resetStoreAdminPasswordController` / `resetStoreAdminPassword` | Params: store/admin IDs | New temporary admin password | untested |
+
+**Operational scripts**
+
+| Command | Purpose | Status |
+|---|---|---|
+| `pnpm --filter @shoppilot/api migrate:multi-tenant` | Creates/backfills default store, stamps `storeId`, rebuilds indexes, prints `DEFAULT_STORE_ID` | implemented |
+| `pnpm --filter @shoppilot/api exec tsx src/scripts/verify-tenant-isolation.ts` | Dev sanity check proving store A cannot list or directly fetch store B category data | implemented |
 
 ## P0: Categories
 

@@ -39,3 +39,44 @@ export type StoreAdmin = {
 export type StoreAdminResponse = {
   admin: StoreAdmin;
 };
+
+export type StoreOverviewAdmin = {
+  _id: string;
+  name: string;
+  email: string;
+  isActive: boolean;
+  lastLoginAt: string | null;
+  createdAt: string;
+};
+
+export type OrderSummary = {
+  totalOrders: number;
+  pendingOrders: number;
+  confirmedOrders: number;
+  processingOrders: number;
+  shippedOrders: number;
+  deliveredOrders: number;
+  cancelledOrders: number;
+  unpaidOrders: number;
+  paidOrders: number;
+  failedPayments: number;
+  refundedPayments: number;
+  totalOrderValue: number;
+  deliveredRevenue: number;
+  openOrderValue: number;
+};
+
+export type StoreOverviewResponse = {
+  store: Store;
+  overview: {
+    orderSummary: OrderSummary;
+    productCount: number;
+    customerCount: number;
+  };
+  admins: StoreOverviewAdmin[];
+};
+
+export type ResetPasswordResponse = {
+  admin: StoreAdmin;
+  newPassword: string;
+};

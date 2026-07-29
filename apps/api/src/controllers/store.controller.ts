@@ -1,5 +1,14 @@
 import type { Request, RequestHandler } from "express";
-import { createStore, createStoreAdmin, getStoreBySlug, listStores } from "../services/store.service.js";
+import {
+  createStore,
+  createStoreAdmin,
+  deleteStore,
+  getStoreBySlug,
+  getStoreOverview,
+  listStores,
+  resetStoreAdminPassword,
+  updateStore
+} from "../services/store.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
 import type { ListStoresQuery } from "../validators/store.validation.js";
@@ -22,6 +31,16 @@ const readIdParam = (req: Request) => {
   }
 
   return id;
+};
+
+const readAdminIdParam = (req: Request) => {
+  const adminId = req.params.adminId;
+
+  if (!adminId) {
+    throw new ApiError(400, "Invalid admin id");
+  }
+
+  return adminId;
 };
 
 export const createStoreController: RequestHandler = async (req, res, next) => {
@@ -59,6 +78,46 @@ export const createStoreAdminController: RequestHandler = async (req, res, next)
     const admin = await createStoreAdmin(readIdParam(req), req.body);
 
     sendSuccess(res, 201, "Store admin created successfully", { admin });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getStoreOverviewController: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await getStoreOverview(readIdParam(req));
+
+    sendSuccess(res, 200, "Store overview fetched successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const updateStoreController: RequestHandler = async (req, res, next) => {
+  try {
+    const store = await updateStore(readIdParam(req), req.body);
+
+    sendSuccess(res, 200, "Store updated successfully", { store });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteStoreController: RequestHandler = async (req, res, next) => {
+  try {
+    await deleteStore(readIdParam(req), req.body);
+
+    sendSuccess(res, 200, "Store deleted successfully");
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetStoreAdminPasswordController: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await resetStoreAdminPassword(readIdParam(req), readAdminIdParam(req));
+
+    sendSuccess(res, 200, "Store admin password reset successfully", result);
   } catch (error) {
     next(error);
   }

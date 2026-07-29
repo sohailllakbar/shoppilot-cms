@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
@@ -7,6 +8,9 @@ import { useAdminToast } from "../../components/AdminToast";
 import { AuthGuard } from "../../components/AuthGuard";
 import { apiFetch } from "../../lib/api";
 import type { Store, StoreAdminResponse, StoreDetailResponse, StoreListResponse } from "../types";
+
+const statusFilters = ["all", "active", "pending", "suspended"] as const;
+type StatusFilter = (typeof statusFilters)[number];
 
 const slugify = (value: string) =>
   value
@@ -41,16 +45,28 @@ export default function PlatformStoresPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [form, setForm] = useState<StoreForm>(emptyForm);
   const [lastCreated, setLastCreated] = useState<CreatedCredentials | null>(null);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
   const activeStores = useMemo(() => stores.filter((store) => store.status === "active").length, [stores]);
   const pendingStores = useMemo(() => stores.filter((store) => store.status === "pending").length, [stores]);
 
+  const query = useMemo(() => {
+    const params = new URLSearchParams({ page: String(page), limit: "20" });
+    if (search.trim()) params.set("search", search.trim());
+    if (statusFilter !== "all") params.set("status", statusFilter);
+    return params.toString();
+  }, [page, search, statusFilter]);
+
   const loadStores = async () => {
     setIsLoading(true);
     try {
-      const response = await apiFetch<StoreListResponse>("/api/stores?page=1&limit=50");
+      const response = await apiFetch<StoreListResponse>(`/api/stores?${query}`);
       setStores(response.data?.items ?? []);
       setTotalStores(response.data?.pagination.total ?? 0);
+      setTotalPages(response.data?.pagination.totalPages || 1);
     } catch (loadError) {
       toast.error(loadError instanceof Error ? loadError.message : "Unable to load stores");
     } finally {
@@ -60,7 +76,7 @@ export default function PlatformStoresPage() {
 
   useEffect(() => {
     void loadStores();
-  }, []);
+  }, [query]);
 
   const updateForm = (field: keyof StoreForm, value: string) => {
     setForm((current) => {
@@ -170,10 +186,35 @@ export default function PlatformStoresPage() {
           ) : null}
 
           <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-            <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-5">
+            <div className="flex flex-col gap-4 border-b border-zinc-800 bg-zinc-900 px-5 py-5 lg:flex-row lg:items-center lg:justify-between">
               <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">
                 All Stores
               </h2>
+              <div className="grid gap-3 sm:grid-cols-[minmax(0,260px)_auto]">
+                <input
+                  value={search}
+                  onChange={(event) => {
+                    setSearch(event.target.value);
+                    setPage(1);
+                  }}
+                  placeholder="Search name or slug..."
+                  className="h-11 w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                />
+                <select
+                  value={statusFilter}
+                  onChange={(event) => {
+                    setStatusFilter(event.target.value as StatusFilter);
+                    setPage(1);
+                  }}
+                  className="h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                >
+                  {statusFilters.map((value) => (
+                    <option key={value} value={value}>
+                      {value === "all" ? "All statuses" : value.charAt(0).toUpperCase() + value.slice(1)}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
             <div className="overflow-x-auto">
               <table className="min-w-[720px] border-collapse text-sm">
@@ -202,8 +243,10 @@ export default function PlatformStoresPage() {
                     stores.map((store) => (
                       <tr key={store._id} className="transition hover:bg-zinc-900/70">
                         <td className="border-r border-zinc-800 px-5 py-5">
-                          <p className="font-semibold text-white">{store.name}</p>
-                          <p className="mt-1 font-admin-mono text-xs text-zinc-500">{store.slug}</p>
+                          <Link href={`/platform/stores/${store._id}`} className="group">
+                            <p className="font-semibold text-white group-hover:text-emerald-300">{store.name}</p>
+                            <p className="mt-1 font-admin-mono text-xs text-zinc-500">{store.slug}</p>
+                          </Link>
                         </td>
                         <td className="border-r border-zinc-800 px-5 py-5 text-center capitalize text-zinc-300">
                           {store.plan}
@@ -239,6 +282,27 @@ export default function PlatformStoresPage() {
                   )}
                 </tbody>
               </table>
+            </div>
+            <div className="flex flex-col gap-4 border-t border-zinc-800 px-5 py-5 text-sm sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-zinc-400">
+                Page {page} of {totalPages} &mdash; {totalStores} store{totalStores === 1 ? "" : "s"}
+              </p>
+              <div className="flex gap-3">
+                <button
+                  disabled={page <= 1}
+                  onClick={() => setPage((value) => Math.max(1, value - 1))}
+                  className="h-10 rounded-xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50"
+                >
+                  Previous
+                </button>
+                <button
+                  disabled={page >= totalPages}
+                  onClick={() => setPage((value) => value + 1)}
+                  className="h-10 rounded-xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50"
+                >
+                  Next
+                </button>
+              </div>
             </div>
           </section>
 

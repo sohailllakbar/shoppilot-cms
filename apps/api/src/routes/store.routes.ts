@@ -2,8 +2,12 @@ import { Router } from "express";
 import {
   createStoreAdminController,
   createStoreController,
+  deleteStoreController,
   getStoreBySlugController,
-  listStoresController
+  getStoreOverviewController,
+  listStoresController,
+  resetStoreAdminPasswordController,
+  updateStoreController
 } from "../controllers/store.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
@@ -11,8 +15,12 @@ import { validate } from "../middleware/validate.middleware.js";
 import {
   createStoreAdminSchema,
   createStoreSchema,
+  deleteStoreSchema,
   getStoreBySlugSchema,
-  listStoresSchema
+  listStoresSchema,
+  resetStoreAdminPasswordSchema,
+  storeIdSchema,
+  updateStoreSchema
 } from "../validators/store.validation.js";
 
 export const storeRoutes = Router();
@@ -21,5 +29,14 @@ storeRoutes.use(authenticate, authorizeRoles("platform_admin"));
 
 storeRoutes.post("/", validate(createStoreSchema), createStoreController);
 storeRoutes.get("/", validate(listStoresSchema), listStoresController);
+// Namespaced under /slug/ so this never collides with the single-segment /:id routes below.
+storeRoutes.get("/slug/:slug", validate(getStoreBySlugSchema), getStoreBySlugController);
 storeRoutes.post("/:id/admins", validate(createStoreAdminSchema), createStoreAdminController);
-storeRoutes.get("/:slug", validate(getStoreBySlugSchema), getStoreBySlugController);
+storeRoutes.patch(
+  "/:id/admins/:adminId/reset-password",
+  validate(resetStoreAdminPasswordSchema),
+  resetStoreAdminPasswordController
+);
+storeRoutes.get("/:id", validate(storeIdSchema), getStoreOverviewController);
+storeRoutes.patch("/:id", validate(updateStoreSchema), updateStoreController);
+storeRoutes.delete("/:id", validate(deleteStoreSchema), deleteStoreController);

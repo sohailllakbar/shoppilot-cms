@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import { setTenantContext } from "../context/tenant-context.js";
+import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { verifyAuthToken } from "../utils/jwt.js";
@@ -30,6 +31,18 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
     }
 
     const storeId = user.storeId ? String(user.storeId) : null;
+
+    if (storeId) {
+      // A store's own admins/customers must lose access the moment it's
+      // suspended — not just be blocked from new subdomain resolution. JWTs
+      // carry storeId directly, so this check is the only thing standing
+      // between a suspended store and a still-valid existing session.
+      const store = await StoreModel.findById(storeId).select("status");
+
+      if (!store || store.status !== "active") {
+        throw new ApiError(403, "This store is not currently active");
+      }
+    }
 
     req.authUser = {
       role: user.role,

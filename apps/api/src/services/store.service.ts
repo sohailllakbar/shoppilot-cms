@@ -1,8 +1,27 @@
+import { randomBytes } from "node:crypto";
 import type { FilterQuery } from "mongoose";
+import { tenantContextStorage } from "../context/tenant-context.js";
+import { ProductModel } from "../models/product.model.js";
+import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel, type Store } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 import { ApiError } from "../utils/api-error.js";
-import type { CreateStoreAdminInput, CreateStoreInput, ListStoresQuery } from "../validators/store.validation.js";
+import { getOrderSummary } from "./order.service.js";
+import type {
+  CreateStoreAdminInput,
+  CreateStoreInput,
+  DeleteStoreInput,
+  ListStoresQuery,
+  UpdateStoreInput
+} from "../validators/store.validation.js";
+
+const generateTemporaryPassword = () => randomBytes(9).toString("base64url");
+
+const runAsStore = <TResult>(storeId: string, task: () => Promise<TResult>) =>
+  tenantContextStorage.run(
+    { storeId, role: null, userId: null, isPlatformAdmin: false },
+    task
+  );
 
 export const createStore = async (input: CreateStoreInput) => {
   const existingStore = await StoreModel.exists({ slug: input.slug });
@@ -93,4 +112,87 @@ export const createStoreAdmin = async (storeId: string, input: CreateStoreAdminI
   });
 
   return user.toSafeUser();
+};
+
+export const updateStore = async (id: string, input: UpdateStoreInput) => {
+  // slug is intentionally not editable here — changing it would break the
+  // client's existing subdomain and any links already handed out for it.
+  const store = await StoreModel.findByIdAndUpdate(
+    id,
+    { $set: input },
+    { new: true, runValidators: true }
+  );
+
+  if (!store) {
+    throw new ApiError(404, "Store not found");
+  }
+
+  return store;
+};
+
+export const deleteStore = async (id: string, input: DeleteStoreInput) => {
+  const store = await StoreModel.findById(id);
+
+  if (!store) {
+    throw new ApiError(404, "Store not found");
+  }
+
+  if (input.confirmSlug !== store.slug) {
+    throw new ApiError(400, "Confirmation slug does not match this store");
+  }
+
+  // Deliberately does not cascade-delete the store's catalog/orders/customers:
+  // once the Store record is gone, subdomain resolution can never reach that
+  // slug again and authenticate() has nothing to check status against, so any
+  // remaining tenant-scoped data becomes inert rather than needing a slow,
+  // risky purge across every collection in this same request.
+  await SettingsModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
+  await StoreModel.deleteOne({ _id: store._id });
+};
+
+export const getStoreOverview = async (id: string) => {
+  const store = await StoreModel.findById(id);
+
+  if (!store) {
+    throw new ApiError(404, "Store not found");
+  }
+
+  const [orderSummary, productCount, customerCount, admins] = await runAsStore(id, () =>
+    Promise.all([
+      getOrderSummary(),
+      ProductModel.countDocuments(),
+      UserModel.countDocuments({ role: "customer" }),
+      UserModel.find({ role: { $in: ["super_admin", "store_admin"] } })
+        .select("name email isActive lastLoginAt createdAt")
+        .sort({ createdAt: 1 })
+    ])
+  );
+
+  return {
+    store,
+    overview: { orderSummary, productCount, customerCount },
+    admins
+  };
+};
+
+export const resetStoreAdminPassword = async (storeId: string, adminUserId: string) => {
+  const newPassword = generateTemporaryPassword();
+
+  const admin = await runAsStore(storeId, async () => {
+    const found = await UserModel.findOne({ _id: adminUserId, role: { $in: ["super_admin", "store_admin"] } });
+
+    if (!found) {
+      return null;
+    }
+
+    found.password = newPassword;
+    await found.save();
+    return found;
+  });
+
+  if (!admin) {
+    throw new ApiError(404, "Store admin not found");
+  }
+
+  return { admin: admin.toSafeUser(), newPassword };
 };
