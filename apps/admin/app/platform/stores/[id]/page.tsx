@@ -8,8 +8,11 @@ import { AdminLayout } from "../../../components/AdminLayout";
 import { useAdminToast } from "../../../components/AdminToast";
 import { AuthGuard } from "../../../components/AuthGuard";
 import { apiFetch } from "../../../lib/api";
+import { beginImpersonation } from "../../../lib/auth";
 import type {
+  ImpersonateResponse,
   ResetPasswordResponse,
+  StaffTier,
   StoreAdminResponse,
   StoreOverviewAdmin,
   StoreOverviewResponse
@@ -17,12 +20,29 @@ import type {
 
 const formatMoney = (value: number) => `Rs ${new Intl.NumberFormat("en-PK").format(value)}`;
 
+const formatUsage = ({ used, limit }: { used: number; limit: number | null }) =>
+  limit === null ? `${used} · Unlimited` : `${used} / ${limit}`;
+
 const formatDate = (value: string | null) =>
   value
     ? new Date(value).toLocaleDateString("en-PK", { year: "numeric", month: "short", day: "numeric" })
     : "Never";
 
-const emptyAdminForm = { name: "", email: "", password: "" };
+const staffTierOptions: Array<{ value: StaffTier; label: string; description: string }> = [
+  { value: "owner", label: "Owner", description: "Full access, including billing and staff" },
+  { value: "manager", label: "Manager", description: "Runs day-to-day operations" },
+  { value: "staff", label: "Staff", description: "Order fulfillment and customer support" },
+  { value: "viewer", label: "Viewer", description: "Read-only" }
+];
+
+const staffTierLabel = (tier: StaffTier | null) => staffTierOptions.find((option) => option.value === tier)?.label ?? "—";
+
+const emptyAdminForm: { name: string; email: string; password: string; staffTier: StaffTier } = {
+  name: "",
+  email: "",
+  password: "",
+  staffTier: "owner"
+};
 
 export default function PlatformStoreDetailPage() {
   const params = useParams<{ id: string }>();
@@ -37,12 +57,13 @@ export default function PlatformStoreDetailPage() {
   const [isSavingDetails, setIsSavingDetails] = useState(false);
   const [isChangingStatus, setIsChangingStatus] = useState(false);
   const [resettingAdminId, setResettingAdminId] = useState("");
-  const [resetResult, setResetResult] = useState<{ email: string; password: string } | null>(null);
+  const [resetResult, setResetResult] = useState<{ email: string; password: string; emailed: boolean } | null>(null);
   const [adminForm, setAdminForm] = useState(emptyAdminForm);
   const [isAddingAdmin, setIsAddingAdmin] = useState(false);
-  const [newAdminCredentials, setNewAdminCredentials] = useState<{ email: string; password: string } | null>(null);
+  const [newAdminCredentials, setNewAdminCredentials] = useState<{ email: string; password: string; emailed: boolean } | null>(null);
   const [confirmSlugInput, setConfirmSlugInput] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
+  const [impersonatingAdminId, setImpersonatingAdminId] = useState("");
 
   const load = async () => {
     setIsLoading(true);
@@ -80,14 +101,7 @@ export default function PlatformStoreDetailPage() {
     }
   };
 
-  const toggleStatus = async () => {
-    if (!data) return;
-    const nextStatus = data.store.status === "active" ? "suspended" : "active";
-    const confirmMessage =
-      nextStatus === "suspended"
-        ? `Suspend "${data.store.name}"? Every admin at this store will be signed out and unable to log in until it's reactivated.`
-        : `Reactivate "${data.store.name}"? Its admins will be able to log in again immediately.`;
-
+  const changeStatus = async (nextStatus: "active" | "suspended", confirmMessage: string, successMessage: string) => {
     if (!window.confirm(confirmMessage)) return;
 
     setIsChangingStatus(true);
@@ -96,13 +110,34 @@ export default function PlatformStoreDetailPage() {
         method: "PATCH",
         body: JSON.stringify({ status: nextStatus })
       });
-      toast.success(nextStatus === "suspended" ? "Store suspended." : "Store reactivated.");
+      toast.success(successMessage);
       await load();
     } catch (statusError) {
       toast.error(statusError instanceof Error ? statusError.message : "Unable to update store status");
     } finally {
       setIsChangingStatus(false);
     }
+  };
+
+  const activateStore = () => {
+    if (!data) return;
+    void changeStatus(
+      "active",
+      `Activate "${data.store.name}"? Its admins will be able to sign in and its storefront will start resolving immediately.`,
+      "Store activated."
+    );
+  };
+
+  const toggleStatus = () => {
+    if (!data) return;
+    const nextStatus = data.store.status === "active" ? "suspended" : "active";
+    void changeStatus(
+      nextStatus,
+      nextStatus === "suspended"
+        ? `Suspend "${data.store.name}"? Every admin at this store will be signed out and unable to log in until it's reactivated.`
+        : `Reactivate "${data.store.name}"? Its admins will be able to log in again immediately.`,
+      nextStatus === "suspended" ? "Store suspended." : "Store reactivated."
+    );
   };
 
   const resetPassword = async (admin: StoreOverviewAdmin) => {
@@ -117,13 +152,46 @@ export default function PlatformStoreDetailPage() {
         { method: "PATCH" }
       );
       if (response.data) {
-        setResetResult({ email: admin.email, password: response.data.newPassword });
+        setResetResult({ email: admin.email, password: response.data.newPassword, emailed: response.data.emailed });
         toast.success(`Password reset for ${admin.email}.`);
       }
     } catch (resetError) {
       toast.error(resetError instanceof Error ? resetError.message : "Unable to reset password");
     } finally {
       setResettingAdminId("");
+    }
+  };
+
+  const impersonate = async (admin: StoreOverviewAdmin) => {
+    if (!data) return;
+    if (
+      !window.confirm(
+        `View ${data.store.name} as ${admin.email}? You'll be signed in as this admin for up to 30 minutes. This is logged.`
+      )
+    ) {
+      return;
+    }
+
+    setImpersonatingAdminId(admin._id);
+    try {
+      const response = await apiFetch<ImpersonateResponse>(`/api/stores/${storeId}/impersonate`, {
+        method: "POST",
+        body: JSON.stringify({ adminId: admin._id })
+      });
+      if (response.data) {
+        beginImpersonation(response.data.token, {
+          id: response.data.admin.id,
+          name: admin.name,
+          email: response.data.admin.email,
+          role: response.data.admin.role,
+          isActive: true
+        });
+        router.push("/dashboard");
+      }
+    } catch (impersonateError) {
+      toast.error(impersonateError instanceof Error ? impersonateError.message : "Unable to start impersonation");
+    } finally {
+      setImpersonatingAdminId("");
     }
   };
 
@@ -136,11 +204,11 @@ export default function PlatformStoreDetailPage() {
 
     setIsAddingAdmin(true);
     try {
-      await apiFetch<StoreAdminResponse>(`/api/stores/${storeId}/admins`, {
+      const response = await apiFetch<StoreAdminResponse>(`/api/stores/${storeId}/admins`, {
         method: "POST",
         body: JSON.stringify(adminForm)
       });
-      setNewAdminCredentials({ email: adminForm.email, password: adminForm.password });
+      setNewAdminCredentials({ email: adminForm.email, password: adminForm.password, emailed: response.data?.emailed ?? false });
       setAdminForm(emptyAdminForm);
       toast.success("Admin added.");
       await load();
@@ -180,7 +248,11 @@ export default function PlatformStoreDetailPage() {
     );
   }
 
-  const { store, overview, admins } = data;
+  const { store, overview, admins, planUsage } = data;
+  const isNearProductLimit =
+    planUsage.products.limit !== null && planUsage.products.used >= planUsage.products.limit;
+  const isNearStaffLimit =
+    planUsage.staffAccounts.limit !== null && planUsage.staffAccounts.used >= planUsage.staffAccounts.limit;
 
   return (
     <AuthGuard>
@@ -196,26 +268,50 @@ export default function PlatformStoreDetailPage() {
               </h1>
               <p className="mt-1 font-admin-mono text-sm text-zinc-500">{store.slug}</p>
             </div>
-            <span
-              className={`inline-flex w-fit rounded-full border px-4 py-2 text-xs font-semibold uppercase ${
-                store.status === "active"
-                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400"
-                  : store.status === "pending"
-                    ? "border-amber-500/50 bg-amber-500/10 text-amber-300"
-                    : "border-red-500/50 bg-red-500/10 text-red-400"
-              }`}
-            >
-              {store.status}
-            </span>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link
+                href={`/platform/audit-log?storeId=${store._id}`}
+                className="inline-flex h-10 items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-white hover:bg-zinc-800"
+              >
+                View activity
+              </Link>
+              <span
+                className={`inline-flex w-fit rounded-full border px-4 py-2 text-xs font-semibold uppercase ${
+                  store.status === "active"
+                    ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400"
+                    : store.status === "pending"
+                      ? "border-amber-500/50 bg-amber-500/10 text-amber-300"
+                      : "border-red-500/50 bg-red-500/10 text-red-400"
+                }`}
+              >
+                {store.status}
+              </span>
+            </div>
           </section>
 
           <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,200px),1fr))] gap-4">
             <StatCard label="Total orders" value={String(overview.orderSummary.totalOrders)} />
             <StatCard label="Delivered revenue" value={formatMoney(overview.orderSummary.deliveredRevenue)} />
             <StatCard label="Open order value" value={formatMoney(overview.orderSummary.openOrderValue)} />
-            <StatCard label="Products" value={String(overview.productCount)} />
+            <StatCard
+              label={`Products (${planUsage.plan} plan)`}
+              value={formatUsage(planUsage.products)}
+              warn={isNearProductLimit}
+            />
             <StatCard label="Customers" value={String(overview.customerCount)} />
+            <StatCard
+              label={`Staff accounts (${planUsage.plan} plan)`}
+              value={formatUsage(planUsage.staffAccounts)}
+              warn={isNearStaffLimit}
+            />
           </section>
+          {isNearProductLimit || isNearStaffLimit ? (
+            <p className="-mt-4 text-xs font-semibold text-amber-300">
+              This store has reached its {store.plan} plan limit
+              {isNearProductLimit && isNearStaffLimit ? " for products and staff accounts" : isNearProductLimit ? " for products" : " for staff accounts"}.
+              Raise the plan above to allow more.
+            </p>
+          ) : null}
 
           <section className="grid gap-6 lg:grid-cols-2">
             <div className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
@@ -250,20 +346,33 @@ export default function PlatformStoreDetailPage() {
               <p className="mt-2 text-sm leading-6 text-zinc-400">
                 {store.status === "active"
                   ? "This store is live. Its admins can log in and its storefront is reachable."
-                  : "This store is suspended. Its admins are signed out and cannot log in until it's reactivated."}
+                  : store.status === "pending"
+                    ? "This store is pending review. Its admins can't sign in and its storefront won't resolve until you activate it."
+                    : "This store is suspended. Its admins are signed out and cannot log in until it's reactivated."}
               </p>
-              <button
-                type="button"
-                disabled={isChangingStatus}
-                onClick={() => void toggleStatus()}
-                className={`mt-5 h-11 w-full rounded-xl px-5 text-sm font-semibold transition disabled:opacity-50 ${
-                  store.status === "active"
-                    ? "border border-red-500/50 bg-red-500/10 text-red-300 hover:bg-red-500/20"
-                    : "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
-                }`}
-              >
-                {isChangingStatus ? "Working..." : store.status === "active" ? "Suspend Store" : "Reactivate Store"}
-              </button>
+              {store.status === "pending" ? (
+                <button
+                  type="button"
+                  disabled={isChangingStatus}
+                  onClick={() => activateStore()}
+                  className="mt-5 h-11 w-full rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50"
+                >
+                  {isChangingStatus ? "Working..." : "Activate Store"}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isChangingStatus}
+                  onClick={() => toggleStatus()}
+                  className={`mt-5 h-11 w-full rounded-xl px-5 text-sm font-semibold transition disabled:opacity-50 ${
+                    store.status === "active"
+                      ? "border border-red-500/50 bg-red-500/10 text-red-300 hover:bg-red-500/20"
+                      : "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
+                  }`}
+                >
+                  {isChangingStatus ? "Working..." : store.status === "active" ? "Suspend Store" : "Reactivate Store"}
+                </button>
+              )}
 
               <div className="mt-6 rounded-2xl border border-red-900/50 bg-red-950/30 p-4">
                 <p className="text-xs font-semibold uppercase tracking-[0.16em] text-red-300">Danger zone</p>
@@ -295,6 +404,7 @@ export default function PlatformStoreDetailPage() {
               title="Password reset"
               email={resetResult.email}
               password={resetResult.password}
+              emailed={resetResult.emailed}
               onDismiss={() => setResetResult(null)}
             />
           ) : null}
@@ -303,6 +413,7 @@ export default function PlatformStoreDetailPage() {
               title="Admin added"
               email={newAdminCredentials.email}
               password={newAdminCredentials.password}
+              emailed={newAdminCredentials.emailed}
               onDismiss={() => setNewAdminCredentials(null)}
             />
           ) : null}
@@ -312,10 +423,11 @@ export default function PlatformStoreDetailPage() {
               <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">Store Admins</h2>
             </div>
             <div className="overflow-x-auto">
-              <table className="min-w-[720px] border-collapse text-sm">
+              <table className="min-w-[840px] border-collapse text-sm">
                 <thead className="bg-zinc-900 text-xs uppercase tracking-[0.16em]">
                   <tr className="border-b-2 border-zinc-700">
                     <th className="border-r border-zinc-700 px-5 py-4 text-left font-semibold text-zinc-200">Admin</th>
+                    <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">Tier</th>
                     <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">Status</th>
                     <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">Last Login</th>
                     <th className="px-5 py-4 text-center font-semibold text-zinc-200">Actions</th>
@@ -329,6 +441,7 @@ export default function PlatformStoreDetailPage() {
                           <p className="font-semibold text-white">{admin.name}</p>
                           <p className="mt-1 text-xs text-zinc-500">{admin.email}</p>
                         </td>
+                        <td className="border-r border-zinc-800 px-5 py-5 text-center text-zinc-300">{staffTierLabel(admin.staffTier)}</td>
                         <td className="border-r border-zinc-800 px-5 py-5 text-center">
                           <span
                             className={`inline-flex rounded-full border px-3 py-2 text-[11px] font-semibold uppercase ${
@@ -343,21 +456,32 @@ export default function PlatformStoreDetailPage() {
                         <td className="border-r border-zinc-800 px-5 py-5 text-center text-zinc-400">
                           {formatDate(admin.lastLoginAt)}
                         </td>
-                        <td className="px-5 py-5 text-center">
-                          <button
-                            type="button"
-                            disabled={resettingAdminId === admin._id}
-                            onClick={() => void resetPassword(admin)}
-                            className="inline-flex h-10 items-center rounded-xl border border-zinc-600 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800 disabled:opacity-50"
-                          >
-                            {resettingAdminId === admin._id ? "Resetting..." : "Reset Password"}
-                          </button>
+                        <td className="px-5 py-5">
+                          <div className="flex flex-wrap justify-center gap-2">
+                            <button
+                              type="button"
+                              disabled={!admin.isActive || store.status !== "active" || impersonatingAdminId === admin._id}
+                              onClick={() => void impersonate(admin)}
+                              title={store.status !== "active" ? "Only an active store can be viewed this way" : undefined}
+                              className="inline-flex h-10 items-center rounded-xl border border-emerald-600/50 bg-emerald-500/10 px-4 text-sm font-semibold text-emerald-300 transition hover:border-emerald-400 hover:bg-emerald-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+                            >
+                              {impersonatingAdminId === admin._id ? "Opening..." : "View as Admin"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={resettingAdminId === admin._id}
+                              onClick={() => void resetPassword(admin)}
+                              className="inline-flex h-10 items-center rounded-xl border border-zinc-600 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800 disabled:opacity-50"
+                            >
+                              {resettingAdminId === admin._id ? "Resetting..." : "Reset Password"}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={4} className="px-8 py-16 text-center text-zinc-400">
+                      <td colSpan={5} className="px-8 py-16 text-center text-zinc-400">
                         No admins yet.
                       </td>
                     </tr>
@@ -369,7 +493,7 @@ export default function PlatformStoreDetailPage() {
 
           <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl sm:p-6">
             <h2 className="font-admin-heading text-xl font-semibold text-white">Add Another Admin</h2>
-            <form className="mt-5 grid gap-4 lg:grid-cols-4" onSubmit={addAdmin}>
+            <form className="mt-5 grid gap-4 lg:grid-cols-5" onSubmit={addAdmin}>
               <Field label="Name" value={adminForm.name} onChange={(value) => setAdminForm((f) => ({ ...f, name: value }))} />
               <Field
                 label="Email"
@@ -383,6 +507,20 @@ export default function PlatformStoreDetailPage() {
                 onChange={(value) => setAdminForm((f) => ({ ...f, password: value }))}
                 type="password"
               />
+              <label className="block">
+                <span className="mb-2 block text-sm font-semibold text-zinc-300">Permission tier</span>
+                <select
+                  value={adminForm.staffTier}
+                  onChange={(event) => setAdminForm((f) => ({ ...f, staffTier: event.target.value as StaffTier }))}
+                  className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
+                >
+                  {staffTierOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label} — {option.description}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <div className="flex items-end">
                 <button
                   type="submit"
@@ -400,11 +538,15 @@ export default function PlatformStoreDetailPage() {
   );
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function StatCard({ label, value, warn = false }: { label: string; value: string; warn?: boolean }) {
   return (
-    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700 sm:p-6">
+    <article
+      className={`rounded-2xl border p-5 shadow-xl transition sm:p-6 ${
+        warn ? "border-amber-500/50 bg-amber-500/5 hover:border-amber-400/60" : "border-zinc-800 bg-zinc-950 hover:border-zinc-700"
+      }`}
+    >
       <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p>
-      <p className="mt-3 text-2xl font-semibold tracking-tight text-white">{value}</p>
+      <p className={`mt-3 text-2xl font-semibold tracking-tight ${warn ? "text-amber-300" : "text-white"}`}>{value}</p>
     </article>
   );
 }
@@ -437,11 +579,13 @@ function CredentialBanner({
   title,
   email,
   password,
+  emailed,
   onDismiss
 }: {
   title: string;
   email: string;
   password: string;
+  emailed: boolean;
   onDismiss: () => void;
 }) {
   return (
@@ -452,6 +596,11 @@ function CredentialBanner({
         <p>Email: {email}</p>
         <p>Password: {password}</p>
       </div>
+      <p className="mt-3 text-xs font-semibold text-zinc-400">
+        {emailed
+          ? `Also emailed to ${email}.`
+          : "Email delivery isn't configured (set SMTP_HOST/SMTP_PORT), so this wasn't emailed — copy it manually."}
+      </p>
       <button
         type="button"
         onClick={onDismiss}

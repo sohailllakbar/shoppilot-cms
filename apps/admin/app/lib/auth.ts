@@ -13,6 +13,8 @@ export type AuthUser = {
 
 const tokenKey = "shoppilot_admin_token";
 const userKey = "shoppilot_admin_user";
+const impersonatorTokenKey = "shoppilot_admin_impersonator_token";
+const impersonatorUserKey = "shoppilot_admin_impersonator_user";
 
 export const adminRoles = ["platform_admin", "super_admin", "store_admin"] as const;
 
@@ -54,4 +56,52 @@ export const clearAuth = () => {
 export const logout = () => {
   clearAuth();
   window.location.assign("/login");
+};
+
+/**
+ * Switches the active session to an impersonation session (see
+ * POST /api/stores/:id/impersonate), stashing the platform admin's own
+ * token/user first so `endImpersonation()` can restore it. The impersonation
+ * token itself expires server-side in 30 minutes regardless of whether this
+ * is ever explicitly ended.
+ */
+export const beginImpersonation = (impersonationToken: string, impersonationUser: AuthUser) => {
+  if (!canUseStorage()) return;
+  const currentToken = getToken();
+  const currentUser = getStoredUser();
+  if (currentToken && currentUser) {
+    window.localStorage.setItem(impersonatorTokenKey, currentToken);
+    window.localStorage.setItem(impersonatorUserKey, JSON.stringify(currentUser));
+  }
+  setAuth(impersonationToken, impersonationUser);
+};
+
+/** Non-null only while the current session is an active impersonation. */
+export const getImpersonatorSession = (): { token: string; user: AuthUser } | null => {
+  if (!canUseStorage()) return null;
+  const token = window.localStorage.getItem(impersonatorTokenKey);
+  const rawUser = window.localStorage.getItem(impersonatorUserKey);
+  if (!token || !rawUser) return null;
+
+  try {
+    return { token, user: JSON.parse(rawUser) as AuthUser };
+  } catch {
+    return null;
+  }
+};
+
+/** Restores the stashed platform-admin session and clears the impersonation stash. */
+export const endImpersonation = () => {
+  if (!canUseStorage()) return null;
+  const impersonator = getImpersonatorSession();
+  window.localStorage.removeItem(impersonatorTokenKey);
+  window.localStorage.removeItem(impersonatorUserKey);
+
+  if (impersonator) {
+    setAuth(impersonator.token, impersonator.user);
+  } else {
+    clearAuth();
+  }
+
+  return impersonator;
 };

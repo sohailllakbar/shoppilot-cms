@@ -28,22 +28,27 @@ export type StoreDetailResponse = {
   store: Store;
 };
 
+export type StaffTier = "owner" | "manager" | "staff" | "viewer";
+
 export type StoreAdmin = {
   id: string;
   name: string;
   email: string;
   role: string;
+  staffTier: StaffTier | null;
   storeId: string | null;
 };
 
 export type StoreAdminResponse = {
   admin: StoreAdmin;
+  emailed: boolean;
 };
 
 export type StoreOverviewAdmin = {
   _id: string;
   name: string;
   email: string;
+  staffTier: StaffTier | null;
   isActive: boolean;
   lastLoginAt: string | null;
   createdAt: string;
@@ -66,6 +71,12 @@ export type OrderSummary = {
   openOrderValue: number;
 };
 
+export type PlanUsage = {
+  plan: StorePlan;
+  products: { used: number; limit: number | null };
+  staffAccounts: { used: number; limit: number | null };
+};
+
 export type StoreOverviewResponse = {
   store: Store;
   overview: {
@@ -74,9 +85,64 @@ export type StoreOverviewResponse = {
     customerCount: number;
   };
   admins: StoreOverviewAdmin[];
+  planUsage: PlanUsage;
 };
 
 export type ResetPasswordResponse = {
   admin: StoreAdmin;
   newPassword: string;
+  emailed: boolean;
+};
+
+export type TopStore = {
+  storeId: string;
+  name: string;
+  slug: string;
+  revenue: number;
+  orders: number;
+};
+
+export type PlatformOverviewResponse = {
+  stores: {
+    total: number;
+    byStatus: Record<StoreStatus, number>;
+  };
+  orderSummary: OrderSummary;
+  productCount: number;
+  customerCount: number;
+  topStores: TopStore[];
+};
+
+export type ImpersonateResponse = {
+  token: string;
+  expiresInMinutes: number;
+  admin: StoreAdmin;
+  store: { id: string; name: string; slug: string };
+};
+
+export type AuditLogAction =
+  | "store.created"
+  | "store.updated"
+  | "store.activated"
+  | "store.suspended"
+  | "store.reactivated"
+  | "store.deleted"
+  | "store.admin_created"
+  | "store.admin_password_reset"
+  | "store.impersonation_started";
+
+export type AuditLogEntry = {
+  _id: string;
+  action: AuditLogAction;
+  actorId: string;
+  actorEmail: string;
+  storeId: string | null;
+  storeSlug: string | null;
+  metadata: Record<string, unknown>;
+  createdAt: string;
+};
+
+export type AuditLogListResponse = {
+  items: AuditLogEntry[];
+  pagination: Pagination;
 };

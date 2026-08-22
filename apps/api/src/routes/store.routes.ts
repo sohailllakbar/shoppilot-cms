@@ -3,8 +3,11 @@ import {
   createStoreAdminController,
   createStoreController,
   deleteStoreController,
+  getPlatformOverviewController,
   getStoreBySlugController,
   getStoreOverviewController,
+  impersonateStoreController,
+  listAuditLogsController,
   listStoresController,
   resetStoreAdminPasswordController,
   updateStoreController
@@ -17,6 +20,8 @@ import {
   createStoreSchema,
   deleteStoreSchema,
   getStoreBySlugSchema,
+  impersonateStoreSchema,
+  listAuditLogsSchema,
   listStoresSchema,
   resetStoreAdminPasswordSchema,
   storeIdSchema,
@@ -31,12 +36,16 @@ storeRoutes.post("/", validate(createStoreSchema), createStoreController);
 storeRoutes.get("/", validate(listStoresSchema), listStoresController);
 // Namespaced under /slug/ so this never collides with the single-segment /:id routes below.
 storeRoutes.get("/slug/:slug", validate(getStoreBySlugSchema), getStoreBySlugController);
+// Must stay registered before /:id below, for the same reason.
+storeRoutes.get("/overview", getPlatformOverviewController);
+storeRoutes.get("/audit-log", validate(listAuditLogsSchema), listAuditLogsController);
 storeRoutes.post("/:id/admins", validate(createStoreAdminSchema), createStoreAdminController);
 storeRoutes.patch(
   "/:id/admins/:adminId/reset-password",
   validate(resetStoreAdminPasswordSchema),
   resetStoreAdminPasswordController
 );
+storeRoutes.post("/:id/impersonate", validate(impersonateStoreSchema), impersonateStoreController);
 storeRoutes.get("/:id", validate(storeIdSchema), getStoreOverviewController);
 storeRoutes.patch("/:id", validate(updateStoreSchema), updateStoreController);
 storeRoutes.delete("/:id", validate(deleteStoreSchema), deleteStoreController);
