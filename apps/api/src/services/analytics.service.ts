@@ -6,10 +6,11 @@ import { ProductModel } from "../models/product.model.js";
 import { ReviewModel } from "../models/review.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { UserModel } from "../models/user.model.js";
+import { getStoreTimeZone } from "./settings.service.js";
 import { DAY_MS, resolveAnalyticsRange, type DateRange } from "../utils/date-ranges.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
-import { safeTimeZone, startOfDayInTimeZone, startOfHourInTimeZone, startOfMonthInTimeZone } from "../utils/timezone.js";
+import { startOfDayInTimeZone, startOfHourInTimeZone, startOfMonthInTimeZone } from "../utils/timezone.js";
 import type {
   AnalyticsKpisQuery,
   AnalyticsTrendQuery,
@@ -111,17 +112,6 @@ const refundedRevenueFilter = {
   paymentStatus: "refunded"
 };
 
-/**
- * The store's configured IANA timezone (Settings.timezone), falling back to
- * UTC if unset/invalid. Every "today" / "this month" boundary must be
- * computed in this zone, not the server process's local timezone — otherwise
- * "today's revenue" silently drifts by hours for any store outside whatever
- * timezone the server happens to run in.
- */
-const getStoreTimeZone = async () => {
-  const settings = await SettingsModel.findOne().select("timezone");
-  return safeTimeZone(settings?.timezone);
-};
 
 const startOfToday = (timeZone: string) => startOfDayInTimeZone(new Date(), timeZone);
 

@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import { fetchStorefrontApi, requestStorefrontApi } from "../../lib/storefront";
 
 type ContactSettings = {
@@ -83,7 +82,7 @@ export default function ContactPage() {
   const socialLinks = Object.entries(settings.socialLinks ?? {}).filter(([, href]) => Boolean(href));
 
   return (
-    <StorefrontShell label="Contact">
+    <>
       <section className="border-b border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.82),_transparent_34%),white]">
         <div className="mx-auto max-w-[1500px] px-4 py-12 sm:px-6 sm:py-16 lg:px-10 lg:py-20">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Customer care</p>
@@ -144,7 +143,7 @@ export default function ContactPage() {
           </div>
         </aside>
       </section>
-    </StorefrontShell>
+    </>
   );
 }
 

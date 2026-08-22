@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import { fetchStorefrontApi, productImage, requestStorefrontApi, type Product, type ProductListResponse } from "../../lib/storefront";
 
 type Review = {
@@ -88,7 +87,7 @@ export default function ReviewsPage() {
   };
 
   return (
-    <StorefrontShell label="Reviews">
+    <>
       <section className="mx-auto grid max-w-[1500px] gap-7 px-4 py-8 sm:px-6 sm:py-12 lg:px-10 xl:grid-cols-[minmax(0,1fr)_440px] xl:gap-8 xl:py-14">
         <div className="min-w-0 space-y-6 sm:space-y-8">
           <div className="overflow-hidden rounded-[2rem] border border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.8),_transparent_36%),white] p-5 shadow-[0_24px_70px_-42px_rgba(15,23,42,0.45)] sm:p-8 lg:p-10">
@@ -158,7 +157,7 @@ export default function ReviewsPage() {
           <button disabled={isSaving || !productId} className="mt-6 min-h-12 w-full rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20 disabled:cursor-not-allowed disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none">{isSaving ? "Submitting..." : "Submit review"}</button>
         </form>
       </section>
-    </StorefrontShell>
+    </>
   );
 }
 

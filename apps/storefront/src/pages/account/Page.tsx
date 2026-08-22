@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { notifyCartUpdated } from "../../components/CartActionLink";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import { notifyWishlistUpdated } from "../../components/WishlistActionLink";
 import { clearCustomerToken, formatMoney, getCustomerToken, requestStorefrontApi, saveCustomerToken } from "../../lib/storefront";
 
@@ -183,7 +182,7 @@ export default function AccountPage() {
   };
 
   return (
-    <StorefrontShell label="Customer account">
+    <>
       <section className="mx-auto max-w-[1500px] px-4 py-8 sm:px-6 sm:py-12 lg:px-10 lg:py-14">
         <div className="overflow-hidden rounded-[2rem] border border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.7),_transparent_32%),white] p-5 shadow-[0_24px_70px_-42px_rgba(15,23,42,0.4)] sm:p-8 lg:p-10">
           <div className="flex flex-col gap-6 border-b border-[#eee7dc] pb-7 lg:flex-row lg:items-end lg:justify-between lg:pb-8">
@@ -247,7 +246,7 @@ export default function AccountPage() {
           )}
         </div>
       </section>
-    </StorefrontShell>
+    </>
   );
 }
 

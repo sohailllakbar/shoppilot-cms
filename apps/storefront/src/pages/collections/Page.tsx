@@ -1,5 +1,4 @@
 import { useLoaderData } from "react-router-dom";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import { buildCatalogFilterOptions, CatalogPageShell } from "../../components/catalog/CatalogPage";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import type { CollectionLoaderData } from "./loader";
@@ -13,7 +12,7 @@ export default function CollectionPage() {
   const collectionImage = data.collection.image;
 
   return (
-    <StorefrontShell label="Collection">
+    <>
       <CatalogPageShell
         context="collection"
         label="Collection"
@@ -40,6 +39,6 @@ export default function CollectionPage() {
           </div>
         ) : undefined}
       />
-    </StorefrontShell>
+    </>
   );
 }

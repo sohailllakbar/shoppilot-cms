@@ -1,5 +1,4 @@
 import { useLoaderData } from "react-router-dom";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import { buildCatalogFilterOptions, CatalogPageShell } from "../../components/catalog/CatalogPage";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import type { CategoryDetailLoaderData } from "./detailLoader";
@@ -12,7 +11,7 @@ export default function CategoryPage() {
   useDocumentMeta({ title: category.name, description: category.description || `Browse products in ${category.name}` });
 
   return (
-    <StorefrontShell label="Category">
+    <>
       <CatalogPageShell
         context="category"
         label="Category"
@@ -39,6 +38,6 @@ export default function CategoryPage() {
           </div>
         ) : undefined}
       />
-    </StorefrontShell>
+    </>
   );
 }

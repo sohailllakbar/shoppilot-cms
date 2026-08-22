@@ -1,6 +1,5 @@
 import { Link, useLoaderData } from "react-router-dom";
 import { ProductCard } from "../../components/ProductCard";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import { buildCatalogFilterOptions, CatalogPageShell } from "../../components/catalog/CatalogPage";
 import type { Product } from "../../lib/storefront";
 import type { SearchLoaderData } from "./loader";
@@ -19,7 +18,7 @@ export default function SearchPage() {
   const currency = settings.currencySymbol || settings.currency;
 
   return (
-    <StorefrontShell label="Search">
+    <>
       <CatalogPageShell
         context="search"
         label="Search"
@@ -38,7 +37,7 @@ export default function SearchPage() {
         emptyDescription="Try different keywords, remove a category or price filter, or browse all active products."
         startState={!shouldShowResults ? <SearchStart products={products} currency={currency} /> : undefined}
       />
-    </StorefrontShell>
+    </>
   );
 }
 

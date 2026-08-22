@@ -1,5 +1,4 @@
 import { Link, useLoaderData } from "react-router-dom";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import type { CategoriesLoaderData } from "./loader";
 
 export { categoriesLoader } from "./loader";
@@ -8,7 +7,7 @@ export default function CategoriesPage() {
   const { categories } = useLoaderData() as CategoriesLoaderData;
 
   return (
-    <StorefrontShell label="Categories">
+    <>
       <section className="border-b border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,rgba(180,140,90,0.14),transparent_34%),#fff]">
         <div className="mx-auto max-w-[1500px] px-4 py-10 sm:px-6 sm:py-14 lg:px-10 lg:py-16">
           <p className="text-xs font-black uppercase tracking-[0.28em] text-[#806f5f]">Categories</p>
@@ -49,6 +48,6 @@ export default function CategoriesPage() {
           </div>
         )}
       </section>
-    </StorefrontShell>
+    </>
   );
 }

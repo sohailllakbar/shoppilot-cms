@@ -1,4 +1,5 @@
 import { SettingsModel } from "../models/settings.model.js";
+import { safeTimeZone } from "../utils/timezone.js";
 import type { UpdateSettingsInput } from "../validations/settings.validation.js";
 
 const defaultProductInfoBlocks = [
@@ -157,6 +158,19 @@ export const defaultSettings = {
   productPageInfoBlocks: defaultProductInfoBlocks,
   productPageInfoSections: defaultProductInfoSections,
   updatedBy: null
+};
+
+/**
+ * The store's configured IANA timezone (Settings.timezone), falling back to
+ * UTC if unset/invalid. Every "today" / "this month" / schedule boundary
+ * must be computed in this zone, not the server process's local timezone —
+ * otherwise it silently drifts by hours for any store outside whatever
+ * timezone the server happens to run in. Shared by analytics.service.ts and
+ * announcementBar.service.ts rather than each keeping its own copy.
+ */
+export const getStoreTimeZone = async (): Promise<string> => {
+  const settings = await SettingsModel.findOne().select("timezone");
+  return safeTimeZone(settings?.timezone);
 };
 
 export const getStoreSettings = async () => {

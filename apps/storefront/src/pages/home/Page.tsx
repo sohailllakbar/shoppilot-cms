@@ -3,8 +3,6 @@ import { HeroSection } from "../../components/HeroSection";
 import { NewsletterSignup } from "../../components/NewsletterSignup";
 import { ProductCard } from "../../components/ProductCard";
 import { ProductRowCarousel } from "../../components/ProductRowCarousel";
-import { StorefrontFooter } from "../../components/StorefrontFooter";
-import { StorefrontHeader } from "../../components/StorefrontHeader";
 import type { Category, Collection, Product } from "../../lib/storefront";
 import { fallbackHeroImage, fallbackSettings, type HomeLoaderData, type PageSection, type Settings, type Testimonial } from "./loader";
 
@@ -90,16 +88,13 @@ export default function HomePage() {
   ].sort((left, right) => left.sortOrder - right.sortOrder);
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#f8f6f2] text-slate-950">
-      <StorefrontHeader label={settings.storeName} />
-
+    <div className="overflow-x-hidden bg-[#f8f6f2] text-slate-950">
       {displaySections.length ? (
         <>
           <HeroSection hero={cmsHero} />
           {displaySections.map((section) => (
             <DynamicSection key={section._id} section={section} settings={settings} categories={categories} collections={collections} products={products} latestProducts={latestProducts} featuredProducts={featuredProducts} testimonials={testimonials} heroImage={heroImage} />
           ))}
-          <StorefrontFooter />
         </>
       ) : (
         <>
@@ -186,10 +181,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      <StorefrontFooter />
       </>
       )}
-    </main>
+    </div>
   );
 }
 

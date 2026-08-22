@@ -1,5 +1,4 @@
 import { useLoaderData } from "react-router-dom";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import { buildCatalogFilterOptions, CatalogPageShell } from "../../components/catalog/CatalogPage";
 import { fallbackSettings, type ProductsLoaderData } from "./loader";
 
@@ -13,7 +12,7 @@ export default function ProductsPage() {
   const filterOptions = buildCatalogFilterOptions(filtersProductData.items);
 
   return (
-    <StorefrontShell label="Products">
+    <>
       <CatalogPageShell
         context="products"
         label="Catalog"
@@ -31,6 +30,6 @@ export default function ProductsPage() {
         emptyTitle="No products available"
         emptyDescription="No products match this catalog view. Remove filters or browse again after new products are published."
       />
-    </StorefrontShell>
+    </>
   );
 }
