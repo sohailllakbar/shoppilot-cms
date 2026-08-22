@@ -210,6 +210,14 @@ const settingsSchema = new Schema(
     productPageMobileAttributesMode: { type: String, enum: ["accordion", "stacked"], default: "accordion", trim: true },
     productPageInfoBlocks: { type: [productInfoBlockSchema], default: [] },
     productPageInfoSections: { type: [productPageInfoSectionSchema], default: [] },
+    // Set once an admin dismisses the dashboard's onboarding checklist.
+    // Steps themselves are always derived live from real data (products,
+    // categories, orders...) — this only remembers "stop showing the card,"
+    // it is not itself a completion signal.
+    onboardingDismissedAt: {
+      type: Date,
+      default: null
+    },
     updatedBy: {
       type: Schema.Types.ObjectId,
       ref: "User",

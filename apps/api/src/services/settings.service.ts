@@ -209,3 +209,16 @@ export const resetStoreSettings = async (userId: string) => {
     }
   );
 };
+
+export const dismissOnboarding = async (userId: string) => {
+  // Ensure the singleton settings doc exists first (same as
+  // updateStoreSettings) — an upsert here without the full defaultSettings
+  // payload would otherwise fail the schema's required fields on insert.
+  await getStoreSettings();
+
+  return SettingsModel.findOneAndUpdate(
+    {},
+    { $set: { onboardingDismissedAt: new Date(), updatedBy: userId } },
+    { new: true, runValidators: true }
+  );
+};

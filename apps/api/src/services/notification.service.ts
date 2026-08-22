@@ -1,5 +1,12 @@
 import type { FilterQuery, SortOrder } from "mongoose";
-import { NotificationModel, type Notification } from "../models/notification.model.js";
+import {
+  NotificationModel,
+  type Notification,
+  type notificationCategories,
+  type notificationEntityTypes,
+  type notificationPriorities,
+  type notificationTypes
+} from "../models/notification.model.js";
 import { ApiError } from "../utils/api-error.js";
 import type {
   ClearReadNotificationsQuery,
@@ -135,6 +142,48 @@ export const createNotification = async (input: CreateNotificationInput, created
     readAt: null,
     createdBy,
     updatedBy: createdBy
+  });
+};
+
+export type SystemNotificationInput = {
+  title: string;
+  message: string;
+  type?: (typeof notificationTypes)[number];
+  category: (typeof notificationCategories)[number];
+  priority?: (typeof notificationPriorities)[number];
+  actionUrl?: string;
+  actionLabel?: string;
+  entityType?: (typeof notificationEntityTypes)[number];
+  entityId?: string;
+};
+
+/**
+ * Fires an event-driven notification (new order, low stock crossed, new
+ * review submitted...) with no human author — `createdBy`/`updatedBy` stay
+ * null. Always broadcast to `all_admins`: a store-wide operational event has
+ * no single intended recipient.
+ *
+ * Callers must never let this throw into the caller's own success path — a
+ * notification is a side effect of a real action (an order was placed, a
+ * review was submitted), not a precondition for it. Wrap call sites in
+ * try/catch and log-only on failure.
+ */
+export const createSystemNotification = async (input: SystemNotificationInput) => {
+  return NotificationModel.create({
+    title: input.title,
+    message: input.message,
+    type: input.type ?? "info",
+    category: input.category,
+    priority: input.priority ?? "normal",
+    recipientType: "all_admins",
+    actionUrl: input.actionUrl ?? "",
+    actionLabel: input.actionLabel ?? "",
+    entityType: input.entityType ?? null,
+    entityId: input.entityId ?? null,
+    isRead: false,
+    readAt: null,
+    createdBy: null,
+    updatedBy: null
   });
 };
 

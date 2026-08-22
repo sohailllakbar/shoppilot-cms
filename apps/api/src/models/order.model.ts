@@ -14,6 +14,17 @@ export const paymentStatuses = ["unpaid", "paid", "failed", "refunded"] as const
 
 export const paymentMethods = ["cash_on_delivery", "bank_transfer", "card"] as const;
 
+/**
+ * "test" is never set by checkout — nothing creates it yet, deliberately.
+ * It exists so analytics.service.ts can exclude test/QA orders from revenue
+ * and order-volume aggregates *going forward*, without a backfill migration
+ * guessing at which of the platform's existing orders were real. A
+ * follow-up (a "mark as test" admin action, or having the verify-*.ts
+ * scripts tag their own throwaway orders) can start actually setting it
+ * without this field or the analytics filter needing to change.
+ */
+export const orderSources = ["storefront", "test"] as const;
+
 const selectedOptionSchema = new Schema(
   {
     optionId: { type: String, required: true, trim: true },
@@ -161,6 +172,13 @@ const orderSchema = new Schema(
       default: "pending",
       required: true,
       index: true
+    },
+    source: {
+      type: String,
+      enum: orderSources,
+      default: "storefront",
+      required: true,
+      index: true
     }
   },
   {
@@ -174,6 +192,15 @@ orderSchema.index({
   customerPhone: "text"
 });
 orderSchema.index({ status: 1, createdAt: -1 });
+// Every tenant-scoped query on this collection carries an implicit storeId
+// filter (see tenant-scope.plugin.ts) on top of whatever the caller matches.
+// Without storeId leading a compound index, analytics queries that filter by
+// status/createdAt (revenue sums, recent-activity feeds) can only use a
+// single-field index and fall back to scanning + in-memory filtering once the
+// platform has real order volume across many stores. These two cover the
+// dashboard/analytics access patterns directly.
+orderSchema.index({ storeId: 1, status: 1, createdAt: -1 });
+orderSchema.index({ storeId: 1, createdAt: -1 });
 
 orderSchema.plugin(tenantScopePlugin);
 

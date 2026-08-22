@@ -1,10 +1,18 @@
+import type { Types } from "mongoose";
 import { CategoryModel } from "../models/category.model.js";
 import { CouponModel } from "../models/coupon.model.js";
 import { OrderModel, orderStatuses, paymentStatuses } from "../models/order.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { ReviewModel } from "../models/review.model.js";
+import { SettingsModel } from "../models/settings.model.js";
 import { UserModel } from "../models/user.model.js";
+import { DAY_MS, resolveAnalyticsRange, type DateRange } from "../utils/date-ranges.js";
+import { logger } from "../utils/logger.js";
+import { roundMoney } from "../utils/money.js";
+import { safeTimeZone, startOfDayInTimeZone, startOfHourInTimeZone, startOfMonthInTimeZone } from "../utils/timezone.js";
 import type {
+  AnalyticsKpisQuery,
+  AnalyticsTrendQuery,
   ProductAnalyticsQuery,
   RecentActivityQuery,
   SalesAnalyticsQuery
@@ -34,28 +42,96 @@ type TopSellingProduct = {
   revenue: number;
 };
 
+/**
+ * A product's real sellable stock is its base `stock` field for a simple
+ * product, but the *sum of its enabled variants' stock* for a variant-based
+ * one (product.model.ts) — the base field isn't kept in sync with variants
+ * and isn't what "out of stock" means to a merchant selling by size/color.
+ * Disabled variants are excluded: they aren't purchasable, so their stock
+ * shouldn't count as available inventory.
+ */
+const effectiveStockStage = {
+  $addFields: {
+    effectiveStock: {
+      $cond: [
+        { $gt: [{ $size: { $ifNull: ["$variants", []] } }, 0] },
+        {
+          $sum: {
+            $map: {
+              input: { $filter: { input: "$variants", as: "variant", cond: { $eq: ["$$variant.enabled", true] } } },
+              as: "variant",
+              in: "$$variant.stock"
+            }
+          }
+        },
+        "$stock"
+      ]
+    }
+  }
+};
+
+type ProductStockRow = {
+  _id: Types.ObjectId;
+  name: string;
+  slug: string;
+  price: number;
+  discountPrice: number | null;
+  images: string[];
+  isActive: boolean;
+  effectiveStock: number;
+};
+
+type ProductVelocityRow = { _id: Types.ObjectId; unitsSold: number };
+
+// Every order aggregate in this file should exclude source:"test" by
+// default — orders created by QA/Postman/verify-*.ts scripts, tagged going
+// forward (see order.model.ts's orderSources comment; nothing retroactively
+// tags existing untagged orders, so those keep showing exactly as before).
+const notTestOrderFilter = { source: { $ne: "test" } };
+
+// "Revenue" here is net of refunds: delivered orders whose payment was never
+// refunded. A delivered order that's later refunded must not keep counting
+// as revenue just because delivery already happened — the money didn't
+// actually stay with the store. (Partial refunds aren't modeled yet:
+// paymentStatus is a single "refunded" flag, not an amount — see
+// order.model.ts. Once partial refunds exist, this needs to subtract the
+// refunded amount rather than drop the whole order.)
 const revenueOrderFilter = {
-  status: "delivered"
+  ...notTestOrderFilter,
+  status: "delivered",
+  paymentStatus: { $ne: "refunded" }
 };
 
-const startOfToday = () => {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  return date;
+// The gross figure this filter excludes — surfaced separately so revenue
+// numbers stay honest about what was taken out, instead of a bare net total
+// with no explanation of why it's lower than "all delivered orders."
+const refundedRevenueFilter = {
+  ...notTestOrderFilter,
+  status: "delivered",
+  paymentStatus: "refunded"
 };
 
-const startOfCurrentMonth = () => {
-  const date = new Date();
-  date.setDate(1);
-  date.setHours(0, 0, 0, 0);
-  return date;
+/**
+ * The store's configured IANA timezone (Settings.timezone), falling back to
+ * UTC if unset/invalid. Every "today" / "this month" boundary must be
+ * computed in this zone, not the server process's local timezone — otherwise
+ * "today's revenue" silently drifts by hours for any store outside whatever
+ * timezone the server happens to run in.
+ */
+const getStoreTimeZone = async () => {
+  const settings = await SettingsModel.findOne().select("timezone");
+  return safeTimeZone(settings?.timezone);
 };
 
-const sumRevenue = async (createdAt?: { $gte: Date; $lt?: Date }) => {
+const startOfToday = (timeZone: string) => startOfDayInTimeZone(new Date(), timeZone);
+
+const startOfCurrentMonth = (timeZone: string) => startOfMonthInTimeZone(new Date(), timeZone);
+
+const sumRevenue = async (filter: Record<string, unknown>, createdAt?: { $gte: Date; $lt?: Date }) => {
   const [result] = await OrderModel.aggregate<RevenueAggregationResult>([
     {
       $match: {
-        ...revenueOrderFilter,
+        ...filter,
         ...(createdAt ? { createdAt } : {})
       }
     },
@@ -67,11 +143,12 @@ const sumRevenue = async (createdAt?: { $gte: Date; $lt?: Date }) => {
     }
   ]);
 
-  return result?.totalRevenue ?? 0;
+  return roundMoney(result?.totalRevenue ?? 0);
 };
 
 const countByField = async <TKey extends string>(fieldName: string) => {
   return OrderModel.aggregate<CountAggregationResult<TKey>>([
+    { $match: notTestOrderFilter },
     {
       $group: {
         _id: `$${fieldName}`,
@@ -89,7 +166,7 @@ const fillMonthlyChart = (year: number, rows: SalesAggregationResult[]) => {
 
     return {
       label,
-      revenue: row?.revenue ?? 0,
+      revenue: roundMoney(row?.revenue ?? 0),
       orders: row?.orders ?? 0
     };
   });
@@ -104,15 +181,18 @@ const fillDailyChart = (year: number, month: number, rows: SalesAggregationResul
 
     return {
       label: String(day),
-      revenue: row?.revenue ?? 0,
+      revenue: roundMoney(row?.revenue ?? 0),
       orders: row?.orders ?? 0
     };
   });
 };
 
 export const getDashboardOverview = async () => {
-  const today = startOfToday();
-  const currentMonth = startOfCurrentMonth();
+  const startedAt = performance.now();
+
+  const timeZone = await getStoreTimeZone();
+  const today = startOfToday(timeZone);
+  const currentMonth = startOfCurrentMonth(timeZone);
 
   const [
     totalProducts,
@@ -126,6 +206,7 @@ export const getDashboardOverview = async () => {
     totalRevenue,
     todayRevenue,
     monthlyRevenue,
+    refundedRevenue,
     totalCustomers,
     totalReviews,
     pendingReviews,
@@ -135,21 +216,24 @@ export const getDashboardOverview = async () => {
     ProductModel.countDocuments({ isActive: true }),
     ProductModel.countDocuments({ stock: { $gt: 0, $lte: 5 } }),
     CategoryModel.countDocuments(),
-    OrderModel.countDocuments(),
-    OrderModel.countDocuments({ status: "pending" }),
-    OrderModel.countDocuments({ status: "delivered" }),
-    OrderModel.countDocuments({ status: "cancelled" }),
-    sumRevenue(),
-    sumRevenue({ $gte: today }),
-    sumRevenue({ $gte: currentMonth }),
+    OrderModel.countDocuments(notTestOrderFilter),
+    OrderModel.countDocuments({ ...notTestOrderFilter, status: "pending" }),
+    OrderModel.countDocuments({ ...notTestOrderFilter, status: "delivered" }),
+    OrderModel.countDocuments({ ...notTestOrderFilter, status: "cancelled" }),
+    sumRevenue(revenueOrderFilter),
+    sumRevenue(revenueOrderFilter, { $gte: today }),
+    sumRevenue(revenueOrderFilter, { $gte: currentMonth }),
+    sumRevenue(refundedRevenueFilter),
     UserModel.countDocuments({ role: "customer" }),
     ReviewModel.countDocuments(),
     ReviewModel.countDocuments({ status: "pending" }),
     CouponModel.countDocuments({ isActive: true })
   ]);
 
-  // Revenue intentionally counts delivered orders only and excludes cancelled orders.
-  return {
+  // Revenue counts delivered, non-refunded orders only and excludes
+  // cancelled orders; refundedRevenue is exposed separately so the UI can
+  // show merchants what was taken out, not just a smaller unexplained number.
+  const result = {
     overview: {
       totalProducts,
       activeProducts,
@@ -162,12 +246,221 @@ export const getDashboardOverview = async () => {
       totalRevenue,
       todayRevenue,
       monthlyRevenue,
+      refundedRevenue,
       totalCustomers,
       totalReviews,
       pendingReviews,
       activeCoupons
     }
   };
+
+  logger.info("analytics.getDashboardOverview", {
+    durationMs: Math.round(performance.now() - startedAt),
+    timeZone
+  });
+
+  return result;
+};
+
+type PeriodMetrics = {
+  revenue: number;
+  refundedRevenue: number;
+  orders: number;
+  deliveredOrders: number;
+  newCustomers: number;
+  averageOrderValue: number;
+};
+
+const computePeriodMetrics = async (period: DateRange): Promise<PeriodMetrics> => {
+  const createdAt = { $gte: period.from, $lt: period.to };
+
+  const [revenue, refundedRevenue, orders, deliveredOrders, newCustomers] = await Promise.all([
+    sumRevenue(revenueOrderFilter, createdAt),
+    sumRevenue(refundedRevenueFilter, createdAt),
+    // "Orders" here is every order placed in the window, any status — a
+    // merchant asking "how many orders this week" means order volume, not
+    // just the ones that made it to delivered. deliveredOrders (below) is
+    // the separate, narrower count revenue/AOV are actually built from.
+    OrderModel.countDocuments({ ...notTestOrderFilter, createdAt }),
+    OrderModel.countDocuments({ ...revenueOrderFilter, createdAt }),
+    // New signups in the window, not "customers who ordered" — a distinct,
+    // narrower metric (repeat-purchase analysis) this isn't attempting to be.
+    UserModel.countDocuments({ role: "customer", createdAt })
+  ]);
+
+  return {
+    revenue,
+    refundedRevenue,
+    orders,
+    deliveredOrders,
+    newCustomers,
+    averageOrderValue: deliveredOrders > 0 ? roundMoney(revenue / deliveredOrders) : 0
+  };
+};
+
+export type MetricWithDelta = {
+  current: number;
+  previous: number;
+  /** null when `previous` was 0 — a percent change from zero is undefined, not infinite or 0. The UI should render this as "New" rather than a fabricated number. */
+  deltaPercent: number | null;
+};
+
+export const withDelta = (current: number, previous: number): MetricWithDelta => ({
+  current,
+  previous,
+  deltaPercent: previous === 0 ? (current === 0 ? 0 : null) : Number((((current - previous) / previous) * 100).toFixed(1))
+});
+
+/**
+ * Range-scoped KPIs with a like-for-like comparison period (see
+ * date-ranges.ts for exactly what each range compares against). Powers the
+ * Dashboard's KPI deltas and, later, the trend chart — both need the same
+ * current-vs-previous shape, so this is the one place that computes it.
+ */
+export const getAnalyticsKpis = async (query: AnalyticsKpisQuery) => {
+  const startedAt = performance.now();
+
+  const timeZone = await getStoreTimeZone();
+  const { current, previous } = resolveAnalyticsRange(
+    query.range,
+    timeZone,
+    query.range === "custom" && query.from && query.to ? { from: query.from, to: query.to } : undefined
+  );
+
+  const [currentMetrics, previousMetrics] = await Promise.all([computePeriodMetrics(current), computePeriodMetrics(previous)]);
+
+  const result = {
+    range: { key: query.range, from: current.from.toISOString(), to: current.to.toISOString() },
+    comparisonRange: { from: previous.from.toISOString(), to: previous.to.toISOString() },
+    metrics: {
+      revenue: withDelta(currentMetrics.revenue, previousMetrics.revenue),
+      refundedRevenue: withDelta(currentMetrics.refundedRevenue, previousMetrics.refundedRevenue),
+      orders: withDelta(currentMetrics.orders, previousMetrics.orders),
+      newCustomers: withDelta(currentMetrics.newCustomers, previousMetrics.newCustomers),
+      averageOrderValue: withDelta(currentMetrics.averageOrderValue, previousMetrics.averageOrderValue)
+    }
+  };
+
+  logger.info("analytics.getAnalyticsKpis", {
+    durationMs: Math.round(performance.now() - startedAt),
+    timeZone,
+    range: query.range
+  });
+
+  return result;
+};
+
+export type TrendGranularity = "hour" | "day";
+
+/**
+ * Only "hour" and "day" — every range the UI actually offers (today,
+ * yesterday, 7d, 30d, month-to-date, last-month) spans at most 31 days, so a
+ * "week" bucket is never needed here. A week bucket would also need its own
+ * alignment logic (Mongo's $dateTrunc "week" unit truncates to a fixed
+ * weekday, not to whatever weekday the range happens to start on) — left
+ * out deliberately rather than shipped half-verified for a case nothing
+ * calls yet. A custom range longer than a month or so still renders, just
+ * as a busier daily chart, instead of introducing that risk.
+ */
+export const resolveTrendGranularity = (range: DateRange): TrendGranularity => (range.to.getTime() - range.from.getTime() <= DAY_MS ? "hour" : "day");
+
+const HOUR_MS = 60 * 60 * 1000;
+
+/**
+ * Every preset range's `from` is already a store-local hour/day boundary
+ * (see date-ranges.ts, built from startOfDayInTimeZone/startOfMonthInTimeZone),
+ * so stepping in fixed real-time increments from it stays aligned to local
+ * boundaries throughout. A *custom* range's `from` is whatever the caller
+ * supplied — arbitrary, not necessarily boundary-aligned — so this always
+ * anchors the first bucket to the local boundary containing `range.from`
+ * first. Without that anchor, custom-range buckets would drift out of sync
+ * with $dateTrunc's own local-boundary truncation in getAnalyticsTrend,
+ * and every point would silently come back zero (the two would never share
+ * a timestamp to match on). The first bucket can therefore start slightly
+ * before `range.from` for a custom range — a chart bucket represents the
+ * store's full local hour/day, even one only partially covered by the
+ * selected range, which is the standard convention (Google Analytics etc.
+ * do the same) rather than a fabricated partial-bucket label.
+ */
+export const generateTrendBuckets = (range: DateRange, granularity: TrendGranularity, timeZone: string): Date[] => {
+  const stepMs = granularity === "hour" ? HOUR_MS : DAY_MS;
+  const alignedStart = granularity === "hour" ? startOfHourInTimeZone(range.from, timeZone) : startOfDayInTimeZone(range.from, timeZone);
+  const buckets: Date[] = [];
+
+  for (let cursor = alignedStart.getTime(); cursor < range.to.getTime(); cursor += stepMs) {
+    buckets.push(new Date(cursor));
+  }
+
+  return buckets;
+};
+
+const formatBucketLabel = (date: Date, granularity: TrendGranularity, timeZone: string) =>
+  granularity === "hour"
+    ? new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hour12: true }).format(date)
+    : new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric" }).format(date);
+
+type TrendBucketRow = { _id: Date; value: number };
+
+/**
+ * Revenue and order-volume trend for the current period of the given range,
+ * bucketed by hour or day (see resolveTrendGranularity) in the store's own
+ * timezone — powers the Dashboard's chart. Uses $dateTrunc with an explicit
+ * timezone (MongoDB 5.0+) so bucket boundaries are the store's local
+ * hour/day, not the server's or UTC's; those boundaries are constructed to
+ * line up exactly with generateTrendBuckets's stepping from the same
+ * range.from, so every aggregated row matches a real bucket by timestamp
+ * equality — no separate reconciliation/rounding needed.
+ */
+export const getAnalyticsTrend = async (query: AnalyticsTrendQuery) => {
+  const startedAt = performance.now();
+
+  const timeZone = await getStoreTimeZone();
+  const { current } = resolveAnalyticsRange(
+    query.range,
+    timeZone,
+    query.range === "custom" && query.from && query.to ? { from: query.from, to: query.to } : undefined
+  );
+  const granularity = resolveTrendGranularity(current);
+  const buckets = generateTrendBuckets(current, granularity, timeZone);
+
+  const bucketExpression = { $dateTrunc: { date: "$createdAt", unit: granularity, timezone: timeZone } };
+
+  const [revenueRows, orderRows] = await Promise.all([
+    OrderModel.aggregate<TrendBucketRow>([
+      { $match: { ...revenueOrderFilter, createdAt: { $gte: current.from, $lt: current.to } } },
+      { $group: { _id: bucketExpression, value: { $sum: "$totalAmount" } } }
+    ]),
+    OrderModel.aggregate<TrendBucketRow>([
+      { $match: { ...notTestOrderFilter, createdAt: { $gte: current.from, $lt: current.to } } },
+      { $group: { _id: bucketExpression, value: { $sum: 1 } } }
+    ])
+  ]);
+
+  const revenueByBucket = new Map(revenueRows.map((row) => [row._id.getTime(), row.value]));
+  const ordersByBucket = new Map(orderRows.map((row) => [row._id.getTime(), row.value]));
+
+  const points = buckets.map((bucketStart) => ({
+    date: bucketStart.toISOString(),
+    label: formatBucketLabel(bucketStart, granularity, timeZone),
+    revenue: roundMoney(revenueByBucket.get(bucketStart.getTime()) ?? 0),
+    orders: ordersByBucket.get(bucketStart.getTime()) ?? 0
+  }));
+
+  const result = {
+    range: { key: query.range, from: current.from.toISOString(), to: current.to.toISOString() },
+    granularity,
+    points
+  };
+
+  logger.info("analytics.getAnalyticsTrend", {
+    durationMs: Math.round(performance.now() - startedAt),
+    timeZone,
+    range: query.range,
+    granularity,
+    points: points.length
+  });
+
+  return result;
 };
 
 export const getSalesAnalytics = async (query: SalesAnalyticsQuery) => {
@@ -200,20 +493,20 @@ export const getSalesAnalytics = async (query: SalesAnalyticsQuery) => {
     { $sort: { _id: 1 } }
   ]);
   const chartData = query.period === "daily" ? fillDailyChart(query.year, query.month, rows) : fillMonthlyChart(query.year, rows);
-  const totalRevenue = chartData.reduce((sum, item) => sum + item.revenue, 0);
+  const totalRevenue = roundMoney(chartData.reduce((sum, item) => sum + item.revenue, 0));
   const totalOrders = chartData.reduce((sum, item) => sum + item.orders, 0);
 
   return {
     totalRevenue,
     totalOrders,
-    averageOrderValue: totalOrders === 0 ? 0 : Number((totalRevenue / totalOrders).toFixed(2)),
+    averageOrderValue: totalOrders === 0 ? 0 : roundMoney(totalRevenue / totalOrders),
     chartData
   };
 };
 
 export const getOrderAnalytics = async () => {
   const [totalOrders, statusRows, paymentRows] = await Promise.all([
-    OrderModel.countDocuments(),
+    OrderModel.countDocuments(notTestOrderFilter),
     countByField<(typeof orderStatuses)[number]>("status"),
     countByField<(typeof paymentStatuses)[number]>("paymentStatus")
   ]);
@@ -241,24 +534,30 @@ export const getOrderAnalytics = async () => {
 
 export const getProductAnalytics = async (query: ProductAnalyticsQuery) => {
   const threshold = query.lowStockThreshold;
+  const now = new Date();
+  const last30Start = new Date(now.getTime() - 30 * DAY_MS);
+  const prev30Start = new Date(now.getTime() - 60 * DAY_MS);
+
   const [
     totalProducts,
     activeProducts,
     inactiveProducts,
-    lowStockProducts,
-    outOfStockProducts,
+    lowStockCountRows,
+    outOfStockCountRows,
     featuredProducts,
     topSellingProducts,
-    lowStockList
+    lowStockCandidates,
+    velocityLast30Rows,
+    velocityPrev30Rows
   ] = await Promise.all([
     ProductModel.countDocuments(),
     ProductModel.countDocuments({ isActive: true }),
     ProductModel.countDocuments({ isActive: false }),
-    ProductModel.countDocuments({ stock: { $gt: 0, $lte: threshold } }),
-    ProductModel.countDocuments({ stock: 0 }),
+    ProductModel.aggregate<{ count: number }>([effectiveStockStage, { $match: { effectiveStock: { $gt: 0, $lte: threshold } } }, { $count: "count" }]),
+    ProductModel.aggregate<{ count: number }>([effectiveStockStage, { $match: { effectiveStock: 0 } }, { $count: "count" }]),
     ProductModel.countDocuments({ isFeatured: true }),
     OrderModel.aggregate<TopSellingProduct>([
-      { $match: { status: { $ne: "cancelled" } } },
+      { $match: { ...notTestOrderFilter, status: { $ne: "cancelled" } } },
       { $unwind: "$items" },
       {
         $group: {
@@ -272,11 +571,65 @@ export const getProductAnalytics = async (query: ProductAnalyticsQuery) => {
       { $sort: { totalSold: -1 } },
       { $limit: 5 }
     ]),
-    ProductModel.find({ stock: { $gt: 0, $lte: threshold } })
-      .select("name slug stock price discountPrice images isActive")
-      .sort({ stock: 1 })
-      .limit(10)
+    // Over-fetch within the already-small "at or below threshold" pool (not
+    // the whole catalog) so re-ranking by velocity below can promote a
+    // fast-moving product that's slightly less low than the very lowest,
+    // without needing a full-catalog velocity join to do it.
+    ProductModel.aggregate<ProductStockRow>([
+      effectiveStockStage,
+      { $match: { effectiveStock: { $gt: 0, $lte: threshold } } },
+      { $project: { name: 1, slug: 1, price: 1, discountPrice: 1, images: 1, isActive: 1, effectiveStock: 1 } },
+      { $sort: { effectiveStock: 1 } },
+      { $limit: 30 }
+    ]),
+    OrderModel.aggregate<ProductVelocityRow>([
+      { $match: { ...notTestOrderFilter, status: { $ne: "cancelled" }, createdAt: { $gte: last30Start } } },
+      { $unwind: "$items" },
+      { $group: { _id: "$items.product", unitsSold: { $sum: "$items.quantity" } } }
+    ]),
+    OrderModel.aggregate<ProductVelocityRow>([
+      { $match: { ...notTestOrderFilter, status: { $ne: "cancelled" }, createdAt: { $gte: prev30Start, $lt: last30Start } } },
+      { $unwind: "$items" },
+      { $group: { _id: "$items.product", unitsSold: { $sum: "$items.quantity" } } }
+    ])
   ]);
+
+  const lowStockProducts = lowStockCountRows[0]?.count ?? 0;
+  const outOfStockProducts = outOfStockCountRows[0]?.count ?? 0;
+
+  const velocityLast30ByProduct = new Map(velocityLast30Rows.map((row) => [String(row._id), row.unitsSold]));
+  const velocityPrev30ByProduct = new Map(velocityPrev30Rows.map((row) => [String(row._id), row.unitsSold]));
+
+  // Days of cover = current stock ÷ average daily sales over the last 30
+  // days. A product selling fast with only a little stock left (low
+  // daysOfCover) is a real stockout risk, worth surfacing above a product
+  // that's just as low in raw units but hasn't sold in months — raw stock
+  // ascending alone can't tell those two apart.
+  const lowStockList = lowStockCandidates
+    .map((product) => {
+      const unitsSoldLast30 = velocityLast30ByProduct.get(String(product._id)) ?? 0;
+      const dailyVelocity = unitsSoldLast30 / 30;
+      const daysOfCover = dailyVelocity > 0 ? Math.round(product.effectiveStock / dailyVelocity) : null;
+
+      return {
+        _id: product._id,
+        name: product.name,
+        slug: product.slug,
+        stock: product.effectiveStock,
+        price: product.price,
+        discountPrice: product.discountPrice,
+        images: product.images,
+        isActive: product.isActive,
+        daysOfCover
+      };
+    })
+    .sort((left, right) => {
+      if (left.daysOfCover !== null && right.daysOfCover !== null) return left.daysOfCover - right.daysOfCover;
+      if (left.daysOfCover !== null) return -1;
+      if (right.daysOfCover !== null) return 1;
+      return left.stock - right.stock;
+    })
+    .slice(0, 10);
 
   return {
     totalProducts,
@@ -290,15 +643,126 @@ export const getProductAnalytics = async (query: ProductAnalyticsQuery) => {
       name: product.name,
       image: product.image,
       totalSold: product.totalSold,
-      revenue: product.revenue
+      revenue: roundMoney(product.revenue),
+      // Recent momentum (last 30 days vs the 30 before that), not a
+      // redefinition of the all-time ranking above — a product can be an
+      // all-time bestseller while currently cooling off, or vice versa, and
+      // a merchant benefits from seeing both facts rather than one hiding
+      // the other.
+      growthPercent: withDelta(velocityLast30ByProduct.get(String(product._id)) ?? 0, velocityPrev30ByProduct.get(String(product._id)) ?? 0).deltaPercent
     })),
     lowStockList
   };
 };
 
+export type CustomerOverview = {
+  totalCustomers: number;
+  /** Unique customers (by email) with at least one real, revenue-counted order — includes guest checkouts, which a registered-accounts count would miss. */
+  purchasers: number;
+  /** Percent of purchasers with 2+ real orders. null (not 0) when there are no purchasers yet — there is no rate to report. */
+  repeatCustomerRate: number | null;
+  /** Lifetime spend / purchasers. 0 when there are no purchasers yet. */
+  averageLifetimeValue: number;
+  topCustomers: Array<{ email: string; name: string; totalSpent: number; orderCount: number }>;
+};
+
+export const getCustomerOverview = async (): Promise<CustomerOverview> => {
+  const [totalCustomers, topCustomersRows, purchaserStatsRows] = await Promise.all([
+    UserModel.countDocuments({ role: "customer" }),
+    OrderModel.aggregate<{ _id: string; name: string; totalSpent: number; orderCount: number }>([
+      { $match: revenueOrderFilter },
+      {
+        $group: {
+          _id: "$customerEmail",
+          name: { $first: "$customerName" },
+          totalSpent: { $sum: "$totalAmount" },
+          orderCount: { $sum: 1 }
+        }
+      },
+      { $sort: { totalSpent: -1 } },
+      { $limit: 5 }
+    ]),
+    OrderModel.aggregate<{ _id: null; purchasers: number; repeatPurchasers: number; totalSpent: number }>([
+      { $match: revenueOrderFilter },
+      { $group: { _id: "$customerEmail", orderCount: { $sum: 1 }, spent: { $sum: "$totalAmount" } } },
+      {
+        $group: {
+          _id: null,
+          purchasers: { $sum: 1 },
+          repeatPurchasers: { $sum: { $cond: [{ $gte: ["$orderCount", 2] }, 1, 0] } },
+          totalSpent: { $sum: "$spent" }
+        }
+      }
+    ])
+  ]);
+
+  const purchaserStats = purchaserStatsRows[0] ?? { purchasers: 0, repeatPurchasers: 0, totalSpent: 0 };
+
+  return {
+    totalCustomers,
+    purchasers: purchaserStats.purchasers,
+    repeatCustomerRate:
+      purchaserStats.purchasers > 0 ? Math.round((purchaserStats.repeatPurchasers / purchaserStats.purchasers) * 1000) / 10 : null,
+    averageLifetimeValue: purchaserStats.purchasers > 0 ? roundMoney(purchaserStats.totalSpent / purchaserStats.purchasers) : 0,
+    topCustomers: topCustomersRows.map((row) => ({
+      email: row._id,
+      name: row.name,
+      totalSpent: roundMoney(row.totalSpent),
+      orderCount: row.orderCount
+    }))
+  };
+};
+
+export type OnboardingStep = {
+  id: string;
+  label: string;
+  description: string;
+  href: string;
+  done: boolean;
+};
+
+export type OnboardingStatus = {
+  dismissed: boolean;
+  steps: OnboardingStep[];
+  completedCount: number;
+  totalCount: number;
+};
+
+/**
+ * Every step is derived live from real data — never a persisted "completed"
+ * flag — so it can never drift out of sync with what's actually true (e.g.
+ * a product being deleted after the step was marked done). Only "dismissed"
+ * is persisted (Settings.onboardingDismissedAt), because that's a genuine
+ * user preference with no underlying data to derive it from.
+ */
+export const getOnboardingStatus = async (): Promise<OnboardingStatus> => {
+  const [productCount, categoryCount, couponCount, hasRealOrder, settings] = await Promise.all([
+    ProductModel.countDocuments(),
+    CategoryModel.countDocuments(),
+    CouponModel.countDocuments(),
+    OrderModel.exists(notTestOrderFilter),
+    SettingsModel.findOne().select("logo onboardingDismissedAt")
+  ]);
+
+  const steps: OnboardingStep[] = [
+    { id: "add-product", label: "Add your first product", description: "List at least one item customers can buy.", href: "/products", done: productCount > 0 },
+    { id: "create-category", label: "Create a category", description: "Group products so customers can browse by type.", href: "/categories", done: categoryCount > 0 },
+    { id: "upload-logo", label: "Upload your store logo", description: "Replace the placeholder branding with your own.", href: "/settings", done: Boolean(settings?.logo) },
+    { id: "first-order", label: "Receive your first order", description: "A real order has come through checkout.", href: "/orders", done: Boolean(hasRealOrder) },
+    { id: "create-coupon", label: "Launch a promotion", description: "Set up a coupon to drive your first sales push.", href: "/coupons", done: couponCount > 0 }
+  ];
+
+  return {
+    dismissed: Boolean(settings?.onboardingDismissedAt),
+    steps,
+    completedCount: steps.filter((step) => step.done).length,
+    totalCount: steps.length
+  };
+};
+
 export const getRecentActivity = async (query: RecentActivityQuery) => {
   const [recentOrders, recentProducts, recentReviews, recentCoupons] = await Promise.all([
-    OrderModel.find().sort({ createdAt: -1 }).limit(query.limit),
+    OrderModel.find(notTestOrderFilter).sort({ createdAt: -1 }).limit(query.limit),
     ProductModel.find().select("name slug price discountPrice images stock isActive createdAt").sort({ createdAt: -1 }).limit(query.limit),
     ReviewModel.find().populate("product", "name slug").sort({ createdAt: -1 }).limit(query.limit),
     CouponModel.find().sort({ createdAt: -1 }).limit(query.limit)
