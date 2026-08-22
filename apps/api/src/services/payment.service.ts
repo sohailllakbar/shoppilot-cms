@@ -4,6 +4,7 @@ import { OrderModel } from "../models/order.model.js";
 import { PaymentHistoryModel } from "../models/paymentHistory.model.js";
 import { PaymentTransactionModel, type PaymentTransaction } from "../models/paymentTransaction.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { roundMoney } from "../utils/money.js";
 import type {
   CreatePaymentInput,
   DeletePaymentQuery,
@@ -26,8 +27,6 @@ type PaymentSnapshot = {
   amount: number;
   refundedAmount: number;
 };
-
-const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
 const snapshotPayment = (payment: PaymentTransaction): PaymentSnapshot => ({
   _id: payment._id,

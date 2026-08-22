@@ -4,6 +4,7 @@ import { OrderModel } from "../models/order.model.js";
 import { ReturnRequestHistoryModel } from "../models/returnRequestHistory.model.js";
 import { ReturnRequestModel, type ReturnRequest } from "../models/returnRequest.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { roundMoney } from "../utils/money.js";
 import type {
   ApproveReturnRequestInput,
   CreateReturnRequestInput,
@@ -28,7 +29,6 @@ type ReturnRequestHistorySnapshot = {
   refundedAmount: number;
 };
 
-export const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const snapshotReturnRequest = (request: ReturnRequest): ReturnRequestHistorySnapshot => ({

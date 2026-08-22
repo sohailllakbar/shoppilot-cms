@@ -8,7 +8,8 @@ import {
   updatePageSectionController,
   updatePageSectionStatusController
 } from "../controllers/pageSection.controller.js";
-import { authenticate } from "../middleware/auth.middleware.js";
+import { authenticate, optionalAuthenticate } from "../middleware/auth.middleware.js";
+import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -21,13 +22,17 @@ import {
 } from "../validations/pageSection.validation.js";
 
 const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
+const canManage = [...adminOnly, requirePermission("websiteBuilder", "manage")];
 
 export const pageSectionRoutes = Router();
 
-pageSectionRoutes.get("/", validate(listPageSectionsSchema), listPageSectionsController);
+// optionalAuthenticate: shared by anonymous storefront traffic (x-store-slug)
+// and the admin app's own page-sections list (bearer token only) — see
+// auth.middleware.ts.
+pageSectionRoutes.get("/", optionalAuthenticate, validate(listPageSectionsSchema), listPageSectionsController);
 pageSectionRoutes.get("/active", validate(listActivePageSectionsSchema), listActivePageSectionsController);
-pageSectionRoutes.get("/:id", validate(pageSectionIdSchema), getPageSectionByIdController);
-pageSectionRoutes.post("/", ...adminOnly, validate(createPageSectionSchema), createPageSectionController);
-pageSectionRoutes.patch("/:id/status", ...adminOnly, validate(updatePageSectionStatusSchema), updatePageSectionStatusController);
-pageSectionRoutes.patch("/:id", ...adminOnly, validate(updatePageSectionSchema), updatePageSectionController);
-pageSectionRoutes.delete("/:id", ...adminOnly, validate(pageSectionIdSchema), deletePageSectionController);
+pageSectionRoutes.get("/:id", optionalAuthenticate, validate(pageSectionIdSchema), getPageSectionByIdController);
+pageSectionRoutes.post("/", ...canManage, validate(createPageSectionSchema), createPageSectionController);
+pageSectionRoutes.patch("/:id/status", ...canManage, validate(updatePageSectionStatusSchema), updatePageSectionStatusController);
+pageSectionRoutes.patch("/:id", ...canManage, validate(updatePageSectionSchema), updatePageSectionController);
+pageSectionRoutes.delete("/:id", ...canManage, validate(pageSectionIdSchema), deletePageSectionController);

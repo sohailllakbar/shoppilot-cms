@@ -8,7 +8,8 @@ import {
   updateFAQController,
   updateFAQStatusController
 } from "../controllers/faq.controller.js";
-import { authenticate } from "../middleware/auth.middleware.js";
+import { authenticate, optionalAuthenticate } from "../middleware/auth.middleware.js";
+import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -21,13 +22,17 @@ import {
 } from "../validations/faq.validation.js";
 
 const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
+const canManage = [...adminOnly, requirePermission("marketing", "manage")];
 
 export const faqRoutes = Router();
 
-faqRoutes.get("/", validate(listFAQsSchema), listFAQsController);
+// optionalAuthenticate: shared by anonymous storefront traffic (x-store-slug)
+// and the admin app's own FAQ list (bearer token only) — see
+// auth.middleware.ts.
+faqRoutes.get("/", optionalAuthenticate, validate(listFAQsSchema), listFAQsController);
 faqRoutes.get("/active", validate(listActiveFAQsSchema), listActiveFAQsController);
-faqRoutes.get("/:id", validate(getFAQByIdSchema), getFAQByIdController);
-faqRoutes.post("/", ...adminOnly, validate(createFAQSchema), createFAQController);
-faqRoutes.patch("/:id/status", ...adminOnly, validate(updateFAQStatusSchema), updateFAQStatusController);
-faqRoutes.patch("/:id", ...adminOnly, validate(updateFAQSchema), updateFAQController);
-faqRoutes.delete("/:id", ...adminOnly, validate(getFAQByIdSchema), deleteFAQController);
+faqRoutes.get("/:id", optionalAuthenticate, validate(getFAQByIdSchema), getFAQByIdController);
+faqRoutes.post("/", ...canManage, validate(createFAQSchema), createFAQController);
+faqRoutes.patch("/:id/status", ...canManage, validate(updateFAQStatusSchema), updateFAQStatusController);
+faqRoutes.patch("/:id", ...canManage, validate(updateFAQSchema), updateFAQController);
+faqRoutes.delete("/:id", ...canManage, validate(getFAQByIdSchema), deleteFAQController);

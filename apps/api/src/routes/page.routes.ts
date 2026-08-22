@@ -8,7 +8,8 @@ import {
   updatePageController,
   updatePageStatusController
 } from "../controllers/page.controller.js";
-import { authenticate } from "../middleware/auth.middleware.js";
+import { authenticate, optionalAuthenticate } from "../middleware/auth.middleware.js";
+import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -21,13 +22,17 @@ import {
 } from "../validations/page.validation.js";
 
 const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
+const canManage = [...adminOnly, requirePermission("websiteBuilder", "manage")];
 
 export const pageRoutes = Router();
 
-pageRoutes.get("/", validate(listPagesSchema), listPagesController);
+// optionalAuthenticate: shared by anonymous storefront traffic (x-store-slug)
+// and the admin app's own CMS pages list (bearer token only) — see
+// auth.middleware.ts.
+pageRoutes.get("/", optionalAuthenticate, validate(listPagesSchema), listPagesController);
 pageRoutes.get("/slug/:slug", validate(getPageBySlugSchema), getPageBySlugController);
-pageRoutes.get("/:id", validate(getPageByIdSchema), getPageByIdController);
-pageRoutes.post("/", ...adminOnly, validate(createPageSchema), createPageController);
-pageRoutes.patch("/:id/status", ...adminOnly, validate(updatePageStatusSchema), updatePageStatusController);
-pageRoutes.patch("/:id", ...adminOnly, validate(updatePageSchema), updatePageController);
-pageRoutes.delete("/:id", ...adminOnly, validate(getPageByIdSchema), deletePageController);
+pageRoutes.get("/:id", optionalAuthenticate, validate(getPageByIdSchema), getPageByIdController);
+pageRoutes.post("/", ...canManage, validate(createPageSchema), createPageController);
+pageRoutes.patch("/:id/status", ...canManage, validate(updatePageStatusSchema), updatePageStatusController);
+pageRoutes.patch("/:id", ...canManage, validate(updatePageSchema), updatePageController);
+pageRoutes.delete("/:id", ...canManage, validate(getPageByIdSchema), deletePageController);

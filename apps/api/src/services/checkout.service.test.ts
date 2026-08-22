@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { didCrossLowStockThreshold } from "../utils/stock.js";
 import { calculateDeliveryFee, calculateOrderTotal } from "./checkout.service.js";
 
 describe("calculateDeliveryFee", () => {
@@ -38,5 +39,36 @@ describe("calculateOrderTotal", () => {
 
   it("handles a zero discount", () => {
     expect(calculateOrderTotal(1000, 200, 0)).toBe(1200);
+  });
+
+  // F02: subtotal/deliveryFee/discount are each already-rounded values by
+  // the time this runs, but their sum can still land off-cent in binary
+  // floating point (0.1 + 0.2 !== 0.3) — the final total must come out
+  // clean regardless.
+  it("rounds the final total to a clean cent even when the inputs sum imprecisely", () => {
+    expect(calculateOrderTotal(19.99, 0.2, 0.1)).toBe(20.09);
+  });
+});
+
+describe("didCrossLowStockThreshold", () => {
+  it("fires the first time stock drops from above the threshold to at-or-below it", () => {
+    expect(didCrossLowStockThreshold(6, 2, 5)).toBe(true); // 6 -> 4
+  });
+
+  it("does not fire again once stock is already at or below the threshold (no re-crossing)", () => {
+    expect(didCrossLowStockThreshold(5, 1, 5)).toBe(false); // 5 -> 4, already at threshold
+    expect(didCrossLowStockThreshold(3, 1, 5)).toBe(false); // 3 -> 2, already below threshold
+  });
+
+  it("does not fire when stock stays above the threshold", () => {
+    expect(didCrossLowStockThreshold(50, 2, 5)).toBe(false); // 50 -> 48
+  });
+
+  it("fires when an order exactly lands stock on the threshold", () => {
+    expect(didCrossLowStockThreshold(10, 5, 5)).toBe(true); // 10 -> 5
+  });
+
+  it("fires when an order wipes out all remaining stock from above the threshold", () => {
+    expect(didCrossLowStockThreshold(6, 6, 5)).toBe(true); // 6 -> 0
   });
 });

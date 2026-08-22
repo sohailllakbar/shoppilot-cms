@@ -30,6 +30,7 @@ import { productRouter } from "./routes/product.routes.js";
 import { productAttributeRoutes } from "./routes/productAttribute.routes.js";
 import { reviewRoutes } from "./routes/review.routes.js";
 import { returnRoutes } from "./routes/return.routes.js";
+import { searchRoutes } from "./routes/search.routes.js";
 import { settingsRoutes } from "./routes/settings.routes.js";
 import { shippingRoutes } from "./routes/shipping.routes.js";
 import { storeRoutes } from "./routes/store.routes.js";
@@ -49,7 +50,11 @@ export const createApp = () => {
     }
 
     res.header("Access-Control-Allow-Methods", "GET,POST,PATCH,PUT,DELETE,OPTIONS");
-    res.header("Access-Control-Allow-Headers", "Content-Type,Authorization");
+    // x-store-slug is required now that the storefront is a browser-only SPA:
+    // every tenant-scoped request is a real cross-origin fetch (previously most
+    // ran server-side in Next.js Server Components, which never triggered a
+    // browser CORS preflight for this custom header).
+    res.header("Access-Control-Allow-Headers", "Content-Type,Authorization,x-store-slug");
 
     if (req.method === "OPTIONS") {
       res.sendStatus(204);
@@ -88,6 +93,7 @@ export const createApp = () => {
   app.use("/api/product-attributes", productAttributeRoutes);
   app.use("/api/reviews", reviewRoutes);
   app.use("/api/returns", returnRoutes);
+  app.use("/api/search", searchRoutes);
   app.use("/api/settings", settingsRoutes);
   app.use("/api/shipping", shippingRoutes);
   app.use("/api/stores", storeRoutes);

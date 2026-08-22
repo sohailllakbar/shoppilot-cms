@@ -6,7 +6,8 @@ import {
   listProductsController,
   updateProductController
 } from "../controllers/product.controller.js";
-import { authenticate } from "../middleware/auth.middleware.js";
+import { authenticate, optionalAuthenticate } from "../middleware/auth.middleware.js";
+import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -18,12 +19,20 @@ import {
 
 export const productRouter = Router();
 
-productRouter.get("/", validate(listProductsSchema), listProductsController);
-productRouter.get("/:id", validate(getProductByIdSchema), getProductController);
+// optionalAuthenticate: this list/detail pair is shared by anonymous
+// storefront traffic (tenant-scoped by x-store-slug) and the admin app's own
+// product pages (which only ever send a bearer token, never x-store-slug) —
+// see auth.middleware.ts for why both need to resolve the right store here.
+// No staff-tier check: an anonymous storefront request has no staffTier to
+// check in the first place, and an authenticated admin viewing the catalog
+// is exactly the "products.view" grant every tier already has.
+productRouter.get("/", optionalAuthenticate, validate(listProductsSchema), listProductsController);
+productRouter.get("/:id", optionalAuthenticate, validate(getProductByIdSchema), getProductController);
 productRouter.post(
   "/",
   authenticate,
   authorizeRoles("super_admin", "store_admin"),
+  requirePermission("products", "manage"),
   validate(createProductSchema),
   createProductController
 );
@@ -31,6 +40,7 @@ productRouter.patch(
   "/:id",
   authenticate,
   authorizeRoles("super_admin", "store_admin"),
+  requirePermission("products", "manage"),
   validate(updateProductSchema),
   updateProductController
 );
@@ -38,6 +48,7 @@ productRouter.delete(
   "/:id",
   authenticate,
   authorizeRoles("super_admin", "store_admin"),
+  requirePermission("products", "manage"),
   validate(getProductByIdSchema),
   deleteProductController
 );

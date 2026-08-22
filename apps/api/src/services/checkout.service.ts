@@ -5,7 +5,11 @@ import { OrderModel } from "../models/order.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { logger } from "../utils/logger.js";
+import { roundMoney } from "../utils/money.js";
+import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD } from "../utils/stock.js";
 import { applyCouponToAmount } from "./coupon.service.js";
+import { createSystemNotification } from "./notification.service.js";
 import type { CheckoutInput, CheckoutSummaryInput } from "../validations/checkout.validation.js";
 
 type ProductDocument = Product & {
@@ -28,6 +32,8 @@ type CheckoutItem = {
     valueId: string;
     valueLabel: string;
   }>;
+  /** Effective stock read at build time, before this order's decrement — used to detect a low-stock threshold crossing. Not persisted on the order. */
+  stockBeforeOrder: number;
 };
 
 type ProductVariantSnapshot = {
@@ -40,6 +46,35 @@ type ProductVariantSnapshot = {
   stock: number;
   image?: string;
   enabled?: boolean;
+};
+
+const formatMoney = (amount: number) => `Rs ${Math.round(amount).toLocaleString("en-PK")}`;
+
+const notifyNewOrder = async (customerName: string, totalAmount: number, orderId: Types.ObjectId) => {
+  await createSystemNotification({
+    title: "New order placed",
+    message: `${customerName} placed an order for ${formatMoney(totalAmount)}.`,
+    category: "order",
+    type: "success",
+    actionUrl: `/orders/${orderId.toString()}`,
+    actionLabel: "View order",
+    entityType: "order",
+    entityId: orderId.toString()
+  });
+};
+
+const notifyLowStockCrossing = async (productName: string, stockAfter: number, productId: Types.ObjectId) => {
+  await createSystemNotification({
+    title: "Product running low on stock",
+    message: `${productName} has ${stockAfter} unit${stockAfter === 1 ? "" : "s"} left after this order.`,
+    category: "stock",
+    type: "warning",
+    priority: "high",
+    actionUrl: `/products/${productId.toString()}`,
+    actionLabel: "Review stock",
+    entityType: "product",
+    entityId: productId.toString()
+  });
 };
 
 const getCartOrFail = async (userId: string, session?: ClientSession) => {
@@ -137,11 +172,12 @@ const buildCheckoutItems = async (cart: Cart, session?: ClientSession) => {
       image: getSnapshotImage(product, variant),
       price,
       quantity: cartItem.quantity,
-      total: price * cartItem.quantity,
+      total: roundMoney(price * cartItem.quantity),
       variantId: variant?.id ?? cartItem.variantId ?? "",
       variantTitle: variant?.title ?? cartItem.variantTitle ?? "",
       sku: variant?.sku || cartItem.sku || product.sku,
-      selectedOptions: cartItem.selectedOptions ?? []
+      selectedOptions: cartItem.selectedOptions ?? [],
+      stockBeforeOrder: availableStock
     });
   }
 
@@ -158,19 +194,19 @@ export const calculateDeliveryFee = (subtotal: number, baseDeliveryFee: number, 
     return 0;
   }
 
-  return normalizedBaseFee;
+  return roundMoney(normalizedBaseFee);
 };
 
 export const calculateOrderTotal = (subtotal: number, deliveryFee: number, discount: number) =>
-  Math.max(subtotal + deliveryFee - discount, 0);
+  roundMoney(Math.max(subtotal + deliveryFee - discount, 0));
 
 const calculateCheckoutTotals = async (
   items: CheckoutItem[],
   input: CheckoutSummaryInput | CheckoutInput
 ) => {
-  const subtotal = items.reduce((sum, item) => sum + item.total, 0);
+  const subtotal = roundMoney(items.reduce((sum, item) => sum + item.total, 0));
   const couponResult = input.couponCode ? await applyCouponToAmount(input.couponCode, subtotal) : null;
-  const discount = couponResult?.discountAmount ?? 0;
+  const discount = roundMoney(couponResult?.discountAmount ?? 0);
   const settings = await SettingsModel.findOne({}).lean();
   const deliveryFee = calculateDeliveryFee(subtotal, settings?.deliveryFee ?? 0, settings?.freeDeliveryThreshold ?? 0);
   const totalAmount = calculateOrderTotal(subtotal, deliveryFee, discount);
@@ -205,6 +241,7 @@ export const completeCheckout = async (userId: string, input: CheckoutInput) => 
 
   try {
     let createdOrder = null;
+    const lowStockCrossings: Array<{ name: string; productId: Types.ObjectId; stockAfter: number }> = [];
 
     await session.withTransaction(async () => {
       const cart = await getCartOrFail(userId, session);
@@ -217,7 +254,7 @@ export const completeCheckout = async (userId: string, input: CheckoutInput) => 
             customerEmail: input.customerEmail,
             customerPhone: input.customerPhone,
             shippingAddress: input.shippingAddress,
-            items,
+            items: items.map(({ stockBeforeOrder: _stockBeforeOrder, ...item }) => item),
             subtotal: totals.subtotal,
             deliveryFee: totals.deliveryFee,
             discount: totals.discount,
@@ -246,6 +283,14 @@ export const completeCheckout = async (userId: string, input: CheckoutInput) => 
             { session }
           );
         }
+
+        if (didCrossLowStockThreshold(item.stockBeforeOrder, item.quantity, LOW_STOCK_NOTIFY_THRESHOLD)) {
+          lowStockCrossings.push({
+            name: item.name,
+            productId: item.product,
+            stockAfter: item.stockBeforeOrder - item.quantity
+          });
+        }
       }
 
       if (totals.couponResult) {
@@ -261,6 +306,28 @@ export const completeCheckout = async (userId: string, input: CheckoutInput) => 
       cart.totalItems = 0;
       await cart.save({ session });
     });
+
+    // Notifications are a side effect of a committed order, never a
+    // precondition for one — fire them only after the transaction has
+    // actually succeeded, and never let a notification failure surface as a
+    // checkout failure (the order is already real at this point).
+    if (createdOrder) {
+      const order = createdOrder as { _id: Types.ObjectId; customerName: string; totalAmount: number };
+
+      try {
+        await notifyNewOrder(order.customerName, order.totalAmount, order._id);
+      } catch (error) {
+        logger.error("Failed to create new-order notification", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
+      }
+
+      for (const crossing of lowStockCrossings) {
+        try {
+          await notifyLowStockCrossing(crossing.name, crossing.stockAfter, crossing.productId);
+        } catch (error) {
+          logger.error("Failed to create low-stock notification", { error: error instanceof Error ? error.message : String(error), productId: crossing.productId.toString() });
+        }
+      }
+    }
 
     return createdOrder;
   } finally {

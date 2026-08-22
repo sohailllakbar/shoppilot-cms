@@ -10,6 +10,7 @@ import { ReviewModel } from "../models/review.model.js";
 import { UserModel, type UserDocument } from "../models/user.model.js";
 import { WishlistModel } from "../models/wishlist.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { roundMoney } from "../utils/money.js";
 import type {
   CustomerActivityQuery,
   CustomerMeQuery,
@@ -18,8 +19,6 @@ import type {
   UpdateCustomerInput,
   UpdateCustomerStatusInput
 } from "../validations/customer.validation.js";
-
-const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 

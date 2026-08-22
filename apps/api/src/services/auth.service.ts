@@ -10,25 +10,27 @@ type AuthResult = {
   user: SafeUser;
 };
 
+// Dev-only (registerController 403s outside NODE_ENV=development) and
+// customer-only — staff accounts (super_admin/store_admin/platform_admin)
+// have their own controlled creation paths (store.service.ts's
+// createStoreAdmin, the ensure-platform-admin.ts script) that a public
+// registration endpoint must never be able to reach, even in development.
 export const registerUser = async (input: RegisterInput): Promise<AuthResult> => {
-  const role = input.role ?? "customer";
-  const storeId = role === "platform_admin" ? null : getTenantContext()?.storeId ?? null;
+  const storeId = getTenantContext()?.storeId ?? null;
 
-  if (role !== "platform_admin" && !storeId) {
+  if (!storeId) {
     throw new ApiError(400, "Store context required");
   }
 
-  const existingUser = await UserModel.exists(
-    role === "customer" && storeId
-      ? { email: input.email, role: "customer", storeId }
-      : { email: input.email, role: { $ne: "customer" } }
-  ).setOptions({ skipTenantScope: true });
+  const existingUser = await UserModel.exists({ email: input.email, role: "customer", storeId }).setOptions({
+    skipTenantScope: true
+  });
 
   if (existingUser) {
     throw new ApiError(409, "Email is already registered");
   }
 
-  const user = await UserModel.create({ ...input, role, storeId });
+  const user = await UserModel.create({ ...input, role: "customer", storeId });
   const safeUser = user.toSafeUser();
 
   return {

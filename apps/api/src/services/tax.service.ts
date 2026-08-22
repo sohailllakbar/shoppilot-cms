@@ -2,6 +2,7 @@ import type { FilterQuery, SortOrder } from "mongoose";
 import { TaxCalculationLogModel } from "../models/taxCalculationLog.model.js";
 import { TaxRuleModel, type TaxRule } from "../models/taxRule.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { roundMoney } from "../utils/money.js";
 import type {
   ActiveTaxRulesQuery,
   CalculateTaxInput,
@@ -10,7 +11,6 @@ import type {
   UpdateTaxRuleInput
 } from "../validations/tax.validation.js";
 
-export const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const createSlug = (value: string) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const normalize = (value?: string) => value?.trim().toLowerCase() ?? "";
 const normalizeArray = (values: string[]) => [...new Set(values.map(normalize).filter(Boolean))];

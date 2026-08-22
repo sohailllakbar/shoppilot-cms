@@ -7,7 +7,8 @@ import {
   listCategoriesController,
   updateCategoryController
 } from "../controllers/category.controller.js";
-import { authenticate } from "../middleware/auth.middleware.js";
+import { authenticate, optionalAuthenticate } from "../middleware/auth.middleware.js";
+import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -19,13 +20,23 @@ import {
 
 export const categoryRouter = Router();
 
-categoryRouter.get("/", validate(listCategoriesSchema), listCategoriesController);
-categoryRouter.get("/summary", authenticate, authorizeRoles("super_admin", "store_admin"), categorySummaryController);
-categoryRouter.get("/:id", validate(getCategoryByIdSchema), getCategoryController);
+// optionalAuthenticate: shared by anonymous storefront traffic (x-store-slug)
+// and the admin app's own category pages (bearer token only) — see
+// auth.middleware.ts.
+categoryRouter.get("/", optionalAuthenticate, validate(listCategoriesSchema), listCategoriesController);
+categoryRouter.get(
+  "/summary",
+  authenticate,
+  authorizeRoles("super_admin", "store_admin"),
+  requirePermission("products", "view"),
+  categorySummaryController
+);
+categoryRouter.get("/:id", optionalAuthenticate, validate(getCategoryByIdSchema), getCategoryController);
 categoryRouter.post(
   "/",
   authenticate,
   authorizeRoles("super_admin", "store_admin"),
+  requirePermission("products", "manage"),
   validate(createCategorySchema),
   createCategoryController
 );
@@ -33,6 +44,7 @@ categoryRouter.patch(
   "/:id",
   authenticate,
   authorizeRoles("super_admin", "store_admin"),
+  requirePermission("products", "manage"),
   validate(updateCategorySchema),
   updateCategoryController
 );
@@ -40,6 +52,7 @@ categoryRouter.delete(
   "/:id",
   authenticate,
   authorizeRoles("super_admin", "store_admin"),
+  requirePermission("products", "manage"),
   validate(getCategoryByIdSchema),
   deleteCategoryController
 );

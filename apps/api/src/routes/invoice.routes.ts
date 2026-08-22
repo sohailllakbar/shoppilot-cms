@@ -14,6 +14,7 @@ import {
   updateInvoiceStatusController
 } from "../controllers/invoice.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
+import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -35,15 +36,22 @@ const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
 export const invoiceRoutes = Router();
 
 invoiceRoutes.use(...adminOnly);
-invoiceRoutes.get("/summary", validate(invoiceSummarySchema), getInvoiceSummaryController);
-invoiceRoutes.get("/number/:invoiceNumber", validate(invoiceNumberSchema), getInvoiceByNumberController);
-invoiceRoutes.get("/order/:orderId", validate(invoiceOrderSchema), getInvoicesByOrderController);
-invoiceRoutes.post("/", validate(createInvoiceSchema), createInvoiceController);
-invoiceRoutes.get("/", validate(listInvoicesSchema), listInvoicesController);
-invoiceRoutes.patch("/:id/status", validate(updateInvoiceStatusSchema), updateInvoiceStatusController);
-invoiceRoutes.patch("/:id/mark-paid", validate(markInvoicePaidSchema), markInvoicePaidController);
-invoiceRoutes.patch("/:id/mark-unpaid", validate(markInvoiceUnpaidSchema), markInvoiceUnpaidController);
-invoiceRoutes.patch("/:id/cancel", validate(cancelInvoiceSchema), cancelInvoiceController);
-invoiceRoutes.get("/:id", validate(invoiceIdSchema), getInvoiceByIdController);
-invoiceRoutes.patch("/:id", validate(updateInvoiceSchema), updateInvoiceController);
-invoiceRoutes.delete("/:id", validate(deleteInvoiceSchema), deleteInvoiceController);
+
+// Invoices are financial records tied to orders — "orders view" (every
+// tier) / "orders manage" (Owner/Manager only) is the same split the spec
+// draws for refunds, and invoices are exactly that kind of action.
+const canView = requirePermission("orders", "view");
+const canManage = requirePermission("orders", "manage");
+
+invoiceRoutes.get("/summary", canView, validate(invoiceSummarySchema), getInvoiceSummaryController);
+invoiceRoutes.get("/number/:invoiceNumber", canView, validate(invoiceNumberSchema), getInvoiceByNumberController);
+invoiceRoutes.get("/order/:orderId", canView, validate(invoiceOrderSchema), getInvoicesByOrderController);
+invoiceRoutes.post("/", canManage, validate(createInvoiceSchema), createInvoiceController);
+invoiceRoutes.get("/", canView, validate(listInvoicesSchema), listInvoicesController);
+invoiceRoutes.patch("/:id/status", canManage, validate(updateInvoiceStatusSchema), updateInvoiceStatusController);
+invoiceRoutes.patch("/:id/mark-paid", canManage, validate(markInvoicePaidSchema), markInvoicePaidController);
+invoiceRoutes.patch("/:id/mark-unpaid", canManage, validate(markInvoiceUnpaidSchema), markInvoiceUnpaidController);
+invoiceRoutes.patch("/:id/cancel", canManage, validate(cancelInvoiceSchema), cancelInvoiceController);
+invoiceRoutes.get("/:id", canView, validate(invoiceIdSchema), getInvoiceByIdController);
+invoiceRoutes.patch("/:id", canManage, validate(updateInvoiceSchema), updateInvoiceController);
+invoiceRoutes.delete("/:id", canManage, validate(deleteInvoiceSchema), deleteInvoiceController);

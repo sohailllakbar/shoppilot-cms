@@ -3,6 +3,7 @@ import { InvoiceHistoryModel } from "../models/invoiceHistory.model.js";
 import { InvoiceModel, type Invoice } from "../models/invoice.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { roundMoney } from "../utils/money.js";
 import type {
   CancelInvoiceInput,
   CreateInvoiceInput,
@@ -19,7 +20,6 @@ type InvoiceHistorySnapshot = Pick<
   "invoiceStatus" | "paymentStatus" | "amountPaid" | "amountDue"
 >;
 
-export const roundMoney = (value: number) => Math.round((value + Number.EPSILON) * 100) / 100;
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const generateInvoiceNumber = async (prefix = "INV") => {

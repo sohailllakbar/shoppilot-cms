@@ -1,12 +1,22 @@
 import { z } from "zod";
-import { userRoles } from "../models/user.model.js";
 
+/**
+ * Dev-only (see registerController — 403s outside NODE_ENV=development).
+ * `role` was previously an arbitrary caller-supplied field accepting any
+ * of userRoles, including platform_admin/super_admin/store_admin — a raw
+ * API call, not just the storefront's own account form (which only ever
+ * sent "customer"), could self-register as platform_admin. Being
+ * development-only limited the practical exposure, but staff accounts
+ * already have a real, controlled creation path (store.service.ts's
+ * createStoreAdmin, gated by authorizeRoles("platform_admin")) — this
+ * endpoint has no legitimate reason to grant any role beyond customer, so
+ * the field is removed rather than merely restricted.
+ */
 export const registerSchema = z.object({
   body: z.object({
     name: z.string().trim().min(2).max(100),
     email: z.string().trim().email().toLowerCase(),
-    password: z.string().min(8).max(128),
-    role: z.enum(userRoles).optional().default("customer")
+    password: z.string().min(8).max(128)
   })
 });
 
