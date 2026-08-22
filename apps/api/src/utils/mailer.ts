@@ -1,0 +1,68 @@
+import nodemailer, { type Transporter } from "nodemailer";
+import { env } from "../config/env.js";
+import { logger } from "./logger.js";
+
+let transporter: Transporter | null | undefined;
+
+const getTransporter = (): Transporter | null => {
+  if (transporter !== undefined) return transporter;
+
+  if (!env.smtpHost || !env.smtpPort) {
+    transporter = null;
+    return transporter;
+  }
+
+  transporter = nodemailer.createTransport({
+    host: env.smtpHost,
+    port: env.smtpPort,
+    secure: env.smtpPort === 465,
+    auth: env.smtpUser && env.smtpPassword ? { user: env.smtpUser, pass: env.smtpPassword } : undefined
+  });
+
+  return transporter;
+};
+
+export type SendEmailInput = {
+  to: string;
+  subject: string;
+  html: string;
+  text: string;
+};
+
+/**
+ * Best-effort email send. If SMTP isn't configured (SMTP_HOST/SMTP_PORT
+ * empty — the default until someone fills in .env), this logs and returns
+ * `false` instead of throwing, so account creation and password reset never
+ * fail just because email delivery hasn't been set up yet. Callers should
+ * keep showing credentials on-screen regardless of the result — email can
+ * fail to land (spam filters, typos) even when this returns `true`.
+ */
+export const sendEmail = async (input: SendEmailInput): Promise<boolean> => {
+  const client = getTransporter();
+
+  if (!client) {
+    logger.warn("Email not sent — SMTP is not configured (set SMTP_HOST/SMTP_PORT to enable)", {
+      to: input.to,
+      subject: input.subject
+    });
+    return false;
+  }
+
+  try {
+    await client.sendMail({
+      from: env.smtpFrom,
+      to: input.to,
+      subject: input.subject,
+      html: input.html,
+      text: input.text
+    });
+    return true;
+  } catch (error) {
+    logger.error("Failed to send email", {
+      to: input.to,
+      subject: input.subject,
+      error: error instanceof Error ? error.message : String(error)
+    });
+    return false;
+  }
+};

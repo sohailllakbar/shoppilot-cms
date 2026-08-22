@@ -8,7 +8,8 @@ import {
   updateNavigationItemController,
   updateNavigationItemStatusController
 } from "../controllers/navigation.controller.js";
-import { authenticate } from "../middleware/auth.middleware.js";
+import { authenticate, optionalAuthenticate } from "../middleware/auth.middleware.js";
+import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -21,13 +22,17 @@ import {
 } from "../validations/navigation.validation.js";
 
 const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
+const canManage = [...adminOnly, requirePermission("websiteBuilder", "manage")];
 
 export const navigationRoutes = Router();
 
-navigationRoutes.get("/", validate(listNavigationItemsSchema), listNavigationItemsController);
+// optionalAuthenticate: shared by anonymous storefront traffic (x-store-slug)
+// and the admin app's own navigation manager (bearer token only) — see
+// auth.middleware.ts.
+navigationRoutes.get("/", optionalAuthenticate, validate(listNavigationItemsSchema), listNavigationItemsController);
 navigationRoutes.get("/active", validate(listActiveNavigationSchema), listActiveNavigationItemsController);
-navigationRoutes.get("/:id", validate(navigationItemIdSchema), getNavigationItemByIdController);
-navigationRoutes.post("/", ...adminOnly, validate(createNavigationItemSchema), createNavigationItemController);
-navigationRoutes.patch("/:id/status", ...adminOnly, validate(updateNavigationItemStatusSchema), updateNavigationItemStatusController);
-navigationRoutes.patch("/:id", ...adminOnly, validate(updateNavigationItemSchema), updateNavigationItemController);
-navigationRoutes.delete("/:id", ...adminOnly, validate(navigationItemIdSchema), deleteNavigationItemController);
+navigationRoutes.get("/:id", optionalAuthenticate, validate(navigationItemIdSchema), getNavigationItemByIdController);
+navigationRoutes.post("/", ...canManage, validate(createNavigationItemSchema), createNavigationItemController);
+navigationRoutes.patch("/:id/status", ...canManage, validate(updateNavigationItemStatusSchema), updateNavigationItemStatusController);
+navigationRoutes.patch("/:id", ...canManage, validate(updateNavigationItemSchema), updateNavigationItemController);
+navigationRoutes.delete("/:id", ...canManage, validate(navigationItemIdSchema), deleteNavigationItemController);

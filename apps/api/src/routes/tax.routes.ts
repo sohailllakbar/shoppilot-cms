@@ -12,6 +12,7 @@ import {
   updateTaxRuleStatusController
 } from "../controllers/tax.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
+import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -25,15 +26,17 @@ import {
 } from "../validations/tax.validation.js";
 
 const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
+const canView = [...adminOnly, requirePermission("settings", "view")];
+const canManage = [...adminOnly, requirePermission("settings", "manage")];
 export const taxRoutes = Router();
 
 taxRoutes.get("/rules/active", validate(activeTaxRulesSchema), listActiveTaxRulesController);
 taxRoutes.post("/calculate", validate(calculateTaxSchema), calculateTaxController);
 taxRoutes.post("/checkout-preview", validate(calculateTaxSchema), checkoutPreviewController);
-taxRoutes.get("/summary", ...adminOnly, getTaxSummaryController);
-taxRoutes.post("/rules", ...adminOnly, validate(createTaxRuleSchema), createTaxRuleController);
-taxRoutes.get("/rules", ...adminOnly, validate(listTaxRulesSchema), listTaxRulesController);
-taxRoutes.patch("/rules/:id/status", ...adminOnly, validate(updateTaxRuleStatusSchema), updateTaxRuleStatusController);
-taxRoutes.get("/rules/:id", ...adminOnly, validate(getTaxRuleByIdSchema), getTaxRuleByIdController);
-taxRoutes.patch("/rules/:id", ...adminOnly, validate(updateTaxRuleSchema), updateTaxRuleController);
-taxRoutes.delete("/rules/:id", ...adminOnly, validate(getTaxRuleByIdSchema), deleteTaxRuleController);
+taxRoutes.get("/summary", ...canView, getTaxSummaryController);
+taxRoutes.post("/rules", ...canManage, validate(createTaxRuleSchema), createTaxRuleController);
+taxRoutes.get("/rules", ...canView, validate(listTaxRulesSchema), listTaxRulesController);
+taxRoutes.patch("/rules/:id/status", ...canManage, validate(updateTaxRuleStatusSchema), updateTaxRuleStatusController);
+taxRoutes.get("/rules/:id", ...canView, validate(getTaxRuleByIdSchema), getTaxRuleByIdController);
+taxRoutes.patch("/rules/:id", ...canManage, validate(updateTaxRuleSchema), updateTaxRuleController);
+taxRoutes.delete("/rules/:id", ...canManage, validate(getTaxRuleByIdSchema), deleteTaxRuleController);

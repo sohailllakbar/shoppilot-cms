@@ -1,4 +1,32 @@
 import { z } from "zod";
+import { analyticsRangeKeys } from "../utils/date-ranges.js";
+
+// Shared by /kpis and /trend — both take the same range + optional custom
+// from/to shape, and both need the same "custom requires from/to, to after
+// from" rule enforced identically rather than duplicated per-schema.
+const analyticsRangeQuerySchema = z
+  .object({
+    range: z.enum(analyticsRangeKeys, {
+      invalid_type_error: `Range must be one of: ${analyticsRangeKeys.join(", ")}`
+    }),
+    from: z.coerce.date({ invalid_type_error: "from must be a valid date" }).optional(),
+    to: z.coerce.date({ invalid_type_error: "to must be a valid date" }).optional()
+  })
+  .superRefine((query, context) => {
+    if (query.range !== "custom") return;
+
+    if (!query.from || !query.to) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ["from"], message: "Custom range requires both from and to" });
+      return;
+    }
+
+    if (query.to <= query.from) {
+      context.addIssue({ code: z.ZodIssueCode.custom, path: ["to"], message: "to must be after from" });
+    }
+  });
+
+export const analyticsKpisSchema = z.object({ query: analyticsRangeQuerySchema });
+export const analyticsTrendSchema = z.object({ query: analyticsRangeQuerySchema });
 
 export const salesAnalyticsSchema = z.object({
   query: z.object({
@@ -48,6 +76,8 @@ export const recentActivitySchema = z.object({
   })
 });
 
+export type AnalyticsKpisQuery = z.infer<typeof analyticsKpisSchema>["query"];
+export type AnalyticsTrendQuery = z.infer<typeof analyticsTrendSchema>["query"];
 export type ProductAnalyticsQuery = z.infer<typeof productAnalyticsSchema>["query"];
 export type RecentActivityQuery = z.infer<typeof recentActivitySchema>["query"];
 export type SalesAnalyticsQuery = z.infer<typeof salesAnalyticsSchema>["query"];

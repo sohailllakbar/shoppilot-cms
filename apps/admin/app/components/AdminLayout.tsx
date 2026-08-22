@@ -34,11 +34,14 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
-import { getStoredUser, logout } from "../lib/auth";
+import useSWR from "swr";
+import { apiFetch } from "../lib/api";
+import { endImpersonation, getImpersonatorSession, getStoredUser, logout } from "../lib/auth";
 import { storefrontUrl } from "../lib/storefront";
+import type { AdminNotification, NotificationListResponse } from "../notifications/types";
 
 type SidebarNode = {
   id: string;
@@ -251,7 +254,10 @@ const platformSidebarItems: SidebarNode[] = [
     id: "platform",
     label: "Platform",
     icon: Building2,
-    children: [{ id: "platform-stores", label: "Client Stores", href: "/platform/stores", icon: Building2 }],
+    children: [
+      { id: "platform-stores", label: "Client Stores", href: "/platform/stores", icon: Building2 },
+      { id: "platform-audit-log", label: "Activity Log", href: "/platform/audit-log", icon: Shield },
+    ],
   },
 ];
 
@@ -298,7 +304,311 @@ const defaultOpenGroups = (currentUrl: string, navItems: SidebarNode[]) => {
   return new Set<string>(["dashboard", "commerce", "website-builder", "platform", ...activeIds]);
 };
 
+const relativeTime = (isoDate: string) => {
+  const diffMs = Date.now() - new Date(isoDate).getTime();
+  const minutes = Math.round(diffMs / 60_000);
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.round(hours / 24);
+  return `${days}d ago`;
+};
+
+/**
+ * Polls rather than pushing — there is no websocket/SSE layer in this app
+ * yet. 30s keeps the badge close to live without hammering the API; a
+ * dedicated real-time channel would be the natural upgrade later.
+ */
+function useNotificationBellData() {
+  return useSWR<NotificationListResponse>(
+    "/api/notifications/my?limit=8",
+    async () => {
+      const response = await apiFetch<NotificationListResponse>("/api/notifications/my?limit=8");
+      return response.data as NotificationListResponse;
+    },
+    { refreshInterval: 30_000, dedupingInterval: 5_000 }
+  );
+}
+
+function NotificationBell() {
+  const [isOpen, setIsOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const { data, mutate } = useNotificationBellData();
+  const notifications = data?.notifications ?? [];
+  const unreadCount = data?.summary.unread ?? 0;
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isOpen]);
+
+  const openNotification = async (notification: AdminNotification) => {
+    setIsOpen(false);
+    if (!notification.isRead) {
+      try {
+        await apiFetch(`/api/notifications/${notification._id}/read`, { method: "PATCH" });
+        void mutate();
+      } catch {
+        // A stale read state on a background fetch failure isn't worth blocking navigation over.
+      }
+    }
+    if (notification.actionUrl) {
+      window.location.assign(notification.actionUrl);
+    }
+  };
+
+  const markAllRead = async () => {
+    try {
+      await apiFetch("/api/notifications/mark-all-read", { method: "PATCH" });
+      void mutate();
+    } catch {
+      // Best-effort — the dropdown will simply reflect stale counts until the next poll.
+    }
+  };
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setIsOpen((open) => !open)}
+        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        className="relative inline-flex h-10 min-h-10 w-10 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04] text-zinc-200 transition hover:border-emerald-400/40 hover:bg-emerald-400/10 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50"
+      >
+        <Bell className="h-4 w-4" />
+        {unreadCount > 0 ? (
+          <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-emerald-400 px-1 text-[10px] font-black text-zinc-950">
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        ) : null}
+      </button>
+
+      {isOpen ? (
+        <div className="absolute right-0 top-full z-50 mt-2 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-white/10 bg-[#0D031B] shadow-2xl shadow-black/40">
+          <div className="flex items-center justify-between gap-2 border-b border-white/10 px-4 py-3">
+            <p className="text-sm font-bold text-white">Notifications</p>
+            {unreadCount > 0 ? (
+              <button type="button" onClick={() => void markAllRead()} className="text-xs font-semibold text-emerald-400 hover:text-emerald-300">
+                Mark all read
+              </button>
+            ) : null}
+          </div>
+          <div className="max-h-96 overflow-y-auto">
+            {notifications.length === 0 ? (
+              <p className="px-4 py-8 text-center text-sm text-zinc-500">You&apos;re all caught up.</p>
+            ) : (
+              notifications.map((notification) => (
+                <button
+                  key={notification._id}
+                  type="button"
+                  onClick={() => void openNotification(notification)}
+                  className="flex w-full min-w-0 items-start gap-3 border-b border-white/5 px-4 py-3 text-left transition last:border-b-0 hover:bg-white/[0.04]"
+                >
+                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${notification.isRead ? "bg-transparent" : "bg-emerald-400"}`} />
+                  <div className="min-w-0 flex-1">
+                    <p className={`truncate text-sm ${notification.isRead ? "font-medium text-zinc-400" : "font-bold text-white"}`}>{notification.title}</p>
+                    <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-zinc-500">{notification.message}</p>
+                    <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-600">{relativeTime(notification.createdAt)}</p>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+          <Link
+            href="/notifications"
+            onClick={() => setIsOpen(false)}
+            className="block border-t border-white/10 px-4 py-3 text-center text-xs font-bold uppercase tracking-[0.1em] text-emerald-400 hover:bg-white/[0.04] hover:text-emerald-300"
+          >
+            View all notifications
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+type GlobalSearchResult = {
+  query: string;
+  products: Array<{ id: string; name: string; slug: string; image: string; price: number; stock: number }>;
+  orders: Array<{ id: string; customerName: string; customerEmail: string; totalAmount: number; status: string; createdAt: string }>;
+  customers: Array<{ id: string; name: string; email: string }>;
+};
+
+const emptySearchResult: GlobalSearchResult = { query: "", products: [], orders: [], customers: [] };
+
+function GlobalSearchBox() {
+  const [term, setTerm] = useState("");
+  const [debouncedTerm, setDebouncedTerm] = useState("");
+  const [isOpen, setIsOpen] = useState(false);
+  const [result, setResult] = useState<GlobalSearchResult>(emptySearchResult);
+  const [isSearching, setIsSearching] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const timeout = setTimeout(() => setDebouncedTerm(term.trim()), 300);
+    return () => clearTimeout(timeout);
+  }, [term]);
+
+  useEffect(() => {
+    if (debouncedTerm.length < 2) {
+      setResult(emptySearchResult);
+      setIsSearching(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsSearching(true);
+    apiFetch<GlobalSearchResult>(`/api/search?q=${encodeURIComponent(debouncedTerm)}`)
+      .then((response) => {
+        if (!cancelled) setResult(response.data ?? emptySearchResult);
+      })
+      .catch(() => {
+        if (!cancelled) setResult(emptySearchResult);
+      })
+      .finally(() => {
+        if (!cancelled) setIsSearching(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedTerm]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleClickOutside = (event: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isOpen]);
+
+  const hasResults = result.products.length > 0 || result.orders.length > 0 || result.customers.length > 0;
+  const showDropdown = isOpen && debouncedTerm.length >= 2;
+
+  const closeAndNavigate = (href: string) => {
+    setIsOpen(false);
+    setTerm("");
+    window.location.assign(href);
+  };
+
+  return (
+    <div ref={containerRef} className="relative hidden sm:block">
+      <div className="flex h-10 min-h-10 items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-sm text-zinc-300 transition focus-within:border-emerald-400/40">
+        <Search className="h-4 w-4 shrink-0 text-zinc-500" />
+        <input
+          value={term}
+          onChange={(event) => setTerm(event.target.value)}
+          onFocus={() => setIsOpen(true)}
+          placeholder="Search products, orders, customers..."
+          className="w-36 min-w-0 bg-transparent text-sm text-white placeholder:text-zinc-500 focus:outline-none md:w-56"
+        />
+      </div>
+
+      {showDropdown ? (
+        <div className="absolute right-0 top-full z-50 mt-2 w-96 max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-white/10 bg-[#0D031B] shadow-2xl shadow-black/40">
+          <div className="max-h-[28rem] overflow-y-auto">
+            {isSearching ? (
+              <p className="px-4 py-8 text-center text-sm text-zinc-500">Searching...</p>
+            ) : !hasResults ? (
+              <p className="px-4 py-8 text-center text-sm text-zinc-500">No matches for &quot;{debouncedTerm}&quot;.</p>
+            ) : (
+              <>
+                {result.products.length > 0 ? (
+                  <div className="border-b border-white/5 py-2">
+                    <p className="px-4 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-500">Products</p>
+                    {result.products.map((product) => (
+                      <button
+                        key={product.id}
+                        type="button"
+                        onClick={() => closeAndNavigate(`/products/${product.id}`)}
+                        className="flex w-full min-w-0 items-center gap-3 px-4 py-2 text-left transition hover:bg-white/[0.04]"
+                      >
+                        <Package className="h-4 w-4 shrink-0 text-zinc-500" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-white">{product.name}</p>
+                        </div>
+                        <span className={`shrink-0 text-xs font-semibold ${product.stock > 0 ? "text-zinc-500" : "text-red-400"}`}>
+                          {product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+
+                {result.orders.length > 0 ? (
+                  <div className="border-b border-white/5 py-2">
+                    <p className="px-4 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-500">Orders</p>
+                    {result.orders.map((order) => (
+                      <button
+                        key={order.id}
+                        type="button"
+                        onClick={() => closeAndNavigate(`/orders/${order.id}`)}
+                        className="flex w-full min-w-0 items-center gap-3 px-4 py-2 text-left transition hover:bg-white/[0.04]"
+                      >
+                        <Receipt className="h-4 w-4 shrink-0 text-zinc-500" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-white">{order.customerName}</p>
+                          <p className="truncate text-xs text-zinc-500">{order.customerEmail}</p>
+                        </div>
+                        <span className="shrink-0 text-xs font-semibold uppercase tracking-wide text-zinc-500">{order.status}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+
+                {result.customers.length > 0 ? (
+                  <div className="py-2">
+                    <p className="px-4 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-500">Customers</p>
+                    {result.customers.map((customer) => (
+                      <button
+                        key={customer.id}
+                        type="button"
+                        onClick={() => closeAndNavigate(`/customers/${customer.id}`)}
+                        className="flex w-full min-w-0 items-center gap-3 px-4 py-2 text-left transition hover:bg-white/[0.04]"
+                      >
+                        <Users className="h-4 w-4 shrink-0 text-zinc-500" />
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-white">{customer.name}</p>
+                          <p className="truncate text-xs text-zinc-500">{customer.email}</p>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export function AdminLayout({ children }: { children: ReactNode }) {
+  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
@@ -310,6 +620,12 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   const isPlatformAdmin = user?.role === "platform_admin";
   const navItems = isPlatformAdmin ? platformSidebarItems : sidebarItems;
   const [openGroups, setOpenGroups] = useState<Set<string>>(() => defaultOpenGroups(currentUrl, navItems));
+  const impersonator = getImpersonatorSession();
+
+  const exitImpersonation = () => {
+    endImpersonation();
+    router.push("/platform/stores");
+  };
 
   useEffect(() => {
     try {
@@ -422,7 +738,22 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       ) : null}
 
       <div className="min-w-0 lg:pl-[304px]">
-        <header className="sticky top-0 z-20 flex min-h-[76px] flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0D031B]/90 px-4 py-3 shadow-2xl shadow-black/20 backdrop-blur-xl sm:flex-nowrap lg:px-6">
+        <div className="sticky top-0 z-20">
+          {impersonator ? (
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-500 px-4 py-2 text-center text-xs font-bold text-amber-950 sm:text-sm">
+              <span>
+                Viewing as {user?.name ?? "this admin"} ({user?.email}) &mdash; signed in by {impersonator.user.name}
+              </span>
+              <button
+                type="button"
+                onClick={exitImpersonation}
+                className="rounded-full border border-amber-950/30 bg-amber-950/10 px-3 py-1 text-xs font-black uppercase tracking-wide transition hover:bg-amber-950/20"
+              >
+                Exit to platform console
+              </button>
+            </div>
+          ) : null}
+        <header className="flex min-h-[76px] flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0D031B]/90 px-4 py-3 shadow-2xl shadow-black/20 backdrop-blur-xl sm:flex-nowrap lg:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -445,6 +776,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2 sm:flex-nowrap sm:gap-3">
             {!isPlatformAdmin && (
               <>
+                <GlobalSearchBox />
+                <NotificationBell />
                 <Link
                   href="/website-builder"
                   className="hidden min-h-10 items-center rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-zinc-200 transition hover:border-emerald-400/40 hover:bg-emerald-400/10 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 md:inline-flex"
@@ -482,6 +815,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
             </button>
           </div>
         </header>
+        </div>
         <main
           className={`admin-dark-surface min-w-0 overflow-x-hidden px-3 py-5 sm:px-4 sm:py-6 lg:px-6 xl:px-8 ${isWebsiteBuilderRoute ? "website-builder-surface" : ""}`}
         >

@@ -1,6 +1,10 @@
 import type { RequestHandler } from "express";
 import {
+  getAnalyticsKpis,
+  getAnalyticsTrend,
+  getCustomerOverview,
   getDashboardOverview,
+  getOnboardingStatus,
   getOrderAnalytics,
   getProductAnalytics,
   getRecentActivity,
@@ -8,6 +12,8 @@ import {
 } from "../services/analytics.service.js";
 import { sendSuccess } from "../utils/api-response.js";
 import type {
+  AnalyticsKpisQuery,
+  AnalyticsTrendQuery,
   ProductAnalyticsQuery,
   RecentActivityQuery,
   SalesAnalyticsQuery
@@ -18,6 +24,26 @@ export const dashboardOverviewController: RequestHandler = async (_req, res, nex
     const result = await getDashboardOverview();
 
     sendSuccess(res, 200, "Dashboard overview fetched successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const analyticsKpisController: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await getAnalyticsKpis(req.query as unknown as AnalyticsKpisQuery);
+
+    sendSuccess(res, 200, "Analytics KPIs fetched successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const analyticsTrendController: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await getAnalyticsTrend(req.query as unknown as AnalyticsTrendQuery);
+
+    sendSuccess(res, 200, "Analytics trend fetched successfully", result);
   } catch (error) {
     next(error);
   }
@@ -58,6 +84,26 @@ export const recentActivityController: RequestHandler = async (req, res, next) =
     const result = await getRecentActivity(req.query as unknown as RecentActivityQuery);
 
     sendSuccess(res, 200, "Recent activity fetched successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const customerOverviewController: RequestHandler = async (_req, res, next) => {
+  try {
+    const result = await getCustomerOverview();
+
+    sendSuccess(res, 200, "Customer overview fetched successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const onboardingStatusController: RequestHandler = async (_req, res, next) => {
+  try {
+    const result = await getOnboardingStatus();
+
+    sendSuccess(res, 200, "Onboarding status fetched successfully", result);
   } catch (error) {
     next(error);
   }

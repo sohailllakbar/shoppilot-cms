@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { auditLogActions } from "../models/auditLog.model.js";
 import { storePlans, storeStatuses } from "../models/store.model.js";
+import { staffTiers } from "../models/user.model.js";
 import { paginationQuerySchema } from "./common.validation.js";
 
 const storeSlugSchema = z
@@ -23,7 +25,14 @@ export const createStoreSchema = z.object({
       .min(2, "Store name must be at least 2 characters")
       .max(120, "Store name must be at most 120 characters"),
     slug: storeSlugSchema,
-    plan: z.enum(storePlans).optional().default("free")
+    plan: z.enum(storePlans).optional().default("free"),
+    // Defaults to true so the existing one-step "create store + hand over
+    // admin credentials" flow keeps working unchanged. Set to false to
+    // create the store as "pending" instead — its admins can't sign in and
+    // its storefront won't resolve until a platform admin explicitly
+    // activates it from the store detail page, a deliberate review step
+    // before a new client goes live.
+    activateImmediately: z.boolean().optional().default(true)
   })
 });
 
@@ -67,10 +76,68 @@ export const createStoreAdminSchema = z.object({
         invalid_type_error: "Admin password must be a string"
       })
       .min(8, "Password must be at least 8 characters")
-      .max(128, "Password must be at most 128 characters")
+      .max(128, "Password must be at most 128 characters"),
+    // Defaults to "owner" (the pre-RBAC, unrestricted behavior) so existing
+    // callers — the platform console's "create this store's first admin"
+    // flow, which predates staff tiers — keep working unchanged. A real
+    // "invite staff" flow picks a narrower tier explicitly.
+    staffTier: z.enum(staffTiers).optional().default("owner")
+  })
+});
+
+const storeIdParamSchema = z.object({
+  id: z.string().regex(/^[a-f\d]{24}$/i, "Invalid store ID")
+});
+
+export const storeIdSchema = z.object({
+  params: storeIdParamSchema
+});
+
+export const updateStoreSchema = z.object({
+  params: storeIdParamSchema,
+  body: z
+    .object({
+      name: z.string().trim().min(2, "Store name must be at least 2 characters").max(120).optional(),
+      plan: z.enum(storePlans).optional(),
+      status: z.enum(storeStatuses).optional()
+    })
+    .refine((body) => Object.keys(body).length > 0, { message: "At least one field is required" })
+});
+
+export const deleteStoreSchema = z.object({
+  params: storeIdParamSchema,
+  body: z.object({
+    confirmSlug: z.string({ required_error: "Confirmation slug is required" }).trim()
+  })
+});
+
+export const resetStoreAdminPasswordSchema = z.object({
+  params: z.object({
+    id: z.string().regex(/^[a-f\d]{24}$/i, "Invalid store ID"),
+    adminId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid admin ID")
+  })
+});
+
+export const impersonateStoreSchema = z.object({
+  params: storeIdParamSchema,
+  body: z.object({
+    // Optional — omit to impersonate that store's earliest-created active admin.
+    adminId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid admin ID").optional()
+  })
+});
+
+export const listAuditLogsSchema = z.object({
+  query: z.object({
+    ...paginationQuerySchema,
+    storeId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid store ID").optional(),
+    action: z.enum(auditLogActions).optional()
   })
 });
 
 export type CreateStoreInput = z.infer<typeof createStoreSchema>["body"];
 export type ListStoresQuery = z.infer<typeof listStoresSchema>["query"];
 export type CreateStoreAdminInput = z.infer<typeof createStoreAdminSchema>["body"];
+export type UpdateStoreInput = z.infer<typeof updateStoreSchema>["body"];
+export type DeleteStoreInput = z.infer<typeof deleteStoreSchema>["body"];
+export type ImpersonateStoreInput = z.infer<typeof impersonateStoreSchema>["body"];
+export type ListAuditLogsQuery = z.infer<typeof listAuditLogsSchema>["query"];

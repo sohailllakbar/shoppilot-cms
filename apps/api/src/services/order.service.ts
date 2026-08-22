@@ -1,11 +1,44 @@
-import type { FilterQuery } from "mongoose";
+import mongoose, { type FilterQuery, type HydratedDocument, type Types } from "mongoose";
 import { OrderModel, type Order } from "../models/order.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { logger } from "../utils/logger.js";
+import { roundMoney } from "../utils/money.js";
+import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD, reserveProductStock } from "../utils/stock.js";
+import { createSystemNotification } from "./notification.service.js";
 import type {
   CreateOrderInput,
   ListOrdersQuery,
   UpdateOrderStatusInput
 } from "../validations/order.validation.js";
+
+const formatMoney = (amount: number) => `Rs ${Math.round(amount).toLocaleString("en-PK")}`;
+
+const notifyNewOrder = async (customerName: string, totalAmount: number, orderId: string) => {
+  await createSystemNotification({
+    title: "New order placed",
+    message: `${customerName} placed an order for ${formatMoney(totalAmount)}.`,
+    category: "order",
+    type: "success",
+    actionUrl: `/orders/${orderId}`,
+    actionLabel: "View order",
+    entityType: "order",
+    entityId: orderId
+  });
+};
+
+const notifyLowStockCrossing = async (productName: string, stockAfter: number, productId: Types.ObjectId) => {
+  await createSystemNotification({
+    title: "Product running low on stock",
+    message: `${productName} has ${stockAfter} unit${stockAfter === 1 ? "" : "s"} left after this order.`,
+    category: "stock",
+    type: "warning",
+    priority: "high",
+    actionUrl: `/products/${productId.toString()}`,
+    actionLabel: "Review stock",
+    entityType: "product",
+    entityId: productId.toString()
+  });
+};
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -106,18 +139,18 @@ export const getOrderSummary = async () => {
     paidOrders: countPayment("paid"),
     failedPayments: countPayment("failed"),
     refundedPayments: countPayment("refunded"),
-    totalOrderValue: values.totalOrderValue,
-    deliveredRevenue: values.deliveredRevenue,
-    openOrderValue: values.openOrderValue,
+    totalOrderValue: roundMoney(values.totalOrderValue),
+    deliveredRevenue: roundMoney(values.deliveredRevenue),
+    openOrderValue: roundMoney(values.openOrderValue),
     statusBreakdown: statusRows.map((row) => ({
       status: row._id,
       count: row.count,
-      value: row.value
+      value: roundMoney(row.value)
     })),
     paymentBreakdown: paymentRows.map((row) => ({
       paymentStatus: row._id,
       count: row.count,
-      value: row.value
+      value: roundMoney(row.value)
     }))
   };
 };
@@ -125,10 +158,10 @@ export const getOrderSummary = async () => {
 const calculateOrderSummary = (input: CreateOrderInput) => {
   const items = input.items.map((item) => ({
     ...item,
-    total: item.price * item.quantity
+    total: roundMoney(item.price * item.quantity)
   }));
-  const subtotal = items.reduce((sum, item) => sum + item.total, 0);
-  const totalAmount = subtotal + input.deliveryFee - input.discount;
+  const subtotal = roundMoney(items.reduce((sum, item) => sum + item.total, 0));
+  const totalAmount = roundMoney(subtotal + input.deliveryFee - input.discount);
 
   if (totalAmount <= 0) {
     throw new ApiError(400, "Total amount must be a positive number");
@@ -141,13 +174,83 @@ const calculateOrderSummary = (input: CreateOrderInput) => {
   };
 };
 
+/**
+ * The public, unauthenticated order-creation path (POST /api/orders) — used
+ * for guest checkout. Previously this never touched product stock at all,
+ * letting guest orders oversell indefinitely while the authenticated cart
+ * checkout (checkout.service.ts) enforced it correctly. Now both paths
+ * validate and reserve stock through the same shared utility
+ * (utils/stock.ts), inside a transaction with the order document itself, so
+ * an order can never exist without a matching stock reservation or vice
+ * versa.
+ */
 export const createOrder = async (input: CreateOrderInput) => {
   const summary = calculateOrderSummary(input);
+  const session = await mongoose.startSession();
 
-  return OrderModel.create({
-    ...input,
-    ...summary
-  });
+  try {
+    let createdOrder = null;
+    const lowStockCrossings: Array<{ name: string; productId: Types.ObjectId; stockAfter: number }> = [];
+
+    await session.withTransaction(async () => {
+      for (const item of summary.items) {
+        const { productName, productObjectId, stockBefore } = await reserveProductStock(
+          item.product,
+          item.variantId,
+          item.quantity,
+          session
+        );
+
+        if (didCrossLowStockThreshold(stockBefore, item.quantity, LOW_STOCK_NOTIFY_THRESHOLD)) {
+          lowStockCrossings.push({ name: productName, productId: productObjectId, stockAfter: stockBefore - item.quantity });
+        }
+      }
+
+      const [order] = await OrderModel.create(
+        [
+          {
+            ...input,
+            ...summary
+          }
+        ],
+        { session }
+      );
+
+      createdOrder = order;
+    });
+
+    if (!createdOrder) {
+      // Unreachable in practice — withTransaction only resolves after its
+      // callback completes, and the callback always assigns createdOrder
+      // before returning. Guards the type narrowing below explicitly rather
+      // than asserting it.
+      throw new ApiError(500, "Order was not created");
+    }
+
+    const order = createdOrder as HydratedDocument<Order>;
+
+    // Notifications are a side effect of a committed order, never a
+    // precondition for one — fire them only after the transaction has
+    // actually succeeded, and never let a notification failure surface as
+    // an order-creation failure (the order is already real at this point).
+    try {
+      await notifyNewOrder(order.customerName, order.totalAmount, order.id);
+    } catch (error) {
+      logger.error("Failed to create new-order notification", { error: error instanceof Error ? error.message : String(error), orderId: order.id });
+    }
+
+    for (const crossing of lowStockCrossings) {
+      try {
+        await notifyLowStockCrossing(crossing.name, crossing.stockAfter, crossing.productId);
+      } catch (error) {
+        logger.error("Failed to create low-stock notification", { error: error instanceof Error ? error.message : String(error), productId: crossing.productId.toString() });
+      }
+    }
+
+    return order;
+  } finally {
+    await session.endSession();
+  }
 };
 
 export const listOrders = async (query: ListOrdersQuery) => {

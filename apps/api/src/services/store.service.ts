@@ -1,26 +1,71 @@
-import type { FilterQuery } from "mongoose";
+import { randomBytes } from "node:crypto";
+import mongoose, { type FilterQuery } from "mongoose";
+import { tenantContextStorage } from "../context/tenant-context.js";
+import { ProductModel } from "../models/product.model.js";
 import { StoreModel, type Store } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 import { ApiError } from "../utils/api-error.js";
-import type { CreateStoreAdminInput, CreateStoreInput, ListStoresQuery } from "../validators/store.validation.js";
+import { passwordResetEmail, storeAdminWelcomeEmail } from "../utils/email-templates.js";
+import { signAuthToken } from "../utils/jwt.js";
+import { sendEmail } from "../utils/mailer.js";
+import { recordAuditLog } from "./audit-log.service.js";
+import { getOrderSummary } from "./order.service.js";
+import { assertStaffLimitNotReached, getPlanUsage } from "./plan-limit.service.js";
+import { tenantScopedModels } from "./tenant-data.registry.js";
+import type {
+  CreateStoreAdminInput,
+  CreateStoreInput,
+  DeleteStoreInput,
+  ListStoresQuery,
+  UpdateStoreInput
+} from "../validators/store.validation.js";
 
-export const createStore = async (input: CreateStoreInput) => {
+/** Identifies the platform_admin performing an action, for audit logging. */
+export type Actor = {
+  userId: string;
+};
+
+const generateTemporaryPassword = () => randomBytes(9).toString("base64url");
+
+const runAsStore = <TResult>(storeId: string, task: () => Promise<TResult>) =>
+  tenantContextStorage.run(
+    { storeId, role: null, userId: null, isPlatformAdmin: false },
+    task
+  );
+
+// Every audit entry snapshots the actor's email (see auditLog.model.ts), so
+// every logging call site needs it — resolved once here rather than trusting
+// a value passed in from the token (which only carries userId/role/storeId).
+const resolveActorEmail = async (actor: Actor) => {
+  const user = await UserModel.findById(actor.userId).select("email").setOptions({ skipTenantScope: true });
+  return user?.email ?? "unknown";
+};
+
+export const createStore = async (input: CreateStoreInput, actor: Actor) => {
   const existingStore = await StoreModel.exists({ slug: input.slug });
 
   if (existingStore) {
     throw new ApiError(409, "Store slug already exists");
   }
 
-  // platform_admin creating a store through the console is itself the approval
-  // step today — there's no separate moderation workflow yet, so a store must
-  // be immediately reachable rather than stuck at "pending" with no way to
-  // activate it.
-  return StoreModel.create({
+  const store = await StoreModel.create({
     name: input.name,
     slug: input.slug,
     plan: input.plan,
-    status: "active"
+    status: input.activateImmediately ? "active" : "pending"
   });
+
+  const actorEmail = await resolveActorEmail(actor);
+  await recordAuditLog({
+    action: "store.created",
+    actorId: actor.userId,
+    actorEmail,
+    storeId: store.id,
+    storeSlug: store.slug,
+    metadata: { plan: store.plan, status: store.status }
+  });
+
+  return store;
 };
 
 const buildStoreFilter = (query: ListStoresQuery): FilterQuery<Store> => {
@@ -69,12 +114,14 @@ export const getStoreBySlug = async (slug: string) => {
   return store;
 };
 
-export const createStoreAdmin = async (storeId: string, input: CreateStoreAdminInput) => {
+export const createStoreAdmin = async (storeId: string, input: CreateStoreAdminInput, actor: Actor) => {
   const store = await StoreModel.findById(storeId);
 
   if (!store) {
     throw new ApiError(404, "Store not found");
   }
+
+  await assertStaffLimitNotReached(storeId);
 
   // Staff email is globally unique (see the partial unique index on User), so
   // this check intentionally runs outside any store's tenant scope.
@@ -89,8 +136,252 @@ export const createStoreAdmin = async (storeId: string, input: CreateStoreAdminI
     email: input.email,
     password: input.password,
     role: "store_admin",
+    staffTier: input.staffTier,
     storeId: store._id
   });
 
-  return user.toSafeUser();
+  // Skip the welcome email for a pending store — its login is blocked until
+  // a platform admin activates it, so "here's your login" would be
+  // misleading to send right now. (There's no automatic "you're live now"
+  // email triggered by activation yet; the credentials still show on-screen
+  // either way.)
+  const emailed =
+    store.status === "active"
+      ? await sendEmail({
+          to: input.email,
+          ...storeAdminWelcomeEmail({ storeName: store.name, email: input.email, password: input.password })
+        })
+      : false;
+
+  const actorEmail = await resolveActorEmail(actor);
+  await recordAuditLog({
+    action: "store.admin_created",
+    actorId: actor.userId,
+    actorEmail,
+    storeId: store.id,
+    storeSlug: store.slug,
+    metadata: { newAdminEmail: user.email, staffTier: user.staffTier, emailed }
+  });
+
+  return { admin: user.toSafeUser(), emailed };
+};
+
+const auditActionForStatusChange = (previousStatus: Store["status"], nextStatus: Store["status"]) => {
+  if (previousStatus === nextStatus) return "store.updated" as const;
+  if (nextStatus === "suspended") return "store.suspended" as const;
+  if (nextStatus === "active" && previousStatus === "pending") return "store.activated" as const;
+  if (nextStatus === "active") return "store.reactivated" as const;
+  return "store.updated" as const;
+};
+
+export const updateStore = async (id: string, input: UpdateStoreInput, actor: Actor) => {
+  const previous = await StoreModel.findById(id).select("status");
+
+  if (!previous) {
+    throw new ApiError(404, "Store not found");
+  }
+
+  // slug is intentionally not editable here — changing it would break the
+  // client's existing subdomain and any links already handed out for it.
+  const store = await StoreModel.findByIdAndUpdate(
+    id,
+    { $set: input },
+    { new: true, runValidators: true }
+  );
+
+  if (!store) {
+    throw new ApiError(404, "Store not found");
+  }
+
+  const actorEmail = await resolveActorEmail(actor);
+  await recordAuditLog({
+    action: input.status ? auditActionForStatusChange(previous.status, store.status) : "store.updated",
+    actorId: actor.userId,
+    actorEmail,
+    storeId: store.id,
+    storeSlug: store.slug,
+    metadata: { changes: input }
+  });
+
+  return store;
+};
+
+export const deleteStore = async (id: string, input: DeleteStoreInput, actor: Actor) => {
+  const store = await StoreModel.findById(id);
+
+  if (!store) {
+    throw new ApiError(404, "Store not found");
+  }
+
+  if (input.confirmSlug !== store.slug) {
+    throw new ApiError(400, "Confirmation slug does not match this store");
+  }
+
+  // Snapshot before the delete runs — recordAuditLog() below deliberately
+  // fires only after the transaction commits (see try/finally), and by then
+  // `store` still exists in memory with the name/slug we need to log.
+  const { name: storeName, slug: storeSlug } = store;
+
+  // Cascade-deletes every tenant-scoped collection for this store (catalog,
+  // orders, customers, the store's own admin/staff logins, everything listed
+  // in tenant-data.registry.ts) and the Store record itself inside one
+  // transaction, so deleting a store from the platform console actually
+  // offboards the client instead of leaving their data orphaned in Mongo.
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      await Promise.all(
+        tenantScopedModels.map((model) =>
+          model
+            .deleteMany({ storeId: store._id })
+            .session(session)
+            .setOptions({ skipTenantScope: true })
+        )
+      );
+
+      await StoreModel.deleteOne({ _id: store._id }).session(session);
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  // Only reached if the transaction committed successfully — a store that
+  // failed to delete shouldn't get a "deleted" entry in its own audit trail.
+  const actorEmail = await resolveActorEmail(actor);
+  await recordAuditLog({
+    action: "store.deleted",
+    actorId: actor.userId,
+    actorEmail,
+    storeId: id,
+    storeSlug,
+    metadata: { storeName }
+  });
+};
+
+export const getStoreOverview = async (id: string) => {
+  const store = await StoreModel.findById(id);
+
+  if (!store) {
+    throw new ApiError(404, "Store not found");
+  }
+
+  const [orderSummary, productCount, customerCount, admins, planUsage] = await runAsStore(id, () =>
+    Promise.all([
+      getOrderSummary(),
+      ProductModel.countDocuments(),
+      UserModel.countDocuments({ role: "customer" }),
+      UserModel.find({ role: { $in: ["super_admin", "store_admin"] } })
+        .select("name email staffTier isActive lastLoginAt createdAt")
+        .sort({ createdAt: 1 }),
+      getPlanUsage(id)
+    ])
+  );
+
+  return {
+    store,
+    overview: { orderSummary, productCount, customerCount },
+    admins,
+    planUsage
+  };
+};
+
+export const resetStoreAdminPassword = async (storeId: string, adminUserId: string, actor: Actor) => {
+  const newPassword = generateTemporaryPassword();
+
+  const [store, admin] = await Promise.all([
+    StoreModel.findById(storeId),
+    runAsStore(storeId, async () => {
+      const found = await UserModel.findOne({ _id: adminUserId, role: { $in: ["super_admin", "store_admin"] } });
+
+      if (!found) {
+        return null;
+      }
+
+      found.password = newPassword;
+      await found.save();
+      return found;
+    })
+  ]);
+
+  if (!store || !admin) {
+    throw new ApiError(404, "Store admin not found");
+  }
+
+  const emailed = await sendEmail({
+    to: admin.email,
+    ...passwordResetEmail({ storeName: store.name, email: admin.email, password: newPassword })
+  });
+
+  const actorEmail = await resolveActorEmail(actor);
+  await recordAuditLog({
+    action: "store.admin_password_reset",
+    actorId: actor.userId,
+    actorEmail,
+    storeId: store.id,
+    storeSlug: store.slug,
+    metadata: { targetAdminEmail: admin.email, emailed }
+  });
+
+  return { admin: admin.toSafeUser(), newPassword, emailed };
+};
+
+export const impersonateStore = async (storeId: string, adminId: string | undefined, actor: Actor) => {
+  const store = await StoreModel.findById(storeId);
+
+  if (!store) {
+    throw new ApiError(404, "Store not found");
+  }
+
+  if (store.status !== "active") {
+    throw new ApiError(400, "Only an active store can be impersonated");
+  }
+
+  // The query must be awaited *inside* this callback (not just returned) —
+  // AsyncLocalStorage only tracks continuations rooted synchronously inside
+  // run()'s callback; returning an un-awaited Mongoose query defers its
+  // actual .exec() until after run() has already returned, by which point
+  // the tenant-scope plugin's pre-hook sees no context at all. See the same
+  // fix/comment in platform.service.ts's getPlatformOverview.
+  const targetAdmin = await runAsStore(storeId, async () => {
+    if (adminId) {
+      return await UserModel.findOne({ _id: adminId, role: { $in: ["super_admin", "store_admin"] }, isActive: true });
+    }
+    return await UserModel.findOne({ role: { $in: ["super_admin", "store_admin"] }, isActive: true }).sort({ createdAt: 1 });
+  });
+
+  if (!targetAdmin) {
+    throw new ApiError(404, "No active admin found to impersonate for this store");
+  }
+
+  const actorEmail = await resolveActorEmail(actor);
+
+  // Short, fixed expiry regardless of the normal 7-day session length — this
+  // token grants access to someone else's account, so the risk window stays
+  // bounded even if it's never explicitly "exited" client-side.
+  const token = signAuthToken(
+    {
+      userId: targetAdmin.id,
+      role: targetAdmin.role,
+      storeId,
+      impersonatedBy: { userId: actor.userId, email: actorEmail }
+    },
+    { expiresIn: "30m" }
+  );
+
+  await recordAuditLog({
+    action: "store.impersonation_started",
+    actorId: actor.userId,
+    actorEmail,
+    storeId: store.id,
+    storeSlug: store.slug,
+    metadata: { impersonatedAdminId: targetAdmin.id, impersonatedAdminEmail: targetAdmin.email }
+  });
+
+  return {
+    token,
+    expiresInMinutes: 30,
+    admin: targetAdmin.toSafeUser(),
+    store: { id: store.id, name: store.name, slug: store.slug }
+  };
 };

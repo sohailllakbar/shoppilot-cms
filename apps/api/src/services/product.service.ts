@@ -1,7 +1,9 @@
 import type { FilterQuery, SortOrder } from "mongoose";
+import { requireStoreId } from "../context/tenant-context.js";
 import { CategoryModel } from "../models/category.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { assertProductLimitNotReached } from "./plan-limit.service.js";
 import type {
   CreateProductInput,
   ListProductsQuery,
@@ -159,6 +161,7 @@ const ensureUniqueProductFields = async (input: { slug?: string; sku?: string; v
 };
 
 export const createProduct = async (input: CreateProductInput, context: MutationContext) => {
+  await assertProductLimitNotReached(requireStoreId());
   await ensureCategoryExists(input.category);
   await ensureUniqueProductFields({
     sku: input.sku,

@@ -14,6 +14,7 @@ import {
   updateCustomerStatusController
 } from "../controllers/customer.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
+import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -29,18 +30,20 @@ import {
 
 const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
 const customerOnly = [authenticate, authorizeRoles("customer")];
+const canView = [...adminOnly, requirePermission("customers", "view")];
+const canManage = [...adminOnly, requirePermission("customers", "manage")];
 
 export const customerRoutes = Router();
 
-customerRoutes.get("/summary", ...adminOnly, validate(customerSummarySchema), getCustomerSummaryController);
+customerRoutes.get("/summary", ...canView, validate(customerSummarySchema), getCustomerSummaryController);
 customerRoutes.get("/me", ...customerOnly, validate(customerMeSchema), getCustomerMeController);
-customerRoutes.get("/email/:email", ...adminOnly, validate(customerEmailSchema), getCustomerByEmailController);
-customerRoutes.get("/", ...adminOnly, validate(listCustomersSchema), listCustomersController);
-customerRoutes.get("/:id/orders", ...adminOnly, validate(customerIdSchema), getCustomerOrdersController);
-customerRoutes.get("/:id/invoices", ...adminOnly, validate(customerIdSchema), getCustomerInvoicesController);
-customerRoutes.get("/:id/returns", ...adminOnly, validate(customerIdSchema), getCustomerReturnsController);
-customerRoutes.get("/:id/reviews", ...adminOnly, validate(customerIdSchema), getCustomerReviewsController);
-customerRoutes.get("/:id/activity", ...adminOnly, validate(customerActivitySchema), getCustomerActivityController);
-customerRoutes.patch("/:id/status", ...adminOnly, validate(updateCustomerStatusSchema), updateCustomerStatusController);
-customerRoutes.get("/:id", ...adminOnly, validate(customerIdSchema), getCustomerByIdController);
-customerRoutes.patch("/:id", ...adminOnly, validate(updateCustomerSchema), updateCustomerController);
+customerRoutes.get("/email/:email", ...canView, validate(customerEmailSchema), getCustomerByEmailController);
+customerRoutes.get("/", ...canView, validate(listCustomersSchema), listCustomersController);
+customerRoutes.get("/:id/orders", ...canView, validate(customerIdSchema), getCustomerOrdersController);
+customerRoutes.get("/:id/invoices", ...canView, validate(customerIdSchema), getCustomerInvoicesController);
+customerRoutes.get("/:id/returns", ...canView, validate(customerIdSchema), getCustomerReturnsController);
+customerRoutes.get("/:id/reviews", ...canView, validate(customerIdSchema), getCustomerReviewsController);
+customerRoutes.get("/:id/activity", ...canView, validate(customerActivitySchema), getCustomerActivityController);
+customerRoutes.patch("/:id/status", ...canManage, validate(updateCustomerStatusSchema), updateCustomerStatusController);
+customerRoutes.get("/:id", ...canView, validate(customerIdSchema), getCustomerByIdController);
+customerRoutes.patch("/:id", ...canManage, validate(updateCustomerSchema), updateCustomerController);

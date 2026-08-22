@@ -8,11 +8,24 @@ export type UserRole = (typeof userRoles)[number];
 
 const staffRoles: UserRole[] = ["platform_admin", "super_admin", "store_admin"];
 
+/**
+ * Per-store staff permission tier (see the "Staff Permission Tiers" spec).
+ * Only meaningful for `super_admin`/`store_admin` — null for
+ * `platform_admin` (a different, platform-level concern) and `customer`
+ * (not staff at all). Owner is the pre-RBAC default: every account that
+ * existed before this field was added is backfilled to `owner`, so nothing
+ * loses access the day this ships (see scripts/migrate-staff-tiers.ts).
+ */
+export const staffTiers = ["owner", "manager", "staff", "viewer"] as const;
+
+export type StaffTier = (typeof staffTiers)[number];
+
 export type SafeUser = {
   id: string;
   name: string;
   email: string;
   role: UserRole;
+  staffTier: StaffTier | null;
   storeId: string | null;
   isActive: boolean;
   lastLoginAt: Date | null;
@@ -25,6 +38,7 @@ export type User = {
   email: string;
   password: string;
   role: UserRole;
+  staffTier: StaffTier | null;
   storeId: Types.ObjectId | null;
   isActive: boolean;
   lastLoginAt: Date | null;
@@ -65,6 +79,11 @@ const userSchema = new Schema<User, UserModel, UserMethods>(
       enum: userRoles,
       default: "customer",
       required: true
+    },
+    staffTier: {
+      type: String,
+      enum: staffTiers,
+      default: null
     },
     storeId: {
       type: Schema.Types.ObjectId,
@@ -127,6 +146,7 @@ userSchema.methods.toSafeUser = function toSafeUser() {
     name: this.name,
     email: this.email,
     role: this.role,
+    staffTier: this.staffTier ?? null,
     storeId: this.storeId ? String(this.storeId) : null,
     isActive: this.isActive,
     lastLoginAt: this.lastLoginAt,

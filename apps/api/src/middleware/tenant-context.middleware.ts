@@ -17,22 +17,26 @@ const storeSlugHeader = "x-store-slug";
  * request reaches it.
  */
 export const tenantContextMiddleware: RequestHandler = async (req, _res, next) => {
-  const slugHeader = req.headers[storeSlugHeader];
-  const slug = Array.isArray(slugHeader) ? slugHeader[0] : slugHeader;
+  try {
+    const slugHeader = req.headers[storeSlugHeader];
+    const slug = Array.isArray(slugHeader) ? slugHeader[0] : slugHeader;
 
-  let storeId = env.defaultStoreId;
+    let storeId = env.defaultStoreId;
 
-  if (slug) {
-    const store = await StoreModel.findOne({ slug, status: "active" }).select("_id");
-    storeId = store ? store._id.toString() : null;
+    if (slug) {
+      const store = await StoreModel.findOne({ slug, status: "active" }).select("_id");
+      storeId = store ? store._id.toString() : null;
+    }
+
+    const initialContext: TenantContext = {
+      storeId,
+      role: null,
+      userId: null,
+      isPlatformAdmin: false
+    };
+
+    tenantContextStorage.run(initialContext, next);
+  } catch (error) {
+    next(error);
   }
-
-  const initialContext: TenantContext = {
-    storeId,
-    role: null,
-    userId: null,
-    isPlatformAdmin: false
-  };
-
-  tenantContextStorage.run(initialContext, next);
 };

@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import nextPlugin from "@next/eslint-plugin-next";
+import reactHooksPlugin from "eslint-plugin-react-hooks";
 import eslintConfigPrettier from "eslint-config-prettier";
 import tseslint from "typescript-eslint";
 
@@ -48,10 +49,21 @@ export default tseslint.config(
     }
   },
   {
-    files: ["apps/storefront/**/*.{ts,tsx}", "apps/admin/**/*.{ts,tsx}"],
+    // apps/storefront is a plain Vite/React SPA now, not a Next app — only
+    // apps/admin still gets the Next-specific lint rules.
+    files: ["apps/admin/**/*.{ts,tsx}"],
     rules: {
       ...nextPlugin.configs.recommended.rules,
       ...nextPlugin.configs["core-web-vitals"].rules
+    }
+  },
+  {
+    files: ["apps/storefront/**/*.{ts,tsx}"],
+    plugins: {
+      "react-hooks": reactHooksPlugin
+    },
+    rules: {
+      ...reactHooksPlugin.configs.recommended.rules
     }
   },
   eslintConfigPrettier

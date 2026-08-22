@@ -1,0 +1,34 @@
+import { fetchStorefrontApi } from "../../lib/storefront";
+
+export type CmsPage = {
+  _id: string;
+  title: string;
+  slug: string;
+  excerpt: string;
+  content: string;
+  featuredImage: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  metaKeywords?: string[];
+  status: "draft" | "published" | "archived";
+  isFeatured: boolean;
+  publishedAt?: string | null;
+  updatedAt?: string;
+};
+
+const loadCmsPage = async (slug: string) => {
+  const data = await fetchStorefrontApi<{ page: CmsPage | null }>(`/api/pages/slug/${slug}`, {
+    page: null
+  });
+  const page = data.page;
+  return page && page.status === "published" ? page : null;
+};
+
+export async function cmsPageLoader({ params }: { params: { slug?: string } }): Promise<{ page: CmsPage }> {
+  const slug = params.slug ?? "";
+  const page = await loadCmsPage(slug);
+  if (!page) {
+    throw new Response("Not Found", { status: 404 });
+  }
+  return { page };
+}

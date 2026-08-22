@@ -13,6 +13,7 @@ const nodeEnvironments = ["development", "test", "production"] as const;
 type NodeEnvironment = (typeof nodeEnvironments)[number];
 
 type EnvConfig = {
+  adminUrl: string;
   apiPort: number;
   clientUrl: string;
   cloudinaryApiKey: string;
@@ -23,6 +24,11 @@ type EnvConfig = {
   jwtSecret: string;
   mongodbUri: string;
   nodeEnv: NodeEnvironment;
+  smtpFrom: string;
+  smtpHost: string;
+  smtpPassword: string;
+  smtpPort: number | null;
+  smtpUser: string;
 };
 
 type RequiredEnvKey =
@@ -74,6 +80,7 @@ const readCorsOrigins = () => {
 };
 
 export const env: EnvConfig = {
+  adminUrl: process.env.ADMIN_URL ?? "http://localhost:3001",
   apiPort: readApiPort(),
   clientUrl: readRequiredEnv("CLIENT_URL"),
   cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? "",
@@ -83,5 +90,10 @@ export const env: EnvConfig = {
   defaultStoreId: process.env.DEFAULT_STORE_ID ?? null,
   jwtSecret: readRequiredEnv("JWT_SECRET"),
   mongodbUri: readRequiredEnv("MONGODB_URI"),
-  nodeEnv: readNodeEnv()
+  nodeEnv: readNodeEnv(),
+  smtpFrom: process.env.SMTP_FROM ?? "ShopPilot CMS <no-reply@shoppilot.local>",
+  smtpHost: process.env.SMTP_HOST ?? "",
+  smtpPassword: process.env.SMTP_PASSWORD ?? "",
+  smtpPort: process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : null,
+  smtpUser: process.env.SMTP_USER ?? ""
 };

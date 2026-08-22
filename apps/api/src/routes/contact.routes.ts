@@ -11,6 +11,7 @@ import {
   updateContactMessageStatusController
 } from "../controllers/contact.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
+import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -25,15 +26,21 @@ import {
 } from "../validations/contact.validation.js";
 
 const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
+const canView = [...adminOnly, requirePermission("customers", "view")];
+// "Responding" actions (marking read, status, priority, assignment) are the
+// narrower customerContact grant Staff also gets — separate from deleting a
+// message outright, which stays a fuller "customers manage" action.
+const canRespond = [...adminOnly, requirePermission("customerContact", "manage")];
+const canManage = [...adminOnly, requirePermission("customers", "manage")];
 
 export const contactRoutes = Router();
 
 contactRoutes.post("/messages", validate(createContactMessageSchema), createContactMessageController);
-contactRoutes.get("/messages", ...adminOnly, validate(listContactMessagesSchema), listContactMessagesController);
-contactRoutes.patch("/messages/:id/read", ...adminOnly, validate(markContactMessageReadSchema), markContactMessageAsReadController);
-contactRoutes.patch("/messages/:id/status", ...adminOnly, validate(updateContactMessageStatusSchema), updateContactMessageStatusController);
-contactRoutes.patch("/messages/:id/priority", ...adminOnly, validate(updateContactMessagePrioritySchema), updateContactMessagePriorityController);
-contactRoutes.patch("/messages/:id/assign", ...adminOnly, validate(assignContactMessageSchema), assignContactMessageController);
-contactRoutes.get("/messages/:id", ...adminOnly, validate(getContactMessageByIdSchema), getContactMessageByIdController);
-contactRoutes.patch("/messages/:id", ...adminOnly, validate(updateContactMessageSchema), updateContactMessageController);
-contactRoutes.delete("/messages/:id", ...adminOnly, validate(getContactMessageByIdSchema), deleteContactMessageController);
+contactRoutes.get("/messages", ...canView, validate(listContactMessagesSchema), listContactMessagesController);
+contactRoutes.patch("/messages/:id/read", ...canRespond, validate(markContactMessageReadSchema), markContactMessageAsReadController);
+contactRoutes.patch("/messages/:id/status", ...canRespond, validate(updateContactMessageStatusSchema), updateContactMessageStatusController);
+contactRoutes.patch("/messages/:id/priority", ...canRespond, validate(updateContactMessagePrioritySchema), updateContactMessagePriorityController);
+contactRoutes.patch("/messages/:id/assign", ...canRespond, validate(assignContactMessageSchema), assignContactMessageController);
+contactRoutes.get("/messages/:id", ...canView, validate(getContactMessageByIdSchema), getContactMessageByIdController);
+contactRoutes.patch("/messages/:id", ...canRespond, validate(updateContactMessageSchema), updateContactMessageController);
+contactRoutes.delete("/messages/:id", ...canManage, validate(getContactMessageByIdSchema), deleteContactMessageController);

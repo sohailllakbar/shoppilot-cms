@@ -16,6 +16,7 @@ import {
   updateInventoryStatusController
 } from "../controllers/inventory.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
+import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -39,17 +40,21 @@ const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
 export const inventoryRoutes = Router();
 
 inventoryRoutes.use(...adminOnly);
-inventoryRoutes.post("/", validate(createInventorySchema), createInventoryController);
-inventoryRoutes.get("/", validate(listInventorySchema), listInventoryController);
-inventoryRoutes.get("/low-stock", validate(listLowStockInventorySchema), listLowStockInventoryController);
-inventoryRoutes.get("/out-of-stock", validate(listLowStockInventorySchema), listOutOfStockInventoryController);
-inventoryRoutes.get("/product/:productId", validate(getInventoryByProductSchema), getInventoryByProductController);
-inventoryRoutes.get("/:id/history", validate(inventoryHistoryQuerySchema), listInventoryHistoryController);
-inventoryRoutes.patch("/:id/adjust", validate(adjustStockSchema), adjustStockController);
-inventoryRoutes.patch("/:id/restock", validate(restockInventorySchema), restockInventoryController);
-inventoryRoutes.patch("/:id/reserve", validate(reserveInventorySchema), reserveStockController);
-inventoryRoutes.patch("/:id/release", validate(releaseInventorySchema), releaseReservedStockController);
-inventoryRoutes.patch("/:id/status", validate(updateInventoryStatusSchema), updateInventoryStatusController);
-inventoryRoutes.get("/:id", validate(getInventoryByIdSchema), getInventoryByIdController);
-inventoryRoutes.patch("/:id", validate(updateInventorySchema), updateInventoryController);
-inventoryRoutes.delete("/:id", validate(deleteInventorySchema), deleteInventoryController);
+
+const canView = requirePermission("products", "view");
+const canManage = requirePermission("products", "manage");
+
+inventoryRoutes.post("/", canManage, validate(createInventorySchema), createInventoryController);
+inventoryRoutes.get("/", canView, validate(listInventorySchema), listInventoryController);
+inventoryRoutes.get("/low-stock", canView, validate(listLowStockInventorySchema), listLowStockInventoryController);
+inventoryRoutes.get("/out-of-stock", canView, validate(listLowStockInventorySchema), listOutOfStockInventoryController);
+inventoryRoutes.get("/product/:productId", canView, validate(getInventoryByProductSchema), getInventoryByProductController);
+inventoryRoutes.get("/:id/history", canView, validate(inventoryHistoryQuerySchema), listInventoryHistoryController);
+inventoryRoutes.patch("/:id/adjust", canManage, validate(adjustStockSchema), adjustStockController);
+inventoryRoutes.patch("/:id/restock", canManage, validate(restockInventorySchema), restockInventoryController);
+inventoryRoutes.patch("/:id/reserve", canManage, validate(reserveInventorySchema), reserveStockController);
+inventoryRoutes.patch("/:id/release", canManage, validate(releaseInventorySchema), releaseReservedStockController);
+inventoryRoutes.patch("/:id/status", canManage, validate(updateInventoryStatusSchema), updateInventoryStatusController);
+inventoryRoutes.get("/:id", canView, validate(getInventoryByIdSchema), getInventoryByIdController);
+inventoryRoutes.patch("/:id", canManage, validate(updateInventorySchema), updateInventoryController);
+inventoryRoutes.delete("/:id", canManage, validate(deleteInventorySchema), deleteInventoryController);

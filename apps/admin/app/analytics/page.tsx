@@ -13,7 +13,8 @@ type SalesPeriod = (typeof periods)[number];
 const currentYear = new Date().getFullYear();
 const currentMonth = new Date().getMonth() + 1;
 
-const formatMoney = (value: number) => `PKR ${new Intl.NumberFormat("en-PK").format(value)}`;
+const defaultCurrencySymbol = "PKR";
+const formatMoney = (value: number, currencySymbol: string) => `${currencySymbol} ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ");
 const readText = (record: Record<string, unknown>, key: string) => {
   const value = record[key];
@@ -35,6 +36,7 @@ export default function AnalyticsPage() {
   const [month, setMonth] = useState(String(currentMonth));
   const [lowStockThreshold, setLowStockThreshold] = useState("5");
   const [activityLimit, setActivityLimit] = useState("5");
+  const [currencySymbol, setCurrencySymbol] = useState(defaultCurrencySymbol);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -46,18 +48,20 @@ export default function AnalyticsPage() {
     setIsLoading(true);
     setError("");
     try {
-      const [overviewResponse, salesResponse, orderResponse, productResponse, activityResponse] = await Promise.all([
+      const [overviewResponse, salesResponse, orderResponse, productResponse, activityResponse, settingsResponse] = await Promise.all([
         apiFetch<DashboardOverview>("/api/analytics/overview"),
         apiFetch<SalesAnalytics>(`/api/analytics/sales?${salesQuery}`),
         apiFetch<OrderAnalytics>("/api/analytics/orders"),
         apiFetch<ProductAnalytics>(`/api/analytics/products?${productQuery}`),
-        apiFetch<RecentActivity>(`/api/analytics/recent-activity?${activityQuery}`)
+        apiFetch<RecentActivity>(`/api/analytics/recent-activity?${activityQuery}`),
+        apiFetch<{ settings: { currency: string; currencySymbol: string } }>("/api/settings")
       ]);
       setOverview(overviewResponse.data?.overview ?? null);
       setSales(salesResponse.data ?? null);
       setOrders(orderResponse.data ?? null);
       setProducts(productResponse.data ?? null);
       setActivity(activityResponse.data ?? null);
+      setCurrencySymbol(settingsResponse.data?.settings.currencySymbol || defaultCurrencySymbol);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load analytics");
     } finally {
@@ -87,8 +91,8 @@ export default function AnalyticsPage() {
           {error ? <div className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold text-red-400">{error}</div> : null}
 
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            <SummaryCard label="Total revenue" value={formatMoney(overview?.totalRevenue ?? 0)} />
-            <SummaryCard label="Monthly revenue" value={formatMoney(overview?.monthlyRevenue ?? 0)} />
+            <SummaryCard label="Total revenue" value={formatMoney(overview?.totalRevenue ?? 0, currencySymbol)} />
+            <SummaryCard label="Monthly revenue" value={formatMoney(overview?.monthlyRevenue ?? 0, currencySymbol)} />
             <SummaryCard label="Orders" value={String(overview?.totalOrders ?? 0)} />
             <SummaryCard label="Customers" value={String(overview?.totalCustomers ?? 0)} />
             <SummaryCard label="Products" value={String(overview?.totalProducts ?? 0)} />
@@ -117,9 +121,9 @@ export default function AnalyticsPage() {
               <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                 <div>
                   <h2 className="text-lg font-semibold text-white">Sales performance</h2>
-                  <p className="text-sm text-zinc-500">{sales?.totalOrders ?? 0} orders / AOV {formatMoney(sales?.averageOrderValue ?? 0)}</p>
+                  <p className="text-sm text-zinc-500">{sales?.totalOrders ?? 0} orders / AOV {formatMoney(sales?.averageOrderValue ?? 0, currencySymbol)}</p>
                 </div>
-                <p className="text-2xl font-semibold text-white">{formatMoney(sales?.totalRevenue ?? 0)}</p>
+                <p className="text-2xl font-semibold text-white">{formatMoney(sales?.totalRevenue ?? 0, currencySymbol)}</p>
               </div>
               <div className="mt-5 flex h-64 items-end gap-2 overflow-x-auto border-b border-zinc-800 pb-3">
                 {isLoading ? (
@@ -127,7 +131,7 @@ export default function AnalyticsPage() {
                 ) : sales?.chartData.length ? (
                   sales.chartData.map((item) => (
                     <div key={item.label} className="flex min-w-10 flex-1 flex-col items-center justify-end gap-2">
-                      <div className="w-full rounded-t bg-emerald-500" style={{ height: `${Math.max((item.revenue / maxRevenue) * 210, item.revenue ? 8 : 2)}px` }} title={`${item.label}: ${formatMoney(item.revenue)}`} />
+                      <div className="w-full rounded-t bg-emerald-500" style={{ height: `${Math.max((item.revenue / maxRevenue) * 210, item.revenue ? 8 : 2)}px` }} title={`${item.label}: ${formatMoney(item.revenue, currencySymbol)}`} />
                       <span className="text-xs font-semibold text-zinc-500">{item.label}</span>
                     </div>
                   ))
@@ -163,7 +167,7 @@ export default function AnalyticsPage() {
                       <p className="truncate font-semibold text-white">{product.name}</p>
                       <p className="text-sm text-zinc-500">{product.totalSold} sold</p>
                     </div>
-                    <p className="font-semibold text-white">{formatMoney(product.revenue)}</p>
+                    <p className="font-semibold text-white">{formatMoney(product.revenue, currencySymbol)}</p>
                   </div>
                 )) : <EmptyText text="No top sellers yet." />}
               </div>

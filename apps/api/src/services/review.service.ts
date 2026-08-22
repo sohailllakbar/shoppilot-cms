@@ -2,6 +2,8 @@ import type { FilterQuery } from "mongoose";
 import { ProductModel } from "../models/product.model.js";
 import { ReviewModel, type Review } from "../models/review.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { logger } from "../utils/logger.js";
+import { createSystemNotification } from "./notification.service.js";
 import type {
   CreateReviewInput,
   ListPublicTestimonialsQuery,
@@ -151,10 +153,28 @@ const calculateProductReviewStats = async (productId: string) => {
 export const createReview = async (input: CreateReviewInput) => {
   await ensureProductExists(input.product);
 
-  return ReviewModel.create({
+  const review = await ReviewModel.create({
     ...input,
     status: "pending"
   });
+
+  // Side effect of a committed review, not a precondition for one.
+  try {
+    await createSystemNotification({
+      title: "New review awaiting moderation",
+      message: `${input.customerName} left a ${input.rating}-star review.`,
+      category: "review",
+      type: "info",
+      actionUrl: `/reviews?status=pending`,
+      actionLabel: "Moderate reviews",
+      entityType: "review",
+      entityId: review.id
+    });
+  } catch (error) {
+    logger.error("Failed to create new-review notification", { error: error instanceof Error ? error.message : String(error), reviewId: review.id });
+  }
+
+  return review;
 };
 
 export const listReviews = async (query: ListReviewsQuery) => {

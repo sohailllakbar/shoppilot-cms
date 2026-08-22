@@ -45,7 +45,8 @@ export const meController: RequestHandler = async (req, res, next) => {
     }
 
     sendSuccess(res, 200, "Authenticated user fetched successfully", {
-      user: user.toSafeUser()
+      user: user.toSafeUser(),
+      impersonatedBy: req.authUser.impersonatedBy ?? null
     });
   } catch (error) {
     next(error);

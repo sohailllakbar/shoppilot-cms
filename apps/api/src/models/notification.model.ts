@@ -140,15 +140,18 @@ const notificationSchema = new Schema(
       default: null,
       index: true
     },
+    // Optional: a notification an admin composes by hand has a real author,
+    // but an event-driven one (new order, low stock, new review...) has no
+    // human actor — null means "the system".
     createdBy: {
       type: Schema.Types.ObjectId,
       ref: "User",
-      required: true
+      default: null
     },
     updatedBy: {
       type: Schema.Types.ObjectId,
       ref: "User",
-      required: true
+      default: null
     }
   },
   {

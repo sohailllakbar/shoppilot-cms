@@ -1,6 +1,7 @@
 import type { FilterQuery } from "mongoose";
 import { CouponModel, type Coupon } from "../models/coupon.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { roundMoney } from "../utils/money.js";
 import type {
   CreateCouponInput,
   ListCouponsQuery,
@@ -77,15 +78,15 @@ const ensureCouponCodeIsUnique = async (code: string, couponId?: string) => {
 
 export const calculateDiscount = (coupon: Coupon, orderAmount: number) => {
   const rawDiscount =
-    coupon.discountType === "percentage" ? (orderAmount * coupon.discountValue) / 100 : coupon.discountValue;
+    coupon.discountType === "percentage" ? roundMoney((orderAmount * coupon.discountValue) / 100) : coupon.discountValue;
   const cappedDiscount = coupon.maximumDiscountAmount
     ? Math.min(rawDiscount, coupon.maximumDiscountAmount)
     : rawDiscount;
-  const discountAmount = Math.min(cappedDiscount, orderAmount);
+  const discountAmount = roundMoney(Math.min(cappedDiscount, orderAmount));
 
   return {
     discountAmount,
-    finalAmount: Math.max(orderAmount - discountAmount, 0)
+    finalAmount: roundMoney(Math.max(orderAmount - discountAmount, 0))
   };
 };
 

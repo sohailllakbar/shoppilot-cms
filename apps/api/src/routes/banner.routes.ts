@@ -8,7 +8,8 @@ import {
   updateBannerController,
   updateBannerStatusController
 } from "../controllers/banner.controller.js";
-import { authenticate } from "../middleware/auth.middleware.js";
+import { authenticate, optionalAuthenticate } from "../middleware/auth.middleware.js";
+import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -21,13 +22,17 @@ import {
 } from "../validations/banner.validation.js";
 
 const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
+const canManage = [...adminOnly, requirePermission("marketing", "manage")];
 
 export const bannerRoutes = Router();
 
-bannerRoutes.get("/", validate(listBannersSchema), listBannersController);
+// optionalAuthenticate: shared by anonymous storefront traffic (x-store-slug)
+// and the admin app's own banner list (bearer token only) — see
+// auth.middleware.ts.
+bannerRoutes.get("/", optionalAuthenticate, validate(listBannersSchema), listBannersController);
 bannerRoutes.get("/active", validate(listActiveBannersSchema), listActiveBannersController);
-bannerRoutes.get("/:id", validate(getBannerByIdSchema), getBannerByIdController);
-bannerRoutes.post("/", ...adminOnly, validate(createBannerSchema), createBannerController);
-bannerRoutes.patch("/:id/status", ...adminOnly, validate(updateBannerStatusSchema), updateBannerStatusController);
-bannerRoutes.patch("/:id", ...adminOnly, validate(updateBannerSchema), updateBannerController);
-bannerRoutes.delete("/:id", ...adminOnly, validate(getBannerByIdSchema), deleteBannerController);
+bannerRoutes.get("/:id", optionalAuthenticate, validate(getBannerByIdSchema), getBannerByIdController);
+bannerRoutes.post("/", ...canManage, validate(createBannerSchema), createBannerController);
+bannerRoutes.patch("/:id/status", ...canManage, validate(updateBannerStatusSchema), updateBannerStatusController);
+bannerRoutes.patch("/:id", ...canManage, validate(updateBannerSchema), updateBannerController);
+bannerRoutes.delete("/:id", ...canManage, validate(getBannerByIdSchema), deleteBannerController);

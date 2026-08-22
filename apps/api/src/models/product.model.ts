@@ -224,6 +224,10 @@ productSchema.index({
 productSchema.index({ category: 1, isActive: 1, isFeatured: 1 });
 productSchema.index({ storeId: 1, slug: 1 }, { unique: true });
 productSchema.index({ storeId: 1, sku: 1 }, { unique: true });
+// Supports the analytics low-stock/out-of-stock range queries, which are
+// always implicitly storeId-scoped (tenant-scope.plugin.ts) on top of a
+// stock range filter.
+productSchema.index({ storeId: 1, stock: 1 });
 
 productSchema.plugin(tenantScopePlugin);
 

@@ -45,6 +45,27 @@ describe("calculateDiscount", () => {
     expect(result.discountAmount).toBe(1000);
     expect(result.finalAmount).toBe(0);
   });
+
+  // F02: a percentage discount on a fractional-price order is exactly the
+  // kind of calculation that drifts under raw floating-point division —
+  // (orderAmount * discountValue) / 100 does not land on a clean cent for
+  // most inputs. Both fields must come out as exact 2-decimal values, not
+  // an unrounded binary-floating-point approximation.
+  it("rounds a percentage discount to the nearest cent instead of drifting", () => {
+    const coupon = buildCoupon({ discountType: "percentage", discountValue: 15 });
+    const result = calculateDiscount(coupon, 19.99);
+    // Exact equality here (not "close to") is the point: an unrounded
+    // calculation would produce 2.9985000000000004 / 16.991499999... instead.
+    expect(result.discountAmount).toBe(3);
+    expect(result.finalAmount).toBe(16.99);
+  });
+
+  it("rounds a capped percentage discount cleanly even with fractional inputs", () => {
+    const coupon = buildCoupon({ discountType: "percentage", discountValue: 33, maximumDiscountAmount: 10.5 });
+    const result = calculateDiscount(coupon, 45.67);
+    expect(result.discountAmount).toBe(10.5);
+    expect(result.finalAmount).toBe(35.17);
+  });
 });
 
 describe("getCouponStatus", () => {

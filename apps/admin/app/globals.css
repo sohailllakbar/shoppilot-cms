@@ -102,7 +102,12 @@ body {
   color: #d4d4d8;
 }
 
-.admin-dark-surface table {
+/* :not(.sr-only) so a visually-hidden accessible-data-table (e.g. TrendChart's
+   screen-reader table) keeps Tailwind's 1x1px sr-only box instead of this
+   rule's width:100% blowing it out to full width and causing horizontal
+   viewport overflow — this class selector otherwise beats .sr-only on
+   specificity regardless of source order. */
+.admin-dark-surface table:not(.sr-only) {
   width: 100%;
   border-collapse: collapse;
   border: 1px solid #3f3f46;

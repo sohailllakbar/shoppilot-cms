@@ -1,6 +1,8 @@
 import type { FilterQuery, SortOrder } from "mongoose";
 import { ContactMessageModel, type ContactMessage } from "../models/contactMessage.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { logger } from "../utils/logger.js";
+import { createSystemNotification } from "./notification.service.js";
 import type {
   AssignContactMessageInput,
   CreateContactMessageInput,
@@ -160,7 +162,7 @@ const applyStatusSideEffects = (
 };
 
 export const createContactMessage = async (input: CreateContactMessageInput, metadata: RequestMetadata) => {
-  return ContactMessageModel.create({
+  const message = await ContactMessageModel.create({
     ...input,
     status: "new",
     isRead: false,
@@ -170,6 +172,24 @@ export const createContactMessage = async (input: CreateContactMessageInput, met
     ipAddress: metadata.ipAddress ?? "",
     userAgent: metadata.userAgent ?? ""
   });
+
+  // Side effect of a committed message, not a precondition for one.
+  try {
+    await createSystemNotification({
+      title: "New contact message",
+      message: `${input.name} sent a message: "${input.subject}"`,
+      category: "contact",
+      type: "info",
+      actionUrl: `/contact`,
+      actionLabel: "View message",
+      entityType: "contact_message",
+      entityId: message.id
+    });
+  } catch (error) {
+    logger.error("Failed to create new-contact-message notification", { error: error instanceof Error ? error.message : String(error), messageId: message.id });
+  }
+
+  return message;
 };
 
 export const listContactMessages = async (query: ListContactMessagesQuery) => {

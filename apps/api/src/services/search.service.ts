@@ -1,0 +1,85 @@
+import { OrderModel } from "../models/order.model.js";
+import { ProductModel } from "../models/product.model.js";
+import { UserModel } from "../models/user.model.js";
+
+const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Below this, a regex scan across every collection is more noise than
+// signal (e.g. a single letter would match almost every product) — the
+// admin search box only fires a request once typing reaches this length.
+const MIN_QUERY_LENGTH = 2;
+const RESULTS_PER_GROUP = 5;
+
+export type GlobalSearchResult = {
+  query: string;
+  products: Array<{ id: string; name: string; slug: string; image: string; price: number; stock: number }>;
+  orders: Array<{ id: string; customerName: string; customerEmail: string; totalAmount: number; status: string; createdAt: Date }>;
+  customers: Array<{ id: string; name: string; email: string }>;
+};
+
+const emptyResult = (query: string): GlobalSearchResult => ({ query, products: [], orders: [], customers: [] });
+
+export const globalSearch = async (rawQuery: string): Promise<GlobalSearchResult> => {
+  const query = rawQuery.trim();
+
+  if (query.length < MIN_QUERY_LENGTH) {
+    return emptyResult(query);
+  }
+
+  const pattern = new RegExp(escapeRegex(query), "i");
+  const orderIdSuffix = query.replace(/^ord-/i, "");
+  const looksLikeOrderId = /^[a-f\d]{4,24}$/i.test(orderIdSuffix);
+
+  const [products, orders, customers] = await Promise.all([
+    ProductModel.find({ $or: [{ name: pattern }, { sku: pattern }] })
+      .select("name slug images price discountPrice stock")
+      .limit(RESULTS_PER_GROUP),
+    OrderModel.find({
+      source: { $ne: "test" },
+      $or: [
+        { customerName: pattern },
+        { customerEmail: pattern },
+        ...(looksLikeOrderId
+          ? [
+              {
+                $expr: {
+                  $regexMatch: { input: { $toString: "$_id" }, regex: `${escapeRegex(orderIdSuffix)}$`, options: "i" }
+                }
+              }
+            ]
+          : [])
+      ]
+    })
+      .select("customerName customerEmail totalAmount status createdAt")
+      .sort({ createdAt: -1 })
+      .limit(RESULTS_PER_GROUP),
+    UserModel.find({ role: "customer", $or: [{ name: pattern }, { email: pattern }] })
+      .select("name email")
+      .limit(RESULTS_PER_GROUP)
+  ]);
+
+  return {
+    query,
+    products: products.map((product) => ({
+      id: product.id,
+      name: product.name,
+      slug: product.slug,
+      image: product.images?.[0] ?? "",
+      price: product.discountPrice ?? product.price,
+      stock: product.stock
+    })),
+    orders: orders.map((order) => ({
+      id: order.id,
+      customerName: order.customerName,
+      customerEmail: order.customerEmail,
+      totalAmount: order.totalAmount,
+      status: order.status,
+      createdAt: order.createdAt
+    })),
+    customers: customers.map((customer) => ({
+      id: customer.id,
+      name: customer.name,
+      email: customer.email
+    }))
+  };
+};
