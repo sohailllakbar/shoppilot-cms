@@ -2,7 +2,6 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { notifyCartUpdated } from "../../components/CartActionLink";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import { getCustomerToken, requestStorefrontApi } from "../../lib/storefront";
 
 type CartItem = {
@@ -284,9 +283,9 @@ function CartContent() {
 
 function CartShell({ children }: { children: ReactNode }) {
   return (
-    <StorefrontShell label="Shopping cart">
+    <>
       <div className="mx-auto max-w-[1400px] space-y-5 px-4 pb-28 pt-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">{children}</div>
-    </StorefrontShell>
+    </>
   );
 }
 

@@ -1,5 +1,4 @@
 import { Link, useLoaderData } from "react-router-dom";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import { fallbackImage } from "../../lib/storefront";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import type { CmsPage } from "./loader";
@@ -31,7 +30,7 @@ export default function CmsPageRoute() {
   useDocumentMeta({ title: page.metaTitle || page.title, description: page.metaDescription || page.excerpt || `Read ${page.title}.` });
 
   return (
-    <StorefrontShell label={page.title}>
+    <>
       <article className="bg-[#fbfaf8]">
         <section className="border-b border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.82),_transparent_34%),white]">
           <div className="mx-auto max-w-[1500px] px-4 py-12 sm:px-6 sm:py-16 lg:px-10 lg:py-20">
@@ -85,7 +84,7 @@ export default function CmsPageRoute() {
           </div>
         </section>
       </article>
-    </StorefrontShell>
+    </>
   );
 }
 

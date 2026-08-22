@@ -1,10 +1,8 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import type { ReactNode } from "react";
 import { fetchStorefrontApi, getStorefrontStorageItem, setStorefrontStorageItem } from "../lib/storefront";
 import { AnnouncementBar, type AnnouncementBarItem, type AnnouncementBarSettings } from "./AnnouncementBar";
 import { useCartCount } from "./CartActionLink";
-import { StorefrontFooter } from "./StorefrontFooter";
 import { useWishlistCount } from "./WishlistActionLink";
 
 type NavigationItem = {
@@ -486,15 +484,5 @@ function HeaderActionIcon({ icon }: { icon: "search" | "account" | "heart" | "ba
       <path d="M6 8h12l-1 12H7L6 8Z" />
       <path d="M9 8a3 3 0 0 1 6 0" />
     </svg>
-  );
-}
-
-export function StorefrontShell({ label, children }: { label?: string; children: ReactNode }) {
-  return (
-    <main className="min-h-screen bg-[#f6f7f9] text-slate-950">
-      <StorefrontHeader label={label} />
-      {children}
-      <StorefrontFooter />
-    </main>
   );
 }

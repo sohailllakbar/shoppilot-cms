@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import { formatMoney, getStorefrontStorageItem } from "../../lib/storefront";
 
 type OrderSnapshot = {
@@ -29,7 +28,7 @@ export default function OrderSuccessPage() {
   }, []);
 
   return (
-    <StorefrontShell label="Order complete">
+    <>
       <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
         <div className="rounded-3xl border border-[#e8dfd2] bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.08),transparent_34%),#fff] p-6 text-center shadow-[0_24px_70px_rgba(69,48,27,0.1)] sm:p-10">
           <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-500 text-xl font-black text-white shadow-xl shadow-emerald-950/20 ring-8 ring-emerald-50">OK</div>
@@ -60,7 +59,7 @@ export default function OrderSuccessPage() {
           </div>
         </div>
       </section>
-    </StorefrontShell>
+    </>
   );
 }
 

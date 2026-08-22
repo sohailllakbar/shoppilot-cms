@@ -51,7 +51,8 @@ const announcementBarSettingsSchema = new Schema(
     separator: {
       type: String,
       default: "\u2022",
-      trim: true
+      trim: true,
+      maxlength: 4
     },
     backgroundColor: {
       type: String,
@@ -115,12 +116,16 @@ const announcementItemSchema = new Schema(
     text: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
+      maxlength: 120
     },
     icon: {
       type: String,
       default: "",
-      trim: true
+      trim: true,
+      // A single emoji (or a short glyph sequence like a flag/ZWJ emoji) —
+      // it renders in a small round badge on the storefront, not a word.
+      maxlength: 8
     },
     href: {
       type: String,
@@ -166,7 +171,8 @@ const announcementItemSchema = new Schema(
     badgeText: {
       type: String,
       default: "",
-      trim: true
+      trim: true,
+      maxlength: 24
     },
     badgeBackgroundColor: {
       type: String,

@@ -1,9 +1,8 @@
 import { Link } from "react-router-dom";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 
 export default function ProductNotFound() {
   return (
-    <StorefrontShell label="Product not found">
+    <>
       <section className="bg-[#f6f7f9] px-4 py-8 sm:px-6 sm:py-12 lg:px-10">
         <div className="mx-auto flex min-h-[calc(100vh-14rem)] max-w-[1180px] items-center justify-center">
           <div className="grid w-full overflow-hidden rounded-[2rem] border border-white bg-white shadow-[0_24px_80px_rgba(15,23,42,0.08)] lg:grid-cols-[minmax(0,1fr)_380px]">
@@ -46,6 +45,6 @@ export default function ProductNotFound() {
           </div>
         </div>
       </section>
-    </StorefrontShell>
+    </>
   );
 }

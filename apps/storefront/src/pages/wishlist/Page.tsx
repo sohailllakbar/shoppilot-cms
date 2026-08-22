@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import { notifyWishlistUpdated } from "../../components/WishlistActionLink";
 import { formatMoney, getCustomerToken, productImage, requestStorefrontApi, type Product } from "../../lib/storefront";
 
@@ -82,7 +81,7 @@ export default function WishlistPage() {
 
   if (!token) {
     return (
-      <StorefrontShell label="Wishlist">
+      <>
         <section className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <div className="overflow-hidden rounded-[2rem] border border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.85),_transparent_38%),white] px-5 py-10 text-center shadow-[0_24px_70px_-42px_rgba(15,23,42,0.45)] sm:px-10 sm:py-14">
             <p className="text-xs font-bold uppercase tracking-[0.24em] text-slate-500">Wishlist</p>
@@ -94,12 +93,12 @@ export default function WishlistPage() {
             </div>
           </div>
         </section>
-      </StorefrontShell>
+      </>
     );
   }
 
   return (
-    <StorefrontShell label="Wishlist">
+    <>
       <section className="mx-auto max-w-[1500px] px-4 py-8 sm:px-6 sm:py-12 lg:px-10 lg:py-14">
         <div className="flex flex-col gap-6 overflow-hidden rounded-[2rem] border border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.8),_transparent_34%),white] p-5 shadow-[0_24px_70px_-42px_rgba(15,23,42,0.45)] sm:flex-row sm:items-end sm:justify-between sm:p-8 lg:p-10">
           <div>
@@ -151,7 +150,7 @@ export default function WishlistPage() {
           </div>
         )}
       </section>
-    </StorefrontShell>
+    </>
   );
 }
 

@@ -2,7 +2,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { notifyCartUpdated } from "../../components/CartActionLink";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import { getCustomerToken, requestStorefrontApi, formatMoney, setStorefrontStorageItem } from "../../lib/storefront";
 
 type CheckoutItem = {
@@ -168,7 +167,7 @@ export default function CheckoutPage() {
 
   if (!token) {
     return (
-      <StorefrontShell label="Checkout">
+      <>
         <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <div className="rounded-3xl border border-[#e8dfd2] bg-white p-6 text-center shadow-[0_20px_60px_rgba(69,48,27,0.08)] sm:p-10">
             <p className="text-sm font-semibold uppercase text-slate-500">Checkout</p>
@@ -180,12 +179,12 @@ export default function CheckoutPage() {
             </div>
           </div>
         </section>
-      </StorefrontShell>
+      </>
     );
   }
 
   return (
-    <StorefrontShell label="Checkout">
+    <>
       <section className="mx-auto grid max-w-[1400px] gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 lg:px-8 lg:py-12">
         <form onSubmit={submitCheckout} className="space-y-5">
           <div className="rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_50px_rgba(69,48,27,0.07)] sm:p-6 lg:p-7">
@@ -265,7 +264,7 @@ export default function CheckoutPage() {
           )}
         </aside>
       </section>
-    </StorefrontShell>
+    </>
   );
 }
 

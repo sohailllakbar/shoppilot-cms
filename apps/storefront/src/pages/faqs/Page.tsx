@@ -1,6 +1,5 @@
 import { Form, Link, useLoaderData } from "react-router-dom";
 import type { ReactNode } from "react";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 import type { FaqsLoaderData } from "./loader";
 
 export { faqsLoader } from "./loader";
@@ -18,7 +17,7 @@ export default function FAQsPage() {
   };
 
   return (
-    <StorefrontShell label="FAQs">
+    <>
       <section className="border-b border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.82),_transparent_34%),white]">
         <div className="mx-auto max-w-[1500px] px-4 py-12 sm:px-6 sm:py-16 lg:px-10 lg:py-20">
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-500">Help center</p>
@@ -76,7 +75,7 @@ export default function FAQsPage() {
           )}
         </div>
       </section>
-    </StorefrontShell>
+    </>
   );
 }
 

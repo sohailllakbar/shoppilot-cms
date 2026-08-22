@@ -1,9 +1,8 @@
 import { Link } from "react-router-dom";
-import { StorefrontShell } from "../../components/StorefrontHeader";
 
 export default function CategoryNotFound() {
   return (
-    <StorefrontShell label="Category not found">
+    <>
       <section className="mx-auto max-w-[1100px] px-4 py-16 text-center sm:px-6 sm:py-24 lg:px-10 lg:py-28">
         <div className="overflow-hidden rounded-[2rem] border border-dashed border-[#d8cdbf] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.9),_transparent_38%),white] px-5 py-12 shadow-[0_28px_75px_-48px_rgba(15,23,42,0.48)] sm:px-12 sm:py-16">
           <div aria-hidden="true" className="mx-auto mb-7 grid h-20 w-20 place-items-center rounded-3xl border border-[#ddd3c5] bg-white text-2xl font-semibold tracking-[-0.04em] text-slate-950 shadow-sm sm:h-24 sm:w-24 sm:text-3xl">404</div>
@@ -16,6 +15,6 @@ export default function CategoryNotFound() {
           </div>
         </div>
       </section>
-    </StorefrontShell>
+    </>
   );
 }
