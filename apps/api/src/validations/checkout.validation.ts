@@ -25,6 +25,7 @@ export const checkoutSummarySchema = z.object({
   body: z.object({
     couponCode: couponCodeSchema,
     city: citySchema,
+    paymentMethod: z.enum(paymentMethods, { invalid_type_error: "Payment method is invalid" }).optional(),
     deliveryFee: deliveryFeeSchema
   })
 });

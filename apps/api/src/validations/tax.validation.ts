@@ -129,6 +129,15 @@ export const calculateTaxSchema = z.object({
   })
 });
 
+export const previewTaxSchema = z.object({
+  body: z.object({
+    subtotal: z.number({ required_error: "Subtotal is required" }).min(0),
+    city: z.string().trim().max(100).optional(),
+    paymentMethod: z.enum(["cash_on_delivery", "bank_transfer"]).optional()
+  })
+});
+
+export type PreviewTaxInput = z.infer<typeof previewTaxSchema>["body"];
 export type CreateTaxRuleInput = z.infer<typeof createTaxRuleSchema>["body"];
 export type UpdateTaxRuleInput = z.infer<typeof updateTaxRuleSchema>["body"];
 export type ListTaxRulesQuery = z.infer<typeof listTaxRulesSchema>["query"];

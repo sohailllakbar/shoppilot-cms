@@ -150,6 +150,17 @@ const orderSchema = new Schema(
       min: 0,
       default: 0
     },
+    /** Taxes and extra charges as the customer saw them. "included" ones were already in the prices. */
+    taxLines: {
+      type: [new Schema({ label: { type: String, required: true }, amount: { type: Number, required: true, min: 0 }, included: { type: Boolean, default: false } }, { _id: false })],
+      default: []
+    },
+    /** The part of taxLines that was added to totalAmount. */
+    taxTotal: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
     totalAmount: {
       type: Number,
       required: true,

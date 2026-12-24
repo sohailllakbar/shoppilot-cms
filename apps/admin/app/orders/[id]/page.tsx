@@ -327,6 +327,7 @@ export default function OrderDetailPage() {
                       <Detail label="Subtotal" value={formatMoney(order.subtotal)} />
                       <Detail label="Delivery Fee" value={formatMoney(order.deliveryFee)} />
                       <Detail label="Discount" value={formatMoney(order.discount)} />
+                      {order.taxLines?.map((line, index) => <Detail key={index} label={line.included ? `Includes ${line.label}` : line.label} value={formatMoney(line.amount)} />)}
                       <div className="border-t border-zinc-800 pt-4">
                         <Detail label="Grand Total" value={formatMoney(order.totalAmount)} highlight />
                       </div>

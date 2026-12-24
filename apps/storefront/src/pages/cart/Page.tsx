@@ -4,7 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { notifyCartUpdated } from "../../components/CartActionLink";
 import { PageBanner } from "../../components/PageBanner";
-import { clearCustomerToken, formatMoney as formatStoreMoney, getCustomerToken, requestStorefrontApi, StorefrontApiError, useStoreCurrency } from "../../lib/storefront";
+import { clearCustomerToken, formatMoney as formatStoreMoney, getCustomerToken, requestStorefrontApi, StorefrontApiError, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
 
 type CartItem = {
   product: string | {
@@ -60,6 +60,7 @@ export default function CartPage() {
 function CartContent() {
   const currency = useStoreCurrency();
   const formatMoney = (value: number) => formatStoreMoney(value, currency);
+  const { taxEnabled } = useStoreStatus().settings;
   const [searchParams] = useSearchParams();
   const productToAdd = searchParams.get("product");
   const productAddAttempted = useRef(false);
@@ -272,7 +273,7 @@ function CartContent() {
                 <span>Subtotal</span>
                 <span>{formatMoney(cart.subtotal)}</span>
               </div>
-              <p className="mt-2 text-sm text-slate-500">Delivery and discount codes are applied at checkout.</p>
+              <p className="mt-2 text-sm text-slate-500">{taxEnabled ? "Delivery, tax and discount codes" : "Delivery and discount codes"} are applied at checkout.</p>
               <Link to="/checkout" className="mt-6 hidden min-h-12 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20 lg:flex">Check out</Link>
               <Link to="/products" className="mt-3 flex min-h-11 items-center justify-center text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-950">Continue shopping</Link>
             </aside>

@@ -136,6 +136,8 @@ const settingsSchema = new Schema(
     language: { type: String, required: true, trim: true },
     deliveryFee: { type: Number, default: 0, min: 0 },
     freeDeliveryThreshold: { type: Number, default: 0, min: 0 },
+    /** Off until the owner turns it on, so rules left over from setup never charge anybody. */
+    taxEnabled: { type: Boolean, default: false },
     taxRate: { type: Number, default: 0, min: 0, max: 100 },
     cashOnDeliveryEnabled: { type: Boolean, default: true },
     onlinePaymentEnabled: { type: Boolean, default: false },

@@ -1,8 +1,8 @@
 import type { FilterQuery, SortOrder } from "mongoose";
+import { SettingsModel } from "../models/settings.model.js";
 import { ShippingZoneModel, type ShippingZone } from "../models/shippingZone.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { normalizeCity, quoteDelivery } from "../utils/delivery.js";
-import { readDeliveryRules } from "./checkout.service.js";
 import type {
   ActiveShippingZonesQuery,
   CalculateShippingInput,
@@ -195,6 +195,14 @@ export const calculateShippingFee = async (input: CalculateShippingInput) => {
     maxDeliveryDays: zone.maxDeliveryDays,
     expressDeliveryDays: input.deliveryType === "express" ? zone.expressDeliveryDays : undefined
   };
+};
+
+export const readDeliveryRules = async () => {
+  const [settings, zones] = await Promise.all([
+    SettingsModel.findOne({}).lean(),
+    ShippingZoneModel.find({ isActive: true }).sort({ sortOrder: 1, createdAt: -1 }).lean()
+  ]);
+  return { settings, zones };
 };
 
 /** Exactly what checkout would charge, for the tester on the admin's Shipping page. */

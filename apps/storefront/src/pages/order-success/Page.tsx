@@ -11,6 +11,8 @@ type OrderSnapshot = {
   customerPhone: string;
   shippingAddress: string;
   totalAmount: number;
+  /** Missing on orders saved in the browser before taxes were shown. */
+  taxLines?: Array<{ label: string; amount: number; included: boolean }>;
   status: string;
   paymentStatus: string;
   paymentMethod: string;
@@ -51,6 +53,7 @@ export default function OrderSuccessPage() {
         {order ? (
           <dl className="mt-8 divide-y divide-slate-200 border-y border-slate-200 text-left text-sm">
             <Info label="Order number" value={`ORD-${order._id.slice(-6).toUpperCase()}`} />
+            {order.taxLines?.map((line, index) => <Info key={index} label={line.included ? `Includes ${line.label}` : line.label} value={formatMoney(line.amount)} />)}
             <Info label="Total" value={formatMoney(order.totalAmount)} />
             <Info label="Payment" value={paymentLabels[order.paymentMethod] ?? order.paymentMethod} />
             <Info label="Deliver to" value={order.shippingAddress} />

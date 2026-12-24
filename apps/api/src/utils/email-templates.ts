@@ -80,6 +80,7 @@ export type OrderEmailDetails = {
   subtotal: number;
   deliveryFee: number;
   discount: number;
+  taxLines?: Array<{ label: string; amount: number; included: boolean }> | null;
   totalAmount: number;
   paymentMethod: string;
   shippingAddress: string;
@@ -92,13 +93,15 @@ const orderLine = (item: OrderEmailDetails["items"][number]) => ({
 
 const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card" };
 
-const moneyIn = (currency: string) => (value: number) => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
+const moneyIn = (currency: string) => (value: number) => `${currency} ${new Intl.NumberFormat("en-PK", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value)}`;
 
 const orderTotals = (order: OrderEmailDetails, money: (value: number) => string): Array<[string, string]> => [
   ["Subtotal", money(order.subtotal)],
   ...(order.discount > 0 ? [["Discount", `-${money(order.discount)}`] as [string, string]] : []),
   ["Delivery", order.deliveryFee > 0 ? money(order.deliveryFee) : "Free"],
-  ["Total", money(order.totalAmount)]
+  ...(order.taxLines ?? []).filter((line) => !line.included).map((line): [string, string] => [line.label, money(line.amount)]),
+  ["Total", money(order.totalAmount)],
+  ...(order.taxLines ?? []).filter((line) => line.included).map((line): [string, string] => [`Includes ${line.label}`, money(line.amount)])
 ];
 
 const tableRow = (left: string, right: string, style = "") =>
@@ -109,7 +112,7 @@ const orderTables = (lines: Array<{ title: string; options: string; total: strin
         ${lines.map((line) => tableRow(`${escapeHtml(line.title)}${line.options ? `<br><span style="color: #64748b;">${escapeHtml(line.options)}</span>` : ""}`, escapeHtml(line.total))).join("")}
       </table>
       <table role="presentation" style="width: 100%; border-collapse: collapse; font-size: 14px; border-top: 1px solid #e2e8f0;">
-        ${totals.map(([label, value]) => tableRow(label, escapeHtml(value), label === "Total" ? "font-weight: 700; font-size: 16px;" : "")).join("")}
+        ${totals.map(([label, value]) => tableRow(escapeHtml(label), escapeHtml(value), label === "Total" ? "font-weight: 700; font-size: 16px;" : "")).join("")}
       </table>`;
 
 const orderTablesText = (lines: Array<{ title: string; options: string; total: string }>, totals: Array<[string, string]>) => [

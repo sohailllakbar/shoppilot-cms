@@ -83,6 +83,7 @@ export const defaultSettings = {
   language: "en",
   deliveryFee: 200,
   freeDeliveryThreshold: 5000,
+  taxEnabled: false,
   taxRate: 0,
   cashOnDeliveryEnabled: true,
   onlinePaymentEnabled: false,

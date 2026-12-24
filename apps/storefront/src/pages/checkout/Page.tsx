@@ -31,6 +31,14 @@ type CheckoutSummary = {
   discount: number;
   couponCode: string | null;
   totalAmount: number;
+  /** The delivery fee or the tax depends on the city, and it is not known yet. */
+  cityNeeded: boolean;
+  tax: {
+    /** "included" lines are already inside the prices, so they do not change the total. */
+    lines: Array<{ label: string; amount: number; included: boolean }>;
+    byCity: boolean;
+    byPayment: boolean;
+  };
   delivery: {
     /** The store charges by city and does not know this one yet. */
     cityNeeded: boolean;
@@ -68,6 +76,8 @@ const emptySummary: CheckoutSummary = {
   discount: 0,
   couponCode: null,
   totalAmount: 0,
+  cityNeeded: false,
+  tax: { lines: [], byCity: false, byPayment: false },
   delivery: { cityNeeded: false, cashOnDelivery: true, estimatedDays: "", problem: "", cities: [] }
 };
 
@@ -94,6 +104,10 @@ export default function CheckoutPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  const city = form.city.trim();
+  const methods = paymentOptions(settings).filter((method) => method.value !== "cash_on_delivery" || summary.delivery.cashOnDelivery);
+  const paymentMethod = methods.some((method) => method.value === form.paymentMethod) ? form.paymentMethod : methods[0]?.value ?? "";
+
   const latestRequest = useRef(0);
 
   const loadSummary = async (authToken: string, coupon = summary.couponCode ?? "", isApplying = false) => {
@@ -106,7 +120,8 @@ export default function CheckoutPage() {
         method: "POST",
         body: JSON.stringify({
           couponCode: coupon.trim() || undefined,
-          city: form.city.trim() || undefined
+          city: form.city.trim() || undefined,
+          paymentMethod: paymentMethod || undefined
         })
       }, authToken);
       // A slow answer for the previous city must not replace the newer one.
@@ -168,19 +183,17 @@ export default function CheckoutPage() {
   }, []);
 
   const feeDependsOnCity = summary.delivery.cities.length > 0;
-  const pricedCity = useRef("");
+  // Only the choices that change the total are sent again, and only when they really changed.
+  const priceKey = `${feeDependsOnCity || summary.tax.byCity ? city : ""}|${summary.tax.byPayment ? paymentMethod : ""}`;
+  const pricedKey = useRef("|");
   useEffect(() => {
-    if (!token || !feeDependsOnCity || form.city.trim() === pricedCity.current) return;
+    if (!token || priceKey === pricedKey.current) return;
     const timer = window.setTimeout(() => {
-      pricedCity.current = form.city.trim();
+      pricedKey.current = priceKey;
       void loadSummary(token);
     }, 500);
     return () => window.clearTimeout(timer);
-  }, [form.city, token, feeDependsOnCity]);
-
-  const city = form.city.trim();
-  const methods = paymentOptions(settings).filter((method) => method.value !== "cash_on_delivery" || summary.delivery.cashOnDelivery);
-  const paymentMethod = methods.some((method) => method.value === form.paymentMethod) ? form.paymentMethod : methods[0]?.value ?? "";
+  }, [priceKey, token]);
 
   const submitCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -268,7 +281,9 @@ export default function CheckoutPage() {
         <SummaryRow label="Subtotal" value={formatMoney(summary.subtotal)} />
         <SummaryRow label="Delivery" value={delivery.cityNeeded ? "Enter your city" : summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"} />
         {summary.discount > 0 ? <SummaryRow label={summary.couponCode ? `Discount (${summary.couponCode})` : "Discount"} value={`-${formatMoney(summary.discount)}`} /> : null}
+        {summary.tax.lines.filter((line) => !line.included).map((line, index) => <SummaryRow key={index} label={line.label} value={formatMoney(line.amount)} />)}
         <SummaryRow label="Total" value={formatMoney(summary.totalAmount)} strong />
+        {summary.tax.lines.filter((line) => line.included).map((line, index) => <p key={index} className="text-right text-sm text-slate-500">Includes {line.label}: {formatMoney(line.amount)}</p>)}
       </div>
     </>
   ) : (
@@ -339,11 +354,17 @@ export default function CheckoutPage() {
             </div>
           </div>
 
+          {/* The phone hides the order summary, so charges added to the prices are also shown next to the button. */}
+          {summary.tax.lines.some((line) => !line.included) ? (
+            <div className="space-y-2 text-sm lg:hidden">
+              {summary.tax.lines.filter((line) => !line.included).map((line, index) => <SummaryRow key={index} label={line.label} value={formatMoney(line.amount)} />)}
+            </div>
+          ) : null}
           {message ? <Status tone="green" text={message} /> : null}
           {error ? <Status tone="red" text={error} /> : null}
 
           <button disabled={isSaving || isLoading || !hasItems || !paymentMethod || Boolean(delivery.problem)} className={`${primaryButton} w-full disabled:cursor-not-allowed disabled:bg-slate-300`}>
-            {isSaving ? "Placing order..." : hasItems && !delivery.cityNeeded ? `Place order · ${formatMoney(summary.totalAmount)}` : "Place order"}
+            {isSaving ? "Placing order..." : hasItems && !summary.cityNeeded ? `Place order · ${formatMoney(summary.totalAmount)}` : "Place order"}
           </button>
         </form>
 

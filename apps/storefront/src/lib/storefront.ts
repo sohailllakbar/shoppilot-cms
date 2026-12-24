@@ -138,7 +138,7 @@ export class StorefrontApiError extends Error {
   }
 }
 
-export const formatMoney = (value: number, currency: string = storeCurrencySymbol) => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
+export const formatMoney = (value: number, currency: string = storeCurrencySymbol) => `${currency} ${new Intl.NumberFormat("en-PK", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value)}`;
 
 // Store settings the shell needs on every page (currency, SEO defaults, logo), fetched once and shared.
 export type SiteSettings = {
@@ -153,6 +153,7 @@ export type SiteSettings = {
   primaryColor?: string;
   secondaryColor?: string;
   language?: string;
+  taxEnabled?: boolean;
   cashOnDeliveryEnabled?: boolean;
   bankTransferEnabled?: boolean;
   bankTransferDetails?: string;

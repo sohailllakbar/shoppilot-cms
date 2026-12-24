@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { formatMoney, getCustomerToken, requestStorefrontApi, useStoreCurrency } from "../lib/storefront";
+import { formatMoney, getCustomerToken, requestStorefrontApi, useStoreCurrency, useStoreStatus } from "../lib/storefront";
 import { useDialogFocus } from "../lib/useDialogFocus";
 import { notifyCartUpdated } from "./CartActionLink";
 import { cartAddedEvent } from "./miniCartEvents";
@@ -28,6 +28,7 @@ export function MiniCart() {
   const [error, setError] = useState("");
   const closeRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const { taxEnabled } = useStoreStatus().settings;
   const currency = useStoreCurrency();
   const { pathname } = useLocation();
 
@@ -110,7 +111,7 @@ export function MiniCart() {
             <span>Subtotal</span>
             <span>{formatMoney(cart.subtotal, currency)}</span>
           </div>
-          <p className="text-xs text-slate-500">Delivery is calculated at checkout.</p>
+          <p className="text-xs text-slate-500">{taxEnabled ? "Delivery and tax are" : "Delivery is"} calculated at checkout.</p>
           <Link to="/checkout" className="flex min-h-12 items-center justify-center rounded-full bg-brand text-sm font-bold uppercase tracking-[0.12em] text-on-brand transition hover:bg-brand-hover">
             Checkout
           </Link>
