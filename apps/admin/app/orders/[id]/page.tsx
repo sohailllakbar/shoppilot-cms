@@ -186,9 +186,12 @@ export default function OrderDetailPage() {
               </div>
 
               {order ? (
-                <span className={`inline-flex h-11 w-fit items-center justify-center rounded-xl border px-4 text-xs font-semibold uppercase tracking-wide ${badgeClass(statusStyles, order.status)}`}>
-                  {formatLabel(order.status)}
-                </span>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link href={`/orders/print?id=${order._id}`} className="inline-flex min-h-11 items-center rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900">Print packing slip</Link>
+                  <span className={`inline-flex h-11 w-fit items-center justify-center rounded-xl border px-4 text-xs font-semibold uppercase tracking-wide ${badgeClass(statusStyles, order.status)}`}>
+                    {formatLabel(order.status)}
+                  </span>
+                </div>
               ) : null}
             </div>
           </section>

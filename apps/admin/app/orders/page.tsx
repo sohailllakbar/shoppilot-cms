@@ -164,6 +164,8 @@ export default function OrdersPage() {
     void loadOrderSummary();
   }, []);
 
+  // Paid for or agreed with the customer, and not sent yet.
+  const readyToPack = (summary?.confirmedOrders ?? 0) + (summary?.processingOrders ?? 0);
   const openOrders = (summary?.pendingOrders ?? 0) + (summary?.confirmedOrders ?? 0) + (summary?.processingOrders ?? 0) + (summary?.shippedOrders ?? 0);
   const deliveredRevenue = summary?.deliveredRevenue ?? orders.filter((order) => order.status === "delivered").reduce((sum, order) => sum + order.totalAmount, 0);
   const openOrderValue = summary?.openOrderValue ?? orders.filter((order) => order.status !== "cancelled" && order.status !== "delivered").reduce((sum, order) => sum + order.totalAmount, 0);
@@ -243,6 +245,11 @@ export default function OrdersPage() {
                   Complete order fulfillment and tracking
                 </p>
               </div>
+              {readyToPack ? (
+                <Link href="/orders/print" className="inline-flex min-h-11 w-fit shrink-0 items-center rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">
+                  Print packing slips ({readyToPack})
+                </Link>
+              ) : null}
             </div>
 
             {/* Filters */}
