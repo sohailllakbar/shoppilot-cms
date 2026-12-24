@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { fetchStorefrontApi, getStorefrontStorageItem, setStorefrontStorageItem } from "../lib/storefront";
+import { openSearchPanel } from "./searchPanelEvents";
 import { AnnouncementBar, type AnnouncementBarItem, type AnnouncementBarSettings } from "./AnnouncementBar";
 import { useCartCount } from "./CartActionLink";
 import { useWishlistCount } from "./WishlistActionLink";
@@ -170,7 +171,7 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
 
         <DesktopNavigation items={topItems} navigationItems={navigationItems} fallbackItems={fallbackItems} />
         <nav aria-label="Shortcuts" className="flex shrink-0 items-center sm:gap-1">
-          {settings.headerSearchEnabled ? <HeaderActionLink href="/search" label="Search" icon="search" className="hidden min-[360px]:inline-flex" /> : null}
+          {settings.headerSearchEnabled ? <HeaderActionLink href="/search" label="Search" icon="search" className="hidden min-[360px]:inline-flex" onOpen={openSearchPanel} /> : null}
           {settings.headerWishlistEnabled ? <HeaderActionLink href="/wishlist" label="Wishlist" icon="heart" count={wishlistCount} className="hidden min-[430px]:inline-flex" /> : null}
           {settings.headerAccountEnabled ? <HeaderActionLink href="/account" label="Account" icon="account" className="hidden md:inline-flex" /> : null}
           {settings.headerCartEnabled ? <HeaderActionLink href="/cart" label={settings.headerCartLabel || "Basket"} icon="basket" count={cartCount} /> : null}
@@ -372,9 +373,15 @@ function MobileQuickLink({ href, label, icon, count, onClick }: { href: string; 
   );
 }
 
-function HeaderActionLink({ href, label, icon, count, className = "inline-flex" }: { href: string; label: string; icon: "search" | "account" | "heart" | "basket"; count?: number; className?: string }) {
+/** `onOpen` opens a panel here instead; opening the link in a new tab still works. */
+function HeaderActionLink({ href, label, icon, count, className = "inline-flex", onOpen }: { href: string; label: string; icon: "search" | "account" | "heart" | "basket"; count?: number; className?: string; onOpen?: () => void }) {
+  const openPanel = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (!onOpen || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    event.preventDefault();
+    onOpen();
+  };
   return (
-    <Link to={href} aria-label={typeof count === "number" ? `${label}, ${count} item${count === 1 ? "" : "s"}` : label} title={label} className={`relative h-11 w-11 items-center justify-center rounded-full text-slate-900 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${className}`}>
+    <Link to={href} onClick={openPanel} aria-label={typeof count === "number" ? `${label}, ${count} item${count === 1 ? "" : "s"}` : label} title={label} className={`relative h-11 w-11 items-center justify-center rounded-full text-slate-900 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${className}`}>
       <HeaderActionIcon icon={icon} />
       {typeof count === "number" && count > 0 ? <span className="absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand ring-2 ring-white">{count}</span> : null}
     </Link>

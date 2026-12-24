@@ -20,7 +20,7 @@ export function useDialogFocus(open: boolean, panelRef: RefObject<HTMLElement | 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") closeRef.current();
       if (event.key !== "Tab" || !panelRef.current) return;
-      const focusable = panelRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), select");
+      const focusable = panelRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), select, input:not([type=hidden])");
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
       if (!first || !last) return;

@@ -3,6 +3,7 @@ import { useStoreStatus } from "../lib/storefront";
 import { useSiteMeta } from "../lib/useDocumentMeta";
 import { MiniCart } from "./MiniCart";
 import { QuickAddSheet } from "./QuickAddSheet";
+import { SearchPanel } from "./SearchPanel";
 import { OrdersPausedBar, StoreClosed } from "./StoreClosed";
 import { StorefrontFooter } from "./StorefrontFooter";
 import { StorefrontHeader } from "./StorefrontHeader";
@@ -42,6 +43,7 @@ export function StorefrontLayout() {
       <StorefrontFooter />
       <MiniCart />
       <QuickAddSheet />
+      <SearchPanel />
     </>
   );
 }

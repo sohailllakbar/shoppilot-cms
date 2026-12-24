@@ -2,12 +2,10 @@ import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { Link, useLoaderData } from "react-router-dom";
 import { ProductCard } from "../../components/ProductCard";
 import { buildCatalogFilterOptions, CatalogPageShell } from "../../components/catalog/CatalogPage";
-import type { Product } from "../../lib/storefront";
+import type { Category, Product } from "../../lib/storefront";
 import type { SearchLoaderData } from "./loader";
 
 export { searchLoader } from "./loader";
-
-const popularSearches = ["dresses", "shirts", "kids", "bags", "shoes", "sale"];
 
 export default function SearchPage() {
   useDocumentMeta({ title: "Search" });
@@ -38,25 +36,25 @@ export default function SearchPage() {
         currency={currency}
         emptyTitle={term ? `No results found for "${term}"` : "No products match this search"}
         emptyDescription="Try different keywords, remove a category or price filter, or browse all active products."
-        startState={!shouldShowResults ? <SearchStart products={products} currency={currency} /> : undefined}
+        startState={!shouldShowResults ? <SearchStart products={products} categories={categories} currency={currency} /> : undefined}
       />
     </>
   );
 }
 
-function SearchStart({ products, currency }: { products: Product[]; currency: string }) {
+function SearchStart({ products, categories, currency }: { products: Product[]; categories: Category[]; currency: string }) {
   return (
     <div className="space-y-10">
-      <section aria-labelledby="popular-searches" className="text-center">
-        <h2 id="popular-searches" className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">Popular searches</h2>
+      {categories.length ? <section aria-labelledby="search-by-category" className="text-center">
+        <h2 id="search-by-category" className="text-xs font-bold uppercase tracking-[0.2em] text-slate-500">Shop by category</h2>
         <div className="mt-4 flex flex-wrap justify-center gap-2">
-          {popularSearches.map((item) => (
-            <Link key={item} to={`/search?q=${encodeURIComponent(item)}`} className="inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold capitalize text-slate-700 transition hover:border-slate-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">
-              {item}
+          {categories.slice(0, 8).map((category) => (
+            <Link key={category._id} to={`/categories/${category.slug}`} className="inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-700 transition hover:border-slate-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">
+              {category.name}
             </Link>
           ))}
         </div>
-      </section>
+      </section> : null}
       {products.length ? (
         <section aria-labelledby="search-featured">
           <div className="mb-5 flex items-end justify-between gap-4">
