@@ -53,18 +53,32 @@ export const listCategories = async (query: ListCategoriesQuery) => {
   ]);
   const categoryIds = items.map((item) => item._id);
   const productCounts = categoryIds.length
-    ? await ProductModel.aggregate<{ _id: typeof categoryIds[number]; count: number }>([
+    ? await ProductModel.aggregate<{ _id: typeof categoryIds[number]; count: number; liveCount: number; coverImage: string | null }>([
         { $match: { category: { $in: categoryIds } } },
-        { $group: { _id: "$category", count: { $sum: 1 } } }
+        { $sort: { isActive: -1, isFeatured: -1, createdAt: -1 } },
+        {
+          $group: {
+            _id: "$category",
+            count: { $sum: 1 },
+            liveCount: { $sum: { $cond: ["$isActive", 1, 0] } },
+            coverImage: { $first: { $cond: ["$isActive", { $arrayElemAt: ["$images", 0] }, null] } }
+          }
+        }
       ])
     : [];
-  const productCountByCategory = new Map(productCounts.map((item) => [String(item._id), item.count]));
+  const countsByCategory = new Map(productCounts.map((item) => [String(item._id), item]));
 
   return {
-    items: items.map((item) => ({
-      ...item,
-      productCount: productCountByCategory.get(String(item._id)) ?? 0
-    })),
+    items: items.map((item) => {
+      const counts = countsByCategory.get(String(item._id));
+      return {
+        ...item,
+        // Every product, for the admin. Shoppers see how many are on sale, and a photo of one of them.
+        productCount: counts?.count ?? 0,
+        liveProductCount: counts?.liveCount ?? 0,
+        coverImage: item.image || counts?.coverImage || ""
+      };
+    }),
     pagination: {
       page: query.page,
       limit: query.limit,

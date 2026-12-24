@@ -136,7 +136,7 @@ Tenant context is seeded for every request by `tenantContextMiddleware`. Public 
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
-| GET | `/api/categories` | Public; visitors and customers only get live content | `listCategoriesController` / `listCategories` | Pagination query, optional `search`, `isActive` | Category `items` with `productCount` and `pagination` | working |
+| GET | `/api/categories` | Public; visitors and customers only get live content | `listCategoriesController` / `listCategories` | Pagination query, optional `search`, `isActive` | Category `items` with `productCount` (all products), `liveProductCount`, `coverImage` and `pagination` | working |
 | GET | `/api/categories/summary` | Admin: `super_admin`, `store_admin` | `categorySummaryController` / `getCategorySummary` | None | Total, active, and inactive category counts for CMS summary cards | working |
 | GET | `/api/categories/:id` | Staff: `super_admin`, `store_admin` | `getCategoryController` / `getCategoryById` | Param: category ObjectId | `category` | working |
 | POST | `/api/categories` | Admin: `super_admin`, `store_admin` | `createCategoryController` / `createCategory` | Body: category fields | Created `category` | working |

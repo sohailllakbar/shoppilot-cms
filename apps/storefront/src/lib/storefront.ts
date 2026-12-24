@@ -21,6 +21,9 @@ export type Category = {
   description?: string;
   image?: string;
   isActive?: boolean;
+  liveProductCount?: number;
+  /** The category's own photo, or one of its products. */
+  coverImage?: string;
 };
 
 export type Product = {
