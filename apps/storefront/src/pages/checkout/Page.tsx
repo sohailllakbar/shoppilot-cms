@@ -3,7 +3,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { notifyCartUpdated } from "../../components/CartActionLink";
-import { clearCustomerToken, getCustomerToken, paymentOptions, requestStorefrontApi, StorefrontApiError, formatMoney as formatStoreMoney, setStorefrontStorageItem, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
+import { forgetShopper, getShopperToken, isExpiredShopper } from "../../lib/bag";
+import { getCustomerToken, paymentOptions, requestStorefrontApi, StorefrontApiError, formatMoney as formatStoreMoney, setStorefrontStorageItem, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
 import { CheckoutPaused } from "../../components/StoreClosed";
 
 type CheckoutItem = {
@@ -130,8 +131,8 @@ export default function CheckoutPage() {
       if (isApplying && coupon.trim()) setMessage("Discount code applied.");
     } catch (summaryError) {
       if (request !== latestRequest.current) return;
-      if (summaryError instanceof StorefrontApiError && summaryError.status === 401) {
-        clearCustomerToken();
+      if (isExpiredShopper(summaryError)) {
+        forgetShopper();
         setToken("");
         return;
       }
@@ -159,7 +160,7 @@ export default function CheckoutPage() {
   };
 
   useEffect(() => {
-    const storedToken = getCustomerToken();
+    const storedToken = getShopperToken();
     setToken(storedToken);
     if (!storedToken) {
       setIsLoading(false);
@@ -167,6 +168,7 @@ export default function CheckoutPage() {
     }
     void loadCheckoutSettings();
     void loadSummary(storedToken);
+    if (!getCustomerToken()) return;
     // Signed-in customers should not have to retype who they are.
     void requestStorefrontApi<{ user?: { name?: string; email?: string; phone?: string } }>("/api/auth/me", undefined, storedToken)
       .then((response) => {
@@ -223,6 +225,11 @@ export default function CheckoutPage() {
       navigate(`/order-success${order?._id ? `?order=${order._id}` : ""}`);
     } catch (checkoutError) {
       if (checkoutError instanceof StorefrontApiError && checkoutError.status === 409) await loadSummary(token, couponCode);
+      if (isExpiredShopper(checkoutError)) {
+        forgetShopper();
+        setToken("");
+        return;
+      }
       setError(checkoutError instanceof Error ? checkoutError.message : "Unable to place order");
     } finally {
       setIsSaving(false);
@@ -231,12 +238,22 @@ export default function CheckoutPage() {
 
   if (storeStatus.state === "paused") return <CheckoutPaused message={storeStatus.message} />;
 
-  if (!token) {
+  const isGuest = !getCustomerToken();
+  const mustSignIn = isGuest && storeStatus.settings.guestCheckoutEnabled === false;
+
+  if (!token || mustSignIn) {
     return (
       <div className="bg-white">
         <div className="mx-auto max-w-md px-4 py-16 text-center sm:py-24">
           {isLoading ? (
             <p className="text-sm font-semibold text-slate-500">Loading checkout...</p>
+          ) : !mustSignIn ? (
+            <>
+              <h1 className="text-2xl font-semibold text-slate-950">Your bag is empty</h1>
+              <p className="mt-2 text-sm leading-6 text-slate-500">Add something you love, then come back here to order.</p>
+              <Link to="/products" className={`${primaryButton} mt-6 inline-flex`}>Start shopping</Link>
+              <Link to="/account?next=/checkout" className="mt-3 flex min-h-11 items-center justify-center text-sm font-semibold text-slate-600 underline underline-offset-4">Sign in to see a saved bag</Link>
+            </>
           ) : (
             <>
               <h1 className="text-2xl font-semibold text-slate-950">Sign in to check out</h1>
@@ -310,6 +327,9 @@ export default function CheckoutPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Checkout</h1>
 
           <Section title="Contact">
+            {isGuest ? (
+              <p className="text-sm text-slate-600">Have an account? <Link to="/account?next=/checkout" className="inline-flex min-h-11 items-center font-semibold text-slate-950 underline underline-offset-4">Sign in</Link></p>
+            ) : null}
             <Field label="Email" type="email" autoComplete="email" inputMode="email" value={form.customerEmail} onChange={(value) => setForm({ ...form, customerEmail: value })} required />
             <Field label="Phone" type="tel" autoComplete="tel" inputMode="tel" value={form.customerPhone} onChange={(value) => setForm({ ...form, customerPhone: value })} required />
           </Section>

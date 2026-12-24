@@ -33,6 +33,12 @@ export const addCartItemSchema = z.object({
   })
 });
 
+export const mergeCartSchema = z.object({
+  body: z.object({
+    guestToken: z.string({ required_error: "Guest token is required" }).min(1, "Guest token is required").max(2000)
+  })
+});
+
 export const updateCartItemSchema = z.object({
   params: z.object({
     productId: z.string().regex(/^[a-f\d]{24}$/i, "Invalid product ID")

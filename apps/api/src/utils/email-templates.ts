@@ -120,6 +120,10 @@ const orderTablesText = (lines: Array<{ title: string; options: string; total: s
   totals.map(([label, value]) => `${label}: ${value}`).join("\n")
 ];
 
+/** Nothing for guests, who have no account page. */
+const ordersButton = (accountUrl: string) =>
+  accountUrl ? `<p style="margin: 24px 0;"><a href="${escapeHtml(accountUrl)}" style="background: #0f172a; color: #ffffff; padding: 12px 24px; border-radius: 999px; text-decoration: none;">View your orders</a></p>` : "";
+
 export const orderConfirmationEmail = ({
   storeName,
   currency,
@@ -150,7 +154,7 @@ export const orderConfirmationEmail = ({
       <p><strong>Payment:</strong> ${escapeHtml(payment)}</p>
       ${transfer ? `<div style="background: #fffbeb; border: 1px solid #fcd34d; padding: 16px; margin: 16px 0;"><strong>${escapeHtml(transfer.intro)}</strong><br>${escapeHtml(bankDetails).replace(/\r?\n/g, "<br>")}<br><br>${escapeHtml(transfer.note)}</div>` : ""}
       <p><strong>Deliver to:</strong><br>${escapeHtml(order.shippingAddress).replace(/\r?\n/g, "<br>")}</p>
-      <p style="margin: 24px 0;"><a href="${escapeHtml(accountUrl)}" style="background: #0f172a; color: #ffffff; padding: 12px 24px; border-radius: 999px; text-decoration: none;">View your orders</a></p>
+      ${ordersButton(accountUrl)}
       ${help ? `<p>${escapeHtml(help)}</p>` : ""}
     `, storeName),
     text: [
@@ -159,7 +163,7 @@ export const orderConfirmationEmail = ({
       `Payment: ${payment}`,
       transfer ? `${transfer.intro}\n${bankDetails}\n\n${transfer.note}` : "",
       `Deliver to:\n${order.shippingAddress}`,
-      `View your orders: ${accountUrl}`,
+      accountUrl ? `View your orders: ${accountUrl}` : "",
       help
     ].filter(Boolean).join("\n\n")
   };
@@ -192,7 +196,7 @@ export const orderStatusEmail = ({
   const message = statusMessages[status];
   const lines = order.items.map(orderLine).map((line) => `${line.title}${line.options ? ` (${line.options})` : ""}`);
   // The courier collects cash at the door, so the amount is worth repeating before it arrives.
-  const cash = status === "shipped" && order.paymentMethod === "cash_on_delivery" ? `Please keep ${currency} ${new Intl.NumberFormat("en-PK").format(order.totalAmount)} ready for cash on delivery.` : "";
+  const cash = status === "shipped" && order.paymentMethod === "cash_on_delivery" ? `Please keep ${moneyIn(currency)(order.totalAmount)} ready for cash on delivery.` : "";
   const help = supportEmail ? `Questions? Reply to this email or write to ${supportEmail}.` : "";
 
   return {
@@ -202,10 +206,10 @@ export const orderStatusEmail = ({
       ${cash ? `<p><strong>${escapeHtml(cash)}</strong></p>` : ""}
       <p style="margin-bottom: 4px;"><strong>Order ${escapeHtml(order.orderNumber)}</strong></p>
       <ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7;">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
-      <p style="margin: 24px 0;"><a href="${escapeHtml(accountUrl)}" style="background: #0f172a; color: #ffffff; padding: 12px 24px; border-radius: 999px; text-decoration: none;">View your orders</a></p>
+      ${ordersButton(accountUrl)}
       ${help ? `<p>${escapeHtml(help)}</p>` : ""}
     `, storeName),
-    text: [message.text, cash, `Order ${order.orderNumber}\n${lines.join("\n")}`, `View your orders: ${accountUrl}`, help].filter(Boolean).join("\n\n")
+    text: [message.text, cash, `Order ${order.orderNumber}\n${lines.join("\n")}`, accountUrl ? `View your orders: ${accountUrl}` : "", help].filter(Boolean).join("\n\n")
   };
 };
 

@@ -84,6 +84,7 @@ export const defaultSettings = {
   deliveryFee: 200,
   freeDeliveryThreshold: 5000,
   taxEnabled: false,
+  guestCheckoutEnabled: true,
   taxRate: 0,
   cashOnDeliveryEnabled: true,
   onlinePaymentEnabled: false,

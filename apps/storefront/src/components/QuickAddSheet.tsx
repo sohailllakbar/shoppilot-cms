@@ -2,7 +2,8 @@ import { responsiveImage } from "@shoppilot/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { buildInitialSelectedOptions, buildSelectedOptionSnapshots, firstMissingOption, hasVariantMatrix, isChoiceUnavailable, isPurchasable, normalizeProductOptions, optionLabel, resolveVariantForSelection, selectOption } from "../lib/productOptions";
-import { clearCustomerToken, formatMoney, getCustomerToken, productImage, requestStorefrontApi, StorefrontApiError, useStoreCurrency, type Product } from "../lib/storefront";
+import { addToBag } from "../lib/bag";
+import { formatMoney, productImage, useStoreCurrency, type Product } from "../lib/storefront";
 import { useDialogFocus } from "../lib/useDialogFocus";
 import { notifyCartUpdated } from "./CartActionLink";
 import { notifyCartAdded } from "./miniCartEvents";
@@ -33,7 +34,6 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
   const [selected, setSelected] = useState(() => buildInitialSelectedOptions(options));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
-  const [needsSignIn, setNeedsSignIn] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   useDialogFocus(true, panelRef, closeRef, onClose);
@@ -46,7 +46,7 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
   const soldOut = !isPurchasable(product, options, selected);
   const image = variant?.image || productImage(product);
 
-  const addToBag = async () => {
+  const submit = async () => {
     setError("");
     const missing = firstMissingOption(options, selected);
     if (missing) {
@@ -57,28 +57,14 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
       setError("This combination is not available. Please try another.");
       return;
     }
-    const token = getCustomerToken();
-    if (!token) {
-      setNeedsSignIn(true);
-      return;
-    }
-
     setIsSaving(true);
     try {
-      await requestStorefrontApi("/api/cart", {
-        method: "POST",
-        body: JSON.stringify({ product: product._id, quantity: 1, selectedOptions: snapshots, selectedVariantId: variant?.id ?? "" })
-      }, token);
+      await addToBag({ product: product._id, quantity: 1, selectedOptions: snapshots, selectedVariantId: variant?.id ?? "" });
       onClose();
       notifyCartUpdated();
       notifyCartAdded();
     } catch (cause) {
-      if (cause instanceof StorefrontApiError && cause.status === 401) {
-        clearCustomerToken();
-        setNeedsSignIn(true);
-      } else {
-        setError(cause instanceof Error ? cause.message : "Unable to add this to your bag.");
-      }
+      setError(cause instanceof Error ? cause.message : "Unable to add this to your bag.");
       setIsSaving(false);
     }
   };
@@ -124,16 +110,9 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
 
           <div className="shrink-0 border-t border-slate-200 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:pb-6">
             {error ? <p role="alert" className="mb-3 text-sm font-semibold text-red-700">{error}</p> : null}
-            {needsSignIn ? (
-              <>
-                <p role="status" className="mb-3 text-sm text-slate-600">Sign in or create an account to use your bag.</p>
-                <Link to={`/account?next=/products/${product.slug}`} className="flex min-h-12 items-center justify-center rounded-full bg-brand text-sm font-bold uppercase tracking-[0.12em] text-on-brand hover:bg-brand-hover">Sign in</Link>
-              </>
-            ) : (
-              <button type="button" disabled={isSaving || soldOut} onClick={() => void addToBag()} className="flex min-h-12 w-full items-center justify-center rounded-full bg-brand text-sm font-bold uppercase tracking-[0.12em] text-on-brand hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-slate-300">
-                {soldOut ? "Sold out" : isSaving ? "Adding…" : "Add to bag"}
-              </button>
-            )}
+            <button type="button" disabled={isSaving || soldOut} onClick={() => void submit()} className="flex min-h-12 w-full items-center justify-center rounded-full bg-brand text-sm font-bold uppercase tracking-[0.12em] text-on-brand hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-slate-300">
+              {soldOut ? "Sold out" : isSaving ? "Adding…" : "Add to bag"}
+            </button>
           </div>
         </div>
       </div>

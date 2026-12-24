@@ -12,6 +12,7 @@ type OrderSnapshot = {
   shippingAddress: string;
   totalAmount: number;
   /** Missing on orders saved in the browser before taxes were shown. */
+  isGuest?: boolean;
   taxLines?: Array<{ label: string; amount: number; included: boolean }>;
   status: string;
   paymentStatus: string;
@@ -62,7 +63,7 @@ export default function OrderSuccessPage() {
         ) : null}
 
         <div className="mt-8 space-y-3">
-          <Link to="/account" className="flex min-h-12 items-center justify-center rounded-full bg-brand px-6 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20">View your orders</Link>
+          {order?.isGuest ? null : <Link to="/account" className="flex min-h-12 items-center justify-center rounded-full bg-brand px-6 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20">View your orders</Link>}
           <Link to="/products" className="flex min-h-11 items-center justify-center text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-950">Continue shopping</Link>
         </div>
       </section>

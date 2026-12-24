@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { formatMoney, getCustomerToken, requestStorefrontApi, useStoreCurrency, useStoreStatus } from "../lib/storefront";
+import { getShopperToken } from "../lib/bag";
+import { formatMoney, requestStorefrontApi, useStoreCurrency, useStoreStatus } from "../lib/storefront";
 import { useDialogFocus } from "../lib/useDialogFocus";
 import { notifyCartUpdated } from "./CartActionLink";
 import { cartAddedEvent } from "./miniCartEvents";
@@ -34,7 +35,7 @@ export function MiniCart() {
 
   useEffect(() => {
     const show = async () => {
-      const token = getCustomerToken();
+      const token = getShopperToken();
       if (!token) return;
       setOpen(true);
       setIsLoading(true);
@@ -61,7 +62,7 @@ export function MiniCart() {
     const query = item.optionSignature ? `?optionSignature=${encodeURIComponent(item.optionSignature)}` : "";
     setError("");
     try {
-      const response = await requestStorefrontApi<{ cart: MiniCartData }>(`/api/cart/${itemId(item)}${query}`, { method: "DELETE" }, getCustomerToken());
+      const response = await requestStorefrontApi<{ cart: MiniCartData }>(`/api/cart/${itemId(item)}${query}`, { method: "DELETE" }, getShopperToken());
       setCart(response.data?.cart ?? emptyCart);
       notifyCartUpdated();
     } catch (removeError) {

@@ -262,6 +262,7 @@ export default function OrderDetailPage() {
                     <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
                       <Detail label="Customer Name" value={order.customerName} />
                       <Detail label="Email Address" value={order.customerEmail} />
+                      {order.isGuest ? <Detail label="Account" value="Ordered as a guest" /> : null}
                       <Detail label="Phone Number" value={order.customerPhone} />
                       <Detail label="Shipping Address" value={order.shippingAddress} />
                     </div>

@@ -11,6 +11,13 @@ declare global {
         storeId: string | null;
         impersonatedBy?: { userId: string; email: string } | null;
       };
+      /** Whose bag this is: a signed-in user or a guest. Set by shopper.middleware.ts. */
+      shopper?: {
+        id: string;
+        isGuest: boolean;
+        /** Only on the request that started a new guest bag. The browser must keep it. */
+        newGuestToken?: string;
+      };
     }
   }
 }

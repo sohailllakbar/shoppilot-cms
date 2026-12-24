@@ -138,6 +138,8 @@ const settingsSchema = new Schema(
     freeDeliveryThreshold: { type: Number, default: 0, min: 0 },
     /** Off until the owner turns it on, so rules left over from setup never charge anybody. */
     taxEnabled: { type: Boolean, default: false },
+    /** Lets customers order without an account. */
+    guestCheckoutEnabled: { type: Boolean, default: true },
     taxRate: { type: Number, default: 0, min: 0, max: 100 },
     cashOnDeliveryEnabled: { type: Boolean, default: true },
     onlinePaymentEnabled: { type: Boolean, default: false },

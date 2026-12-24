@@ -7,7 +7,8 @@ import { BankTransferDetails } from "../../components/BankTransferDetails";
 import { PageBanner } from "../../components/PageBanner";
 import { notifyCartUpdated } from "../../components/CartActionLink";
 import { notifyWishlistUpdated } from "../../components/WishlistActionLink";
-import { clearCustomerToken, formatMoney, useStoreCurrency, getCustomerToken, requestStorefrontApi, saveCustomerToken, StorefrontApiError } from "../../lib/storefront";
+import { clearCustomerToken, formatMoney, useStoreCurrency, getCustomerToken, requestStorefrontApi, StorefrontApiError } from "../../lib/storefront";
+import { startCustomerSession } from "../../lib/bag";
 
 type User = {
   id?: string;
@@ -167,7 +168,7 @@ export default function AccountPage() {
       });
       const authToken = response.data?.token ?? "";
       if (!authToken) throw new Error("Auth token missing from response");
-      saveCustomerToken(authToken);
+      await startCustomerSession(authToken);
       setToken(authToken);
       setUser(response.data?.user ?? null);
       setMessage(mode === "login" ? "Welcome back. Your account is ready." : "Your customer account is ready.");

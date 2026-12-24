@@ -102,6 +102,17 @@ const orderSchema = new Schema(
       required: true,
       index: true
     },
+    /** The account that placed the order. Empty for guests, and for orders older than this field. */
+    customer: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    /** Placed without an account. Nobody proved that the email is theirs, so it never unlocks this order. */
+    isGuest: {
+      type: Boolean,
+      default: false
+    },
     customerName: {
       type: String,
       required: true,

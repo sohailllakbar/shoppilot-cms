@@ -44,6 +44,7 @@ const emptySettingsForm = {
   maintenanceMode: false,
   maintenanceMessage: "",
   isStoreActive: true,
+  guestCheckoutEnabled: true,
   copyrightText: "",
   privacyPolicyUrl: "",
   termsAndConditionsUrl: "",
@@ -110,6 +111,7 @@ const toForm = (settings: StoreSettings | null): SettingsForm => ({
   maintenanceMode: settings?.maintenanceMode ?? false,
   maintenanceMessage: settings?.maintenanceMessage ?? "",
   isStoreActive: settings?.isStoreActive ?? true,
+  guestCheckoutEnabled: settings?.guestCheckoutEnabled ?? true,
   copyrightText: settings?.copyrightText ?? "",
   privacyPolicyUrl: settings?.privacyPolicyUrl ?? "",
   termsAndConditionsUrl: settings?.termsAndConditionsUrl ?? "",
@@ -154,6 +156,7 @@ const toSettingsPayload = (form: SettingsForm) => ({
   maintenanceMode: form.maintenanceMode,
   maintenanceMessage: form.maintenanceMessage.trim(),
   isStoreActive: form.isStoreActive,
+  guestCheckoutEnabled: form.guestCheckoutEnabled,
   copyrightText: form.copyrightText.trim(),
   privacyPolicyUrl: form.privacyPolicyUrl.trim(),
   termsAndConditionsUrl: form.termsAndConditionsUrl.trim(),
@@ -334,7 +337,9 @@ export default function SettingsPage() {
                 <div className="grid gap-3 sm:flex sm:flex-wrap">
                   <Checkbox label="Cash on delivery" checked={form.cashOnDeliveryEnabled} onChange={(value) => updateForm("cashOnDeliveryEnabled", value)} />
                   <Checkbox label="Bank transfer" checked={form.bankTransferEnabled} onChange={(value) => updateForm("bankTransferEnabled", value)} />
+                  <Checkbox label="Order without an account" checked={form.guestCheckoutEnabled} onChange={(value) => updateForm("guestCheckoutEnabled", value)} />
                 </div>
+                {!form.guestCheckoutEnabled ? <p className="text-sm leading-6 text-zinc-400">Customers must sign in before they can order. Some will leave instead.</p> : null}
                 {form.bankTransferEnabled ? (
                   <>
                     <Textarea label="Where customers send the money" value={form.bankTransferDetails} onChange={(value) => updateForm("bankTransferDetails", value)} />

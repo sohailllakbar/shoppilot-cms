@@ -154,6 +154,7 @@ export type SiteSettings = {
   secondaryColor?: string;
   language?: string;
   taxEnabled?: boolean;
+  guestCheckoutEnabled?: boolean;
   cashOnDeliveryEnabled?: boolean;
   bankTransferEnabled?: boolean;
   bankTransferDetails?: string;

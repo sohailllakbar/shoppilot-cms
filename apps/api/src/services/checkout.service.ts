@@ -132,11 +132,12 @@ const getSnapshotImage = (product: ProductDocument, variant?: ProductVariantSnap
   return product.images[0] ?? "";
 };
 
-const assertCanOrder = async (paymentMethod: CheckoutInput["paymentMethod"]) => {
+const assertCanOrder = async (paymentMethod: CheckoutInput["paymentMethod"], isGuest: boolean) => {
   const settings = await SettingsModel.findOne({}).lean();
   // The storefront hides checkout too, but a page opened before the store closed can still send an order.
   const closedReason = orderingClosedReason(settings);
   if (closedReason) throw new ApiError(409, closedReason);
+  if (isGuest && settings?.guestCheckoutEnabled === false) throw new ApiError(403, "Please sign in to place your order");
 
   if (!availablePaymentMethods(settings).includes(paymentMethod)) {
     throw new ApiError(400, "Selected payment method is not available");
@@ -262,8 +263,8 @@ const assertDeliveryAllowed = (totals: Awaited<ReturnType<typeof calculateChecko
   }
 };
 
-export const completeCheckout = async (userId: string, input: CheckoutInput) => {
-  await assertCanOrder(input.paymentMethod);
+export const completeCheckout = async (userId: string, input: CheckoutInput, { isGuest = false } = {}) => {
+  await assertCanOrder(input.paymentMethod, isGuest);
   const session = await mongoose.startSession();
 
   try {
@@ -278,6 +279,8 @@ export const completeCheckout = async (userId: string, input: CheckoutInput) => 
       const [order] = await OrderModel.create(
         [
           {
+            customer: isGuest ? null : userId,
+            isGuest,
             customerName: input.customerName,
             customerEmail: input.customerEmail,
             customerPhone: input.customerPhone,

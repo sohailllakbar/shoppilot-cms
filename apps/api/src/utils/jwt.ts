@@ -25,5 +25,26 @@ export const signAuthToken = (payload: AuthTokenPayload, options?: { expiresIn?:
 };
 
 export const verifyAuthToken = (token: string) => {
-  return jwt.verify(token, env.jwtSecret) as AuthTokenPayload;
+  const payload = jwt.verify(token, env.jwtSecret) as AuthTokenPayload & { guestId?: string };
+  // A guest bag is signed with the same secret, but it must never count as a sign-in.
+  if (payload.guestId) throw new jwt.JsonWebTokenError("Not a sign-in token");
+  return payload;
+};
+
+export type GuestTokenPayload = {
+  /** Stands in for the user id on a guest's bag. */
+  guestId: string;
+  storeId: string;
+};
+
+export const signGuestToken = (payload: GuestTokenPayload) => jwt.sign(payload, env.jwtSecret, { expiresIn: "90d" });
+
+/** Null when it is not a guest token, or no longer a valid one. */
+export const readGuestToken = (token: string): GuestTokenPayload | null => {
+  try {
+    const { guestId, storeId } = jwt.verify(token, env.jwtSecret) as Partial<GuestTokenPayload>;
+    return guestId && storeId ? { guestId, storeId } : null;
+  } catch {
+    return null;
+  }
 };

@@ -1,4 +1,5 @@
 
+import { addToBag } from "../lib/bag";
 import { Link, useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { MouseEvent, PointerEvent } from "react";
@@ -459,18 +460,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
       setNotice({ tone: "error", text: "This option combination is not available." });
       return false;
     }
-    const token = getCustomerToken();
-    if (!token) {
-      setNotice({ tone: "warning", text: "Sign in or create an account to add this product to your bag." });
-      return false;
-    }
 
     setIsCartSaving(true);
     try {
-      await requestStorefrontApi("/api/cart", {
-        method: "POST",
-        body: JSON.stringify({ product: product._id, quantity, selectedOptions: selectedOptionSnapshots, selectedVariantId: selectedVariant?.id ?? "" })
-      }, token);
+      await addToBag({ product: product._id, quantity, selectedOptions: selectedOptionSnapshots, selectedVariantId: selectedVariant?.id ?? "" });
       notifyCartUpdated();
       setNotice({ tone: "success", text: "Added to your bag." });
       if (redirectTo) navigate(redirectTo);

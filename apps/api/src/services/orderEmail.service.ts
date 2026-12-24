@@ -10,6 +10,7 @@ export type ConfirmableOrder = Omit<OrderEmailDetails, "orderNumber"> & {
   _id: Types.ObjectId | string;
   storeId: Types.ObjectId | string;
   customerEmail: string;
+  isGuest?: boolean;
 };
 
 // New stores start with an example.com placeholder, which must never be shown or written to.
@@ -28,7 +29,8 @@ const loadSender = async (order: ConfirmableOrder) => {
     supportEmail: realAddress(settings?.supportEmail),
     storeEmail: realAddress(settings?.storeEmail),
     bankDetails: settings?.bankTransferDetails?.trim() ?? "",
-    accountUrl: `${env.storefrontUrl.replace("{slug}", store.slug).replace(/\/+$/, "")}/account`,
+    // A guest has no account page to look at.
+    accountUrl: order.isGuest ? "" : `${env.storefrontUrl.replace("{slug}", store.slug).replace(/\/+$/, "")}/account`,
     // Same short number the storefront and the admin show.
     order: { ...order, orderNumber: `ORD-${String(order._id).slice(-6).toUpperCase()}` }
   };

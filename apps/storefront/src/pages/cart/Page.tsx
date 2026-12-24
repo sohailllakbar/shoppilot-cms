@@ -4,7 +4,8 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { notifyCartUpdated } from "../../components/CartActionLink";
 import { PageBanner } from "../../components/PageBanner";
-import { clearCustomerToken, formatMoney as formatStoreMoney, getCustomerToken, requestStorefrontApi, StorefrontApiError, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
+import { addToBag, forgetShopper, getShopperToken, isExpiredShopper } from "../../lib/bag";
+import { formatMoney as formatStoreMoney, getCustomerToken, requestStorefrontApi, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
 
 type CartItem = {
   product: string | {
@@ -86,45 +87,38 @@ function CartContent() {
       });
       setCart(loaded);
     } catch (loadError) {
-      // An expired login gets the sign-in view; any other failure must not look like an empty bag.
-      if (loadError instanceof StorefrontApiError && loadError.status === 401) {
-        clearCustomerToken();
+      // An expired login or guest bag starts empty; any other failure must not look like an empty bag.
+      if (isExpiredShopper(loadError)) {
+        forgetShopper();
         setToken("");
         return;
       }
       setLoadFailed(true);
-      setError(loadError instanceof Error ? loadError.message : "Unable to load cart");
+      setError(loadError instanceof Error ? loadError.message : "Unable to load your bag");
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    const storedToken = getCustomerToken();
-    setToken(storedToken);
-    if (!storedToken) {
-      setIsLoading(false);
-      return;
-    }
-
     const initializeCart = async () => {
       if (productToAdd && !productAddAttempted.current) {
         productAddAttempted.current = true;
         try {
           setIsSaving(productToAdd);
-          await requestStorefrontApi<CartResponse>("/api/cart", {
-            method: "POST",
-            body: JSON.stringify({ product: productToAdd, quantity: 1 })
-          }, storedToken);
-          setMessage("Product added to cart.");
+          await addToBag({ product: productToAdd, quantity: 1 });
+          setMessage("Added to your bag.");
           notifyCartUpdated();
         } catch (addError) {
-          setError(addError instanceof Error ? addError.message : "Unable to add product to cart");
+          setError(addError instanceof Error ? addError.message : "Unable to add this to your bag");
         } finally {
           setIsSaving("");
         }
       }
-      await loadCart(storedToken);
+      const storedToken = getShopperToken();
+      setToken(storedToken);
+      if (storedToken) await loadCart(storedToken);
+      else setIsLoading(false);
     };
 
     void initializeCart();
@@ -143,10 +137,10 @@ function CartContent() {
         body: JSON.stringify({ quantity, optionSignature: item.optionSignature })
       }, token);
       setCart(response.data?.cart ?? emptyCart);
-      if (quantity === 0) setMessage("Item removed from cart.");
+      if (quantity === 0) setMessage("Item removed from your bag.");
       notifyCartUpdated();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to update cart");
+      setError(saveError instanceof Error ? saveError.message : "Unable to update your bag");
     } finally {
       setIsSaving("");
     }
@@ -163,7 +157,7 @@ function CartContent() {
     try {
       const response = await requestStorefrontApi<CartResponse>(`/api/cart/${id}${signatureQuery}`, { method: "DELETE" }, token);
       setCart(response.data?.cart ?? emptyCart);
-      setMessage("Item removed from cart.");
+      setMessage("Item removed from your bag.");
       notifyCartUpdated();
     } catch (removeError) {
       setError(removeError instanceof Error ? removeError.message : "Unable to remove item");
@@ -174,7 +168,7 @@ function CartContent() {
 
   const clearCart = async () => {
     if (!token) return;
-    const confirmed = window.confirm("Clear all cart items?");
+    const confirmed = window.confirm("Remove everything from your bag?");
     if (!confirmed) return;
     setIsSaving("clear");
     setError("");
@@ -182,30 +176,14 @@ function CartContent() {
     try {
       const response = await requestStorefrontApi<CartResponse>("/api/cart", { method: "DELETE" }, token);
       setCart(response.data?.cart ?? emptyCart);
-      setMessage("Cart cleared.");
+      setMessage("Your bag is cleared.");
       notifyCartUpdated();
     } catch (clearError) {
-      setError(clearError instanceof Error ? clearError.message : "Unable to clear cart");
+      setError(clearError instanceof Error ? clearError.message : "Unable to clear your bag");
     } finally {
       setIsSaving("");
     }
   };
-
-  if (!token) {
-    return (
-      <CartShell>
-        {isLoading ? (
-          <LoadingState />
-        ) : (
-          <EmptyState
-            title="Sign in to see your bag"
-            text="Your bag is saved to your account, so you can pick up where you left off on any device."
-            action={{ to: "/account?next=/cart", label: "Sign in or register" }}
-          />
-        )}
-      </CartShell>
-    );
-  }
 
   return (
     <CartShell>
@@ -217,7 +195,12 @@ function CartContent() {
       ) : loadFailed ? (
         <button type="button" onClick={() => void loadCart(token)} className="mx-auto my-12 flex min-h-12 items-center justify-center rounded-full bg-brand px-8 text-sm font-bold uppercase tracking-[0.08em] text-on-brand">Try again</button>
       ) : !cart.items.length ? (
-        <EmptyState title="Your bag is empty" text="Find something you love and it will show up here." action={{ to: "/products", label: "Start shopping" }} />
+        <>
+          <EmptyState title="Your bag is empty" text="Find something you love and it will show up here." action={{ to: "/products", label: "Start shopping" }} />
+          {!getCustomerToken() ? (
+            <p className="-mt-8 pb-12 text-center text-sm text-slate-500">Saved a bag before? <Link to="/account?next=/cart" className="inline-flex min-h-11 items-center font-semibold text-slate-950 underline underline-offset-4">Sign in</Link></p>
+          ) : null}
+        </>
       ) : (
         <>
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">

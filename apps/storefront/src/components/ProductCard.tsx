@@ -1,7 +1,8 @@
 import { responsiveImage } from "@shoppilot/shared";
 import { Link } from "react-router-dom";
 import { useState } from "react";
-import { categoryName, fallbackImage, formatMoney, getCustomerToken, requestStorefrontApi, type Product } from "../lib/storefront";
+import { addToBag } from "../lib/bag";
+import { categoryName, fallbackImage, formatMoney, type Product } from "../lib/storefront";
 import { notifyCartUpdated } from "./CartActionLink";
 import { notifyCartAdded } from "./miniCartEvents";
 import { openQuickAdd } from "./quickAddEvents";
@@ -53,19 +54,15 @@ export function ProductCard({
   const quickAdd = async () => {
     if (!canQuickAdd) return;
 
-    // Sizes and colours are chosen in the picker, which also handles signing in.
-    const token = getCustomerToken();
-    if (!token || needsOptionChoice(product)) {
+    // Sizes and colours are chosen in the picker.
+    if (needsOptionChoice(product)) {
       openQuickAdd(product);
       return;
     }
 
     setQuickAddState("saving");
     try {
-      await requestStorefrontApi("/api/cart", {
-        method: "POST",
-        body: JSON.stringify({ product: product._id, quantity: 1 })
-      }, token);
+      await addToBag({ product: product._id, quantity: 1 });
       setQuickAddState("added");
       notifyCartUpdated();
       notifyCartAdded();

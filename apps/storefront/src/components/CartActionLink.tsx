@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { getCustomerToken, requestStorefrontApi } from "../lib/storefront";
+import { getShopperToken } from "../lib/bag";
+import { requestStorefrontApi } from "../lib/storefront";
 
 type CartResponse = {
   cart?: {
@@ -21,7 +22,7 @@ export function useCartCount() {
 
   useEffect(() => {
     const loadCount = async () => {
-      const token = getCustomerToken();
+      const token = getShopperToken();
       if (!token) {
         setCount(0);
         return;

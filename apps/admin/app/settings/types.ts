@@ -111,6 +111,7 @@ export type StoreSettings = {
   maintenanceMode: boolean;
   maintenanceMessage: string;
   isStoreActive: boolean;
+  guestCheckoutEnabled: boolean;
   copyrightText: string;
   privacyPolicyUrl: string;
   termsAndConditionsUrl: string;

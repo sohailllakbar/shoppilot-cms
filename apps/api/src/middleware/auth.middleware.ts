@@ -8,7 +8,7 @@ import { ApiError } from "../utils/api-error.js";
 import { verifyAuthToken } from "../utils/jwt.js";
 import { logger } from "../utils/logger.js";
 
-const readBearerToken = (authorizationHeader?: string) => {
+export const readBearerToken = (authorizationHeader?: string) => {
   if (!authorizationHeader?.startsWith("Bearer ")) {
     return null;
   }
@@ -20,7 +20,7 @@ const readBearerToken = (authorizationHeader?: string) => {
  * Only a bad token means "sign in again". When the database cannot be reached the session may be
  * perfectly good, and answering 401 would make the admin and the storefront throw it away.
  */
-const toAuthError = (error: unknown) => {
+export const toAuthError = (error: unknown) => {
   if (error instanceof ApiError) return error;
   if (error instanceof jwt.JsonWebTokenError || error instanceof mongoose.Error.CastError) return new ApiError(401, "Authentication required");
   logger.error("Could not check a session", { error: error instanceof Error ? error.message : String(error) });

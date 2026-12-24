@@ -26,6 +26,7 @@ export type Order = {
   subtotal: number;
   deliveryFee: number;
   discount: number;
+  isGuest?: boolean;
   taxLines?: Array<{ label: string; amount: number; included: boolean }>;
   totalAmount: number;
   paymentMethod: PaymentMethod;

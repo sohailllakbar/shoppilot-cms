@@ -83,11 +83,16 @@ const cartSchema = new Schema(
       required: true,
       index: true
     },
+    /** The customer, or a guest's own id from their guest token (see shopper.middleware.ts). */
     user: {
       type: Schema.Types.ObjectId,
       ref: "User",
       required: true,
       index: true
+    },
+    /** Only on guest bags, so forgotten ones clean themselves up. */
+    expiresAt: {
+      type: Date
     },
     items: {
       type: [cartItemSchema],
@@ -110,6 +115,7 @@ const cartSchema = new Schema(
 );
 
 cartSchema.index({ storeId: 1, user: 1 }, { unique: true });
+cartSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 cartSchema.plugin(tenantScopePlugin);
 
