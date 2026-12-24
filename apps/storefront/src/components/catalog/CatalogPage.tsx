@@ -161,7 +161,8 @@ export function CatalogPageShell({
   emptyTitle,
   emptyDescription,
   heroImage,
-  startState
+  startState,
+  note
 }: {
   context: CatalogContext;
   label: string;
@@ -180,6 +181,8 @@ export function CatalogPageShell({
   emptyDescription: string;
   heroImage?: string;
   startState?: ReactNode;
+  /** A short message above the products. */
+  note?: string;
 }) {
   const activeCategory = categories.find((category) => category._id === params.category);
   const activeFilters = buildActiveFilters(params, context, activeCategory);
@@ -226,6 +229,7 @@ export function CatalogPageShell({
             <div className="mt-5 sm:mt-7">
               {hasProducts ? (
                 <>
+                  {note ? <p role="status" className="mb-5 rounded-lg bg-[#faf6ef] px-4 py-3 text-sm font-medium text-slate-700">{note}</p> : null}
                   <CatalogProductGrid products={products} currency={currency} />
                   {totalPages > 1 ? <CatalogPagination basePath={basePath} params={params} page={page} totalPages={totalPages} /> : null}
                 </>

@@ -3,6 +3,7 @@ import { AnnouncementBarSettingsModel, AnnouncementItemModel, type AnnouncementI
 import { SettingsModel } from "../models/settings.model.js";
 import { getStoreTimeZone } from "./settings.service.js";
 import { ApiError } from "../utils/api-error.js";
+import { escapeRegex } from "../utils/search.js";
 import { fillFreeDelivery } from "../utils/free-delivery.js";
 import { resolveScheduleBoundary } from "../utils/timezone.js";
 import type {
@@ -65,7 +66,7 @@ const buildAdminItemFilter = (query: ListAnnouncementItemsQuery): FilterQuery<An
   }
 
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [{ text: searchPattern }, { href: searchPattern }, { icon: searchPattern }];
   }
 

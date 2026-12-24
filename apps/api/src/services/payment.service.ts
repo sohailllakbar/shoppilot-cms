@@ -5,6 +5,7 @@ import { PaymentHistoryModel } from "../models/paymentHistory.model.js";
 import { PaymentTransactionModel, type PaymentTransaction } from "../models/paymentTransaction.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { escapeRegex } from "../utils/search.js";
 import { nextDocumentNumber } from "../utils/document-number.js";
 import { roundMoney } from "../utils/money.js";
 import type {
@@ -216,7 +217,7 @@ const buildFilter = (query: ListPaymentsQuery): FilterQuery<PaymentTransaction> 
   if (query.dateFrom || query.dateTo) filter.transactionDate = { ...(query.dateFrom ? { $gte: query.dateFrom } : {}), ...(query.dateTo ? { $lte: query.dateTo } : {}) };
   if (query.minAmount || query.maxAmount) filter.amount = { ...(query.minAmount ? { $gte: query.minAmount } : {}), ...(query.maxAmount ? { $lte: query.maxAmount } : {}) };
   if (query.search) {
-    const pattern = new RegExp(query.search, "i");
+    const pattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [
       { transactionNumber: pattern },
       { customerName: pattern },

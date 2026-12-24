@@ -5,6 +5,7 @@ import { ProductModel } from "../models/product.model.js";
 import { StoreModel, type Store } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { escapeRegex } from "../utils/search.js";
 import { passwordResetEmail, storeAdminWelcomeEmail } from "../utils/email-templates.js";
 import { signAuthToken } from "../utils/jwt.js";
 import { sendEmail } from "../utils/mailer.js";
@@ -72,7 +73,7 @@ const buildStoreFilter = (query: ListStoresQuery): FilterQuery<Store> => {
   const filter: FilterQuery<Store> = {};
 
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
 
     filter.$or = [{ name: searchPattern }, { slug: searchPattern }];
   }

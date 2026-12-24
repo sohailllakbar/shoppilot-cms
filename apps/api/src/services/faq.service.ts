@@ -1,6 +1,7 @@
 import type { FilterQuery, SortOrder } from "mongoose";
 import { FAQModel, type FAQ } from "../models/faq.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { escapeRegex } from "../utils/search.js";
 import type {
   CreateFAQInput,
   ListActiveFAQsQuery,
@@ -33,7 +34,7 @@ const buildFAQFilter = (query: ListFAQsQuery): FilterQuery<FAQ> => {
   }
 
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
 
     filter.$or = [
       { question: searchPattern },

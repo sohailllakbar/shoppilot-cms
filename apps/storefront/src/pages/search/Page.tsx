@@ -24,12 +24,13 @@ export default function SearchPage() {
       <CatalogPageShell
         context="search"
         label="Search"
-        title={term ? <>Search results for: <span className="font-medium text-slate-700">{term}</span></> : "Find the right product faster"}
+        title={term ? <>Search results for: <span className="break-words">&ldquo;{term}&rdquo;</span></> : "Find the right product faster"}
         description={`Search products by name, category, SKU, tags, and product attributes across ${settings.storeName}.`}
         basePath="/search"
         params={params}
         products={products}
         total={productsData.pagination.total}
+        note={productsData.closestMatches ? `Nothing matches all of "${term}". These are the closest products.` : undefined}
         page={page}
         totalPages={productsData.pagination.totalPages || 1}
         categories={categories}

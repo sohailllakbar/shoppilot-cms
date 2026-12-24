@@ -2,6 +2,7 @@ import type { FilterQuery, SortOrder } from "mongoose";
 import { TaxCalculationLogModel } from "../models/taxCalculationLog.model.js";
 import { TaxRuleModel, type TaxRule } from "../models/taxRule.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { escapeRegex } from "../utils/search.js";
 import { quoteDelivery } from "../utils/delivery.js";
 import { roundMoney } from "../utils/money.js";
 import { calculateTax, type TaxInput } from "../utils/tax.js";
@@ -51,7 +52,7 @@ const buildRuleFilter = (query: ListTaxRulesQuery): FilterQuery<TaxRule> => {
   if (typeof query.isActive === "boolean") filter.isActive = query.isActive;
   if (typeof query.isDefault === "boolean") filter.isDefault = query.isDefault;
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [{ name: searchPattern }, { slug: searchPattern }, { description: searchPattern }, { ruleType: searchPattern }, { label: searchPattern }, { country: searchPattern }, { province: searchPattern }, { city: searchPattern }, { notes: searchPattern }];
   }
   return filter;

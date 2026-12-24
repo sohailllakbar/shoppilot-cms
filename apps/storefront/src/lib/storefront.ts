@@ -121,6 +121,8 @@ export type CollectionDetailResponse = {
 
 export type ProductListResponse = {
   items: Product[];
+  /** Set when nothing answered every searched word, so these answer only some of them. */
+  closestMatches?: boolean;
   pagination: Pagination;
 };
 

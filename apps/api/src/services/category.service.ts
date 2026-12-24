@@ -2,6 +2,7 @@ import type { FilterQuery } from "mongoose";
 import { CategoryModel, type Category } from "../models/category.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { escapeRegex } from "../utils/search.js";
 import type {
   CreateCategoryInput,
   ListCategoriesQuery,
@@ -16,7 +17,7 @@ const buildCategoryFilter = (query: ListCategoriesQuery): FilterQuery<Category> 
   const filter: FilterQuery<Category> = {};
 
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
 
     filter.$or = [{ name: searchPattern }, { slug: searchPattern }, { description: searchPattern }];
   }

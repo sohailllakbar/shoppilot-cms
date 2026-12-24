@@ -3,6 +3,7 @@ import { CategoryModel } from "../models/category.model.js";
 import { CollectionModel, type Collection } from "../models/collection.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { escapeRegex } from "../utils/search.js";
 import type { CreateCollectionInput, GetCollectionBySlugQuery, ListCollectionsQuery, UpdateCollectionInput } from "../validators/collection.validation.js";
 
 type MutationContext = {
@@ -14,13 +15,11 @@ const buildCollectionFilter = (query: ListCollectionsQuery): FilterQuery<Collect
   if (typeof query.isActive === "boolean") filter.isActive = query.isActive;
   if (query.sourceType) filter.sourceType = query.sourceType;
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [{ name: searchPattern }, { slug: searchPattern }, { description: searchPattern }, { productTags: searchPattern }];
   }
   return filter;
 };
-
-const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const effectivePriceExpression = {
   $ifNull: ["$discountPrice", "$price"]
