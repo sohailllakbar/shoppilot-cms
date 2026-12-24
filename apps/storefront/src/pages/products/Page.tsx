@@ -1,17 +1,16 @@
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { useLoaderData } from "react-router-dom";
-import { buildCatalogFilterOptions, CatalogPageShell } from "../../components/catalog/CatalogPage";
+import { CatalogPageShell } from "../../components/catalog/CatalogPage";
 import { fallbackSettings, type ProductsLoaderData } from "./loader";
 
 export { productsLoader } from "./loader";
 
 export default function ProductsPage() {
   useDocumentMeta({ title: "All products" });
-  const { params, page, settingsData, productsData, categoriesData, filtersProductData } = useLoaderData() as ProductsLoaderData;
+  const { params, page, settingsData, productsData, categoriesData, filterOptions } = useLoaderData() as ProductsLoaderData;
 
   const settings = { ...fallbackSettings, ...settingsData.settings };
   const categories = categoriesData.items.filter((category) => category.isActive !== false);
-  const filterOptions = buildCatalogFilterOptions(filtersProductData.items);
 
   return (
     <>

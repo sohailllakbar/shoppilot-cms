@@ -1,13 +1,12 @@
 import { useLoaderData } from "react-router-dom";
-import { buildCatalogFilterOptions, CatalogPageShell } from "../../components/catalog/CatalogPage";
+import { CatalogPageShell } from "../../components/catalog/CatalogPage";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import type { CollectionLoaderData } from "./loader";
 
 export { collectionDetailLoader } from "./loader";
 
 export default function CollectionPage() {
-  const { data, params, page, settingsData, categories, filtersProductData } = useLoaderData() as CollectionLoaderData;
-  const filterOptions = buildCatalogFilterOptions(filtersProductData.items);
+  const { data, params, page, settingsData, categories, filterOptions } = useLoaderData() as CollectionLoaderData;
   useDocumentMeta({ title: data.collection.name, description: data.collection.description || `Browse ${data.collection.name}`, image: data.collection.image });
   const collectionImage = data.collection.image;
 

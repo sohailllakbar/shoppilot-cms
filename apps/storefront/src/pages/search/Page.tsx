@@ -1,7 +1,7 @@
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { Link, useLoaderData } from "react-router-dom";
 import { ProductCard } from "../../components/ProductCard";
-import { buildCatalogFilterOptions, CatalogPageShell } from "../../components/catalog/CatalogPage";
+import { CatalogPageShell } from "../../components/catalog/CatalogPage";
 import type { Category, Product } from "../../lib/storefront";
 import type { SearchLoaderData } from "./loader";
 
@@ -9,12 +9,11 @@ export { searchLoader } from "./loader";
 
 export default function SearchPage() {
   useDocumentMeta({ title: "Search" });
-  const { params, term, page, shouldShowResults, settingsData, productsData, categoriesData, filtersProductData } = useLoaderData() as SearchLoaderData;
+  const { params, term, page, shouldShowResults, settingsData, productsData, categoriesData, filterOptions } = useLoaderData() as SearchLoaderData;
 
   const settings = settingsData.settings;
   const products = productsData.items;
   const categories = categoriesData.items.filter((category) => category.isActive !== false);
-  const filterOptions = buildCatalogFilterOptions(filtersProductData.items);
   const currency = settings.currencySymbol || settings.currency;
 
   return (

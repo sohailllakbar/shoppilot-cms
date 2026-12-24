@@ -1,5 +1,5 @@
 import { fetchStorefrontApi, loadStorefrontApi } from "../../lib/storefront";
-import { buildProductCatalogQuery, normaliseCatalogPage, type CatalogParams } from "../../components/catalog/CatalogPage";
+import { buildProductCatalogQuery, normaliseCatalogPage, loadCatalogFilters, readCatalogParams, type CatalogFilterOptions, type CatalogParams } from "../../components/catalog/CatalogPage";
 import type { Category, ProductListResponse } from "../../lib/storefront";
 
 export type SettingsResponse = {
@@ -25,13 +25,12 @@ export type CategoryDetailLoaderData = {
   page: number;
   settingsData: SettingsResponse;
   productsData: ProductListResponse;
-  filtersProductData: ProductListResponse;
+  filterOptions: CatalogFilterOptions;
 };
 
 export async function categoryDetailLoader({ params, request }: { params: { slug?: string }; request: Request }): Promise<CategoryDetailLoaderData> {
   const slug = params.slug ?? "";
-  const url = new URL(request.url);
-  const queryParams = Object.fromEntries(url.searchParams) as CatalogParams;
+  const queryParams = readCatalogParams(request);
 
   const { category } = await loadCategory(slug);
   if (!category) {
@@ -41,11 +40,11 @@ export async function categoryDetailLoader({ params, request }: { params: { slug
   const page = normaliseCatalogPage(queryParams.page);
   const productQuery = buildProductCatalogQuery({ ...queryParams, category: category._id }, page);
 
-  const [settingsData, productsData, filtersProductData] = await Promise.all([
+  const [settingsData, productsData, filterOptions] = await Promise.all([
     fetchStorefrontApi<SettingsResponse>("/api/settings", { settings: { currency: "PKR", currencySymbol: "PKR" } }),
     loadStorefrontApi<ProductListResponse>(`/api/products?${productQuery.toString()}`, { items: [], pagination: { page, limit: 12, total: 0, totalPages: 1 } }),
-    fetchStorefrontApi<ProductListResponse>(`/api/products?page=1&limit=100&isActive=true&category=${category._id}`, { items: [], pagination: { page: 1, limit: 100, total: 0, totalPages: 1 } })
+    loadCatalogFilters({ category: category._id })
   ]);
 
-  return { category, params: queryParams, page, settingsData, productsData, filtersProductData };
+  return { category, params: queryParams, page, settingsData, productsData, filterOptions };
 }

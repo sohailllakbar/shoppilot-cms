@@ -4,6 +4,7 @@ import {
   deleteProductController,
   getProductBySlugController,
   getProductController,
+  getProductFiltersController,
   listProductsController,
   updateProductController
 } from "../controllers/product.controller.js";
@@ -16,6 +17,7 @@ import {
   createProductSchema,
   getProductByIdSchema,
   getProductBySlugSchema,
+  productFiltersSchema,
   listProductsSchema,
   updateProductSchema
 } from "../validators/product.validation.js";
@@ -33,6 +35,7 @@ export const productRouter = Router();
 // is exactly the "products.view" grant every tier already has.
 productRouter.get("/", optionalAuthenticate, validate(listProductsSchema), liveContentOnly({ isActive: true }), listProductsController);
 // Public: only products that are on sale.
+productRouter.get("/filters", validate(productFiltersSchema), getProductFiltersController);
 productRouter.get("/slug/:slug", validate(getProductBySlugSchema), getProductBySlugController);
 productRouter.get("/:id", optionalAuthenticate, staffOnly, validate(getProductByIdSchema), getProductController);
 productRouter.post(

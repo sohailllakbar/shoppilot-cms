@@ -3,6 +3,7 @@ import { CategoryModel } from "../models/category.model.js";
 import { CollectionModel, type Collection } from "../models/collection.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { choiceFilters } from "../utils/catalog-filters.js";
 import { escapeRegex } from "../utils/search.js";
 import type { CreateCollectionInput, GetCollectionBySlugQuery, ListCollectionsQuery, UpdateCollectionInput } from "../validators/collection.validation.js";
 
@@ -133,11 +134,11 @@ const applyRuntimeProductFilters = (filter: FilterQuery<Product>, query: GetColl
     });
   }
 
-  if (query.category) filter.category = query.category;
-  if (query.size) filter.sizes = query.size;
-  if (query.color) filter.colors = query.color;
-  if (query.inStockOnly) filter.stock = { $gt: 0 };
-  if (query.tag) filter.tags = new RegExp(escapeRegex(query.tag), "i");
+  // Added to the collection's own rules, never in place of them.
+  if (query.category) andFilters.push({ category: query.category });
+  andFilters.push(...choiceFilters(query));
+  if (query.inStockOnly) andFilters.push({ stock: { $gt: 0 } });
+  if (query.tag) andFilters.push({ tags: new RegExp(escapeRegex(query.tag), "i") });
 
   const attributeFilter = parseAttributeFilter(query.attribute);
   if (attributeFilter) {
@@ -206,6 +207,13 @@ export const getCollectionById = async (id: string) => {
   const collection = await CollectionModel.findById(id).populate("linkedCategory", "name slug");
   if (!collection) throw new ApiError(404, "Collection not found");
   return collection;
+};
+
+/** The products a live collection holds, before a shopper narrows them down. */
+export const getLiveCollectionFilter = async (slug: string): Promise<FilterQuery<Product>> => {
+  const collection = await CollectionModel.findOne({ slug, isActive: true });
+  if (!collection) throw new ApiError(404, "Collection not found");
+  return buildProductFilterForCollection(collection);
 };
 
 export const getCollectionBySlugWithProducts = async (slug: string, query: GetCollectionBySlugQuery) => {

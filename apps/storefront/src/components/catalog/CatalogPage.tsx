@@ -2,7 +2,8 @@ import { Form, Link, useSubmit } from "react-router-dom";
 import type { ReactNode } from "react";
 import { PageBanner } from "../PageBanner";
 import { ProductCard } from "../ProductCard";
-import type { Category, Product } from "../../lib/storefront";
+import { cssColor } from "../../lib/productOptions";
+import { fetchStorefrontApi, type Category, type Product } from "../../lib/storefront";
 import { CatalogFilterDrawer } from "./CatalogFilterDrawer";
 
 export type CatalogParams = {
@@ -12,6 +13,8 @@ export type CatalogParams = {
   minPrice?: string;
   maxPrice?: string;
   stock?: string;
+  size?: string;
+  color?: string;
   tag?: string;
   attribute?: string;
   sort?: string;
@@ -23,6 +26,9 @@ export type CatalogFilterOption = {
 };
 
 export type CatalogFilterOptions = {
+  sizes: string[];
+  colors: { label: string; hex: string }[];
+  price: { min: number; max: number } | null;
   tags: CatalogFilterOption[];
   attributes: CatalogFilterOption[];
 };
@@ -51,33 +57,27 @@ export const normaliseCatalogPage = (value?: string) => {
 };
 
 export const hasCatalogFilters = (params: CatalogParams) =>
-  Boolean(params.category || params.minPrice || params.maxPrice || params.stock || params.tag || params.attribute || (params.sort && params.sort !== "relevance" && params.sort !== "featured"));
+  Boolean(params.category || params.minPrice || params.maxPrice || params.stock || params.size || params.color || params.tag || params.attribute || (params.sort && params.sort !== "relevance" && params.sort !== "featured"));
 
-export const buildCatalogFilterOptions = (products: Product[]): CatalogFilterOptions => {
-  const tags = new Set<string>();
-  const attributes = new Map<string, CatalogFilterOption>();
+const noFilterOptions: CatalogFilterOptions = { sizes: [], colors: [], tags: [], attributes: [], price: null };
 
-  products.forEach((product) => {
-    product.tags?.forEach((tag) => {
-      if (tag.trim()) tags.add(tag.trim());
-    });
-    product.attributes?.forEach((attribute) => {
-      if (!attribute.showOnStorefront) return;
-      const values = Array.isArray(attribute.value) ? attribute.value : attribute.value !== null && attribute.value !== undefined ? [String(attribute.value)] : [];
-      values.slice(0, 6).forEach((value) => {
-        const cleaned = String(value).trim();
-        if (!cleaned) return;
-        const key = `${attribute.key}:${cleaned}`;
-        attributes.set(key, { value: key, label: `${attribute.label}: ${cleaned}` });
-      });
-    });
-  });
-
-  return {
-    tags: [...tags].sort((left, right) => left.localeCompare(right)).slice(0, 16).map((tag) => ({ label: tag, value: tag })),
-    attributes: [...attributes.values()].slice(0, 16)
-  };
+/** What can be chosen in the filter panel, for the whole shop, one category or one collection. */
+export const loadCatalogFilters = async (scope: { category?: string; collection?: string } = {}): Promise<CatalogFilterOptions> => {
+  const query = new URLSearchParams(scope).toString();
+  const data = await fetchStorefrontApi<{ filters: CatalogFilterOptions }>(`/api/products/filters${query ? `?${query}` : ""}`, { filters: noFilterOptions });
+  return data.filters;
 };
+
+/** The choices in the page address. Ticking several sizes sends "size" several times; they are kept as "M,L". */
+export const readCatalogParams = (request: Request): CatalogParams => {
+  const params: Record<string, string> = {};
+  new URL(request.url).searchParams.forEach((value, key) => {
+    params[key] = params[key] && (key === "size" || key === "color") ? `${params[key]},${value}` : value;
+  });
+  return params as CatalogParams;
+};
+
+const splitChoices = (value?: string) => (value ?? "").split(",").map((item) => item.trim()).filter(Boolean);
 
 export const buildProductCatalogQuery = (params: CatalogParams, page: number, limit = 12) => {
   const query = new URLSearchParams({ page: String(page), limit: String(limit), isActive: "true" });
@@ -87,6 +87,8 @@ export const buildProductCatalogQuery = (params: CatalogParams, page: number, li
   if (params.minPrice) query.set("minPrice", params.minPrice);
   if (params.maxPrice) query.set("maxPrice", params.maxPrice);
   if (params.stock === "in") query.set("inStockOnly", "true");
+  if (params.size) query.set("size", params.size);
+  if (params.color) query.set("color", params.color);
   if (params.tag) query.set("tag", params.tag);
   if (params.attribute) query.set("attribute", params.attribute);
   if (params.sort) query.set("sort", params.sort);
@@ -101,6 +103,8 @@ export const buildCollectionCatalogQuery = (params: CatalogParams, page: number,
   if (params.minPrice) query.set("minPrice", params.minPrice);
   if (params.maxPrice) query.set("maxPrice", params.maxPrice);
   if (params.stock === "in") query.set("inStockOnly", "true");
+  if (params.size) query.set("size", params.size);
+  if (params.color) query.set("color", params.color);
   if (params.tag) query.set("tag", params.tag);
   if (params.attribute) query.set("attribute", params.attribute);
   if (params.sort) query.set("sort", params.sort);
@@ -130,13 +134,20 @@ const pageHref = (basePath: string, params: CatalogParams, overrides: Partial<Ca
   return `${basePath}${query.toString() ? `?${query.toString()}` : ""}`;
 };
 
+/** `rest` is what stays in the address when this one is removed, such as the other chosen sizes. */
+type ActiveFilter = { key: keyof CatalogParams; label: string; value: string; rest?: string };
+
 function buildActiveFilters(params: CatalogParams, context: CatalogContext, activeCategory?: Category) {
-  const filters: { key: keyof CatalogParams; label: string; value: string }[] = [];
+  const filters: ActiveFilter[] = [];
   const sortOptions = sortOptionsForContext(context);
   if (params.q) filters.push({ key: "q", label: `Keyword: ${params.q}`, value: params.q });
   if (params.category && activeCategory) filters.push({ key: "category", label: `Category: ${activeCategory.name}`, value: params.category });
   if (params.minPrice) filters.push({ key: "minPrice", label: `Min ${params.minPrice}`, value: params.minPrice });
   if (params.maxPrice) filters.push({ key: "maxPrice", label: `Max ${params.maxPrice}`, value: params.maxPrice });
+  (["size", "color"] as const).forEach((key) => {
+    const chosen = splitChoices(params[key]);
+    chosen.forEach((value) => filters.push({ key, label: `${key === "size" ? "Size" : "Colour"}: ${value}`, value, rest: chosen.filter((item) => item !== value).join(",") }));
+  });
   if (params.stock === "in") filters.push({ key: "stock", label: "In stock", value: "in" });
   if (params.tag) filters.push({ key: "tag", label: `Tag: ${params.tag}`, value: params.tag });
   if (params.attribute) filters.push({ key: "attribute", label: humanizeAttribute(params.attribute), value: params.attribute });
@@ -245,6 +256,10 @@ export function CatalogPageShell({
   );
 }
 
+const choiceClass = "inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white text-sm font-medium text-slate-800 transition hover:border-slate-950 peer-checked:border-brand peer-checked:bg-brand peer-checked:text-on-brand peer-focus-visible:ring-4 peer-focus-visible:ring-slate-950/20";
+
+const isChosen = (chosen: string | undefined, value: string) => splitChoices(chosen).some((item) => item.toLowerCase() === value.toLowerCase());
+
 function CatalogFilterPanel({ context, basePath, params, categories, filterOptions, preserveSearch }: { context: CatalogContext; basePath: string; params: CatalogParams; categories: Category[]; filterOptions: CatalogFilterOptions; preserveSearch: boolean }) {
   const defaultSort = context === "search" ? "relevance" : "featured";
   return (
@@ -260,10 +275,42 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
         </FilterSection>
       ) : null}
 
+      {filterOptions.sizes.length ? (
+        <FilterSection title="Size">
+          <div className="flex flex-wrap gap-2">
+            {filterOptions.sizes.map((size) => (
+              <label key={size} className="cursor-pointer">
+                <input type="checkbox" name="size" value={size} defaultChecked={isChosen(params.size, size)} className="peer sr-only" />
+                <span className={`${choiceClass} min-w-12 justify-center px-3`}>{size}</span>
+              </label>
+            ))}
+          </div>
+        </FilterSection>
+      ) : null}
+
+      {filterOptions.colors.length ? (
+        <FilterSection title="Colour">
+          <div className="flex flex-wrap gap-2">
+            {filterOptions.colors.map((color) => {
+              const swatch = color.hex || cssColor(color.label);
+              return (
+                <label key={color.label} className="cursor-pointer">
+                  <input type="checkbox" name="color" value={color.label} defaultChecked={isChosen(params.color, color.label)} className="peer sr-only" />
+                  <span className={`${choiceClass} gap-2 px-3.5`}>
+                    {swatch ? <span aria-hidden="true" className="h-4 w-4 rounded-full ring-1 ring-slate-400" style={{ background: swatch }} /> : null}
+                    {color.label}
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </FilterSection>
+      ) : null}
+
       <FilterSection title="Price range">
         <div className="grid grid-cols-2 gap-2">
-          <input name="minPrice" aria-label="Minimum price" inputMode="numeric" type="number" min="0" defaultValue={params.minPrice || ""} placeholder="Min" className="min-h-12 min-w-0 rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
-          <input name="maxPrice" aria-label="Maximum price" inputMode="numeric" type="number" min="0" defaultValue={params.maxPrice || ""} placeholder="Max" className="min-h-12 min-w-0 rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
+          <input name="minPrice" aria-label="Minimum price" inputMode="numeric" type="number" min="0" defaultValue={params.minPrice || ""} placeholder={filterOptions.price ? `From ${Math.floor(filterOptions.price.min)}` : "Min"} className="min-h-12 min-w-0 rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
+          <input name="maxPrice" aria-label="Maximum price" inputMode="numeric" type="number" min="0" defaultValue={params.maxPrice || ""} placeholder={filterOptions.price ? `To ${Math.ceil(filterOptions.price.max)}` : "Max"} className="min-h-12 min-w-0 rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
         </div>
       </FilterSection>
 
@@ -302,7 +349,7 @@ function CatalogSortDropdown({ context, basePath, params }: { context: CatalogCo
   const defaultSort = context === "search" ? "relevance" : "featured";
   return (
     <Form action={basePath} className="min-w-0">
-      {(["q", "category", "minPrice", "maxPrice", "stock", "tag", "attribute"] as (keyof CatalogParams)[]).map((key) => (
+      {(["q", "category", "minPrice", "maxPrice", "stock", "size", "color", "tag", "attribute"] as (keyof CatalogParams)[]).map((key) => (
         params[key] ? <input key={key} type="hidden" name={key} value={params[key]} /> : null
       ))}
       <label className="sr-only" htmlFor="catalog-sort">Sort products</label>
@@ -313,12 +360,12 @@ function CatalogSortDropdown({ context, basePath, params }: { context: CatalogCo
   );
 }
 
-function CatalogActiveFilters({ basePath, filters, params, preserveSearch }: { basePath: string; filters: { key: keyof CatalogParams; label: string; value: string }[]; params: CatalogParams; preserveSearch: boolean }) {
+function CatalogActiveFilters({ basePath, filters, params, preserveSearch }: { basePath: string; filters: ActiveFilter[]; params: CatalogParams; preserveSearch: boolean }) {
   if (!filters.length) return null;
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
       {filters.map((filter) => (
-        <Link key={`${filter.key}-${filter.value}`} to={pageHref(basePath, params, { [filter.key]: "", page: "" }, preserveSearch ? ["q"] : [])} className="rounded-full border border-[#e8dfd2] bg-[#fbfaf8] px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+        <Link key={`${filter.key}-${filter.value}`} to={pageHref(basePath, params, { [filter.key]: filter.rest ?? "", page: "" }, preserveSearch ? ["q"] : [])} className="rounded-full border border-[#e8dfd2] bg-[#fbfaf8] px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
           {filter.label} <span aria-hidden="true">x</span>
         </Link>
       ))}

@@ -3,11 +3,14 @@ import { requireStoreId } from "../context/tenant-context.js";
 import { CategoryModel } from "../models/category.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { buildCatalogFilters, choiceFilters } from "../utils/catalog-filters.js";
 import { escapeRegex, rankProducts, searchPatterns } from "../utils/search.js";
+import { getLiveCollectionFilter } from "./collection.service.js";
 import { assertProductLimitNotReached } from "./plan-limit.service.js";
 import type {
   CreateProductInput,
   ListProductsQuery,
+  ProductFiltersQuery,
   UpdateProductInput
 } from "../validators/product.validation.js";
 
@@ -87,6 +90,8 @@ const buildProductFilter = (query: ListProductsQuery, search: ProductSearch | nu
   if (search) {
     andFilters.push(...search.filters);
   }
+
+  andFilters.push(...choiceFilters(query));
 
   if (query.category) {
     filter.category = query.category;
@@ -264,6 +269,18 @@ export const listProducts = async (query: ListProductsQuery) => {
       totalPages: Math.ceil(total / query.limit)
     }
   };
+};
+
+/** The sizes, colours and other choices in the live products of the shop, a category or a collection. */
+export const getProductFilters = async (query: ProductFiltersQuery) => {
+  const products = await ProductModel.find({
+    ...(query.collection ? await getLiveCollectionFilter(query.collection) : {}),
+    ...(query.category ? { category: query.category } : {}),
+    isActive: true
+  })
+    .select("price discountPrice sizes colors tags attributes.key attributes.label attributes.value attributes.showOnStorefront options.name options.showOnStorefront options.choices.label options.choices.colorHex options.choices.enabled variants.enabled variants.stock variants.optionValues")
+    .lean();
+  return buildCatalogFilters(products);
 };
 
 export const getProductById = async (id: string) => {
