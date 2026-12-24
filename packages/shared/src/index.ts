@@ -21,3 +21,5 @@ export * from "./heroBanner/index";
 export * from "./heroSlider/index";
 
 export * from "./brand";
+
+export * from "./whatsapp";

@@ -1,6 +1,6 @@
 "use client";
 
-import { brandPalette, isHexColor, isTooLightForButtons } from "@shoppilot/shared";
+import { brandPalette, isHexColor, isTooLightForButtons, whatsappLink } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -364,7 +364,7 @@ export default function SettingsPage() {
                   <Input label="LinkedIn" value={form.linkedin} onChange={(value) => updateForm("linkedin", value)} />
                   <Input label="YouTube" value={form.youtube} onChange={(value) => updateForm("youtube", value)} />
                   <Input label="TikTok" value={form.tiktok} onChange={(value) => updateForm("tiktok", value)} />
-                  <Input label="WhatsApp" value={form.whatsapp} onChange={(value) => updateForm("whatsapp", value)} />
+                  <Input label="WhatsApp number" value={form.whatsapp} onChange={(value) => updateForm("whatsapp", value)} hint={form.whatsapp.trim() && !whatsappLink(form.whatsapp, { currency: form.currency }) ? "This number does not work with WhatsApp. Write it like +92 300 1234567." : "Shoppers can ask about a product with one tap. Example: 0300 1234567"} />
                   <Input label="Privacy policy URL" value={form.privacyPolicyUrl} onChange={(value) => updateForm("privacyPolicyUrl", value)} />
                   <Input label="Terms URL" value={form.termsAndConditionsUrl} onChange={(value) => updateForm("termsAndConditionsUrl", value)} />
                   <Input label="Return policy URL" value={form.returnPolicyUrl} onChange={(value) => updateForm("returnPolicyUrl", value)} />

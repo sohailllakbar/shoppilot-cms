@@ -1,4 +1,6 @@
 
+import { whatsappLink } from "@shoppilot/shared";
+import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
 import { Await, Link, useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
@@ -40,6 +42,7 @@ type DetailSettings = {
   freeDeliveryThreshold?: number;
   cashOnDeliveryEnabled?: boolean;
   returnPolicyUrl?: string;
+  socialLinks?: { whatsapp?: string };
   productPageTemplate?: "balanced" | "editorial" | "compact";
   productPageBreadcrumbStyle?: "minimal" | "boutique" | "editorial";
   productPageMediaLayout?: "thumbs_left" | "thumbs_bottom" | "clean";
@@ -335,6 +338,11 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
   const effectiveStock = selectedVariant?.stock ?? product.stock;
   const maxPurchasableQuantity = Math.max(effectiveStock, 1);
   const canBuy = isPurchasable(product, productOptions, selectedOptions);
+  const chosenText = selectedOptionSnapshots.map((option) => option.valueLabel).join(", ");
+  const askOnWhatsapp = whatsappLink(settings.socialLinks?.whatsapp, {
+    currency: settings.currency,
+    text: `Hello, I have a question about ${product.name}${chosenText ? ` (${chosenText})` : ""}.\n${window.location.origin}/products/${product.slug}`
+  });
   const category = categoryName(product.category);
   const stockLabel = !canBuy ? "Sold out" : usesVariantMatrix && !selectedVariant ? "In stock" : `${effectiveStock} in stock`;
   const primaryCtaLabel = settings.productPagePrimaryCtaLabel || "Add to bag";
@@ -636,6 +644,13 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
                 </button>
               ) : null}
             </div>
+
+            {askOnWhatsapp ? (
+              <a href={askOnWhatsapp} target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-full border border-slate-300 px-6 text-sm font-semibold text-slate-800 transition hover:border-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+                <WhatsappIcon />
+                Ask on WhatsApp
+              </a>
+            ) : null}
 
             {notice ? <NoticeBox notice={notice} floating={cartFeedbackStyle === "toast"} signInUrl={`/account?next=/products/${product.slug}`} /> : null}
 

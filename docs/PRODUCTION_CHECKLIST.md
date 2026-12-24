@@ -23,7 +23,7 @@ Run through this before pointing a real domain at a client store.
 
 ## 3. Before launch
 
-- [ ] Place a real test order end to end (sign in, add to cart, apply a coupon, check out). Cart and checkout need a customer sign-in, so this is a manual check.
+- [ ] Place a real test order end to end (add to bag, apply a coupon, check out). Do it once as a guest and once signed in.
 - [ ] Open the storefront on a real phone: header menu, hero, product page, checkout.
 - [ ] Confirm `/sitemap.xml` lists the store's products, and share a product link to check its preview.
 - [ ] Confirm `/robots.txt` loads. Private pages (cart, checkout, account, wishlist, order confirmation) are marked `noindex`.

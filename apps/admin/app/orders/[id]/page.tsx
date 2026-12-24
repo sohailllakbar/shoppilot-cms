@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { whatsappLink } from "@shoppilot/shared";
 import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
 import { useAdminToast } from "../../components/AdminToast";
 import { apiFetch } from "../../lib/api";
-import { useMoney } from "../../lib/useMoney";
+import { useMoney, useStoreSettings } from "../../lib/useMoney";
 import { Input } from "../../components/simpleForm";
 import type { PaymentTransaction } from "../../payments/types";
 import type { Order, OrderDetailResponse, OrderStatus } from "../types";
+import { orderWhatsappMessage } from "../whatsappMessage";
 
 const statusOptions: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
 
@@ -274,6 +276,7 @@ export default function OrderDetailPage() {
                       <Detail label="Phone Number" value={order.customerPhone} />
                       <Detail label="Shipping Address" value={order.shippingAddress} />
                     </div>
+                    <WhatsappMessage order={order} />
                   </section>
                 </div>
 
@@ -382,6 +385,32 @@ export default function OrderDetailPage() {
         </div>
       </AdminLayout>
     </AuthGuard>
+  );
+}
+
+function WhatsappMessage({ order }: { order: Order }) {
+  const { formatMoney } = useMoney();
+  const settings = useStoreSettings();
+  if (!settings) return null;
+
+  const message = orderWhatsappMessage(order, { storeName: settings.storeName || "our store", orderNumber: orderNumber(order), formatMoney });
+  const href = whatsappLink(order.customerPhone, { currency: settings.currency, text: message });
+
+  return (
+    <div className="border-t border-zinc-800 p-5 sm:p-6">
+      <h3 className="text-sm font-semibold text-zinc-300">Message for the customer</h3>
+      {href ? (
+        <>
+          <p className="mt-3 whitespace-pre-line break-words rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm leading-6 text-zinc-300">{message}</p>
+          <a href={href} target="_blank" rel="noopener noreferrer" className="mt-4 inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-emerald-500/50 px-5 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 sm:w-auto">
+            Open in WhatsApp
+          </a>
+          <p className="mt-2 text-sm leading-6 text-zinc-400">You can change the message there. Nothing is sent until you press send.</p>
+        </>
+      ) : (
+        <p className="mt-2 text-sm leading-6 text-zinc-400">This phone number does not work with WhatsApp. It may be missing a digit or the country code.</p>
+      )}
+    </div>
   );
 }
 

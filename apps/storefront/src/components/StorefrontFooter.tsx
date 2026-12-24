@@ -1,3 +1,4 @@
+import { whatsappLink } from "@shoppilot/shared";
 import { Link, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
@@ -76,14 +77,11 @@ const socialIconPaths: Record<string, ReactNode> = {
   linkedin: <><path d="M6 10v9M6 6v.010M11 19v-9M11 13.500c0-2 1.300-3.500 3.200-3.500S18 11.300 18 14v5" /></>
 };
 
-const normalizeSocialHref = (name: string, href: string) => {
+const normalizeSocialHref = (name: string, href: string, currency: string) => {
   const value = href.trim();
   if (!value) return "";
+  if (name === "whatsapp") return whatsappLink(value, { currency });
   if (/^https?:\/\//i.test(value)) return value;
-  if (name === "whatsapp") {
-    const digits = value.replace(/[^\d]/g, "");
-    return digits ? `https://wa.me/${digits}` : "";
-  }
   return "";
 };
 
@@ -132,7 +130,7 @@ export function StorefrontFooter() {
   ].filter((item) => item.href);
 
   const socialLinks = Object.entries(settings.socialLinks)
-    .map(([name, href]) => ({ name, href: normalizeSocialHref(name, href || "") }))
+    .map(([name, href]) => ({ name, href: normalizeSocialHref(name, href || "", settings.currency) }))
     .filter((item) => Boolean(item.href));
   const paymentMethods = paymentOptions(settings).map((method) => method.label);
   const email = settings.supportEmail || settings.storeEmail;

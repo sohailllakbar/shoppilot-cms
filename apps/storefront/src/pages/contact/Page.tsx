@@ -1,3 +1,5 @@
+import { whatsappLink } from "@shoppilot/shared";
+import { WhatsappIcon } from "../../components/WhatsappIcon";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -13,6 +15,7 @@ type ContactSettings = {
   storePhone: string;
   storeAddress: string;
   country: string;
+  currency?: string;
   socialLinks?: Record<string, string>;
 };
 
@@ -83,7 +86,8 @@ export default function ContactPage() {
   };
 
   const email = settings.supportEmail || settings.storeEmail;
-  const socialLinks = Object.entries(settings.socialLinks ?? {}).filter(([, href]) => Boolean(href));
+  const whatsapp = whatsappLink(settings.socialLinks?.whatsapp, { currency: settings.currency, text: "Hello, I have a question." });
+  const socialLinks = Object.entries(settings.socialLinks ?? {}).filter(([name, href]) => name !== "whatsapp" && /^https?:\/\//i.test(href));
 
   return (
     <>
@@ -123,6 +127,7 @@ export default function ContactPage() {
             {settings.storeAddress ? <p className="py-2 leading-6">{settings.storeAddress}</p> : null}
             {settings.country ? <p className="py-2">{settings.country}</p> : null}
           </div>
+          {whatsapp ? <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-slate-950 px-5 text-sm font-bold text-slate-950 transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10"><WhatsappIcon />Chat on WhatsApp</a> : null}
           {socialLinks.length ? (
             <div className="mt-4 flex flex-wrap gap-2">
               {socialLinks.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-slate-300 px-4 text-xs font-bold text-slate-700 transition hover:border-slate-950">{formatCategory(name)}</a>)}
