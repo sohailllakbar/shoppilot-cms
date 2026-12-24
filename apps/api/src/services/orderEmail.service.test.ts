@@ -10,7 +10,7 @@ vi.mock("../models/store.model.js", () => ({ StoreModel: { findById: () => ({ se
 vi.mock("../models/user.model.js", () => ({ UserModel: { find: (filter: unknown) => ({ select: () => ({ lean: () => Promise.resolve(ownerFind(filter)) }) }) } }));
 vi.mock("../utils/mailer.js", () => ({ sendEmail }));
 
-const { sendNewOrderAlert, sendOrderConfirmation, sendOrderStatusUpdate } = await import("./orderEmail.service.js");
+const { sendNewOrderAlert, sendOrderConfirmation, sendOrderStatusUpdate, sendReturnDecision } = await import("./orderEmail.service.js");
 
 const order = {
   _id: "65f000000000000000abc123",
@@ -132,5 +132,34 @@ describe("following the parcel", () => {
     await sendOrderConfirmation({ ...order, isGuest: true });
     expect(sent().text).toContain("Track your order: https://demo.example.com/track-order?order=ORD-ABC123");
     expect(sent().text).not.toContain("/account");
+  });
+});
+
+describe("sendReturnDecision", () => {
+  const request = { storeId: "store-1", orderId: order._id, customerEmail: order.customerEmail, requestNumber: "RET-2026-000001", requestType: "return", requestStatus: "rejected", rejectionReason: "Worn <b>", refundedAmount: 0, items: [{ name: "Scarf", quantity: 1 }] };
+
+  it("explains a rejection and links to the order", async () => {
+    await sendReturnDecision(request);
+    expect(sent().subject).toBe("Your Demo Boutique return RET-2026-000001 could not be accepted");
+    expect(sent().text).toContain("Reason: Worn <b>");
+    expect(sent().html).toContain("Worn &lt;b&gt;");
+    expect(sent().text).toContain("https://demo.example.com/track-order?order=ORD-ABC123");
+  });
+
+  it("says how much was refunded, and shows a reason only for a rejection", async () => {
+    await sendReturnDecision({ ...request, requestStatus: "refunded", refundedAmount: 1200 });
+    expect(sent().text).toContain("Refund: Rs 1,200");
+    expect(sent().text).not.toContain("Reason");
+  });
+
+  it("names an exchange, and works for a request without an order", async () => {
+    await sendReturnDecision({ ...request, requestStatus: "approved", requestType: "exchange", orderId: null });
+    expect(sent().subject).toBe("Your Demo Boutique exchange RET-2026-000001 is accepted");
+    expect(sent().text).not.toContain("track-order");
+  });
+
+  it("stays quiet for internal steps", async () => {
+    for (const requestStatus of ["pending", "under_review", "item_received", "closed"]) await sendReturnDecision({ ...request, requestStatus });
+    expect(sendEmail).not.toHaveBeenCalled();
   });
 });

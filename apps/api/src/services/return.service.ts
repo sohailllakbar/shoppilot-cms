@@ -1,11 +1,13 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { FilterQuery, HydratedDocument, SortOrder } from "mongoose";
 import { InvoiceModel } from "../models/invoice.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { ReturnRequestHistoryModel } from "../models/returnRequestHistory.model.js";
 import { ReturnRequestModel, type ReturnRequest } from "../models/returnRequest.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { nextDocumentNumber } from "../utils/document-number.js";
+import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
+import { sendReturnDecision } from "./orderEmail.service.js";
 import type {
   ApproveReturnRequestInput,
   CreateReturnRequestInput,
@@ -104,6 +106,14 @@ const getRequestOrThrow = async (id: string) => {
   return request;
 };
 
+/** Not awaited: the decision is saved, and a slow mail server must not hold up the admin. */
+const tellCustomer = (request: HydratedDocument<ReturnRequest>, before: ReturnRequestHistorySnapshot) => {
+  if (request.requestStatus === before.requestStatus) return;
+  void sendReturnDecision(request.toObject()).catch((error: unknown) => {
+    logger.error("Failed to send return decision email", { error: error instanceof Error ? error.message : String(error), requestId: request.id });
+  });
+};
+
 const ensureRequestNumberUnique = async (requestNumber: string) => {
   if (await ReturnRequestModel.exists({ requestNumber })) throw new ApiError(409, "Return/refund request number already exists");
 };
@@ -197,6 +207,7 @@ export const updateReturnRequestStatus = async (id: string, input: UpdateReturnR
   request.set({ updatedBy: userId });
   await request.save();
   const history = await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "status_change", performedBy: userId, reason: input.reason, note: input.note });
+  tellCustomer(request, oldRequest);
   return { request, history };
 };
 
@@ -218,6 +229,7 @@ export const approveReturnRequest = async (id: string, input: ApproveReturnReque
   request.set({ updatedBy: userId });
   await request.save();
   const history = await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "approve", performedBy: userId, note: input.note });
+  tellCustomer(request, oldRequest);
   return { request, history };
 };
 
@@ -236,6 +248,7 @@ export const rejectReturnRequest = async (id: string, input: RejectReturnRequest
   request.set({ updatedBy: userId });
   await request.save();
   const history = await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "reject", performedBy: userId, reason: input.rejectionReason, note: input.note });
+  tellCustomer(request, oldRequest);
   return { request, history };
 };
 
@@ -275,6 +288,7 @@ export const markRefundProcessed = async (id: string, input: MarkReturnRefundedI
   request.set({ updatedBy: userId });
   await request.save();
   const history = await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "mark_refunded", performedBy: userId, note: input.note });
+  tellCustomer(request, oldRequest);
   return { request, history };
 };
 

@@ -3,7 +3,7 @@ import { env } from "../config/env.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
-import { isEmailedStatus, newOrderAlertEmail, orderConfirmationEmail, orderStatusEmail, type OrderEmailDetails } from "../utils/email-templates.js";
+import { isEmailedReturnDecision, isEmailedStatus, newOrderAlertEmail, orderConfirmationEmail, orderStatusEmail, returnDecisionEmail, type OrderEmailDetails } from "../utils/email-templates.js";
 import { sendEmail } from "../utils/mailer.js";
 
 export type ConfirmableOrder = Omit<OrderEmailDetails, "orderNumber"> & {
@@ -16,24 +16,37 @@ export type ConfirmableOrder = Omit<OrderEmailDetails, "orderNumber"> & {
 // New stores start with an example.com placeholder, which must never be shown or written to.
 export const realAddress = (email?: string | null) => (email && !/@example\.com$/i.test(email) ? email : "");
 
-const loadSender = async (order: ConfirmableOrder) => {
+const loadStore = async (storeId: Types.ObjectId | string) => {
   const [settings, store] = await Promise.all([
     SettingsModel.findOne({}).select("storeName currencySymbol supportEmail storeEmail bankTransferDetails").lean(),
-    StoreModel.findById(order.storeId).select("name slug")
+    StoreModel.findById(storeId).select("name slug")
   ]);
   if (!store) return null;
-  const shopUrl = env.storefrontUrl.replace("{slug}", store.slug).replace(/\/+$/, "");
-  // Same short number the storefront and the admin show.
-  const orderNumber = `ORD-${String(order._id).slice(-6).toUpperCase()}`;
 
   return {
+    shopUrl: env.storefrontUrl.replace("{slug}", store.slug).replace(/\/+$/, ""),
     storeName: settings?.storeName || store.name,
     currency: settings?.currencySymbol || "Rs",
     supportEmail: realAddress(settings?.supportEmail),
     storeEmail: realAddress(settings?.storeEmail),
-    bankDetails: settings?.bankTransferDetails?.trim() ?? "",
+    bankDetails: settings?.bankTransferDetails?.trim() ?? ""
+  };
+};
+
+/** Same short number the storefront and the admin show. */
+const shortNumber = (orderId: unknown) => `ORD-${String(orderId).slice(-6).toUpperCase()}`;
+const trackingLink = (shopUrl: string, orderNumber: string) => ({ label: "Track your order", url: `${shopUrl}/track-order?order=${orderNumber}` });
+
+const loadSender = async (order: ConfirmableOrder) => {
+  const shop = await loadStore(order.storeId);
+  if (!shop) return null;
+  const { shopUrl, ...sender } = shop;
+  const orderNumber = shortNumber(order._id);
+
+  return {
+    ...sender,
     // A guest has no account page to look at.
-    ordersLink: order.isGuest ? { label: "Track your order", url: `${shopUrl}/track-order?order=${orderNumber}` } : { label: "View your orders", url: `${shopUrl}/account` },
+    ordersLink: order.isGuest ? trackingLink(shopUrl, orderNumber) : { label: "View your orders", url: `${shopUrl}/account` },
     order: { ...order, orderNumber }
   };
 };
@@ -52,6 +65,28 @@ export const sendOrderStatusUpdate = async (order: ConfirmableOrder & { status: 
   if (order.source === "test" || !isEmailedStatus(order.status)) return false;
   const details = await loadSender(order);
   return details ? deliver(order.customerEmail, details.supportEmail, orderStatusEmail({ ...details, status: order.status })) : false;
+};
+
+type DecidedReturn = {
+  storeId: Types.ObjectId | string;
+  orderId?: Types.ObjectId | string | null;
+  customerEmail: string;
+  requestNumber: string;
+  requestType: string;
+  requestStatus: string;
+  rejectionReason?: string;
+  refundedAmount: number;
+  items: Array<{ name: string; quantity: number }>;
+};
+
+/** Tells the shopper that the shop has accepted, rejected or refunded a return. Other steps send nothing. */
+export const sendReturnDecision = async (request: DecidedReturn) => {
+  if (!isEmailedReturnDecision(request.requestStatus)) return false;
+  const shop = await loadStore(request.storeId);
+  if (!shop) return false;
+  // The tracking page shows the request and works with or without an account.
+  const orderLink = request.orderId ? trackingLink(shop.shopUrl, shortNumber(request.orderId)) : null;
+  return deliver(request.customerEmail, shop.supportEmail, returnDecisionEmail({ ...shop, orderLink, request, decision: request.requestStatus }));
 };
 
 /**

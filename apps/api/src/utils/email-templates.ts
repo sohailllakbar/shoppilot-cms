@@ -259,3 +259,49 @@ export const newOrderAlertEmail = ({
     ].join("\n\n")
   };
 };
+
+const returnMessages = {
+  approved: { subject: "is accepted", title: "Your request is accepted", text: "We have accepted your request. We will contact you about how to send the item back. Please keep it until then." },
+  rejected: { subject: "could not be accepted", title: "We could not accept your request", text: "We have looked at your request and could not accept it." },
+  refunded: { subject: "is refunded", title: "Your money is on its way", text: "We have sent your refund. It can take a few days to arrive." }
+};
+
+export type EmailedReturnDecision = keyof typeof returnMessages;
+export const isEmailedReturnDecision = (status: string): status is EmailedReturnDecision => Object.hasOwn(returnMessages, status);
+
+export const returnDecisionEmail = ({
+  storeName,
+  currency,
+  supportEmail,
+  orderLink,
+  request,
+  decision
+}: {
+  storeName: string;
+  currency: string;
+  supportEmail: string;
+  orderLink: OrdersLink | null;
+  request: { requestNumber: string; requestType: string; rejectionReason?: string; refundedAmount: number; items: Array<{ name: string; quantity: number }> };
+  decision: EmailedReturnDecision;
+}) => {
+  const message = returnMessages[decision];
+  const kind = request.requestType === "exchange" ? "exchange" : "return";
+  const lines = request.items.map((item) => `${item.name} × ${item.quantity}`);
+  const reason = decision === "rejected" ? request.rejectionReason?.trim() ?? "" : "";
+  const amount = decision === "refunded" && request.refundedAmount > 0 ? `Refund: ${moneyIn(currency)(request.refundedAmount)}` : "";
+  const help = supportEmail ? `Questions? Reply to this email or write to ${supportEmail}.` : "";
+
+  return {
+    subject: `Your ${storeName} ${kind} ${request.requestNumber} ${message.subject}`,
+    html: wrapHtml(message.title, `
+      <p>${message.text}</p>
+      ${reason ? `<p style="white-space: pre-line;"><strong>Reason:</strong> ${escapeHtml(reason)}</p>` : ""}
+      ${amount ? `<p><strong>${escapeHtml(amount)}</strong></p>` : ""}
+      <p style="margin-bottom: 4px;"><strong>Request ${escapeHtml(request.requestNumber)}</strong></p>
+      <ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7;">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
+      ${orderLink ? ordersButton(orderLink) : ""}
+      ${help ? `<p>${escapeHtml(help)}</p>` : ""}
+    `, storeName),
+    text: [message.text, reason ? `Reason: ${reason}` : "", amount, `Request ${request.requestNumber}\n${lines.join("\n")}`, orderLink ? `${orderLink.label}: ${orderLink.url}` : "", help].filter(Boolean).join("\n\n")
+  };
+};
