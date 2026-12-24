@@ -8,6 +8,7 @@ import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
 import type { ProductAnalytics } from "../analytics/types";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { useMoney } from "../lib/useMoney";
 import { ProductAttributesEditor } from "./ProductAttributesEditor";
 import type {
   Category,
@@ -18,7 +19,6 @@ import type {
 } from "./types";
 import type { ProductAttributeValue, ProductOption, ProductVariant } from "./types";
 
-const formatMoney = (value: number) => `PKR ${new Intl.NumberFormat("en-PK").format(value)}`;
 const slugify = (value: string) =>
   value
     .toLowerCase()
@@ -90,6 +90,7 @@ const validateProductForm = (form: typeof productFormDefaults) => {
 };
 
 export default function ProductsPage() {
+  const { formatMoney, symbol } = useMoney();
   const toast = useAdminToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -743,13 +744,13 @@ export default function ProductsPage() {
                 </p>
                 <div className="grid gap-4 lg:grid-cols-3">
                   <Input
-                    label="Regular Price (PKR)"
+                    label={`Regular Price (${symbol})`}
                     value={form.price}
                     onChange={(value) => updateForm("price", value)}
                     type="number"
                   />
                   <Input
-                    label="Discount Price (PKR)"
+                    label={`Discount Price (${symbol})`}
                     value={form.discountPrice}
                     onChange={(value) => updateForm("discountPrice", value)}
                     type="number"

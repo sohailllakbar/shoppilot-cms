@@ -7,6 +7,7 @@ import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
+import { useMoney } from "../lib/useMoney";
 import type {
   Coupon,
   CouponDetailResponse,
@@ -33,7 +34,6 @@ const emptyForm = {
 
 type CouponForm = typeof emptyForm;
 
-const formatMoney = (value: number) => `PKR ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ").toUpperCase();
 const toDateInput = (value: string | null) => {
   if (!value) return "";
@@ -132,6 +132,7 @@ const payloadFromForm = (form: CouponForm) => {
 };
 
 export default function CouponsPage() {
+  const { formatMoney, symbol } = useMoney();
   const toast = useAdminToast();
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [search, setSearch] = useState("");
@@ -708,7 +709,7 @@ export default function CouponsPage() {
                   onChange={(value) => setValidateCode(value.toUpperCase())}
                 />
                 <Input
-                  label="Order Amount (PKR)"
+                  label={`Order Amount (${symbol})`}
                   value={validateAmount}
                   onChange={setValidateAmount}
                   type="number"

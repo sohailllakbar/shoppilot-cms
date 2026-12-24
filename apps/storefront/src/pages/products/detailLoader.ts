@@ -216,7 +216,8 @@ const categoryId = (category: Product["category"]) => (typeof category === "stri
 
 export type ProductDetailLoaderData = {
   product: Product;
-  relatedProducts: Product[];
+  /** Arrives later: the product itself must not wait for the suggestions under it. */
+  relatedProducts: Promise<Product[]>;
   settings: DetailSettings;
 };
 
@@ -238,11 +239,10 @@ export async function productDetailLoader({ params }: { params: { slug?: string 
   const relatedQuery = new URLSearchParams({ page: "1", limit: String(relatedLimit + 1), isActive: "true" });
   if (relatedSource === "same_category" && category) relatedQuery.set("category", category);
   if (relatedSource === "featured") relatedQuery.set("isFeatured", "true");
-  const relatedData = await fetchStorefrontApi<ProductListResponse>(`/api/products?${relatedQuery.toString()}`, {
+  const relatedProducts = fetchStorefrontApi<ProductListResponse>(`/api/products?${relatedQuery.toString()}`, {
     items: [],
     pagination: { page: 1, limit: relatedLimit + 1, total: 0, totalPages: 1 }
-  });
-  const relatedProducts = relatedData.items.filter((item) => item._id !== product._id).slice(0, relatedLimit);
+  }).then((data) => data.items.filter((item) => item._id !== product._id).slice(0, relatedLimit));
 
   return { product, relatedProducts, settings };
 }

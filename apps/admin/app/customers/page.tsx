@@ -7,10 +7,9 @@ import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
+import { useMoney } from "../lib/useMoney";
 import type { Customer, CustomerListResponse, CustomerSummaryResponse } from "./types";
 
-const formatMoney = (value?: number | null) =>
-  `PKR ${new Intl.NumberFormat("en-PK", { maximumFractionDigits: 2 }).format(Number.isFinite(value ?? 0) ? (value ?? 0) : 0)}`;
 
 const customerInitials = (customer: Customer) => {
   const name = customer.name?.trim() || customer.email?.trim() || "Customer";
@@ -28,6 +27,7 @@ const statusStyles: Record<string, string> = {
 };
 
 export default function CustomersPage() {
+  const { formatMoney } = useMoney();
   const toast = useAdminToast();
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [summary, setSummary] = useState<CustomerSummaryResponse["summary"] | null>(null);

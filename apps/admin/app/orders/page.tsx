@@ -6,6 +6,7 @@ import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
+import { useMoney } from "../lib/useMoney";
 import type { Order, OrderListResponse, OrderStatus, OrderSummaryResponse } from "./types";
 
 const statusOptions: OrderStatus[] = [
@@ -56,7 +57,6 @@ const paymentStyles: Record<string, string> = {
   refunded: "border-violet-500/50 bg-violet-500/10 text-violet-400",
 };
 
-const formatMoney = (value: number) => `PKR ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ").toUpperCase();
 const formatDate = (value: string) => {
   const date = new Date(value);
@@ -68,6 +68,7 @@ const formatDate = (value: string) => {
 const orderNumber = (order: Order) => `ORD-${order._id.slice(-6).toUpperCase()}`;
 
 export default function OrdersPage() {
+  const { formatMoney } = useMoney();
   const toast = useAdminToast();
   const [orders, setOrders] = useState<Order[]>([]);
   const [search, setSearch] = useState(() => readFilters().search);

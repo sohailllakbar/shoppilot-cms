@@ -7,6 +7,7 @@ import type { FormEvent } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
 import { apiFetch } from "../../lib/api";
+import { useMoney } from "../../lib/useMoney";
 import type { ReturnRequest, ReturnRequestActionResponse, ReturnRequestDetailResponse, ReturnRequestStatus } from "../types";
 
 const statusStyles: Record<string, string> = {
@@ -39,7 +40,6 @@ const requestStatusOptions: ReturnRequestStatus[] = [
 const itemConditionOptions = ["unopened", "unused", "used", "damaged", "defective", "missing_parts", "not_received", "unknown"];
 const refundMethodOptions = ["original_payment_method", "wallet", "bank_transfer", "cash", "store_credit", "manual", "other"];
 
-const formatMoney = (value: number, currency = "PKR") => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ");
 const badgeClass = (value: string) => statusStyles[value] ?? fallbackBadgeStyle;
 const readPositiveAmount = (value: string, label: string) => {
@@ -54,6 +54,7 @@ const readNonNegativeAmount = (value: string, label: string) => {
 };
 
 export default function ReturnDetailPage() {
+  const { formatMoney } = useMoney();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const requestId = params.id;

@@ -8,11 +8,11 @@ import { AdminLayout } from "../../components/AdminLayout";
 import { useAdminToast } from "../../components/AdminToast";
 import { AuthGuard } from "../../components/AuthGuard";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
+import { useMoney } from "../../lib/useMoney";
 import { ProductAttributesEditor } from "../ProductAttributesEditor";
 import type { Category, CategoryListResponse, Product, ProductDetailResponse } from "../types";
 import type { ProductAttributeValue, ProductOption, ProductVariant } from "../types";
 
-const formatMoney = (value: number) => `PKR ${new Intl.NumberFormat("en-PK").format(value)}`;
 const slugify = (value: string) =>
   value
     .toLowerCase()
@@ -42,6 +42,7 @@ const isValidUrl = (value: string) => {
 };
 
 export default function ProductDetailPage() {
+  const { formatMoney } = useMoney();
   const toast = useAdminToast();
   const params = useParams<{ id: string }>();
   const router = useRouter();

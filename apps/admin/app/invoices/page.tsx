@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
+import { useMoney } from "../lib/useMoney";
 import type { InvoiceListResponse, InvoicePaymentStatus, InvoiceStatus, InvoiceSummaryResponse } from "./types";
 
 const invoiceStatusOptions: InvoiceStatus[] = ["draft", "issued", "sent", "paid", "partially_paid", "overdue", "cancelled", "refunded", "void"];
@@ -26,11 +27,11 @@ const statusStyles: Record<string, string> = {
 };
 
 const fallbackBadgeStyle = "border-zinc-700 bg-zinc-800 text-zinc-300";
-const formatMoney = (value: number, currency = "PKR") => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ");
 const badgeClass = (value: string) => statusStyles[value] ?? fallbackBadgeStyle;
 
 export default function InvoicesPage() {
+  const { formatMoney } = useMoney();
   const [invoices, setInvoices] = useState<InvoiceListResponse["invoices"]>([]);
   const [summary, setSummary] = useState<InvoiceSummaryResponse["summary"] | null>(null);
   const [search, setSearch] = useState("");

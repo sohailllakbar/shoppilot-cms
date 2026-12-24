@@ -7,6 +7,7 @@ import type { FormEvent, ReactNode } from "react";
 import { AdminLayout } from "../../../../../components/AdminLayout";
 import { AuthGuard } from "../../../../../components/AuthGuard";
 import { apiFetch } from "../../../../../lib/api";
+import { useMoney } from "../../../../../lib/useMoney";
 import type {
   Category,
   CategoryListResponse,
@@ -1420,6 +1421,7 @@ function PreviewProductCard({
   form: ProductRowForm;
   isEditorial: boolean;
 }) {
+  const { formatMoney } = useMoney();
   return (
     <div className="overflow-hidden bg-white">
       <div
@@ -1452,7 +1454,7 @@ function PreviewProductCard({
           {product.name}
         </p>
         <p className="mt-1 text-xs font-medium text-slate-600">
-          PKR {product.discountPrice ?? product.price}
+          {formatMoney(product.discountPrice ?? product.price)}
         </p>
       </div>
     </div>

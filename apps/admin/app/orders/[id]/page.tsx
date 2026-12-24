@@ -7,6 +7,7 @@ import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
 import { useAdminToast } from "../../components/AdminToast";
 import { apiFetch } from "../../lib/api";
+import { useMoney } from "../../lib/useMoney";
 import { Input } from "../../components/simpleForm";
 import type { PaymentTransaction } from "../../payments/types";
 import type { Order, OrderDetailResponse, OrderStatus } from "../types";
@@ -30,7 +31,6 @@ const paymentStyles: Record<string, string> = {
 };
 
 const fallbackBadgeStyle = "border-zinc-700 bg-zinc-800 text-zinc-300";
-const formatMoney = (value: number) => `PKR ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ");
 const formatDateTime = (value: string) => {
   const date = new Date(value);
@@ -41,6 +41,7 @@ const emptyTracking = { courier: "", number: "", url: "" };
 const orderNumber = (order: Order) => `ORD-${order._id.slice(-6).toUpperCase()}`;
 
 export default function OrderDetailPage() {
+  const { formatMoney } = useMoney();
   const toast = useAdminToast();
   const params = useParams<{ id: string }>();
   const router = useRouter();
@@ -399,6 +400,7 @@ function PaymentActions({
   onReferenceChange: (value: string) => void;
   onSave: (action: "mark-paid" | "undo-payment") => void;
 }) {
+  const { formatMoney } = useMoney();
   const received = payments.find((payment) => payment.paymentStatus !== "cancelled" && payment.paymentStatus !== "failed");
   const recordLink = received ? (
     <Link href={`/payments/${received._id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-emerald-300 underline underline-offset-4 hover:text-emerald-200">

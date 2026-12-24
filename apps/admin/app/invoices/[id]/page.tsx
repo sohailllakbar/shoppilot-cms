@@ -7,6 +7,7 @@ import type { FormEvent } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
 import { apiFetch } from "../../lib/api";
+import { useMoney } from "../../lib/useMoney";
 import type { Invoice, InvoiceActionResponse, InvoiceDetailResponse, InvoiceStatus } from "../types";
 
 const statusStyles: Record<string, string> = {
@@ -28,7 +29,6 @@ const fallbackBadgeStyle = "border-zinc-700 bg-zinc-800 text-zinc-300";
 const invoiceStatusOptions: InvoiceStatus[] = ["draft", "issued", "sent", "paid", "partially_paid", "overdue", "cancelled", "refunded", "void"];
 const paymentMethodOptions = ["cod", "online", "card", "bank_transfer", "wallet", "cash", "other"];
 
-const formatMoney = (value: number, currency = "PKR") => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ");
 const dateInputValue = (value: string | null) => (value ? value.slice(0, 10) : "");
 const badgeClass = (value: string) => statusStyles[value] ?? fallbackBadgeStyle;
@@ -39,6 +39,7 @@ const readPositiveAmount = (value: string, label: string) => {
 };
 
 export default function InvoiceDetailPage() {
+  const { formatMoney } = useMoney();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const invoiceId = params.id;

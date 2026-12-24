@@ -1,9 +1,9 @@
 
 import { addToBag } from "../lib/bag";
-import { Link, useNavigate } from "react-router-dom";
+import { Await, Link, useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { MouseEvent, PointerEvent } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { notifyCartUpdated } from "./CartActionLink";
 import { notifyCartAdded } from "./miniCartEvents";
 import { ProductCard } from "./ProductCard";
@@ -298,7 +298,7 @@ const formatProductAttributeValue = (attribute: NonNullable<Product["attributes"
 
 type ProductDetailExperienceProps = {
   product: Product;
-  relatedProducts: Product[];
+  relatedProducts: Promise<Product[]>;
   settings: DetailSettings;
 };
 
@@ -659,7 +659,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
         </aside>
       </section>
 
-      {showRelatedProducts ? <section className="border-t border-[#eee5d8] bg-white">
+      {showRelatedProducts ? <Suspense key={product._id} fallback={null}><Await resolve={relatedProducts}>{(related: Product[]) => related.length ? <section className="border-t border-[#eee5d8] bg-white">
         <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
@@ -670,10 +670,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
             {settings.productPageRelatedShowViewAll !== false ? <Link to="/products" className="inline-flex min-h-11 w-fit items-center justify-center rounded-2xl border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">View all</Link> : null}
           </div>
           <div className={relatedLayout === "carousel" ? "mt-8 flex snap-x gap-4 overflow-x-auto pb-3" : `mt-8 grid ${relatedGridClass} gap-4 sm:gap-5`}>
-            {relatedProducts.length ? relatedProducts.map((related) => (
-              <div key={related._id} className={relatedLayout === "carousel" ? "w-[72vw] max-w-[260px] shrink-0 snap-start sm:w-[240px] lg:w-[250px]" : "min-w-0"}>
+            {related.map((item) => (
+              <div key={item._id} className={relatedLayout === "carousel" ? "w-[72vw] max-w-[260px] shrink-0 snap-start sm:w-[240px] lg:w-[250px]" : "min-w-0"}>
                 <ProductCard
-                  product={related}
+                  product={item}
                   currency={currency}
                   presentation="editorial"
                   compact
@@ -684,12 +684,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
                   showWishlist={settings.productPageRelatedShowWishlist !== false}
                 />
               </div>
-            )) : (
-              <div className="rounded-3xl border border-dashed border-[#d8cbb9] bg-[#fbfaf8] p-10 text-center text-sm font-medium text-slate-500 sm:col-span-2 lg:col-span-4">No related products found yet.</div>
-            )}
+            ))}
           </div>
         </div>
-      </section> : null}
+      </section> : null}</Await></Suspense> : null}
 
       <div className={`product-sticky-buy fixed inset-x-0 bottom-0 z-40 border-t border-[#e8dfd2] bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_40px_rgba(15,23,42,0.14)] backdrop-blur-xl transition md:hidden ${stickyBuyEnabled && showStickyBuy ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"}`}>
         <div className="mx-auto flex max-w-md items-center gap-3">
