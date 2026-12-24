@@ -140,6 +140,8 @@ const settingsSchema = new Schema(
     taxEnabled: { type: Boolean, default: false },
     /** Lets customers order without an account. */
     guestCheckoutEnabled: { type: Boolean, default: true },
+    // Days after delivery in which shoppers may ask for a return. 0: they cannot ask online.
+    returnDays: { type: Number, default: 0, min: 0, max: 90 },
     taxRate: { type: Number, default: 0, min: 0, max: 100 },
     cashOnDeliveryEnabled: { type: Boolean, default: true },
     onlinePaymentEnabled: { type: Boolean, default: false },

@@ -8,7 +8,7 @@ import {
   updateOrderStatus
 } from "../services/order.service.js";
 import { markOrderAsPaid, undoOrderPayment } from "../services/payment.service.js";
-import { trackOrder } from "../services/orderTracking.service.js";
+import { requestReturn, trackOrder } from "../services/orderTracking.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
 import type { ListOrdersQuery } from "../validations/order.validation.js";
@@ -111,6 +111,14 @@ export const deleteOrderController: RequestHandler = async (req, res, next) => {
 export const trackOrderController: RequestHandler = async (req, res, next) => {
   try {
     sendSuccess(res, 200, "Order found", { order: await trackOrder(req.body) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const requestReturnController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 201, "Return request sent", await requestReturn(req.body));
   } catch (error) {
     next(error);
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { updateOrderStatusSchema } from "../validations/order.validation.js";
+import { requestReturnSchema, updateOrderStatusSchema } from "../validations/order.validation.js";
 import { isSamePhone, readOrderCode } from "./orderTracking.service.js";
 
 describe("finding an order to track", () => {
@@ -17,6 +17,27 @@ describe("finding an order to track", () => {
     expect(isSamePhone("0300", "0300")).toBe(false);
     expect(isSamePhone("", "")).toBe(false);
     expect(isSamePhone("0300 1234567", "567")).toBe(false);
+  });
+});
+
+describe("asking for a return", () => {
+  const body = { orderNumber: "ORD-ABC123", phone: "0300 1234567", requestType: "return", reason: "size_issue", items: [{ index: 0, quantity: 1 }] };
+  const read = (change: object) => requestReturnSchema.safeParse({ body: { ...body, ...change } });
+
+  it("needs an item, a known reason and, for an exchange, what to send instead", () => {
+    expect(read({}).success).toBe(true);
+    expect(read({ requestType: "exchange", details: "Size L" }).success).toBe(true);
+    for (const change of [{ requestType: "exchange", details: " " }, { items: [] }, { items: [{ index: 0, quantity: 0 }] }, { reason: "payment_issue" }, { requestType: "partial_refund" }]) {
+      expect(read(change).success).toBe(false);
+    }
+  });
+
+  it("does not count one item twice", () => {
+    expect(read({ items: [{ index: 0, quantity: 1 }, { index: 0, quantity: 1 }] }).success).toBe(false);
+  });
+
+  it("drops an amount the shopper made up", () => {
+    expect(read({ requestedRefundAmount: 99999 }).data?.body).not.toHaveProperty("requestedRefundAmount");
   });
 });
 

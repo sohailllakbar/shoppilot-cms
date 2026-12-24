@@ -160,6 +160,7 @@ export type SiteSettings = {
   language?: string;
   taxEnabled?: boolean;
   guestCheckoutEnabled?: boolean;
+  returnDays?: number;
   cashOnDeliveryEnabled?: boolean;
   bankTransferEnabled?: boolean;
   bankTransferDetails?: string;

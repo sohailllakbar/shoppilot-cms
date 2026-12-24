@@ -127,6 +127,24 @@ export const trackOrderSchema = z.object({
   })
 });
 
+// The reasons and types a shopper can choose; staff have more.
+export const shopperReturnReasons = ["size_issue", "damaged_product", "wrong_product", "product_not_as_described", "quality_issue", "changed_mind", "other"] as const;
+
+export const requestReturnSchema = z.object({
+  body: trackOrderSchema.shape.body.extend({
+    requestType: z.enum(["return", "exchange"], { required_error: "Please choose a refund or an exchange" }),
+    reason: z.enum(shopperReturnReasons, { required_error: "Please choose a reason", invalid_type_error: "Please choose a reason" }),
+    details: z.string().trim().max(1000, "Please use at most 1000 letters").optional().default(""),
+    items: z.array(z.object({ index: z.number().int().min(0), quantity: z.number().int().min(1) })).min(1, "Please choose at least one item").max(100)
+  }).refine((body) => body.requestType !== "exchange" || body.details.length > 0, {
+    path: ["details"],
+    message: "Please write which size or colour you would like instead"
+  }).refine((body) => new Set(body.items.map((item) => item.index)).size === body.items.length, {
+    path: ["items"],
+    message: "Each item can be chosen only once"
+  })
+});
+
 export const updateOrderStatusSchema = z.object({
   params: z.object({
     id: z.string().regex(/^[a-f\d]{24}$/i, "Invalid order ID")
@@ -148,4 +166,5 @@ export const markOrderPaidSchema = z.object({
 export type CreateOrderInput = z.infer<typeof createOrderSchema>["body"];
 export type ListOrdersQuery = z.infer<typeof listOrdersSchema>["query"];
 export type TrackOrderInput = z.infer<typeof trackOrderSchema>["body"];
+export type RequestReturnInput = z.infer<typeof requestReturnSchema>["body"];
 export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>["body"];

@@ -45,6 +45,7 @@ const emptySettingsForm = {
   maintenanceMessage: "",
   isStoreActive: true,
   guestCheckoutEnabled: true,
+  returnDays: "0",
   copyrightText: "",
   privacyPolicyUrl: "",
   termsAndConditionsUrl: "",
@@ -112,6 +113,7 @@ const toForm = (settings: StoreSettings | null): SettingsForm => ({
   maintenanceMessage: settings?.maintenanceMessage ?? "",
   isStoreActive: settings?.isStoreActive ?? true,
   guestCheckoutEnabled: settings?.guestCheckoutEnabled ?? true,
+  returnDays: String(settings?.returnDays ?? 0),
   copyrightText: settings?.copyrightText ?? "",
   privacyPolicyUrl: settings?.privacyPolicyUrl ?? "",
   termsAndConditionsUrl: settings?.termsAndConditionsUrl ?? "",
@@ -157,6 +159,7 @@ const toSettingsPayload = (form: SettingsForm) => ({
   maintenanceMessage: form.maintenanceMessage.trim(),
   isStoreActive: form.isStoreActive,
   guestCheckoutEnabled: form.guestCheckoutEnabled,
+  returnDays: toNumber(form.returnDays),
   copyrightText: form.copyrightText.trim(),
   privacyPolicyUrl: form.privacyPolicyUrl.trim(),
   termsAndConditionsUrl: form.termsAndConditionsUrl.trim(),
@@ -333,6 +336,7 @@ export default function SettingsPage() {
                   <Input label="Timezone" value={form.timezone} onChange={(value) => updateForm("timezone", value)} />
                   <Input label="Delivery fee" value={form.deliveryFee} onChange={(value) => updateForm("deliveryFee", value)} type="number" />
                   <Input label="Free delivery from" hint="Order amount, used by checkout and your store. 0 switches free delivery off." value={form.freeDeliveryThreshold} onChange={(value) => updateForm("freeDeliveryThreshold", value)} type="number" />
+                  <Input label="Days to return an item" hint="Counted from delivery. Customers ask on the Track your order page, and you decide. 0 switches this off." value={form.returnDays} onChange={(value) => updateForm("returnDays", value)} type="number" />
                 </div>
                 <div className="grid gap-3 sm:flex sm:flex-wrap">
                   <Checkbox label="Cash on delivery" checked={form.cashOnDeliveryEnabled} onChange={(value) => updateForm("cashOnDeliveryEnabled", value)} />

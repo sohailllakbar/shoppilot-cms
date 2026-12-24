@@ -85,6 +85,7 @@ export const defaultSettings = {
   freeDeliveryThreshold: 5000,
   taxEnabled: false,
   guestCheckoutEnabled: true,
+  returnDays: 0,
   taxRate: 0,
   cashOnDeliveryEnabled: true,
   onlinePaymentEnabled: false,

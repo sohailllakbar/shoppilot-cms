@@ -5,6 +5,7 @@ import { AuthField } from "../../components/AuthField";
 import { BankTransferDetails } from "../../components/BankTransferDetails";
 import { OrderProgress, type OrderProgressData } from "../../components/OrderProgress";
 import { PageBanner } from "../../components/PageBanner";
+import { ReturnRequest, type OrderReturns } from "../../components/ReturnRequest";
 import { formatMoney, getStorefrontStorageItem, requestStorefrontApi, useStoreCurrency } from "../../lib/storefront";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 
@@ -14,6 +15,7 @@ type TrackedOrder = OrderProgressData & {
   totalAmount: number;
   paymentMethod: string;
   paymentStatus: string;
+  returns?: OrderReturns;
 };
 
 /** The phone typed at checkout, when this browser placed the order. Saves typing it again. */
@@ -89,6 +91,10 @@ export default function TrackOrderPage() {
                 </li>
               ))}
             </ul>
+
+            {order.returns ? (
+              <div className="mt-6"><ReturnRequest orderNumber={order.orderNumber} phone={phone} items={order.items} returns={order.returns} onSent={(returns) => setOrder({ ...order, returns })} /></div>
+            ) : null}
 
             <div className="mt-6 flex flex-wrap justify-center gap-x-8 text-sm font-semibold text-slate-600">
               <button type="button" onClick={() => setOrder(null)} className="min-h-11 underline underline-offset-4 hover:text-slate-950">Track another order</button>

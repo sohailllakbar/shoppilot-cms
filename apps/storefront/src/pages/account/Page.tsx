@@ -7,7 +7,7 @@ import { BankTransferDetails } from "../../components/BankTransferDetails";
 import { PageBanner } from "../../components/PageBanner";
 import { notifyCartUpdated } from "../../components/CartActionLink";
 import { notifyWishlistUpdated } from "../../components/WishlistActionLink";
-import { clearCustomerToken, formatMoney, useStoreCurrency, getCustomerToken, requestStorefrontApi, StorefrontApiError } from "../../lib/storefront";
+import { clearCustomerToken, formatMoney, useStoreCurrency, getCustomerToken, requestStorefrontApi, StorefrontApiError, useStoreStatus } from "../../lib/storefront";
 import { startCustomerSession } from "../../lib/bag";
 import { OrderProgress, type OrderProgressData } from "../../components/OrderProgress";
 
@@ -273,6 +273,7 @@ function SignedOutPanel({ mode, setMode, form, setForm, isSaving, submitAuth }: 
 }
 
 function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
+  const takesReturns = (useStoreStatus().settings.returnDays ?? 0) > 0;
   return (
     <div className="mt-10">
       <h2 className="border-b border-slate-200 pb-3 text-sm font-bold uppercase tracking-[0.12em] text-slate-950">Your orders</h2>
@@ -298,6 +299,10 @@ function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
                 <div className="mt-4">
                   <BankTransferDetails orderNumber={orderNumber(order._id)} amount={order.totalAmount} />
                 </div>
+              ) : null}
+
+              {order.status === "delivered" && takesReturns ? (
+                <Link to={`/track-order?order=${orderNumber(order._id)}`} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-slate-950 underline underline-offset-4">Return or exchange</Link>
               ) : null}
 
               <ul className="mt-4 space-y-3">

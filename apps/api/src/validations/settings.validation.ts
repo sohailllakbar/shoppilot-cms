@@ -117,6 +117,7 @@ export const updateSettingsSchema = z.object({
       freeDeliveryThreshold: z.number().min(0, "Free delivery threshold cannot be negative").optional(),
       taxEnabled: z.boolean().optional(),
       guestCheckoutEnabled: z.boolean().optional(),
+      returnDays: z.number().int("Return days must be a whole number").min(0, "Return days cannot be negative").max(90, "Return days can be at most 90").optional(),
       taxRate: z.number().min(0, "Tax rate cannot be negative").max(100, "Tax rate cannot be greater than 100").optional(),
       cashOnDeliveryEnabled: z.boolean().optional(),
       onlinePaymentEnabled: z.boolean().optional(),

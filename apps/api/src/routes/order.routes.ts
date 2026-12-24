@@ -6,6 +6,7 @@ import {
   listOrdersController,
   markOrderPaidController,
   orderSummaryController,
+  requestReturnController,
   trackOrderController,
   undoOrderPaymentController,
   updateOrderStatusController
@@ -20,6 +21,7 @@ import {
   getOrderByIdSchema,
   listOrdersSchema,
   markOrderPaidSchema,
+  requestReturnSchema,
   trackOrderSchema,
   updateOrderStatusSchema
 } from "../validations/order.validation.js";
@@ -36,6 +38,7 @@ export const orderRoutes = Router();
 
 // Public, so guesses are kept slow.
 orderRoutes.post("/track", rateLimit({ limit: 15, windowMs: 10 * 60 * 1000 }), validate(trackOrderSchema), trackOrderController);
+orderRoutes.post("/track/return", rateLimit({ limit: 10, windowMs: 10 * 60 * 1000 }), validate(requestReturnSchema), requestReturnController);
 // Staff only: this accepts prices and payment status from the caller. Shoppers order
 // through /api/checkout, which works out every amount on the server.
 orderRoutes.post("/", ...canManage, validate(createOrderSchema), createOrderController);

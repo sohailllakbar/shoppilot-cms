@@ -66,7 +66,7 @@ export default function ReturnDetailPage() {
   const [refundMethod, setRefundMethod] = useState("");
   const [requestStatus, setRequestStatus] = useState<ReturnRequestStatus>("under_review");
   const [approvedRefundAmount, setApprovedRefundAmount] = useState("");
-  const [rejectionReason, setRejectionReason] = useState("Request rejected after admin review.");
+  const [rejectionReason, setRejectionReason] = useState("");
   const [itemCondition, setItemCondition] = useState("unknown");
   const [restockAllowed, setRestockAllowed] = useState(false);
   const [refundedAmount, setRefundedAmount] = useState("");
@@ -292,7 +292,7 @@ export default function ReturnDetailPage() {
                       </button>
                       <button
                         type="button"
-                        disabled={Boolean(runningAction)}
+                        disabled={Boolean(runningAction) || !rejectionReason.trim()}
                         onClick={() => runAction("reject", { rejectionReason, adminNotes, note: actionNote || "Rejected from admin UI." }, "Return request rejected.")}
                         className="min-h-[88px] rounded-2xl border border-red-500/50 bg-red-500/10 px-4 py-3 text-left text-sm font-semibold text-red-300 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-60"
                       >
@@ -301,7 +301,7 @@ export default function ReturnDetailPage() {
                     </div>
                     <div className="grid gap-3 px-5 pb-5 sm:grid-cols-2">
                       <Input label="Approved refund amount" value={approvedRefundAmount} onChange={setApprovedRefundAmount} />
-                      <Input label="Rejection reason" value={rejectionReason} onChange={setRejectionReason} />
+                      <Input label="Reason for rejecting (the customer sees this)" value={rejectionReason} onChange={setRejectionReason} />
                     </div>
                     <div className="px-5 pb-5">
                       <Textarea label="Action note" value={actionNote} onChange={setActionNote} />
