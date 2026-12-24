@@ -330,7 +330,17 @@ export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInpu
       const order = await OrderModel.findById(id).session(session);
       if (!order) throw new ApiError(404, "Order not found");
       current = order;
-      if (order.status === input.status) return;
+
+      const sameStatus = order.status === input.status;
+      const newTracking = input.tracking && (["courier", "number", "url"] as const).some((key) => (order.tracking?.[key] ?? "") !== input.tracking![key]);
+      if (newTracking) order.tracking = input.tracking;
+      if (sameStatus) {
+        if (!newTracking) return;
+        await order.save({ session });
+        // The parcel is already on its way, so the customer still needs the number.
+        if (order.status === "shipped" && (order.tracking?.number || order.tracking?.url)) changed = order;
+        return;
+      }
 
       const effect = stockEffect(order, input.status);
       if (effect === "return") {
@@ -341,6 +351,7 @@ export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInpu
         order.stockReturned = false;
       }
       order.status = input.status;
+      order.statusHistory.push({ status: input.status, at: new Date() });
       await order.save({ session });
       changed = order;
     });

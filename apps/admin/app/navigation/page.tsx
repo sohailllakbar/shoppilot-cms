@@ -60,6 +60,7 @@ const systemPages = [
   { label: "Cart", value: "/cart" },
   { label: "Wishlist", value: "/wishlist" },
   { label: "Account", value: "/account" },
+  { label: "Track your order", value: "/track-order" },
   { label: "Contact", value: "/contact" }
 ];
 

@@ -113,6 +113,20 @@ export const getOrderByIdSchema = z.object({
   })
 });
 
+const trackingSchema = z.object({
+  courier: z.string().trim().max(80, "Courier name is too long").default(""),
+  number: z.string().trim().max(80, "Tracking number is too long").default(""),
+  // Customers click this, so only ordinary web links are accepted.
+  url: z.string().trim().max(500, "Tracking link is too long").refine((url) => !url || (/^https?:\/\//i.test(url) && z.string().url().safeParse(url).success), "Tracking link must start with https://").default("")
+});
+
+export const trackOrderSchema = z.object({
+  body: z.object({
+    orderNumber: z.string({ required_error: "Order number is required" }).trim().min(1, "Order number is required").max(40),
+    phone: z.string({ required_error: "Phone number is required" }).trim().min(1, "Phone number is required").max(40)
+  })
+});
+
 export const updateOrderStatusSchema = z.object({
   params: z.object({
     id: z.string().regex(/^[a-f\d]{24}$/i, "Invalid order ID")
@@ -121,7 +135,8 @@ export const updateOrderStatusSchema = z.object({
     status: z.enum(orderStatuses, {
       required_error: "Order status is required",
       invalid_type_error: "Order status is invalid"
-    })
+    }),
+    tracking: trackingSchema.optional()
   })
 });
 
@@ -132,4 +147,5 @@ export const markOrderPaidSchema = z.object({
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>["body"];
 export type ListOrdersQuery = z.infer<typeof listOrdersSchema>["query"];
+export type TrackOrderInput = z.infer<typeof trackOrderSchema>["body"];
 export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>["body"];

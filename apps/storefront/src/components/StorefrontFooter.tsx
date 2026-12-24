@@ -59,6 +59,7 @@ const fallbackSettings: FooterSettings = {
 };
 
 const helpLinks: FooterLink[] = [
+  { label: "Track your order", href: "/track-order" },
   { label: "Contact us", href: "/contact" },
   { label: "FAQs", href: "/faqs" },
   { label: "My account", href: "/account" },

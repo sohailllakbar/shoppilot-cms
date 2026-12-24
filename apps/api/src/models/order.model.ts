@@ -195,6 +195,17 @@ const orderSchema = new Schema(
       required: true,
       index: true
     },
+    /** When each status was set. Missing on orders older than this field. */
+    statusHistory: {
+      type: [new Schema({ status: { type: String, enum: orderStatuses, required: true }, at: { type: Date, required: true } }, { _id: false })],
+      default: []
+    },
+    /** What the customer needs to follow the parcel with the courier. */
+    tracking: {
+      courier: { type: String, default: "", trim: true },
+      number: { type: String, default: "", trim: true },
+      url: { type: String, default: "", trim: true }
+    },
     /** Set when a cancelled order's items went back on sale, so they are never returned twice. */
     stockReturned: {
       type: Boolean,

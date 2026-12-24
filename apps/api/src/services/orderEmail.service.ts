@@ -22,6 +22,9 @@ const loadSender = async (order: ConfirmableOrder) => {
     StoreModel.findById(order.storeId).select("name slug")
   ]);
   if (!store) return null;
+  const shopUrl = env.storefrontUrl.replace("{slug}", store.slug).replace(/\/+$/, "");
+  // Same short number the storefront and the admin show.
+  const orderNumber = `ORD-${String(order._id).slice(-6).toUpperCase()}`;
 
   return {
     storeName: settings?.storeName || store.name,
@@ -30,9 +33,8 @@ const loadSender = async (order: ConfirmableOrder) => {
     storeEmail: realAddress(settings?.storeEmail),
     bankDetails: settings?.bankTransferDetails?.trim() ?? "",
     // A guest has no account page to look at.
-    accountUrl: order.isGuest ? "" : `${env.storefrontUrl.replace("{slug}", store.slug).replace(/\/+$/, "")}/account`,
-    // Same short number the storefront and the admin show.
-    order: { ...order, orderNumber: `ORD-${String(order._id).slice(-6).toUpperCase()}` }
+    ordersLink: order.isGuest ? { label: "Track your order", url: `${shopUrl}/track-order?order=${orderNumber}` } : { label: "View your orders", url: `${shopUrl}/account` },
+    order: { ...order, orderNumber }
   };
 };
 

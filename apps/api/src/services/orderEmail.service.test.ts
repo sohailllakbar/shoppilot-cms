@@ -116,3 +116,21 @@ describe("sendNewOrderAlert", () => {
     expect(ownerFind).toHaveBeenCalledWith(expect.objectContaining({ storeId: "store-1", staffTier: "owner", isActive: true }));
   });
 });
+
+describe("following the parcel", () => {
+  it("puts the courier details in the shipped email only", async () => {
+    const tracking = { courier: "TCS <b>", number: "12345", url: "https://courier.example.com/?no=12345&x=1" };
+    await sendOrderStatusUpdate({ ...order, status: "shipped", tracking });
+    expect(sent().text).toContain("Courier: TCS <b>\nTracking number: 12345\nFollow the parcel: https://courier.example.com/?no=12345&x=1");
+    expect(sent().html).toContain('Courier: TCS &lt;b&gt;<br>Tracking number: 12345<br><a href="https://courier.example.com/?no=12345&amp;x=1">Follow the parcel</a>');
+    sendEmail.mockClear();
+    await sendOrderStatusUpdate({ ...order, status: "delivered", tracking });
+    expect(sent().text).not.toContain("12345");
+  });
+
+  it("sends a guest to the tracking page instead of an account they do not have", async () => {
+    await sendOrderConfirmation({ ...order, isGuest: true });
+    expect(sent().text).toContain("Track your order: https://demo.example.com/track-order?order=ORD-ABC123");
+    expect(sent().text).not.toContain("/account");
+  });
+});

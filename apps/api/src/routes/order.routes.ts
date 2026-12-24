@@ -6,11 +6,13 @@ import {
   listOrdersController,
   markOrderPaidController,
   orderSummaryController,
+  trackOrderController,
   undoOrderPaymentController,
   updateOrderStatusController
 } from "../controllers/order.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { requirePermission } from "../middleware/permission.middleware.js";
+import { rateLimit } from "../middleware/security.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
@@ -18,6 +20,7 @@ import {
   getOrderByIdSchema,
   listOrdersSchema,
   markOrderPaidSchema,
+  trackOrderSchema,
   updateOrderStatusSchema
 } from "../validations/order.validation.js";
 
@@ -31,6 +34,8 @@ const canManage = [...adminOnly, requirePermission("orders", "manage")];
 
 export const orderRoutes = Router();
 
+// Public, so guesses are kept slow.
+orderRoutes.post("/track", rateLimit({ limit: 15, windowMs: 10 * 60 * 1000 }), validate(trackOrderSchema), trackOrderController);
 // Staff only: this accepts prices and payment status from the caller. Shoppers order
 // through /api/checkout, which works out every amount on the server.
 orderRoutes.post("/", ...canManage, validate(createOrderSchema), createOrderController);

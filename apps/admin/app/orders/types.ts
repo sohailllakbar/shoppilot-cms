@@ -27,6 +27,7 @@ export type Order = {
   deliveryFee: number;
   discount: number;
   isGuest?: boolean;
+  tracking?: { courier?: string; number?: string; url?: string };
   taxLines?: Array<{ label: string; amount: number; included: boolean }>;
   totalAmount: number;
   paymentMethod: PaymentMethod;

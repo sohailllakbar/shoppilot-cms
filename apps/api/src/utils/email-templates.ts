@@ -84,6 +84,7 @@ export type OrderEmailDetails = {
   totalAmount: number;
   paymentMethod: string;
   shippingAddress: string;
+  tracking?: { courier?: string | null; number?: string | null; url?: string | null } | null;
 };
 
 const orderLine = (item: OrderEmailDetails["items"][number]) => ({
@@ -120,22 +121,23 @@ const orderTablesText = (lines: Array<{ title: string; options: string; total: s
   totals.map(([label, value]) => `${label}: ${value}`).join("\n")
 ];
 
-/** Nothing for guests, who have no account page. */
-const ordersButton = (accountUrl: string) =>
-  accountUrl ? `<p style="margin: 24px 0;"><a href="${escapeHtml(accountUrl)}" style="background: #0f172a; color: #ffffff; padding: 12px 24px; border-radius: 999px; text-decoration: none;">View your orders</a></p>` : "";
+type OrdersLink = { label: string; url: string };
+
+const ordersButton = ({ label, url }: OrdersLink) =>
+  `<p style="margin: 24px 0;"><a href="${escapeHtml(url)}" style="background: #0f172a; color: #ffffff; padding: 12px 24px; border-radius: 999px; text-decoration: none;">${escapeHtml(label)}</a></p>`;
 
 export const orderConfirmationEmail = ({
   storeName,
   currency,
   supportEmail,
-  accountUrl,
+  ordersLink,
   bankDetails,
   order
 }: {
   storeName: string;
   currency: string;
   supportEmail: string;
-  accountUrl: string;
+  ordersLink: OrdersLink;
   /** Where to send the money. Only used for bank-transfer orders. */
   bankDetails: string;
   order: OrderEmailDetails;
@@ -154,7 +156,7 @@ export const orderConfirmationEmail = ({
       <p><strong>Payment:</strong> ${escapeHtml(payment)}</p>
       ${transfer ? `<div style="background: #fffbeb; border: 1px solid #fcd34d; padding: 16px; margin: 16px 0;"><strong>${escapeHtml(transfer.intro)}</strong><br>${escapeHtml(bankDetails).replace(/\r?\n/g, "<br>")}<br><br>${escapeHtml(transfer.note)}</div>` : ""}
       <p><strong>Deliver to:</strong><br>${escapeHtml(order.shippingAddress).replace(/\r?\n/g, "<br>")}</p>
-      ${ordersButton(accountUrl)}
+      ${ordersButton(ordersLink)}
       ${help ? `<p>${escapeHtml(help)}</p>` : ""}
     `, storeName),
     text: [
@@ -163,7 +165,7 @@ export const orderConfirmationEmail = ({
       `Payment: ${payment}`,
       transfer ? `${transfer.intro}\n${bankDetails}\n\n${transfer.note}` : "",
       `Deliver to:\n${order.shippingAddress}`,
-      accountUrl ? `View your orders: ${accountUrl}` : "",
+      `${ordersLink.label}: ${ordersLink.url}`,
       help
     ].filter(Boolean).join("\n\n")
   };
@@ -182,14 +184,14 @@ export const orderStatusEmail = ({
   storeName,
   currency,
   supportEmail,
-  accountUrl,
+  ordersLink,
   order,
   status
 }: {
   storeName: string;
   currency: string;
   supportEmail: string;
-  accountUrl: string;
+  ordersLink: OrdersLink;
   order: OrderEmailDetails;
   status: keyof typeof statusMessages;
 }) => {
@@ -197,6 +199,8 @@ export const orderStatusEmail = ({
   const lines = order.items.map(orderLine).map((line) => `${line.title}${line.options ? ` (${line.options})` : ""}`);
   // The courier collects cash at the door, so the amount is worth repeating before it arrives.
   const cash = status === "shipped" && order.paymentMethod === "cash_on_delivery" ? `Please keep ${moneyIn(currency)(order.totalAmount)} ready for cash on delivery.` : "";
+  const parcel = status === "shipped" ? order.tracking : null;
+  const parcelLines = [parcel?.courier ? `Courier: ${parcel.courier}` : "", parcel?.number ? `Tracking number: ${parcel.number}` : ""].filter(Boolean);
   const help = supportEmail ? `Questions? Reply to this email or write to ${supportEmail}.` : "";
 
   return {
@@ -204,12 +208,13 @@ export const orderStatusEmail = ({
     html: wrapHtml(message.title, `
       <p>${message.text}</p>
       ${cash ? `<p><strong>${escapeHtml(cash)}</strong></p>` : ""}
+      ${parcelLines.length || parcel?.url ? `<p>${[...parcelLines.map(escapeHtml), ...(parcel?.url ? [`<a href="${escapeHtml(parcel.url)}">Follow the parcel</a>`] : [])].join("<br>")}</p>` : ""}
       <p style="margin-bottom: 4px;"><strong>Order ${escapeHtml(order.orderNumber)}</strong></p>
       <ul style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.7;">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul>
-      ${ordersButton(accountUrl)}
+      ${ordersButton(ordersLink)}
       ${help ? `<p>${escapeHtml(help)}</p>` : ""}
     `, storeName),
-    text: [message.text, cash, `Order ${order.orderNumber}\n${lines.join("\n")}`, accountUrl ? `View your orders: ${accountUrl}` : "", help].filter(Boolean).join("\n\n")
+    text: [message.text, cash, [...parcelLines, parcel?.url ? `Follow the parcel: ${parcel.url}` : ""].filter(Boolean).join("\n"), `Order ${order.orderNumber}\n${lines.join("\n")}`, `${ordersLink.label}: ${ordersLink.url}`, help].filter(Boolean).join("\n\n")
   };
 };
 

@@ -9,6 +9,7 @@ import { notifyCartUpdated } from "../../components/CartActionLink";
 import { notifyWishlistUpdated } from "../../components/WishlistActionLink";
 import { clearCustomerToken, formatMoney, useStoreCurrency, getCustomerToken, requestStorefrontApi, StorefrontApiError } from "../../lib/storefront";
 import { startCustomerSession } from "../../lib/bag";
+import { OrderProgress, type OrderProgressData } from "../../components/OrderProgress";
 
 type User = {
   id?: string;
@@ -56,6 +57,8 @@ type CustomerOrder = {
   deliveryFee: number;
   discount: number;
   createdAt: string;
+  statusHistory?: OrderProgressData["statusHistory"];
+  tracking?: OrderProgressData["tracking"];
   items: OrderItem[];
 };
 
@@ -76,15 +79,6 @@ const emptyStats: CustomerStats = {
   lastOrderAt: null,
   wishlistItems: 0,
   cartItems: 0
-};
-
-const statusStyles: Record<CustomerOrder["status"], string> = {
-  pending: "border-amber-200 bg-amber-50 text-amber-700",
-  confirmed: "border-sky-200 bg-sky-50 text-sky-700",
-  processing: "border-indigo-200 bg-indigo-50 text-indigo-700",
-  shipped: "border-blue-200 bg-blue-50 text-blue-700",
-  delivered: "border-emerald-200 bg-emerald-50 text-emerald-700",
-  cancelled: "border-red-200 bg-red-50 text-red-700"
 };
 
 const paymentLabels: Record<CustomerOrder["paymentMethod"], string> = {
@@ -291,13 +285,14 @@ function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-base font-semibold text-slate-950">{orderNumber(order._id)}</h3>
-                    <Badge className={statusStyles[order.status]}>{order.status}</Badge>
                     {order.paymentStatus !== "unpaid" ? <Badge className="border-slate-200 bg-slate-50 text-slate-600">{order.paymentStatus}</Badge> : null}
                   </div>
                   <p className="mt-2 text-sm text-slate-500">{formatDate(order.createdAt)} · {paymentLabels[order.paymentMethod]}</p>
                 </div>
                 <p className="whitespace-nowrap text-base font-bold text-slate-950">{formatMoney(order.totalAmount)}</p>
               </div>
+
+              <div className="mt-5"><OrderProgress order={order} /></div>
 
               {order.paymentMethod === "bank_transfer" && order.paymentStatus === "unpaid" && order.status !== "cancelled" ? (
                 <div className="mt-4">

@@ -7,6 +7,7 @@ import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
 import { useAdminToast } from "../../components/AdminToast";
 import { apiFetch } from "../../lib/api";
+import { Input } from "../../components/simpleForm";
 import type { PaymentTransaction } from "../../payments/types";
 import type { Order, OrderDetailResponse, OrderStatus } from "../types";
 
@@ -36,6 +37,7 @@ const formatDateTime = (value: string) => {
   return Number.isNaN(date.getTime()) ? "Unknown date" : new Intl.DateTimeFormat("en-PK", { dateStyle: "medium", timeStyle: "short" }).format(date);
 };
 const badgeClass = (styles: Record<string, string>, value: string) => styles[value] ?? fallbackBadgeStyle;
+const emptyTracking = { courier: "", number: "", url: "" };
 const orderNumber = (order: Order) => `ORD-${order._id.slice(-6).toUpperCase()}`;
 
 export default function OrderDetailPage() {
@@ -45,6 +47,7 @@ export default function OrderDetailPage() {
   const orderId = params.id;
   const [order, setOrder] = useState<Order | null>(null);
   const [status, setStatus] = useState<OrderStatus>("pending");
+  const [tracking, setTracking] = useState(emptyTracking);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -58,6 +61,7 @@ export default function OrderDetailPage() {
   const syncOrder = (loadedOrder: Order | null) => {
     setOrder(loadedOrder);
     setStatus(loadedOrder?.status ?? "pending");
+    setTracking({ ...emptyTracking, ...loadedOrder?.tracking });
   };
 
   const loadOrder = async () => {
@@ -116,6 +120,9 @@ export default function OrderDetailPage() {
     }
   };
 
+  const needsTracking = status === "shipped" || status === "delivered";
+  const trackingChanged = needsTracking && (["courier", "number", "url"] as const).some((key) => tracking[key].trim() !== (order?.tracking?.[key] ?? ""));
+
   const updateStatus = async () => {
     if (status === "cancelled" && !window.confirm("Cancel this order? Its items go back into stock and the customer is told by email.")) return;
 
@@ -125,7 +132,7 @@ export default function OrderDetailPage() {
     try {
       const response = await apiFetch<OrderDetailResponse>(`/api/orders/${orderId}/status`, {
         method: "PATCH",
-        body: JSON.stringify({ status })
+        body: JSON.stringify({ status, ...(trackingChanged ? { tracking } : {}) })
       });
       syncOrder(response.data?.order ?? null);
       toast.success("Order status updated successfully.");
@@ -298,13 +305,21 @@ export default function OrderDetailPage() {
                         </select>
                       </label>
 
+                      {needsTracking ? (
+                        <div className="space-y-4">
+                          <Input label="Courier" placeholder="TCS" value={tracking.courier} onChange={(courier) => setTracking({ ...tracking, courier })} />
+                          <Input label="Tracking number" value={tracking.number} onChange={(number) => setTracking({ ...tracking, number })} />
+                          <Input label="Tracking link" placeholder="https://" value={tracking.url} onChange={(url) => setTracking({ ...tracking, url })} hint="Optional. The customer sees these in their email and on the order tracking page." />
+                        </div>
+                      ) : null}
+
                       <button
                         type="button"
-                        disabled={isSaving || status === order.status}
+                        disabled={isSaving || (status === order.status && !trackingChanged)}
                         onClick={updateStatus}
                         className="h-11 w-full rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-500"
                       >
-                        {isSaving ? "Updating..." : "Update order status"}
+                        {isSaving ? "Updating..." : status === order.status && trackingChanged ? "Save tracking" : "Update order status"}
                       </button>
                       <p className="text-sm leading-6 text-zinc-400">
                         Customers get an email when an order is confirmed, shipped, delivered or cancelled, once email sending is set up. Cancelling puts the items back into stock.

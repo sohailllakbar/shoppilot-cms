@@ -111,6 +111,10 @@ export const router = createBrowserRouter([
                 lazy: async () => ({ Component: (await import("./pages/account/Page")).default })
               },
               {
+                path: "/track-order",
+                lazy: async () => ({ Component: (await import("./pages/track-order/Page")).default })
+              },
+              {
                 path: "/forgot-password",
                 lazy: async () => ({ Component: (await import("./pages/forgot-password/Page")).default })
               },

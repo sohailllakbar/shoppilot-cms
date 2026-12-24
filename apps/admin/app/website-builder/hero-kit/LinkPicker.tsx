@@ -15,6 +15,7 @@ const builtInPages: Option[] = [
   { value: "/reviews", label: "Customer reviews" },
   { value: "/faqs", label: "FAQs" },
   { value: "/contact", label: "Contact" },
+  { value: "/track-order", label: "Track your order" },
   { value: "/cart", label: "Cart" },
   { value: "/wishlist", label: "Wishlist" },
   { value: "/account", label: "Account" }
