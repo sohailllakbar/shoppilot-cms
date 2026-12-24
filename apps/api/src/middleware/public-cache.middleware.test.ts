@@ -1,0 +1,86 @@
+import express from "express";
+import type { AddressInfo } from "node:net";
+import type { Server } from "node:http";
+import { afterEach, describe, expect, it } from "vitest";
+import { tenantContextStorage } from "../context/tenant-context.js";
+import { createPublicCache } from "./public-cache.middleware.js";
+
+let server: Server | undefined;
+afterEach(() => void server?.close());
+
+const start = async () => {
+  let reads = 0;
+  let time = 0;
+  let status = 200;
+  let beforeAnswer: (() => Promise<unknown>) | null = null;
+  const app = express();
+  app.use(createPublicCache(() => time));
+  app.use((req, _res, next) => tenantContextStorage.run({ storeId: String(req.headers["x-store-slug"] ?? "main"), role: null, userId: null, isPlatformAdmin: false }, next));
+  app.use((req, res) => {
+    if (req.method !== "GET") return void res.status(status).json({ saved: true });
+    reads += 1;
+    const read = reads;
+    const wait = beforeAnswer;
+    beforeAnswer = null;
+    void Promise.resolve(wait?.()).then(() => res.status(status).json({ read }));
+  });
+  const running = app.listen(0);
+  server = running;
+  await new Promise<void>((resolve) => (running.listening ? resolve() : running.once("listening", resolve)));
+  const ask = async (path: string, options: { method?: string; slug?: string; token?: string } = {}) => {
+    const headers: Record<string, string> = {};
+    if (options.slug) headers["x-store-slug"] = options.slug;
+    if (options.token) headers.authorization = `Bearer ${options.token}`;
+    const response = await fetch(`http://localhost:${(running.address() as AddressInfo).port}${path}`, { method: options.method ?? "GET", headers });
+    return ((await response.json()) as { read: number }).read;
+  };
+  return { ask, wait: (ms: number) => (time += ms), answerWith: (code: number) => (status = code), whileReading: (work: () => Promise<unknown>) => (beforeAnswer = work) };
+};
+
+describe("sharing public answers", () => {
+  it("reads once a minute for the same address, and separately for each store", async () => {
+    const { ask, wait } = await start();
+    expect([await ask("/api/settings"), await ask("/api/settings"), await ask("/api/settings", { slug: "b" })]).toEqual([1, 1, 2]);
+    expect(await ask("/api/products?page=2")).toBe(3);
+    wait(60_000);
+    expect(await ask("/api/settings")).toBe(4);
+  });
+
+  it("never shares what belongs to one person, or what staff see", async () => {
+    const { ask } = await start();
+    for (const path of ["/api/cart", "/api/orders", "/api/customers/me", "/api/wishlist", "/api/shipping/zones/active", "/api/products/6a15e65a9952bb8296e6495e", "/api/products?search=a"]) {
+      expect(await ask(path)).not.toBe(await ask(path));
+    }
+    const shopper = await ask("/api/products");
+    expect(await ask("/api/products", { token: "staff" })).not.toBe(shopper);
+    expect(await ask("/api/products")).toBe(shopper);
+  });
+
+  it("forgets a store's answers when something is saved, and only that store's", async () => {
+    const { ask, answerWith } = await start();
+    const [a, b] = [await ask("/api/settings", { slug: "a" }), await ask("/api/settings", { slug: "b" })];
+    await ask("/api/cart", { method: "POST", slug: "a" });
+    answerWith(401);
+    await ask("/api/settings", { method: "PATCH", slug: "a" });
+    answerWith(200);
+    expect(await ask("/api/settings", { slug: "a" })).toBe(a);
+    await ask("/api/settings", { method: "PATCH", slug: "a", token: "staff" });
+    expect(await ask("/api/settings", { slug: "a" })).not.toBe(a);
+    expect(await ask("/api/settings", { slug: "b" })).toBe(b);
+  });
+
+  it("forgets the stock when an order is placed", async () => {
+    const { ask } = await start();
+    const before = await ask("/api/products");
+    await ask("/api/checkout", { method: "POST" });
+    expect(await ask("/api/products")).not.toBe(before);
+  });
+
+  it("does not keep an answer that was read while something was saved, or an error", async () => {
+    const { ask, answerWith, whileReading } = await start();
+    whileReading(() => ask("/api/products/1", { method: "PATCH" }));
+    expect(await ask("/api/products")).not.toBe(await ask("/api/products"));
+    answerWith(404);
+    expect(await ask("/api/pages/slug/x")).not.toBe(await ask("/api/pages/slug/x"));
+  });
+});

@@ -32,6 +32,7 @@ Run through this before pointing a real domain at a client store.
 ## 4. Known gaps (decide before or after launch)
 
 - **Rate limiting is per API instance** (in memory). Running several instances means each counts separately; move to a shared store (for example Redis) if you scale out.
+- **Public answers are kept in each API instance for up to one minute.** Saving in the admin clears them at once on the instance that saved. With several instances, or a change made directly in the database, shoppers can see the old version for up to a minute.
 - **Storefront is a client-rendered SPA.** `pnpm --filter @shoppilot/storefront start` adds titles, preview tags and product data to each page, but the page body still needs JavaScript. A static-only host gets none of these tags and no `sitemap.xml`.
 
 ## 5. Checks to run on every release
