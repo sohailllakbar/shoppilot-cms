@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "vite --port 3000",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build --ssr server/main.ts --outDir build --sourcemap false",
+    "start": "node build/main.mjs",
     "preview": "vite preview --port 3000",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"

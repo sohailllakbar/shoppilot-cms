@@ -13995,6 +13995,83 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "33 - SEO",
+      "item": [
+        {
+          "name": "Get Page SEO",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/seo/page?path=/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "seo",
+                "page"
+              ],
+              "query": [
+                {
+                  "key": "path",
+                  "value": "/"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Sitemap",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/seo/sitemap",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "seo",
+                "sitemap"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "event": [

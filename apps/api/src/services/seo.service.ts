@@ -1,0 +1,141 @@
+import { isValidObjectId } from "mongoose";
+import { CategoryModel } from "../models/category.model.js";
+import { CollectionModel } from "../models/collection.model.js";
+import { PageModel } from "../models/page.model.js";
+import { ProductModel } from "../models/product.model.js";
+import { ReviewModel } from "../models/review.model.js";
+import { SettingsModel } from "../models/settings.model.js";
+
+export type SeoPage = {
+  /** False when the shop has no such page, so the web server can answer 404. */
+  found: boolean;
+  storeName: string;
+  language: string;
+  title: string;
+  description: string;
+  image: string;
+  /** Pages that are private or worthless in search results. */
+  noindex: boolean;
+  product: null | {
+    name: string;
+    sku: string;
+    images: string[];
+    price: number;
+    currency: string;
+    inStock: boolean;
+    rating: null | { average: number; count: number };
+  };
+};
+
+// Same titles as the storefront pages themselves.
+const publicPages: Record<string, string> = { "/products": "All products", "/categories": "Categories", "/contact": "Contact us", "/faqs": "FAQs", "/reviews": "Customer reviews" };
+const privatePages: Record<string, string> = {
+  "/search": "Search",
+  "/cart": "Cart",
+  "/checkout": "Checkout",
+  "/account": "Your account",
+  "/wishlist": "Wishlist",
+  "/track-order": "Track your order",
+  "/forgot-password": "Forgot password",
+  "/reset-password": "Choose a new password",
+  "/order-success": "Order confirmed",
+  "/collections": "All products",
+  "/health": "Store status"
+};
+
+/** Search results and link previews show plain text only, and not much of it. */
+export const plainText = (value: string | null | undefined, limit = 200) => {
+  const text = (value ?? "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/\s+/g, " ").trim();
+  return text.length <= limit ? text : `${text.slice(0, limit).replace(/\s+\S*$/, "")}…`;
+};
+
+type Content = Partial<Pick<SeoPage, "title" | "description" | "image" | "noindex">> & { product?: Omit<NonNullable<SeoPage["product"]>, "currency"> };
+
+const readProduct = async (slug: string): Promise<Content | null> => {
+  const product = await ProductModel.findOne({ ...(/^[a-f\d]{24}$/i.test(slug) && isValidObjectId(slug) ? { $or: [{ slug }, { _id: slug }] } : { slug }), isActive: true }).select("name sku images price discountPrice stock shortDescription description").lean();
+  if (!product) return null;
+  const [rating] = await ReviewModel.aggregate<{ average: number; count: number }>([
+    { $match: { product: product._id, status: "approved" } },
+    { $group: { _id: null, average: { $avg: "$rating" }, count: { $sum: 1 } } }
+  ]);
+
+  return {
+    title: product.name,
+    description: product.shortDescription || product.description,
+    image: product.images[0] ?? "",
+    product: {
+      name: product.name,
+      sku: product.sku ?? "",
+      images: product.images.slice(0, 5),
+      price: product.discountPrice ?? product.price,
+      inStock: product.stock > 0,
+      rating: rating ? { average: Math.round(rating.average * 10) / 10, count: rating.count } : null
+    }
+  };
+};
+
+const readContent = async (path: string): Promise<Content | null> => {
+  if (path === "/") return {};
+  if (publicPages[path]) return { title: publicPages[path] };
+  if (privatePages[path]) return { title: privatePages[path], noindex: true };
+
+  const [, section, slug, ...rest] = path.split("/");
+  if (!slug || rest.length) return null;
+  if (section === "products") return readProduct(slug);
+  if (section === "categories") {
+    const category = await CategoryModel.findOne({ slug, isActive: true }).select("name description image").lean();
+    return category && { title: category.name, description: category.description || `Browse products in ${category.name}`, image: category.image ?? "" };
+  }
+  if (section === "collections") {
+    const collection = await CollectionModel.findOne({ slug, isActive: true }).select("name description image").lean();
+    return collection && { title: collection.name, description: collection.description || `Browse ${collection.name}`, image: collection.image ?? "" };
+  }
+  if (section === "pages") {
+    const page = await PageModel.findOne({ slug, status: "published" }).select("title excerpt metaTitle metaDescription featuredImage ogImage").lean();
+    return page && { title: page.metaTitle || page.title, description: page.metaDescription || page.excerpt || `Read ${page.title}.`, image: page.ogImage || page.featuredImage || "" };
+  }
+  return null;
+};
+
+/** What search engines and link previews should know about one storefront address. */
+export const getSeoPage = async (requestedPath: string): Promise<SeoPage> => {
+  const path = requestedPath.replace(/\/+$/, "") || "/";
+  const [settings, content] = await Promise.all([
+    SettingsModel.findOne({}).select("storeName metaTitle metaDescription ogImage logo language currency maintenanceMode").lean(),
+    readContent(path)
+  ]);
+  const storeName = settings?.storeName?.trim() || "Store";
+
+  return {
+    found: content !== null,
+    storeName,
+    language: settings?.language || "en",
+    title: content?.title ? `${content.title} | ${storeName}` : content ? settings?.metaTitle?.trim() || storeName : `Page not found | ${storeName}`,
+    description: plainText(content?.description || settings?.metaDescription),
+    image: content?.image || settings?.ogImage || settings?.logo || "",
+    // A closed shop shows only a message, which should not replace its pages in search results.
+    noindex: content === null || content.noindex === true || settings?.maintenanceMode === true,
+    product: content?.product ? { ...content.product, currency: settings?.currency || "PKR" } : null
+  };
+};
+
+const sitemapLimit = 45000;
+
+/** Every address that customers can open and search engines should know. */
+export const getSitemapEntries = async () => {
+  const read = (section: string, items: Array<{ slug: string; updatedAt?: Date | null }>) => items.map(({ slug, updatedAt }) => ({ path: `/${section}/${encodeURIComponent(slug)}`, updatedAt: updatedAt ?? null }));
+  const [categories, collections, pages, products] = await Promise.all([
+    CategoryModel.find({ isActive: true }).select("slug updatedAt").lean(),
+    CollectionModel.find({ isActive: true }).select("slug updatedAt").lean(),
+    PageModel.find({ status: "published" }).select("slug updatedAt").lean(),
+    ProductModel.find({ isActive: true }).select("slug updatedAt").sort({ updatedAt: -1 }).limit(sitemapLimit).lean()
+  ]);
+
+  return [
+    ...["/", ...Object.keys(publicPages)].map((path) => ({ path, updatedAt: null })),
+    ...read("categories", categories),
+    ...read("collections", collections),
+    ...read("pages", pages),
+    ...read("products", products)
+  ].slice(0, 50000);
+};

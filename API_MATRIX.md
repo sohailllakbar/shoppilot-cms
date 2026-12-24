@@ -418,6 +418,17 @@ Product create/update now accepts structured `attributes`, customer-selectable `
 | PATCH | `/api/collections/:id` | Admin: `super_admin`, `store_admin` | `updateCollectionController` / collection service | Param: collection ObjectId; body: editable collection page/source/filter/SEO/display fields | Updated collection | untested |
 | DELETE | `/api/collections/:id` | Admin: `super_admin`, `store_admin` | `deleteCollectionController` / collection service | Param: collection ObjectId | Deleted collection | untested |
 
+## P1: SEO
+
+**Module status:** Ready for Postman Testing
+
+Read by the storefront web server (`apps/storefront/server`) to build page titles, link previews, `robots.txt` and `sitemap.xml`. Tenant is resolved the same way as other public routes.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/seo/page` | Public | `getSeoPageController` / SEO service | Query: `path` (required, starts with `/`, max 300) | `page`: found, storeName, language, title, description, image, noindex, product | untested |
+| GET | `/api/seo/sitemap` | Public | `getSitemapController` / SEO service | None | `entries`: path and updatedAt for public pages | untested |
+
 ## Next API Control Priority
 
 1. Run the synced Postman folders added on 2026-06-20: Product Attributes / Options, Announcement Bar Builder, Hero Section Builder, Navigation Builder, Page Sections, and Collections.
