@@ -9,6 +9,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { notifyCartUpdated } from "./CartActionLink";
 import { notifyCartAdded } from "./miniCartEvents";
 import { ProductCard } from "./ProductCard";
+import { ProductRating, ProductReviews } from "./ProductReviews";
 import { ProductOptionSelector } from "./ProductOptionSelector";
 import { WishlistHeartButton } from "./WishlistHeartButton";
 import { notifyWishlistUpdated } from "./WishlistActionLink";
@@ -674,6 +675,13 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
         </aside>
       </section>
 
+      <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-20 border-t border-[#eee5d8] bg-white">
+        <div className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+          <h2 id="reviews-title" className="mb-5 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl">Customer reviews</h2>
+          <ProductReviews key={product._id} productId={product._id} />
+        </div>
+      </section>
+
       {showRelatedProducts ? <Suspense key={product._id} fallback={null}><Await resolve={relatedProducts}>{(related: Product[]) => related.length ? <section className="border-t border-[#eee5d8] bg-white">
         <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -763,7 +771,12 @@ function ProductInfoBlockRenderer({
   }
 
   if (block.id === "title") {
-    return <h1 className="text-[1.9rem] font-semibold leading-[1.08] tracking-[-0.015em] text-slate-950 sm:text-4xl lg:text-[2.25rem]">{product.name}</h1>;
+    return (
+      <div>
+        <h1 className="text-[1.9rem] font-semibold leading-[1.08] tracking-[-0.015em] text-slate-950 sm:text-4xl lg:text-[2.25rem]">{product.name}</h1>
+        <ProductRating productId={product._id} />
+      </div>
+    );
   }
 
   if (block.id === "shortDescription") {
@@ -1471,11 +1484,11 @@ function ProductLongFormSections({
     }
 
     if (section.id === "faqs") {
-      return <p className="text-sm leading-7 text-slate-600">{section.content || "Product FAQs can be connected here when product-specific FAQ data is available."}</p>;
+      return section.content ? <p className="text-sm leading-7 text-slate-600">{section.content}</p> : null;
     }
 
     if (section.id === "reviews") {
-      return <p className="text-sm leading-7 text-slate-600">{section.content || "Customer review highlights can appear here when product-specific review data is available."}</p>;
+      return section.content ? <p className="text-sm leading-7 text-slate-600">{section.content}</p> : null;
     }
 
     return null;
