@@ -37,9 +37,8 @@ const run = async () => {
 
       const initial = await getOnboardingStatus();
       assert(initial.dismissed === false, "a brand-new store's onboarding is not dismissed");
-      assert(initial.totalCount === 5, "there are 5 onboarding steps");
-      assert(initial.completedCount === 0, "a brand-new store has completed zero steps");
-      assert(initial.steps.every((step) => !step.done), "no step is marked done before any real data exists");
+      assert(initial.totalCount === 13, "there are 13 onboarding steps");
+      assert(["add-product", "store-name", "contact-email"].every((id) => stepDone(initial.steps, id) === false), "a brand-new store still has its placeholders to replace");
 
       const category = await CategoryModel.create({ name: "Verify Category", slug: "verify-category", createdBy: admin._id, updatedBy: admin._id });
       const afterCategory = await getOnboardingStatus();
@@ -49,7 +48,7 @@ const run = async () => {
       await ProductModel.create({ name: "Verify Product", slug: "verify-product", category: category._id, price: 500, stock: 10, sku: `VERIFY-ONB-${Date.now()}`, createdBy: admin._id, updatedBy: admin._id });
       const afterProduct = await getOnboardingStatus();
       assert(stepDone(afterProduct.steps, "add-product") === true, "creating a product marks that step done");
-      assert(afterProduct.completedCount === 2, "two of five steps are now complete");
+      assert(afterProduct.completedCount === initial.completedCount + 2, "two more steps are now complete");
 
       await CouponModel.create({ code: `VERIFYONB${Date.now()}`, title: "Verify Coupon", discountType: "percentage", discountValue: 10, createdBy: admin._id, updatedBy: admin._id });
       const afterCoupon = await getOnboardingStatus();
@@ -60,7 +59,7 @@ const run = async () => {
 
       const afterDismiss = await getOnboardingStatus();
       assert(afterDismiss.dismissed === true, "getOnboardingStatus reflects the dismissal");
-      assert(afterDismiss.completedCount === 3, "dismissal does not change step completion — the two are independent");
+      assert(afterDismiss.completedCount === initial.completedCount + 3, "dismissal does not change step completion — the two are independent");
     });
   } finally {
     await SettingsModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });

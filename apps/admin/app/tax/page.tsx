@@ -350,6 +350,11 @@ export default function TaxPage() {
             <Link href="/dashboard" className="inline-flex h-11 w-fit items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">Back to dashboard</Link>
           </section>
 
+          <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
+            <strong className="font-semibold">Checkout does not use these tax rules yet.</strong> Customers pay the delivery fee from{" "}
+            <Link href="/settings#commerce" className="font-semibold underline underline-offset-4">Settings</Link>, and no tax is added to their order.
+          </p>
+
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
             <SummaryCard label="Total" value={String(summary.total)} />
             <SummaryCard label="Active" value={String(summary.active)} />

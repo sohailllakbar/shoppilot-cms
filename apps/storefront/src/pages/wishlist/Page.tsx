@@ -1,162 +1,176 @@
+import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { notifyCartUpdated } from "../../components/CartActionLink";
+import { notifyCartAdded } from "../../components/miniCartEvents";
+import { openQuickAdd } from "../../components/quickAddEvents";
+import { PageBanner } from "../../components/PageBanner";
 import { notifyWishlistUpdated } from "../../components/WishlistActionLink";
-import { formatMoney, getCustomerToken, productImage, requestStorefrontApi, type Product } from "../../lib/storefront";
+import { clearCustomerToken, formatMoney, getCustomerToken, productImage, requestStorefrontApi, StorefrontApiError, useStoreCurrency, type Product } from "../../lib/storefront";
+import { needsOptionChoice } from "../../lib/productOptions";
+import { useDocumentMeta } from "../../lib/useDocumentMeta";
 
-type WishlistItem = {
-  _id: string;
-  product: Product | string;
-  createdAt?: string;
-};
+// The product is null when it was deleted after being saved.
+type WishlistItem = { _id: string; product: Product | null };
+type WishlistResponse = { wishlist: WishlistItem[] };
 
-type WishlistResponse = {
-  wishlist: WishlistItem[];
-  total: number;
-};
+const primaryButton = "inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-8 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover";
 
 export default function WishlistPage() {
-  const [token, setToken] = useState("");
+  useDocumentMeta({ title: "Wishlist", noindex: true });
+  const currency = useStoreCurrency();
+  const [token, setToken] = useState(() => getCustomerToken());
   const [items, setItems] = useState<WishlistItem[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState("");
-  const [message, setMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(Boolean(token));
+  const [busy, setBusy] = useState("");
+  const [added, setAdded] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
 
-  const loadWishlist = async (authToken: string) => {
+  // An expired login gets the sign-in view; other failures are shown as errors.
+  const handleError = (cause: unknown, fallback: string) => {
+    if (cause instanceof StorefrontApiError && cause.status === 401) {
+      clearCustomerToken();
+      setToken("");
+      return true;
+    }
+    setError(cause instanceof Error ? cause.message : fallback);
+    return false;
+  };
+
+  const loadWishlist = async () => {
     setIsLoading(true);
     setError("");
+    setLoadFailed(false);
     try {
-      const response = await requestStorefrontApi<WishlistResponse>("/api/wishlist", {}, authToken);
-      setItems(response.data?.wishlist ?? []);
+      const response = await requestStorefrontApi<WishlistResponse>("/api/wishlist", {}, token);
+      setItems((response.data?.wishlist ?? []).filter((item) => item.product));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load wishlist");
+      if (!handleError(loadError, "Unable to load your wishlist")) setLoadFailed(true);
     } finally {
       setIsLoading(false);
     }
   };
 
   useEffect(() => {
-    const storedToken = getCustomerToken();
-    setToken(storedToken);
-    if (!storedToken) {
-      setIsLoading(false);
-      return;
-    }
-    void loadWishlist(storedToken);
+    if (token) void loadWishlist();
   }, []);
 
-  const removeItem = async (productId: string) => {
-    if (!token) return;
-    setIsSaving(productId);
-    setMessage("");
+  const run = async (key: string, fallback: string, action: () => Promise<void>) => {
+    setBusy(key);
     setError("");
     try {
-      await requestStorefrontApi(`/api/wishlist/${productId}`, { method: "DELETE" }, token);
-      setItems((current) => current.filter((item) => productIdOf(item) !== productId));
-      setMessage("Product removed from wishlist.");
-      notifyWishlistUpdated();
-    } catch (removeError) {
-      setError(removeError instanceof Error ? removeError.message : "Unable to remove wishlist item");
+      await action();
+    } catch (cause) {
+      handleError(cause, fallback);
     } finally {
-      setIsSaving("");
+      setBusy("");
     }
   };
 
-  const clearWishlist = async () => {
-    if (!token || !items.length || !window.confirm("Clear all wishlist items?")) return;
-    setIsSaving("clear");
-    setMessage("");
-    setError("");
-    try {
+  const remove = (productId: string) =>
+    run(productId, "Unable to remove this item", async () => {
+      await requestStorefrontApi(`/api/wishlist/${productId}`, { method: "DELETE" }, token);
+      setItems((current) => current.filter((item) => item.product?._id !== productId));
+      notifyWishlistUpdated();
+    });
+
+  const addToBag = (productId: string) =>
+    run(productId, "Unable to add this item to your bag", async () => {
+      await requestStorefrontApi("/api/cart", { method: "POST", body: JSON.stringify({ product: productId, quantity: 1 }) }, token);
+      setAdded((current) => [...current, productId]);
+      notifyCartUpdated();
+      notifyCartAdded();
+    });
+
+  const clear = () => {
+    if (!window.confirm("Remove everything from your wishlist?")) return;
+    void run("clear", "Unable to clear your wishlist", async () => {
       await requestStorefrontApi("/api/wishlist", { method: "DELETE" }, token);
       setItems([]);
-      setMessage("Wishlist cleared.");
       notifyWishlistUpdated();
-    } catch (clearError) {
-      setError(clearError instanceof Error ? clearError.message : "Unable to clear wishlist");
-    } finally {
-      setIsSaving("");
-    }
+    });
   };
-
-  if (!token) {
-    return (
-      <>
-        <section className="mx-auto max-w-4xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-          <div className="overflow-hidden rounded-[2rem] border border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.85),_transparent_38%),white] px-5 py-10 text-center shadow-[0_24px_70px_-42px_rgba(15,23,42,0.45)] sm:px-10 sm:py-14">
-            <p className="text-xs font-bold uppercase tracking-[0.24em] text-slate-500">Wishlist</p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl">Sign in required</h1>
-            <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-slate-600 sm:text-base">Sign in or create a customer account to save products and return to them later.</p>
-            <div className="mt-8 grid gap-3 sm:flex sm:justify-center">
-              <Link to="/account" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20">Sign in or register</Link>
-              <Link to="/products" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">Continue shopping</Link>
-            </div>
-          </div>
-        </section>
-      </>
-    );
-  }
 
   return (
     <>
-      <section className="mx-auto max-w-[1500px] px-4 py-8 sm:px-6 sm:py-12 lg:px-10 lg:py-14">
-        <div className="flex flex-col gap-6 overflow-hidden rounded-[2rem] border border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.8),_transparent_34%),white] p-5 shadow-[0_24px_70px_-42px_rgba(15,23,42,0.45)] sm:flex-row sm:items-end sm:justify-between sm:p-8 lg:p-10">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-[0.24em] text-slate-500">Wishlist</p>
-            <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl">Saved products</h1>
-            <p className="mt-4 text-sm leading-6 text-slate-600 sm:text-base">{items.length} product{items.length === 1 ? "" : "s"} saved for later.</p>
-          </div>
-          <button type="button" disabled={!items.length || isSaving === "clear"} onClick={() => void clearWishlist()} className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-red-200 bg-white px-5 py-3 text-sm font-bold text-red-700 transition hover:border-red-300 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 disabled:cursor-not-allowed disabled:opacity-50">Clear wishlist</button>
-        </div>
+      <PageBanner title="Wishlist" />
+      <div className="bg-white">
+        <section className="mx-auto max-w-[1500px] px-3 py-6 sm:px-6 sm:py-10 lg:px-10">
+          {error && !loadFailed ? <p role="alert" className="mb-4 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p> : null}
 
-        {message ? <Status tone="green" text={message} /> : null}
-        {error ? <Status tone="red" text={error} /> : null}
-
-        {isLoading ? (
-          <div className="mt-6 rounded-3xl border border-[#e8dfd2] bg-white p-10 text-center text-sm font-semibold text-slate-500 shadow-[0_18px_50px_-42px_rgba(15,23,42,0.4)] sm:p-14">Loading wishlist...</div>
-        ) : items.length ? (
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {items.map((item) => {
-              const product = productOf(item);
-              const productId = productIdOf(item);
-              return (
-                <article key={item._id} className="group flex h-full flex-col overflow-hidden rounded-3xl border border-[#e8dfd2] bg-white shadow-[0_18px_48px_-38px_rgba(15,23,42,0.5)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_55px_-35px_rgba(15,23,42,0.45)]">
-                  {product ? (
-                    <>
-                      <Link to={`/products/${product.slug}`} className="block aspect-[4/5] overflow-hidden bg-[#f3f0eb]">
-                        <img src={productImage(product)} alt={product.name} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]" />
-                      </Link>
-                      <div className="flex flex-1 flex-col p-5">
-                        <h2 className="line-clamp-2 text-base font-semibold leading-6 text-slate-950"><Link to={`/products/${product.slug}`} className="transition hover:text-slate-600 focus-visible:outline-none focus-visible:underline">{product.name}</Link></h2>
-                        <p className="mt-3 text-base font-bold text-slate-950">{formatMoney(product.discountPrice ?? product.price)}</p>
-                        <div className="mt-auto grid gap-2.5 pt-5">
-                          <Link to={`/cart?product=${productId}`} className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-slate-950 px-4 py-2.5 text-center text-sm font-bold text-white shadow-md shadow-slate-950/10 transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20">Move to cart</Link>
-                          <button type="button" disabled={isSaving === productId} onClick={() => void removeItem(productId)} className="min-h-11 rounded-2xl border border-red-200 bg-white px-4 py-2.5 text-sm font-bold text-red-700 transition hover:border-red-300 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-red-100 disabled:cursor-not-allowed disabled:opacity-50">Remove</button>
-                        </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="flex min-h-64 flex-1 items-center justify-center bg-[#fbfaf8] p-6 text-center text-sm leading-6 text-slate-500">Saved product is unavailable.</div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="mt-6 rounded-3xl border border-dashed border-[#d8cdbf] bg-[#fbfaf8] px-5 py-12 text-center shadow-[0_18px_50px_-45px_rgba(15,23,42,0.35)] sm:px-8 sm:py-16">
-            <h2 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">No saved products yet</h2>
-            <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-slate-600">Browse the catalog and save products for later.</p>
-            <Link to="/products" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20">Browse products</Link>
-          </div>
-        )}
-      </section>
+          {!token ? (
+            <Message title="Sign in to see your wishlist" text="Saved items are kept with your account, so you can find them on any device.">
+              <Link to="/account?next=/wishlist" className={primaryButton}>Sign in</Link>
+            </Message>
+          ) : isLoading ? (
+            <div role="status" aria-label="Loading your wishlist" className="grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+              {[0, 1, 2, 3].map((index) => <div key={index} className="aspect-[3/4] animate-pulse bg-slate-100" />)}
+            </div>
+          ) : loadFailed ? (
+            <Message title="Your wishlist did not load" text={error}>
+              <button type="button" onClick={() => void loadWishlist()} className={primaryButton}>Try again</button>
+            </Message>
+          ) : !items.length ? (
+            <Message title="Your wishlist is empty" text="Tap the heart on any product to save it here.">
+              <Link to="/products" className={primaryButton}>Start shopping</Link>
+            </Message>
+          ) : (
+            <>
+              <div className="mb-4 flex items-center justify-between gap-4 text-sm">
+                <p className="text-slate-500">{items.length} item{items.length === 1 ? "" : "s"}</p>
+                <button type="button" disabled={busy === "clear"} onClick={clear} className="min-h-11 font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-950">Clear all</button>
+              </div>
+              <ul className="grid grid-cols-2 gap-x-2 gap-y-6 sm:gap-x-4 md:grid-cols-3 lg:grid-cols-4">
+                {items.map(({ _id, product }) => (product ? <WishlistCard key={_id} product={product} currency={currency} busy={busy === product._id} added={added.includes(product._id)} onRemove={remove} onAdd={addToBag} /> : null))}
+              </ul>
+            </>
+          )}
+        </section>
+      </div>
     </>
   );
 }
 
-const productOf = (item: WishlistItem) => (typeof item.product === "string" ? null : item.product);
-const productIdOf = (item: WishlistItem) => (typeof item.product === "string" ? item.product : item.product._id);
+function WishlistCard({ product, currency, busy, added, onRemove, onAdd }: { product: Product; currency: string; busy: boolean; added: boolean; onRemove: (id: string) => void; onAdd: (id: string) => void }) {
+  const soldOut = product.stock <= 0;
+  const needsChoice = needsOptionChoice(product);
+  const onSale = product.discountPrice !== null && product.discountPrice !== undefined;
+  const button = "flex min-h-11 w-full items-center justify-center rounded-full border border-slate-950 px-3 text-xs font-bold uppercase tracking-[0.1em]";
 
-function Status({ tone, text }: { tone: "green" | "red"; text: string }) {
-  return <div className={`mt-5 rounded-2xl border px-4 py-3.5 text-sm font-semibold shadow-sm ${tone === "green" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-red-200 bg-red-50 text-red-700"}`}>{text}</div>;
+  return (
+    <li className="flex min-w-0 flex-col">
+      <div className="relative aspect-[3/4] overflow-hidden bg-slate-100">
+        <Link to={`/products/${product.slug}`} className="block h-full w-full">
+          <img src={productImage(product)} alt={product.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+        </Link>
+        <button type="button" disabled={busy} onClick={() => onRemove(product._id)} aria-label={`Remove ${product.name} from wishlist`} className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-brand-ink shadow-sm hover:bg-brand hover:text-on-brand">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </button>
+      </div>
+      <h2 className="mt-2 line-clamp-2 text-sm leading-5 text-slate-700"><Link to={`/products/${product.slug}`} className="hover:underline">{product.name}</Link></h2>
+      <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm font-bold text-slate-950">
+        {formatMoney(product.discountPrice ?? product.price, currency)}
+        {onSale ? <s className="text-xs font-normal text-slate-400">{formatMoney(product.price, currency)}</s> : null}
+      </p>
+      <div className="mt-auto pt-3">
+        {soldOut ? (
+          <span className={`${button} !border-slate-200 text-slate-400`}>Sold out</span>
+        ) : needsChoice ? (
+          <button type="button" onClick={() => openQuickAdd(product)} className={`${button} text-brand-ink hover:bg-brand hover:text-on-brand`}>Choose options</button>
+        ) : (
+          <button type="button" disabled={busy || added} onClick={() => onAdd(product._id)} className={`${button} ${added ? "bg-brand text-on-brand" : "text-brand-ink hover:bg-brand hover:text-on-brand"}`}>{added ? "Added to bag" : "Add to bag"}</button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function Message({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+  return (
+    <div className="py-10 text-center sm:py-16">
+      <h2 className="text-xl font-semibold text-slate-950">{title}</h2>
+      <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">{text}</p>
+      <div className="mt-6">{children}</div>
+    </div>
+  );
 }

@@ -1,9 +1,12 @@
 import type { RequestHandler } from "express";
+import jwt from "jsonwebtoken";
+import mongoose from "mongoose";
 import { setTenantContext } from "../context/tenant-context.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { verifyAuthToken } from "../utils/jwt.js";
+import { logger } from "../utils/logger.js";
 
 const readBearerToken = (authorizationHeader?: string) => {
   if (!authorizationHeader?.startsWith("Bearer ")) {
@@ -11,6 +14,17 @@ const readBearerToken = (authorizationHeader?: string) => {
   }
 
   return authorizationHeader.slice("Bearer ".length);
+};
+
+/**
+ * Only a bad token means "sign in again". When the database cannot be reached the session may be
+ * perfectly good, and answering 401 would make the admin and the storefront throw it away.
+ */
+const toAuthError = (error: unknown) => {
+  if (error instanceof ApiError) return error;
+  if (error instanceof jwt.JsonWebTokenError || error instanceof mongoose.Error.CastError) return new ApiError(401, "Authentication required");
+  logger.error("Could not check a session", { error: error instanceof Error ? error.message : String(error) });
+  return new ApiError(503, "We could not reach the store just now. Please try again in a moment.");
 };
 
 /**
@@ -29,10 +43,15 @@ const resolveAuthenticatedUser = async (req: Parameters<RequestHandler>[0]) => {
 
   const payload = verifyAuthToken(token);
   const user = await UserModel.findById(payload.userId)
-    .select("_id email role staffTier isActive storeId")
+    .select("_id email role staffTier isActive storeId passwordChangedAt")
     .setOptions({ skipTenantScope: true });
 
   if (!user || !user.isActive) {
+    throw new ApiError(401, "Authentication required");
+  }
+
+  // A password reset signs out every session that was started before it.
+  if (user.passwordChangedAt && (payload.iat ?? 0) < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
     throw new ApiError(401, "Authentication required");
   }
 
@@ -74,7 +93,7 @@ export const authenticate: RequestHandler = async (req, _res, next) => {
 
     next();
   } catch (error) {
-    next(error instanceof ApiError ? error : new ApiError(401, "Authentication required"));
+    next(toAuthError(error));
   }
 };
 
@@ -99,7 +118,9 @@ export const optionalAuthenticate: RequestHandler = async (req, _res, next) => {
       userId: authUser.userId,
       isPlatformAdmin: authUser.role === "platform_admin"
     });
-  } catch {
+  } catch (error) {
+    const authError = toAuthError(error);
+    if (authError.statusCode === 503) return next(authError);
     // No/invalid token — leave the x-store-slug-derived context from
     // tenantContextMiddleware untouched and continue as anonymous.
   }

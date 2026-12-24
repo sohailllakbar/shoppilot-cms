@@ -1,8 +1,10 @@
+import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { Link, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { notifyCartUpdated } from "../../components/CartActionLink";
-import { getCustomerToken, requestStorefrontApi, formatMoney, setStorefrontStorageItem } from "../../lib/storefront";
+import { clearCustomerToken, getCustomerToken, paymentOptions, requestStorefrontApi, StorefrontApiError, formatMoney as formatStoreMoney, setStorefrontStorageItem, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
+import { CheckoutPaused } from "../../components/StoreClosed";
 
 type CheckoutItem = {
   product: string;
@@ -45,8 +47,8 @@ type CheckoutOrder = {
 
 type CheckoutSettings = {
   cashOnDeliveryEnabled?: boolean;
-  onlinePaymentEnabled?: boolean;
   bankTransferEnabled?: boolean;
+  bankTransferDetails?: string;
 };
 
 const emptySummary: CheckoutSummary = {
@@ -58,21 +60,12 @@ const emptySummary: CheckoutSummary = {
   totalAmount: 0
 };
 
-const paymentMethods = [
-  { value: "cash_on_delivery", label: "Cash on delivery" },
-  { value: "bank_transfer", label: "Bank transfer" },
-  { value: "card", label: "Card" }
-];
-
-const enabledPaymentMethods = (settings: CheckoutSettings | null) =>
-  paymentMethods.filter((method) => {
-    if (method.value === "cash_on_delivery") return settings?.cashOnDeliveryEnabled !== false;
-    if (method.value === "bank_transfer") return settings?.bankTransferEnabled === true;
-    return settings?.onlinePaymentEnabled === true;
-  });
-
 export default function CheckoutPage() {
+  useDocumentMeta({ title: "Checkout", noindex: true });
   const navigate = useNavigate();
+  const currency = useStoreCurrency();
+  const storeStatus = useStoreStatus();
+  const formatMoney = (value: number) => formatStoreMoney(value, currency);
   const [token, setToken] = useState("");
   const [summary, setSummary] = useState<CheckoutSummary>(emptySummary);
   const [settings, setSettings] = useState<CheckoutSettings | null>(null);
@@ -82,6 +75,7 @@ export default function CheckoutPage() {
     customerEmail: "",
     customerPhone: "",
     shippingAddress: "",
+    city: "",
     paymentMethod: "cash_on_delivery"
   });
   const [isLoading, setIsLoading] = useState(true);
@@ -102,8 +96,14 @@ export default function CheckoutPage() {
       setSummary(response.data ?? emptySummary);
       setMessage(nextCoupon ? "Checkout summary updated." : "");
     } catch (summaryError) {
+      if (summaryError instanceof StorefrontApiError && summaryError.status === 401) {
+        clearCustomerToken();
+        setToken("");
+        return;
+      }
       setError(summaryError instanceof Error ? summaryError.message : "Unable to calculate checkout summary");
-      setSummary(emptySummary);
+      // A rejected coupon must not make the customer's cart look empty: keep what was already shown.
+      if (!nextCoupon.trim()) setSummary(emptySummary);
     } finally {
       setIsLoading(false);
     }
@@ -114,13 +114,13 @@ export default function CheckoutPage() {
       const response = await requestStorefrontApi<{ settings: CheckoutSettings }>("/api/settings");
       const loadedSettings = response.data?.settings ?? null;
       setSettings(loadedSettings);
-      const methods = enabledPaymentMethods(loadedSettings);
+      const methods = paymentOptions(loadedSettings);
       setForm((current) => {
         if (methods.some((method) => method.value === current.paymentMethod)) return current;
         return { ...current, paymentMethod: methods[0]?.value ?? "" };
       });
     } catch {
-      setSettings({ cashOnDeliveryEnabled: true, onlinePaymentEnabled: false, bankTransferEnabled: false });
+      setSettings({ cashOnDeliveryEnabled: true, bankTransferEnabled: false });
       setForm((current) => ({ ...current, paymentMethod: current.paymentMethod || "cash_on_delivery" }));
     }
   };
@@ -134,6 +134,19 @@ export default function CheckoutPage() {
     }
     void loadCheckoutSettings();
     void loadSummary(storedToken);
+    // Signed-in customers should not have to retype who they are.
+    void requestStorefrontApi<{ user?: { name?: string; email?: string; phone?: string } }>("/api/auth/me", undefined, storedToken)
+      .then((response) => {
+        const user = response.data?.user;
+        if (!user) return;
+        setForm((current) => ({
+          ...current,
+          customerName: current.customerName || user.name || "",
+          customerEmail: current.customerEmail || user.email || "",
+          customerPhone: current.customerPhone || user.phone || ""
+        }));
+      })
+      .catch(() => undefined);
   }, []);
 
   const submitCheckout = async (event: FormEvent<HTMLFormElement>) => {
@@ -147,10 +160,13 @@ export default function CheckoutPage() {
     setError("");
     setMessage("");
     try {
+      // The API stores one address string, so the city travels as its last line.
+      const { city, ...details } = form;
       const response = await requestStorefrontApi<{ order: CheckoutOrder }>("/api/checkout", {
         method: "POST",
         body: JSON.stringify({
-          ...form,
+          ...details,
+          shippingAddress: `${details.shippingAddress.trim()}, ${city.trim()}`,
           couponCode: couponCode.trim() || undefined
         })
       }, token);
@@ -165,114 +181,149 @@ export default function CheckoutPage() {
     }
   };
 
+  if (storeStatus.state === "paused") return <CheckoutPaused message={storeStatus.message} />;
+
   if (!token) {
     return (
-      <>
-        <section className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-          <div className="rounded-3xl border border-[#e8dfd2] bg-white p-6 text-center shadow-[0_20px_60px_rgba(69,48,27,0.08)] sm:p-10">
-            <p className="text-sm font-semibold uppercase text-slate-500">Checkout</p>
-            <h1 className="mt-2 text-3xl font-semibold text-slate-950">Sign in to checkout</h1>
-            <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">Create or sign in to a customer account before placing an order. Your cart will continue automatically after sign in.</p>
-            <div className="mt-6 grid gap-3 sm:flex sm:justify-center">
-              <Link to="/account" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Sign in or register</Link>
-              <Link to="/cart" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Back to cart</Link>
-            </div>
-          </div>
-        </section>
-      </>
+      <div className="bg-white">
+        <div className="mx-auto max-w-md px-4 py-16 text-center sm:py-24">
+          {isLoading ? (
+            <p className="text-sm font-semibold text-slate-500">Loading checkout...</p>
+          ) : (
+            <>
+              <h1 className="text-2xl font-semibold text-slate-950">Sign in to check out</h1>
+              <p className="mt-2 text-sm leading-6 text-slate-500">Your bag is saved. Sign in or create an account and we will bring you straight back here.</p>
+              <Link to="/account?next=/checkout" className={`${primaryButton} mt-6 inline-flex`}>Sign in or register</Link>
+              <Link to="/cart" className="mt-3 flex min-h-11 items-center justify-center text-sm font-semibold text-slate-600 underline underline-offset-4">Back to bag</Link>
+            </>
+          )}
+        </div>
+      </div>
     );
   }
 
-  return (
-    <>
-      <section className="mx-auto grid max-w-[1400px] gap-6 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 lg:px-8 lg:py-12">
-        <form onSubmit={submitCheckout} className="space-y-5">
-          <div className="rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_50px_rgba(69,48,27,0.07)] sm:p-6 lg:p-7">
-            <p className="text-xs font-black uppercase tracking-[0.22em] text-slate-400">Secure checkout</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-[-0.035em] text-slate-950 sm:text-4xl">Delivery details</h1>
-            <p className="mt-3 text-sm leading-6 text-slate-500">Add accurate contact and delivery details. Delivery is calculated from store settings before your order is placed.</p>
-            <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <Field label="Name" value={form.customerName} onChange={(value) => setForm({ ...form, customerName: value })} required />
-              <Field label="Email" type="email" value={form.customerEmail} onChange={(value) => setForm({ ...form, customerEmail: value })} required />
-              <Field label="Phone" value={form.customerPhone} onChange={(value) => setForm({ ...form, customerPhone: value })} required />
-              <label className="block">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">Payment method</span>
-                <select value={form.paymentMethod} onChange={(event) => setForm({ ...form, paymentMethod: event.target.value })} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">
-                  {enabledPaymentMethods(settings).map((method) => <option key={method.value} value={method.value}>{method.label}</option>)}
-                </select>
-                {!enabledPaymentMethods(settings).length ? <span className="mt-1 block text-xs font-semibold text-red-600">No payment method is currently enabled.</span> : null}
-              </label>
-              <label className="block sm:col-span-2">
-                <span className="mb-2 block text-sm font-semibold text-slate-700">Shipping address</span>
-                <textarea required value={form.shippingAddress} onChange={(event) => setForm({ ...form, shippingAddress: event.target.value })} rows={4} className="min-h-32 w-full resize-y rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm leading-6 outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
-              </label>
-            </div>
-          </div>
+  const methods = paymentOptions(settings);
+  const hasItems = summary.items.length > 0;
+  const itemCount = summary.items.reduce((count, item) => count + item.quantity, 0);
 
-          <div className="rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_50px_rgba(69,48,27,0.07)] sm:p-6 lg:p-7">
-            <h2 className="text-lg font-semibold text-slate-950">Offers</h2>
-            <p className="mt-1 text-sm leading-6 text-slate-500">Apply a coupon if one is available. Delivery is calculated automatically.</p>
-            <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]">
-              <Field label="Coupon code" value={couponCode} onChange={setCouponCode} />
-              <button type="button" onClick={() => void loadSummary(token)} className="mt-7 min-h-12 rounded-2xl border border-slate-300 px-5 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Update</button>
+  const orderSummary = isLoading && !hasItems ? (
+    <p className="text-sm font-semibold text-slate-500">Loading summary...</p>
+  ) : hasItems ? (
+    <>
+      <ul className="space-y-4">
+        {summary.items.map((item) => (
+          <li key={`${item.product}-${item.variantId ?? item.selectedOptions?.map((option) => option.valueId).join("-") ?? "default"}`} className="flex gap-3">
+            <div className="aspect-[3/4] w-16 shrink-0 overflow-hidden bg-slate-100">
+              {item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : null}
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold leading-5 text-slate-950">{item.name}</p>
+              {item.selectedOptions?.length ? (
+                <p className="mt-1 text-xs capitalize text-slate-500">
+                  {item.selectedOptions.map((option) => `${option.optionLabel.replace(/^select\s+/i, "")}: ${option.valueLabel}`).join(" · ")}
+                </p>
+              ) : null}
+              <p className="mt-1 text-xs text-slate-500">Qty {item.quantity}</p>
+            </div>
+            <p className="whitespace-nowrap text-sm font-semibold text-slate-950">{formatMoney(item.total)}</p>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-5 space-y-2 border-t border-slate-200 pt-4 text-sm">
+        <SummaryRow label="Subtotal" value={formatMoney(summary.subtotal)} />
+        <SummaryRow label="Delivery" value={summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"} />
+        {summary.discount > 0 ? <SummaryRow label={summary.couponCode ? `Discount (${summary.couponCode})` : "Discount"} value={`-${formatMoney(summary.discount)}`} /> : null}
+        <SummaryRow label="Total" value={formatMoney(summary.totalAmount)} strong />
+      </div>
+    </>
+  ) : (
+    <p className="text-sm text-slate-500">
+      Your bag is empty. <Link to="/products" className="font-bold text-slate-950 underline">Shop products</Link>
+    </p>
+  );
+
+  return (
+    <div className="bg-white">
+      <details className="group border-b border-slate-200 bg-slate-50 lg:hidden">
+        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 text-sm sm:px-6 [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2 font-semibold text-slate-700">
+            Order summary{itemCount ? ` (${itemCount})` : ""}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 transition group-open:rotate-180" aria-hidden="true"><path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          </span>
+          <span className="text-base font-bold text-slate-950">{formatMoney(summary.totalAmount)}</span>
+        </summary>
+        <div className="border-t border-slate-200 px-4 py-4 sm:px-6">{orderSummary}</div>
+      </details>
+
+      <div className="mx-auto grid max-w-[1100px] grid-cols-1 items-start gap-10 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
+        <form onSubmit={submitCheckout} className="space-y-8">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Checkout</h1>
+
+          <Section title="Contact">
+            <Field label="Email" type="email" autoComplete="email" inputMode="email" value={form.customerEmail} onChange={(value) => setForm({ ...form, customerEmail: value })} required />
+            <Field label="Phone" type="tel" autoComplete="tel" inputMode="tel" value={form.customerPhone} onChange={(value) => setForm({ ...form, customerPhone: value })} required />
+          </Section>
+
+          <Section title="Delivery">
+            <Field label="Full name" autoComplete="name" value={form.customerName} onChange={(value) => setForm({ ...form, customerName: value })} required />
+            <Field label="Address" autoComplete="street-address" value={form.shippingAddress} onChange={(value) => setForm({ ...form, shippingAddress: value })} required />
+            <Field label="City" autoComplete="address-level2" value={form.city} onChange={(value) => setForm({ ...form, city: value })} required />
+          </Section>
+
+          <fieldset>
+            <legend className="text-base font-semibold text-slate-950">Payment</legend>
+            <div className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-300">
+              {methods.map((method) => (
+                <label key={method.value} className="flex min-h-14 cursor-pointer items-center gap-3 px-4 text-sm font-semibold text-slate-800 has-[:checked]:bg-slate-50">
+                  <input type="radio" name="paymentMethod" value={method.value} checked={form.paymentMethod === method.value} onChange={() => setForm({ ...form, paymentMethod: method.value })} className="h-4 w-4 accent-brand-ink" />
+                  {method.label}
+                </label>
+              ))}
+              {!methods.length ? <p className="px-4 py-4 text-sm font-semibold text-red-600">No payment method is currently enabled.</p> : null}
+            </div>
+            {form.paymentMethod === "bank_transfer" ? <p className="mt-3 text-sm leading-6 text-slate-600">Place your order first. The next page shows our account details, and we prepare your order once your payment arrives.</p> : null}
+          </fieldset>
+
+          <div>
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
+              <Field label="Discount code" autoComplete="off" value={couponCode} onChange={setCouponCode} onEnter={() => void loadSummary(token)} />
+              <button type="button" onClick={() => void loadSummary(token)} className="min-h-12 rounded-full border border-brand-ink px-6 text-sm font-bold text-brand-ink hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Apply</button>
             </div>
           </div>
 
           {message ? <Status tone="green" text={message} /> : null}
           {error ? <Status tone="red" text={error} /> : null}
 
-          <button disabled={isSaving || isLoading || !summary.items.length || !form.paymentMethod} className="min-h-14 w-full rounded-2xl bg-slate-950 px-5 text-sm font-black uppercase tracking-[0.12em] text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none">
-            {isSaving ? "Placing order..." : "Place order"}
+          <button disabled={isSaving || isLoading || !hasItems || !form.paymentMethod} className={`${primaryButton} w-full disabled:cursor-not-allowed disabled:bg-slate-300`}>
+            {isSaving ? "Placing order..." : hasItems ? `Place order · ${formatMoney(summary.totalAmount)}` : "Place order"}
           </button>
         </form>
 
-        <aside className="h-fit rounded-3xl border border-[#e8dfd2] bg-white p-6 shadow-[0_20px_60px_rgba(69,48,27,0.09)] lg:sticky lg:top-24">
-          <h2 className="text-lg font-semibold text-slate-950">Order summary</h2>
-          {isLoading ? <p className="mt-4 text-sm font-semibold text-slate-500">Loading summary...</p> : summary.items.length ? (
-            <>
-              <div className="mt-4 space-y-3">
-                {summary.items.map((item) => (
-                  <div key={`${item.product}-${item.variantId ?? item.selectedOptions?.map((option) => option.valueId).join("-") ?? "default"}`} className="flex gap-3 rounded-2xl border border-[#eee5d8] bg-[#fbfaf8] p-3">
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-[#e8dfd2] bg-slate-100">
-                      {item.image ? <img src={item.image} alt={item.name} className="absolute inset-0 h-full w-full object-cover" /> : null}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="line-clamp-1 text-sm font-semibold text-slate-950">{item.name}</p>
-                      <p className="mt-1 text-xs text-slate-500">Qty {item.quantity}</p>
-                      {item.sku ? <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">SKU: {item.sku}</p> : null}
-                      {item.selectedOptions?.length ? (
-                        <p className="mt-1 line-clamp-2 text-xs text-slate-500">
-                          {item.selectedOptions.map((option) => `${option.optionLabel}: ${option.valueLabel}`).join(" / ")}
-                        </p>
-                      ) : null}
-                    </div>
-                    <p className="text-sm font-bold text-slate-950">{formatMoney(item.total)}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-4 space-y-2 text-sm">
-                <SummaryRow label="Subtotal" value={formatMoney(summary.subtotal)} />
-                <SummaryRow label="Delivery" value={formatMoney(summary.deliveryFee)} />
-                <SummaryRow label="Discount" value={`-${formatMoney(summary.discount)}`} />
-                <SummaryRow label="Total" value={formatMoney(summary.totalAmount)} strong />
-              </div>
-            </>
-          ) : (
-            <div className="mt-4 rounded-2xl border border-dashed border-[#d8cbb9] bg-[#fbfaf8] p-6 text-center text-sm text-slate-500">
-              Cart is empty. <Link to="/products" className="font-bold text-slate-950">Shop products</Link>
-            </div>
-          )}
+        <aside className="hidden bg-slate-50 p-7 lg:sticky lg:top-24 lg:block">
+          <h2 className="mb-5 text-sm font-bold uppercase tracking-[0.12em] text-slate-950">Order summary</h2>
+          {orderSummary}
         </aside>
-      </section>
-    </>
+      </div>
+    </div>
   );
 }
 
-function Field({ label, value, onChange, type = "text", required = false }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean }) {
+const primaryButton = "min-h-14 items-center justify-center rounded-full bg-brand px-8 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <fieldset>
+      <legend className="text-base font-semibold text-slate-950">{title}</legend>
+      <div className="mt-3 space-y-4">{children}</div>
+    </fieldset>
+  );
+}
+
+function Field({ label, value, onChange, type = "text", required = false, autoComplete, inputMode, onEnter }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; autoComplete?: string; inputMode?: "email" | "tel" | "text"; onEnter?: () => void }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span>
-      <input required={required} type={type} value={value} onChange={(event) => onChange(event.target.value)} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
+      <span className="mb-1.5 block text-sm text-slate-600">{label}</span>
+      <input required={required} type={type} value={value} autoComplete={autoComplete} inputMode={inputMode} onKeyDown={onEnter ? (event) => { if (event.key === "Enter") { event.preventDefault(); onEnter(); } } : undefined} onChange={(event) => onChange(event.target.value)} className="min-h-12 w-full rounded-md border border-slate-300 bg-white px-4 text-base outline-none transition focus:border-slate-950 focus:ring-2 focus:ring-slate-950/10 sm:text-sm" />
     </label>
   );
 }
@@ -282,5 +333,5 @@ function SummaryRow({ label, value, strong = false }: { label: string; value: st
 }
 
 function Status({ tone, text }: { tone: "green" | "red"; text: string }) {
-  return <div className={`rounded-2xl border px-4 py-3 text-sm font-semibold shadow-sm ${tone === "green" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-red-200 bg-red-50 text-red-700"}`}>{text}</div>;
+  return <p role={tone === "red" ? "alert" : "status"} className={`px-4 py-3 text-sm font-semibold ${tone === "green" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{text}</p>;
 }

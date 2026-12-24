@@ -207,7 +207,8 @@ function LoginShellFallback() {
 }
 
 function sanitizeNextPath(value: string | null) {
-  if (!value || !value.startsWith("/") || value.startsWith("//")) return "/dashboard";
+  // One leading slash only: browsers read "//site" and "/\\site" as another website.
+  if (!value || !/^\/(?![/\\])/.test(value)) return "/dashboard";
   return value;
 }
 

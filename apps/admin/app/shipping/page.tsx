@@ -352,6 +352,11 @@ export default function ShippingPage() {
             </Link>
           </section>
 
+          <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
+            <strong className="font-semibold">Checkout does not use these zones yet.</strong> Customers pay the delivery fee from{" "}
+            <Link href="/settings#commerce" className="font-semibold underline underline-offset-4">Settings</Link>, wherever they live.
+          </p>
+
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             <SummaryCard label="Total zones" value={String(summary.total)} />
             <SummaryCard label="Active" value={String(summary.active)} />

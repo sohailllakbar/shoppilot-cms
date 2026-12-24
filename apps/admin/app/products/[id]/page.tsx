@@ -7,7 +7,7 @@ import type { FormEvent } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { useAdminToast } from "../../components/AdminToast";
 import { AuthGuard } from "../../components/AuthGuard";
-import { apiFetch } from "../../lib/api";
+import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { ProductAttributesEditor } from "../ProductAttributesEditor";
 import type { Category, CategoryListResponse, Product, ProductDetailResponse } from "../types";
 import type { ProductAttributeValue, ProductOption, ProductVariant } from "../types";
@@ -72,6 +72,7 @@ export default function ProductDetailPage() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isGeneratingCopy, setIsGeneratingCopy] = useState(false);
   const [attributes, setAttributes] = useState<ProductAttributeValue[]>([]);
   const [options, setOptions] = useState<ProductOption[]>([]);
   const [variants, setVariants] = useState<ProductVariant[]>([]);
@@ -135,6 +136,47 @@ export default function ProductDetailPage() {
 
   const updateForm = (field: keyof typeof form, value: string | boolean) => {
     setForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const generateAiCopy = async () => {
+    if (!form.name.trim()) {
+      toast.error("Enter a product name before generating AI copy.");
+      return;
+    }
+    setIsGeneratingCopy(true);
+    try {
+      const categoryLabel = categories.find((item) => item._id === form.category)?.name;
+      const keyFeatures = [...splitList(form.tags), ...splitList(form.colors), ...splitList(form.sizes)].slice(0, 20);
+      const response = await apiFetch<{
+        shortDescription: string;
+        description: string;
+        metaTitle: string;
+        metaDescription: string;
+      }>("/api/products/ai/copy", {
+        method: "POST",
+        body: JSON.stringify({
+          productName: form.name,
+          category: categoryLabel,
+          keyFeatures,
+          price: form.price ? Number(form.price) : undefined,
+        }),
+      });
+      const copy = response.data;
+      if (copy) {
+        setForm((current) => ({
+          ...current,
+          shortDescription: copy.shortDescription,
+          description: copy.description,
+          metaTitle: copy.metaTitle,
+          metaDescription: copy.metaDescription,
+        }));
+        toast.success("AI draft generated — review before saving.");
+      }
+    } catch (generateError) {
+      toast.error(getApiErrorMessage(generateError, "Unable to generate AI copy"));
+    } finally {
+      setIsGeneratingCopy(false);
+    }
   };
 
   const saveProduct = async (event: FormEvent<HTMLFormElement>) => {
@@ -406,7 +448,20 @@ export default function ProductDetailPage() {
                     />
                   </div>
 
-                  <div className="mt-6 grid gap-4 lg:grid-cols-2">
+                  <div className="mt-6 flex items-center justify-between">
+                    <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
+                      Descriptions
+                    </p>
+                    <button
+                      type="button"
+                      onClick={generateAiCopy}
+                      disabled={isGeneratingCopy}
+                      className="rounded-xl border border-emerald-700/60 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:opacity-50"
+                    >
+                      {isGeneratingCopy ? "Generating..." : "✨ Generate with AI"}
+                    </button>
+                  </div>
+                  <div className="mt-4 grid gap-4 lg:grid-cols-2">
                     <Textarea
                       label="Short description"
                       value={form.shortDescription}

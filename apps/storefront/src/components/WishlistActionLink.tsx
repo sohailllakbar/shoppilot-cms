@@ -54,7 +54,7 @@ export function WishlistActionLink({ className = "inline-flex" }: { className?: 
       <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 transition group-hover:scale-105" fill={count > 0 ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />
       </svg>
-      {count > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-950 px-1 text-[10px] font-black text-white shadow-sm ring-2 ring-white">{count}</span> : null}
+      {count > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-black text-on-brand shadow-sm ring-2 ring-white">{count}</span> : null}
       <span className="sr-only">Wishlist</span>
     </Link>
   );

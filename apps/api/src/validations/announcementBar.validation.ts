@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   announcementBarHeights,
+  announcementBarStyles,
   announcementDirections,
   announcementFontSizes,
   announcementPositions,
@@ -56,7 +57,10 @@ export const updateAnnouncementBarSettingsSchema = z.object({
       isFullWidth: z.boolean().optional(),
       showCloseButton: z.boolean().optional(),
       rememberClose: z.boolean().optional(),
-      position: z.enum(announcementPositions).optional()
+      position: z.enum(announcementPositions).optional(),
+      barStyle: z.enum(announcementBarStyles).optional(),
+      countdownEndDate: z.coerce.date().nullable().optional(),
+      countdownLabel: optionalPlainTextSchema("Countdown label", 40).default("Offer ends in")
     })
     .refine((body) => Object.keys(body).length > 0, "At least one setting is required")
 });

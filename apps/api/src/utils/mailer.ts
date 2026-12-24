@@ -4,6 +4,9 @@ import { logger } from "./logger.js";
 
 let transporter: Transporter | null | undefined;
 
+/** Without a mail server nothing is sent; sendEmail only writes a warning. */
+export const isEmailConfigured = () => Boolean(env.smtpHost && env.smtpPort);
+
 const getTransporter = (): Transporter | null => {
   if (transporter !== undefined) return transporter;
 
@@ -27,6 +30,8 @@ export type SendEmailInput = {
   subject: string;
   html: string;
   text: string;
+  /** Where replies go, when that is not the sending address. */
+  replyTo?: string;
 };
 
 /**
@@ -54,7 +59,8 @@ export const sendEmail = async (input: SendEmailInput): Promise<boolean> => {
       to: input.to,
       subject: input.subject,
       html: input.html,
-      text: input.text
+      text: input.text,
+      ...(input.replyTo ? { replyTo: input.replyTo } : {})
     });
     return true;
   } catch (error) {

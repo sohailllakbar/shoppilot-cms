@@ -10,6 +10,7 @@ import {
 import { authenticate } from "../middleware/auth.middleware.js";
 import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
+import { rateLimit } from "../middleware/security.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
   createCouponSchema,
@@ -25,7 +26,8 @@ const canManage = [...adminOnly, requirePermission("marketing", "manage")];
 
 export const couponRoutes = Router();
 
-couponRoutes.post("/validate", validate(validateCouponSchema), validateCouponController);
+// Limited so coupon codes cannot be guessed one after another.
+couponRoutes.post("/validate", rateLimit({ limit: 30, windowMs: 10 * 60 * 1000 }), validate(validateCouponSchema), validateCouponController);
 couponRoutes.get("/", ...canView, validate(listCouponsSchema), listCouponsController);
 couponRoutes.get("/:id", ...canView, validate(getCouponByIdSchema), getCouponController);
 couponRoutes.post("/", ...canManage, validate(createCouponSchema), createCouponController);

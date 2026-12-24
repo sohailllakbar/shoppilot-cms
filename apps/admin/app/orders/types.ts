@@ -11,6 +11,9 @@ export type OrderItem = {
   price: number;
   quantity: number;
   total: number;
+  /** What the shopper picked, such as size and colour. Empty on products with nothing to choose. */
+  selectedOptions?: Array<{ optionId: string; optionLabel: string; valueId: string; valueLabel: string }>;
+  sku?: string;
 };
 
 export type Order = {
@@ -54,6 +57,11 @@ export type OrderSummaryResponse = {
   deliveredOrders: number;
   cancelledOrders: number;
   unpaidOrders: number;
+  /** Not paid and not cancelled: money the shop can still collect. */
+  outstandingOrders: number;
+  outstandingValue: number;
+  deliveredUnpaidOrders: number;
+  deliveredUnpaidValue: number;
   paidOrders: number;
   failedPayments: number;
   refundedPayments: number;

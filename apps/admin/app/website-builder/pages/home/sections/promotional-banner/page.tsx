@@ -20,6 +20,8 @@ import { AdminLayout } from "../../../../../components/AdminLayout";
 import { AuthGuard } from "../../../../../components/AuthGuard";
 import { ImageUploadField } from "../../../../../components/ImageUploadField";
 import { apiFetch } from "../../../../../lib/api";
+import { DevicePreviewFrame } from "../../../../hero-kit/DevicePreviewFrame";
+import { PromoBanner } from "@shoppilot/shared/react";
 import type {
   PageSection,
   PageSectionDetailResponse,
@@ -1338,175 +1340,45 @@ function DeviceButton({
 }
 
 function BannerPreview({ form, device }: { form: PromotionalBannerForm; device: PreviewDevice }) {
-  const isMobile = device === "mobile";
-  const image = isMobile && form.mobileImage ? form.mobileImage : form.desktopImage;
-  const deviceClass = isMobile
-    ? "mx-auto max-w-[330px]"
-    : device === "tablet"
-      ? "mx-auto max-w-[620px]"
-      : "max-w-full";
-  const heightClass = isMobile
-    ? "min-h-[460px]"
-    : form.bannerHeight === "compact"
-      ? "min-h-[220px]"
-      : form.bannerHeight === "tall"
-        ? "min-h-[430px]"
-        : "min-h-[330px]";
-  const textClass = form.textColorMode === "dark" ? "text-slate-950" : "text-white";
-  const textAlign =
-    form.textPosition === "center"
-      ? "text-center items-center"
-      : form.textPosition === "right"
-        ? "text-right items-end"
-        : "text-left items-start";
-  const overlay =
-    form.overlayStrength === "dark"
-      ? "bg-black/60"
-      : form.overlayStrength === "medium"
-        ? "bg-black/40"
-        : form.overlayStrength === "light"
-          ? "bg-black/20"
-          : "";
-  const position =
-    form.imageFocalPoint === "top"
-      ? "center top"
-      : form.imageFocalPoint === "bottom"
-        ? "center bottom"
-        : form.imageFocalPoint === "left"
-          ? "left center"
-          : form.imageFocalPoint === "right"
-            ? "right center"
-            : "center center";
-  const showText = form.preset !== "image_only";
-
-  if (form.bannerLayout === "split" && !isMobile) {
-    return (
-      <div
-        className={`overflow-hidden rounded-2xl border border-zinc-200 bg-white p-3 shadow-xl transition-all duration-300 ${deviceClass}`}
-      >
-        <div className={`grid overflow-hidden rounded-xl bg-slate-100 ${heightClass} grid-cols-2`}>
-          <PreviewText
-            form={form}
-            showText={showText}
-            className="relative flex justify-center bg-white p-8 text-slate-950"
-            alignClass={textAlign}
+  // The very component the storefront renders, in a box as wide as the chosen device.
+  const empty = !form.desktopImage && form.bannerLayout !== "minimal";
+  return (
+    <DevicePreviewFrame device={device}>
+      {() =>
+        empty ? (
+          <div className="grid min-h-[260px] place-items-center bg-gradient-to-br from-zinc-200 to-zinc-300 text-center">
+            <div>
+              <ImageIcon className="mx-auto h-9 w-9 text-zinc-400" />
+              <p className="mt-2 text-xs font-bold uppercase tracking-wide text-zinc-500">Add a banner image to see it here</p>
+            </div>
+          </div>
+        ) : (
+          <PromoBanner
+            previewDevice={device}
+            scopeKey="preview"
+            layout={form.bannerLayout}
+            imageOnly={form.preset === "image_only"}
+            sectionWidth={form.sectionWidth}
+            height={form.bannerHeight}
+            textPosition={form.textPosition}
+            overlay={form.overlayStrength}
+            textColor={form.textColorMode}
+            buttonStyle={form.buttonStyle}
+            focalPoint={form.imageFocalPoint}
+            newTab={form.openInNewTab}
+            image={form.desktopImage}
+            mobileImage={form.mobileImage}
+            imageAlt={form.imageAlt}
+            eyebrow={form.eyebrow}
+            headline={form.headline || "Promotional headline"}
+            description={form.description}
+            primaryText={form.primaryButtonText}
+            primaryLink={form.primaryButtonLink || "#"}
+            secondaryText={form.secondaryButtonText}
+            secondaryLink={form.secondaryButtonLink}
           />
-          <PreviewImage image={image} alt={form.imageAlt || form.headline} position={position} />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div
-      className={`overflow-hidden rounded-2xl border border-zinc-200 bg-white p-3 shadow-xl transition-all duration-300 ${deviceClass}`}
-    >
-      <div className={`relative overflow-hidden rounded-xl bg-slate-200 ${heightClass}`}>
-        <PreviewImage
-          image={image}
-          alt={form.imageAlt || form.headline}
-          position={position}
-          absolute
-        />
-        {overlay ? <div className={`absolute inset-0 ${overlay}`} /> : null}
-        <PreviewText
-          form={form}
-          showText={showText}
-          className={`absolute inset-0 flex justify-center p-6 ${textClass}`}
-          alignClass={textAlign}
-        />
-      </div>
-    </div>
-  );
-}
-
-function PreviewImage({
-  image,
-  alt,
-  position,
-  absolute = false,
-}: {
-  image: string;
-  alt: string;
-  position: string;
-  absolute?: boolean;
-}) {
-  const className = absolute
-    ? "absolute inset-0 h-full w-full object-cover"
-    : "h-full w-full object-cover";
-  return image ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={image}
-      alt={alt || "Promotional banner preview"}
-      className={className}
-      style={{ objectPosition: position }}
-    />
-  ) : (
-    <div
-      className={`${absolute ? "absolute inset-0" : "h-full"} grid place-items-center bg-gradient-to-br from-zinc-200 to-zinc-300 text-center`}
-    >
-      <div>
-        <ImageIcon className="mx-auto h-9 w-9 text-zinc-400" />
-        <p className="mt-2 text-xs font-bold uppercase tracking-wide text-zinc-500">
-          No image selected
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function PreviewText({
-  form,
-  showText,
-  className,
-  alignClass,
-}: {
-  form: PromotionalBannerForm;
-  showText: boolean;
-  className: string;
-  alignClass: string;
-}) {
-  if (!showText) return null;
-
-  return (
-    <div className={`${className} ${alignClass}`}>
-      <div className="max-w-md">
-        {form.eyebrow ? (
-          <p className="text-[10px] font-black uppercase tracking-[0.24em] opacity-80">
-            {form.eyebrow}
-          </p>
-        ) : null}
-        <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight sm:text-3xl">
-          {form.headline || "Promotional headline"}
-        </h3>
-        {form.description ? (
-          <p className="mt-3 text-sm leading-6 opacity-85">{form.description}</p>
-        ) : null}
-        <div className="mt-5 flex flex-wrap gap-2">
-          {form.primaryButtonText ? (
-            <PreviewButton styleType={form.buttonStyle}>{form.primaryButtonText}</PreviewButton>
-          ) : null}
-          {form.secondaryButtonText ? (
-            <PreviewButton styleType="outline">{form.secondaryButtonText}</PreviewButton>
-          ) : null}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PreviewButton({ styleType, children }: { styleType: ButtonStyle; children: ReactNode }) {
-  const className =
-    styleType === "minimal"
-      ? "border-b border-current px-1 py-1 text-current"
-      : styleType === "outline"
-        ? "rounded-xl border border-current bg-transparent px-5 py-2 text-current"
-        : "rounded-xl bg-white px-5 py-2 text-slate-950";
-
-  return (
-    <span className={`inline-flex text-xs font-black uppercase tracking-[0.18em] ${className}`}>
-      {children}
-    </span>
+        )
+      }
+    </DevicePreviewFrame>
   );
 }

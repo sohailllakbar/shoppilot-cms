@@ -4,6 +4,7 @@ export type AnnouncementFontSize = "small" | "medium" | "large";
 export type AnnouncementBarHeight = "compact" | "normal" | "large";
 export type AnnouncementTarget = "same_tab" | "new_tab";
 export type AnnouncementPosition = "top" | "below_header";
+export type AnnouncementBarStyle = "marquee" | "fade_rotator" | "static_row" | "countdown" | "split_segments";
 
 export type AnnouncementBarSettings = {
   _id: string;
@@ -22,6 +23,9 @@ export type AnnouncementBarSettings = {
   showCloseButton: boolean;
   rememberClose: boolean;
   position: AnnouncementPosition;
+  barStyle: AnnouncementBarStyle;
+  countdownEndDate: string | null;
+  countdownLabel: string;
   createdAt: string;
   updatedAt: string;
 };

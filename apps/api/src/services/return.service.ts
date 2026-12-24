@@ -4,6 +4,7 @@ import { OrderModel } from "../models/order.model.js";
 import { ReturnRequestHistoryModel } from "../models/returnRequestHistory.model.js";
 import { ReturnRequestModel, type ReturnRequest } from "../models/returnRequest.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { nextDocumentNumber } from "../utils/document-number.js";
 import { roundMoney } from "../utils/money.js";
 import type {
   ApproveReturnRequestInput,
@@ -44,9 +45,7 @@ const snapshotReturnRequest = (request: ReturnRequest): ReturnRequestHistorySnap
 });
 
 export const generateReturnRequestNumber = async (prefix = "RET") => {
-  const year = new Date().getFullYear();
-  const count = await ReturnRequestModel.countDocuments({ requestNumber: new RegExp(`^${prefix}-${year}-`) });
-  return `${prefix}-${year}-${String(count + 1).padStart(6, "0")}`;
+  return nextDocumentNumber(prefix, async (pattern) => (await ReturnRequestModel.findOne({ requestNumber: pattern }).sort({ requestNumber: -1 }).select("requestNumber").lean())?.requestNumber);
 };
 
 export const getDefaultStatusesByRequestType = (requestType: string) => {

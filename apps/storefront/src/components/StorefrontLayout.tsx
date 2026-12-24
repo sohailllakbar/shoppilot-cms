@@ -1,4 +1,9 @@
 import { Outlet } from "react-router-dom";
+import { useStoreStatus } from "../lib/storefront";
+import { useSiteMeta } from "../lib/useDocumentMeta";
+import { MiniCart } from "./MiniCart";
+import { QuickAddSheet } from "./QuickAddSheet";
+import { OrdersPausedBar, StoreClosed } from "./StoreClosed";
 import { StorefrontFooter } from "./StorefrontFooter";
 import { StorefrontHeader } from "./StorefrontHeader";
 
@@ -17,13 +22,26 @@ import { StorefrontHeader } from "./StorefrontHeader";
  * which now nests inside this <main> rather than replacing it.
  */
 export function StorefrontLayout() {
+  useSiteMeta();
+  const status = useStoreStatus();
+  if (status.state === "closed") return <StoreClosed settings={status.settings} message={status.message} />;
+
   return (
     <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-xl focus:bg-brand focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-on-brand focus:shadow-xl"
+      >
+        Skip to main content
+      </a>
+      {status.state === "paused" ? <OrdersPausedBar message={status.message} /> : null}
       <StorefrontHeader />
-      <main className="min-h-screen bg-[#f6f7f9] text-slate-950">
+      <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#f6f7f9] text-slate-950 outline-none">
         <Outlet />
       </main>
       <StorefrontFooter />
+      <MiniCart />
+      <QuickAddSheet />
     </>
   );
 }

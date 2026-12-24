@@ -42,6 +42,10 @@ export type User = {
   storeId: Types.ObjectId | null;
   isActive: boolean;
   lastLoginAt: Date | null;
+  passwordResetTokenHash?: string;
+  passwordResetExpiresAt?: Date;
+  /** Sessions issued before this are no longer accepted (see auth.middleware.ts). */
+  passwordChangedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -100,6 +104,19 @@ const userSchema = new Schema<User, UserModel, UserMethods>(
       required: true
     },
     lastLoginAt: {
+      type: Date,
+      default: null
+    },
+    passwordResetTokenHash: {
+      type: String,
+      select: false,
+      index: { sparse: true }
+    },
+    passwordResetExpiresAt: {
+      type: Date,
+      select: false
+    },
+    passwordChangedAt: {
       type: Date,
       default: null
     }

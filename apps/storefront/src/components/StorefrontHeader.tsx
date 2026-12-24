@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { fetchStorefrontApi, getStorefrontStorageItem, setStorefrontStorageItem } from "../lib/storefront";
 import { AnnouncementBar, type AnnouncementBarItem, type AnnouncementBarSettings } from "./AnnouncementBar";
@@ -23,23 +23,8 @@ const navHref = (item: NavigationItem) => {
   return item.linkValue;
 };
 
-const navTypeLabel = (item: NavigationItem) => {
-  if (item.linkType === "collection") return "Collection";
-  if (item.linkType === "category") return "Category";
-  if (item.linkType === "product") return "Product";
-  if (item.linkType === "page") return "Page";
-  if (item.linkType === "dropdown") return "Explore";
-  return "Link";
-};
-
-const navDescription = (item: NavigationItem) => {
-  if (item.linkType === "collection") return `Shop ${item.label} edits`;
-  if (item.linkType === "category") return `Browse ${item.label} styles`;
-  if (item.linkType === "product") return "View featured product";
-  if (item.linkType === "page") return "Read store information";
-  if (item.linkType === "dropdown") return "Open curated links";
-  return item.linkValue.startsWith("/") ? "Open store page" : "Open link";
-};
+const isSale = (label: string) => /\bsale\b/i.test(label);
+const linkTarget = (item: NavigationItem) => (item.opensInNewTab ? { target: "_blank", rel: "noreferrer" } : {});
 
 export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
   const [settings, setSettings] = useState({
@@ -172,7 +157,7 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
           aria-label="Open menu"
           aria-expanded={mobileMenuOpen}
           onClick={() => setMobileMenuOpen(true)}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-950 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-slate-50 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10 lg:hidden"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-slate-950 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 lg:hidden"
         >
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
             <path d="M4 7h16" />
@@ -184,7 +169,7 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
         <BrandLink settings={settings} initials={initials} />
 
         <DesktopNavigation items={topItems} navigationItems={navigationItems} fallbackItems={fallbackItems} />
-        <nav className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <nav aria-label="Shortcuts" className="flex shrink-0 items-center sm:gap-1">
           {settings.headerSearchEnabled ? <HeaderActionLink href="/search" label="Search" icon="search" className="hidden min-[360px]:inline-flex" /> : null}
           {settings.headerWishlistEnabled ? <HeaderActionLink href="/wishlist" label="Wishlist" icon="heart" count={wishlistCount} className="hidden min-[430px]:inline-flex" /> : null}
           {settings.headerAccountEnabled ? <HeaderActionLink href="/account" label="Account" icon="account" className="hidden md:inline-flex" /> : null}
@@ -212,59 +197,47 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
   );
 }
 
+const desktopLinkClass = (label: string, active: boolean) =>
+  `inline-flex h-11 items-center gap-1 whitespace-nowrap border-b-2 px-2 text-[13px] font-semibold uppercase tracking-[0.06em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 xl:px-3 ${active ? "border-slate-950" : "border-transparent hover:border-slate-950"} ${isSale(label) ? "text-red-600" : "text-slate-800"}`;
+
 function DesktopNavigation({ items, navigationItems, fallbackItems }: { items: NavigationItem[]; navigationItems: NavigationItem[]; fallbackItems: Array<{ label: string; href: string; target?: string }> }) {
   return (
-    <nav className="hidden min-w-0 flex-1 items-center justify-center px-4 lg:flex">
-      <div className="flex max-w-full items-center gap-1 overflow-hidden rounded-full border border-slate-200 bg-slate-50/80 p-1 shadow-sm">
-        {items.length ? items.slice(0, 7).map((item) => {
-          const children = navigationItems.filter((child) => child.parentId === item._id);
-          return (
-            <div key={item._id} className="group relative">
-              <Link
-                to={navHref(item)}
-                target={item.opensInNewTab ? "_blank" : undefined}
-                rel={item.opensInNewTab ? "noreferrer" : undefined}
-                className="inline-flex h-10 max-w-[150px] items-center gap-2 rounded-full px-4 text-sm font-bold text-slate-600 transition hover:bg-white hover:text-slate-950 hover:shadow-sm xl:max-w-[180px]"
-              >
-                <span className="truncate">{item.label}</span>
+    <nav aria-label="Main" className="hidden min-w-0 flex-1 flex-wrap items-center justify-center px-2 lg:flex">
+      {items.length ? items.slice(0, 7).map((item) => {
+        const children = navigationItems.filter((child) => child.parentId === item._id);
+        return (
+          <div key={item._id} className="group relative">
+            {item.linkType === "dropdown" ? (
+              <button type="button" aria-haspopup="true" className={desktopLinkClass(item.label, false)}>
+                {item.label}
                 {children.length ? <ChevronIcon /> : null}
-              </Link>
-              {children.length ? <DesktopDropdown parent={item} childrenItems={children} /> : null}
-            </div>
-          );
-        }) : fallbackItems.map((item) => (
-          <Link key={item.href} to={item.href} target={item.target} className="inline-flex h-10 items-center rounded-full px-4 text-sm font-bold text-slate-600 transition hover:bg-white hover:text-slate-950 hover:shadow-sm">
-            {item.label}
-          </Link>
-        ))}
-      </div>
+              </button>
+            ) : (
+              <NavLink to={navHref(item)} end {...linkTarget(item)} className={({ isActive }) => desktopLinkClass(item.label, isActive)}>
+                {item.label}
+                {children.length ? <ChevronIcon /> : null}
+              </NavLink>
+            )}
+            {children.length ? <DesktopDropdown childrenItems={children} /> : null}
+          </div>
+        );
+      }) : fallbackItems.map((item) => (
+        <NavLink key={item.href} to={item.href} className={({ isActive }) => desktopLinkClass(item.label, isActive)}>
+          {item.label}
+        </NavLink>
+      ))}
     </nav>
   );
 }
 
-function DesktopDropdown({ parent, childrenItems }: { parent: NavigationItem; childrenItems: NavigationItem[] }) {
+function DesktopDropdown({ childrenItems }: { childrenItems: NavigationItem[] }) {
+  // The padding (not a margin) keeps the menu open while the pointer travels down to it.
   return (
-    <div className="invisible absolute left-1/2 top-full z-40 mt-4 w-[340px] -translate-x-1/2 rounded-2xl border border-slate-200 bg-white p-3 opacity-0 shadow-2xl shadow-slate-950/10 transition group-hover:visible group-hover:translate-y-0 group-hover:opacity-100">
-      <div className="rounded-xl bg-slate-950 px-4 py-3 text-white">
-        <p className="text-xs font-bold uppercase text-white/50">{navTypeLabel(parent)}</p>
-        <p className="mt-1 text-base font-bold">{parent.label}</p>
-        <p className="mt-1 text-xs leading-5 text-white/70">{navDescription(parent)}</p>
-      </div>
-      <div className="mt-2 space-y-1">
+    <div className="invisible absolute left-1/2 top-full z-40 w-60 -translate-x-1/2 pt-3 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
+      <div className="border border-slate-200 bg-white py-2 shadow-xl shadow-slate-950/10">
         {childrenItems.map((child) => (
-          <Link
-            key={child._id}
-            to={navHref(child)}
-            target={child.opensInNewTab ? "_blank" : undefined}
-            rel={child.opensInNewTab ? "noreferrer" : undefined}
-            className="flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-slate-50"
-          >
-            <NavTypeIcon item={child} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-bold text-slate-950">{child.label}</span>
-              <span className="mt-0.5 block truncate text-xs font-medium text-slate-500">{navDescription(child)}</span>
-            </span>
-            <span className="text-slate-300">-&gt;</span>
+          <Link key={child._id} to={navHref(child)} {...linkTarget(child)} className={`block px-5 py-2.5 text-sm transition hover:bg-slate-50 hover:underline hover:underline-offset-4 ${isSale(child.label) ? "text-red-600" : "text-slate-700"}`}>
+            {child.label}
           </Link>
         ))}
       </div>
@@ -280,50 +253,16 @@ function ChevronIcon() {
   );
 }
 
-function NavTypeIcon({ item, compact = false }: { item: NavigationItem; compact?: boolean }) {
-  const iconClassName = compact ? "h-3.5 w-3.5" : "h-4 w-4";
-  const wrapperClassName = compact
-    ? "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-slate-700 shadow-sm"
-    : "flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-800";
-
-  return (
-    <span className={wrapperClassName}>
-      {item.linkType === "collection" || item.linkType === "category" ? (
-        <svg aria-hidden="true" viewBox="0 0 24 24" className={iconClassName} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 6h16" />
-          <path d="M4 12h16" />
-          <path d="M4 18h16" />
-        </svg>
-      ) : item.linkType === "product" ? (
-        <svg aria-hidden="true" viewBox="0 0 24 24" className={iconClassName} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 8h12l-1 12H7L6 8Z" />
-          <path d="M9 8a3 3 0 0 1 6 0" />
-        </svg>
-      ) : item.linkType === "page" ? (
-        <svg aria-hidden="true" viewBox="0 0 24 24" className={iconClassName} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M7 3h7l4 4v14H7z" />
-          <path d="M14 3v5h5" />
-        </svg>
-      ) : (
-        <svg aria-hidden="true" viewBox="0 0 24 24" className={iconClassName} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M5 12h14" />
-          <path d="m13 6 6 6-6 6" />
-        </svg>
-      )}
-    </span>
-  );
-}
-
 function BrandLink({ settings, initials, onClick }: { settings: { storeName: string; logo: string; headerLogoEnabled: boolean; headerStoreNameEnabled: boolean }; initials: string; onClick?: () => void }) {
   return (
     <Link to="/" onClick={onClick} className="flex min-w-0 flex-1 items-center justify-center gap-2 sm:gap-3 lg:flex-none lg:justify-start">
       {settings.headerLogoEnabled && settings.logo ? (
         <img src={settings.logo} alt={settings.storeName} className="max-h-12 max-w-[130px] shrink-0 object-contain sm:max-w-56" />
       ) : settings.headerLogoEnabled ? (
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-slate-950 text-xs font-bold text-white sm:h-11 sm:w-11">{initials}</span>
+        <span className={`${settings.headerStoreNameEnabled ? "hidden sm:flex" : "flex"} h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand text-xs font-bold text-on-brand sm:h-11 sm:w-11`}>{initials}</span>
       ) : null}
       {settings.headerStoreNameEnabled ? (
-        <span className="hidden min-w-0 sm:block">
+        <span className={`min-w-0 ${settings.logo && settings.headerLogoEnabled ? "hidden sm:block" : "block"}`}>
           <span className="block truncate text-base font-bold leading-none">{settings.storeName}</span>
         </span>
       ) : null}
@@ -362,7 +301,7 @@ function PremiumMobileMenuDrawer({
   wishlistCount: number;
 }) {
   return (
-    <div className={`fixed inset-0 z-50 lg:hidden ${isOpen ? "" : "pointer-events-none"}`} role="dialog" aria-modal="true" aria-label="Mobile navigation" aria-hidden={!isOpen}>
+    <div className={`fixed inset-0 z-50 transition-[visibility] duration-300 lg:hidden ${isOpen ? "visible" : "invisible pointer-events-none"}`} role="dialog" aria-modal="true" aria-label="Mobile navigation" aria-hidden={!isOpen}>
       <button
         type="button"
         aria-label="Close menu overlay"
@@ -387,43 +326,34 @@ function PremiumMobileMenuDrawer({
           {settings.headerCartEnabled ? <MobileQuickLink href="/cart" label={settings.headerCartLabel || "Basket"} icon="basket" count={cartCount} onClick={onClose} /> : null}
         </div>
 
-        <nav className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-          <div className="mb-4 rounded-2xl bg-slate-950 px-4 py-4 text-white">
-            <p className="text-xs font-bold uppercase text-white/50">Shop by style</p>
-            <p className="mt-1 text-lg font-bold">Explore the store</p>
-            <p className="mt-1 text-sm leading-5 text-white/70">Collections, pages, and key shopping areas in one clean menu.</p>
-          </div>
-          <div className="space-y-2">
-            {items.map((item) => {
-              const children = navigationItems.filter((child) => child.parentId === item._id);
-              return (
-                <div key={item._id} className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-                  <Link to={navHref(item)} target={item.opensInNewTab ? "_blank" : undefined} rel={item.opensInNewTab ? "noreferrer" : undefined} onClick={onClose} className="flex items-center gap-3 px-4 py-3 text-base font-bold text-slate-950">
-                    <NavTypeIcon item={item} />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate">{item.label}</span>
-                      <span className="mt-0.5 block truncate text-xs font-semibold text-slate-500">{navDescription(item)}</span>
-                    </span>
-                    <span className="text-slate-300">-&gt;</span>
-                  </Link>
-                  {children.length ? (
-                    <div className="border-t border-slate-100 bg-slate-50/70 px-2 py-2">
-                      {children.map((child) => (
-                        <Link key={child._id} to={navHref(child)} target={child.opensInNewTab ? "_blank" : undefined} rel={child.opensInNewTab ? "noreferrer" : undefined} onClick={onClose} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 hover:bg-white hover:text-slate-950">
-                          <NavTypeIcon item={child} compact />
-                          <span className="min-w-0 flex-1 truncate">{child.label}</span>
-                          <span className="text-slate-300">-&gt;</span>
-                        </Link>
-                      ))}
-                    </div>
+        <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto">
+          {items.map((item) => {
+            const children = navigationItems.filter((child) => child.parentId === item._id);
+            const textClass = `text-[15px] font-semibold uppercase tracking-[0.06em] ${isSale(item.label) ? "text-red-600" : "text-slate-900"}`;
+            return children.length ? (
+              <details key={item._id} className="group border-b border-slate-100">
+                <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5">
+                  <span className={textClass}>{item.label}</span>
+                  <span aria-hidden="true" className="text-2xl font-light text-slate-400 transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <div className="bg-slate-50 py-1">
+                  {item.linkType !== "dropdown" ? (
+                    <Link to={navHref(item)} {...linkTarget(item)} onClick={onClose} className="flex min-h-11 items-center px-8 text-sm text-slate-700">All {item.label}</Link>
                   ) : null}
+                  {children.map((child) => (
+                    <Link key={child._id} to={navHref(child)} {...linkTarget(child)} onClick={onClose} className="flex min-h-11 items-center px-8 text-sm text-slate-700">{child.label}</Link>
+                  ))}
                 </div>
-              );
-            })}
-          </div>
+              </details>
+            ) : (
+              <Link key={item._id} to={navHref(item)} {...linkTarget(item)} onClick={onClose} className="flex min-h-14 items-center border-b border-slate-100 px-5">
+                <span className={textClass}>{item.label}</span>
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="border-t border-slate-200 bg-slate-50 px-4 py-4">
+        <div className="border-t border-slate-200 bg-slate-50 px-5 py-4">
           <p className="text-sm font-bold text-slate-950">{settings.storeName}</p>
           <p className="mt-1 text-sm leading-5 text-slate-500">{settings.storeTagline || "Fashion selected for everyday confidence."}</p>
         </div>
@@ -437,17 +367,16 @@ function MobileQuickLink({ href, label, icon, count, onClick }: { href: string; 
     <Link to={href} onClick={onClick} className="flex min-h-12 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-800 transition hover:border-slate-300 hover:bg-white">
       <HeaderActionIcon icon={icon} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {typeof count === "number" && count > 0 ? <span className="rounded-full bg-slate-950 px-2 py-0.5 text-[11px] font-bold text-white">{count}</span> : null}
+      {typeof count === "number" && count > 0 ? <span className="rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-on-brand">{count}</span> : null}
     </Link>
   );
 }
 
 function HeaderActionLink({ href, label, icon, count, className = "inline-flex" }: { href: string; label: string; icon: "search" | "account" | "heart" | "basket"; count?: number; className?: string }) {
   return (
-    <Link to={href} aria-label={typeof count === "number" ? `${label}, ${count} item${count === 1 ? "" : "s"}` : label} title={label} className={`group relative h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-400 hover:bg-slate-50 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10 sm:h-10 sm:w-10 ${className}`}>
+    <Link to={href} aria-label={typeof count === "number" ? `${label}, ${count} item${count === 1 ? "" : "s"}` : label} title={label} className={`relative h-11 w-11 items-center justify-center rounded-full text-slate-900 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${className}`}>
       <HeaderActionIcon icon={icon} />
-      {typeof count === "number" && count > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-950 px-1 text-[10px] font-black text-white shadow-sm ring-2 ring-white">{count}</span> : null}
-      <span className="sr-only">{label}</span>
+      {typeof count === "number" && count > 0 ? <span className="absolute right-0 top-0 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-on-brand ring-2 ring-white">{count}</span> : null}
     </Link>
   );
 }

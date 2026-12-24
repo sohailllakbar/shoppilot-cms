@@ -12,6 +12,7 @@ import {
 import { authenticate } from "../middleware/auth.middleware.js";
 import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
+import { rateLimit } from "../middleware/security.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
   createReviewSchema,
@@ -29,7 +30,7 @@ const canManage = [...adminOnly, requirePermission("marketing", "manage")];
 
 export const reviewRoutes = Router();
 
-reviewRoutes.post("/", validate(createReviewSchema), createReviewController);
+reviewRoutes.post("/", rateLimit({ limit: 10, windowMs: 10 * 60 * 1000 }), validate(createReviewSchema), createReviewController);
 reviewRoutes.get("/testimonials", validate(listPublicTestimonialsSchema), listPublicTestimonialsController);
 reviewRoutes.get("/product/:productId", validate(listProductReviewsSchema), listProductReviewsController);
 reviewRoutes.get("/", ...canView, validate(listReviewsSchema), listReviewsController);

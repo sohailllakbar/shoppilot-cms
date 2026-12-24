@@ -140,6 +140,8 @@ const settingsSchema = new Schema(
     cashOnDeliveryEnabled: { type: Boolean, default: true },
     onlinePaymentEnabled: { type: Boolean, default: false },
     bankTransferEnabled: { type: Boolean, default: false },
+    /** Shown to customers who pay by bank transfer. Bank transfer is not offered while this is empty. */
+    bankTransferDetails: { type: String, default: "", trim: true },
     maintenanceMode: { type: Boolean, default: false },
     maintenanceMessage: { type: String, default: "", trim: true },
     isStoreActive: { type: Boolean, default: true },

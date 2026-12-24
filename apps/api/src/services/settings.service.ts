@@ -87,6 +87,7 @@ export const defaultSettings = {
   cashOnDeliveryEnabled: true,
   onlinePaymentEnabled: false,
   bankTransferEnabled: false,
+  bankTransferDetails: "",
   maintenanceMode: false,
   maintenanceMessage: "We are currently improving our store. Please check back soon.",
   isStoreActive: true,

@@ -29,6 +29,9 @@ const emptyRatingBreakdown = (): RatingBreakdown => ({
   1: 0
 });
 
+// Shoppers' emails and moderation details are for the admin only, never for public responses.
+const publicReviewFields = "-customerEmail -status -storeId -__v";
+
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const ensureProductExists = async (productId: string) => {
@@ -155,7 +158,9 @@ export const createReview = async (input: CreateReviewInput) => {
 
   const review = await ReviewModel.create({
     ...input,
-    status: "pending"
+    status: "pending",
+    // Only staff choose which reviews are featured on the home page.
+    isFeatured: false
   });
 
   // Side effect of a committed review, not a precondition for one.
@@ -208,6 +213,7 @@ export const listPublicTestimonials = async (query: ListPublicTestimonialsQuery)
     status: "approved",
     isFeatured: true
   })
+    .select(publicReviewFields)
     .populate("product", "name slug images")
     .sort({ createdAt: -1 })
     .limit(query.limit);
@@ -221,11 +227,11 @@ export const listReviewsByProduct = async (productId: string, query: ListProduct
   const skip = (query.page - 1) * query.limit;
   const filter: FilterQuery<Review> = {
     product: productId,
-    status: query.status
+    status: "approved"
   };
 
   const [reviews, stats] = await Promise.all([
-    ReviewModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(query.limit),
+    ReviewModel.find(filter).select(publicReviewFields).sort({ createdAt: -1 }).skip(skip).limit(query.limit),
     calculateProductReviewStats(productId)
   ]);
 

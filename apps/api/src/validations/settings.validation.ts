@@ -119,6 +119,7 @@ export const updateSettingsSchema = z.object({
       cashOnDeliveryEnabled: z.boolean().optional(),
       onlinePaymentEnabled: z.boolean().optional(),
       bankTransferEnabled: z.boolean().optional(),
+      bankTransferDetails: z.string().trim().max(600, "Bank details cannot be longer than 600 characters").optional(),
       maintenanceMode: z.boolean().optional(),
       maintenanceMessage: optionalString,
       isStoreActive: z.boolean().optional(),

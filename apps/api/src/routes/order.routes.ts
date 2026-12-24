@@ -4,7 +4,9 @@ import {
   deleteOrderController,
   getOrderController,
   listOrdersController,
+  markOrderPaidController,
   orderSummaryController,
+  undoOrderPaymentController,
   updateOrderStatusController
 } from "../controllers/order.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
@@ -15,6 +17,7 @@ import {
   createOrderSchema,
   getOrderByIdSchema,
   listOrdersSchema,
+  markOrderPaidSchema,
   updateOrderStatusSchema
 } from "../validations/order.validation.js";
 
@@ -28,7 +31,9 @@ const canManage = [...adminOnly, requirePermission("orders", "manage")];
 
 export const orderRoutes = Router();
 
-orderRoutes.post("/", validate(createOrderSchema), createOrderController);
+// Staff only: this accepts prices and payment status from the caller. Shoppers order
+// through /api/checkout, which works out every amount on the server.
+orderRoutes.post("/", ...canManage, validate(createOrderSchema), createOrderController);
 orderRoutes.get("/", ...canView, validate(listOrdersSchema), listOrdersController);
 orderRoutes.get("/summary", ...canView, orderSummaryController);
 orderRoutes.get("/:id", ...canView, validate(getOrderByIdSchema), getOrderController);
@@ -38,4 +43,7 @@ orderRoutes.patch(
   validate(updateOrderStatusSchema),
   updateOrderStatusController
 );
+// Recording money is for Owner/Manager only, like every other payment action.
+orderRoutes.patch("/:id/mark-paid", ...canManage, validate(markOrderPaidSchema), markOrderPaidController);
+orderRoutes.patch("/:id/undo-payment", ...canManage, validate(getOrderByIdSchema), undoOrderPaymentController);
 orderRoutes.delete("/:id", ...canManage, validate(getOrderByIdSchema), deleteOrderController);

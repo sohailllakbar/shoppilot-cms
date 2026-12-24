@@ -1,86 +1,75 @@
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
-import { fetchStorefrontApi, productImage, requestStorefrontApi, type Product, type ProductListResponse } from "../../lib/storefront";
+import { AuthField } from "../../components/AuthField";
+import { PageBanner } from "../../components/PageBanner";
+import { productImage, requestStorefrontApi, type Product, type ProductListResponse, loadStorefrontApi } from "../../lib/storefront";
+import { useDocumentMeta } from "../../lib/useDocumentMeta";
 
-type Review = {
-  _id: string;
-  product: string;
-  customerName: string;
-  customerEmail: string;
-  rating: number;
-  title: string;
-  comment: string;
-  images: string[];
-  status: string;
-  isFeatured: boolean;
-  createdAt?: string;
+type Review = { _id: string; customerName: string; rating: number; title?: string; comment: string; createdAt?: string };
+type ProductReviews = { reviews: Review[]; averageRating: number; totalReviews: number; ratingBreakdown: Record<string, number> };
+
+const emptyForm = { customerName: "", customerEmail: "", rating: 5, title: "", comment: "" };
+const star = "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z";
+
+const formatDate = (value?: string) => {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(date) : "";
 };
 
 export default function ReviewsPage() {
-  const [products, setProducts] = useState<Product[]>([]);
+  useDocumentMeta({ title: "Customer reviews" });
+  const [products, setProducts] = useState<Product[] | null>(null);
   const [productId, setProductId] = useState("");
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [form, setForm] = useState({ customerName: "", customerEmail: "", rating: "5", title: "", comment: "", images: "" });
-  const [isLoading, setIsLoading] = useState(true);
+  const [data, setData] = useState<ProductReviews | null>(null);
+  const [loadError, setLoadError] = useState("");
+  const [form, setForm] = useState(emptyForm);
   const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState("");
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
-  const selectedProduct = useMemo(() => products.find((product) => product._id === productId), [productId, products]);
+  const selected = products?.find((product) => product._id === productId);
 
   useEffect(() => {
     const loadProducts = async () => {
-      const data = await fetchStorefrontApi<ProductListResponse>("/api/products?page=1&limit=100&isActive=true", {
+      const response = await loadStorefrontApi<ProductListResponse>("/api/products?page=1&limit=100&isActive=true", {
         items: [],
         pagination: { page: 1, limit: 100, total: 0, totalPages: 1 }
       });
-      setProducts(data.items);
-      setProductId(data.items[0]?._id ?? "");
-      setIsLoading(false);
+      setProducts(response.items);
+      setProductId(response.items[0]?._id ?? "");
     };
-    void loadProducts();
+    loadProducts().catch((cause: unknown) => setLoadError(cause instanceof Error ? cause.message : "Unable to load reviews"));
   }, []);
 
   useEffect(() => {
     if (!productId) return;
-    const loadReviews = async () => {
-      setError("");
-      try {
-        const response = await requestStorefrontApi<{ items?: Review[]; reviews?: Review[] }>(`/api/reviews/product/${productId}?page=1&limit=20&status=approved`);
-        setReviews(response.data?.items ?? response.data?.reviews ?? []);
-      } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Unable to load reviews");
-      }
+    // Ignore a slow answer for a product the shopper has already moved away from.
+    let cancelled = false;
+    setData(null);
+    setLoadError("");
+    setSent(false);
+    requestStorefrontApi<ProductReviews>(`/api/reviews/product/${productId}?page=1&limit=20`)
+      .then((response) => {
+        if (!cancelled) setData(response.data ?? null);
+      })
+      .catch((cause: unknown) => {
+        if (!cancelled) setLoadError(cause instanceof Error ? cause.message : "Unable to load reviews");
+      });
+    return () => {
+      cancelled = true;
     };
-    void loadReviews();
   }, [productId]);
 
-  const submitReview = async (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!productId) return;
     setIsSaving(true);
     setError("");
-    setMessage("");
     try {
-      await requestStorefrontApi("/api/reviews", {
-        method: "POST",
-        body: JSON.stringify({
-          product: productId,
-          customerName: form.customerName,
-          customerEmail: form.customerEmail,
-          rating: Number(form.rating),
-          title: form.title,
-          comment: form.comment,
-          images: form.images.split(",").map((image) => image.trim()).filter(Boolean),
-          status: "pending",
-          isFeatured: false
-        })
-      });
-      setMessage("Review submitted for moderation.");
-      setForm({ customerName: "", customerEmail: "", rating: "5", title: "", comment: "", images: "" });
-    } catch (reviewError) {
-      setError(reviewError instanceof Error ? reviewError.message : "Unable to submit review");
+      await requestStorefrontApi("/api/reviews", { method: "POST", body: JSON.stringify({ product: productId, ...form }) });
+      setSent(true);
+      setForm(emptyForm);
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : "Unable to submit your review");
     } finally {
       setIsSaving(false);
     }
@@ -88,83 +77,111 @@ export default function ReviewsPage() {
 
   return (
     <>
-      <section className="mx-auto grid max-w-[1500px] gap-7 px-4 py-8 sm:px-6 sm:py-12 lg:px-10 xl:grid-cols-[minmax(0,1fr)_440px] xl:gap-8 xl:py-14">
-        <div className="min-w-0 space-y-6 sm:space-y-8">
-          <div className="overflow-hidden rounded-[2rem] border border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.8),_transparent_36%),white] p-5 shadow-[0_24px_70px_-42px_rgba(15,23,42,0.45)] sm:p-8 lg:p-10">
-            <p className="text-xs font-bold uppercase tracking-[0.24em] text-slate-500">Reviews</p>
-            <h1 className="mt-3 max-w-3xl text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl">Customer product reviews</h1>
-            <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">Read real customer feedback and share your experience after shopping your favorite pieces.</p>
-            <label className="mt-7 block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">Choose product</span>
-              <select value={productId} onChange={(event) => setProductId(event.target.value)} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">
-                {products.map((product) => <option key={product._id} value={product._id}>{product.name}</option>)}
-              </select>
-            </label>
-          </div>
-
-          {selectedProduct ? (
-            <div className="rounded-3xl border border-[#e8dfd2] bg-[#fbfaf8] p-4 shadow-[0_18px_48px_-40px_rgba(15,23,42,0.45)] sm:flex sm:items-center sm:gap-5 sm:p-5">
-              <img src={productImage(selectedProduct)} alt={selectedProduct.name} className="aspect-[4/3] w-full rounded-2xl bg-slate-100 object-cover sm:h-32 sm:w-32 sm:shrink-0" />
-              <div className="mt-4 min-w-0 sm:mt-0">
-                <h2 className="text-lg font-semibold tracking-tight text-slate-950">{selectedProduct.name}</h2>
-                <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{selectedProduct.shortDescription || "Selected product for reviews."}</p>
-                <Link to={`/products/${selectedProduct.slug}`} className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl border border-[#ddd3c5] bg-white px-4 py-2 text-sm font-bold text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">View product</Link>
+      <PageBanner title="Customer reviews" current="Reviews" />
+      <div className="bg-white">
+        {products && !products.length ? (
+          <p className="px-4 py-16 text-center text-sm text-slate-500">There are no products to review yet.</p>
+        ) : (
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
+            <section aria-label="Reviews" className="min-w-0">
+              <div className="flex items-center gap-3">
+                {selected ? (
+                  <Link to={`/products/${selected.slug}`} className="h-20 w-16 shrink-0 overflow-hidden bg-slate-100">
+                    <img src={productImage(selected)} alt={selected.name} className="h-full w-full object-cover" />
+                  </Link>
+                ) : <div className="h-20 w-16 shrink-0 bg-slate-100" />}
+                <label className="min-w-0 flex-1">
+                  <span className="mb-1 block text-sm font-semibold text-slate-700">Product</span>
+                  <select value={productId} onChange={(event) => setProductId(event.target.value)} className="min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-base outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10 sm:text-sm">
+                    {products?.map((product) => <option key={product._id} value={product._id}>{product.name}</option>)}
+                  </select>
+                </label>
               </div>
-            </div>
-          ) : null}
 
-          {isLoading ? <div className="rounded-3xl border border-[#e8dfd2] bg-white p-10 text-center text-sm font-semibold text-slate-500 shadow-[0_18px_48px_-42px_rgba(15,23,42,0.4)] sm:p-14">Loading products...</div> : reviews.length ? (
-            <div className="space-y-4">
-              {reviews.map((review) => (
-                <article key={review._id} className="rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_48px_-42px_rgba(15,23,42,0.42)] sm:p-6">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <p className="font-semibold text-slate-950">{review.title || "Product review"}</p>
-                      <p className="mt-1 text-sm text-slate-500">By {review.customerName}</p>
+              {loadError ? (
+                <p role="alert" className="mt-6 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{loadError}</p>
+              ) : !data ? (
+                <p role="status" className="py-10 text-center text-sm text-slate-500">Loading reviews...</p>
+              ) : !data.totalReviews ? (
+                <p className="py-10 text-center text-sm text-slate-500">No reviews for this product yet. Be the first to write one.</p>
+              ) : (
+                <>
+                  <div className="mt-6 flex items-center gap-6 border-y border-slate-200 py-5">
+                    <div className="text-center">
+                      <p className="text-4xl font-semibold text-slate-950">{data.averageRating.toFixed(1)}</p>
+                      <Stars rating={data.averageRating} />
+                      <p className="mt-1 text-xs text-slate-500">{data.totalReviews} review{data.totalReviews === 1 ? "" : "s"}</p>
                     </div>
-                    <span className="whitespace-nowrap rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700">Rating {review.rating}/5</span>
+                    <div className="min-w-0 flex-1 space-y-1.5">
+                      {[5, 4, 3, 2, 1].map((rating) => (
+                        <div key={rating} className="flex items-center gap-2 text-xs text-slate-500">
+                          <span className="w-3 text-right">{rating}</span>
+                          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                            <span className="block h-full bg-accent" style={{ width: `${((data.ratingBreakdown[rating] ?? 0) / data.totalReviews) * 100}%` }} />
+                          </span>
+                          <span className="w-6">{data.ratingBreakdown[rating] ?? 0}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-slate-600">{review.comment}</p>
-                </article>
-              ))}
-            </div>
-          ) : (
-            <div className="rounded-3xl border border-dashed border-[#d8cdbf] bg-[#fbfaf8] px-5 py-12 text-center text-sm leading-7 text-slate-600 shadow-[0_18px_48px_-44px_rgba(15,23,42,0.35)] sm:px-8 sm:py-16">No approved reviews for this product yet.</div>
-          )}
-        </div>
+                  <ul>
+                    {data.reviews.map((review) => (
+                      <li key={review._id} className="border-b border-slate-200 py-5">
+                        <Stars rating={review.rating} />
+                        {review.title ? <h2 className="mt-2 text-sm font-semibold text-slate-950">{review.title}</h2> : null}
+                        <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-7 text-slate-600">{review.comment}</p>
+                        <p className="mt-2 text-xs text-slate-500">{[review.customerName, formatDate(review.createdAt)].filter(Boolean).join(" · ")}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
 
-        <form onSubmit={submitReview} className="h-fit rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_24px_60px_-42px_rgba(15,23,42,0.5)] sm:p-7 xl:sticky xl:top-24">
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-950">Write a review</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-600">Share helpful details about fit, quality, and your overall experience. Reviews are published after moderation.</p>
-          <div className="mt-6 space-y-4">
-            <Field label="Name" value={form.customerName} onChange={(value) => setForm({ ...form, customerName: value })} required />
-            <Field label="Email" type="email" value={form.customerEmail} onChange={(value) => setForm({ ...form, customerEmail: value })} required />
-            <Field label="Title" value={form.title} onChange={(value) => setForm({ ...form, title: value })} />
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">Rating</span>
-              <select value={form.rating} onChange={(event) => setForm({ ...form, rating: event.target.value })} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">
-                {[5, 4, 3, 2, 1].map((rating) => <option key={rating} value={rating}>{rating}</option>)}
-              </select>
-            </label>
-            <label className="block">
-              <span className="mb-2 block text-sm font-semibold text-slate-700">Comment</span>
-              <textarea required value={form.comment} onChange={(event) => setForm({ ...form, comment: event.target.value })} rows={5} className="w-full resize-y rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm leading-6 outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
-            </label>
-            <Field label="Image URLs, comma separated" value={form.images} onChange={(value) => setForm({ ...form, images: value })} />
+            <section aria-labelledby="write-review" className="h-fit lg:sticky lg:top-24">
+              <h2 id="write-review" className="text-xl font-semibold text-slate-950">Write a review</h2>
+              {sent ? (
+                <p role="status" ref={(node) => node?.scrollIntoView({ block: "center" })} className="mt-4 bg-emerald-50 px-4 py-3 text-sm font-semibold leading-6 text-emerald-800">Thank you. Your review will appear once the store has approved it.</p>
+              ) : (
+                <form onSubmit={submit} className="mt-4 space-y-4">
+                  <fieldset>
+                    <legend className="mb-1 text-sm font-semibold text-slate-700">Your rating</legend>
+                    <div className="flex">
+                      {[1, 2, 3, 4, 5].map((rating) => (
+                        <label key={rating} className="cursor-pointer rounded-md p-1.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-slate-950">
+                          <input type="radio" name="rating" value={rating} checked={form.rating === rating} onChange={() => setForm({ ...form, rating })} className="sr-only" />
+                          <span className="sr-only">{rating} star{rating === 1 ? "" : "s"}</span>
+                          <svg aria-hidden="true" viewBox="0 0 24 24" className={`h-8 w-8 ${rating <= form.rating ? "fill-amber-400 text-amber-400" : "fill-none text-slate-300"}`} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d={star} /></svg>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <AuthField label="Name" autoComplete="name" value={form.customerName} onChange={(customerName) => setForm({ ...form, customerName })} required />
+                  <AuthField label="Email" type="email" autoComplete="email" value={form.customerEmail} onChange={(customerEmail) => setForm({ ...form, customerEmail })} required />
+                  <p className="!mt-1 text-xs text-slate-500">Your email is never shown to other shoppers.</p>
+                  <AuthField label="Title (optional)" value={form.title} onChange={(title) => setForm({ ...form, title })} />
+                  <label className="block">
+                    <span className="mb-2 block text-sm font-semibold text-slate-700">Your review</span>
+                    <textarea required value={form.comment} onChange={(event) => setForm({ ...form, comment: event.target.value })} rows={4} className="w-full resize-y rounded-md border border-slate-300 bg-white px-4 py-3 text-base outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10 sm:text-sm" />
+                  </label>
+                  {error ? <p role="alert" className="bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p> : null}
+                  <button disabled={isSaving || !productId} className="min-h-12 w-full rounded-full bg-brand px-5 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover disabled:bg-slate-300">{isSaving ? "Sending..." : "Submit review"}</button>
+                </form>
+              )}
+            </section>
           </div>
-          {message ? <Status tone="green" text={message} /> : null}
-          {error ? <Status tone="red" text={error} /> : null}
-          <button disabled={isSaving || !productId} className="mt-6 min-h-12 w-full rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20 disabled:cursor-not-allowed disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none">{isSaving ? "Submitting..." : "Submit review"}</button>
-        </form>
-      </section>
+        )}
+      </div>
     </>
   );
 }
 
-function Field({ label, value, onChange, type = "text", required = false }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean }) {
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span><input required={required} type={type} value={value} onChange={(event) => onChange(event.target.value)} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" /></label>;
-}
-
-function Status({ tone, text }: { tone: "green" | "red"; text: string }) {
-  return <div className={`mt-5 rounded-2xl border px-4 py-3.5 text-sm font-semibold shadow-sm ${tone === "green" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-red-200 bg-red-50 text-red-700"}`}>{text}</div>;
+function Stars({ rating }: { rating: number }) {
+  return (
+    <span role="img" aria-label={`${rating} out of 5 stars`} className="inline-flex">
+      {[1, 2, 3, 4, 5].map((value) => (
+        <svg key={value} aria-hidden="true" viewBox="0 0 24 24" className={`h-4 w-4 ${value <= Math.round(rating) ? "fill-amber-400" : "fill-slate-200"}`}><path d={star} /></svg>
+      ))}
+    </span>
+  );
 }

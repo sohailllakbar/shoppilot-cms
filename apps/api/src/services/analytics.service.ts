@@ -1,4 +1,5 @@
 import type { Types } from "mongoose";
+import { env } from "../config/env.js";
 import { CategoryModel } from "../models/category.model.js";
 import { CouponModel } from "../models/coupon.model.js";
 import { OrderModel, orderStatuses, paymentStatuses } from "../models/order.model.js";
@@ -6,10 +7,18 @@ import { ProductModel } from "../models/product.model.js";
 import { ReviewModel } from "../models/review.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { UserModel } from "../models/user.model.js";
-import { getStoreTimeZone } from "./settings.service.js";
+import { getPublicAnnouncementBar } from "./announcementBar.service.js";
+import { outstandingOrderFilter } from "./order.service.js";
+import { realAddress } from "./orderEmail.service.js";
+import { defaultSettings, getStoreTimeZone } from "./settings.service.js";
 import { DAY_MS, resolveAnalyticsRange, type DateRange } from "../utils/date-ranges.js";
+import { promisesWrongDelivery } from "../utils/free-delivery.js";
 import { logger } from "../utils/logger.js";
+import { isEmailConfigured } from "../utils/mailer.js";
 import { roundMoney } from "../utils/money.js";
+import { availablePaymentMethods } from "../utils/payment-methods.js";
+import { buildSetupSteps, isLocalAddress, type SetupStep } from "../utils/setup-steps.js";
+import { orderingClosedReason } from "../utils/store-open.js";
 import { startOfDayInTimeZone, startOfHourInTimeZone, startOfMonthInTimeZone } from "../utils/timezone.js";
 import type {
   AnalyticsKpisQuery,
@@ -495,8 +504,9 @@ export const getSalesAnalytics = async (query: SalesAnalyticsQuery) => {
 };
 
 export const getOrderAnalytics = async () => {
-  const [totalOrders, statusRows, paymentRows] = await Promise.all([
+  const [totalOrders, outstanding, statusRows, paymentRows] = await Promise.all([
     OrderModel.countDocuments(notTestOrderFilter),
+    OrderModel.countDocuments(outstandingOrderFilter),
     countByField<(typeof orderStatuses)[number]>("status"),
     countByField<(typeof paymentStatuses)[number]>("paymentStatus")
   ]);
@@ -517,6 +527,7 @@ export const getOrderAnalytics = async () => {
     shipped: statusBreakdown.find((item) => item.status === "shipped")?.count ?? 0,
     delivered: statusBreakdown.find((item) => item.status === "delivered")?.count ?? 0,
     cancelled: statusBreakdown.find((item) => item.status === "cancelled")?.count ?? 0,
+    outstanding,
     statusBreakdown,
     paymentBreakdown
   };
@@ -703,19 +714,13 @@ export const getCustomerOverview = async (): Promise<CustomerOverview> => {
   };
 };
 
-export type OnboardingStep = {
-  id: string;
-  label: string;
-  description: string;
-  href: string;
-  done: boolean;
-};
-
 export type OnboardingStatus = {
   dismissed: boolean;
-  steps: OnboardingStep[];
+  steps: SetupStep[];
   completedCount: number;
   totalCount: number;
+  /** Open steps that mislead customers or lose orders. The dashboard keeps showing these after a dismissal. */
+  requiredLeft: number;
 };
 
 /**
@@ -726,27 +731,42 @@ export type OnboardingStatus = {
  * user preference with no underlying data to derive it from.
  */
 export const getOnboardingStatus = async (): Promise<OnboardingStatus> => {
-  const [productCount, categoryCount, couponCount, hasRealOrder, settings] = await Promise.all([
-    ProductModel.countDocuments(),
-    CategoryModel.countDocuments(),
-    CouponModel.countDocuments(),
+  const [sellableProduct, category, coupon, order, settings, announcementBar] = await Promise.all([
+    ProductModel.exists({ isActive: true, stock: { $gt: 0 } }),
+    CategoryModel.exists({}),
+    CouponModel.exists({}),
     OrderModel.exists(notTestOrderFilter),
-    SettingsModel.findOne().select("logo onboardingDismissedAt")
+    SettingsModel.findOne().lean(),
+    getPublicAnnouncementBar()
   ]);
 
-  const steps: OnboardingStep[] = [
-    { id: "add-product", label: "Add your first product", description: "List at least one item customers can buy.", href: "/products", done: productCount > 0 },
-    { id: "create-category", label: "Create a category", description: "Group products so customers can browse by type.", href: "/categories", done: categoryCount > 0 },
-    { id: "upload-logo", label: "Upload your store logo", description: "Replace the placeholder branding with your own.", href: "/settings", done: Boolean(settings?.logo) },
-    { id: "first-order", label: "Receive your first order", description: "A real order has come through checkout.", href: "/orders", done: Boolean(hasRealOrder) },
-    { id: "create-coupon", label: "Launch a promotion", description: "Set up a coupon to drive your first sales push.", href: "/coupons", done: couponCount > 0 }
-  ];
+  const isOwn = (key: "storeName" | "storeDescription" | "metaDescription") => Boolean(settings?.[key]) && settings?.[key] !== defaultSettings[key];
+  const messages = announcementBar.settings.isEnabled ? announcementBar.items.map((item) => item.text) : [];
+  const emails = settings ? [settings.storeEmail, settings.supportEmail] : [defaultSettings.storeEmail];
+
+  const steps = buildSetupSteps({
+    hasSellableProduct: Boolean(sellableProduct),
+    isTakingOrders: !orderingClosedReason(settings),
+    hasCategory: Boolean(category),
+    hasCoupon: Boolean(coupon),
+    hasOrder: Boolean(order),
+    hasOwnName: isOwn("storeName"),
+    placeholderEmails: [...new Set(emails.filter((email) => !realAddress(email)))],
+    hasPhone: Boolean(settings?.storePhone || settings?.socialLinks?.whatsapp),
+    hasLogo: Boolean(settings?.logo),
+    hasOwnDescription: isOwn("storeDescription") && isOwn("metaDescription"),
+    hasPaymentMethod: availablePaymentMethods(settings).length > 0,
+    canSendEmail: isEmailConfigured(),
+    emailLinksWork: !isLocalAddress(env.storefrontUrl),
+    wrongDeliveryMessage: messages.find((text) => promisesWrongDelivery(text, settings?.freeDeliveryThreshold ?? 0)) ?? ""
+  });
 
   return {
     dismissed: Boolean(settings?.onboardingDismissedAt),
     steps,
     completedCount: steps.filter((step) => step.done).length,
-    totalCount: steps.length
+    totalCount: steps.length,
+    requiredLeft: steps.filter((step) => step.required && !step.done).length
   };
 };
 

@@ -57,7 +57,7 @@ export function CartActionLink({ label = "Basket", className = "inline-flex" }: 
         <path d="M6 8h12l-1 12H7L6 8Z" />
         <path d="M9 8a3 3 0 0 1 6 0" />
       </svg>
-      {count > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-950 px-1 text-[10px] font-black text-white shadow-sm ring-2 ring-white">{count}</span> : null}
+      {count > 0 ? <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-black text-on-brand shadow-sm ring-2 ring-white">{count}</span> : null}
       <span className="sr-only">{label}</span>
     </Link>
   );

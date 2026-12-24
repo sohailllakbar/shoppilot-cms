@@ -7,6 +7,7 @@ import {
   listOrders,
   updateOrderStatus
 } from "../services/order.service.js";
+import { markOrderAsPaid, undoOrderPayment } from "../services/payment.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
 import type { ListOrdersQuery } from "../validations/order.validation.js";
@@ -66,6 +67,31 @@ export const updateOrderStatusController: RequestHandler = async (req, res, next
     const order = await updateOrderStatus(readIdParam(req), req.body);
 
     sendSuccess(res, 200, "Order status updated successfully", { order });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const readUserId = (req: Request) => {
+  if (!req.authUser) throw new ApiError(401, "Authentication required");
+  return req.authUser.userId;
+};
+
+export const markOrderPaidController: RequestHandler = async (req, res, next) => {
+  try {
+    const order = await markOrderAsPaid(readIdParam(req), req.body, readUserId(req));
+
+    sendSuccess(res, 200, "Payment recorded", { order });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const undoOrderPaymentController: RequestHandler = async (req, res, next) => {
+  try {
+    const order = await undoOrderPayment(readIdParam(req), readUserId(req));
+
+    sendSuccess(res, 200, "Payment removed from this order", { order });
   } catch (error) {
     next(error);
   }

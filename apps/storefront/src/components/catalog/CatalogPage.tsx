@@ -1,5 +1,6 @@
-import { Form, Link } from "react-router-dom";
+import { Form, Link, useSubmit } from "react-router-dom";
 import type { ReactNode } from "react";
+import { PageBanner } from "../PageBanner";
 import { ProductCard } from "../ProductCard";
 import type { Category, Product } from "../../lib/storefront";
 import { CatalogFilterDrawer } from "./CatalogFilterDrawer";
@@ -159,7 +160,7 @@ export function CatalogPageShell({
   currency,
   emptyTitle,
   emptyDescription,
-  heroMedia,
+  heroImage,
   startState
 }: {
   context: CatalogContext;
@@ -177,59 +178,52 @@ export function CatalogPageShell({
   currency: string;
   emptyTitle: string;
   emptyDescription: string;
-  heroMedia?: ReactNode;
+  heroImage?: string;
   startState?: ReactNode;
 }) {
   const activeCategory = categories.find((category) => category._id === params.category);
   const activeFilters = buildActiveFilters(params, context, activeCategory);
   const filterCount = activeFilters.filter((filter) => filter.key !== "q").length;
   const hasProducts = products.length > 0;
+  const parentCrumb = context === "category" ? { label: "Categories", to: "/categories" } : context === "collection" ? { label: "Collections", to: "/collections" } : null;
 
   return (
     <>
-      <section className="border-b border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,rgba(180,140,90,0.12),transparent_34%),#fff]">
-        <div className="mx-auto max-w-[1500px] px-4 py-10 sm:px-6 sm:py-12 lg:px-10 lg:py-14">
-          <p className="text-xs font-black uppercase tracking-[0.28em] text-[#806f5f]">{label}</p>
-          <div className="mt-4 grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] lg:items-end">
-            <div>
-              <h1 className="text-4xl font-semibold tracking-[-0.035em] text-slate-950 sm:text-5xl">{title}</h1>
-              <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">{description}</p>
-            </div>
-            {context === "search" ? (
-              <Form action="/search" className="rounded-3xl border border-[#e8dfd2] bg-[#fbfaf8] p-2 shadow-[0_18px_45px_rgba(69,48,27,0.08)]">
-                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-                  <input name="q" defaultValue={params.q || ""} placeholder="Search bags, dresses, shoes, SKU..." className="min-h-12 min-w-0 rounded-2xl border border-transparent bg-white px-4 text-sm font-medium outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
-                  <button className="min-h-12 rounded-2xl bg-slate-950 px-6 text-sm font-bold text-white shadow-lg transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Search</button>
+      <PageBanner
+        title={title}
+        current={context === "search" ? label : undefined}
+        parent={parentCrumb}
+        description={context === "category" || context === "collection" ? description : undefined}
+        image={heroImage}
+      >
+        {context === "search" ? (
+          <Form action="/search" className="mt-4 flex w-full max-w-xl gap-2">
+            <input name="q" aria-label="Search products" defaultValue={params.q || ""} placeholder="Search bags, dresses, shoes, SKU..." className="min-h-12 min-w-0 flex-1 rounded-full border border-transparent bg-white px-5 text-sm font-medium text-slate-950 outline-none focus:ring-4 focus:ring-white/30" />
+            <button className="min-h-12 rounded-full border border-white bg-white/10 px-6 text-sm font-bold text-white transition hover:bg-white hover:text-slate-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30">Search</button>
+          </Form>
+        ) : null}
+      </PageBanner>
+
+      <div className="bg-white">
+      <section className="mx-auto max-w-[1500px] px-4 pb-10 sm:px-6 lg:px-10 lg:pb-14">
+        {startState ? (
+          <div className="pt-6 sm:pt-10">{startState}</div>
+        ) : (
+          <>
+            <div className="border-b border-slate-200 py-3 sm:py-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-4">
+                  <CatalogFilterDrawer activeCount={filterCount} clearHref={context === "search" && params.q ? `/search?q=${encodeURIComponent(params.q)}` : basePath}>
+                    <CatalogFilterPanel context={context} basePath={basePath} params={params} categories={categories} filterOptions={filterOptions} preserveSearch={context === "search"} />
+                  </CatalogFilterDrawer>
+                  <p className="hidden text-sm text-slate-500 sm:block">{formatCount(total)}</p>
                 </div>
-              </Form>
-            ) : heroMedia}
-          </div>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 sm:py-10 lg:px-10 lg:py-12">
-        {startState ?? (
-          <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8">
-            <aside className="hidden lg:block">
-              <div className="sticky top-24">
-                <CatalogFilterPanel context={context} basePath={basePath} params={params} categories={categories} filterOptions={filterOptions} preserveSearch={context === "search"} />
+                <CatalogSortDropdown context={context} basePath={basePath} params={params} />
               </div>
-            </aside>
+              <CatalogActiveFilters basePath={basePath} filters={activeFilters} params={params} preserveSearch={context === "search"} />
+            </div>
 
-            <div className="min-w-0 space-y-5">
-              <CatalogToolbar
-                basePath={basePath}
-                params={params}
-                total={total}
-                hasProducts={hasProducts}
-                activeFilters={activeFilters}
-                filterCount={filterCount}
-                categories={categories}
-                filterOptions={filterOptions}
-                preserveSearch={context === "search"}
-                context={context}
-              />
-
+            <div className="mt-5 sm:mt-7">
               {hasProducts ? (
                 <>
                   <CatalogProductGrid products={products} currency={currency} />
@@ -239,64 +233,23 @@ export function CatalogPageShell({
                 <CatalogEmptyState title={emptyTitle} description={emptyDescription} clearHref={context === "search" && params.q ? `/search?q=${encodeURIComponent(params.q)}` : basePath} />
               )}
             </div>
-          </div>
+          </>
         )}
       </section>
-    </>
-  );
-}
-
-function CatalogToolbar({
-  basePath,
-  params,
-  total,
-  hasProducts,
-  activeFilters,
-  filterCount,
-  categories,
-  filterOptions,
-  preserveSearch,
-  context
-}: {
-  basePath: string;
-  params: CatalogParams;
-  total: number;
-  hasProducts: boolean;
-  activeFilters: { key: keyof CatalogParams; label: string; value: string }[];
-  filterCount: number;
-  categories: Category[];
-  filterOptions: CatalogFilterOptions;
-  preserveSearch: boolean;
-  context: CatalogContext;
-}) {
-  return (
-    <div className="rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_14px_40px_rgba(69,48,27,0.07)] sm:p-6">
-      <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
-        <div>
-          <p className="text-sm font-bold text-slate-950">{formatCount(total)}</p>
-          <p className="mt-1 text-sm text-slate-500">{hasProducts ? "Refine, sort, or open a product to continue shopping." : "Try a broader keyword or remove one filter."}</p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center xl:flex">
-          <CatalogFilterDrawer activeCount={filterCount}>
-            <CatalogFilterPanel context={context} basePath={basePath} params={params} categories={categories} filterOptions={filterOptions} preserveSearch={preserveSearch} />
-          </CatalogFilterDrawer>
-          <CatalogSortDropdown context={context} basePath={basePath} params={params} />
-        </div>
       </div>
-      <CatalogActiveFilters basePath={basePath} filters={activeFilters} params={params} preserveSearch={preserveSearch} />
-    </div>
+    </>
   );
 }
 
 function CatalogFilterPanel({ context, basePath, params, categories, filterOptions, preserveSearch }: { context: CatalogContext; basePath: string; params: CatalogParams; categories: Category[]; filterOptions: CatalogFilterOptions; preserveSearch: boolean }) {
   const defaultSort = context === "search" ? "relevance" : "featured";
   return (
-    <Form action={basePath} className="space-y-5 rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_14px_40px_rgba(69,48,27,0.07)]">
+    <Form id="catalog-filters" action={basePath} className="space-y-6">
       {preserveSearch ? <input type="hidden" name="q" value={params.q || ""} /> : null}
       <input type="hidden" name="sort" value={params.sort || defaultSort} />
       {categories.length ? (
         <FilterSection title="Category">
-          <select name="category" defaultValue={params.category || ""} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">
+          <select name="category" aria-label="Category" defaultValue={params.category || ""} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">
             <option value="">All categories</option>
             {categories.map((category) => <option key={category._id} value={category._id}>{category.name}</option>)}
           </select>
@@ -305,21 +258,21 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
 
       <FilterSection title="Price range">
         <div className="grid grid-cols-2 gap-2">
-          <input name="minPrice" type="number" min="0" defaultValue={params.minPrice || ""} placeholder="Min" className="min-h-12 min-w-0 rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
-          <input name="maxPrice" type="number" min="0" defaultValue={params.maxPrice || ""} placeholder="Max" className="min-h-12 min-w-0 rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
+          <input name="minPrice" aria-label="Minimum price" inputMode="numeric" type="number" min="0" defaultValue={params.minPrice || ""} placeholder="Min" className="min-h-12 min-w-0 rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
+          <input name="maxPrice" aria-label="Maximum price" inputMode="numeric" type="number" min="0" defaultValue={params.maxPrice || ""} placeholder="Max" className="min-h-12 min-w-0 rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
         </div>
       </FilterSection>
 
       <FilterSection title="Availability">
         <label className="flex min-h-12 items-center gap-3 rounded-2xl border border-slate-200 bg-[#fbfaf8] px-4 py-3 text-sm font-semibold text-slate-700">
-          <input name="stock" type="checkbox" value="in" defaultChecked={params.stock === "in"} className="h-4 w-4 accent-slate-950" />
+          <input name="stock" type="checkbox" value="in" defaultChecked={params.stock === "in"} className="h-4 w-4 accent-brand-ink" />
           In stock only
         </label>
       </FilterSection>
 
       {filterOptions.tags.length ? (
         <FilterSection title="Tags">
-          <select name="tag" defaultValue={params.tag || ""} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">
+          <select name="tag" aria-label="Tag" defaultValue={params.tag || ""} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">
             <option value="">Any tag</option>
             {filterOptions.tags.map((tag) => <option key={tag.value} value={tag.value}>{tag.label}</option>)}
           </select>
@@ -328,34 +281,30 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
 
       {filterOptions.attributes.length ? (
         <FilterSection title="Attributes">
-          <select name="attribute" defaultValue={params.attribute || ""} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">
+          <select name="attribute" aria-label="Attribute" defaultValue={params.attribute || ""} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">
             <option value="">Any attribute</option>
             {filterOptions.attributes.map((attribute) => <option key={attribute.value} value={attribute.value}>{attribute.label}</option>)}
           </select>
         </FilterSection>
       ) : null}
 
-      <div className="grid gap-2">
-        <button className="min-h-12 rounded-2xl bg-slate-950 text-sm font-bold text-white shadow-lg transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Apply filters</button>
-        <Link to={preserveSearch && params.q ? `${basePath}?q=${encodeURIComponent(params.q)}` : basePath} className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 px-4 py-3 text-center text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Clear all</Link>
-      </div>
     </Form>
   );
 }
 
 function CatalogSortDropdown({ context, basePath, params }: { context: CatalogContext; basePath: string; params: CatalogParams }) {
+  const submit = useSubmit();
   const options = sortOptionsForContext(context);
   const defaultSort = context === "search" ? "relevance" : "featured";
   return (
-    <Form action={basePath} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:w-auto">
+    <Form action={basePath} className="min-w-0">
       {(["q", "category", "minPrice", "maxPrice", "stock", "tag", "attribute"] as (keyof CatalogParams)[]).map((key) => (
         params[key] ? <input key={key} type="hidden" name={key} value={params[key]} /> : null
       ))}
       <label className="sr-only" htmlFor="catalog-sort">Sort products</label>
-      <select id="catalog-sort" name="sort" defaultValue={params.sort || defaultSort} className="min-h-11 min-w-0 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-bold text-slate-800 outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10 sm:min-w-[200px]">
+      <select id="catalog-sort" name="sort" key={params.sort || defaultSort} defaultValue={params.sort || defaultSort} onChange={(event) => submit(event.currentTarget.form)} className="min-h-11 w-full min-w-0 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10 sm:min-w-[220px]">
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
-      <button className="min-h-11 rounded-2xl bg-slate-950 px-5 text-sm font-bold text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Sort</button>
     </Form>
   );
 }
@@ -363,7 +312,7 @@ function CatalogSortDropdown({ context, basePath, params }: { context: CatalogCo
 function CatalogActiveFilters({ basePath, filters, params, preserveSearch }: { basePath: string; filters: { key: keyof CatalogParams; label: string; value: string }[]; params: CatalogParams; preserveSearch: boolean }) {
   if (!filters.length) return null;
   return (
-    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-200 pt-4">
+    <div className="mt-3 flex flex-wrap items-center gap-2">
       {filters.map((filter) => (
         <Link key={`${filter.key}-${filter.value}`} to={pageHref(basePath, params, { [filter.key]: "", page: "" }, preserveSearch ? ["q"] : [])} className="rounded-full border border-[#e8dfd2] bg-[#fbfaf8] px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
           {filter.label} <span aria-hidden="true">x</span>
@@ -376,9 +325,9 @@ function CatalogActiveFilters({ basePath, filters, params, preserveSearch }: { b
 
 function CatalogProductGrid({ products, currency }: { products: Product[]; currency: string }) {
   return (
-    <div className="grid grid-cols-1 gap-x-4 gap-y-8 min-[430px]:grid-cols-2 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-3 2xl:grid-cols-4 2xl:gap-x-6">
+    <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 sm:gap-y-10 md:grid-cols-3 xl:grid-cols-4">
       {products.map((product) => (
-        <ProductCard key={product._id} product={product} currency={currency} compact showDescription={false} showCategory showStock={false} showSwatches />
+        <ProductCard key={product._id} product={product} currency={currency} presentation="editorial" showDescription={false} showStock={false} />
       ))}
     </div>
   );
@@ -386,7 +335,7 @@ function CatalogProductGrid({ products, currency }: { products: Product[]; curre
 
 function CatalogPagination({ basePath, params, page, totalPages }: { basePath: string; params: CatalogParams; page: number; totalPages: number }) {
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_14px_40px_rgba(69,48,27,0.07)] sm:flex-row sm:items-center sm:justify-between">
+    <div className="mt-10 flex flex-col items-center gap-4 border-t border-slate-200 pt-6 sm:flex-row sm:justify-between">
       <p className="text-sm font-semibold text-slate-500">Page {page} of {totalPages}</p>
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
         <Link to={pageHref(basePath, params, { page: String(Math.max(1, page - 1)) })} aria-disabled={page <= 1} className={`inline-flex min-h-11 items-center justify-center rounded-2xl border border-slate-300 px-4 py-2 text-sm font-bold transition ${page <= 1 ? "pointer-events-none text-slate-300" : "text-slate-700 hover:border-slate-950 hover:bg-slate-50"}`}>Previous</Link>
@@ -404,7 +353,7 @@ function CatalogEmptyState({ title, description, clearHref }: { title: string; d
       <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-500">{description}</p>
       <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
         <Link to={clearHref} className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Clear filters</Link>
-        <Link to="/products" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Browse catalog</Link>
+        <Link to="/products" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-brand px-5 py-3 text-sm font-bold text-on-brand shadow-lg transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Browse catalog</Link>
       </div>
     </div>
   );
@@ -413,46 +362,30 @@ function CatalogEmptyState({ title, description, clearHref }: { title: string; d
 function FilterSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h3 className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{title}</h3>
+      <h2 className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{title}</h2>
       {children}
     </section>
   );
 }
 
-export function CatalogSkeleton({ label = "Catalog", title = "Loading catalog" }: { label?: string; title?: string }) {
+export function CatalogSkeleton({ title = "Loading catalog" }: { label?: string; title?: string }) {
   return (
     <>
-      <section className="border-b border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,rgba(180,140,90,0.12),transparent_34%),#fff]">
-        <div className="mx-auto max-w-[1500px] px-4 py-10 sm:px-6 sm:py-12 lg:px-10 lg:py-14">
-          <p className="text-xs font-black uppercase tracking-[0.28em] text-[#806f5f]">{label}</p>
-          <div className="mt-4 grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(360px,460px)] lg:items-end">
-            <div>
-              <h1 className="text-4xl font-semibold tracking-[-0.035em] text-slate-950 sm:text-5xl">{title}</h1>
-              <div className="mt-4 h-4 max-w-xl animate-pulse rounded-full bg-slate-200" />
-            </div>
-            <div className="hidden h-28 animate-pulse rounded-2xl bg-slate-100 lg:block" />
-          </div>
+      <header className="bg-[#0b0b0d] px-4 py-7 text-center text-white sm:py-10">
+        <h1 className="text-2xl font-semibold tracking-[-0.02em] sm:text-4xl">{title}</h1>
+      </header>
+      <section className="mx-auto max-w-[1500px] px-4 pb-10 sm:px-6 lg:px-10">
+        <div className="border-b border-slate-200 py-3 sm:py-4">
+          <div className="h-11 animate-pulse rounded-full bg-slate-100" />
         </div>
-      </section>
-      <section className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 sm:py-10 lg:px-10 lg:py-12">
-        <div className="grid gap-6 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-8">
-          <aside className="hidden lg:block">
-            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              {[0, 1, 2, 3].map((item) => <div key={item} className="h-12 animate-pulse rounded-xl bg-slate-100" />)}
+        <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-7 sm:mt-7 sm:gap-x-4 sm:gap-y-10 md:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 8 }).map((_, index) => (
+            <div key={index} className="space-y-3">
+              <div className="aspect-[4/5] animate-pulse rounded-sm bg-slate-100" />
+              <div className="h-4 animate-pulse rounded-full bg-slate-200" />
+              <div className="h-4 w-2/3 animate-pulse rounded-full bg-slate-100" />
             </div>
-          </aside>
-          <div className="min-w-0 space-y-5">
-            <div className="h-24 animate-pulse rounded-2xl border border-slate-200 bg-white shadow-sm" />
-            <div className="grid grid-cols-1 gap-x-4 gap-y-8 min-[430px]:grid-cols-2 sm:gap-x-5 sm:gap-y-10 lg:grid-cols-3 2xl:grid-cols-4 2xl:gap-x-6">
-              {Array.from({ length: 8 }).map((_, index) => (
-                <div key={index} className="space-y-3">
-                  <div className="aspect-[4/5] animate-pulse rounded-2xl bg-slate-100" />
-                  <div className="h-4 animate-pulse rounded-full bg-slate-200" />
-                  <div className="h-4 w-2/3 animate-pulse rounded-full bg-slate-100" />
-                </div>
-              ))}
-            </div>
-          </div>
+          ))}
         </div>
       </section>
     </>
@@ -470,7 +403,7 @@ export function CategoryGridSkeleton() {
         </div>
       </section>
       <section className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 sm:py-10 lg:px-10 lg:py-12">
-        <div className="grid grid-cols-1 gap-5 min-[430px]:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 2xl:grid-cols-4">
           {Array.from({ length: 8 }).map((_, index) => (
             <div key={index} className="aspect-[4/5] animate-pulse rounded-[1.35rem] border border-slate-200 bg-slate-100 shadow-sm" />
           ))}

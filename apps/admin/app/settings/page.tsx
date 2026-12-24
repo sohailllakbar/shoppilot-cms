@@ -1,5 +1,6 @@
 "use client";
 
+import { brandPalette, isHexColor, isTooLightForButtons } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -18,15 +19,10 @@ const emptySettingsForm = {
   supportEmail: "",
   logo: "",
   favicon: "",
-  announcementBarEnabled: true,
-  announcementText: "",
-  announcementLinkLabel: "",
-  announcementLinkUrl: "",
   primaryColor: "#111827",
   secondaryColor: "#f59e0b",
   metaTitle: "",
   metaDescription: "",
-  metaKeywords: "",
   ogImage: "",
   facebook: "",
   instagram: "",
@@ -42,10 +38,9 @@ const emptySettingsForm = {
   language: "en",
   deliveryFee: "0",
   freeDeliveryThreshold: "0",
-  taxRate: "0",
   cashOnDeliveryEnabled: true,
-  onlinePaymentEnabled: false,
   bankTransferEnabled: false,
+  bankTransferDetails: "",
   maintenanceMode: false,
   maintenanceMessage: "",
   isStoreActive: true,
@@ -67,18 +62,11 @@ const emptySocialLinks = {
   whatsapp: ""
 };
 
-const splitKeywords = (value: string) =>
-  value
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
-
 const toNumber = (value: string, fallback = 0) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? Math.max(0, parsed) : fallback;
 };
 
-const toTaxRate = (value: string) => Math.min(100, toNumber(value));
 
 const formatUpdatedAt = (value?: string | null) => {
   if (!value) return "Settings are ready to save.";
@@ -97,15 +85,10 @@ const toForm = (settings: StoreSettings | null): SettingsForm => ({
   supportEmail: settings?.supportEmail ?? "",
   logo: settings?.logo ?? "",
   favicon: settings?.favicon ?? "",
-  announcementBarEnabled: settings?.announcementBarEnabled ?? true,
-  announcementText: settings?.announcementText ?? "",
-  announcementLinkLabel: settings?.announcementLinkLabel ?? "",
-  announcementLinkUrl: settings?.announcementLinkUrl ?? "",
   primaryColor: settings?.primaryColor ?? "#111827",
   secondaryColor: settings?.secondaryColor ?? "#f59e0b",
   metaTitle: settings?.metaTitle ?? "",
   metaDescription: settings?.metaDescription ?? "",
-  metaKeywords: Array.isArray(settings?.metaKeywords) ? settings.metaKeywords.join(", ") : "",
   ogImage: settings?.ogImage ?? "",
   facebook: settings?.socialLinks?.facebook ?? "",
   instagram: settings?.socialLinks?.instagram ?? "",
@@ -121,10 +104,9 @@ const toForm = (settings: StoreSettings | null): SettingsForm => ({
   language: settings?.language ?? "en",
   deliveryFee: String(settings?.deliveryFee ?? 0),
   freeDeliveryThreshold: String(settings?.freeDeliveryThreshold ?? 0),
-  taxRate: String(settings?.taxRate ?? 0),
   cashOnDeliveryEnabled: settings?.cashOnDeliveryEnabled ?? true,
-  onlinePaymentEnabled: settings?.onlinePaymentEnabled ?? false,
   bankTransferEnabled: settings?.bankTransferEnabled ?? false,
+  bankTransferDetails: settings?.bankTransferDetails ?? "",
   maintenanceMode: settings?.maintenanceMode ?? false,
   maintenanceMessage: settings?.maintenanceMessage ?? "",
   isStoreActive: settings?.isStoreActive ?? true,
@@ -144,15 +126,10 @@ const toSettingsPayload = (form: SettingsForm) => ({
   supportEmail: form.supportEmail.trim(),
   logo: form.logo.trim(),
   favicon: form.favicon.trim(),
-  announcementBarEnabled: form.announcementBarEnabled,
-  announcementText: form.announcementText.trim(),
-  announcementLinkLabel: form.announcementLinkLabel.trim(),
-  announcementLinkUrl: form.announcementLinkUrl.trim(),
   primaryColor: form.primaryColor,
   secondaryColor: form.secondaryColor,
   metaTitle: form.metaTitle.trim(),
   metaDescription: form.metaDescription.trim(),
-  metaKeywords: splitKeywords(form.metaKeywords),
   ogImage: form.ogImage.trim(),
   socialLinks: {
     ...emptySocialLinks,
@@ -171,10 +148,9 @@ const toSettingsPayload = (form: SettingsForm) => ({
   language: form.language.trim(),
   deliveryFee: toNumber(form.deliveryFee),
   freeDeliveryThreshold: toNumber(form.freeDeliveryThreshold),
-  taxRate: toTaxRate(form.taxRate),
   cashOnDeliveryEnabled: form.cashOnDeliveryEnabled,
-  onlinePaymentEnabled: form.onlinePaymentEnabled,
   bankTransferEnabled: form.bankTransferEnabled,
+  bankTransferDetails: form.bankTransferDetails.trim(),
   maintenanceMode: form.maintenanceMode,
   maintenanceMessage: form.maintenanceMessage.trim(),
   isStoreActive: form.isStoreActive,
@@ -215,6 +191,11 @@ export default function SettingsPage() {
   useEffect(() => {
     void loadSettings();
   }, []);
+
+  // The setup list links to a section, which only exists once the settings have loaded.
+  useEffect(() => {
+    if (!isLoading && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, [isLoading]);
 
   const updateForm = (field: keyof SettingsForm, value: string | boolean) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -299,7 +280,7 @@ export default function SettingsPage() {
             <SummaryCard label="Store" value={form.storeName || "Not set"} />
             <SummaryCard label="Currency" value={`${form.currencySymbol} ${form.currency}`} />
             <SummaryCard label="Delivery fee" value={`${form.currencySymbol} ${form.deliveryFee}`} />
-            <SummaryCard label="Status" value={form.isStoreActive ? "Active" : "Inactive"} />
+            <SummaryCard label="Status" value={form.maintenanceMode ? "Website closed" : form.isStoreActive ? "Open" : "Orders paused"} />
           </section>
 
           {isLoading ? <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 text-sm text-zinc-500 shadow-xl">Loading settings...</div> : null}
@@ -308,11 +289,11 @@ export default function SettingsPage() {
 
           {!isLoading ? (
             <form id="store-settings-form" className="space-y-5" onSubmit={saveSettings}>
-              <SettingsSection title="Store identity" description="Client-facing name, copy, and contact details.">
+              <SettingsSection id="identity" title="Store identity" description="Client-facing name, copy, and contact details.">
                 <div className="grid gap-4 lg:grid-cols-2">
                   <Input label="Store name" value={form.storeName} onChange={(value) => updateForm("storeName", value)} />
                   <Input label="Store tagline" value={form.storeTagline} onChange={(value) => updateForm("storeTagline", value)} />
-                  <Input label="Store email" value={form.storeEmail} onChange={(value) => updateForm("storeEmail", value)} />
+                  <Input label="Store email" hint="New order alerts are sent here, once email sending is set up. Customers see it only when Support email is empty." value={form.storeEmail} onChange={(value) => updateForm("storeEmail", value)} />
                   <Input label="Support email" value={form.supportEmail} onChange={(value) => updateForm("supportEmail", value)} />
                   <Input label="Store phone" value={form.storePhone} onChange={(value) => updateForm("storePhone", value)} />
                   <Input label="Store address" value={form.storeAddress} onChange={(value) => updateForm("storeAddress", value)} />
@@ -320,51 +301,54 @@ export default function SettingsPage() {
                 <Textarea label="Store description" value={form.storeDescription} onChange={(value) => updateForm("storeDescription", value)} />
               </SettingsSection>
 
-              <SettingsSection title="Branding" description="Logo, favicon, colors, and social sharing media.">
+              <SettingsSection id="branding" title="Branding" description="Logo, favicon, colors, and social sharing media.">
                 <div className="grid gap-4 lg:grid-cols-2">
                   <Input label="Logo URL" value={form.logo} onChange={(value) => updateForm("logo", value)} />
                   <Input label="Favicon URL" value={form.favicon} onChange={(value) => updateForm("favicon", value)} />
-                  <ColorInput label="Primary color" value={form.primaryColor} onChange={(value) => updateForm("primaryColor", value)} />
-                  <ColorInput label="Secondary color" value={form.secondaryColor} onChange={(value) => updateForm("secondaryColor", value)} />
+                  <ColorInput label="Button color" value={form.primaryColor} onChange={(value) => updateForm("primaryColor", value)} />
+                  <ColorInput label="Highlight color" value={form.secondaryColor} onChange={(value) => updateForm("secondaryColor", value)} />
                   <Input label="Open Graph image URL" value={form.ogImage} onChange={(value) => updateForm("ogImage", value)} />
                 </div>
+                <BrandPreview primaryColor={form.primaryColor} secondaryColor={form.secondaryColor} />
               </SettingsSection>
 
-              <SettingsSection title="Announcement bar" description="Short promotional message shown above the storefront header.">
-                <div className="grid gap-3 sm:flex sm:flex-wrap">
-                  <Checkbox label="Show announcement bar" checked={form.announcementBarEnabled} onChange={(value) => updateForm("announcementBarEnabled", value)} />
-                </div>
-                <div className="grid gap-4 lg:grid-cols-[1fr_220px_1fr]">
-                  <Input label="Announcement text" value={form.announcementText} onChange={(value) => updateForm("announcementText", value)} />
-                  <Input label="Link label" value={form.announcementLinkLabel} onChange={(value) => updateForm("announcementLinkLabel", value)} />
-                  <Input label="Link URL" value={form.announcementLinkUrl} onChange={(value) => updateForm("announcementLinkUrl", value)} />
-                </div>
+              <SettingsSection title="Announcement bar" description="The messages at the very top of your store have their own page.">
+                <Link href="/announcement-bar" className="inline-flex min-h-11 items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-zinc-500 hover:bg-zinc-800">Edit announcement messages</Link>
               </SettingsSection>
 
               <SettingsSection title="SEO" description="Default metadata for storefront pages and sharing previews.">
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <Input label="Meta title" value={form.metaTitle} onChange={(value) => updateForm("metaTitle", value)} />
-                  <Input label="Meta keywords, comma separated" value={form.metaKeywords} onChange={(value) => updateForm("metaKeywords", value)} />
-                </div>
+                <Input label="Meta title" value={form.metaTitle} onChange={(value) => updateForm("metaTitle", value)} />
                 <Textarea label="Meta description" value={form.metaDescription} onChange={(value) => updateForm("metaDescription", value)} />
               </SettingsSection>
 
-              <SettingsSection title="Commerce" description="Currency, delivery, tax, and accepted payment methods.">
+              <SettingsSection id="commerce" title="Commerce" description="Currency, delivery and the ways customers can pay.">
                 <div className="grid gap-4 lg:grid-cols-4">
                   <Input label="Currency" value={form.currency} onChange={(value) => updateForm("currency", value.toUpperCase())} />
                   <Input label="Currency symbol" value={form.currencySymbol} onChange={(value) => updateForm("currencySymbol", value)} />
                   <Input label="Country" value={form.country} onChange={(value) => updateForm("country", value)} />
-                  <Input label="Language" value={form.language} onChange={(value) => updateForm("language", value)} />
+                  <Input label="Language code" hint="Such as en or ur." value={form.language} onChange={(value) => updateForm("language", value)} />
                   <Input label="Timezone" value={form.timezone} onChange={(value) => updateForm("timezone", value)} />
                   <Input label="Delivery fee" value={form.deliveryFee} onChange={(value) => updateForm("deliveryFee", value)} type="number" />
-                  <Input label="Free delivery threshold" value={form.freeDeliveryThreshold} onChange={(value) => updateForm("freeDeliveryThreshold", value)} type="number" />
-                  <Input label="Tax rate" value={form.taxRate} onChange={(value) => updateForm("taxRate", value)} type="number" />
+                  <Input label="Free delivery from" hint="Order amount, used by checkout and your store. 0 switches free delivery off." value={form.freeDeliveryThreshold} onChange={(value) => updateForm("freeDeliveryThreshold", value)} type="number" />
                 </div>
                 <div className="grid gap-3 sm:flex sm:flex-wrap">
                   <Checkbox label="Cash on delivery" checked={form.cashOnDeliveryEnabled} onChange={(value) => updateForm("cashOnDeliveryEnabled", value)} />
-                  <Checkbox label="Online payment" checked={form.onlinePaymentEnabled} onChange={(value) => updateForm("onlinePaymentEnabled", value)} />
                   <Checkbox label="Bank transfer" checked={form.bankTransferEnabled} onChange={(value) => updateForm("bankTransferEnabled", value)} />
                 </div>
+                {form.bankTransferEnabled ? (
+                  <>
+                    <Textarea label="Where customers send the money" value={form.bankTransferDetails} onChange={(value) => updateForm("bankTransferDetails", value)} />
+                    {form.bankTransferDetails.trim() ? (
+                      <p className="text-sm leading-6 text-zinc-400">Customers see this after they order by bank transfer, with their order number and the amount. Check every number carefully.</p>
+                    ) : (
+                      <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">Write your bank name, account title and account number or IBAN. Easypaisa and JazzCash work too. Until then, customers cannot choose bank transfer.</p>
+                    )}
+                  </>
+                ) : null}
+                {!form.cashOnDeliveryEnabled && !(form.bankTransferEnabled && form.bankTransferDetails.trim()) ? (
+                  <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">Customers have no way to pay, so nobody can order.</p>
+                ) : null}
+                <p className="text-sm leading-6 text-zinc-400">Card payments are not available yet. They need an account with a payment company, connected by a developer.</p>
               </SettingsSection>
 
               <SettingsSection title="Social and policy links" description="Public links used by client storefronts and handoff pages.">
@@ -382,12 +366,19 @@ export default function SettingsPage() {
                 </div>
               </SettingsSection>
 
-              <SettingsSection title="Operations" description="Store availability, maintenance copy, and footer text.">
+              <SettingsSection id="operations" title="Open or closed" description="Pause orders or close the website, for example during holidays.">
                 <div className="grid gap-3 sm:flex sm:flex-wrap">
-                  <Checkbox label="Store active" checked={form.isStoreActive} onChange={(value) => updateForm("isStoreActive", value)} />
-                  <Checkbox label="Maintenance mode" checked={form.maintenanceMode} onChange={(value) => updateForm("maintenanceMode", value)} />
+                  <Checkbox label="Take orders" checked={form.isStoreActive} onChange={(value) => updateForm("isStoreActive", value)} />
+                  <Checkbox label="Close the whole website" checked={form.maintenanceMode} onChange={(value) => updateForm("maintenanceMode", value)} />
                 </div>
-                <Textarea label="Maintenance message" value={form.maintenanceMessage} onChange={(value) => updateForm("maintenanceMessage", value)} />
+                <p className="text-sm leading-6 text-zinc-400">
+                  {form.maintenanceMode
+                    ? "After you save, customers see only your message below. They cannot look at products or order."
+                    : form.isStoreActive
+                      ? "Your store is open and takes orders."
+                      : "After you save, customers can look around but cannot order. Your message below shows at the top of every page."}
+                </p>
+                <Textarea label="Message for customers while closed" value={form.maintenanceMessage} onChange={(value) => updateForm("maintenanceMessage", value)} />
                 <Input label="Copyright text" value={form.copyrightText} onChange={(value) => updateForm("copyrightText", value)} />
               </SettingsSection>
 
@@ -429,9 +420,9 @@ function SummaryCard({ label, value }: { label: string; value: string }) {
   );
 }
 
-function SettingsSection({ title, description, children }: { title: string; description: string; children: ReactNode }) {
+function SettingsSection({ id, title, description, children }: { id?: string; title: string; description: string; children: ReactNode }) {
   return (
-    <section className="space-y-4 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
+    <section id={id} className="scroll-mt-24 space-y-4 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
       <div className="border-b border-zinc-800 pb-4">
         <h2 className="font-admin-heading text-xl font-semibold text-white">{title}</h2>
         <p className="mt-1 text-sm leading-6 text-zinc-400">{description}</p>
@@ -441,7 +432,7 @@ function SettingsSection({ title, description, children }: { title: string; desc
   );
 }
 
-function Input({ label, value, onChange, type = "text" }: { label: string; value: string; onChange: (value: string) => void; type?: string }) {
+function Input({ label, value, onChange, type = "text", hint }: { label: string; value: string; onChange: (value: string) => void; type?: string; hint?: string }) {
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
@@ -451,7 +442,30 @@ function Input({ label, value, onChange, type = "text" }: { label: string; value
         onChange={(event) => onChange(event.target.value)}
         className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15"
       />
+      {hint ? <span className="mt-2 block text-sm leading-6 text-zinc-400">{hint}</span> : null}
     </label>
+  );
+}
+
+function BrandPreview({ primaryColor, secondaryColor }: { primaryColor: string; secondaryColor: string }) {
+  const palette = brandPalette(primaryColor, secondaryColor);
+  const warning = !isHexColor(primaryColor) || !isHexColor(secondaryColor)
+    ? "Write colors like #0f766e, or click the color box to choose one."
+    : isTooLightForButtons(primaryColor)
+      ? "This button color is too light to see on a white page, so your store uses black buttons instead."
+      : "";
+
+  return (
+    <div>
+      <p className="mb-2 text-sm font-semibold text-zinc-300">Preview</p>
+      <div className="flex flex-wrap items-center gap-4 rounded-2xl p-5" style={{ backgroundColor: "#ffffff" }}>
+        <span className="inline-flex min-h-12 items-center rounded-full px-7 text-sm font-bold" style={{ backgroundColor: palette.brand, color: palette.onBrand }}>Add to bag</span>
+        <span className="inline-flex min-h-12 items-center rounded-full border px-7 text-sm font-bold" style={{ borderColor: palette.brandInk, color: palette.brandInk }}>View bag</span>
+        <span className="px-2.5 py-1 text-xs font-bold uppercase tracking-wider" style={{ backgroundColor: palette.accent, color: palette.onAccent }}>Sale</span>
+      </div>
+      <p className="mt-2 text-sm leading-6 text-zinc-400">Text on buttons and labels turns white or dark by itself, so it stays readable. Hero and announcement colors are set on their own pages.</p>
+      {warning ? <p className="mt-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">{warning}</p> : null}
+    </div>
   );
 }
 

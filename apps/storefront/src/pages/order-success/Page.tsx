@@ -1,6 +1,8 @@
+import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { formatMoney, getStorefrontStorageItem } from "../../lib/storefront";
+import { BankTransferDetails } from "../../components/BankTransferDetails";
+import { formatMoney, useStoreCurrency, getStorefrontStorageItem } from "../../lib/storefront";
 
 type OrderSnapshot = {
   _id: string;
@@ -15,6 +17,8 @@ type OrderSnapshot = {
 };
 
 export default function OrderSuccessPage() {
+  useDocumentMeta({ title: "Order confirmed", noindex: true });
+  useStoreCurrency(); // re-render once the store currency has loaded
   const [order, setOrder] = useState<OrderSnapshot | null>(null);
 
   useEffect(() => {
@@ -28,46 +32,52 @@ export default function OrderSuccessPage() {
   }, []);
 
   return (
-    <>
-      <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
-        <div className="rounded-3xl border border-[#e8dfd2] bg-[radial-gradient(circle_at_top,rgba(16,185,129,0.08),transparent_34%),#fff] p-6 text-center shadow-[0_24px_70px_rgba(69,48,27,0.1)] sm:p-10">
-          <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-emerald-500 text-xl font-black text-white shadow-xl shadow-emerald-950/20 ring-8 ring-emerald-50">OK</div>
-          <p className="mt-6 text-xs font-black uppercase tracking-[0.22em] text-emerald-700">Order placed</p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl">Thank you for your order</h1>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">Your order has been received. We will prepare it and contact you if any delivery details need confirmation.</p>
-          {order ? (
-            <div className="mx-auto mt-8 grid max-w-3xl gap-3 rounded-3xl border border-[#e8dfd2] bg-[#fbfaf8] p-4 text-left sm:grid-cols-2 sm:p-5">
-              <Info label="Order ID" value={order._id} />
-              <Info label="Total" value={formatMoney(order.totalAmount)} />
-              <Info label="Status" value={order.status} />
-              <Info label="Payment" value={`${order.paymentMethod} / ${order.paymentStatus}`} />
-              <Info label="Customer" value={order.customerName} />
-              <Info label="Email" value={order.customerEmail} />
-              <div className="sm:col-span-2">
-                <Info label="Shipping address" value={order.shippingAddress} />
-              </div>
-            </div>
-          ) : (
-            <div className="mx-auto mt-7 max-w-2xl rounded-3xl border border-dashed border-[#d8cbb9] bg-[#fbfaf8] p-6 text-sm leading-6 text-slate-600">
-              Your order was placed successfully. Keep shopping while we prepare your confirmation details.
-            </div>
-          )}
-          <div className="mt-7 grid gap-3 sm:flex sm:justify-center">
-            <Link to="/products" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-6 py-3 text-sm font-black uppercase tracking-[0.12em] text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Continue shopping</Link>
-            <Link to="/account" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">View account</Link>
-            <Link to="/" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Back home</Link>
+    <div className="bg-white">
+      <section className="mx-auto max-w-xl px-4 py-10 text-center sm:px-6 sm:py-16">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 13 4 4 10-10" /></svg>
+        </div>
+        <h1 className="mt-5 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Thank you{order ? `, ${order.customerName}` : ""}</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-500">
+          Your order is in. We will contact you if we need to confirm any delivery details.
+        </p>
+
+        {order?.paymentMethod === "bank_transfer" ? (
+          <div className="mt-8">
+            <BankTransferDetails orderNumber={`ORD-${order._id.slice(-6).toUpperCase()}`} amount={order.totalAmount} />
           </div>
+        ) : null}
+
+        {order ? (
+          <dl className="mt-8 divide-y divide-slate-200 border-y border-slate-200 text-left text-sm">
+            <Info label="Order number" value={`ORD-${order._id.slice(-6).toUpperCase()}`} />
+            <Info label="Total" value={formatMoney(order.totalAmount)} />
+            <Info label="Payment" value={paymentLabels[order.paymentMethod] ?? order.paymentMethod} />
+            <Info label="Deliver to" value={order.shippingAddress} />
+            <Info label="Phone" value={order.customerPhone} />
+          </dl>
+        ) : null}
+
+        <div className="mt-8 space-y-3">
+          <Link to="/account" className="flex min-h-12 items-center justify-center rounded-full bg-brand px-6 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20">View your orders</Link>
+          <Link to="/products" className="flex min-h-11 items-center justify-center text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-950">Continue shopping</Link>
         </div>
       </section>
-    </>
+    </div>
   );
 }
 
+const paymentLabels: Record<string, string> = {
+  cash_on_delivery: "Cash on delivery",
+  bank_transfer: "Bank transfer",
+  card: "Card"
+};
+
 function Info({ label, value }: { label: string; value: string }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-[#eee5d8] bg-white p-4">
-      <p className="text-xs font-bold uppercase tracking-[0.14em] text-slate-500">{label}</p>
-      <p className="mt-2 break-words text-sm font-bold leading-6 text-slate-950">{value}</p>
+    <div className="flex justify-between gap-6 py-3">
+      <dt className="shrink-0 text-slate-500">{label}</dt>
+      <dd className="min-w-0 break-words text-right font-semibold text-slate-950">{value}</dd>
     </div>
   );
 }

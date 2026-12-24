@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { resolveStoreSlugFromHost, storeSlugHeaderName } from "./store-slug";
 
 export type ApiResponse<TData> = {
@@ -126,17 +127,117 @@ export type ProductListResponse = {
 export const apiBaseUrl = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 export const customerTokenKey = "shoppilot_customer_token";
 export const fallbackImage = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1400&q=80";
-const apiTimeoutMs = 3500;
+// Reads get long enough for a slow phone connection. Writes get longer, because giving up
+// on an order the server is still creating invites the shopper to place it twice.
+const apiTimeoutMs = 15000;
+const apiWriteTimeoutMs = 30000;
 
-export const formatMoney = (value: number, currency = "Rs") => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
+export class StorefrontApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+export const formatMoney = (value: number, currency: string = storeCurrencySymbol) => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
+
+// Store settings the shell needs on every page (currency, SEO defaults, logo), fetched once and shared.
+export type SiteSettings = {
+  storeName?: string;
+  currency?: string;
+  currencySymbol?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  ogImage?: string;
+  logo?: string;
+  favicon?: string;
+  primaryColor?: string;
+  secondaryColor?: string;
+  language?: string;
+  cashOnDeliveryEnabled?: boolean;
+  bankTransferEnabled?: boolean;
+  bankTransferDetails?: string;
+  storeEmail?: string;
+  supportEmail?: string;
+  storePhone?: string;
+  isStoreActive?: boolean;
+  maintenanceMode?: boolean;
+  maintenanceMessage?: string;
+};
+
+let siteSettingsRequest: Promise<SiteSettings> | null = null;
+export const loadSiteSettings = (): Promise<SiteSettings> => {
+  siteSettingsRequest ??= fetchStorefrontApi<{ settings?: SiteSettings }>("/api/settings", {}, 0)
+    .then((payload) => payload.settings ?? {})
+    .catch(() => {
+      siteSettingsRequest = null;
+      return {};
+    });
+  return siteSettingsRequest;
+};
+
+/**
+ * The ways a customer can really pay, as the API's payment-methods.ts decides them: bank transfer needs
+ * account details, and card is not offered because no payment company is connected.
+ */
+export const paymentOptions = (settings: Pick<SiteSettings, "cashOnDeliveryEnabled" | "bankTransferEnabled" | "bankTransferDetails"> | null) => [
+  ...(settings?.cashOnDeliveryEnabled !== false ? [{ value: "cash_on_delivery", label: "Cash on delivery" }] : []),
+  ...(settings?.bankTransferEnabled === true && settings.bankTransferDetails?.trim() ? [{ value: "bank_transfer", label: "Bank transfer" }] : [])
+];
+
+export type StoreStatus = { state: "open" | "paused" | "closed"; message: string; settings: SiteSettings };
+
+/** "paused": customers may look around but not order. "closed": they only see the store's message. */
+export function useStoreStatus(): StoreStatus {
+  const [settings, setSettings] = useState<SiteSettings>({});
+  useEffect(() => {
+    let alive = true;
+    void loadSiteSettings().then((loaded) => {
+      if (alive) setSettings(loaded);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return {
+    state: settings.maintenanceMode === true ? "closed" : settings.isStoreActive === false ? "paused" : "open",
+    message: settings.maintenanceMessage?.trim() || "Please check back soon.",
+    settings
+  };
+}
+
+// The store's own currency symbol. Pages that format money without receiving settings (cart,
+// checkout, account) use this so they never show a hard-coded "Rs".
+let storeCurrencySymbol = "Rs";
+const currencyListeners = new Set<(symbol: string) => void>();
+
+const loadStoreCurrency = () =>
+  loadSiteSettings().then((settings) => {
+    const next = settings.currencySymbol?.trim() || settings.currency?.trim();
+    if (next && next !== storeCurrencySymbol) {
+      storeCurrencySymbol = next;
+      currencyListeners.forEach((listener) => listener(next));
+    }
+  });
+
+export function useStoreCurrency() {
+  const [symbol, setSymbol] = useState(storeCurrencySymbol);
+  useEffect(() => {
+    currencyListeners.add(setSymbol);
+    void loadStoreCurrency();
+    return () => {
+      currencyListeners.delete(setSymbol);
+    };
+  }, []);
+  return symbol;
+}
 
 export const productImage = (product: Product) => product.images?.[0] || fallbackImage;
 
 export const categoryName = (category: Product["category"]) => (typeof category === "string" ? "Catalog" : category?.name ?? "Catalog");
 
-const createTimeoutSignal = () => {
+const createTimeoutSignal = (ms = apiTimeoutMs) => {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), apiTimeoutMs);
+  const timeout = setTimeout(() => controller.abort(), ms);
   return { signal: controller.signal, cleanup: () => clearTimeout(timeout) };
 };
 
@@ -183,23 +284,58 @@ export async function fetchStorefrontApi<TData>(path: string, fallback: TData, _
   }
 }
 
+const retryDelayMs = 800;
+const quickFailureMs = 3000;
+
+/**
+ * For the data a page cannot do without. `fallback` is only for an answer of "there is none" (a 4xx);
+ * when the store cannot be reached this throws, so an outage never looks like an empty shop.
+ * Use fetchStorefrontApi for extras the page can simply leave out.
+ */
+export async function loadStorefrontApi<TData>(path: string, fallback: TData): Promise<TData> {
+  const startedAt = Date.now();
+  const load = async () => {
+    try {
+      return (await requestStorefrontApi<TData>(withStoreCacheKey(path, resolveCurrentStoreSlug()))).data ?? fallback;
+    } catch (cause) {
+      if (cause instanceof StorefrontApiError && cause.status >= 400 && cause.status < 500 && cause.status !== 408 && cause.status !== 429) return fallback;
+      throw cause;
+    }
+  };
+
+  try {
+    return await load();
+  } catch (cause) {
+    // One quiet retry covers a brief drop. After a long wait the shopper should hear about it instead.
+    if (Date.now() - startedAt > quickFailureMs) throw cause;
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+    return load();
+  }
+}
+
 export async function requestStorefrontApi<TData>(path: string, options: RequestInit = {}, token = "", storeSlug?: string) {
-  const timeout = createTimeoutSignal();
+  const isWrite = Boolean(options.method && options.method !== "GET");
+  const timeout = createTimeoutSignal(isWrite ? apiWriteTimeoutMs : apiTimeoutMs);
   const resolvedSlug = storeSlug ?? resolveCurrentStoreSlug();
   try {
     const response = await fetch(`${apiBaseUrl}${path}`, {
       ...options,
       signal: options.signal ?? timeout.signal,
       headers: {
-        "Content-Type": "application/json",
+        // Only with a body: on a plain read it would cost an extra CORS round trip.
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(resolvedSlug ? { [storeSlugHeaderName]: resolvedSlug } : {}),
         ...options.headers
       }
     });
     const payload = (await response.json().catch(() => ({ success: false, message: "Invalid API response" }))) as ApiResponse<TData>;
-    if (!response.ok || !payload.success) throw new Error(payload.message || "Request failed");
+    if (!response.ok || !payload.success) throw new StorefrontApiError(payload.message || "Request failed", response.status);
     return payload;
+  } catch (requestError) {
+    if (requestError instanceof StorefrontApiError) throw requestError;
+    // fetch's own failures ("signal is aborted", "Failed to fetch") mean nothing to a shopper.
+    throw new StorefrontApiError("We could not reach the store. Check your connection and try again.", 0);
   } finally {
     timeout.cleanup();
   }

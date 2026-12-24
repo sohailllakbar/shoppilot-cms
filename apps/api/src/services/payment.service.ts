@@ -3,7 +3,9 @@ import { InvoiceModel } from "../models/invoice.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { PaymentHistoryModel } from "../models/paymentHistory.model.js";
 import { PaymentTransactionModel, type PaymentTransaction } from "../models/paymentTransaction.model.js";
+import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { nextDocumentNumber } from "../utils/document-number.js";
 import { roundMoney } from "../utils/money.js";
 import type {
   CreatePaymentInput,
@@ -39,9 +41,7 @@ const snapshotPayment = (payment: PaymentTransaction): PaymentSnapshot => ({
 });
 
 export const generatePaymentTransactionNumber = async (prefix = "PAY") => {
-  const year = new Date().getFullYear();
-  const count = await PaymentTransactionModel.countDocuments({ transactionNumber: new RegExp(`^${prefix}-${year}-`) });
-  return `${prefix}-${year}-${String(count + 1).padStart(6, "0")}`;
+  return nextDocumentNumber(prefix, async (pattern) => (await PaymentTransactionModel.findOne({ transactionNumber: pattern }).sort({ transactionNumber: -1 }).select("transactionNumber").lean())?.transactionNumber);
 };
 
 const createPaymentHistory = async (input: {
@@ -389,4 +389,94 @@ export const deletePaymentTransaction = async (id: string, query: DeletePaymentQ
   const oldPayment = snapshotPayment(payment);
   await createPaymentHistory({ oldPayment, newPayment: snapshotPayment(payment), actionType: "delete", performedBy: userId });
   await PaymentTransactionModel.findByIdAndDelete(id);
+};
+
+const receivedStatuses = ["paid", "verified", "partially_refunded", "refunded"];
+const orderPageSource = "order_page";
+const paymentDetailsByOrderMethod = {
+  cash_on_delivery: { paymentMethod: "cod", paymentProvider: "cod" },
+  bank_transfer: { paymentMethod: "bank_transfer", paymentProvider: "bank" },
+  card: { paymentMethod: "card", paymentProvider: "manual" }
+} as const;
+
+/**
+ * "The money for this order arrived", from the order page. Adds a payment record for whatever is
+ * still open, which also settles the order's invoice.
+ */
+export const markOrderAsPaid = async (orderId: string, input: { paymentReference: string }, userId: string) => {
+  // Claiming the order first means a double click or two staff members cannot record the money twice.
+  const before = await OrderModel.findOneAndUpdate(
+    { _id: orderId, status: { $ne: "cancelled" }, paymentStatus: { $in: ["unpaid", "failed"] } },
+    { paymentStatus: "paid" },
+    { new: false }
+  );
+  if (!before) {
+    const order = await OrderModel.findById(orderId).select("status paymentStatus");
+    if (!order) throw new ApiError(404, "Order not found");
+    throw new ApiError(400, order.paymentStatus === "paid" ? "This order is already paid" : order.paymentStatus === "refunded" ? "This order was refunded" : "This order is cancelled. Reopen it before recording a payment");
+  }
+
+  try {
+    const [payments, invoices, settings] = await Promise.all([
+      PaymentTransactionModel.find({ orderId, paymentStatus: { $in: receivedStatuses } }).select("amount refundedAmount"),
+      InvoiceModel.find({ orderId, invoiceStatus: { $nin: ["cancelled", "void", "refunded", "paid"] } }).select("invoiceStatus paymentStatus amountPaid amountDue").limit(2),
+      SettingsModel.findOne({}).select("currency").lean()
+    ]);
+    const received = payments.reduce((sum, payment) => sum + Math.max(0, payment.amount - payment.refundedAmount), 0);
+    const open = roundMoney(before.totalAmount - received);
+
+    if (open > 0) {
+      // With several open invoices there is no telling which one this money is for.
+      const invoice = invoices.length === 1 ? invoices[0] : undefined;
+      const name = before.customerName.trim();
+      await createPaymentTransaction(
+        {
+          transactionPrefix: "PAY",
+          orderId,
+          invoiceId: invoice ? String(invoice._id) : undefined,
+          customerName: name.length < 2 ? `Customer ${name}` : name,
+          customerEmail: before.customerEmail,
+          customerPhone: before.customerPhone,
+          amount: open,
+          currency: settings?.currency ?? "PKR",
+          ...paymentDetailsByOrderMethod[before.paymentMethod],
+          paymentStatus: "paid",
+          paymentReference: input.paymentReference,
+          gatewayTransactionId: "",
+          refundedAmount: 0,
+          refundReference: "",
+          notes: "",
+          internalNotes: "Recorded on the order page",
+          metadata: {
+            source: orderPageSource,
+            orderPaymentStatusBefore: before.paymentStatus,
+            ...(invoice ? { invoiceBefore: { invoiceStatus: invoice.invoiceStatus, paymentStatus: invoice.paymentStatus, amountPaid: invoice.amountPaid, amountDue: invoice.amountDue } } : {})
+          }
+        },
+        userId
+      );
+    }
+  } catch (error) {
+    await OrderModel.updateOne({ _id: orderId }, { paymentStatus: before.paymentStatus });
+    throw error;
+  }
+
+  return OrderModel.findById(orderId);
+};
+
+/** Takes back a payment that was recorded on the order page by mistake. The record stays, as cancelled. */
+export const undoOrderPayment = async (orderId: string, userId: string) => {
+  const order = await OrderModel.findById(orderId).select("paymentStatus");
+  if (!order) throw new ApiError(404, "Order not found");
+  if (order.paymentStatus !== "paid") throw new ApiError(400, "This order is not marked as paid");
+
+  const payment = await PaymentTransactionModel.findOne({ orderId, paymentStatus: "paid", refundedAmount: 0, "metadata.source": orderPageSource }).sort({ createdAt: -1 });
+  if (!payment) throw new ApiError(400, "This payment was not recorded on the order page. Change it under Payments instead");
+
+  await updatePaymentStatus(String(payment._id), { paymentStatus: "cancelled", force: true, reason: "Recorded by mistake", note: "" }, userId);
+  const metadata = payment.metadata as { orderPaymentStatusBefore?: string; invoiceBefore?: Record<string, unknown> };
+  if (payment.invoiceId && metadata.invoiceBefore) {
+    await InvoiceModel.updateOne({ _id: payment.invoiceId }, { ...metadata.invoiceBefore, paidAt: null, updatedBy: userId });
+  }
+  return OrderModel.findByIdAndUpdate(orderId, { paymentStatus: metadata.orderPaymentStatusBefore ?? "unpaid" }, { new: true });
 };

@@ -1,9 +1,12 @@
+import { responsiveImage } from "@shoppilot/shared";
+import { PromoBanner, type HeroLinkRenderProps } from "@shoppilot/shared/react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link, useLoaderData } from "react-router-dom";
 import { HeroSection } from "../../components/HeroSection";
 import { NewsletterSignup } from "../../components/NewsletterSignup";
 import { ProductCard } from "../../components/ProductCard";
 import { ProductRowCarousel } from "../../components/ProductRowCarousel";
-import type { Category, Collection, Product } from "../../lib/storefront";
+import { paymentOptions, type Category, type Collection, type Product } from "../../lib/storefront";
 import { fallbackHeroImage, fallbackSettings, type HomeLoaderData, type PageSection, type Settings, type Testimonial } from "./loader";
 
 export { homeLoader } from "./loader";
@@ -95,6 +98,7 @@ export default function HomePage() {
           {displaySections.map((section) => (
             <DynamicSection key={section._id} section={section} settings={settings} categories={categories} collections={collections} products={products} latestProducts={latestProducts} featuredProducts={featuredProducts} testimonials={testimonials} heroImage={heroImage} />
           ))}
+          <ServiceStrip settings={settings} />
         </>
       ) : (
         <>
@@ -124,7 +128,7 @@ export default function HomePage() {
       <section className="border-b border-[#e8dfd2] bg-white">
         <div className="mx-auto grid max-w-7xl gap-3 px-4 py-6 sm:grid-cols-3 sm:px-6 lg:gap-4 lg:px-8">
           <TrustItem title="Delivery" text={settings.freeDeliveryThreshold ? `Free delivery above ${formatMoney(settings.freeDeliveryThreshold, settings)}` : "Reliable local delivery options"} />
-          <TrustItem title="Payment" text={[settings.cashOnDeliveryEnabled ? "Cash on delivery" : "", settings.onlinePaymentEnabled ? "Online payments" : ""].filter(Boolean).join(" + ") || "Flexible payment setup"} />
+          <TrustItem title="Payment" text={paymentOptions(settings).map((method) => method.label).join(" + ") || "Flexible payment setup"} />
           <TrustItem title="Support" text={settings.storeEmail || settings.supportEmail || "Customer support ready"} />
         </div>
       </section>
@@ -160,7 +164,7 @@ export default function HomePage() {
               <p className="text-sm font-semibold uppercase text-slate-500">Featured</p>
               <h2 className="mt-1 text-3xl font-semibold text-slate-950">{products.length ? "Featured products" : "Products"}</h2>
             </div>
-            <Link to="/products" className="hidden min-h-11 items-center rounded-full border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-950 hover:bg-slate-950 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 sm:inline-flex">View all</Link>
+            <Link to="/products" className="hidden min-h-11 items-center rounded-full border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 sm:inline-flex">View all</Link>
           </div>
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {products.length ? products.map((product) => (
@@ -290,7 +294,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
     );
 
     return (
-      <section className="bg-white py-12 sm:py-16 lg:py-24">
+      <section className="bg-white py-9 sm:py-16 lg:py-24">
         {animateCards ? (
           <style>{`
             @keyframes product-row-rise {
@@ -307,9 +311,9 @@ function DynamicSection({ section, settings, categories, collections, products, 
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <SectionHeading section={section} fallback="New Arrivals" centered={sectionSettings.headingAlign !== "left"} />
             {section.buttonText && section.buttonLink ? (
-              <a href={section.buttonLink} className="hidden shrink-0 border-b border-slate-950 pb-1 text-xs font-black uppercase tracking-[0.22em] text-slate-950 transition hover:text-slate-500 sm:inline-flex">
+              <SmartLink href={section.buttonLink} className="hidden shrink-0 border-b border-slate-950 pb-1 text-xs font-black uppercase tracking-[0.22em] text-slate-950 transition hover:text-slate-500 sm:inline-flex">
                 {section.buttonText}
-              </a>
+              </SmartLink>
             ) : null}
           </div>
           {isCarousel ? (
@@ -336,9 +340,9 @@ function DynamicSection({ section, settings, categories, collections, products, 
           )}
           {section.buttonText && section.buttonLink ? (
             <div className="mt-10 text-center sm:hidden">
-              <a href={section.buttonLink} className="inline-flex min-h-11 items-center justify-center rounded-full bg-slate-950 px-6 py-3 text-xs font-black uppercase tracking-[0.18em] text-white shadow-lg transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+              <SmartLink href={section.buttonLink} className="inline-flex min-h-11 items-center justify-center rounded-full bg-brand px-6 py-3 text-xs font-black uppercase tracking-[0.18em] text-on-brand shadow-lg transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
                 {section.buttonText}
-              </a>
+              </SmartLink>
             </div>
           ) : null}
         </div>
@@ -362,9 +366,9 @@ function DynamicSection({ section, settings, categories, collections, products, 
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
       <div className="overflow-hidden rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_55px_rgba(69,48,27,0.08)] sm:p-8">
         <SectionHeading section={section} fallback={section.type === "faqs" ? "FAQs" : "Content"} />
-        {section.image ? <img src={section.image} alt={section.title} className="mt-6 aspect-[16/9] w-full rounded-2xl object-cover" /> : null}
+        {section.image ? <img src={section.image} alt={section.title} loading="lazy" decoding="async" className="mt-6 aspect-[16/9] w-full rounded-2xl object-cover" /> : null}
         {section.description ? <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-slate-600">{section.description}</p> : null}
-        {section.buttonText && section.buttonLink ? <a href={section.buttonLink} className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-slate-950 px-6 py-3 text-sm font-bold text-white transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{section.buttonText}</a> : null}
+        {section.buttonText && section.buttonLink ? <SmartLink href={section.buttonLink} className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-6 py-3 text-sm font-bold text-on-brand transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{section.buttonText}</SmartLink> : null}
       </div>
     </section>
   );
@@ -427,17 +431,21 @@ function ImageLinkCard({ item, href, section, label }: { item: Pick<Category, "_
       aria-label={`Shop ${item.name} ${label}`}
       className="group block outline-none"
     >
-      <div className={`relative overflow-hidden ${radiusClass} bg-slate-100 shadow-[0_1px_0_rgba(15,23,42,0.05)] ring-1 ring-slate-200/70 transition duration-500 group-hover:-translate-y-1 group-hover:shadow-[0_30px_75px_rgba(15,23,42,0.20)] group-hover:ring-slate-300 group-focus-visible:-translate-y-1 group-focus-visible:shadow-[0_30px_75px_rgba(15,23,42,0.20)] group-focus-visible:ring-2 group-focus-visible:ring-slate-950 motion-reduce:transition-none`}>
+      <div className={`relative overflow-hidden ${radiusClass} bg-slate-100 group-focus-visible:ring-2 group-focus-visible:ring-slate-950`}>
         <div className={`relative ${aspectClass} overflow-hidden bg-slate-100`}>
-          <div
-            role="img"
-            aria-label={item.description || `${item.name} ${label}`}
-            className={`h-full w-full bg-slate-200 bg-cover bg-center transition duration-700 motion-reduce:transition-none group-hover:scale-[1.055] group-focus-visible:scale-[1.055] ${settings.imageFit === "contain" ? "bg-contain bg-no-repeat" : ""}`}
-            style={{
-              backgroundImage: item.image ? `url(${item.image})` : undefined,
-              backgroundPosition: objectPosition
-            }}
-          />
+          {item.image ? (
+            <img
+              {...responsiveImage(item.image, [480, 640, 800, 1000], 800)}
+              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              className={`h-full w-full bg-slate-200 transition duration-700 motion-reduce:transition-none group-hover:scale-[1.055] group-focus-visible:scale-[1.055] ${settings.imageFit === "contain" ? "object-contain" : "object-cover"}`}
+              style={{ objectPosition }}
+            />
+          ) : (
+            <div className="h-full w-full bg-slate-200" aria-hidden="true" />
+          )}
           <div className={`pointer-events-none absolute inset-0 bg-gradient-to-b from-black/0 via-black/0 ${isMinimal ? "to-black/12" : "to-black/28"} transition duration-500 group-hover:to-black/45 group-focus-visible:to-black/45`} />
           <div className={`pointer-events-none absolute inset-x-0 bottom-0 h-[78%] bg-gradient-to-t ${isMinimal ? "from-black/38 via-black/5" : overlayClass} to-transparent transition duration-500 group-hover:from-black/90 group-focus-visible:from-black/90`} />
           <div className="absolute inset-x-0 bottom-0 flex translate-y-0 flex-col items-center gap-3 px-4 pb-5 text-center text-white sm:translate-y-5 sm:opacity-90 sm:transition sm:duration-500 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 lg:pb-8">
@@ -460,31 +468,57 @@ function TestimonialsSection({ section, testimonials }: { section: PageSection; 
   const configuredLimit = typeof settings.testimonialLimit === "number" ? settings.testimonialLimit : compact ? 4 : 6;
   const visibleTestimonials = testimonials.slice(0, Math.max(1, Math.min(8, configuredLimit)));
   const marqueeItems = visibleTestimonials.length > 2 ? visibleTestimonials : [...visibleTestimonials, ...visibleTestimonials];
+  const motion = settings.testimonialMotion ?? "showcase";
+  const tone = settings.testimonialTone ?? "warm";
+  const speed = settings.testimonialSpeed ?? "normal";
+  const left = settings.headingAlign === "left";
+  const dark = tone === "dark";
+  const frameClass = dark
+    ? "bg-[#17120f] text-white"
+    : tone === "light"
+      ? "bg-white text-[#17120f]"
+      : "bg-[#f7efe4] text-[#17120f]";
+  // "Normal" keeps the pace the section always had (46s per lap); slow and fast are a third either side.
+  const lapSeconds = speed === "slow" ? 62 : speed === "fast" ? 30 : 46;
+  const rows = motion === "marquee" ? [0] : [0, 1];
+  const moving = motion === "showcase" || motion === "marquee";
 
   return (
-    <section className="bg-white px-3 py-12 sm:px-4 sm:py-16 lg:py-20">
-      <div className="mx-auto max-w-[1500px] overflow-hidden rounded-3xl border border-[#eadfce] bg-[#f7efe4] px-4 py-8 shadow-[0_22px_65px_rgba(69,48,27,0.09)] sm:px-6 sm:py-10 lg:px-8 lg:py-12">
-        <div className="text-center">
-          <p className="text-[11px] font-black uppercase tracking-[0.36em] text-[#806f5f]">Verified Style Notes</p>
-          <h2 className="mt-3 font-serif text-3xl font-black leading-tight text-[#17120f] sm:text-4xl">
-            Loved in Real Life
+    <section className={`overflow-hidden px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-20 ${frameClass}`}>
+      <div className="mx-auto max-w-[1500px]">
+        <div className={left ? "text-left" : "text-center"}>
+          <p className={`text-[11px] font-black uppercase tracking-[0.36em] ${dark ? "text-white/60" : "text-[#806f5f]"}`}>{section.subtitle?.trim() || "Verified Style Notes"}</p>
+          <h2 className={`mt-3 font-serif text-3xl font-bold leading-tight sm:text-4xl ${dark ? "text-white" : "text-[#17120f]"}`}>
+            {section.title?.trim() || "Loved in Real Life"}
           </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-6 text-[#6f6257]">
-            Honest customer feedback from shoppers who styled, wore, and came back for more.
-          </p>
+          {settings.showDescription !== false ? (
+            <p className={`mt-4 max-w-2xl text-sm leading-6 ${left ? "" : "mx-auto"} ${dark ? "text-white/70" : "text-[#6f6257]"}`}>
+              {section.description?.trim() || "Honest customer feedback from shoppers who styled, wore, and came back for more."}
+            </p>
+          ) : null}
         </div>
 
-        <div className="mt-8 space-y-4 sm:mt-10 sm:space-y-5">
-          {[0, 1].map((row) => (
-            <div key={row} className="testimonial-rail overflow-hidden">
-              <div className={`flex w-max gap-4 testimonial-marquee-slow ${row === 0 ? "testimonial-marquee-reverse" : ""} ${row === 1 ? "testimonial-row-offset" : ""}`}>
-                {[...marqueeItems, ...marqueeItems].map((testimonial, index) => (
-                  <TestimonialCard key={`${testimonial._id}-${row}-${index}`} testimonial={testimonial} compact={compact} marquee />
-                ))}
+        {moving ? (
+          <div className="mt-8 space-y-4 sm:mt-10 sm:space-y-5">
+            {rows.map((row) => (
+              <div key={row} className="testimonial-rail overflow-hidden">
+                <div className={`flex w-max gap-4 testimonial-marquee ${row === 1 ? "testimonial-marquee-reverse testimonial-row-offset" : ""}`} style={{ "--testimonial-duration": `${lapSeconds}s` } as CSSProperties}>
+                  {[...marqueeItems, ...marqueeItems].map((testimonial, index) => (
+                    <TestimonialCard key={`${testimonial._id}-${row}-${index}`} testimonial={testimonial} compact={compact} marquee />
+                  ))}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
+        ) : (
+          <div className="no-scrollbar -mx-4 mt-6 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:mt-10 sm:grid sm:snap-none sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
+            {visibleTestimonials.map((testimonial, index) => (
+              <div key={testimonial._id} className={`w-[84%] shrink-0 snap-center sm:w-auto sm:shrink [&>article]:h-full ${motion === "float" ? "testimonial-card-in" : ""}`} style={motion === "float" ? { animationDelay: `${index * 90}ms` } : undefined}>
+                <TestimonialCard testimonial={testimonial} compact={compact} />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
     </section>
   );
@@ -501,30 +535,35 @@ function NewsletterSection({ section, settings }: { section: PageSection; settin
   const buttonText = sectionSettings.submitButtonText || section.buttonText || "Subscribe";
   const isLight = tone === "light" || tone === "soft";
 
-  if (layout === "minimal") {
-    return (
-      <section className="bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="mx-auto max-w-4xl rounded-3xl border border-[#e4d8c7] bg-[#f7efe4] px-5 py-7 text-center text-[#17120f] shadow-[0_20px_60px_rgba(69,48,27,0.08)] sm:px-8 sm:py-9">
-          <h2 className="newsletter-title mx-auto max-w-2xl text-3xl leading-tight sm:text-4xl">{title}</h2>
-          <p className="newsletter-copy mx-auto mt-2 max-w-lg text-sm leading-6 text-[#6f6257]">{description}</p>
-          <div className="mx-auto mt-5 max-w-xl">
-            <NewsletterSignup placeholder={placeholder} buttonText={buttonText} source="website_footer" tags={["storefront", "home-newsletter"]} tone="dark" />
-            <p className="mt-2 text-xs font-semibold text-[#806f5f]">{privacy}</p>
-          </div>
-        </div>
-      </section>
-    );
-  }
+  const eyebrow = section.subtitle?.trim() || "";
+  const incentive = sectionSettings.showIncentive !== false ? sectionSettings.incentiveText?.trim() || "" : "";
+  const minimal = layout === "minimal";
+  const split = layout === "split";
+  const light = minimal || isLight;
+  const align = split ? "text-center md:text-left" : "text-center";
+
+  const copy = (
+    <div className={align}>
+      {eyebrow ? <p className={`text-[11px] font-black uppercase tracking-[0.3em] ${light ? "text-[#806f5f]" : "text-white/60"}`}>{eyebrow}</p> : null}
+      <h2 className={`newsletter-title ${eyebrow ? "mt-2" : ""} ${split ? "md:mx-0" : ""} mx-auto max-w-2xl text-3xl leading-tight sm:text-4xl`}>{title}</h2>
+      <p className={`newsletter-copy mt-2 max-w-lg text-sm leading-6 ${split ? "mx-auto md:mx-0" : "mx-auto"} ${light ? "text-[#6f6257]" : "text-white/70"}`}>{description}</p>
+      {incentive ? (
+        <span className={`mt-4 inline-flex rounded-full border px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider ${light ? "border-[#17120f]/20 text-[#17120f]" : "border-white/30 text-white"}`}>{incentive}</span>
+      ) : null}
+    </div>
+  );
+  const form = (
+    <div className={split ? "w-full max-w-xl md:mx-0" : "mx-auto mt-5 max-w-xl"}>
+      <NewsletterSignup placeholder={placeholder} buttonText={buttonText} source="website_footer" tags={["storefront", "home-newsletter"]} tone={light ? "dark" : "light"} />
+      <p className={`mt-2 text-xs font-semibold ${light ? "text-[#806f5f]" : "text-white/58"}`}>{privacy}</p>
+    </div>
+  );
 
   return (
-    <section className="bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-      <div className={`mx-auto max-w-4xl rounded-3xl border border-[#e4d8c7] px-5 py-7 text-center shadow-[0_20px_60px_rgba(69,48,27,0.1)] sm:px-8 sm:py-9 ${isLight ? "bg-[#f7efe4] text-[#17120f]" : "bg-[#17120f] text-white"}`}>
-        <h2 className="newsletter-title mx-auto max-w-2xl text-3xl leading-tight sm:text-4xl">{title}</h2>
-        <p className={`newsletter-copy mx-auto mt-2 max-w-lg text-sm leading-6 ${isLight ? "text-[#6f6257]" : "text-white/70"}`}>{description}</p>
-        <div className="mx-auto mt-5 max-w-xl">
-          <NewsletterSignup placeholder={placeholder} buttonText={buttonText} source="website_footer" tags={["storefront", "home-newsletter"]} tone={isLight ? "dark" : "light"} />
-          <p className={`mt-2 text-xs font-semibold ${isLight ? "text-[#806f5f]" : "text-white/58"}`}>{privacy}</p>
-        </div>
+    <section className={`px-4 py-12 sm:px-6 sm:py-16 lg:px-8 ${light ? "bg-[#f7efe4] text-[#17120f]" : "bg-[#17120f] text-white"}`} aria-label={title}>
+      <div className={`mx-auto ${split ? "max-w-6xl md:grid md:grid-cols-2 md:items-center md:gap-10" : "max-w-3xl"}`}>
+        {copy}
+        {split ? <div className="mt-6 md:mt-0">{form}</div> : form}
       </div>
     </section>
   );
@@ -544,7 +583,7 @@ function TestimonialCard({
   const quote = testimonial.comment?.trim() || testimonial.title?.trim() || "A happy customer shared positive feedback.";
 
   return (
-    <article className={`rounded-[16px] border border-[#e4d8c7] bg-white/95 px-5 py-5 text-[#15110d] shadow-[0_14px_36px_rgba(69,48,27,0.08)] ${marquee ? "w-[300px] sm:w-[360px] lg:w-[390px]" : ""} sm:px-6 sm:py-6`}>
+    <article className={`rounded-md border border-slate-200 bg-white px-5 py-5 text-[#15110d] ${marquee ? "w-[300px] sm:w-[360px] lg:w-[390px]" : ""} sm:px-6 sm:py-6`}>
       <div className={compact ? "space-y-4" : "space-y-5"}>
         <div className="flex gap-0.5 text-[13px] leading-none" aria-label={`${rating} out of 5 stars`}>
           {Array.from({ length: 5 }, (_, index) => (
@@ -563,112 +602,84 @@ function TestimonialCard({
 }
 function PromotionalBannerSection({ section }: { section: PageSection }) {
   const settings = section.settings ?? {};
-  const layout = settings.bannerLayout ?? "overlay";
   const image = section.image || section.linkedBanner?.image || "";
-  const mobileImage = settings.mobileImage || section.linkedBanner?.mobileImage || image;
-  const headline = settings.headline || section.linkedBanner?.title || section.title;
-  const eyebrow = section.subtitle || section.linkedBanner?.subtitle || "";
-  const description = section.description || section.linkedBanner?.description || "";
-  const primaryText = section.buttonText || section.linkedBanner?.buttonText || "";
-  const primaryLink = section.buttonLink || section.linkedBanner?.buttonLink || "";
-  const secondaryText = settings.secondaryButtonText || section.linkedBanner?.secondaryButtonText || "";
-  const secondaryLink = settings.secondaryButtonLink || section.linkedBanner?.secondaryButtonLink || "";
-  const isImageOnly = settings.preset === "image_only";
-  const widthClass = settings.sectionWidth === "contained" ? "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" : settings.sectionWidth === "wide" ? "mx-auto max-w-[1600px] px-3 sm:px-5 lg:px-8" : "w-full px-0";
-  const heightClass = settings.bannerHeight === "compact" ? "min-h-[230px] sm:min-h-[280px]" : settings.bannerHeight === "tall" ? "min-h-[430px] sm:min-h-[540px]" : "min-h-[330px] sm:min-h-[430px]";
-  const objectPosition = settings.imageFocalPoint === "top" ? "center top" : settings.imageFocalPoint === "bottom" ? "center bottom" : settings.imageFocalPoint === "left" ? "left center" : settings.imageFocalPoint === "right" ? "right center" : "center center";
-  const overlayClass = settings.overlayStrength === "dark" ? "bg-black/58" : settings.overlayStrength === "medium" ? "bg-black/38" : settings.overlayStrength === "light" ? "bg-black/18" : "";
-  const textColor = settings.textColorMode === "dark" ? "text-slate-950" : "text-white";
-  const textAlign = settings.textPosition === "center" || layout === "centered" ? "items-center text-center" : settings.textPosition === "right" ? "items-end text-right" : "items-start text-left";
-  const target = settings.openInNewTab ? "_blank" : undefined;
-  const rel = settings.openInNewTab ? "noreferrer" : undefined;
-
-  if (!image && layout !== "minimal") return null;
-
-  if (layout === "split") {
-    return (
-      <section className="bg-white py-12 sm:py-16 lg:py-20">
-        <div className={widthClass}>
-          <div className="grid overflow-hidden bg-[#f6f1ea] lg:grid-cols-2">
-            <div className="flex min-h-[320px] items-center p-6 sm:p-10 lg:p-14">
-              <div className="max-w-xl">
-                {eyebrow ? <p className="text-xs font-black uppercase tracking-[0.28em] text-slate-500">{eyebrow}</p> : null}
-                <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight text-slate-950 sm:text-4xl lg:text-5xl">{headline}</h2>
-                {description ? <p className="mt-4 text-sm leading-7 text-slate-600 sm:text-base">{description}</p> : null}
-                <BannerActions primaryText={primaryText} primaryLink={primaryLink} secondaryText={secondaryText} secondaryLink={secondaryLink} target={target} rel={rel} mode="dark" style={settings.buttonStyle} />
-              </div>
-            </div>
-            <div className="relative min-h-[320px] bg-slate-200">
-              {mobileImage ? <img src={mobileImage} alt={settings.imageAlt || headline || "Promotional banner"} className="absolute inset-0 h-full w-full object-cover md:hidden" style={{ objectPosition }} /> : null}
-              <img src={image} alt={settings.imageAlt || headline || "Promotional banner"} className={`absolute inset-0 h-full w-full object-cover ${mobileImage ? "hidden md:block" : ""}`} style={{ objectPosition }} />
-            </div>
-          </div>
-        </div>
-      </section>
-    );
-  }
 
   return (
-    <section className="bg-white py-10 sm:py-14 lg:py-16">
-      <div className={widthClass}>
-        <div className={`relative overflow-hidden bg-slate-200 ${heightClass}`}>
-          {image ? (
-            <>
-              {mobileImage ? <img src={mobileImage} alt={settings.imageAlt || headline || "Promotional banner"} className="absolute inset-0 h-full w-full object-cover md:hidden" style={{ objectPosition }} /> : null}
-              <img src={image} alt={settings.imageAlt || headline || "Promotional banner"} className={`absolute inset-0 h-full w-full object-cover ${mobileImage ? "hidden md:block" : ""}`} style={{ objectPosition }} />
-            </>
-          ) : (
-            <div className="absolute inset-0 bg-[#f6f1ea]" />
-          )}
-          {overlayClass ? <div className={`absolute inset-0 ${overlayClass}`} /> : null}
-          {!isImageOnly ? (
-            <div className={`absolute inset-0 flex justify-center p-6 sm:p-10 lg:p-16 ${textAlign} ${textColor}`}>
-              <div className="max-w-2xl">
-                {eyebrow ? <p className="text-xs font-black uppercase tracking-[0.28em] opacity-80">{eyebrow}</p> : null}
-                <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight sm:text-5xl lg:text-6xl">{headline}</h2>
-                {description ? <p className="mt-4 max-w-xl text-sm leading-7 opacity-85 sm:text-base">{description}</p> : null}
-                <BannerActions primaryText={primaryText} primaryLink={primaryLink} secondaryText={secondaryText} secondaryLink={secondaryLink} target={target} rel={rel} mode={settings.textColorMode ?? "light"} style={settings.buttonStyle} />
-              </div>
-            </div>
-          ) : primaryLink ? (
-            <a href={primaryLink} target={target} rel={rel} aria-label={headline || "Open promotional banner"} className="absolute inset-0" />
-          ) : null}
-        </div>
-      </div>
-    </section>
+    <PromoBanner
+      layout={settings.bannerLayout}
+      imageOnly={settings.preset === "image_only"}
+      sectionWidth={settings.sectionWidth}
+      height={settings.bannerHeight}
+      textPosition={settings.textPosition}
+      overlay={settings.overlayStrength}
+      textColor={settings.textColorMode}
+      buttonStyle={settings.buttonStyle}
+      focalPoint={settings.imageFocalPoint}
+      newTab={Boolean(settings.openInNewTab)}
+      image={image}
+      mobileImage={settings.mobileImage || section.linkedBanner?.mobileImage || ""}
+      imageAlt={settings.imageAlt}
+      eyebrow={section.subtitle || section.linkedBanner?.subtitle || ""}
+      headline={settings.headline || section.linkedBanner?.title || section.title}
+      description={section.description || section.linkedBanner?.description || ""}
+      primaryText={section.buttonText || section.linkedBanner?.buttonText || ""}
+      primaryLink={section.buttonLink || section.linkedBanner?.buttonLink || ""}
+      secondaryText={settings.secondaryButtonText || section.linkedBanner?.secondaryButtonText || ""}
+      secondaryLink={settings.secondaryButtonLink || section.linkedBanner?.secondaryButtonLink || ""}
+      renderLink={renderPromoLink}
+      scopeKey={section._id || "promo"}
+    />
   );
 }
 
-function BannerActions({
-  primaryText,
-  primaryLink,
-  secondaryText,
-  secondaryLink,
-  target,
-  rel,
-  mode,
-  style = "solid"
-}: {
-  primaryText: string;
-  primaryLink: string;
-  secondaryText: string;
-  secondaryLink: string;
-  target?: string;
-  rel?: string;
-  mode: "light" | "dark";
-  style?: "solid" | "outline" | "minimal";
-}) {
-  if (!primaryText && !secondaryText) return null;
-  const isLight = mode === "light";
-  const solidClass = isLight ? "bg-white text-slate-950 hover:bg-white/90" : "bg-slate-950 text-white hover:bg-slate-800";
-  const outlineClass = isLight ? "border border-white text-white hover:bg-white hover:text-slate-950" : "border border-slate-950 text-slate-950 hover:bg-slate-950 hover:text-white";
-  const primaryClass = style === "outline" ? outlineClass : style === "minimal" ? "border-b border-current pb-1 text-xs font-black uppercase tracking-[0.22em]" : `rounded-full px-6 py-3 text-xs font-black uppercase tracking-[0.18em] ${solidClass}`;
+/** A link that stays inside the app (no page reload) when it points at this site. */
+function SmartLink({ href, className, children }: { href: string; className?: string; children: ReactNode }) {
+  return href.startsWith("/") && !href.startsWith("//") ? (
+    <Link to={href} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <a href={href} className={className}>
+      {children}
+    </a>
+  );
+}
+
+/** Internal links go through the router so they don't reload the page. */
+const renderPromoLink = ({ href, children, ...rest }: HeroLinkRenderProps) =>
+  href.startsWith("/") && !href.startsWith("//") ? (
+    <Link to={href} {...rest}>
+      {children}
+    </Link>
+  ) : (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  );
+
+function ServiceStrip({ settings }: { settings: Settings }) {
+  const payments = paymentOptions(settings).map((method) => method.label).join(" or ");
+  const email = settings.supportEmail || settings.storeEmail;
+  const items = [
+    settings.freeDeliveryThreshold ? { title: "Free delivery", text: `On orders over ${formatMoney(settings.freeDeliveryThreshold, settings)}`, icon: "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" } : null,
+    payments ? { title: "Easy payment", text: payments, icon: "M3 6h18v12H3zM3 10h18M7 15h3" } : null,
+    email ? { title: "Here to help", text: email, icon: "M4 6h16v12H4zM4 7l8 6 8-6" } : null
+  ].filter((item) => item !== null);
+
+  if (!items.length) return null;
 
   return (
-    <div className="mt-7 grid gap-3 sm:flex sm:flex-wrap">
-      {primaryText && primaryLink ? <a href={primaryLink} target={target} rel={rel} className={primaryClass}>{primaryText}</a> : null}
-      {secondaryText && secondaryLink ? <a href={secondaryLink} target={target} rel={rel} className={outlineClass + " rounded-full px-6 py-3 text-xs font-black uppercase tracking-[0.18em]"}>{secondaryText}</a> : null}
-    </div>
+    <section aria-label="Delivery, payment and support" className="border-t border-slate-200 bg-white">
+      <ul className="mx-auto grid max-w-[1400px] gap-8 px-4 py-10 text-center sm:grid-flow-col sm:auto-cols-fr sm:px-6 lg:px-10">
+        {items.map((item) => (
+          <li key={item.title}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="mx-auto h-7 w-7 text-slate-950" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d={item.icon} /></svg>
+            <p className="mt-3 text-sm font-bold uppercase tracking-[0.1em] text-slate-950">{item.title}</p>
+            <p className="mt-1 break-words text-sm text-slate-500">{item.text}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

@@ -94,7 +94,7 @@ export function AddToCartPanel({ productId, stock }: { productId: string; stock:
           type="button"
           disabled={!canBuy || isSaving}
           onClick={() => void addToCart()}
-          className="flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-5 text-sm font-black text-white shadow-lg shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10 disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none"
+          className="flex min-h-12 items-center justify-center rounded-2xl bg-brand px-5 text-sm font-black text-on-brand shadow-lg shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10 disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none"
         >
           {isSaving ? "Adding..." : canBuy ? "Add to basket" : "Out of stock"}
         </button>

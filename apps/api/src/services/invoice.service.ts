@@ -3,6 +3,7 @@ import { InvoiceHistoryModel } from "../models/invoiceHistory.model.js";
 import { InvoiceModel, type Invoice } from "../models/invoice.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { nextDocumentNumber } from "../utils/document-number.js";
 import { roundMoney } from "../utils/money.js";
 import type {
   CancelInvoiceInput,
@@ -23,11 +24,7 @@ type InvoiceHistorySnapshot = Pick<
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const generateInvoiceNumber = async (prefix = "INV") => {
-  const year = new Date().getFullYear();
-  const count = await InvoiceModel.countDocuments({
-    invoiceNumber: new RegExp(`^${prefix}-${year}-`)
-  });
-  return `${prefix}-${year}-${String(count + 1).padStart(6, "0")}`;
+  return nextDocumentNumber(prefix, async (pattern) => (await InvoiceModel.findOne({ invoiceNumber: pattern }).sort({ invoiceNumber: -1 }).select("invoiceNumber").lean())?.invoiceNumber);
 };
 
 export const calculateInvoiceTotals = (input: CreateInvoiceInput) => {

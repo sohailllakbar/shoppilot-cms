@@ -1,4 +1,4 @@
-import { fetchStorefrontApi } from "../../lib/storefront";
+import { loadStorefrontApi } from "../../lib/storefront";
 
 export type FAQ = {
   _id: string;
@@ -29,7 +29,7 @@ export async function faqsLoader({ request }: { request: Request }): Promise<Faq
   const query = new URLSearchParams({ limit: "100" });
   if (params.category) query.set("category", params.category);
   if (params.featured === "true") query.set("isFeatured", "true");
-  const data = await fetchStorefrontApi<{ faqs?: FAQ[]; items?: FAQ[] }>(`/api/faqs/active?${query.toString()}`, {});
+  const data = await loadStorefrontApi<{ faqs?: FAQ[]; items?: FAQ[] }>(`/api/faqs/active?${query.toString()}`, {});
   const allFaqs = data.faqs ?? data.items ?? [];
   const search = (params.q || "").trim().toLowerCase();
   const faqs = search ? allFaqs.filter((faq) => [faq.question, faq.answer, faq.category, ...faq.tags].some((value) => value.toLowerCase().includes(search))) : allFaqs;

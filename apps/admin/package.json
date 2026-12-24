@@ -9,7 +9,15 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@fontsource-variable/bodoni-moda": "^5.3.1",
+    "@fontsource-variable/cormorant-garamond": "^5.3.1",
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource-variable/montserrat": "^5.3.1",
+    "@fontsource-variable/playfair-display": "^5.3.1",
+    "@shoppilot/shared": "workspace:*",
     "lucide-react": "^1.21.0",
+    "motion": "^13.2.0",
     "next": "^15.3.2",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
@@ -17,6 +25,7 @@
     "swr": "^2.3.6"
   },
   "devDependencies": {
+    "@tailwindcss/container-queries": "^0.1.1",
     "@types/react": "^19.1.4",
     "@types/react-dom": "^19.1.5"
   }

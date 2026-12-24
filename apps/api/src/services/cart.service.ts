@@ -2,6 +2,7 @@ import type { Types } from "mongoose";
 import { CartModel, type Cart } from "../models/cart.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { assertOptionsChosen } from "../utils/product-options.js";
 import type { AddCartItemInput, UpdateCartItemInput } from "../validations/cart.validation.js";
 
 type ProductDocument = Product & {
@@ -109,21 +110,6 @@ const resolveSelectedVariant = (
   return variant;
 };
 
-const validateSelectedOptions = (product: ProductDocument, selectedOptions: AddCartItemInput["selectedOptions"] = []) => {
-  const productOptions = Array.isArray(product.options) ? product.options.filter((option) => option.showOnStorefront !== false) : [];
-  const selectedMap = new Map(selectedOptions.map((option) => [option.optionId, option.valueId]));
-
-  for (const option of productOptions) {
-    if (option.required && !selectedMap.has(option.id)) {
-      throw new ApiError(400, `Please select ${option.name}`);
-    }
-    const selectedValue = selectedMap.get(option.id);
-    if (!selectedValue) continue;
-    const validChoice = option.choices.some((choice) => choice.enabled !== false && choice.id === selectedValue);
-    if (!validChoice) throw new ApiError(400, `${option.name} selection is not available`);
-  }
-};
-
 const findCartItemIndex = (cart: Cart, productId: string, signature?: string) => {
   return cart.items.findIndex((item) => {
     if (item.product.toString() !== productId) return false;
@@ -148,7 +134,7 @@ const getOrCreateCart = async (userId: string) => {
 export const addProductToCart = async (userId: string, input: AddCartItemInput) => {
   const product = await readProduct(input.product);
   const cart = await getOrCreateCart(userId);
-  validateSelectedOptions(product, input.selectedOptions);
+  assertOptionsChosen(product, input.selectedOptions);
   const selectedVariant = resolveSelectedVariant(product, input.selectedOptions, input.selectedVariantId);
   const signature = optionSignature(input.selectedOptions);
   const existingItem = cart.items.find((item) => item.product.toString() === input.product && item.optionSignature === signature);

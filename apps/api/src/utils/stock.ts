@@ -95,3 +95,17 @@ export const reserveProductStock = async (
 
   return { productName: product.name, productObjectId: product._id, stockBefore: availableStock };
 };
+
+/** Puts an order line back on the shelf. Must run in the same transaction as the order change that caused it. */
+export const releaseProductStock = async (productId: Types.ObjectId | string, variantId: string | null | undefined, quantity: number, session: ClientSession) => {
+  if (variantId) {
+    const updated = await ProductModel.updateOne(
+      { _id: productId, "variants.id": variantId },
+      { $inc: { stock: quantity, "variants.$.stock": quantity } },
+      { session }
+    );
+    if (updated.matchedCount) return;
+  }
+  // No variant, or it was removed since. A deleted product simply matches nothing.
+  await ProductModel.updateOne({ _id: productId }, { $inc: { stock: quantity } }, { session });
+};

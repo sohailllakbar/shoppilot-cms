@@ -101,7 +101,9 @@ export const listOrdersSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
     search: z.string().trim().max(120).optional(),
-    status: z.enum(orderStatuses).optional()
+    status: z.enum(orderStatuses).optional(),
+    // "outstanding" is every order still to be paid: unpaid or failed, and not cancelled.
+    payment: z.enum(["outstanding", ...paymentStatuses]).optional()
   })
 });
 
@@ -121,6 +123,11 @@ export const updateOrderStatusSchema = z.object({
       invalid_type_error: "Order status is invalid"
     })
   })
+});
+
+export const markOrderPaidSchema = z.object({
+  params: getOrderByIdSchema.shape.params,
+  body: z.object({ paymentReference: z.string().trim().max(120, "Payment reference is too long").optional().default("") }).default({})
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>["body"];

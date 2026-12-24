@@ -14,6 +14,8 @@ type NodeEnvironment = (typeof nodeEnvironments)[number];
 
 type EnvConfig = {
   adminUrl: string;
+  anthropicApiKey: string;
+  anthropicModel: string;
   apiPort: number;
   clientUrl: string;
   cloudinaryApiKey: string;
@@ -29,6 +31,7 @@ type EnvConfig = {
   smtpPassword: string;
   smtpPort: number | null;
   smtpUser: string;
+  storefrontUrl: string;
 };
 
 type RequiredEnvKey =
@@ -81,6 +84,8 @@ const readCorsOrigins = () => {
 
 export const env: EnvConfig = {
   adminUrl: process.env.ADMIN_URL ?? "http://localhost:3001",
+  anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? "",
+  anthropicModel: process.env.ANTHROPIC_MODEL ?? "claude-haiku-4-5-20251001",
   apiPort: readApiPort(),
   clientUrl: readRequiredEnv("CLIENT_URL"),
   cloudinaryApiKey: process.env.CLOUDINARY_API_KEY ?? "",
@@ -91,9 +96,11 @@ export const env: EnvConfig = {
   jwtSecret: readRequiredEnv("JWT_SECRET"),
   mongodbUri: readRequiredEnv("MONGODB_URI"),
   nodeEnv: readNodeEnv(),
-  smtpFrom: process.env.SMTP_FROM ?? "ShopPilot CMS <no-reply@shoppilot.local>",
+  // An empty SMTP_FROM= line counts as not set. Most mail providers only accept the signed-in address anyway.
+  smtpFrom: process.env.SMTP_FROM || (process.env.SMTP_USER?.includes("@") ? process.env.SMTP_USER : "ShopPilot CMS <no-reply@shoppilot.local>"),
   smtpHost: process.env.SMTP_HOST ?? "",
   smtpPassword: process.env.SMTP_PASSWORD ?? "",
   smtpPort: process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : null,
-  smtpUser: process.env.SMTP_USER ?? ""
+  smtpUser: process.env.SMTP_USER ?? "",
+  storefrontUrl: process.env.STOREFRONT_URL || readRequiredEnv("CLIENT_URL")
 };

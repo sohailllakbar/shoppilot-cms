@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 
-export function CatalogFilterDrawer({ children, activeCount }: { children: ReactNode; activeCount: number }) {
+export function CatalogFilterDrawer({ children, activeCount, clearHref }: { children: ReactNode; activeCount: number; clearHref: string }) {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
@@ -26,45 +27,35 @@ export function CatalogFilterDrawer({ children, activeCount }: { children: React
         type="button"
         onClick={() => setIsOpen(true)}
         aria-expanded={isOpen}
-        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 text-sm font-black text-slate-800 shadow-sm transition hover:-translate-y-0.5 hover:border-slate-950 hover:shadow-md focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10 lg:hidden"
+        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:border-slate-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10"
       >
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M4 7h16" />
           <path d="M7 12h10" />
           <path d="M10 17h4" />
         </svg>
-        <span>Filters</span>
-        {activeCount ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-slate-950 px-1.5 text-[11px] font-black text-white">{activeCount}</span> : null}
+        <span>Filter</span>
+        {activeCount ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-black text-on-brand">{activeCount}</span> : null}
       </button>
       {isOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Catalog filters">
-          <button type="button" aria-label="Close filters" onClick={() => setIsOpen(false)} className="absolute inset-0 bg-slate-950/50 backdrop-blur-[2px]" />
-          <div className="absolute inset-y-0 left-0 flex w-[min(94vw,420px)] flex-col overflow-hidden rounded-r-[2rem] bg-[#f6f7f9] shadow-2xl">
-            <div className="border-b border-slate-200 bg-white px-5 py-4">
-              <div className="flex items-center justify-between gap-4">
-                <div>
-                  <p className="text-xs font-black uppercase tracking-[0.2em] text-slate-500">Refine</p>
-                  <h2 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-slate-950">Catalog filters</h2>
-                </div>
-                <button type="button" aria-label="Close filter drawer" onClick={() => setIsOpen(false)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M18 6 6 18" />
-                    <path d="M6 6l12 12" />
-                  </svg>
-                </button>
-              </div>
-              <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3">
-                <p className="text-sm font-semibold text-slate-600">Active filters</p>
-                <span className="rounded-full bg-slate-950 px-3 py-1 text-xs font-black text-white">{activeCount || 0}</span>
-              </div>
+        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Catalog filters">
+          <button type="button" aria-label="Close filters" tabIndex={-1} onClick={() => setIsOpen(false)} className="absolute inset-0 bg-slate-950/50" />
+          {/* Submitting the filter form closes the drawer. */}
+          <div onSubmit={() => setIsOpen(false)} className="absolute inset-y-0 left-0 flex w-[min(92vw,380px)] flex-col overflow-hidden bg-white shadow-2xl">
+            <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-3">
+              <h2 className="text-lg font-semibold text-slate-950">Filters</h2>
+              <button type="button" autoFocus aria-label="Close filter drawer" onClick={() => setIsOpen(false)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
-              <div className="rounded-[1.5rem] border border-white bg-white p-4 shadow-[0_16px_45px_rgba(15,23,42,0.06)]">
-                {children}
-              </div>
+            <div className="min-h-0 flex-1 overflow-y-auto p-5">
+              {children}
             </div>
-            <div className="border-t border-slate-200 bg-white p-4">
-              <button type="button" onClick={() => setIsOpen(false)} className="flex min-h-12 w-full items-center justify-center rounded-2xl bg-slate-950 px-5 text-sm font-black text-white shadow-lg transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">
+            <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 border-t border-slate-200 p-4">
+              <Link to={clearHref} onClick={() => setIsOpen(false)} className="inline-flex min-h-12 items-center justify-center rounded-full border border-slate-300 px-5 text-sm font-semibold text-slate-700 transition hover:border-slate-950">Clear all</Link>
+              <button type="submit" form="catalog-filters" className="min-h-12 rounded-full bg-brand px-5 text-sm font-bold text-on-brand transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">
                 Show results
               </button>
             </div>

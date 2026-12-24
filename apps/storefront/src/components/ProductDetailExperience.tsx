@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import type { MouseEvent, PointerEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { notifyCartUpdated } from "./CartActionLink";
+import { notifyCartAdded } from "./miniCartEvents";
 import { ProductCard } from "./ProductCard";
+import { ProductOptionSelector } from "./ProductOptionSelector";
 import { WishlistHeartButton } from "./WishlistHeartButton";
 import { notifyWishlistUpdated } from "./WishlistActionLink";
 import {
@@ -15,6 +17,19 @@ import {
   requestStorefrontApi,
   type Product
 } from "../lib/storefront";
+import {
+  buildInitialSelectedOptions,
+  buildSelectedOptionSnapshots,
+  firstMissingOption,
+  hasVariantMatrix,
+  isChoiceUnavailable,
+  isPurchasable,
+  normalizeProductOptions,
+  optionLabel,
+  resolveVariantForSelection,
+  selectOption,
+  type SelectedOptionSnapshot
+} from "../lib/productOptions";
 
 type DetailSettings = {
   storeName: string;
@@ -263,176 +278,6 @@ const normalizeProductInfoBlocks = (blocks: ProductInfoBlock[] | undefined, sett
     .map((block, index) => ({ ...block, order: index }));
 };
 
-type NormalizedProductOption = {
-  id: string;
-  name: string;
-  key: string;
-  type: "select" | "button" | "color";
-  required: boolean;
-  showOnStorefront: boolean;
-  supportLabel: string;
-  supportUrl: string;
-  order: number;
-  source: "definition" | "legacy" | "custom";
-  choices: Array<{
-    id: string;
-    label: string;
-    value: string;
-    colorHex: string;
-    image: string;
-    order: number;
-    enabled: boolean;
-  }>;
-};
-
-const normalizeProductOptions = (product: Product): NormalizedProductOption[] => {
-  const savedOptions = (product.options ?? [])
-    .filter((option) => option.showOnStorefront !== false && option.choices?.some((choice) => choice.enabled !== false))
-    .map((option, order) => ({
-      id: option.id,
-      name: option.name,
-      key: option.key,
-      type: option.type,
-      required: option.required !== false,
-      showOnStorefront: option.showOnStorefront !== false,
-      supportLabel: option.supportLabel ?? "",
-      supportUrl: option.supportUrl ?? "",
-      order: option.order ?? order,
-      source: option.source ?? "custom",
-      choices: option.choices.map((choice, choiceOrder) => ({
-        id: choice.id,
-        label: choice.label,
-        value: choice.value,
-        colorHex: choice.colorHex ?? "",
-        image: choice.image ?? "",
-        order: choice.order ?? choiceOrder,
-        enabled: choice.enabled !== false
-      }))
-    }));
-
-  if (savedOptions.length) {
-    return savedOptions.sort((first, second) => (first.order ?? 0) - (second.order ?? 0));
-  }
-
-  const legacyOptions = [];
-  if (product.sizes?.length) {
-    legacyOptions.push({
-      id: "size",
-      name: "Select size",
-      key: "size",
-      type: "button" as const,
-      required: true,
-      showOnStorefront: true,
-      supportLabel: "",
-      supportUrl: "",
-      order: 0,
-      source: "legacy" as const,
-      choices: product.sizes.map((size, order) => ({ id: slugifyOption(size), label: size, value: slugifyOption(size), colorHex: "", image: "", order, enabled: true }))
-    });
-  }
-  if (product.colors?.length) {
-    legacyOptions.push({
-      id: "color",
-      name: "Select color",
-      key: "color",
-      type: "color" as const,
-      required: true,
-      showOnStorefront: true,
-      supportLabel: "",
-      supportUrl: "",
-      order: 1,
-      source: "legacy" as const,
-      choices: product.colors.map((color, order) => ({ id: slugifyOption(color), label: color, value: slugifyOption(color), colorHex: "", image: "", order, enabled: true }))
-    });
-  }
-  return legacyOptions;
-};
-
-const slugifyOption = (value: string) =>
-  value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "option";
-
-const buildSelectedOptionSnapshots = (options: ReturnType<typeof normalizeProductOptions>, selectedOptions: Record<string, string>): SelectedOptionSnapshot[] =>
-  options.flatMap((option) => {
-    const selectedValue = selectedOptions[option.id];
-    const choice = option.choices.find((item) => item.id === selectedValue);
-    return choice ? [{ optionId: option.id, optionLabel: option.name, valueId: choice.id, valueLabel: choice.label }] : [];
-  });
-
-const buildOptionSignature = (selectedOptions: SelectedOptionSnapshot[]) =>
-  selectedOptions
-    .map((option) => `${option.optionId}:${option.valueId}`)
-    .sort()
-    .join("|");
-
-const resolveVariantForSelection = (product: Product, optionSnapshots: SelectedOptionSnapshot[]) => {
-  const variants = (product.variants ?? []).filter((variant) => variant.enabled !== false);
-  if (!variants.length || !optionSnapshots.length) return null;
-  const signature = buildOptionSignature(optionSnapshots);
-
-  return variants.find((variant) => variant.optionSignature === signature) ?? null;
-};
-
-const hasVariantMatrix = (product: Product) => Boolean(product.variants?.some((variant) => variant.enabled !== false));
-
-const buildInitialSelectedOptions = (product: Product, options: ReturnType<typeof normalizeProductOptions>) => {
-  const requiredOptions = options.filter((option) => option.required !== false);
-  const nextSelections: Record<string, string> = {};
-  if (!requiredOptions.length) return nextSelections;
-
-  const inStockVariant = (product.variants ?? [])
-    .filter((variant) => variant.enabled !== false && variant.stock > 0)
-    .find((variant) => {
-      const variantChoices = new Map(variant.optionValues.map((value) => [value.optionId, value.valueId]));
-      return requiredOptions.every((option) => {
-        const valueId = variantChoices.get(option.id);
-        return Boolean(valueId && option.choices.some((choice) => choice.enabled !== false && choice.id === valueId));
-      });
-    });
-
-  if (inStockVariant) {
-    const variantChoices = new Map(inStockVariant.optionValues.map((value) => [value.optionId, value.valueId]));
-    requiredOptions.forEach((option) => {
-      const valueId = variantChoices.get(option.id);
-      if (valueId) nextSelections[option.id] = valueId;
-    });
-    return nextSelections;
-  }
-
-  requiredOptions.forEach((option) => {
-    const firstChoice = option.choices.find((choice) => choice.enabled !== false);
-    if (firstChoice) nextSelections[option.id] = firstChoice.id;
-  });
-
-  return nextSelections;
-};
-
-const isChoiceUnavailable = (
-  product: Product,
-  options: ReturnType<typeof normalizeProductOptions>,
-  selectedOptions: Record<string, string>,
-  optionId: string,
-  valueId: string
-) => {
-  const variants = (product.variants ?? []).filter((variant) => variant.enabled !== false && variant.stock > 0);
-  if (!variants.length) return false;
-
-  const nextSelected = { ...selectedOptions, [optionId]: valueId };
-  const requiredOptionIds = options.filter((option) => option.required !== false).map((option) => option.id);
-
-  return !variants.some((variant) => {
-    const variantMap = new Map(variant.optionValues.map((value) => [value.optionId, value.valueId]));
-
-    return requiredOptionIds.every((requiredOptionId) => {
-      const selectedValue = nextSelected[requiredOptionId];
-      return !selectedValue || variantMap.get(requiredOptionId) === selectedValue;
-    });
-  });
-};
-
 const visibleAttributes = (product: Product) =>
   (product.attributes ?? [])
     .filter((attribute) => attribute.showOnStorefront !== false && formatProductAttributeValue(attribute))
@@ -461,13 +306,6 @@ type Notice = {
   text: string;
 };
 
-type SelectedOptionSnapshot = {
-  optionId: string;
-  optionLabel: string;
-  valueId: string;
-  valueLabel: string;
-};
-
 type AttributeDisplayMode = "table" | "stacked" | "accordion";
 
 export function ProductDetailExperience({ product, relatedProducts, settings }: ProductDetailExperienceProps) {
@@ -479,8 +317,9 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
   const [isCartSaving, setIsCartSaving] = useState(false);
   const [isWishlistSaving, setIsWishlistSaving] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [optionError, setOptionError] = useState({ id: "", text: "" });
   const [showStickyBuy, setShowStickyBuy] = useState(false);
-  const buyPanelRef = useRef<HTMLDivElement | null>(null);
+  const purchaseButtonsRef = useRef<HTMLDivElement | null>(null);
 
   const currency = settings.currencySymbol || settings.currency || "PKR";
   const productOptions = useMemo(() => normalizeProductOptions(product), [product]);
@@ -494,9 +333,9 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
   const hasDiscount = variantPrice !== null ? variantDiscountPrice !== null && variantDiscountPrice !== undefined : product.discountPrice !== null && product.discountPrice !== undefined;
   const effectiveStock = selectedVariant?.stock ?? product.stock;
   const maxPurchasableQuantity = Math.max(effectiveStock, 1);
-  const canBuy = usesVariantMatrix ? Boolean(selectedVariant && selectedVariant.stock > 0) : product.stock > 0;
+  const canBuy = isPurchasable(product, productOptions, selectedOptions);
   const category = categoryName(product.category);
-  const stockLabel = canBuy ? `${effectiveStock} in stock` : usesVariantMatrix && !selectedVariant ? "Choose available options" : "Sold out";
+  const stockLabel = !canBuy ? "Sold out" : usesVariantMatrix && !selectedVariant ? "In stock" : `${effectiveStock} in stock`;
   const primaryCtaLabel = settings.productPagePrimaryCtaLabel || "Add to bag";
   const buyNowLabel = settings.productPageBuyNowLabel || "Buy it now";
   const wishlistLabel = settings.productPageWishlistLabel || "Wishlist";
@@ -510,7 +349,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
   const purchaseButtonLayout = settings.productPagePurchaseButtonLayout || "stacked";
   const purchaseButtonSize = settings.productPagePurchaseButtonSize || "standard";
   const cartButtonLabel = isCartSaving ? "Adding..." : canBuy ? primaryCtaLabel : soldOutLabel;
-  const lowStockLabel = canBuy && showLowStockMessage && effectiveStock > 0 && effectiveStock <= lowStockThreshold ? `Only ${effectiveStock} left` : "";
+  const lowStockLabel = canBuy && (!usesVariantMatrix || selectedVariant) && showLowStockMessage && effectiveStock > 0 && effectiveStock <= lowStockThreshold ? `Only ${effectiveStock} left` : "";
   const discountPercent = hasDiscount && effectiveOriginalPrice > 0 ? Math.round(((effectiveOriginalPrice - currentPrice) / effectiveOriginalPrice) * 100) : 0;
   const savingsLabel = discountPercent > 0 ? `${discountPercent}% off` : "";
   const hasVariants = productOptions.length > 0;
@@ -540,16 +379,13 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
   const showAttributes = settings.productPageShowAttributes !== false;
   const attributesTitle = settings.productPageAttributesTitle?.trim() || "Specifications";
   const showAttributeGroups = settings.productPageShowAttributeGroups !== false;
-  const showVariantSummary = settings.productPageShowVariantSummary !== false;
+  const showVariantSummary = settings.productPageShowVariantSummary === true;
   const variantSummaryLabel = settings.productPageVariantSummaryLabel?.trim() || "Selected options";
   const mobileAttributesMode = settings.productPageMobileAttributesMode || "accordion";
   const infoSections = normalizeInfoSections(settings.productPageInfoSections).filter((section) => section.enabled !== false);
   const productGridClass = template === "editorial" ? "lg:grid-cols-[minmax(0,1.08fr)_minmax(380px,0.92fr)]" : template === "compact" ? "lg:grid-cols-[minmax(0,0.92fr)_minmax(380px,1.08fr)]" : "lg:grid-cols-[minmax(0,1fr)_minmax(380px,0.95fr)]";
-  const infoPanelClass = infoStyle === "card"
-    ? "rounded-3xl bg-white p-5 shadow-[0_20px_60px_rgba(69,48,27,0.09)] ring-1 ring-[#e8dfd2] sm:p-6 lg:p-7"
-    : infoStyle === "editorial"
-      ? "rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_50px_rgba(69,48,27,0.07)] sm:p-6 lg:p-7"
-      : "rounded-3xl bg-white p-5 shadow-[0_18px_50px_rgba(69,48,27,0.07)] ring-1 ring-[#e8dfd2] sm:p-6 lg:p-7";
+  // Flat, open layout: the buy box sits directly on the page instead of inside a boxed card.
+  const infoPanelClass = infoStyle === "editorial" ? "lg:pt-2" : "lg:pt-2";
   const purchaseButtonHeightClass = purchaseButtonSize === "large" ? "h-14" : purchaseButtonSize === "compact" ? "h-10" : "h-12";
   const purchaseButtonTextClass = purchaseButtonSize === "compact" ? "text-xs tracking-[0.1em]" : "text-sm tracking-[0.14em]";
   const purchaseButtonGridClass = purchaseButtonLayout === "inline" && showBuyNow ? "sm:grid-cols-2" : "";
@@ -563,54 +399,69 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
   }, [selectedVariant?.image]);
 
   useEffect(() => {
-    setSelectedOptions(buildInitialSelectedOptions(product, productOptions));
+    setSelectedOptions(buildInitialSelectedOptions(productOptions));
+    setOptionError({ id: "", text: "" });
   }, [product, productOptions]);
 
   useEffect(() => {
     setQuantity((value) => Math.min(Math.max(1, value || 1), maxPurchasableQuantity));
   }, [maxPurchasableQuantity]);
 
+  // The phone buy bar appears once the main buttons have scrolled up out of view,
+  // and steps aside again at the footer so it never covers it.
   useEffect(() => {
-    const target = buyPanelRef.current;
-    if (!target || typeof IntersectionObserver === "undefined") return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const buttons = purchaseButtonsRef.current;
+      if (!buttons) return;
+      const footer = document.querySelector("footer");
+      const pastButtons = buttons.getBoundingClientRect().bottom < 0;
+      const atFooter = footer ? footer.getBoundingClientRect().top < window.innerHeight : false;
+      setShowStickyBuy(pastButtons && !atFooter);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry) return;
-        setShowStickyBuy(!entry.isIntersecting);
-      },
-      { threshold: 0.15 }
-    );
-
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, []);
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [product._id]);
 
   const clampQuantity = (value: number) => {
     return Math.min(Math.max(1, value || 1), maxPurchasableQuantity);
   };
 
   const addToCart = async (redirectTo?: "/cart" | "/checkout") => {
-    const token = getCustomerToken();
     setNotice(null);
-
-    if (!token) {
-      setNotice({ tone: "warning", text: "Sign in or create an account to add this product to your basket." });
-      return false;
-    }
 
     if (!canBuy) {
       setNotice({ tone: "error", text: "This product is currently out of stock." });
       return false;
     }
 
-    const missingOption = productOptions.find((option) => option.required !== false && !selectedOptions[option.id]);
+    const missingOption = firstMissingOption(productOptions, selectedOptions);
     if (missingOption) {
-      setNotice({ tone: "warning", text: `Please select ${missingOption.name}.` });
+      // The phone buy bar can be tapped far below the options, so bring the shopper back to them.
+      setOptionError({ id: missingOption.id, text: `Please choose a ${optionLabel(missingOption.name).toLowerCase()}.` });
+      const group = document.getElementById(`product-option-${missingOption.id}`);
+      group?.scrollIntoView({ block: "center" });
+      group?.querySelector<HTMLElement>("button:not([disabled]), select")?.focus({ preventScroll: true });
       return false;
     }
     if (usesVariantMatrix && !selectedVariant) {
-      setNotice({ tone: "warning", text: "This option combination is not available." });
+      setNotice({ tone: "error", text: "This option combination is not available." });
+      return false;
+    }
+    const token = getCustomerToken();
+    if (!token) {
+      setNotice({ tone: "warning", text: "Sign in or create an account to add this product to your bag." });
       return false;
     }
 
@@ -621,11 +472,12 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
         body: JSON.stringify({ product: product._id, quantity, selectedOptions: selectedOptionSnapshots, selectedVariantId: selectedVariant?.id ?? "" })
       }, token);
       notifyCartUpdated();
-      setNotice({ tone: "success", text: "Added to basket." });
+      setNotice({ tone: "success", text: "Added to your bag." });
       if (redirectTo) navigate(redirectTo);
+      else notifyCartAdded();
       return true;
     } catch (error) {
-      setNotice({ tone: "error", text: error instanceof Error ? error.message : "Unable to add this product to basket." });
+      setNotice({ tone: "error", text: error instanceof Error ? error.message : "Unable to add this product to your bag." });
       return false;
     } finally {
       setIsCartSaving(false);
@@ -679,7 +531,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
           onSelectImage={setActiveImage}
         />
 
-        <aside className="min-w-0 lg:self-start" ref={buyPanelRef}>
+        <aside className="min-w-0 lg:self-start">
           <div className={infoPanelClass}>
             <div className="space-y-4">
               {productInfoBlocks.map((block) => (
@@ -704,13 +556,18 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
             </div>
 
             {hasVariants ? (
-              <div className="mt-6 rounded-3xl border border-[#e8dfd2] bg-[#fbfaf8] p-4 sm:p-5">
+              <div className="mt-6">
                 {productOptions.map((option) => (
                   <ProductOptionSelector
                     key={option.id}
+                    id={`product-option-${option.id}`}
                     option={option}
+                    error={optionError.id === option.id ? optionError.text : ""}
                     selectedValue={selectedOptions[option.id] || ""}
-                    onSelect={(value) => setSelectedOptions((current) => ({ ...current, [option.id]: value }))}
+                    onSelect={(value) => {
+                      setOptionError({ id: "", text: "" });
+                      setSelectedOptions((current) => selectOption(product, productOptions, current, option.id, value));
+                    }}
                     isChoiceDisabled={(value) => isChoiceUnavailable(product, productOptions, selectedOptions, option.id, value)}
                     helper={option.key === "size" && showSizeGuide ? (
                       settings.productPageSizeGuideUrl ? (
@@ -743,13 +600,13 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
 
             {showQuantitySelector ? <div className="mt-5">
               <p className="text-sm font-bold text-slate-900">Quantity</p>
-              <div className="mt-2 flex min-h-12 w-full items-center justify-between rounded-2xl border border-slate-300 bg-white px-2 shadow-inner shadow-slate-100 sm:max-w-[180px]">
+              <div className="mt-2 flex min-h-12 w-full items-center justify-between rounded-full border border-slate-950 bg-white px-2 sm:max-w-[150px]">
                 <button
                   type="button"
                   aria-label="Decrease quantity"
                   disabled={!canBuy || quantity <= 1}
                   onClick={() => setQuantity((value) => clampQuantity(value - 1))}
-                  className="grid h-10 w-10 place-items-center rounded-xl text-xl font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300"
+                  className="grid h-11 w-11 place-items-center rounded-full text-xl font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300"
                 >
                   -
                 </button>
@@ -759,19 +616,19 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
                   aria-label="Increase quantity"
                   disabled={!canBuy || quantity >= maxPurchasableQuantity}
                   onClick={() => setQuantity((value) => clampQuantity(value + 1))}
-                  className="grid h-10 w-10 place-items-center rounded-xl text-xl font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300"
+                  className="grid h-11 w-11 place-items-center rounded-full text-xl font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300"
                 >
                   +
                 </button>
               </div>
             </div> : null}
 
-            <div className={`mt-6 grid gap-3 ${purchaseButtonGridClass}`}>
+            <div ref={purchaseButtonsRef} className={`mt-6 grid gap-3 ${purchaseButtonGridClass}`}>
               <button
                 type="button"
                 disabled={!canBuy || isCartSaving}
                 onClick={() => void addToCart(cartFeedbackStyle === "redirect" ? "/cart" : undefined)}
-                className={`flex ${purchaseButtonHeightClass} items-center justify-center rounded-2xl bg-slate-950 px-6 font-black uppercase ${purchaseButtonTextClass} text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none`}
+                className={`flex ${purchaseButtonHeightClass} items-center justify-center rounded-full bg-brand px-6 font-black uppercase ${purchaseButtonTextClass} text-on-brand transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none`}
               >
                 {cartButtonLabel}
               </button>
@@ -780,14 +637,14 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
                   type="button"
                   disabled={!canBuy || isCartSaving}
                   onClick={() => void addToCart("/checkout")}
-                  className={`flex ${purchaseButtonHeightClass} items-center justify-center rounded-2xl border border-slate-950 bg-white px-6 font-black uppercase ${purchaseButtonTextClass} text-slate-950 transition hover:-translate-y-0.5 hover:bg-slate-950 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:border-slate-200 disabled:text-slate-300`}
+                  className={`flex ${purchaseButtonHeightClass} items-center justify-center rounded-full border border-brand-ink bg-white px-6 font-black uppercase ${purchaseButtonTextClass} text-brand-ink transition hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:border-slate-200 disabled:text-slate-300`}
                 >
                   {buyNowLabel}
                 </button>
               ) : null}
             </div>
 
-            {notice ? <NoticeBox notice={notice} floating={cartFeedbackStyle === "toast"} /> : null}
+            {notice ? <NoticeBox notice={notice} floating={cartFeedbackStyle === "toast"} signInUrl={`/account?next=/products/${product.slug}`} /> : null}
 
             {showTrustNotes && trustBlocks.length ? (
               <ProductTrustBlocks blocks={trustBlocks} layout={trustBlockLayout} />
@@ -851,7 +708,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
             type="button"
             disabled={!canBuy || isCartSaving}
             onClick={() => void addToCart(cartFeedbackStyle === "redirect" ? "/cart" : undefined)}
-            className="min-h-11 shrink-0 rounded-2xl bg-slate-950 px-5 text-sm font-black uppercase tracking-[0.1em] text-white shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:bg-slate-300 disabled:shadow-none"
+            className="min-h-11 shrink-0 rounded-2xl bg-brand px-5 text-sm font-black uppercase tracking-[0.1em] text-on-brand shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:bg-slate-300 disabled:shadow-none"
           >
             {cartButtonLabel}
           </button>
@@ -1007,7 +864,7 @@ function ProductBreadcrumb({ productName, settings }: { productName: string; set
       <div className="mx-auto max-w-[1235px] px-4 py-3 sm:px-6 lg:px-[15px]">
         <nav aria-label="Breadcrumb" className={`flex min-w-0 items-center justify-between gap-3 rounded-2xl px-3 py-2.5 sm:px-4 ${isEditorial ? "border border-slate-200 bg-white shadow-sm" : "border border-[#eadfce] bg-gradient-to-r from-[#fffaf3] via-white to-[#f7efe4] shadow-[0_14px_34px_rgba(88,62,35,0.08)]"}`}>
           <div className="flex min-w-0 items-center gap-3">
-            <Link to="/products" aria-label={backLabel} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-950 text-white shadow-sm transition hover:-translate-x-0.5 hover:bg-[#2a211a] focus:outline-none focus:ring-2 focus:ring-slate-950/20">
+            <Link to="/products" aria-label={backLabel} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-on-brand shadow-sm transition hover:-translate-x-0.5 hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-slate-950/20">
               <BackArrowIcon />
             </Link>
             <div className="min-w-0">
@@ -1069,6 +926,7 @@ function ProductGallery({
   const zoomPaneRef = useRef<HTMLDivElement | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const swipedRef = useRef(false);
   const visibleImages = images.slice(0, 12);
   const shouldRenderBottomThumbs = images.length > 1 && mobileGalleryMode === "thumbnails";
   const bottomThumbClass = showThumbsLeft && !showThumbsBottom ? "lg:hidden" : "";
@@ -1167,7 +1025,7 @@ function ProductGallery({
   }, [activeIndex, activeZoomImage]);
 
   return (
-    <div className={`min-w-0 ${showThumbsLeft ? "lg:grid lg:grid-cols-[92px_minmax(0,1fr)] lg:gap-2" : ""}`}>
+    <div className={`min-w-0 lg:sticky lg:top-24 lg:self-start ${showThumbsLeft ? "lg:grid lg:grid-cols-[92px_minmax(0,1fr)] lg:gap-2" : ""}`}>
       {showThumbsLeft ? (
         <div className="order-first hidden max-h-[720px] flex-col gap-2.5 overflow-y-auto pr-0 lg:flex">
           {visibleImages.map((image, index) => (
@@ -1192,7 +1050,30 @@ function ProductGallery({
             type="button"
             aria-label={`Open larger image for ${productName}`}
             onClick={() => {
+              // A swipe changes the photo; it must not also open the full-screen view.
+              if (swipedRef.current) {
+                swipedRef.current = false;
+                return;
+              }
               if (canOpenLightbox) setLightboxOpen(true);
+            }}
+            onTouchStart={(event) => {
+              swipedRef.current = false;
+              const touch = event.touches[0];
+              if (touch) touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+            }}
+            onTouchEnd={(event) => {
+              const touch = event.changedTouches[0];
+              const start = touchStartRef.current;
+              touchStartRef.current = null;
+              if (!touch || !start || visibleImages.length <= 1) return;
+              const deltaX = touch.clientX - start.x;
+              const deltaY = touch.clientY - start.y;
+              if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
+                swipedRef.current = true;
+                if (deltaX > 0) showPreviousImage();
+                else showNextImage();
+              }
             }}
             onPointerEnter={(event) => {
               if (canHoverZoom && event.pointerType === "mouse" && zoomPaneRef.current) {
@@ -1212,7 +1093,7 @@ function ProductGallery({
             }}
             onMouseMove={canHoverZoom ? updateZoomWithMouse : undefined}
             onMouseLeave={closeZoom}
-            className={`product-zoom-frame group relative block w-full overflow-hidden rounded-3xl bg-[#f3f0eb] text-left shadow-[0_20px_55px_rgba(69,48,27,0.1)] ring-1 ring-[#e8dfd2] focus:outline-none focus:ring-2 focus:ring-slate-950 ${canOpenLightbox ? "cursor-zoom-in" : "cursor-default"}`}
+            className={`product-zoom-frame group relative block w-full touch-pan-y overflow-hidden rounded-sm bg-[#f3f0eb] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${canOpenLightbox ? "cursor-zoom-in" : "cursor-default"}`}
           >
             <img
               key={activeZoomImage}
@@ -1232,7 +1113,7 @@ function ProductGallery({
               />
             ) : null}
             <div className={`absolute ${badgePositionClass} flex flex-wrap gap-2`}>
-              {saleLabel ? <span className="rounded-full bg-slate-950 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-white">{saleLabel}</span> : null}
+              {saleLabel ? <span className="rounded-full bg-accent px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-on-accent">{saleLabel}</span> : null}
               {savingsLabel ? <span className="rounded-full bg-white/95 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-slate-950 shadow-sm">{savingsLabel}</span> : null}
               {isFeatured && !saleLabel ? <span className="rounded-full bg-white/95 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-slate-950 shadow-sm">Featured</span> : null}
             </div>
@@ -1266,7 +1147,7 @@ function ProductGallery({
 
       {lightboxOpen ? (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4"
+          className="fixed inset-0 z-50 flex flex-col bg-white"
           role="dialog"
           aria-modal="true"
           aria-label={`${productName} image gallery`}
@@ -1280,48 +1161,126 @@ function ProductGallery({
             if (!touch || !start || visibleImages.length <= 1) return;
             const deltaX = touch.clientX - start.x;
             const deltaY = touch.clientY - start.y;
-            if (Math.abs(deltaX) > 48 && Math.abs(deltaX) > Math.abs(deltaY)) {
+            if (Math.abs(deltaX) > 70 && Math.abs(deltaX) > Math.abs(deltaY) * 1.6) {
               if (deltaX > 0) showPreviousImage();
               else showNextImage();
             }
             touchStartRef.current = null;
           }}
         >
-          <button type="button" aria-label="Close image gallery" onClick={() => setLightboxOpen(false)} className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white text-xl font-bold text-slate-950 shadow-sm">
-            ×
-          </button>
-          {visibleImages.length > 1 ? (
-            <>
-              <button type="button" aria-label="Previous image" onClick={showPreviousImage} className="absolute left-4 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white text-xl font-bold text-slate-950 shadow-sm sm:grid">
-                <BackArrowIcon />
-              </button>
-              <button type="button" aria-label="Next image" onClick={showNextImage} className="absolute right-4 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white text-xl font-bold text-slate-950 shadow-sm sm:grid">
-                <svg viewBox="0 0 20 20" className="h-4 w-4 rotate-180" fill="none" aria-hidden="true">
-                  <path d="M12.5 4.5 7.5 10l5 5.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            </>
-          ) : null}
-          <div className="w-full max-w-5xl">
-            <img src={activeZoomImage} alt={productName} className="mx-auto max-h-[82vh] w-auto max-w-full object-contain" />
-            {images.length > 1 ? (
-              <div className="mx-auto mt-4 flex max-w-xl justify-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-                {visibleImages.map((image, index) => (
-                  <GalleryThumb
-                    key={`${image}-${index}-lightbox`}
-                    image={image}
-                    index={index}
-                    productName={productName}
-                    isActive={activeImage === image}
-                    onClick={() => selectImage(image)}
-                    compact
-                  />
-                ))}
-              </div>
-            ) : null}
+          <div className="flex h-14 shrink-0 items-center justify-between px-4 text-sm font-semibold text-slate-950 sm:px-6">
+            <span aria-live="polite">{activeIndex + 1} / {visibleImages.length}</span>
+            <button type="button" aria-label="Close image gallery" onClick={() => setLightboxOpen(false)} className="grid h-10 w-10 place-items-center rounded-full text-2xl leading-none text-slate-950 transition hover:bg-slate-100">
+              ×
+            </button>
           </div>
+          <div className="relative min-h-0 flex-1 px-2 sm:px-16">
+            {visibleImages.length > 1 ? (
+              <>
+                <button type="button" aria-label="Previous image" onClick={showPreviousImage} className="absolute left-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-slate-950 transition hover:bg-slate-100 sm:grid">
+                  <BackArrowIcon />
+                </button>
+                <button type="button" aria-label="Next image" onClick={showNextImage} className="absolute right-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-slate-950 transition hover:bg-slate-100 sm:grid">
+                  <svg viewBox="0 0 20 20" className="h-4 w-4 rotate-180" fill="none" aria-hidden="true">
+                    <path d="M12.5 4.5 7.5 10l5 5.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              </>
+            ) : null}
+            <LightboxStage src={activeZoomImage} alt={productName} />
+          </div>
+          {images.length > 1 ? (
+            <div className="flex shrink-0 justify-center gap-2 overflow-x-auto px-4 py-3 no-scrollbar">
+              {visibleImages.map((image, index) => (
+                <GalleryThumb
+                  key={`${image}-${index}-lightbox`}
+                  image={image}
+                  index={index}
+                  productName={productName}
+                  isActive={activeImage === image}
+                  onClick={() => selectImage(image)}
+                  compact
+                />
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function LightboxStage({ src, alt }: { src: string; alt: string }) {
+  const [zoomed, setZoomed] = useState(false);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const drag = useRef({ active: false, moved: false, startX: 0, startY: 0, baseX: 0, baseY: 0 });
+  const SCALE = 2.6;
+
+  useEffect(() => {
+    setZoomed(false);
+    setOffset({ x: 0, y: 0 });
+  }, [src]);
+
+  // Keeps the picture from being dragged past its own edges.
+  const limit = (x: number, y: number) => {
+    const rect = frameRef.current?.getBoundingClientRect();
+    if (!rect) return { x, y };
+    const maxX = (rect.width * (SCALE - 1)) / 2;
+    const maxY = (rect.height * (SCALE - 1)) / 2;
+    return { x: clamp(x, -maxX, maxX), y: clamp(y, -maxY, maxY) };
+  };
+
+  const toggle = (clientX: number, clientY: number) => {
+    if (zoomed) {
+      setZoomed(false);
+      setOffset({ x: 0, y: 0 });
+      return;
+    }
+    const rect = frameRef.current?.getBoundingClientRect();
+    if (!rect) return setZoomed(true);
+    // Zoom toward the point that was clicked.
+    const dx = clientX - (rect.left + rect.width / 2);
+    const dy = clientY - (rect.top + rect.height / 2);
+    setOffset(limit(-dx * (SCALE - 1), -dy * (SCALE - 1)));
+    setZoomed(true);
+  };
+
+  return (
+    <div
+      ref={frameRef}
+      className={`relative mx-auto flex h-full max-h-full w-full touch-none select-none items-center justify-center overflow-hidden ${zoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"}`}
+      onPointerDown={(event) => {
+        drag.current = { active: true, moved: false, startX: event.clientX, startY: event.clientY, baseX: offset.x, baseY: offset.y };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        if (!drag.current.active || !zoomed) return;
+        const dx = event.clientX - drag.current.startX;
+        const dy = event.clientY - drag.current.startY;
+        if (Math.abs(dx) + Math.abs(dy) > 4) drag.current.moved = true;
+        setOffset(limit(drag.current.baseX + dx, drag.current.baseY + dy));
+      }}
+      onPointerUp={(event) => {
+        const wasDrag = drag.current.moved;
+        drag.current.active = false;
+        if (!wasDrag) toggle(event.clientX, event.clientY);
+      }}
+      onWheel={(event) => {
+        if (event.deltaY < 0 && !zoomed) toggle(event.clientX, event.clientY);
+        if (event.deltaY > 0 && zoomed) toggle(event.clientX, event.clientY);
+      }}
+    >
+      <img
+        src={src}
+        alt={alt}
+        draggable={false}
+        className="max-h-full max-w-full object-contain transition-transform duration-300 ease-out"
+        style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${zoomed ? SCALE : 1})`, transitionDuration: drag.current.active && zoomed ? "0ms" : undefined }}
+      />
+      <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90">
+        {zoomed ? "Drag to look around · click to reset" : "Click or scroll to zoom"}
+      </span>
     </div>
   );
 }
@@ -1416,70 +1375,9 @@ function GalleryThumb({
   );
 }
 
-function ProductOptionSelector({
-  option,
-  selectedValue,
-  onSelect,
-  isChoiceDisabled,
-  helper = null
-}: {
-  option: ReturnType<typeof normalizeProductOptions>[number];
-  selectedValue: string;
-  onSelect: (value: string) => void;
-  isChoiceDisabled: (value: string) => boolean;
-  helper?: ReactNode;
-}) {
-  return (
-    <div className="mt-4 first:mt-0">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-bold text-slate-900">{option.name}</p>
-        {helper ? <div className="text-xs font-semibold text-slate-500">{helper}</div> : null}
-      </div>
-      {option.type === "select" ? (
-        <select
-          value={selectedValue}
-          onChange={(event) => onSelect(event.target.value)}
-          className="mt-2 min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
-        >
-          <option value="">Choose {option.name.toLowerCase()}</option>
-          {option.choices.filter((choice) => choice.enabled !== false).map((choice) => (
-            <option key={choice.id} value={choice.id} disabled={isChoiceDisabled(choice.id)}>
-              {choice.label}{isChoiceDisabled(choice.id) ? " (unavailable)" : ""}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {option.choices.filter((choice) => choice.enabled !== false).map((choice) => {
-            const isSelected = selectedValue === choice.id;
-            const disabled = isChoiceDisabled(choice.id);
-            const swatchStyle = option.type === "color" && choice.colorHex ? { backgroundColor: choice.colorHex } : undefined;
-            return (
-              <button
-                key={choice.id}
-                type="button"
-                aria-pressed={isSelected}
-                aria-label={`${disabled ? "Unavailable" : "Select"} ${choice.label} for ${option.name}`}
-                disabled={disabled}
-                onClick={() => onSelect(choice.id)}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-2xl border px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${
-                  isSelected ? "border-slate-950 bg-slate-950 text-white" : disabled ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 line-through" : "border-slate-300 bg-white text-slate-700 hover:border-slate-950"
-                }`}
-              >
-                {option.type === "color" ? <span className="h-4 w-4 rounded-full border border-black/10 bg-slate-200 shadow-sm" style={swatchStyle} /> : null}
-                {choice.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function VariantSummary({ label, selectedOptions, selectedSku, stockLabel }: { label: string; selectedOptions: SelectedOptionSnapshot[]; selectedSku: string; stockLabel: string }) {
   return (
-    <section className="mt-5 rounded-3xl border border-[#e8dfd2] bg-[#fbfaf8] p-5">
+    <section className="mt-4 border-y border-[#eee5d8] py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">{label}</p>
@@ -1671,7 +1569,7 @@ function ProductAttributesSection({ attributes, displayMode, showGroups }: { att
   );
 }
 
-function NoticeBox({ notice, floating = false }: { notice: Notice; floating?: boolean }) {
+function NoticeBox({ notice, floating = false, signInUrl }: { notice: Notice; floating?: boolean; signInUrl: string }) {
   const styles = {
     success: "border-emerald-200 bg-emerald-50 text-emerald-700",
     warning: "border-amber-200 bg-amber-50 text-amber-800",
@@ -1679,8 +1577,8 @@ function NoticeBox({ notice, floating = false }: { notice: Notice; floating?: bo
   };
 
   return (
-    <div className={`${floating ? "fixed left-4 right-4 top-4 z-50 mx-auto max-w-md shadow-xl" : "mt-4"} rounded-2xl border px-4 py-3 text-sm font-semibold ${styles[notice.tone]}`}>
-      {notice.text} {notice.tone === "warning" ? <Link to="/account" className="underline">Account</Link> : null}
+    <div role="status" className={`${floating ? "fixed left-4 right-4 top-4 z-50 mx-auto max-w-md shadow-xl" : "mt-4"} rounded-2xl border px-4 py-3 text-sm font-semibold ${styles[notice.tone]}`}>
+      {notice.text} {notice.tone === "warning" ? <Link to={signInUrl} className="underline underline-offset-4">Sign in</Link> : null}{notice.tone === "success" && /cart|bag|basket/i.test(notice.text) ? <Link to="/cart" className="ml-1 font-black underline underline-offset-4">View bag</Link> : null}
     </div>
   );
 }
@@ -1688,53 +1586,45 @@ function NoticeBox({ notice, floating = false }: { notice: Notice; floating?: bo
 function ProductTrustBlocks({ blocks, layout }: { blocks: ProductPageTrustBlock[]; layout: "compact" | "cards" | "inline" }) {
   const containerClass =
     layout === "inline"
-      ? "mt-6 space-y-3 border-t border-slate-200 pt-5"
+      ? "mt-6 space-y-4 border-t border-slate-200 pt-5"
       : layout === "cards"
         ? "mt-6 grid gap-3 sm:grid-cols-2"
-        : "mt-6 grid gap-3 border-t border-slate-200 pt-5 sm:grid-cols-2";
+        : "mt-6 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-slate-50/60";
+  const itemClass = layout === "cards" ? "flex items-start gap-3 rounded-lg border border-slate-200 p-4" : layout === "inline" ? "flex items-start gap-3" : "flex items-start gap-3 px-4 py-3";
 
   return (
-    <div className={containerClass}>
+    <ul className={containerClass}>
       {blocks.map((block) => (
-        <article
-          key={block.id}
-          className={
-            layout === "inline"
-              ? "flex items-start gap-3 rounded-xl bg-white"
-              : layout === "cards"
-                ? "rounded-2xl border border-slate-200 bg-[#fbfaf8] p-4 shadow-sm"
-                : "rounded-xl bg-[#fbfaf8] px-4 py-3 ring-1 ring-slate-200/70"
-          }
-        >
-          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xs font-black ${layout === "inline" ? "bg-slate-100 text-slate-700" : "bg-white text-slate-950 ring-1 ring-slate-200"}`} aria-hidden="true">
-            {trustIconLabel(block.icon)}
-          </span>
+        <li key={block.id} className={itemClass}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            {trustIconPath(block.icon)}
+          </svg>
           <div className="min-w-0">
-            <h3 className="text-xs font-black uppercase tracking-[0.16em] text-slate-500">{block.title || "Store support"}</h3>
-            {block.text ? <p className="mt-1 text-sm font-semibold leading-6 text-slate-800">{block.text}</p> : null}
+            <h3 className="text-sm font-semibold leading-5 text-slate-900">{block.title || "Store support"}</h3>
+            {block.text ? <p className="mt-0.5 text-xs leading-5 text-slate-500">{block.text}</p> : null}
           </div>
-        </article>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
-function trustIconLabel(icon: ProductPageTrustBlock["icon"]) {
-  if (icon === "truck") return "D";
-  if (icon === "refresh") return "R";
-  if (icon === "shield") return "S";
-  if (icon === "support") return "?";
-  if (icon === "payment") return "$";
-  return "✓";
+function trustIconPath(icon: ProductPageTrustBlock["icon"]) {
+  if (icon === "truck") return <><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z" /><circle cx="7" cy="17.5" r="1.5" /><circle cx="17" cy="17.5" r="1.5" /></>;
+  if (icon === "refresh") return <><path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5" /><path d="M4 4v4.5h4.5" /></>;
+  if (icon === "shield") return <><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.700 7-5.500 7-10V6Z" /><path d="m9 12 2 2 4-4" /></>;
+  if (icon === "support") return <><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><path d="M4 14h3v5H5a1 1 0 0 1-1-1ZM20 14h-3v5h2a1 1 0 0 0 1-1Z" /></>;
+  if (icon === "payment") return <><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18M7 14.500h3" /></>;
+  return <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>;
 }
 
 function DetailAccordion({ title, children, open = false }: { title: string; children: ReactNode; open?: boolean }) {
   return (
-    <details open={open} className="border-b border-slate-200 last:border-b-0">
+    <details open={open} className="group border-b border-slate-200 last:border-b-0">
       <summary className="flex min-h-14 cursor-pointer list-none items-center px-5 py-4 text-sm font-bold text-slate-950 marker:hidden">
-        <span className="flex items-center justify-between gap-4">
+        <span className="flex w-full items-center justify-between gap-4">
           {title}
-          <span aria-hidden="true" className="text-lg font-light text-slate-400">+</span>
+          <span aria-hidden="true" className="text-lg font-light text-slate-400 transition-transform group-open:rotate-45">+</span>
         </span>
       </summary>
       <div className="px-5 pb-5">{children}</div>

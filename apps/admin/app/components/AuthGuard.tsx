@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { apiFetch } from "../lib/api";
+import { ApiClientError, apiFetch } from "../lib/api";
 import {
   type AuthUser,
   clearAuth,
@@ -21,15 +21,22 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isChecking, setIsChecking] = useState(true);
+  const [isUnreachable, setIsUnreachable] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    // Signing in again brings people back here, for example from the link in a new-order email.
+    const signIn = () => {
+      clearAuth();
+      router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
+    };
+
     const verifySession = async () => {
       const token = getToken();
       const storedUser = getStoredUser();
 
       if (!token || !isAdminUser(storedUser)) {
-        clearAuth();
-        router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+        signIn();
         return;
       }
 
@@ -44,17 +51,18 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
         setAuth(token, verifiedUser);
         setUser(verifiedUser);
-      } catch {
-        clearAuth();
-        router.replace("/login");
-        return;
+        setIsUnreachable(false);
+      } catch (cause) {
+        // Only the API saying no ends the session. A dropped connection must not sign anyone out.
+        if (cause instanceof ApiClientError && (cause.status === 401 || cause.status === 403)) signIn();
+        else setIsUnreachable(true);
       } finally {
         setIsChecking(false);
       }
     };
 
     void verifySession();
-  }, [pathname, router]);
+  }, [pathname, router, attempt]);
 
   if (isChecking) {
     return (
@@ -99,6 +107,23 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
               </div>
             ))}
           </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (!user && isUnreachable) {
+    const retry = () => {
+      setIsChecking(true);
+      setAttempt((current) => current + 1);
+    };
+
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#07020f] px-4 text-center text-zinc-100">
+        <div role="alert" className="max-w-md">
+          <h1 className="font-admin-heading text-2xl font-semibold text-white">We could not reach the server</h1>
+          <p className="mt-3 text-base leading-7 text-zinc-400">You are still signed in. Check your internet connection, or try again in a moment.</p>
+          <button type="button" onClick={retry} className="mt-6 inline-flex h-12 items-center justify-center rounded-xl bg-emerald-400 px-6 text-sm font-bold text-zinc-950 transition hover:bg-emerald-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/30">Try again</button>
         </div>
       </main>
     );

@@ -10,6 +10,7 @@ import {
   updateContactMessagePriorityController,
   updateContactMessageStatusController
 } from "../controllers/contact.controller.js";
+import { rateLimit } from "../middleware/security.middleware.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
@@ -35,7 +36,7 @@ const canManage = [...adminOnly, requirePermission("customers", "manage")];
 
 export const contactRoutes = Router();
 
-contactRoutes.post("/messages", validate(createContactMessageSchema), createContactMessageController);
+contactRoutes.post("/messages", rateLimit({ limit: 8, windowMs: 10 * 60 * 1000 }), validate(createContactMessageSchema), createContactMessageController);
 contactRoutes.get("/messages", ...canView, validate(listContactMessagesSchema), listContactMessagesController);
 contactRoutes.patch("/messages/:id/read", ...canRespond, validate(markContactMessageReadSchema), markContactMessageAsReadController);
 contactRoutes.patch("/messages/:id/status", ...canRespond, validate(updateContactMessageStatusSchema), updateContactMessageStatusController);

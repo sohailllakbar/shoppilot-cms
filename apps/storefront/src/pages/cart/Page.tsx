@@ -1,12 +1,15 @@
+import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { Link, useSearchParams } from "react-router-dom";
-import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { notifyCartUpdated } from "../../components/CartActionLink";
-import { getCustomerToken, requestStorefrontApi } from "../../lib/storefront";
+import { PageBanner } from "../../components/PageBanner";
+import { clearCustomerToken, formatMoney as formatStoreMoney, getCustomerToken, requestStorefrontApi, StorefrontApiError, useStoreCurrency } from "../../lib/storefront";
 
 type CartItem = {
   product: string | {
     _id: string;
+    slug?: string;
   };
   name: string;
   image: string;
@@ -42,11 +45,11 @@ const emptyCart: Cart = {
   totalItems: 0
 };
 
-const formatMoney = (value: number) => `Rs ${new Intl.NumberFormat("en-PK").format(value)}`;
 const productId = (item: CartItem) => (typeof item.product === "string" ? item.product : item.product._id);
 const cartLineKey = (item: CartItem) => `${productId(item)}-${item.optionSignature ?? "default"}`;
 
 export default function CartPage() {
+  useDocumentMeta({ title: "Cart", noindex: true });
   return (
     <Suspense fallback={<CartShell><LoadingState /></CartShell>}>
       <CartContent />
@@ -55,26 +58,40 @@ export default function CartPage() {
 }
 
 function CartContent() {
+  const currency = useStoreCurrency();
+  const formatMoney = (value: number) => formatStoreMoney(value, currency);
   const [searchParams] = useSearchParams();
   const productToAdd = searchParams.get("product");
   const productAddAttempted = useRef(false);
+  // Only the initial load returns populated products, so remember each slug for later responses.
+  const slugs = useRef(new Map<string, string>());
   const [cart, setCart] = useState<Cart>(emptyCart);
   const [token, setToken] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-
-  const deliveryEstimate = useMemo(() => (cart.subtotal > 0 ? 0 : 0), [cart.subtotal]);
-  const grandTotal = cart.subtotal + deliveryEstimate;
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const loadCart = async (authToken: string) => {
     setIsLoading(true);
     setError("");
+    setLoadFailed(false);
     try {
       const response = await requestStorefrontApi<CartResponse>("/api/cart", {}, authToken);
-      setCart(response.data?.cart ?? emptyCart);
+      const loaded = response.data?.cart ?? emptyCart;
+      loaded.items.forEach((item) => {
+        if (typeof item.product !== "string" && item.product.slug) slugs.current.set(item.product._id, item.product.slug);
+      });
+      setCart(loaded);
     } catch (loadError) {
+      // An expired login gets the sign-in view; any other failure must not look like an empty bag.
+      if (loadError instanceof StorefrontApiError && loadError.status === 401) {
+        clearCustomerToken();
+        setToken("");
+        return;
+      }
+      setLoadFailed(true);
       setError(loadError instanceof Error ? loadError.message : "Unable to load cart");
     } finally {
       setIsLoading(false);
@@ -125,7 +142,7 @@ function CartContent() {
         body: JSON.stringify({ quantity, optionSignature: item.optionSignature })
       }, token);
       setCart(response.data?.cart ?? emptyCart);
-      setMessage(quantity === 0 ? "Item removed from cart." : "Cart updated.");
+      if (quantity === 0) setMessage("Item removed from cart.");
       notifyCartUpdated();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Unable to update cart");
@@ -176,107 +193,96 @@ function CartContent() {
   if (!token) {
     return (
       <CartShell>
-        <section className="rounded-3xl border border-[#e8dfd2] bg-white p-6 text-center shadow-[0_20px_60px_rgba(69,48,27,0.08)] sm:p-10">
-          <p className="text-sm font-semibold uppercase text-slate-500">Cart</p>
-          <h1 className="mt-2 text-3xl font-semibold text-slate-950">Sign in required</h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-6 text-slate-500">Please sign in or create a customer account to use the cart. After login, your customer session is saved and cart actions work automatically.</p>
-          <div className="mt-6 grid gap-3 sm:flex sm:justify-center">
-            <Link to="/account" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-5 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Sign in or register</Link>
-            <Link to="/products" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Continue shopping</Link>
-          </div>
-        </section>
+        {isLoading ? (
+          <LoadingState />
+        ) : (
+          <EmptyState
+            title="Sign in to see your bag"
+            text="Your bag is saved to your account, so you can pick up where you left off on any device."
+            action={{ to: "/account?next=/cart", label: "Sign in or register" }}
+          />
+        )}
       </CartShell>
     );
   }
 
   return (
     <CartShell>
-      {message ? <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700 shadow-sm">{message}</div> : null}
-      {error ? <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700 shadow-sm">{error}</div> : null}
+      {message ? <p role="status" className="mb-4 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700">{message}</p> : null}
+      {error ? <p role="alert" className="mb-4 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p> : null}
 
-      <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8">
-        <div className="overflow-hidden rounded-3xl border border-[#e8dfd2] bg-white shadow-[0_20px_60px_rgba(69,48,27,0.08)]">
-          <div className="border-b border-[#e8dfd2] bg-[linear-gradient(135deg,#fff_0%,#fbf7f1_100%)] px-5 py-5 sm:px-6">
-            <h1 className="text-2xl font-semibold tracking-[-0.025em] text-slate-950 sm:text-3xl">Shopping cart</h1>
-            <p className="mt-1 text-sm text-slate-500">{cart.totalItems} item{cart.totalItems === 1 ? "" : "s"} ready for checkout</p>
-          </div>
-
-          {isLoading ? (
-            <LoadingState />
-          ) : cart.items.length ? (
-            <div className="divide-y divide-slate-100">
-              {cart.items.map((item) => {
-                const lineKey = cartLineKey(item);
-
-                return (
-                <article key={lineKey} className="grid grid-cols-[88px_minmax(0,1fr)] gap-4 p-4 sm:grid-cols-[112px_minmax(0,1fr)] sm:p-6">
-                  <div className="h-[5.5rem] w-[5.5rem] overflow-hidden rounded-2xl border border-[#e8dfd2] bg-slate-100 shadow-sm sm:h-28 sm:w-28">
-                    {item.image ? (
-                      <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
-                    ) : null}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                      <div>
-                        <h2 className="text-base font-semibold leading-6 text-slate-950 sm:text-lg">{item.name}</h2>
-                        <p className="mt-1 text-sm text-slate-500">{formatMoney(item.price)} each</p>
-                        {item.sku ? <p className="mt-1 text-xs font-bold uppercase tracking-[0.14em] text-slate-400">SKU: {item.sku}</p> : null}
-                        {item.selectedOptions?.length ? (
-                          <div className="mt-2 flex flex-wrap gap-1.5">
-                            {item.selectedOptions.map((option) => (
-                              <span key={`${option.optionId}-${option.valueId}`} className="rounded-full border border-[#eee5d8] bg-[#fbfaf8] px-2.5 py-1 text-xs font-semibold text-slate-600">
-                                {option.optionLabel}: {option.valueLabel}
-                              </span>
-                            ))}
-                          </div>
-                        ) : null}
-                      </div>
-                      <p className="font-bold text-slate-950">{formatMoney(item.total)}</p>
-                    </div>
-                    <div className="mt-4 flex flex-wrap items-center gap-2">
-                      <button type="button" disabled={isSaving === lineKey} onClick={() => void updateQuantity(item, Math.max(0, item.quantity - 1))} className="h-11 w-11 rounded-2xl border border-slate-300 text-lg font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:opacity-50">-</button>
-                      <span className="flex h-11 min-w-12 items-center justify-center rounded-2xl border border-slate-200 bg-[#fbfaf8] px-3 text-sm font-bold text-slate-950">{item.quantity}</span>
-                      <button type="button" disabled={isSaving === lineKey} onClick={() => void updateQuantity(item, item.quantity + 1)} className="h-11 w-11 rounded-2xl border border-slate-300 text-lg font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:opacity-50">+</button>
-                      <button type="button" disabled={isSaving === lineKey} onClick={() => void removeItem(item)} className="ml-auto inline-flex min-h-11 items-center justify-center rounded-2xl border border-red-200 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:opacity-50">Remove</button>
-                    </div>
-                  </div>
-                </article>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="p-10 text-center sm:p-14">
-              <h2 className="text-xl font-semibold text-slate-950">Your cart is empty</h2>
-              <p className="mt-2 text-sm text-slate-500">Add products from the catalog to start checkout.</p>
-              <Link to="/products" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-6 py-3 text-sm font-bold text-white shadow-lg transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Browse products</Link>
-            </div>
-          )}
-        </div>
-
-        <aside className="h-fit rounded-3xl border border-[#e8dfd2] bg-white p-6 shadow-[0_20px_60px_rgba(69,48,27,0.09)] lg:sticky lg:top-24">
-          <h2 className="text-lg font-semibold text-slate-950">Order summary</h2>
-          <div className="mt-4 space-y-3 text-sm">
-            <SummaryRow label="Subtotal" value={formatMoney(cart.subtotal)} />
-            <SummaryRow label="Delivery" value={deliveryEstimate ? formatMoney(deliveryEstimate) : "Calculated at checkout"} />
-            <SummaryRow label="Estimated total" value={formatMoney(grandTotal)} strong />
-          </div>
-          <Link to="/checkout" className={`mt-6 flex min-h-12 items-center justify-center rounded-2xl px-4 text-sm font-bold shadow-lg transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${cart.items.length ? "bg-slate-950 text-white hover:bg-slate-800" : "pointer-events-none bg-slate-300 text-white shadow-none"}`}>Checkout</Link>
-          <button type="button" disabled={!cart.items.length || isSaving === "clear"} onClick={() => void clearCart()} className="mt-3 min-h-11 w-full rounded-2xl border border-slate-300 text-sm font-semibold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:opacity-50">Clear cart</button>
-          <Link to="/products" className="mt-3 flex min-h-11 items-center justify-center rounded-2xl border border-slate-300 text-sm font-semibold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Continue shopping</Link>
-        </aside>
-      </section>
-
-      {cart.items.length ? (
-        <div className="fixed inset-x-0 bottom-0 z-20 border-t border-[#e8dfd2] bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_40px_rgba(15,23,42,0.14)] backdrop-blur-xl lg:hidden">
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
+      {isLoading ? (
+        <LoadingState />
+      ) : loadFailed ? (
+        <button type="button" onClick={() => void loadCart(token)} className="mx-auto my-12 flex min-h-12 items-center justify-center rounded-full bg-brand px-8 text-sm font-bold uppercase tracking-[0.08em] text-on-brand">Try again</button>
+      ) : !cart.items.length ? (
+        <EmptyState title="Your bag is empty" text="Find something you love and it will show up here." action={{ to: "/products", label: "Start shopping" }} />
+      ) : (
+        <>
+          <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-12">
             <div>
-              <p className="text-xs font-semibold uppercase text-slate-500">Total</p>
-              <p className="text-base font-bold text-slate-950">{formatMoney(grandTotal)}</p>
+              <div className="flex items-baseline justify-between gap-4 border-b border-slate-200 pb-3">
+                <p className="text-sm text-slate-500">{cart.totalItems} item{cart.totalItems === 1 ? "" : "s"}</p>
+                <button type="button" disabled={isSaving === "clear"} onClick={() => void clearCart()} className="min-h-11 text-xs font-semibold text-slate-500 underline underline-offset-4 hover:text-red-700 disabled:opacity-50">Clear bag</button>
+              </div>
+              <ul className="divide-y divide-slate-200">
+                {cart.items.map((item) => {
+                  const lineKey = cartLineKey(item);
+                  const slug = slugs.current.get(productId(item));
+                  const busy = isSaving === lineKey;
+                  const image = item.image ? <img src={item.image} alt={item.name} className="h-full w-full object-cover" /> : null;
+                  const imageClass = "block aspect-[3/4] w-24 shrink-0 overflow-hidden bg-slate-100 sm:w-32";
+
+                  return (
+                    <li key={lineKey} className={`flex gap-4 py-5 transition-opacity sm:gap-6 ${busy ? "opacity-60" : ""}`}>
+                      {slug ? <Link to={`/products/${slug}`} className={imageClass} tabIndex={-1} aria-hidden="true">{image}</Link> : <div className={imageClass}>{image}</div>}
+                      <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <h2 className="text-sm font-semibold leading-6 text-slate-950 sm:text-base">
+                              {slug ? <Link to={`/products/${slug}`} className="hover:underline">{item.name}</Link> : item.name}
+                            </h2>
+                            {item.selectedOptions?.length ? (
+                              <p className="mt-1 text-sm capitalize text-slate-500">
+                                {item.selectedOptions.map((option) => `${option.optionLabel.replace(/^select\s+/i, "")}: ${option.valueLabel}`).join(" · ")}
+                              </p>
+                            ) : null}
+                            <p className="mt-1 text-sm text-slate-500">{formatMoney(item.price)}</p>
+                          </div>
+                          <button type="button" disabled={busy} onClick={() => void removeItem(item)} aria-label={`Remove ${item.name}`} className="-mr-3 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center text-slate-400 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950"><TrashIcon /></button>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="inline-flex items-center rounded-full border border-slate-300">
+                            <button type="button" disabled={busy || item.quantity <= 1} onClick={() => void updateQuantity(item, item.quantity - 1)} aria-label={`Decrease quantity of ${item.name}`} className="flex h-11 w-11 items-center justify-center rounded-full text-lg text-slate-700 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300">−</button>
+                            <span className="min-w-6 text-center text-sm font-semibold text-slate-950">{item.quantity}</span>
+                            <button type="button" disabled={busy} onClick={() => void updateQuantity(item, item.quantity + 1)} aria-label={`Increase quantity of ${item.name}`} className="flex h-11 w-11 items-center justify-center rounded-full text-lg text-slate-700 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">+</button>
+                          </div>
+                          <p className="whitespace-nowrap text-sm font-bold text-slate-950 sm:text-base">{formatMoney(item.total)}</p>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
-            <Link to="/checkout" className="flex min-h-11 min-w-36 items-center justify-center rounded-2xl bg-slate-950 px-5 text-sm font-bold text-white shadow-lg transition hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Checkout</Link>
+
+            <aside className="bg-slate-50 p-5 sm:p-7 lg:sticky lg:top-24">
+              <h2 className="text-sm font-bold uppercase tracking-[0.12em] text-slate-950">Summary</h2>
+              <div className="mt-4 flex justify-between gap-4 text-base font-bold text-slate-950">
+                <span>Subtotal</span>
+                <span>{formatMoney(cart.subtotal)}</span>
+              </div>
+              <p className="mt-2 text-sm text-slate-500">Delivery and discount codes are applied at checkout.</p>
+              <Link to="/checkout" className="mt-6 hidden min-h-12 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20 lg:flex">Check out</Link>
+              <Link to="/products" className="mt-3 flex min-h-11 items-center justify-center text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-950">Continue shopping</Link>
+            </aside>
           </div>
-        </div>
-      ) : null}
+
+          <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-slate-200 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6 lg:hidden">
+            <Link to="/checkout" className="flex min-h-12 items-center justify-center rounded-full bg-brand px-5 text-sm font-bold uppercase tracking-[0.08em] text-on-brand">Check out · {formatMoney(cart.subtotal)}</Link>
+          </div>
+        </>
+      )}
     </CartShell>
   );
 }
@@ -284,20 +290,32 @@ function CartContent() {
 function CartShell({ children }: { children: ReactNode }) {
   return (
     <>
-      <div className="mx-auto max-w-[1400px] space-y-5 px-4 pb-28 pt-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">{children}</div>
+      <PageBanner title="Shopping bag" />
+      <div className="bg-white">
+        <div className="mx-auto max-w-[1400px] px-4 py-6 sm:px-6 sm:py-10 lg:px-10">{children}</div>
+      </div>
     </>
   );
 }
 
-function LoadingState() {
-  return <div className="p-10 text-center text-sm font-semibold text-slate-500 sm:p-14">Loading cart...</div>;
-}
-
-function SummaryRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+function EmptyState({ title, text, action }: { title: string; text: string; action: { to: string; label: string } }) {
   return (
-    <div className={`flex items-center justify-between gap-4 ${strong ? "border-t border-slate-200 pt-3 text-base font-bold text-slate-950" : "text-slate-600"}`}>
-      <span>{label}</span>
-      <span>{value}</span>
+    <div className="mx-auto max-w-md py-12 text-center sm:py-16">
+      <h2 className="text-xl font-semibold text-slate-950">{title}</h2>
+      <p className="mt-2 text-sm leading-6 text-slate-500">{text}</p>
+      <Link to={action.to} className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-8 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20">{action.label}</Link>
     </div>
   );
+}
+
+function TrashIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className="h-[18px] w-[18px]" aria-hidden="true">
+      <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function LoadingState() {
+  return <div className="p-10 text-center text-sm font-semibold text-slate-500 sm:p-14">Loading your bag...</div>;
 }

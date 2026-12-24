@@ -7,9 +7,13 @@ import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
+import { availablePaymentMethods } from "../utils/payment-methods.js";
+import { assertOptionsChosen } from "../utils/product-options.js";
+import { orderingClosedReason } from "../utils/store-open.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD } from "../utils/stock.js";
 import { applyCouponToAmount } from "./coupon.service.js";
 import { createSystemNotification } from "./notification.service.js";
+import { sendNewOrderAlert, sendOrderConfirmation } from "./orderEmail.service.js";
 import type { CheckoutInput, CheckoutSummaryInput } from "../validations/checkout.validation.js";
 
 type ProductDocument = Product & {
@@ -123,16 +127,13 @@ const getSnapshotImage = (product: ProductDocument, variant?: ProductVariantSnap
   return product.images[0] ?? "";
 };
 
-const assertPaymentMethodEnabled = async (paymentMethod: CheckoutInput["paymentMethod"]) => {
+const assertCanOrder = async (paymentMethod: CheckoutInput["paymentMethod"]) => {
   const settings = await SettingsModel.findOne({}).lean();
-  const isEnabled =
-    paymentMethod === "cash_on_delivery"
-      ? settings?.cashOnDeliveryEnabled !== false
-      : paymentMethod === "bank_transfer"
-        ? settings?.bankTransferEnabled === true
-        : settings?.onlinePaymentEnabled === true;
+  // The storefront hides checkout too, but a page opened before the store closed can still send an order.
+  const closedReason = orderingClosedReason(settings);
+  if (closedReason) throw new ApiError(409, closedReason);
 
-  if (!isEnabled) {
+  if (!availablePaymentMethods(settings).includes(paymentMethod)) {
     throw new ApiError(400, "Selected payment method is not available");
   }
 };
@@ -157,6 +158,8 @@ const buildCheckoutItems = async (cart: Cart, session?: ClientSession) => {
 
   for (const cartItem of cart.items) {
     const product = await readProductForCheckout(cartItem.product.toString(), session);
+    // Catches bags saved before a size was required, or whose size has since been removed.
+    assertOptionsChosen(product, cartItem.selectedOptions ?? []);
     const variant = resolveCartVariant(product, cartItem.variantId, cartItem.optionSignature);
     const availableStock = variant?.stock ?? product.stock;
 
@@ -236,7 +239,7 @@ export const calculateCheckoutSummary = async (userId: string, input: CheckoutSu
 };
 
 export const completeCheckout = async (userId: string, input: CheckoutInput) => {
-  await assertPaymentMethodEnabled(input.paymentMethod);
+  await assertCanOrder(input.paymentMethod);
   const session = await mongoose.startSession();
 
   try {
@@ -312,7 +315,16 @@ export const completeCheckout = async (userId: string, input: CheckoutInput) => 
     // actually succeeded, and never let a notification failure surface as a
     // checkout failure (the order is already real at this point).
     if (createdOrder) {
-      const order = createdOrder as { _id: Types.ObjectId; customerName: string; totalAmount: number };
+      type PlacedOrder = Parameters<typeof sendNewOrderAlert>[0];
+      const order = createdOrder as PlacedOrder & { _id: Types.ObjectId; toObject: () => PlacedOrder };
+
+      // Not awaited: a slow mail server must not keep the shopper waiting on "Place order".
+      void sendOrderConfirmation(order.toObject()).catch((error: unknown) => {
+        logger.error("Failed to send order confirmation", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
+      });
+      void sendNewOrderAlert(order.toObject()).catch((error: unknown) => {
+        logger.error("Failed to email the store about a new order", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
+      });
 
       try {
         await notifyNewOrder(order.customerName, order.totalAmount, order._id);

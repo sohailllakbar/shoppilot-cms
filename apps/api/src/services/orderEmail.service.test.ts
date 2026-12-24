@@ -1,0 +1,118 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const sendEmail = vi.fn();
+const ownerFind = vi.fn();
+const settings = { current: null as Record<string, string> | null };
+
+vi.mock("../config/env.js", () => ({ env: { storefrontUrl: "https://{slug}.example.com/", adminUrl: "https://admin.example.com" } }));
+vi.mock("../models/settings.model.js", () => ({ SettingsModel: { findOne: () => ({ select: () => ({ lean: () => Promise.resolve(settings.current) }) }) } }));
+vi.mock("../models/store.model.js", () => ({ StoreModel: { findById: () => ({ select: () => Promise.resolve({ name: "Demo", slug: "demo" }) }) } }));
+vi.mock("../models/user.model.js", () => ({ UserModel: { find: (filter: unknown) => ({ select: () => ({ lean: () => Promise.resolve(ownerFind(filter)) }) }) } }));
+vi.mock("../utils/mailer.js", () => ({ sendEmail }));
+
+const { sendNewOrderAlert, sendOrderConfirmation, sendOrderStatusUpdate } = await import("./orderEmail.service.js");
+
+const order = {
+  _id: "65f000000000000000abc123",
+  storeId: "store-1",
+  customerEmail: "jane@example.net",
+  items: [
+    { name: "Linen <b>Dress</b>", quantity: 2, total: 9180, selectedOptions: [{ optionLabel: "Select size", valueLabel: "M" }, { optionLabel: "Color", valueLabel: "Sage" }] },
+    { name: "Scarf", quantity: 1, total: 1200, selectedOptions: [] }
+  ],
+  subtotal: 10380,
+  deliveryFee: 0,
+  discount: 380,
+  totalAmount: 10000,
+  paymentMethod: "cash_on_delivery",
+  shippingAddress: "House 1 <script>\nLahore"
+};
+const sent = () => sendEmail.mock.calls[0]![0] as { to: string; subject: string; html: string; text: string; replyTo?: string };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  sendEmail.mockResolvedValue(true);
+  settings.current = { storeName: "Demo Boutique", currencySymbol: "Rs", supportEmail: "help@demo.pk" };
+});
+
+describe("sendOrderConfirmation", () => {
+  it("tells the shopper what they ordered, including size and colour", async () => {
+    await sendOrderConfirmation(order);
+    expect(sent().to).toBe("jane@example.net");
+    expect(sent().subject).toBe("Your Demo Boutique order ORD-ABC123");
+    for (const part of ["× 2 (size: M, Color: Sage) - Rs 9,180", "Scarf × 1 - Rs 1,200", "Discount: -Rs 380", "Delivery: Free", "Total: Rs 10,000", "Cash on delivery", "https://demo.example.com/account"]) {
+      expect(sent().text).toContain(part);
+    }
+    expect(sent().replyTo).toBe("help@demo.pk");
+  });
+
+  it("tells a bank-transfer customer where to send the money, and nobody else", async () => {
+    settings.current!.bankTransferDetails = "Test Bank\nAccount <1234>";
+    await sendOrderConfirmation({ ...order, paymentMethod: "bank_transfer" });
+    expect(sent().text).toContain("Please send Rs 10,000 to:\nTest Bank\nAccount <1234>");
+    expect(sent().text).toContain("Write ORD-ABC123 as the payment note");
+    expect(sent().html).toContain("Test Bank<br>Account &lt;1234&gt;");
+    sendEmail.mockClear();
+    await sendOrderConfirmation(order);
+    expect(sent().text).not.toContain("Test Bank");
+  });
+
+  it("escapes everything a shopper or store typed", async () => {
+    await sendOrderConfirmation(order);
+    expect(sent().html).not.toMatch(/<script>|<b>Dress/);
+    expect(sent().html).toContain("&lt;script&gt;<br>Lahore");
+  });
+
+  it("does not use the placeholder support address", async () => {
+    settings.current = { storeName: "Demo", currencySymbol: "Rs", supportEmail: "support@example.com" };
+    await sendOrderConfirmation(order);
+    expect(sent().replyTo).toBeUndefined();
+    expect(sent().text).not.toContain("support@example.com");
+  });
+});
+
+describe("sendOrderStatusUpdate", () => {
+  it("says the order is on its way and how much cash to keep ready", async () => {
+    await sendOrderStatusUpdate({ ...order, status: "shipped" });
+    expect(sent().subject).toBe("Your Demo Boutique order ORD-ABC123 is on its way");
+    expect(sent().text).toContain("keep Rs 10,000 ready");
+    expect(sent().text).toContain("size: M, Color: Sage");
+    expect(sent().html).not.toMatch(/<b>Dress/);
+  });
+
+  it("does not ask for cash when the order was not cash on delivery, or was cancelled", async () => {
+    await sendOrderStatusUpdate({ ...order, status: "shipped", paymentMethod: "bank_transfer" });
+    await sendOrderStatusUpdate({ ...order, status: "cancelled" });
+    for (const [mail] of sendEmail.mock.calls) expect((mail as { text: string }).text).not.toContain("ready for cash");
+  });
+
+  it("stays quiet for internal steps and test orders", async () => {
+    await sendOrderStatusUpdate({ ...order, status: "pending" });
+    await sendOrderStatusUpdate({ ...order, status: "processing" });
+    await sendOrderStatusUpdate({ ...order, status: "shipped", source: "test" });
+    expect(sendEmail).not.toHaveBeenCalled();
+  });
+});
+
+describe("sendNewOrderAlert", () => {
+  const placed = { ...order, customerName: "Jane <i>Doe</i>", customerPhone: "0300 123-4567", items: [{ ...order.items[0]!, sku: "LIN-01" }] };
+
+  it("gives the store everything needed to pack and call, and replies to the shopper", async () => {
+    settings.current = { storeName: "Demo Boutique", currencySymbol: "Rs", storeEmail: "shop@demo.pk", supportEmail: "help@demo.pk" };
+    await expect(sendNewOrderAlert(placed)).resolves.toBe(true);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(sent()).toMatchObject({ to: "shop@demo.pk", replyTo: "jane@example.net", subject: "New order ORD-ABC123: Rs 10,000" });
+    for (const part of ["SKU: LIN-01", "size: M", "0300 123-4567", "Cash on delivery", "https://admin.example.com/orders/65f000000000000000abc123"]) expect(sent().text).toContain(part);
+    expect(sent().html).toContain('href="tel:03001234567"');
+    expect(sent().html).not.toMatch(/<i>Doe|<script>|<b>Dress/);
+    expect(ownerFind).not.toHaveBeenCalled();
+  });
+
+  it("writes to each active owner of this store while the store email is a placeholder", async () => {
+    settings.current = { storeName: "Demo", currencySymbol: "Rs", storeEmail: "support@example.com" };
+    ownerFind.mockReturnValue([{ email: "a@demo.pk" }, { email: "b@demo.pk" }]);
+    await sendNewOrderAlert(placed);
+    expect(sendEmail.mock.calls.map(([mail]) => (mail as { to: string }).to)).toEqual(["a@demo.pk", "b@demo.pk"]);
+    expect(ownerFind).toHaveBeenCalledWith(expect.objectContaining({ storeId: "store-1", staffTier: "owner", isActive: true }));
+  });
+});

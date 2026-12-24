@@ -17,13 +17,14 @@ import {
   listCategoriesSchema,
   updateCategorySchema
 } from "../validators/category.validation.js";
+import { liveContentOnly, staffOnly } from "../middleware/public-read.middleware.js";
 
 export const categoryRouter = Router();
 
 // optionalAuthenticate: shared by anonymous storefront traffic (x-store-slug)
 // and the admin app's own category pages (bearer token only) — see
 // auth.middleware.ts.
-categoryRouter.get("/", optionalAuthenticate, validate(listCategoriesSchema), listCategoriesController);
+categoryRouter.get("/", optionalAuthenticate, validate(listCategoriesSchema), liveContentOnly({ isActive: true }), listCategoriesController);
 categoryRouter.get(
   "/summary",
   authenticate,
@@ -31,7 +32,7 @@ categoryRouter.get(
   requirePermission("products", "view"),
   categorySummaryController
 );
-categoryRouter.get("/:id", optionalAuthenticate, validate(getCategoryByIdSchema), getCategoryController);
+categoryRouter.get("/:id", optionalAuthenticate, staffOnly, validate(getCategoryByIdSchema), getCategoryController);
 categoryRouter.post(
   "/",
   authenticate,

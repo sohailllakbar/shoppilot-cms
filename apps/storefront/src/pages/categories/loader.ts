@@ -1,4 +1,4 @@
-import { fetchStorefrontApi } from "../../lib/storefront";
+import { fetchStorefrontApi, loadStorefrontApi } from "../../lib/storefront";
 import { fallbackImage, productImage, type Category, type ProductListResponse } from "../../lib/storefront";
 
 export type CategoryWithCount = Category & {
@@ -12,7 +12,7 @@ export type CategoriesLoaderData = {
 
 export async function categoriesLoader(): Promise<CategoriesLoaderData> {
   const [categoriesData, productsData] = await Promise.all([
-    fetchStorefrontApi<{ items: Category[] }>("/api/categories?page=1&limit=100&isActive=true", { items: [] }),
+    loadStorefrontApi<{ items: Category[] }>("/api/categories?page=1&limit=100&isActive=true", { items: [] }),
     fetchStorefrontApi<ProductListResponse>("/api/products?page=1&limit=100&isActive=true", {
       items: [],
       pagination: { page: 1, limit: 100, total: 0, totalPages: 1 }

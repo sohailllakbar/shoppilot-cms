@@ -1,4 +1,4 @@
-import { fetchStorefrontApi } from "../../lib/storefront";
+import { fetchStorefrontApi, loadStorefrontApi } from "../../lib/storefront";
 import { buildProductCatalogQuery, normaliseCatalogPage, type CatalogParams } from "../../components/catalog/CatalogPage";
 import type { Category, ProductListResponse } from "../../lib/storefront";
 
@@ -14,7 +14,7 @@ export type CategoryListResponse = {
 };
 
 const loadCategory = async (slug: string) => {
-  const categoriesData = await fetchStorefrontApi<CategoryListResponse>("/api/categories?page=1&limit=100&isActive=true", { items: [] });
+  const categoriesData = await loadStorefrontApi<CategoryListResponse>("/api/categories?page=1&limit=100&isActive=true", { items: [] });
   const category = categoriesData.items.find((item) => item.slug === slug && item.isActive !== false);
   return { category, categories: categoriesData.items.filter((item) => item.isActive !== false) };
 };
@@ -43,7 +43,7 @@ export async function categoryDetailLoader({ params, request }: { params: { slug
 
   const [settingsData, productsData, filtersProductData] = await Promise.all([
     fetchStorefrontApi<SettingsResponse>("/api/settings", { settings: { currency: "PKR", currencySymbol: "PKR" } }),
-    fetchStorefrontApi<ProductListResponse>(`/api/products?${productQuery.toString()}`, { items: [], pagination: { page, limit: 12, total: 0, totalPages: 1 } }),
+    loadStorefrontApi<ProductListResponse>(`/api/products?${productQuery.toString()}`, { items: [], pagination: { page, limit: 12, total: 0, totalPages: 1 } }),
     fetchStorefrontApi<ProductListResponse>(`/api/products?page=1&limit=100&isActive=true&category=${category._id}`, { items: [], pagination: { page: 1, limit: 100, total: 0, totalPages: 1 } })
   ]);
 

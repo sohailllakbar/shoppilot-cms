@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { useAdminToast } from "../../components/AdminToast";
 import { AuthGuard } from "../../components/AuthGuard";
@@ -39,7 +39,7 @@ const summarizeMetadata = (entry: AuditLogEntry) => {
   return entries.map(([key, value]) => `${key}: ${typeof value === "object" ? JSON.stringify(value) : String(value)}`).join(" · ");
 };
 
-export default function PlatformAuditLogPage() {
+function PlatformAuditLogView() {
   const searchParams = useSearchParams();
   const toast = useAdminToast();
   const storeIdFilter = searchParams.get("storeId") ?? "";
@@ -185,5 +185,28 @@ export default function PlatformAuditLogPage() {
         </div>
       </AdminLayout>
     </AuthGuard>
+  );
+}
+
+/**
+ * `useSearchParams` opts a route out of static prerendering, and Next 15 turns
+ * that into a hard build error unless the reading component sits behind a
+ * Suspense boundary — which is why `next build` failed on this page while dev
+ * mode was perfectly happy. The boundary lets the rest of the route prerender
+ * and defers only the part that needs the query string.
+ */
+export default function PlatformAuditLogPage() {
+  return (
+    <Suspense
+      fallback={
+        <AuthGuard>
+          <AdminLayout>
+            <div className="px-4 py-10 text-sm text-zinc-500">Loading activity…</div>
+          </AdminLayout>
+        </AuthGuard>
+      }
+    >
+      <PlatformAuditLogView />
+    </Suspense>
   );
 }

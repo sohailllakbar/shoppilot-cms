@@ -1,6 +1,7 @@
 import express from "express";
 import { env } from "./config/env.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
+import { securityHeaders } from "./middleware/security.middleware.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { tenantContextMiddleware } from "./middleware/tenant-context.middleware.js";
 import { analyticsRoutes } from "./routes/analytics.routes.js";
@@ -40,6 +41,10 @@ import { wishlistRoutes } from "./routes/wishlist.routes.js";
 
 export const createApp = () => {
   const app = express();
+  app.disable("x-powered-by");
+  // Behind a proxy or load balancer the client IP (used by rate limiting) comes from X-Forwarded-For.
+  if (process.env.TRUST_PROXY) app.set("trust proxy", /^\d+$/.test(process.env.TRUST_PROXY) ? Number(process.env.TRUST_PROXY) : process.env.TRUST_PROXY === "true");
+  app.use(securityHeaders);
 
   app.use((req, res, next) => {
     const requestOrigin = req.headers.origin;
@@ -64,7 +69,7 @@ export const createApp = () => {
     next();
   });
 
-  app.use(express.json());
+  app.use(express.json({ limit: "1mb" }));
   app.use(tenantContextMiddleware);
 
   app.use("/api/analytics", analyticsRoutes);

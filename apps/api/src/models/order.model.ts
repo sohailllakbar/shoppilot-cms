@@ -173,6 +173,11 @@ const orderSchema = new Schema(
       required: true,
       index: true
     },
+    /** Set when a cancelled order's items went back on sale, so they are never returned twice. */
+    stockReturned: {
+      type: Boolean,
+      default: false
+    },
     source: {
       type: String,
       enum: orderSources,

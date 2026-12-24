@@ -1,5 +1,8 @@
 import { HeroSectionModel, type HeroSection } from "../models/heroSection.model.js";
+import { getStoreTimeZone } from "./settings.service.js";
 import { ApiError } from "../utils/api-error.js";
+import { liveSliderForToday } from "./heroSliderLive.service.js";
+import { resolveScheduleBoundary, toLocalDateInput } from "../utils/timezone.js";
 import type { UpdateHeroSectionInput } from "../validations/heroSection.validation.js";
 
 const sectionKey = "hero";
@@ -95,7 +98,16 @@ const isScheduleValid = (hero: HeroSection) => {
   return hero.startDate <= now && hero.endDate >= now;
 };
 
-const normalizeDates = (input: UpdateHeroSectionInput) => {
+/**
+ * The admin builder submits startDate/endDate as date-only values
+ * ("2026-12-25"), which the Zod schema's z.coerce.date() parses as UTC
+ * midnight for that calendar date — not yet anchored to the store's own
+ * timezone. Left as-is, "runs Dec 25" would start/stop at midnight *UTC*,
+ * hours off from the store's actual midnight (same bug class already fixed
+ * for the announcement bar — see utils/timezone.ts's resolveScheduleBoundary,
+ * shared from there rather than reimplemented here).
+ */
+const normalizeDates = async (input: UpdateHeroSectionInput): Promise<UpdateHeroSectionInput> => {
   if (input.alwaysShow) {
     return {
       ...input,
@@ -104,7 +116,17 @@ const normalizeDates = (input: UpdateHeroSectionInput) => {
     };
   }
 
-  return input;
+  if (!input.startDate && !input.endDate) {
+    return input;
+  }
+
+  const timeZone = await getStoreTimeZone();
+
+  return {
+    ...input,
+    startDate: input.startDate ? resolveScheduleBoundary(input.startDate, "start", timeZone) : input.startDate,
+    endDate: input.endDate ? resolveScheduleBoundary(input.endDate, "end", timeZone) : input.endDate
+  };
 };
 
 const publicSlide = (slide: HeroSection["slides"][number]) => ({
@@ -118,8 +140,10 @@ const publicSlide = (slide: HeroSection["slides"][number]) => ({
   imageAlt: slide.imageAlt,
   primaryButtonText: slide.primaryButtonText,
   primaryButtonLink: slide.primaryButtonLink,
+  showPrimaryButton: slide.showPrimaryButton,
   secondaryButtonText: slide.secondaryButtonText,
   secondaryButtonLink: slide.secondaryButtonLink,
+  showSecondaryButton: slide.showSecondaryButton,
   sortOrder: slide.sortOrder
 });
 
@@ -216,8 +240,32 @@ const publicHero = (hero: HeroSection) => ({
     showArrows: hero.showArrows,
     slides: hero.slides.filter((slide) => slide.isActive).sort((a, b) => a.sortOrder - b.sortOrder).map(publicSlide)
   },
-  deviceVisibility: hero.deviceVisibility
+  deviceVisibility: hero.deviceVisibility,
+  // The Text Over Image layout's *published* configuration, and nothing else:
+  // the draft copy has no path to this response. Null whenever the live
+  // layout is a different one, or Text Over Image was never published, in
+  // which case the storefront renders the classic flat fields above.
+  textOverImage: hero.heroStyle === "background_image" ? ((hero.textOverImage as { published?: unknown } | undefined)?.published ?? null) : null,
+  // The same rule for the Split layout: its published configuration only,
+  // and only while Split is the live layout.
+  split: hero.heroStyle === "split_layout" ? ((hero.split as { published?: unknown } | undefined)?.published ?? null) : null,
+  // And for Full Banner: its published configuration, only while it is live.
+  banner: hero.heroStyle === "designed_banner" ? ((hero.banner as { published?: unknown } | undefined)?.published ?? null) : null,
+  // And for the Banner Slider.
+  bannerSlider: hero.heroStyle === "slider" ? ((hero.slider as { published?: unknown } | undefined)?.published ?? null) : null
 });
+
+const omitLayoutBuilders = <T extends { textOverImage?: unknown; split?: unknown; banner?: unknown; slider?: unknown; bannerSlider?: unknown }>(value: T): Omit<T, "textOverImage" | "split" | "banner" | "slider"> => {
+  const { textOverImage: _textOverImage, split: _split, banner: _banner, slider: _slider, ...rest } = value;
+  void _textOverImage;
+  void _split;
+  void _banner;
+  void _slider;
+  return rest;
+};
+
+const isMongoDuplicateKeyError = (error: unknown): boolean =>
+  typeof error === "object" && error !== null && "code" in error && (error as { code?: number }).code === 11000;
 
 export const getHeroSection = async (pageKey: string) => {
   const normalizedPageKey = pageKey.toLowerCase();
@@ -227,16 +275,92 @@ export const getHeroSection = async (pageKey: string) => {
     return existing;
   }
 
-  return HeroSectionModel.create(defaultHero(normalizedPageKey));
+  try {
+    return await HeroSectionModel.create(defaultHero(normalizedPageKey));
+  } catch (error) {
+    // Two concurrent first-ever requests for a page with no hero doc yet
+    // (e.g. a brand-new store) can both see the findOne above return null
+    // and both reach this create — the loser hits the unique
+    // {storeId,pageKey,sectionKey} index as a duplicate-key error. Rather
+    // than surface that race as a 500, fetch the doc the winner just
+    // created and return that.
+    //
+    // (An upsert-based findOneAndUpdate would make this atomic in one round
+    // trip, but Mongoose's `timestamps: true` bumps `updatedAt` on every
+    // findOneAndUpdate call regardless of whether anything actually
+    // changed — which would silently invalidate updateHeroSection's
+    // optimistic-concurrency check on every single read. A plain create,
+    // recovered on the rare duplicate-key race, avoids that.)
+    if (isMongoDuplicateKeyError(error)) {
+      const created = await HeroSectionModel.findOne({ pageKey: normalizedPageKey, sectionKey });
+      if (created) return created;
+    }
+    throw error;
+  }
+};
+
+/**
+ * Rewrites a hero document's startDate/endDate from their stored boundary
+ * instants back to the plain "YYYY-MM-DD" the merchant chose, in the
+ * store's own timezone — exactly what an <input type="date"> needs, and
+ * what the admin builder should receive both when it first loads a hero
+ * AND in the response to every save (see getHeroSectionController and
+ * updateHeroSectionController). getHeroSection/getPublicHeroSection
+ * themselves must keep returning the real instants intact —
+ * getPublicHeroSection compares them against `new Date()` for
+ * isScheduleValid — so this conversion only ever happens at the admin
+ * response boundary, never to the stored document itself.
+ *
+ * Naively slicing either raw ISO string's first 10 characters instead reads
+ * the *UTC* calendar date, which lands a day behind the local one the
+ * merchant actually picked for any store timezone ahead of UTC on the
+ * "start" boundary specifically (start = local 00:00, which is still the
+ * *previous* day in UTC east of the meridian) — and re-saving that misread
+ * date-only string re-triggers resolveScheduleBoundary, silently shifting
+ * the schedule a day earlier on every save that doesn't even touch the date
+ * fields, including the very save that just set them.
+ */
+const toEditingShape = (hero: Awaited<ReturnType<typeof getHeroSection>>, timeZone: string) => ({
+  // The Text Over Image and Split draft/published documents have their own
+  // endpoints (heroTextOverImage.service.ts, heroSplit.service.ts); keeping them
+  // out of this payload stops the classic form from carrying a large,
+  // unrelated blob round trip.
+  ...omitLayoutBuilders(hero.toObject()),
+  startDate: toLocalDateInput(hero.startDate ?? null, timeZone),
+  endDate: toLocalDateInput(hero.endDate ?? null, timeZone)
+});
+
+export const getHeroSectionForEditing = async (pageKey: string) => {
+  const [hero, timeZone] = await Promise.all([getHeroSection(pageKey), getStoreTimeZone()]);
+  return toEditingShape(hero, timeZone);
 };
 
 export const updateHeroSection = async (pageKey: string, input: UpdateHeroSectionInput, userId: string) => {
-  const existing = await getHeroSection(pageKey);
-  const updated = await HeroSectionModel.findByIdAndUpdate(
-    existing._id,
+  const normalizedPageKey = pageKey.toLowerCase();
+  const { expectedUpdatedAt, ...updateInput } = input;
+
+  // getHeroSection recovers from the rare duplicate-key race on a brand-new
+  // page's first save on its own, so it's safe to run alongside the
+  // (unrelated) store-timezone lookup inside normalizeDates instead of
+  // after it — these two Mongo round trips don't depend on each other.
+  const [, normalizedInput] = await Promise.all([getHeroSection(normalizedPageKey), normalizeDates(updateInput)]);
+
+  // Optimistic concurrency: when the admin sends back the updatedAt it
+  // loaded the hero with, fold it into the filter so the write only lands
+  // if nothing else has saved in between (an atomic compare-and-swap,
+  // rather than a separate read-then-write check that would itself race).
+  // Without this, two admins editing at once silently last-write-win —
+  // e.g. one adding slides while the other saves a stale, slide-less copy
+  // over it moments later.
+  const updated = await HeroSectionModel.findOneAndUpdate(
     {
-      ...normalizeDates(input),
-      pageKey: pageKey.toLowerCase(),
+      pageKey: normalizedPageKey,
+      sectionKey,
+      ...(expectedUpdatedAt ? { updatedAt: expectedUpdatedAt } : {})
+    },
+    {
+      ...normalizedInput,
+      pageKey: normalizedPageKey,
       sectionKey,
       updatedBy: userId
     },
@@ -244,10 +368,17 @@ export const updateHeroSection = async (pageKey: string, input: UpdateHeroSectio
   );
 
   if (!updated) {
+    if (expectedUpdatedAt) {
+      throw new ApiError(409, "This hero section was changed by someone else since you loaded it. Refresh to see the latest version before saving again.");
+    }
     throw new ApiError(404, "Hero section not found");
   }
 
-  return updated;
+  // Shape the response the same way getHeroSectionForEditing does, so the
+  // admin form's post-save state has correct local dates immediately
+  // instead of only after its next full reload.
+  const timeZone = await getStoreTimeZone();
+  return toEditingShape(updated, timeZone);
 };
 
 export const getPublicHeroSection = async (pageKey: string) => {
@@ -257,5 +388,7 @@ export const getPublicHeroSection = async (pageKey: string) => {
     return { hero: null };
   }
 
-  return { hero: publicHero(hero) };
+  const result = publicHero(hero);
+  // A slide can have its own dates; the slider shown today leaves out the ones outside them.
+  return { hero: { ...result, bannerSlider: await liveSliderForToday(result.bannerSlider) } };
 };

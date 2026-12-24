@@ -1,4 +1,4 @@
-import { fetchStorefrontApi } from "../../lib/storefront";
+import { fetchStorefrontApi, loadStorefrontApi } from "../../lib/storefront";
 import { buildCollectionCatalogQuery, normaliseCatalogPage, type CatalogParams } from "../../components/catalog/CatalogPage";
 import { type Category, type CollectionDetailResponse, type ProductListResponse } from "../../lib/storefront";
 
@@ -30,7 +30,7 @@ export async function collectionDetailLoader({ params, request }: { params: { sl
   const collectionQuery = buildCollectionCatalogQuery(queryParams, page);
 
   const [data, settingsData, categoriesData, filtersProductData] = await Promise.all([
-    fetchStorefrontApi<CollectionDetailResponse>(`/api/collections/slug/${slug}?${collectionQuery.toString()}`, {
+    loadStorefrontApi<CollectionDetailResponse>(`/api/collections/slug/${slug}?${collectionQuery.toString()}`, {
       collection: { _id: "", name: "", slug: "", description: "", image: "" },
       products: [],
       pagination: { page, limit: 12, total: 0, totalPages: 1 }

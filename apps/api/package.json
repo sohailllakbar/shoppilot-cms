@@ -12,6 +12,7 @@
     "migrate:multi-tenant": "tsx src/scripts/migrate-multi-tenant.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.123.0",
     "bcryptjs": "^3.0.2",
     "cloudinary": "^2.8.0",
     "dotenv": "^16.5.0",

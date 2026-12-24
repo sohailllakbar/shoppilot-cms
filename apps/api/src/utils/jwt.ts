@@ -14,6 +14,8 @@ export type AuthTokenPayload = {
   // it just lets /api/auth/me tell the admin UI "you're looking at this
   // store as someone else right now" so it can show a banner.
   impersonatedBy?: { userId: string; email: string } | null;
+  // Issue time in seconds, added by jsonwebtoken itself.
+  iat?: number;
 };
 
 export const signAuthToken = (payload: AuthTokenPayload, options?: { expiresIn?: SignOptions["expiresIn"] }) => {

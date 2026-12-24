@@ -107,7 +107,7 @@
                 "register"
               ]
             },
-            "description": "Development bootstrap request for an admin user."
+            "description": "Public registration only creates customer accounts; the role field is ignored. Create staff accounts through their own endpoints or scripts."
           },
           "response": []
         },
@@ -146,7 +146,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"ShopPilot Customer\",\n  \"email\": \"{{customer_email}}\",\n  \"password\": \"{{customer_password}}\",\n  \"role\": \"customer\"\n}",
+              "raw": "{\n  \"name\": \"ShopPilot Customer\",\n  \"email\": \"{{customer_email}}\",\n  \"password\": \"{{customer_password}}\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -164,7 +164,81 @@
                 "register"
               ]
             },
-            "description": "Development bootstrap request for a customer user."
+            "description": "Public customer registration for the current store."
+          },
+          "response": []
+        },
+        {
+          "name": "Forgot Password",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{customer_email}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/forgot-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "forgot-password"
+              ]
+            },
+            "description": "Emails a reset link if the account exists. The reply is the same either way."
+          },
+          "response": []
+        },
+        {
+          "name": "Reset Password",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{password_reset_token}}\",\n  \"password\": \"{{customer_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/reset-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "reset-password"
+              ]
+            },
+            "description": "Token comes from the emailed link, after #token=."
           },
           "response": []
         },
@@ -468,7 +542,14 @@
           ],
           "request": {
             "auth": {
-              "type": "noauth"
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "GET",
             "header": [],
@@ -742,7 +823,14 @@
           ],
           "request": {
             "auth": {
-              "type": "noauth"
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "GET",
             "header": [],
@@ -1275,7 +1363,14 @@
           ],
           "request": {
             "auth": {
-              "type": "noauth"
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "POST",
             "header": [
@@ -1354,6 +1449,62 @@
                 {
                   "key": "limit",
                   "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Orders To Collect",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/orders?page=1&limit=20&payment=outstanding",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "payment",
+                  "value": "outstanding"
                 }
               ]
             }
@@ -1456,6 +1607,122 @@
                 "orders",
                 "{{order_id}}",
                 "status"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mark Order Paid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentReference\": \"Courier receipt 1024\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{order_id}}/mark-paid",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{order_id}}",
+                "mark-paid"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Undo Order Payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{order_id}}/undo-payment",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{order_id}}",
+                "undo-payment"
               ]
             }
           },
@@ -4735,7 +5002,14 @@
           ],
           "request": {
             "auth": {
-              "type": "noauth"
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "POST",
             "header": [
@@ -5498,7 +5772,7 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/reviews/product/{{product_id}}?page=1&limit=20&status=approved",
+              "raw": "{{base_url}}/api/reviews/product/{{product_id}}?page=1&limit=20",
               "host": [
                 "{{base_url}}"
               ],
@@ -5968,7 +6242,14 @@
           ],
           "request": {
             "auth": {
-              "type": "noauth"
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "GET",
             "header": [],
@@ -6339,7 +6620,14 @@
           ],
           "request": {
             "auth": {
-              "type": "noauth"
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "GET",
             "header": [],
@@ -6713,7 +7001,14 @@
           ],
           "request": {
             "auth": {
-              "type": "noauth"
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "GET",
             "header": [],
@@ -9831,6 +10126,16 @@
             }
           ],
           "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
             "method": "POST",
             "header": [],
             "body": {
@@ -9854,7 +10159,52 @@
                 "image"
               ]
             },
-            "description": "Select a JPG, JPEG, PNG, or WEBP file before running."
+            "description": "Admin only (super_admin or store_admin). Select a JPG, JPEG, PNG, or WEBP file before running. The image is stored in the signed-in store's own Cloudinary folder."
+          },
+          "response": []
+        },
+        {
+          "name": "Upload Image - no token is rejected",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Anonymous upload is refused with 401', function () { pm.response.to.have.status(401); });",
+                  "pm.test('Nothing was uploaded', function () { const json = pm.response.json(); pm.expect(json.success).to.eql(false); pm.expect((json.data || {}).url).to.be.undefined; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "value": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/uploads/image",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "uploads",
+                "image"
+              ]
+            },
+            "description": "Negative check: with no Authorization header the upload endpoint must answer 401 and store nothing. A file can be selected or left empty; the request is refused before the file is read."
           },
           "response": []
         }
@@ -11009,6 +11359,1335 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Get Text Over Image Hero (draft + published)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('hero_revision', String((json.data || {}).revision || 0));",
+                  "pm.test('Draft and published are separate fields', function () { pm.expect(json.data).to.have.property('draft'); pm.expect(json.data).to.have.property('published'); pm.expect(json.data).to.have.property('hasUnpublishedChanges'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/text-over-image",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "text-over-image"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Save Text Over Image Draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('hero_revision', String((json.data || {}).revision || 0));",
+                  "pm.test('Saving a draft does not publish', function () { pm.expect(json.data.draft).to.be.an('object'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/text-over-image/draft",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "text-over-image",
+                "draft"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"config\": {\n    \"schemaVersion\": 2,\n    \"layout\": \"text_over_image\",\n    \"content\": {\n      \"eyebrow\": \"New season\",\n      \"heading\": \"Postman QA Hero\",\n      \"highlight\": \"\",\n      \"highlightPlacement\": \"newline\",\n      \"description\": \"Created from the Postman collection.\"\n    },\n    \"typography\": {\n      \"fontFamily\": \"theme\",\n      \"headingWeight\": 700,\n      \"headingLineHeight\": 1.05,\n      \"headingLetterSpacing\": -15,\n      \"headingColor\": \"#ffffff\",\n      \"descriptionColor\": \"#f1f5f9\",\n      \"eyebrowSize\": 13,\n      \"eyebrowColor\": \"#ffffff\",\n      \"eyebrowUppercase\": true,\n      \"highlightColor\": \"#e8c9a0\",\n      \"textShadow\": \"none\"\n    },\n    \"background\": {\n      \"images\": {\n        \"desktop\": {\n          \"url\": \"https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1920&q=80\",\n          \"width\": 1920,\n          \"height\": 1280\n        },\n        \"tablet\": null,\n        \"mobile\": null\n      },\n      \"altText\": \"A model in a spring outfit\",\n      \"fit\": \"cover\",\n      \"fallbackColor\": \"#111827\"\n    },\n    \"frame\": {\n      \"width\": \"full\",\n      \"customWidth\": 1200,\n      \"marginTop\": 0,\n      \"marginBottom\": 0,\n      \"radius\": 0,\n      \"contentOffsetX\": 0,\n      \"contentOffsetY\": 0\n    },\n    \"overlay\": {\n      \"enabled\": true,\n      \"preset\": \"left_gradient\",\n      \"type\": \"linear\",\n      \"color\": \"#000000\",\n      \"opacity\": 100,\n      \"angle\": 90,\n      \"radialPosition\": \"center\",\n      \"stops\": [\n        {\n          \"color\": \"#000000\",\n          \"opacity\": 75,\n          \"position\": 0\n        },\n        {\n          \"color\": \"#000000\",\n          \"opacity\": 0,\n          \"position\": 70\n        }\n      ]\n    },\n    \"panel\": {\n      \"enabled\": false,\n      \"color\": \"#000000\",\n      \"opacity\": 35,\n      \"padding\": 32,\n      \"radius\": 12\n    },\n    \"buttons\": {\n      \"primary\": {\n        \"label\": \"Shop Now\",\n        \"link\": {\n          \"type\": \"page\",\n          \"value\": \"/products\",\n          \"label\": \"All products\"\n        },\n        \"variant\": \"solid\",\n        \"size\": \"lg\",\n        \"background\": \"#ffffff\",\n        \"color\": \"#111827\",\n        \"borderColor\": \"#ffffff\",\n        \"borderWidth\": 0,\n        \"radius\": 999,\n        \"icon\": \"arrow_right\",\n        \"iconPosition\": \"right\",\n        \"hover\": \"lift\",\n        \"newTab\": false\n      },\n      \"secondary\": {\n        \"label\": \"View Collections\",\n        \"link\": {\n          \"type\": \"page\",\n          \"value\": \"/categories\",\n          \"label\": \"All categories\"\n        },\n        \"variant\": \"outline\",\n        \"size\": \"lg\",\n        \"background\": \"transparent\",\n        \"color\": \"#ffffff\",\n        \"borderColor\": \"#ffffff\",\n        \"borderWidth\": 2,\n        \"radius\": 999,\n        \"icon\": \"none\",\n        \"iconPosition\": \"right\",\n        \"hover\": \"fill\",\n        \"newTab\": false\n      },\n      \"gap\": 12,\n      \"align\": \"auto\"\n    },\n    \"animation\": {\n      \"type\": \"fade\",\n      \"duration\": 600,\n      \"delay\": 0\n    },\n    \"advanced\": {\n      \"anchorId\": \"\",\n      \"className\": \"\",\n      \"headingTag\": \"h1\",\n      \"ariaLabel\": \"\"\n    },\n    \"visibility\": {\n      \"enabled\": true,\n      \"devices\": {\n        \"desktop\": true,\n        \"tablet\": true,\n        \"mobile\": true\n      }\n    },\n    \"schedule\": {\n      \"alwaysShow\": true,\n      \"startDate\": null,\n      \"endDate\": null\n    },\n    \"responsive\": {\n      \"base\": {\n        \"height\": {\n          \"preset\": \"large\",\n          \"custom\": 680\n        },\n        \"contentPosition\": \"center_left\",\n        \"textAlign\": \"left\",\n        \"contentMaxWidth\": 620,\n        \"paddingX\": 64,\n        \"paddingY\": 64,\n        \"contentGap\": 20,\n        \"imageFocal\": {\n          \"x\": 50,\n          \"y\": 50\n        },\n        \"imageZoom\": 100,\n        \"headingSize\": 64,\n        \"descriptionSize\": 18,\n        \"buttonsLayout\": \"inline\",\n        \"buttonsFullWidth\": false,\n        \"showEyebrow\": true,\n        \"showHighlight\": true,\n        \"showDescription\": true,\n        \"showPrimaryButton\": true,\n        \"showSecondaryButton\": false\n      },\n      \"tablet\": {},\n      \"mobile\": {}\n    },\n    \"copy\": {\n      \"tablet\": {},\n      \"mobile\": {}\n    }\n  },\n  \"expectedRevision\": {{hero_revision}}\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Publish Text Over Image Hero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('hero_revision', String((json.data || {}).revision || 0));",
+                  "pm.test('Published matches draft', function () { pm.expect(json.data.published).to.be.an('object'); pm.expect(json.data.hasUnpublishedChanges).to.eql(false); pm.expect(json.data.liveLayout).to.eql('background_image'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/text-over-image/publish",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "text-over-image",
+                "publish"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"config\": {\n    \"schemaVersion\": 2,\n    \"layout\": \"text_over_image\",\n    \"content\": {\n      \"eyebrow\": \"New season\",\n      \"heading\": \"Postman QA Hero\",\n      \"highlight\": \"\",\n      \"highlightPlacement\": \"newline\",\n      \"description\": \"Created from the Postman collection.\"\n    },\n    \"typography\": {\n      \"fontFamily\": \"theme\",\n      \"headingWeight\": 700,\n      \"headingLineHeight\": 1.05,\n      \"headingLetterSpacing\": -15,\n      \"headingColor\": \"#ffffff\",\n      \"descriptionColor\": \"#f1f5f9\",\n      \"eyebrowSize\": 13,\n      \"eyebrowColor\": \"#ffffff\",\n      \"eyebrowUppercase\": true,\n      \"highlightColor\": \"#e8c9a0\",\n      \"textShadow\": \"none\"\n    },\n    \"background\": {\n      \"images\": {\n        \"desktop\": {\n          \"url\": \"https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1920&q=80\",\n          \"width\": 1920,\n          \"height\": 1280\n        },\n        \"tablet\": null,\n        \"mobile\": null\n      },\n      \"altText\": \"A model in a spring outfit\",\n      \"fit\": \"cover\",\n      \"fallbackColor\": \"#111827\"\n    },\n    \"frame\": {\n      \"width\": \"full\",\n      \"customWidth\": 1200,\n      \"marginTop\": 0,\n      \"marginBottom\": 0,\n      \"radius\": 0,\n      \"contentOffsetX\": 0,\n      \"contentOffsetY\": 0\n    },\n    \"overlay\": {\n      \"enabled\": true,\n      \"preset\": \"left_gradient\",\n      \"type\": \"linear\",\n      \"color\": \"#000000\",\n      \"opacity\": 100,\n      \"angle\": 90,\n      \"radialPosition\": \"center\",\n      \"stops\": [\n        {\n          \"color\": \"#000000\",\n          \"opacity\": 75,\n          \"position\": 0\n        },\n        {\n          \"color\": \"#000000\",\n          \"opacity\": 0,\n          \"position\": 70\n        }\n      ]\n    },\n    \"panel\": {\n      \"enabled\": false,\n      \"color\": \"#000000\",\n      \"opacity\": 35,\n      \"padding\": 32,\n      \"radius\": 12\n    },\n    \"buttons\": {\n      \"primary\": {\n        \"label\": \"Shop Now\",\n        \"link\": {\n          \"type\": \"page\",\n          \"value\": \"/products\",\n          \"label\": \"All products\"\n        },\n        \"variant\": \"solid\",\n        \"size\": \"lg\",\n        \"background\": \"#ffffff\",\n        \"color\": \"#111827\",\n        \"borderColor\": \"#ffffff\",\n        \"borderWidth\": 0,\n        \"radius\": 999,\n        \"icon\": \"arrow_right\",\n        \"iconPosition\": \"right\",\n        \"hover\": \"lift\",\n        \"newTab\": false\n      },\n      \"secondary\": {\n        \"label\": \"View Collections\",\n        \"link\": {\n          \"type\": \"page\",\n          \"value\": \"/categories\",\n          \"label\": \"All categories\"\n        },\n        \"variant\": \"outline\",\n        \"size\": \"lg\",\n        \"background\": \"transparent\",\n        \"color\": \"#ffffff\",\n        \"borderColor\": \"#ffffff\",\n        \"borderWidth\": 2,\n        \"radius\": 999,\n        \"icon\": \"none\",\n        \"iconPosition\": \"right\",\n        \"hover\": \"fill\",\n        \"newTab\": false\n      },\n      \"gap\": 12,\n      \"align\": \"auto\"\n    },\n    \"animation\": {\n      \"type\": \"fade\",\n      \"duration\": 600,\n      \"delay\": 0\n    },\n    \"advanced\": {\n      \"anchorId\": \"\",\n      \"className\": \"\",\n      \"headingTag\": \"h1\",\n      \"ariaLabel\": \"\"\n    },\n    \"visibility\": {\n      \"enabled\": true,\n      \"devices\": {\n        \"desktop\": true,\n        \"tablet\": true,\n        \"mobile\": true\n      }\n    },\n    \"schedule\": {\n      \"alwaysShow\": true,\n      \"startDate\": null,\n      \"endDate\": null\n    },\n    \"responsive\": {\n      \"base\": {\n        \"height\": {\n          \"preset\": \"large\",\n          \"custom\": 680\n        },\n        \"contentPosition\": \"center_left\",\n        \"textAlign\": \"left\",\n        \"contentMaxWidth\": 620,\n        \"paddingX\": 64,\n        \"paddingY\": 64,\n        \"contentGap\": 20,\n        \"imageFocal\": {\n          \"x\": 50,\n          \"y\": 50\n        },\n        \"imageZoom\": 100,\n        \"headingSize\": 64,\n        \"descriptionSize\": 18,\n        \"buttonsLayout\": \"inline\",\n        \"buttonsFullWidth\": false,\n        \"showEyebrow\": true,\n        \"showHighlight\": true,\n        \"showDescription\": true,\n        \"showPrimaryButton\": true,\n        \"showSecondaryButton\": false\n      },\n      \"tablet\": {},\n      \"mobile\": {}\n    },\n    \"copy\": {\n      \"tablet\": {},\n      \"mobile\": {}\n    }\n  },\n  \"expectedRevision\": {{hero_revision}}\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Discard Text Over Image Draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('hero_revision', String((json.data || {}).revision || 0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/text-over-image/discard-draft",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "text-over-image",
+                "discard-draft"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedRevision\": {{hero_revision}}\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Text Over Image Published Versions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('hero_revision', String((json.data || {}).revision || 0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/text-over-image/history",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "text-over-image",
+                "history"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Split Published Versions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('hero_revision', String((json.data || {}).revision || 0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/split/history",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "history"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Split Hero (draft + published)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('split_revision', String((json.data || {}).revision || 0));",
+                  "pm.test('Draft and published are separate fields', function () { pm.expect(json.data).to.have.property('draft'); pm.expect(json.data).to.have.property('published'); pm.expect(json.data).to.have.property('hasUnpublishedChanges'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/split",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Save Split Draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('split_revision', String((json.data || {}).revision || 0));",
+                  "pm.test('Saving a draft does not publish', function () { pm.expect(json.data.draft).to.be.an('object'); pm.expect(json.data.draft.panels).to.have.lengthOf(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/split/draft",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "draft"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"config\": {\n    \"schemaVersion\": 1,\n    \"layout\": \"split\",\n    \"panels\": [\n      {\n        \"id\": \"photo\",\n        \"kind\": \"photo\",\n        \"images\": {\n          \"desktop\": {\n            \"url\": \"https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1920&q=80\",\n            \"width\": 1920,\n            \"height\": 1280\n          },\n          \"tablet\": null,\n          \"mobile\": null\n        },\n        \"altText\": \"A model in a spring outfit\",\n        \"fit\": \"cover\",\n        \"fallbackColor\": \"#1e293b\",\n        \"radius\": 24,\n        \"responsive\": {\n          \"base\": {\n            \"focal\": {\n              \"x\": 50,\n              \"y\": 50\n            },\n            \"zoom\": 100\n          },\n          \"tablet\": {},\n          \"mobile\": {}\n        }\n      },\n      {\n        \"id\": \"words\",\n        \"kind\": \"words\",\n        \"content\": {\n          \"eyebrow\": \"New season\",\n          \"heading\": \"Postman QA Split\",\n          \"highlight\": \"\",\n          \"highlightPlacement\": \"newline\",\n          \"description\": \"Created from the Postman collection.\"\n        },\n        \"typography\": {\n          \"fontFamily\": \"theme\",\n          \"headingWeight\": 700,\n          \"headingLineHeight\": 1.05,\n          \"headingLetterSpacing\": -15,\n          \"headingColor\": \"#ffffff\",\n          \"descriptionColor\": \"#f1f5f9\",\n          \"eyebrowSize\": 13,\n          \"eyebrowColor\": \"#ffffff\",\n          \"eyebrowUppercase\": true,\n          \"highlightColor\": \"#e8c9a0\"\n        },\n        \"buttons\": {\n          \"primary\": {\n            \"label\": \"Shop Now\",\n            \"link\": {\n              \"type\": \"page\",\n              \"value\": \"/products\",\n              \"label\": \"All products\"\n            },\n            \"variant\": \"solid\",\n            \"size\": \"lg\",\n            \"background\": \"#ffffff\",\n            \"color\": \"#111827\",\n            \"borderColor\": \"#ffffff\",\n            \"borderWidth\": 0,\n            \"radius\": 999,\n            \"icon\": \"arrow_right\",\n            \"iconPosition\": \"right\",\n            \"hover\": \"lift\",\n            \"newTab\": false\n          },\n          \"secondary\": {\n            \"label\": \"View Collections\",\n            \"link\": {\n              \"type\": \"page\",\n              \"value\": \"/categories\",\n              \"label\": \"All categories\"\n            },\n            \"variant\": \"outline\",\n            \"size\": \"lg\",\n            \"background\": \"transparent\",\n            \"color\": \"#ffffff\",\n            \"borderColor\": \"#ffffff\",\n            \"borderWidth\": 2,\n            \"radius\": 999,\n            \"icon\": \"none\",\n            \"iconPosition\": \"right\",\n            \"hover\": \"fill\",\n            \"newTab\": false\n          },\n          \"gap\": 12,\n          \"align\": \"auto\"\n        },\n        \"background\": {\n          \"color\": \"#020617\"\n        },\n        \"radius\": 24,\n        \"responsive\": {\n          \"base\": {\n            \"align\": \"left\",\n            \"position\": \"middle\",\n            \"paddingX\": 56,\n            \"paddingY\": 40,\n            \"contentMaxWidth\": 520,\n            \"contentGap\": 20,\n            \"headingSize\": 52,\n            \"descriptionSize\": 18,\n            \"buttonsLayout\": \"inline\",\n            \"buttonsFullWidth\": false,\n            \"showEyebrow\": true,\n            \"showHighlight\": true,\n            \"showDescription\": true,\n            \"showPrimaryButton\": true,\n            \"showSecondaryButton\": false\n          },\n          \"tablet\": {},\n          \"mobile\": {}\n        },\n        \"copy\": {\n          \"tablet\": {},\n          \"mobile\": {}\n        }\n      }\n    ],\n    \"row\": {\n      \"frame\": {\n        \"width\": \"contained\",\n        \"customWidth\": 1200,\n        \"marginTop\": 24,\n        \"marginBottom\": 24\n      },\n      \"gap\": 0,\n      \"responsive\": {\n        \"base\": {\n          \"arrangement\": \"side_by_side\",\n          \"ratio\": \"50_50\",\n          \"height\": {\n            \"preset\": \"medium\",\n            \"custom\": 620\n          },\n          \"stackOrder\": \"photo_first\"\n        },\n        \"tablet\": {},\n        \"mobile\": {\n          \"arrangement\": \"stacked\"\n        }\n      }\n    },\n    \"advanced\": {\n      \"anchorId\": \"\",\n      \"className\": \"\",\n      \"headingTag\": \"h1\",\n      \"ariaLabel\": \"\"\n    },\n    \"visibility\": {\n      \"enabled\": true,\n      \"devices\": {\n        \"desktop\": true,\n        \"tablet\": true,\n        \"mobile\": true\n      }\n    },\n    \"schedule\": {\n      \"alwaysShow\": true,\n      \"startDate\": null,\n      \"endDate\": null\n    }\n  },\n  \"expectedRevision\": {{split_revision}}\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Publish Split Without a Photo (expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Refused with 400', function () { pm.expect(pm.response.code).to.eql(400); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Says a photo is needed', function () { pm.expect(json.success).to.eql(false); pm.expect(json.errors.map(function (e) { return e.message; })).to.include('Add a photo before publishing'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/split/publish",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "publish"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"config\": {\n    \"schemaVersion\": 1,\n    \"layout\": \"split\",\n    \"panels\": [\n      {\n        \"id\": \"photo\",\n        \"kind\": \"photo\",\n        \"images\": {\n          \"desktop\": null,\n          \"tablet\": null,\n          \"mobile\": null\n        },\n        \"altText\": \"A model in a spring outfit\",\n        \"fit\": \"cover\",\n        \"fallbackColor\": \"#1e293b\",\n        \"radius\": 24,\n        \"responsive\": {\n          \"base\": {\n            \"focal\": {\n              \"x\": 50,\n              \"y\": 50\n            },\n            \"zoom\": 100\n          },\n          \"tablet\": {},\n          \"mobile\": {}\n        }\n      },\n      {\n        \"id\": \"words\",\n        \"kind\": \"words\",\n        \"content\": {\n          \"eyebrow\": \"New season\",\n          \"heading\": \"Postman QA Split\",\n          \"highlight\": \"\",\n          \"highlightPlacement\": \"newline\",\n          \"description\": \"Created from the Postman collection.\"\n        },\n        \"typography\": {\n          \"fontFamily\": \"theme\",\n          \"headingWeight\": 700,\n          \"headingLineHeight\": 1.05,\n          \"headingLetterSpacing\": -15,\n          \"headingColor\": \"#ffffff\",\n          \"descriptionColor\": \"#f1f5f9\",\n          \"eyebrowSize\": 13,\n          \"eyebrowColor\": \"#ffffff\",\n          \"eyebrowUppercase\": true,\n          \"highlightColor\": \"#e8c9a0\"\n        },\n        \"buttons\": {\n          \"primary\": {\n            \"label\": \"Shop Now\",\n            \"link\": {\n              \"type\": \"page\",\n              \"value\": \"/products\",\n              \"label\": \"All products\"\n            },\n            \"variant\": \"solid\",\n            \"size\": \"lg\",\n            \"background\": \"#ffffff\",\n            \"color\": \"#111827\",\n            \"borderColor\": \"#ffffff\",\n            \"borderWidth\": 0,\n            \"radius\": 999,\n            \"icon\": \"arrow_right\",\n            \"iconPosition\": \"right\",\n            \"hover\": \"lift\",\n            \"newTab\": false\n          },\n          \"secondary\": {\n            \"label\": \"View Collections\",\n            \"link\": {\n              \"type\": \"page\",\n              \"value\": \"/categories\",\n              \"label\": \"All categories\"\n            },\n            \"variant\": \"outline\",\n            \"size\": \"lg\",\n            \"background\": \"transparent\",\n            \"color\": \"#ffffff\",\n            \"borderColor\": \"#ffffff\",\n            \"borderWidth\": 2,\n            \"radius\": 999,\n            \"icon\": \"none\",\n            \"iconPosition\": \"right\",\n            \"hover\": \"fill\",\n            \"newTab\": false\n          },\n          \"gap\": 12,\n          \"align\": \"auto\"\n        },\n        \"background\": {\n          \"color\": \"#020617\"\n        },\n        \"radius\": 24,\n        \"responsive\": {\n          \"base\": {\n            \"align\": \"left\",\n            \"position\": \"middle\",\n            \"paddingX\": 56,\n            \"paddingY\": 40,\n            \"contentMaxWidth\": 520,\n            \"contentGap\": 20,\n            \"headingSize\": 52,\n            \"descriptionSize\": 18,\n            \"buttonsLayout\": \"inline\",\n            \"buttonsFullWidth\": false,\n            \"showEyebrow\": true,\n            \"showHighlight\": true,\n            \"showDescription\": true,\n            \"showPrimaryButton\": true,\n            \"showSecondaryButton\": false\n          },\n          \"tablet\": {},\n          \"mobile\": {}\n        },\n        \"copy\": {\n          \"tablet\": {},\n          \"mobile\": {}\n        }\n      }\n    ],\n    \"row\": {\n      \"frame\": {\n        \"width\": \"contained\",\n        \"customWidth\": 1200,\n        \"marginTop\": 24,\n        \"marginBottom\": 24\n      },\n      \"gap\": 0,\n      \"responsive\": {\n        \"base\": {\n          \"arrangement\": \"side_by_side\",\n          \"ratio\": \"50_50\",\n          \"height\": {\n            \"preset\": \"medium\",\n            \"custom\": 620\n          },\n          \"stackOrder\": \"photo_first\"\n        },\n        \"tablet\": {},\n        \"mobile\": {\n          \"arrangement\": \"stacked\"\n        }\n      }\n    },\n    \"advanced\": {\n      \"anchorId\": \"\",\n      \"className\": \"\",\n      \"headingTag\": \"h1\",\n      \"ariaLabel\": \"\"\n    },\n    \"visibility\": {\n      \"enabled\": true,\n      \"devices\": {\n        \"desktop\": true,\n        \"tablet\": true,\n        \"mobile\": true\n      }\n    },\n    \"schedule\": {\n      \"alwaysShow\": true,\n      \"startDate\": null,\n      \"endDate\": null\n    }\n  }\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Publish Split Hero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('split_revision', String((json.data || {}).revision || 0));",
+                  "pm.test('Published matches draft and Split is live', function () { pm.expect(json.data.published).to.be.an('object'); pm.expect(json.data.hasUnpublishedChanges).to.eql(false); pm.expect(json.data.liveLayout).to.eql('split_layout'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/split/publish",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "publish"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"config\": {\n    \"schemaVersion\": 1,\n    \"layout\": \"split\",\n    \"panels\": [\n      {\n        \"id\": \"photo\",\n        \"kind\": \"photo\",\n        \"images\": {\n          \"desktop\": {\n            \"url\": \"https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=1920&q=80\",\n            \"width\": 1920,\n            \"height\": 1280\n          },\n          \"tablet\": null,\n          \"mobile\": null\n        },\n        \"altText\": \"A model in a spring outfit\",\n        \"fit\": \"cover\",\n        \"fallbackColor\": \"#1e293b\",\n        \"radius\": 24,\n        \"responsive\": {\n          \"base\": {\n            \"focal\": {\n              \"x\": 50,\n              \"y\": 50\n            },\n            \"zoom\": 100\n          },\n          \"tablet\": {},\n          \"mobile\": {}\n        }\n      },\n      {\n        \"id\": \"words\",\n        \"kind\": \"words\",\n        \"content\": {\n          \"eyebrow\": \"New season\",\n          \"heading\": \"Postman QA Split\",\n          \"highlight\": \"\",\n          \"highlightPlacement\": \"newline\",\n          \"description\": \"Created from the Postman collection.\"\n        },\n        \"typography\": {\n          \"fontFamily\": \"theme\",\n          \"headingWeight\": 700,\n          \"headingLineHeight\": 1.05,\n          \"headingLetterSpacing\": -15,\n          \"headingColor\": \"#ffffff\",\n          \"descriptionColor\": \"#f1f5f9\",\n          \"eyebrowSize\": 13,\n          \"eyebrowColor\": \"#ffffff\",\n          \"eyebrowUppercase\": true,\n          \"highlightColor\": \"#e8c9a0\"\n        },\n        \"buttons\": {\n          \"primary\": {\n            \"label\": \"Shop Now\",\n            \"link\": {\n              \"type\": \"page\",\n              \"value\": \"/products\",\n              \"label\": \"All products\"\n            },\n            \"variant\": \"solid\",\n            \"size\": \"lg\",\n            \"background\": \"#ffffff\",\n            \"color\": \"#111827\",\n            \"borderColor\": \"#ffffff\",\n            \"borderWidth\": 0,\n            \"radius\": 999,\n            \"icon\": \"arrow_right\",\n            \"iconPosition\": \"right\",\n            \"hover\": \"lift\",\n            \"newTab\": false\n          },\n          \"secondary\": {\n            \"label\": \"View Collections\",\n            \"link\": {\n              \"type\": \"page\",\n              \"value\": \"/categories\",\n              \"label\": \"All categories\"\n            },\n            \"variant\": \"outline\",\n            \"size\": \"lg\",\n            \"background\": \"transparent\",\n            \"color\": \"#ffffff\",\n            \"borderColor\": \"#ffffff\",\n            \"borderWidth\": 2,\n            \"radius\": 999,\n            \"icon\": \"none\",\n            \"iconPosition\": \"right\",\n            \"hover\": \"fill\",\n            \"newTab\": false\n          },\n          \"gap\": 12,\n          \"align\": \"auto\"\n        },\n        \"background\": {\n          \"color\": \"#020617\"\n        },\n        \"radius\": 24,\n        \"responsive\": {\n          \"base\": {\n            \"align\": \"left\",\n            \"position\": \"middle\",\n            \"paddingX\": 56,\n            \"paddingY\": 40,\n            \"contentMaxWidth\": 520,\n            \"contentGap\": 20,\n            \"headingSize\": 52,\n            \"descriptionSize\": 18,\n            \"buttonsLayout\": \"inline\",\n            \"buttonsFullWidth\": false,\n            \"showEyebrow\": true,\n            \"showHighlight\": true,\n            \"showDescription\": true,\n            \"showPrimaryButton\": true,\n            \"showSecondaryButton\": false\n          },\n          \"tablet\": {},\n          \"mobile\": {}\n        },\n        \"copy\": {\n          \"tablet\": {},\n          \"mobile\": {}\n        }\n      }\n    ],\n    \"row\": {\n      \"frame\": {\n        \"width\": \"contained\",\n        \"customWidth\": 1200,\n        \"marginTop\": 24,\n        \"marginBottom\": 24\n      },\n      \"gap\": 0,\n      \"responsive\": {\n        \"base\": {\n          \"arrangement\": \"side_by_side\",\n          \"ratio\": \"50_50\",\n          \"height\": {\n            \"preset\": \"medium\",\n            \"custom\": 620\n          },\n          \"stackOrder\": \"photo_first\"\n        },\n        \"tablet\": {},\n        \"mobile\": {\n          \"arrangement\": \"stacked\"\n        }\n      }\n    },\n    \"advanced\": {\n      \"anchorId\": \"\",\n      \"className\": \"\",\n      \"headingTag\": \"h1\",\n      \"ariaLabel\": \"\"\n    },\n    \"visibility\": {\n      \"enabled\": true,\n      \"devices\": {\n        \"desktop\": true,\n        \"tablet\": true,\n        \"mobile\": true\n      }\n    },\n    \"schedule\": {\n      \"alwaysShow\": true,\n      \"startDate\": null,\n      \"endDate\": null\n    }\n  },\n  \"expectedRevision\": {{split_revision}}\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Discard Split Draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('split_revision', String((json.data || {}).revision || 0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/split/discard-draft",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "discard-draft"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedRevision\": {{split_revision}}\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Full Banner Published Versions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('hero_revision', String((json.data || {}).revision || 0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/banner/history",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "history"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Full Banner Hero (draft + published)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('banner_revision', String((json.data || {}).revision || 0));",
+                  "pm.test('Draft and published are separate fields', function () { pm.expect(json.data).to.have.property('draft'); pm.expect(json.data).to.have.property('published'); pm.expect(json.data).to.have.property('hasUnpublishedChanges'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/banner",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Save Full Banner Draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('banner_revision', String((json.data || {}).revision || 0));",
+                  "pm.test('Saving a draft does not publish', function () { pm.expect(json.data.draft).to.be.an('object'); pm.expect(json.data.draft.panels).to.have.lengthOf(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/banner/draft",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "draft"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"config\": {\n    \"schemaVersion\": 1,\n    \"layout\": \"banner\",\n    \"images\": {\n      \"desktop\": {\n        \"url\": \"https://res.cloudinary.com/demo/image/upload/v1/banner.jpg\",\n        \"width\": 1920,\n        \"height\": 840\n      },\n      \"tablet\": null,\n      \"mobile\": null\n    },\n    \"altText\": \"Winter sale\",\n    \"link\": {\n      \"type\": \"none\",\n      \"value\": \"\",\n      \"label\": \"\"\n    },\n    \"newTab\": false,\n    \"frame\": {\n      \"width\": \"full\",\n      \"radius\": 0,\n      \"marginTop\": 0,\n      \"marginBottom\": 0\n    },\n    \"sizing\": {\n      \"desktop\": {\n        \"shape\": \"natural\"\n      },\n      \"tablet\": {\n        \"shape\": \"natural\"\n      },\n      \"mobile\": {\n        \"shape\": \"natural\"\n      }\n    },\n    \"focal\": {\n      \"x\": 50,\n      \"y\": 50\n    },\n    \"hover\": \"none\",\n    \"advanced\": {\n      \"anchorId\": \"\",\n      \"className\": \"\",\n      \"ariaLabel\": \"\"\n    },\n    \"visibility\": {\n      \"enabled\": true,\n      \"devices\": {\n        \"desktop\": true,\n        \"tablet\": true,\n        \"mobile\": true\n      }\n    },\n    \"schedule\": {\n      \"alwaysShow\": true,\n      \"startDate\": null,\n      \"endDate\": null\n    }\n  },\n  \"expectedRevision\": {{banner_revision}}\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Publish Full Banner Without a Image (expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Refused with 400', function () { pm.expect(pm.response.code).to.eql(400); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Says a photo is needed', function () { pm.expect(json.success).to.eql(false); pm.expect(json.errors.map(function (e) { return e.message; })).to.include('Add a photo before publishing'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/banner/publish",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "publish"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"config\": {\n    \"schemaVersion\": 1,\n    \"layout\": \"banner\",\n    \"images\": {\n      \"desktop\": null,\n      \"tablet\": null,\n      \"mobile\": null\n    },\n    \"altText\": \"Winter sale\",\n    \"link\": {\n      \"type\": \"none\",\n      \"value\": \"\",\n      \"label\": \"\"\n    },\n    \"newTab\": false,\n    \"frame\": {\n      \"width\": \"full\",\n      \"radius\": 0,\n      \"marginTop\": 0,\n      \"marginBottom\": 0\n    },\n    \"sizing\": {\n      \"desktop\": {\n        \"shape\": \"natural\"\n      },\n      \"tablet\": {\n        \"shape\": \"natural\"\n      },\n      \"mobile\": {\n        \"shape\": \"natural\"\n      }\n    },\n    \"focal\": {\n      \"x\": 50,\n      \"y\": 50\n    },\n    \"hover\": \"none\",\n    \"advanced\": {\n      \"anchorId\": \"\",\n      \"className\": \"\",\n      \"ariaLabel\": \"\"\n    },\n    \"visibility\": {\n      \"enabled\": true,\n      \"devices\": {\n        \"desktop\": true,\n        \"tablet\": true,\n        \"mobile\": true\n      }\n    },\n    \"schedule\": {\n      \"alwaysShow\": true,\n      \"startDate\": null,\n      \"endDate\": null\n    }\n  }\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Publish Full Banner Hero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('banner_revision', String((json.data || {}).revision || 0));",
+                  "pm.test('Published matches draft and Full Banner is live', function () { pm.expect(json.data.published).to.be.an('object'); pm.expect(json.data.hasUnpublishedChanges).to.eql(false); pm.expect(json.data.liveLayout).to.eql('banner_layout'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/banner/publish",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "publish"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"config\": {\n    \"schemaVersion\": 1,\n    \"layout\": \"banner\",\n    \"images\": {\n      \"desktop\": {\n        \"url\": \"https://res.cloudinary.com/demo/image/upload/v1/banner.jpg\",\n        \"width\": 1920,\n        \"height\": 840\n      },\n      \"tablet\": null,\n      \"mobile\": null\n    },\n    \"altText\": \"Winter sale\",\n    \"link\": {\n      \"type\": \"none\",\n      \"value\": \"\",\n      \"label\": \"\"\n    },\n    \"newTab\": false,\n    \"frame\": {\n      \"width\": \"full\",\n      \"radius\": 0,\n      \"marginTop\": 0,\n      \"marginBottom\": 0\n    },\n    \"sizing\": {\n      \"desktop\": {\n        \"shape\": \"natural\"\n      },\n      \"tablet\": {\n        \"shape\": \"natural\"\n      },\n      \"mobile\": {\n        \"shape\": \"natural\"\n      }\n    },\n    \"focal\": {\n      \"x\": 50,\n      \"y\": 50\n    },\n    \"hover\": \"none\",\n    \"advanced\": {\n      \"anchorId\": \"\",\n      \"className\": \"\",\n      \"ariaLabel\": \"\"\n    },\n    \"visibility\": {\n      \"enabled\": true,\n      \"devices\": {\n        \"desktop\": true,\n        \"tablet\": true,\n        \"mobile\": true\n      }\n    },\n    \"schedule\": {\n      \"alwaysShow\": true,\n      \"startDate\": null,\n      \"endDate\": null\n    }\n  },\n  \"expectedRevision\": {{banner_revision}}\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Discard Full Banner Draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('banner_revision', String((json.data || {}).revision || 0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/banner/discard-draft",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "discard-draft"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedRevision\": {{banner_revision}}\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Banner Slider Published Versions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('hero_revision', String((json.data || {}).revision || 0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/slider/history",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "history"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Banner Slider Hero (draft + published)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('slider_revision', String((json.data || {}).revision || 0));",
+                  "pm.test('Draft and published are separate fields', function () { pm.expect(json.data).to.have.property('draft'); pm.expect(json.data).to.have.property('published'); pm.expect(json.data).to.have.property('hasUnpublishedChanges'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/slider",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Save Banner Slider Draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('slider_revision', String((json.data || {}).revision || 0));",
+                  "pm.test('Saving a draft does not publish', function () { pm.expect(json.data.draft).to.be.an('object'); pm.expect(json.data.draft.panels).to.have.lengthOf(2); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/slider/draft",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "draft"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"config\": {\n    \"schemaVersion\": 1,\n    \"layout\": \"slider\",\n    \"slides\": [\n      {\n        \"id\": \"slide-1\",\n        \"images\": {\n          \"desktop\": {\n            \"url\": \"https://res.cloudinary.com/demo/image/upload/v1/banner.jpg\",\n            \"width\": 1920,\n            \"height\": 840\n          },\n          \"tablet\": null,\n          \"mobile\": null\n        },\n        \"altText\": \"Slide 1\",\n        \"link\": {\n          \"type\": \"none\",\n          \"value\": \"\",\n          \"label\": \"\"\n        },\n        \"newTab\": false,\n        \"active\": true,\n        \"startDate\": null,\n        \"endDate\": null\n      },\n      {\n        \"id\": \"slide-2\",\n        \"images\": {\n          \"desktop\": {\n            \"url\": \"https://res.cloudinary.com/demo/image/upload/v1/banner.jpg\",\n            \"width\": 1920,\n            \"height\": 840\n          },\n          \"tablet\": null,\n          \"mobile\": null\n        },\n        \"altText\": \"Slide 2\",\n        \"link\": {\n          \"type\": \"none\",\n          \"value\": \"\",\n          \"label\": \"\"\n        },\n        \"newTab\": false,\n        \"active\": true,\n        \"startDate\": null,\n        \"endDate\": null\n      }\n    ],\n    \"autoplay\": {\n      \"enabled\": true,\n      \"seconds\": 6\n    },\n    \"transition\": \"fade\",\n    \"speed\": 0.7,\n    \"controls\": {\n      \"arrows\": true,\n      \"dots\": true,\n      \"indicator\": \"dots\"\n    },\n    \"frame\": {\n      \"width\": \"full\",\n      \"radius\": 0,\n      \"marginTop\": 0,\n      \"marginBottom\": 0\n    },\n    \"sizing\": {\n      \"desktop\": {\n        \"shape\": \"wide\"\n      },\n      \"tablet\": {\n        \"shape\": \"wide\"\n      },\n      \"mobile\": {\n        \"shape\": \"classic\"\n      }\n    },\n    \"focal\": {\n      \"x\": 50,\n      \"y\": 50\n    },\n    \"advanced\": {\n      \"anchorId\": \"\",\n      \"className\": \"\",\n      \"ariaLabel\": \"\"\n    },\n    \"visibility\": {\n      \"enabled\": true,\n      \"devices\": {\n        \"desktop\": true,\n        \"tablet\": true,\n        \"mobile\": true\n      }\n    },\n    \"schedule\": {\n      \"alwaysShow\": true,\n      \"startDate\": null,\n      \"endDate\": null\n    }\n  },\n  \"expectedRevision\": {{slider_revision}}\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Publish Banner Slider Without a Image (expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Refused with 400', function () { pm.expect(pm.response.code).to.eql(400); });",
+                  "const json = pm.response.json();",
+                  "pm.test('Says a photo is needed', function () { pm.expect(json.success).to.eql(false); pm.expect(json.errors.map(function (e) { return e.message; })).to.include('Add a photo before publishing'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/slider/publish",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "publish"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"config\": {\n    \"schemaVersion\": 1,\n    \"layout\": \"slider\",\n    \"slides\": [\n      {\n        \"id\": \"slide-1\",\n        \"images\": {\n          \"desktop\": null,\n          \"tablet\": null,\n          \"mobile\": null\n        },\n        \"altText\": \"Slide 1\",\n        \"link\": {\n          \"type\": \"none\",\n          \"value\": \"\",\n          \"label\": \"\"\n        },\n        \"newTab\": false,\n        \"active\": true,\n        \"startDate\": null,\n        \"endDate\": null\n      },\n      {\n        \"id\": \"slide-2\",\n        \"images\": {\n          \"desktop\": {\n            \"url\": \"https://res.cloudinary.com/demo/image/upload/v1/banner.jpg\",\n            \"width\": 1920,\n            \"height\": 840\n          },\n          \"tablet\": null,\n          \"mobile\": null\n        },\n        \"altText\": \"Slide 2\",\n        \"link\": {\n          \"type\": \"none\",\n          \"value\": \"\",\n          \"label\": \"\"\n        },\n        \"newTab\": false,\n        \"active\": true,\n        \"startDate\": null,\n        \"endDate\": null\n      }\n    ],\n    \"autoplay\": {\n      \"enabled\": true,\n      \"seconds\": 6\n    },\n    \"transition\": \"fade\",\n    \"speed\": 0.7,\n    \"controls\": {\n      \"arrows\": true,\n      \"dots\": true,\n      \"indicator\": \"dots\"\n    },\n    \"frame\": {\n      \"width\": \"full\",\n      \"radius\": 0,\n      \"marginTop\": 0,\n      \"marginBottom\": 0\n    },\n    \"sizing\": {\n      \"desktop\": {\n        \"shape\": \"wide\"\n      },\n      \"tablet\": {\n        \"shape\": \"wide\"\n      },\n      \"mobile\": {\n        \"shape\": \"classic\"\n      }\n    },\n    \"focal\": {\n      \"x\": 50,\n      \"y\": 50\n    },\n    \"advanced\": {\n      \"anchorId\": \"\",\n      \"className\": \"\",\n      \"ariaLabel\": \"\"\n    },\n    \"visibility\": {\n      \"enabled\": true,\n      \"devices\": {\n        \"desktop\": true,\n        \"tablet\": true,\n        \"mobile\": true\n      }\n    },\n    \"schedule\": {\n      \"alwaysShow\": true,\n      \"startDate\": null,\n      \"endDate\": null\n    }\n  }\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Publish Banner Slider Hero",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('slider_revision', String((json.data || {}).revision || 0));",
+                  "pm.test('Published matches draft and Banner Slider is live', function () { pm.expect(json.data.published).to.be.an('object'); pm.expect(json.data.hasUnpublishedChanges).to.eql(false); pm.expect(json.data.liveLayout).to.eql('slider_layout'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/slider/publish",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "publish"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"config\": {\n    \"schemaVersion\": 1,\n    \"layout\": \"slider\",\n    \"slides\": [\n      {\n        \"id\": \"slide-1\",\n        \"images\": {\n          \"desktop\": {\n            \"url\": \"https://res.cloudinary.com/demo/image/upload/v1/banner.jpg\",\n            \"width\": 1920,\n            \"height\": 840\n          },\n          \"tablet\": null,\n          \"mobile\": null\n        },\n        \"altText\": \"Slide 1\",\n        \"link\": {\n          \"type\": \"none\",\n          \"value\": \"\",\n          \"label\": \"\"\n        },\n        \"newTab\": false,\n        \"active\": true,\n        \"startDate\": null,\n        \"endDate\": null\n      },\n      {\n        \"id\": \"slide-2\",\n        \"images\": {\n          \"desktop\": {\n            \"url\": \"https://res.cloudinary.com/demo/image/upload/v1/banner.jpg\",\n            \"width\": 1920,\n            \"height\": 840\n          },\n          \"tablet\": null,\n          \"mobile\": null\n        },\n        \"altText\": \"Slide 2\",\n        \"link\": {\n          \"type\": \"none\",\n          \"value\": \"\",\n          \"label\": \"\"\n        },\n        \"newTab\": false,\n        \"active\": true,\n        \"startDate\": null,\n        \"endDate\": null\n      }\n    ],\n    \"autoplay\": {\n      \"enabled\": true,\n      \"seconds\": 6\n    },\n    \"transition\": \"fade\",\n    \"speed\": 0.7,\n    \"controls\": {\n      \"arrows\": true,\n      \"dots\": true,\n      \"indicator\": \"dots\"\n    },\n    \"frame\": {\n      \"width\": \"full\",\n      \"radius\": 0,\n      \"marginTop\": 0,\n      \"marginBottom\": 0\n    },\n    \"sizing\": {\n      \"desktop\": {\n        \"shape\": \"wide\"\n      },\n      \"tablet\": {\n        \"shape\": \"wide\"\n      },\n      \"mobile\": {\n        \"shape\": \"classic\"\n      }\n    },\n    \"focal\": {\n      \"x\": 50,\n      \"y\": 50\n    },\n    \"advanced\": {\n      \"anchorId\": \"\",\n      \"className\": \"\",\n      \"ariaLabel\": \"\"\n    },\n    \"visibility\": {\n      \"enabled\": true,\n      \"devices\": {\n        \"desktop\": true,\n        \"tablet\": true,\n        \"mobile\": true\n      }\n    },\n    \"schedule\": {\n      \"alwaysShow\": true,\n      \"startDate\": null,\n      \"endDate\": null\n    }\n  },\n  \"expectedRevision\": {{slider_revision}}\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Discard Banner Slider Draft",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.collectionVariables.set('slider_revision', String((json.data || {}).revision || 0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/cms/pages/home/sections/hero/slider/discard-draft",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "pages",
+                "home",
+                "sections",
+                "hero",
+                "split",
+                "discard-draft"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedRevision\": {{slider_revision}}\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "List Site Images (image picker)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "pm.test('Returns images array', function () { pm.expect(json.data.images).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/cms/media/site-images",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "cms",
+                "media",
+                "site-images"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },
@@ -11861,7 +13540,14 @@
           ],
           "request": {
             "auth": {
-              "type": "noauth"
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
             },
             "method": "GET",
             "header": [],
@@ -12053,6 +13739,16 @@
     {
       "key": "base_url",
       "value": "{{base_url}}"
+    },
+    {
+      "key": "hero_revision",
+      "value": "0",
+      "type": "string"
+    },
+    {
+      "key": "split_revision",
+      "value": "0",
+      "type": "string"
     }
   ]
 }

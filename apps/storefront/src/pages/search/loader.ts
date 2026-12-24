@@ -1,4 +1,4 @@
-import { fetchStorefrontApi } from "../../lib/storefront";
+import { fetchStorefrontApi, loadStorefrontApi } from "../../lib/storefront";
 import { buildProductCatalogQuery, cleanCatalogParam, hasCatalogFilters, normaliseCatalogPage, type CatalogParams } from "../../components/catalog/CatalogPage";
 import { type Category, type ProductListResponse } from "../../lib/storefront";
 
@@ -36,8 +36,8 @@ export async function searchLoader({ request }: { request: Request }): Promise<S
   const [settingsData, productsData, categoriesData, filtersProductData] = await Promise.all([
     fetchStorefrontApi<SettingsResponse>("/api/settings", { settings: { storeName: "Store", currency: "PKR", currencySymbol: "Rs" } }),
     shouldShowResults
-      ? fetchStorefrontApi<ProductListResponse>(`/api/products?${productQuery.toString()}`, { items: [], pagination: { page, limit: 12, total: 0, totalPages: 1 } })
-      : fetchStorefrontApi<ProductListResponse>("/api/products?page=1&limit=8&isActive=true&isFeatured=true", { items: [], pagination: { page: 1, limit: 8, total: 0, totalPages: 1 } }),
+      ? loadStorefrontApi<ProductListResponse>(`/api/products?${productQuery.toString()}`, { items: [], pagination: { page, limit: 12, total: 0, totalPages: 1 } })
+      : loadStorefrontApi<ProductListResponse>("/api/products?page=1&limit=8&isActive=true&isFeatured=true", { items: [], pagination: { page: 1, limit: 8, total: 0, totalPages: 1 } }),
     fetchStorefrontApi<CategoryListResponse>("/api/categories?page=1&limit=100", { items: [] }),
     fetchStorefrontApi<ProductListResponse>("/api/products?page=1&limit=100&isActive=true", { items: [], pagination: { page: 1, limit: 100, total: 0, totalPages: 1 } })
   ]);

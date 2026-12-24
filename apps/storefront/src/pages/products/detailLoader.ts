@@ -1,4 +1,4 @@
-import { fetchStorefrontApi, type Product } from "../../lib/storefront";
+import { fetchStorefrontApi, type Product, loadStorefrontApi } from "../../lib/storefront";
 
 export type ProductPageTrustBlock = {
   id: "delivery" | "returns" | "secureCheckout" | "support" | "guarantee" | "payment";
@@ -225,7 +225,7 @@ export async function productDetailLoader({ params }: { params: { slug?: string 
   const searchQuery = new URLSearchParams({ page: "1", limit: "12", isActive: "true", search: slug });
   const [settingsData, productsData] = await Promise.all([
     fetchStorefrontApi<SettingsResponse>("/api/settings", { settings: fallbackSettings }),
-    fetchStorefrontApi<ProductListResponse>(`/api/products?${searchQuery.toString()}`, {
+    loadStorefrontApi<ProductListResponse>(`/api/products?${searchQuery.toString()}`, {
       items: [],
       pagination: { page: 1, limit: 12, total: 0, totalPages: 1 }
     })

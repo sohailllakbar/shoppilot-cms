@@ -106,7 +106,7 @@ export const getPageById = async (id: string) => {
 };
 
 export const getPageBySlug = async (slug: string) => {
-  const page = await PageModel.findOne({ slug });
+  const page = await PageModel.findOne({ slug, status: "published" });
 
   if (!page) {
     throw new ApiError(404, "Page not found");

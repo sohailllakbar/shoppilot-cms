@@ -1,16 +1,14 @@
 import type { RequestHandler } from "express";
-import { env } from "../config/env.js";
+import { getTenantContext } from "../context/tenant-context.js";
 import { UserModel } from "../models/user.model.js";
 import { registerUser, loginUser } from "../services/auth.service.js";
+import { requestPasswordReset, resetPassword } from "../services/passwordReset.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
+import { logger } from "../utils/logger.js";
 
 export const registerController: RequestHandler = async (req, res, next) => {
   try {
-    if (env.nodeEnv !== "development") {
-      throw new ApiError(403, "Registration is only enabled in development");
-    }
-
     const result = await registerUser(req.body);
 
     sendSuccess(res, 201, "User registered successfully", result);
@@ -48,6 +46,32 @@ export const meController: RequestHandler = async (req, res, next) => {
       user: user.toSafeUser(),
       impersonatedBy: req.authUser.impersonatedBy ?? null
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const forgotPasswordController: RequestHandler = (req, res, next) => {
+  const storeId = getTenantContext()?.storeId;
+
+  if (!storeId) {
+    next(new ApiError(400, "Store context required"));
+    return;
+  }
+
+  // Not awaited: a reply that took longer for real accounts would reveal which emails exist.
+  void requestPasswordReset(req.body.email, storeId).catch((error: unknown) => {
+    logger.error("Password reset request failed", { error: error instanceof Error ? error.message : String(error) });
+  });
+
+  sendSuccess(res, 200, "If an account exists for that email, a reset link is on its way", { requested: true });
+};
+
+export const resetPasswordController: RequestHandler = async (req, res, next) => {
+  try {
+    await resetPassword(req.body.token, req.body.password);
+
+    sendSuccess(res, 200, "Password updated. Please sign in", { reset: true });
   } catch (error) {
     next(error);
   }

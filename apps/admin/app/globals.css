@@ -12,13 +12,39 @@ body {
   background: #0d031b;
   color: #e5e7eb;
   font-family: var(--font-admin-ui), "SF Pro Text", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* Inter's contextual alternates, plus cv11 for the single-storey "g", which
+     is measurably easier to read at the small sizes a dense admin relies on. */
+  font-feature-settings: "calt" 1, "cv11" 1;
 }
 
+/**
+ * Font smoothing is applied only where it actually helps.
+ *
+ * `-webkit-font-smoothing: antialiased` is a Retina-era macOS idiom: it forces
+ * grayscale antialiasing. On a 2x display there are enough physical pixels that
+ * this looks clean and slightly lighter. On a 1x display — a normal 1080p
+ * monitor, which is what this admin is mostly used on — it *switches off*
+ * subpixel rendering (ClearType on Windows), and subpixel rendering is exactly
+ * what makes small text look sharp there. Applied globally it thins every glyph
+ * and reads as a soft, slightly out-of-focus UI.
+ *
+ * So: leave it to the OS at 1x, and only opt into grayscale AA at 2x and above.
+ *
+ * `text-rendering: optimizeLegibility` was removed rather than moved. It is not
+ * a quality setting despite the name — it enables extra kerning/ligature work
+ * that changes metrics and is a well-known source of inconsistent rendering,
+ * with no sharpness benefit here.
+ */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Headings share the UI family — see the note in layout.tsx. */
 .font-admin-heading {
-  font-family: var(--font-admin-heading), var(--font-admin-ui), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-admin-ui), ui-sans-serif, system-ui, sans-serif;
 }
 
 .font-admin-ui {
@@ -602,4 +628,10 @@ body {
 
 .admin-dark-surface .border-dashed {
   border-color: #52525b;
+}
+
+/* A wide child, such as a table, must scroll inside its own box instead of pushing the whole page
+   wider than a phone. :where keeps this weaker than any min-w-* class. */
+:where(.admin-dark-surface .grid > *) {
+  min-width: 0;
 }
