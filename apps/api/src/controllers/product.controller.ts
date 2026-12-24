@@ -2,6 +2,7 @@ import type { Request, RequestHandler } from "express";
 import {
   createProduct,
   deleteProduct,
+  getLiveProductBySlug,
   getProductById,
   listProducts,
   updateProduct
@@ -53,6 +54,16 @@ export const listProductsController: RequestHandler = async (req, res, next) => 
 export const getProductController: RequestHandler = async (req, res, next) => {
   try {
     const product = await getProductById(readIdParam(req));
+
+    sendSuccess(res, 200, "Product fetched successfully", { product });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getProductBySlugController: RequestHandler = async (req, res, next) => {
+  try {
+    const product = await getLiveProductBySlug(req.params.slug ?? "");
 
     sendSuccess(res, 200, "Product fetched successfully", { product });
   } catch (error) {

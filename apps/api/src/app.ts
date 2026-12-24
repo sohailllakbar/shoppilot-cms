@@ -1,5 +1,6 @@
 import express from "express";
 import { env } from "./config/env.js";
+import { compressJson } from "./middleware/compress-json.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 import { securityHeaders } from "./middleware/security.middleware.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
@@ -70,6 +71,7 @@ export const createApp = () => {
     next();
   });
 
+  app.use(compressJson);
   app.use(express.json({ limit: "1mb" }));
   app.use(tenantContextMiddleware);
 

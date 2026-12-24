@@ -211,6 +211,12 @@ export const getProductByIdSchema = z.object({
   })
 });
 
+export const getProductBySlugSchema = z.object({
+  params: z.object({
+    slug: z.string().trim().min(1).max(300)
+  })
+});
+
 export const listProductsSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,

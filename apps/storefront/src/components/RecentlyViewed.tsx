@@ -33,9 +33,8 @@ export function RecentlyViewed({ currentSlug, currency }: { currentSlug: string;
 
     void Promise.all(
       earlier.slice(0, maxShown).map(async (slug) => {
-        const query = new URLSearchParams({ page: "1", limit: "12", isActive: "true", search: slug });
-        const data = await fetchStorefrontApi<{ items: Product[] }>(`/api/products?${query.toString()}`, { items: [] });
-        return data.items.find((item) => item.slug === slug);
+        const { product } = await fetchStorefrontApi<{ product: Product | null }>(`/api/products/slug/${encodeURIComponent(slug)}`, { product: null });
+        return product;
       })
     )
       .then((found) => {

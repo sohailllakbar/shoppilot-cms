@@ -1,4 +1,3 @@
-import { isValidObjectId } from "mongoose";
 import { CategoryModel } from "../models/category.model.js";
 import { CollectionModel } from "../models/collection.model.js";
 import { PageModel } from "../models/page.model.js";
@@ -52,7 +51,7 @@ export const plainText = (value: string | null | undefined, limit = 200) => {
 type Content = Partial<Pick<SeoPage, "title" | "description" | "image" | "noindex">> & { product?: Omit<NonNullable<SeoPage["product"]>, "currency"> };
 
 const readProduct = async (slug: string): Promise<Content | null> => {
-  const product = await ProductModel.findOne({ ...(/^[a-f\d]{24}$/i.test(slug) && isValidObjectId(slug) ? { $or: [{ slug }, { _id: slug }] } : { slug }), isActive: true }).select("name sku images price discountPrice stock shortDescription description").lean();
+  const product = await ProductModel.findOne({ ...(/^[a-f\d]{24}$/i.test(slug) ? { $or: [{ slug }, { _id: slug }] } : { slug }), isActive: true }).select("name sku images price discountPrice stock shortDescription description").lean();
   if (!product) return null;
   const [rating] = await ReviewModel.aggregate<{ average: number; count: number }>([
     { $match: { product: product._id, status: "approved" } },

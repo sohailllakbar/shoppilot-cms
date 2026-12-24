@@ -742,6 +742,40 @@
           "response": []
         },
         {
+          "name": "Get Product By Slug",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/products/slug/canvas-everyday-sneakers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "slug",
+                "canvas-everyday-sneakers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Create Product",
           "event": [
             {

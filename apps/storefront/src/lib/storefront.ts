@@ -263,26 +263,36 @@ export const withStoreCacheKey = (path: string, storeSlug?: string) => {
   return `${path}${separator}_store=${encodeURIComponent(storeSlug)}`;
 };
 
-// `_revalidate` is kept as a no-op third parameter (rather than removed) so
-// every existing call site — many of which pass a literal 0/60 positionally —
-// keeps working unchanged. It mapped to Next's fetch data-cache revalidation
-// window, which has no equivalent for a plain browser fetch; ordinary HTTP
-// caching (the API's own Cache-Control headers) governs freshness instead.
-export async function fetchStorefrontApi<TData>(path: string, fallback: TData, _revalidate = 60, storeSlug?: string): Promise<TData> {
-  const timeout = createTimeoutSignal();
-  const resolvedSlug = storeSlug ?? resolveCurrentStoreSlug();
-  try {
-    const response = await fetch(`${apiBaseUrl}${withStoreCacheKey(path, resolvedSlug)}`, {
-      signal: timeout.signal,
-      headers: resolvedSlug ? { [storeSlugHeaderName]: resolvedSlug } : undefined
+const recentAnswerMs = 30 * 1000;
+const recentAnswers = new Map<string, { answer: Promise<unknown>; askedAt: number }>();
+
+/**
+ * Public reads are shared for a short time: the header, the footer and the page all need the settings,
+ * and going back to a list should not load it again. Prices and stock are checked again at checkout.
+ */
+const readRecent = async <TData>(path: string, resolvedSlug: string | undefined): Promise<TData | undefined> => {
+  const url = withStoreCacheKey(path, resolvedSlug);
+  let recent = recentAnswers.get(url);
+  if (!recent || Date.now() - recent.askedAt > recentAnswerMs) {
+    if (recentAnswers.size > 100) recentAnswers.clear();
+    recent = { answer: requestStorefrontApi<TData>(url, {}, "", resolvedSlug).then((payload) => payload.data), askedAt: Date.now() };
+    recentAnswers.set(url, recent);
+    const asked = recent;
+    // A failure is never kept, so trying again really tries again.
+    recent.answer.catch(() => {
+      if (recentAnswers.get(url) === asked) recentAnswers.delete(url);
     });
-    const payload = (await response.json()) as ApiResponse<TData>;
-    if (!response.ok || !payload.success || !payload.data) return fallback;
-    return payload.data;
+  }
+  // A copy, because one page sorting its list must not change it for the next page.
+  return structuredClone(await recent.answer) as TData | undefined;
+};
+
+/** For extras a page can leave out: gives `fallback` when anything goes wrong. */
+export async function fetchStorefrontApi<TData>(path: string, fallback: TData, _revalidate = 60, storeSlug?: string): Promise<TData> {
+  try {
+    return (await readRecent<TData>(path, storeSlug ?? resolveCurrentStoreSlug())) || fallback;
   } catch {
     return fallback;
-  } finally {
-    timeout.cleanup();
   }
 }
 
@@ -298,7 +308,7 @@ export async function loadStorefrontApi<TData>(path: string, fallback: TData): P
   const startedAt = Date.now();
   const load = async () => {
     try {
-      return (await requestStorefrontApi<TData>(withStoreCacheKey(path, resolveCurrentStoreSlug()))).data ?? fallback;
+      return (await readRecent<TData>(path, resolveCurrentStoreSlug())) ?? fallback;
     } catch (cause) {
       if (cause instanceof StorefrontApiError && cause.status >= 400 && cause.status < 500 && cause.status !== 408 && cause.status !== 429) return fallback;
       throw cause;

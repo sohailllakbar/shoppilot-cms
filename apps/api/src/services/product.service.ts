@@ -211,6 +211,20 @@ export const getProductById = async (id: string) => {
   return product;
 };
 
+/** For the storefront's product page, whose address holds the slug (or the id, on some older links). */
+export const getLiveProductBySlug = async (slug: string) => {
+  const product = await ProductModel.findOne({
+    ...(/^[a-f\d]{24}$/i.test(slug) ? { $or: [{ slug }, { _id: slug }] } : { slug }),
+    isActive: true
+  }).populate("category", "name slug");
+
+  if (!product) {
+    throw new ApiError(404, "Product not found");
+  }
+
+  return product;
+};
+
 export const updateProduct = async (id: string, input: UpdateProductInput, context: MutationContext) => {
   if (input.category) {
     await ensureCategoryExists(input.category);

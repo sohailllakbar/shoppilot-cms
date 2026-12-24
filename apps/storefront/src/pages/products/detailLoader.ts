@@ -222,18 +222,13 @@ export type ProductDetailLoaderData = {
 
 export async function productDetailLoader({ params }: { params: { slug?: string } }): Promise<ProductDetailLoaderData> {
   const slug = params.slug ?? "";
-  const searchQuery = new URLSearchParams({ page: "1", limit: "12", isActive: "true", search: slug });
-  const [settingsData, productsData] = await Promise.all([
+  const [settingsData, { product }] = await Promise.all([
     fetchStorefrontApi<SettingsResponse>("/api/settings", { settings: fallbackSettings }),
-    loadStorefrontApi<ProductListResponse>(`/api/products?${searchQuery.toString()}`, {
-      items: [],
-      pagination: { page: 1, limit: 12, total: 0, totalPages: 1 }
-    })
+    loadStorefrontApi<{ product: Product | null }>(`/api/products/slug/${encodeURIComponent(slug)}`, { product: null })
   ]);
   const settings = { ...fallbackSettings, ...settingsData.settings };
-  const product = productsData.items.find((item) => item.slug === slug || item._id === slug);
 
-  if (!product || !product.isActive) {
+  if (!product) {
     throw new Response("Not Found", { status: 404 });
   }
 
