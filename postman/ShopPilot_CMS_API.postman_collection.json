@@ -1253,7 +1253,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{}",
+              "raw": "{\n  \"city\": \"Karachi\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1318,7 +1318,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerName\": \"QA Customer\",\n  \"customerEmail\": \"{{customer_email}}\",\n  \"customerPhone\": \"03000000000\",\n  \"shippingAddress\": \"QA customer shipping address\",\n  \"paymentMethod\": \"cash_on_delivery\"\n}",
+              "raw": "{\n  \"customerName\": \"QA Customer\",\n  \"customerEmail\": \"{{customer_email}}\",\n  \"customerPhone\": \"03000000000\",\n  \"shippingAddress\": \"QA customer shipping address\",\n  \"paymentMethod\": \"cash_on_delivery\",\n  \"city\": \"Karachi\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -8443,6 +8443,62 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Quote Delivery",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Quotes a delivery fee', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.quote.fee).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"city\": \"Karachi\",\n  \"subtotal\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/shipping/quote",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "shipping",
+                "quote"
+              ]
+            }
+          }
         },
         {
           "name": "Get Shipping Zone",

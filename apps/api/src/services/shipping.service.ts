@@ -1,12 +1,15 @@
 import type { FilterQuery, SortOrder } from "mongoose";
 import { ShippingZoneModel, type ShippingZone } from "../models/shippingZone.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { normalizeCity, quoteDelivery } from "../utils/delivery.js";
+import { readDeliveryRules } from "./checkout.service.js";
 import type {
   ActiveShippingZonesQuery,
   CalculateShippingInput,
   CheckAvailabilityInput,
   CreateShippingZoneInput,
   ListShippingZonesQuery,
+  QuoteShippingInput,
   UpdateShippingZoneInput
 } from "../validations/shipping.validation.js";
 
@@ -15,6 +18,9 @@ const createSlug = (value: string) =>
 
 const normalizeValue = (value: string) => value.trim().toLowerCase();
 const normalizeArray = (values: string[]) => [...new Set(values.map(normalizeValue).filter(Boolean))];
+const normalizeCities = (cities: string[]) => [...new Set(cities.map(normalizeCity).filter(Boolean))];
+/** What the store keeps to itself; the public shipping addresses must not show it. */
+const internalFields = "-notes -courierPartner -createdBy -updatedBy";
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const ensureSlugIsUnique = async (slug: string, zoneId?: string) => {
@@ -29,7 +35,7 @@ const ensureCitiesDoNotConflict = async (cities: string[], zoneId?: string) => {
   const conflict = await ShippingZoneModel.exists({
     ...(zoneId ? { _id: { $ne: zoneId } } : {}),
     isActive: true,
-    cities: { $in: normalizeArray(cities) }
+    cities: { $in: normalizeCities(cities) }
   });
   if (conflict) throw new ApiError(409, "One or more cities already exist in another active shipping zone");
 };
@@ -37,7 +43,7 @@ const ensureCitiesDoNotConflict = async (cities: string[], zoneId?: string) => {
 const preparePayload = (input: CreateShippingZoneInput | UpdateShippingZoneInput) => ({
   ...input,
   ...(input.slug ? { slug: createSlug(input.slug) } : {}),
-  ...(input.cities ? { cities: normalizeArray(input.cities) } : {}),
+  ...(input.cities ? { cities: normalizeCities(input.cities) } : {}),
   ...(input.postalCodes ? { postalCodes: normalizeArray(input.postalCodes) } : {}),
   ...(input.country ? { country: input.country.trim() } : {}),
   ...(input.province ? { province: input.province.trim() } : {})
@@ -86,10 +92,10 @@ const getSummary = async () => {
 export const findZoneByCity = async (city: string, country = "Pakistan", postalCode?: string) => {
   const filter: FilterQuery<ShippingZone> = {
     isActive: true,
-    cities: normalizeValue(city),
-    country: new RegExp(`^${country.trim()}$`, "i")
+    cities: normalizeCity(city),
+    country: new RegExp(`^${escapeRegex(country.trim())}$`, "i")
   };
-  const zones = await ShippingZoneModel.find(filter).sort({ sortOrder: 1, createdAt: -1 });
+  const zones = await ShippingZoneModel.find(filter).select(internalFields).sort({ sortOrder: 1, createdAt: -1 });
   if (!postalCode) return zones[0] ?? null;
   return zones.find((zone) => !zone.postalCodes.length || zone.postalCodes.includes(normalizeValue(postalCode))) ?? null;
 };
@@ -118,7 +124,7 @@ export const listActiveShippingZones = async (query: ActiveShippingZonesQuery) =
   if (query.city) filter.cities = normalizeValue(query.city);
   if (query.country) filter.country = new RegExp(escapeRegex(query.country), "i");
   if (query.province) filter.province = new RegExp(escapeRegex(query.province), "i");
-  const zones = await ShippingZoneModel.find(filter).sort({ sortOrder: 1, createdAt: -1 });
+  const zones = await ShippingZoneModel.find(filter).select(internalFields).sort({ sortOrder: 1, createdAt: -1 });
   return { zones };
 };
 
@@ -190,6 +196,9 @@ export const calculateShippingFee = async (input: CalculateShippingInput) => {
     expressDeliveryDays: input.deliveryType === "express" ? zone.expressDeliveryDays : undefined
   };
 };
+
+/** Exactly what checkout would charge, for the tester on the admin's Shipping page. */
+export const quoteShipping = async (input: QuoteShippingInput) => quoteDelivery({ ...(await readDeliveryRules()), ...input });
 
 export const getShippingZoneByCity = async (city: string) => {
   const zone = await findZoneByCity(city);

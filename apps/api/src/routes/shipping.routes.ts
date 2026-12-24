@@ -8,6 +8,7 @@ import {
   getShippingZoneByIdController,
   listActiveShippingZonesController,
   listShippingZonesController,
+  quoteShippingController,
   updateShippingZoneController,
   updateShippingZoneStatusController
 } from "../controllers/shipping.controller.js";
@@ -23,6 +24,7 @@ import {
   getShippingZoneByCitySchema,
   getShippingZoneByIdSchema,
   listShippingZonesSchema,
+  quoteShippingSchema,
   updateShippingZoneSchema,
   updateShippingZoneStatusSchema
 } from "../validations/shipping.validation.js";
@@ -37,6 +39,7 @@ shippingRoutes.get("/zones/active", validate(activeShippingZonesSchema), listAct
 shippingRoutes.post("/check-availability", validate(checkAvailabilitySchema), checkDeliveryAvailabilityController);
 shippingRoutes.post("/calculate", validate(calculateShippingSchema), calculateShippingFeeController);
 shippingRoutes.get("/city/:city", validate(getShippingZoneByCitySchema), getShippingZoneByCityController);
+shippingRoutes.post("/quote", ...canView, validate(quoteShippingSchema), quoteShippingController);
 shippingRoutes.post("/zones", ...canManage, validate(createShippingZoneSchema), createShippingZoneController);
 shippingRoutes.get("/zones", ...canView, validate(listShippingZonesSchema), listShippingZonesController);
 shippingRoutes.patch("/zones/:id/status", ...canManage, validate(updateShippingZoneStatusSchema), updateShippingZoneStatusController);

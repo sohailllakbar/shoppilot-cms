@@ -1,194 +1,94 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FormEvent, ReactNode } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
-import type { ShippingAvailabilityResponse, ShippingCalculationResponse, ShippingSummary, ShippingZone, ShippingZoneDetailResponse, ShippingZoneListResponse } from "./types";
-
-const sortOptions = ["sortOrder", "name", "baseShippingFee", "createdAt", "updatedAt"] as const;
-const sortDirections = ["asc", "desc"] as const;
-
-const emptySummary: ShippingSummary = {
-  total: 0,
-  active: 0,
-  inactive: 0,
-  codSupported: 0,
-  expressSupported: 0
-};
+import type { DeliveryQuote, DeliverySettings, ShippingZone, ShippingZoneListResponse } from "./types";
 
 const emptyForm = {
   name: "",
-  slug: "",
-  description: "",
-  country: "Pakistan",
-  province: "",
   cities: "",
-  postalCodes: "",
-  baseShippingFee: "0",
-  freeShippingThreshold: "0",
-  expressShippingFee: "0",
-  estimatedDeliveryDays: "",
-  minDeliveryDays: "0",
-  maxDeliveryDays: "0",
-  supportsCOD: true,
-  supportsOnlinePayment: true,
-  supportsExpressDelivery: false,
-  expressDeliveryDays: "0",
-  minOrderAmount: "0",
-  maxOrderAmount: "",
+  fee: "",
+  freeFrom: "",
+  days: "",
+  cashOnDelivery: true,
   isActive: true,
-  sortOrder: "0",
-  courierPartner: "",
+  minOrder: "",
+  maxOrder: "",
   notes: ""
 };
 
-type ShippingForm = typeof emptyForm;
-type SortBy = (typeof sortOptions)[number];
-type SortDirection = (typeof sortDirections)[number];
+type ZoneForm = typeof emptyForm;
 
-const slugify = (value: string) =>
-  value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-const splitList = (value: string) =>
-  value
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
-const toNumber = (value: string, fallback = 0) => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? Math.max(0, parsed) : fallback;
-};
-const formatMoney = (value: number) => `PKR ${new Intl.NumberFormat("en-PK").format(value)}`;
-const formatLabel = (value: string) => value.replaceAll("_", " ");
-const formatDate = (value: string) => new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(new Date(value));
-const formFromZone = (zone: ShippingZone): ShippingForm => ({
+const zoneDays = (zone: ShippingZone) =>
+  zone.estimatedDeliveryDays || (zone.maxDeliveryDays > 0 ? `${zone.minDeliveryDays}-${zone.maxDeliveryDays} days` : "");
+const titleCase = (value: string) => value.replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
+const cityNames = (zone: ShippingZone) => zone.cities.map(titleCase).join(", ");
+const blankIfZero = (value: number | null) => (value ? String(value) : "");
+
+const formFromZone = (zone: ShippingZone): ZoneForm => ({
   name: zone.name,
-  slug: zone.slug,
-  description: zone.description,
-  country: zone.country,
-  province: zone.province,
-  cities: zone.cities.join(", "),
-  postalCodes: zone.postalCodes.join(", "),
-  baseShippingFee: String(zone.baseShippingFee),
-  freeShippingThreshold: String(zone.freeShippingThreshold),
-  expressShippingFee: String(zone.expressShippingFee),
-  estimatedDeliveryDays: zone.estimatedDeliveryDays,
-  minDeliveryDays: String(zone.minDeliveryDays),
-  maxDeliveryDays: String(zone.maxDeliveryDays),
-  supportsCOD: zone.supportsCOD,
-  supportsOnlinePayment: zone.supportsOnlinePayment,
-  supportsExpressDelivery: zone.supportsExpressDelivery,
-  expressDeliveryDays: String(zone.expressDeliveryDays),
-  minOrderAmount: String(zone.minOrderAmount),
-  maxOrderAmount: zone.maxOrderAmount === null ? "" : String(zone.maxOrderAmount),
+  cities: cityNames(zone),
+  fee: String(zone.baseShippingFee),
+  freeFrom: blankIfZero(zone.freeShippingThreshold),
+  days: zoneDays(zone),
+  cashOnDelivery: zone.supportsCOD,
   isActive: zone.isActive,
-  sortOrder: String(zone.sortOrder),
-  courierPartner: zone.courierPartner,
+  minOrder: blankIfZero(zone.minOrderAmount),
+  maxOrder: blankIfZero(zone.maxOrderAmount),
   notes: zone.notes
 });
-const payloadFromForm = (form: ShippingForm) => ({
+
+const payloadFromForm = (form: ZoneForm) => ({
   name: form.name.trim(),
-  slug: form.slug || slugify(form.name),
-  description: form.description.trim(),
-  country: form.country.trim(),
-  province: form.province.trim(),
-  cities: splitList(form.cities),
-  postalCodes: splitList(form.postalCodes),
-  baseShippingFee: toNumber(form.baseShippingFee),
-  freeShippingThreshold: toNumber(form.freeShippingThreshold),
-  expressShippingFee: toNumber(form.expressShippingFee),
-  estimatedDeliveryDays: form.estimatedDeliveryDays.trim(),
-  minDeliveryDays: toNumber(form.minDeliveryDays),
-  maxDeliveryDays: toNumber(form.maxDeliveryDays),
-  supportsCOD: form.supportsCOD,
-  supportsOnlinePayment: form.supportsOnlinePayment,
-  supportsExpressDelivery: form.supportsExpressDelivery,
-  expressDeliveryDays: toNumber(form.expressDeliveryDays),
-  minOrderAmount: toNumber(form.minOrderAmount),
-  maxOrderAmount: form.maxOrderAmount ? toNumber(form.maxOrderAmount) : null,
+  cities: form.cities.split(/[,\n]/).map((city) => city.trim()).filter(Boolean),
+  baseShippingFee: Number(form.fee),
+  freeShippingThreshold: Number(form.freeFrom),
+  estimatedDeliveryDays: form.days.trim(),
+  supportsCOD: form.cashOnDelivery,
   isActive: form.isActive,
-  sortOrder: toNumber(form.sortOrder),
-  courierPartner: form.courierPartner.trim(),
+  minOrderAmount: Number(form.minOrder),
+  maxOrderAmount: Number(form.maxOrder) || null,
   notes: form.notes.trim()
 });
-const validateForm = (form: ShippingForm) => {
+
+const formProblem = (form: ZoneForm) => {
   const payload = payloadFromForm(form);
-  if (!payload.name.trim()) return "Shipping zone name is required.";
-  if (!payload.slug.trim()) return "Shipping zone slug is required.";
-  if (!payload.cities.length) return "At least one city is required.";
-  if ([payload.baseShippingFee, payload.freeShippingThreshold, payload.expressShippingFee, payload.minDeliveryDays, payload.maxDeliveryDays, payload.expressDeliveryDays, payload.minOrderAmount, payload.sortOrder].some((value) => !Number.isFinite(value) || value < 0)) return "Numeric shipping fields must be zero or greater.";
-  if (payload.maxOrderAmount !== null && (!Number.isFinite(payload.maxOrderAmount) || payload.maxOrderAmount < payload.minOrderAmount)) return "Maximum order amount must be greater than minimum order amount.";
-  if (payload.maxDeliveryDays < payload.minDeliveryDays) return "Maximum delivery days must be greater than minimum delivery days.";
-  if (payload.supportsExpressDelivery && !payload.expressDeliveryDays) return "Express delivery days are required when express delivery is supported.";
+  if (payload.name.length < 2) return "Give this area a name, for example Karachi.";
+  if (!payload.cities.length) return "Write at least one city.";
+  if (!form.fee.trim()) return "Write the delivery fee. Use 0 if delivery is always free there.";
+  if ([payload.baseShippingFee, payload.freeShippingThreshold, payload.minOrderAmount, Number(form.maxOrder)].some((value) => !Number.isFinite(value) || value < 0)) return "Amounts must be numbers, 0 or more.";
+  if (payload.maxOrderAmount && payload.maxOrderAmount < payload.minOrderAmount) return "The largest order must be more than the smallest order.";
   return "";
 };
 
 export default function ShippingPage() {
   const [zones, setZones] = useState<ShippingZone[]>([]);
-  const [summary, setSummary] = useState<ShippingSummary>(emptySummary);
-  const [selectedZone, setSelectedZone] = useState<ShippingZone | null>(null);
-  const [form, setForm] = useState<ShippingForm>(emptyForm);
-  const [mode, setMode] = useState<"create" | "edit">("create");
-  const [search, setSearch] = useState("");
-  const [country, setCountry] = useState("");
-  const [province, setProvince] = useState("");
-  const [city, setCity] = useState("");
-  const [isActive, setIsActive] = useState("");
-  const [supportsCOD, setSupportsCOD] = useState("");
-  const [supportsExpressDelivery, setSupportsExpressDelivery] = useState("");
-  const [sortBy, setSortBy] = useState<SortBy>("sortOrder");
-  const [sortOrder, setSortOrder] = useState<SortDirection>("asc");
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalZones, setTotalZones] = useState(0);
-  const [availabilityCity, setAvailabilityCity] = useState("");
-  const [availabilityResult, setAvailabilityResult] = useState<ShippingAvailabilityResponse | null>(null);
-  const [calcSubtotal, setCalcSubtotal] = useState("0");
-  const [calcPaymentMethod, setCalcPaymentMethod] = useState<"cod" | "online">("cod");
-  const [calcDeliveryType, setCalcDeliveryType] = useState<"standard" | "express">("standard");
-  const [calculationResult, setCalculationResult] = useState<ShippingCalculationResponse | null>(null);
+  const [total, setTotal] = useState(0);
+  const [settings, setSettings] = useState<DeliverySettings | null>(null);
+  const [editing, setEditing] = useState<ShippingZone | null>(null);
+  const [form, setForm] = useState<ZoneForm>(emptyForm);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [isChecking, setIsChecking] = useState(false);
-  const [deletingId, setDeletingId] = useState("");
+  const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
+  const formRef = useRef<HTMLElement>(null);
 
-  const query = useMemo(() => {
-    const params = new URLSearchParams({ page: String(page), limit: "10", sortBy, sortOrder });
-    if (search.trim()) params.set("search", search.trim());
-    if (country.trim()) params.set("country", country.trim());
-    if (province.trim()) params.set("province", province.trim());
-    if (city.trim()) params.set("city", city.trim());
-    if (isActive) params.set("isActive", isActive);
-    if (supportsCOD) params.set("supportsCOD", supportsCOD);
-    if (supportsExpressDelivery) params.set("supportsExpressDelivery", supportsExpressDelivery);
-    return params.toString();
-  }, [page, search, country, province, city, isActive, supportsCOD, supportsExpressDelivery, sortBy, sortOrder]);
+  const money = (value: number) => `${settings?.currencySymbol || "Rs"} ${new Intl.NumberFormat("en-PK").format(value)}`;
+  const update = <Field extends keyof ZoneForm>(field: Field, value: ZoneForm[Field]) => setForm((current) => ({ ...current, [field]: value }));
 
   const loadZones = async () => {
-    setIsLoading(true);
-    setError("");
     try {
-      const response = await apiFetch<ShippingZoneListResponse>(`/api/shipping/zones?${query}`);
-      const loadedZones = response.data?.zones ?? [];
-      setZones(loadedZones);
-      setSummary(response.data?.summary ?? emptySummary);
-      setTotalPages(response.data?.pagination.totalPages || 1);
-      setTotalZones(response.data?.pagination.total ?? 0);
-      if (selectedZone) {
-        const refreshedZone = loadedZones.find((zone) => zone._id === selectedZone._id) ?? null;
-        setSelectedZone(refreshedZone);
-        if (refreshedZone) setForm(formFromZone(refreshedZone));
-      }
+      const response = await apiFetch<ShippingZoneListResponse>("/api/shipping/zones?limit=100&sortBy=name&sortOrder=asc");
+      setZones(response.data?.zones ?? []);
+      setTotal(response.data?.pagination.total ?? 0);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load shipping zones");
+      setError(loadError instanceof Error ? loadError.message : "Unable to load your delivery areas");
     } finally {
       setIsLoading(false);
     }
@@ -196,393 +96,265 @@ export default function ShippingPage() {
 
   useEffect(() => {
     void loadZones();
-  }, [query]);
-
-  const updateForm = (field: keyof ShippingForm, value: string | boolean) => {
-    setForm((current) => {
-      const next = { ...current, [field]: value };
-      if (field === "name" && typeof value === "string" && !current.slug) next.slug = slugify(value);
-      if (field === "slug" && typeof value === "string") next.slug = slugify(value);
-      return next;
-    });
-  };
+    // Only used to explain what the other cities pay; the page works without it.
+    void apiFetch<{ settings: DeliverySettings }>("/api/settings").then((response) => setSettings(response.data?.settings ?? null)).catch(() => undefined);
+  }, []);
 
   const startCreate = () => {
-    setMode("create");
-    setSelectedZone(null);
+    setEditing(null);
     setForm(emptyForm);
-    setMessage("");
-    setError("");
+    setFormError("");
   };
 
   const startEdit = (zone: ShippingZone) => {
-    setMode("edit");
-    setSelectedZone(zone);
+    setEditing(zone);
     setForm(formFromZone(zone));
+    setFormError("");
     setMessage("");
-    setError("");
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const saveZone = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setIsSaving(true);
     setMessage("");
-    setError("");
-    const validationError = validateForm(form);
-    if (validationError) {
-      setError(validationError);
-      setIsSaving(false);
-      return;
-    }
+    const problem = formProblem(form);
+    setFormError(problem);
+    if (problem) return;
 
+    setIsSaving(true);
     try {
       const payload = payloadFromForm(form);
-      if (mode === "edit" && selectedZone) {
-        const response = await apiFetch<ShippingZoneDetailResponse>(`/api/shipping/zones/${selectedZone._id}`, {
-          method: "PATCH",
-          body: JSON.stringify(payload)
-        });
-        setSelectedZone(response.data?.zone ?? null);
-        setMessage("Shipping zone updated successfully.");
+      if (editing) {
+        await apiFetch(`/api/shipping/zones/${editing._id}`, { method: "PATCH", body: JSON.stringify(payload) });
       } else {
-        await apiFetch<ShippingZoneDetailResponse>("/api/shipping/zones", {
-          method: "POST",
-          body: JSON.stringify(payload)
-        });
-        setForm(emptyForm);
-        setMessage("Shipping zone created successfully.");
+        // A name written only in Urdu gives no web-safe letters, so the time makes one.
+        const slug = payload.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || `area-${Date.now()}`;
+        await apiFetch("/api/shipping/zones", { method: "POST", body: JSON.stringify({ ...payload, slug }) });
       }
+      setMessage(`${payload.name} saved. ${payload.isActive ? "Checkout uses it now." : "It is switched off, so checkout does not use it."}`);
+      startCreate();
       await loadZones();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to save shipping zone");
+      setFormError(saveError instanceof Error ? saveError.message : "Unable to save this area");
     } finally {
       setIsSaving(false);
     }
   };
 
-  const toggleStatus = async (zone: ShippingZone) => {
+  const changeZone = async (zone: ShippingZone, request: () => Promise<unknown>, done: string) => {
+    setBusyId(zone._id);
     setMessage("");
     setError("");
     try {
-      await apiFetch<ShippingZoneDetailResponse>(`/api/shipping/zones/${zone._id}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ isActive: !zone.isActive })
-      });
-      setMessage(`Shipping zone ${zone.isActive ? "deactivated" : "activated"}.`);
+      await request();
+      if (editing?._id === zone._id) startCreate();
+      setMessage(done);
       await loadZones();
-    } catch (statusError) {
-      setError(statusError instanceof Error ? statusError.message : "Unable to update shipping zone status");
-    }
-  };
-
-  const deleteZone = async (zone: ShippingZone) => {
-    const confirmed = window.confirm(`Delete shipping zone "${zone.name}"?`);
-    if (!confirmed) return;
-
-    setDeletingId(zone._id);
-    setMessage("");
-    setError("");
-    try {
-      await apiFetch(`/api/shipping/zones/${zone._id}`, { method: "DELETE" });
-      if (selectedZone?._id === zone._id) startCreate();
-      setMessage("Shipping zone deleted successfully.");
-      await loadZones();
-    } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Unable to delete shipping zone");
+    } catch (changeError) {
+      setError(changeError instanceof Error ? changeError.message : "Unable to change this area");
     } finally {
-      setDeletingId("");
+      setBusyId("");
     }
   };
 
-  const checkAvailability = async () => {
-    if (!availabilityCity.trim()) return;
-    setIsChecking(true);
-    setError("");
-    setAvailabilityResult(null);
-    try {
-      const response = await apiFetch<ShippingAvailabilityResponse>("/api/shipping/check-availability", {
-        method: "POST",
-        body: JSON.stringify({ city: availabilityCity.trim(), country: "Pakistan" })
-      });
-      setAvailabilityResult(response.data ?? null);
-    } catch (checkError) {
-      setError(checkError instanceof Error ? checkError.message : "Unable to check shipping availability");
-    } finally {
-      setIsChecking(false);
-    }
+  const toggleZone = (zone: ShippingZone) =>
+    changeZone(
+      zone,
+      () => apiFetch(`/api/shipping/zones/${zone._id}/status`, { method: "PATCH", body: JSON.stringify({ isActive: !zone.isActive }) }),
+      zone.isActive ? `${zone.name} is off. These cities now pay the normal fee.` : `${zone.name} is on. Checkout uses it now.`
+    );
+
+  const deleteZone = (zone: ShippingZone) => {
+    if (!window.confirm(`Delete "${zone.name}"? Its cities will pay the normal delivery fee.`)) return;
+    void changeZone(zone, () => apiFetch(`/api/shipping/zones/${zone._id}`, { method: "DELETE" }), `${zone.name} deleted.`);
   };
 
-  const calculateShipping = async () => {
-    if (!availabilityCity.trim()) return;
-    const subtotal = toNumber(calcSubtotal);
-    setIsChecking(true);
-    setError("");
-    setCalculationResult(null);
-    try {
-      const response = await apiFetch<ShippingCalculationResponse>("/api/shipping/calculate", {
-        method: "POST",
-        body: JSON.stringify({
-          city: availabilityCity.trim(),
-          country: "Pakistan",
-          subtotal,
-          paymentMethod: calcPaymentMethod,
-          deliveryType: calcDeliveryType
-        })
-      });
-      setCalculationResult(response.data ?? null);
-    } catch (calcError) {
-      setError(calcError instanceof Error ? calcError.message : "Unable to calculate shipping fee");
-    } finally {
-      setIsChecking(false);
-    }
-  };
+  const storeFreeFrom = settings?.freeDeliveryThreshold ?? 0;
+  const breaksPromise = storeFreeFrom > 0 && Number(form.freeFrom) > storeFreeFrom;
+  const hasBankTransfer = Boolean(settings?.bankTransferEnabled && settings.bankTransferDetails?.trim());
 
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
-          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
-            <div>
-              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Shipping</p>
-              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Shipping Zones</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Manage delivery coverage, fees, payment support, and express shipping rules.</p>
-            </div>
-            <Link href="/dashboard" className="inline-flex h-11 w-fit items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">
-              Back to dashboard
-            </Link>
-          </section>
+        <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+          <header>
+            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Delivery by city</h1>
+            <p className="mt-3 max-w-3xl text-base leading-7 text-zinc-400">
+              Charge a different delivery fee in some cities. Every other city pays the normal fee
+              {settings ? <>: <strong className="font-semibold text-white">{settings.deliveryFee ? money(settings.deliveryFee) : "free"}</strong>{storeFreeFrom && settings.deliveryFee ? `, free from ${money(storeFreeFrom)}` : ""}</> : null}.{" "}
+              <Link href="/settings#commerce" className="font-semibold text-emerald-400 underline underline-offset-4">Change the normal fee</Link>
+            </p>
+          </header>
 
-          <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
-            <strong className="font-semibold">Checkout does not use these zones yet.</strong> Customers pay the delivery fee from{" "}
-            <Link href="/settings#commerce" className="font-semibold underline underline-offset-4">Settings</Link>, wherever they live.
-          </p>
+          {message ? <p role="status" className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 px-4 py-3 text-sm font-semibold leading-6 text-emerald-400">{message}</p> : null}
+          {error ? <p role="alert" className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}
 
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            <SummaryCard label="Total zones" value={String(summary.total)} />
-            <SummaryCard label="Active" value={String(summary.active)} />
-            <SummaryCard label="Inactive" value={String(summary.inactive)} />
-            <SummaryCard label="COD zones" value={String(summary.codSupported)} />
-            <SummaryCard label="Express zones" value={String(summary.expressSupported)} />
-          </section>
-
-          {message ? <div className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 px-4 py-3 text-sm font-semibold text-emerald-400">{message}</div> : null}
-          {error ? <div className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold text-red-400">{error}</div> : null}
-
-          <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_420px]">
-            <div className="space-y-4">
-              <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-2xl">
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                  <Input label="Search" value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Zone, city, courier..." />
-                  <Input label="City" value={city} onChange={(value) => { setCity(value); setPage(1); }} />
-                  <Input label="Province" value={province} onChange={(value) => { setProvince(value); setPage(1); }} />
-                  <Input label="Country" value={country} onChange={(value) => { setCountry(value); setPage(1); }} />
-                  <Select value={isActive} onChange={(value) => { setIsActive(value); setPage(1); }} options={["true", "false"]} label="All status" />
-                  <Select value={supportsCOD} onChange={(value) => { setSupportsCOD(value); setPage(1); }} options={["true", "false"]} label="COD support" />
-                  <Select value={supportsExpressDelivery} onChange={(value) => { setSupportsExpressDelivery(value); setPage(1); }} options={["true", "false"]} label="Express support" />
-                  <div className="grid grid-cols-2 gap-2">
-                    <Select value={sortBy} onChange={(value) => setSortBy(value as SortBy)} options={sortOptions} label="Sort by" />
-                    <Select value={sortOrder} onChange={(value) => setSortOrder(value as SortDirection)} options={sortDirections} label="Order" />
-                  </div>
-                </div>
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+            <div className="space-y-6">
+              <section aria-label="Your delivery areas" className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
+                {isLoading ? <p className="px-5 py-14 text-center text-sm text-zinc-400">Loading your delivery areas...</p> : null}
+                {!isLoading && !zones.length ? (
+                  <p className="px-5 py-14 text-center text-sm leading-6 text-zinc-400">No areas yet. All cities pay the normal delivery fee.</p>
+                ) : null}
+                <ul className="divide-y divide-zinc-800">
+                  {zones.map((zone) => (
+                    <li key={zone._id} className="p-5">
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <h2 className="break-words text-lg font-semibold text-white">{zone.name}</h2>
+                          <p className="mt-1 break-words text-sm leading-6 text-zinc-400">{cityNames(zone)}</p>
+                        </div>
+                        <p className="shrink-0 text-lg font-semibold text-white">{zone.baseShippingFee ? money(zone.baseShippingFee) : "Free"}</p>
+                      </div>
+                      <p className="mt-2 text-sm leading-6 text-zinc-400">
+                        {[
+                          zone.baseShippingFee && (zone.freeShippingThreshold || storeFreeFrom) ? `Free from ${money(zone.freeShippingThreshold || storeFreeFrom)}` : "",
+                          zone.supportsCOD ? "Cash on delivery" : "No cash on delivery",
+                          zoneDays(zone),
+                          zone.minOrderAmount ? `Orders from ${money(zone.minOrderAmount)}` : "",
+                          zone.maxOrderAmount ? `Orders up to ${money(zone.maxOrderAmount)}` : ""
+                        ].filter(Boolean).join(" · ")}
+                      </p>
+                      {!zone.isActive ? <p className="mt-2 text-sm font-semibold text-amber-300">Switched off: these cities pay the normal fee</p> : null}
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <RowButton onClick={() => startEdit(zone)}>Edit</RowButton>
+                        <RowButton disabled={busyId === zone._id} onClick={() => void toggleZone(zone)}>{zone.isActive ? "Switch off" : "Switch on"}</RowButton>
+                        <RowButton danger disabled={busyId === zone._id} onClick={() => deleteZone(zone)}>Delete</RowButton>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {total > zones.length ? <p className="border-t border-zinc-800 px-5 py-4 text-sm text-zinc-400">Showing the first {zones.length} of {total} areas.</p> : null}
               </section>
 
-              <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-                <div className="overflow-x-auto">
-                  <table className="min-w-full text-left text-sm">
-                    <thead className="bg-zinc-900 text-xs uppercase tracking-[0.16em] text-zinc-300">
-                      <tr>
-                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Zone</th>
-                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Coverage</th>
-                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Fees</th>
-                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Rules</th>
-                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Status</th>
-                        <th className="px-4 py-3 font-semibold">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-800">
-                      {isLoading ? (
-                        <tr>
-                          <td className="px-4 py-20 text-center text-zinc-400" colSpan={6}>Loading shipping zones...</td>
-                        </tr>
-                      ) : zones.length ? (
-                        zones.map((zone) => (
-                          <tr key={zone._id} className={`align-top transition hover:bg-zinc-900/70 ${selectedZone?._id === zone._id ? "bg-zinc-900/70" : ""}`}>
-                            <td className="min-w-[260px] border-r border-zinc-800 px-4 py-4">
-                              <p className="font-semibold text-white">{zone.name}</p>
-                              <p className="mt-1 text-zinc-500">{zone.slug}</p>
-                              <p className="mt-1 text-xs text-zinc-500">Updated {formatDate(zone.updatedAt)}</p>
-                            </td>
-                            <td className="border-r border-zinc-800 px-4 py-4">
-                              <p className="font-medium text-zinc-300">{zone.province || zone.country}</p>
-                              <p className="mt-1 max-w-xs text-zinc-500">{zone.cities.join(", ")}</p>
-                            </td>
-                            <td className="border-r border-zinc-800 px-4 py-4">
-                              <p className="font-semibold text-white">{formatMoney(zone.baseShippingFee)}</p>
-                              <p className="mt-1 text-xs text-zinc-500">Free at {formatMoney(zone.freeShippingThreshold)}</p>
-                              <p className="mt-1 text-xs text-zinc-500">Express {formatMoney(zone.expressShippingFee)}</p>
-                            </td>
-                            <td className="border-r border-zinc-800 px-4 py-4">
-                              <div className="flex flex-wrap gap-1.5">
-                                {zone.supportsCOD ? <Badge label="COD" tone="blue" /> : null}
-                                {zone.supportsOnlinePayment ? <Badge label="Online" tone="slate" /> : null}
-                                {zone.supportsExpressDelivery ? <Badge label="Express" tone="amber" /> : null}
-                              </div>
-                              <p className="mt-2 text-xs text-zinc-500">{zone.estimatedDeliveryDays || `${zone.minDeliveryDays}-${zone.maxDeliveryDays} days`}</p>
-                            </td>
-                            <td className="border-r border-zinc-800 px-4 py-4">
-                              <span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${zone.isActive ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400" : "border-zinc-700 bg-zinc-800 text-zinc-400"}`}>
-                                {zone.isActive ? "Active" : "Inactive"}
-                              </span>
-                            </td>
-                            <td className="px-4 py-4">
-                              <div className="flex w-36 flex-col gap-2">
-                                <button type="button" onClick={() => startEdit(zone)} className="rounded-xl border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800">Edit</button>
-                                <button type="button" onClick={() => void toggleStatus(zone)} className="rounded-xl border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900">
-                                  {zone.isActive ? "Deactivate" : "Activate"}
-                                </button>
-                                <button type="button" disabled={deletingId === zone._id} onClick={() => void deleteZone(zone)} className="rounded-xl border border-red-900/70 px-3 py-2 text-sm font-semibold text-red-400 transition hover:border-red-600 hover:text-white disabled:cursor-not-allowed disabled:opacity-50">
-                                  {deletingId === zone._id ? "Deleting..." : "Delete"}
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr>
-                          <td className="px-4 py-20 text-center text-zinc-400" colSpan={6}>No shipping zones found.</td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="flex flex-col gap-4 border-t border-zinc-800 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm text-zinc-400">Page {page} of {totalPages}. Showing {zones.length} of {totalZones}.</p>
-                  <div className="flex gap-2">
-                    <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50">Previous</button>
-                    <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-50">Next</button>
-                  </div>
-                </div>
-              </section>
-
-              <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-2xl">
-                <div className="grid gap-3 lg:grid-cols-[1fr_140px_140px_140px_auto_auto]">
-                  <Input label="Test city" value={availabilityCity} onChange={setAvailabilityCity} placeholder="lahore" />
-                  <Input label="Subtotal" value={calcSubtotal} onChange={setCalcSubtotal} type="number" />
-                  <Select value={calcPaymentMethod} onChange={(value) => setCalcPaymentMethod(value as "cod" | "online")} options={["cod", "online"]} label="Payment" />
-                  <Select value={calcDeliveryType} onChange={(value) => setCalcDeliveryType(value as "standard" | "express")} options={["standard", "express"]} label="Delivery" />
-                  <button type="button" disabled={isChecking || !availabilityCity.trim()} onClick={() => void checkAvailability()} className="mt-7 h-10 rounded-xl border border-zinc-700 px-3 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50">Check</button>
-                  <button type="button" disabled={isChecking || !availabilityCity.trim()} onClick={() => void calculateShipping()} className="mt-7 h-10 rounded-xl bg-emerald-500 px-3 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:bg-zinc-700 disabled:text-zinc-500 disabled:opacity-50">Calculate</button>
-                </div>
-                {availabilityResult ? <p className="mt-3 text-sm font-semibold text-zinc-300">Availability: {availabilityResult.available ? `Available in ${availabilityResult.zone?.name ?? "zone"}` : "Not available"}</p> : null}
-                {calculationResult ? <p className="mt-2 text-sm font-semibold text-zinc-300">Shipping fee: {formatMoney(calculationResult.shippingFee)} {calculationResult.isFreeShipping ? "(free shipping applied)" : ""}</p> : null}
-              </section>
+              <DeliveryTester money={money} />
             </div>
 
-            <aside className="h-fit rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl xl:sticky xl:top-24">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">{mode === "edit" ? "Edit zone" : "Create zone"}</p>
-                  <h2 className="mt-1 text-xl font-semibold text-white">{mode === "edit" ? selectedZone?.name ?? "Selected zone" : "New shipping zone"}</h2>
+            <section ref={formRef} aria-label={editing ? `Edit ${editing.name}` : "Add an area"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24">
+              <h2 className="text-xl font-semibold text-white">{editing ? `Edit ${editing.name}` : "Add an area"}</h2>
+              <form className="mt-5 space-y-5" onSubmit={saveZone} noValidate>
+                <Input label="Name" hint="Only you see this name." value={form.name} onChange={(value) => update("name", value)} placeholder="Karachi" />
+                <Area label="Cities" hint="Put a comma between cities. Add other spellings too, for example Pindi." value={form.cities} onChange={(value) => update("cities", value)} placeholder="Karachi, Hyderabad" />
+                <Input label="Delivery fee" value={form.fee} onChange={(value) => update("fee", value)} numeric placeholder="150" />
+                <Input label="Free delivery from" hint={storeFreeFrom ? `Leave empty to use your normal amount, ${money(storeFreeFrom)}.` : "Leave empty for no free delivery."} value={form.freeFrom} onChange={(value) => update("freeFrom", value)} numeric />
+                {breaksPromise ? (
+                  <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
+                    Your home page promises free delivery from {money(storeFreeFrom)}. Customers in these cities would only get it from {money(Number(form.freeFrom))}.
+                  </p>
+                ) : null}
+                <Input label="Delivery time" hint="Customers see this at checkout." value={form.days} onChange={(value) => update("days", value)} placeholder="2-4 working days" />
+                <Toggle label="Cash on delivery" checked={form.cashOnDelivery} onChange={(value) => update("cashOnDelivery", value)} />
+                {settings && !form.cashOnDelivery && !hasBankTransfer ? (
+                  <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
+                    Customers in these cities could not order at all, because cash is your only way to pay. Add{" "}
+                    <Link href="/settings#commerce" className="font-semibold underline underline-offset-4">bank transfer</Link> first.
+                  </p>
+                ) : null}
+                <Toggle label="Use this area at checkout" checked={form.isActive} onChange={(value) => update("isActive", value)} />
+                <details className="group rounded-2xl border border-zinc-800">
+                  <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-zinc-300">Order limits and notes</summary>
+                  <div className="space-y-5 border-t border-zinc-800 p-4">
+                    <Input label="Smallest order" hint="Empty means no limit." value={form.minOrder} onChange={(value) => update("minOrder", value)} numeric />
+                    <Input label="Largest order" hint="Empty means no limit." value={form.maxOrder} onChange={(value) => update("maxOrder", value)} numeric />
+                    <Area label="Notes for you" value={form.notes} onChange={(value) => update("notes", value)} />
+                  </div>
+                </details>
+                {formError ? <p role="alert" className="text-sm font-semibold leading-6 text-red-400">{formError}</p> : null}
+                <div className="flex gap-3">
+                  <button type="submit" disabled={isSaving} className="min-h-12 flex-1 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400">
+                    {isSaving ? "Saving..." : editing ? "Save changes" : "Add area"}
+                  </button>
+                  {editing ? <button type="button" onClick={startCreate} className="min-h-12 rounded-xl border border-zinc-700 px-5 text-sm font-semibold text-zinc-200 transition hover:bg-zinc-900">Cancel</button> : null}
                 </div>
-                <button type="button" onClick={startCreate} className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800">New</button>
-              </div>
-              <form className="mt-5 space-y-4" onSubmit={saveZone}>
-                <Input label="Name" value={form.name} onChange={(value) => updateForm("name", value)} />
-                <Input label="Slug" value={form.slug} onChange={(value) => updateForm("slug", value)} />
-                <Textarea label="Description" value={form.description} onChange={(value) => updateForm("description", value)} rows={3} />
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Input label="Country" value={form.country} onChange={(value) => updateForm("country", value)} />
-                  <Input label="Province" value={form.province} onChange={(value) => updateForm("province", value)} />
-                </div>
-                <Input label="Cities, comma separated" value={form.cities} onChange={(value) => updateForm("cities", value)} />
-                <Input label="Postal codes, comma separated" value={form.postalCodes} onChange={(value) => updateForm("postalCodes", value)} />
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Input label="Base fee" value={form.baseShippingFee} onChange={(value) => updateForm("baseShippingFee", value)} type="number" />
-                  <Input label="Free threshold" value={form.freeShippingThreshold} onChange={(value) => updateForm("freeShippingThreshold", value)} type="number" />
-                  <Input label="Express fee" value={form.expressShippingFee} onChange={(value) => updateForm("expressShippingFee", value)} type="number" />
-                  <Input label="Sort order" value={form.sortOrder} onChange={(value) => updateForm("sortOrder", value)} type="number" />
-                  <Input label="Min days" value={form.minDeliveryDays} onChange={(value) => updateForm("minDeliveryDays", value)} type="number" />
-                  <Input label="Max days" value={form.maxDeliveryDays} onChange={(value) => updateForm("maxDeliveryDays", value)} type="number" />
-                  <Input label="Express days" value={form.expressDeliveryDays} onChange={(value) => updateForm("expressDeliveryDays", value)} type="number" />
-                  <Input label="Min order" value={form.minOrderAmount} onChange={(value) => updateForm("minOrderAmount", value)} type="number" />
-                </div>
-                <Input label="Max order" value={form.maxOrderAmount} onChange={(value) => updateForm("maxOrderAmount", value)} type="number" />
-                <Input label="Estimated delivery text" value={form.estimatedDeliveryDays} onChange={(value) => updateForm("estimatedDeliveryDays", value)} placeholder="2-4 business days" />
-                <Input label="Courier partner" value={form.courierPartner} onChange={(value) => updateForm("courierPartner", value)} />
-                <Textarea label="Notes" value={form.notes} onChange={(value) => updateForm("notes", value)} rows={3} />
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <Checkbox label="Active" checked={form.isActive} onChange={(value) => updateForm("isActive", value)} />
-                  <Checkbox label="COD" checked={form.supportsCOD} onChange={(value) => updateForm("supportsCOD", value)} />
-                  <Checkbox label="Online payment" checked={form.supportsOnlinePayment} onChange={(value) => updateForm("supportsOnlinePayment", value)} />
-                  <Checkbox label="Express" checked={form.supportsExpressDelivery} onChange={(value) => updateForm("supportsExpressDelivery", value)} />
-                </div>
-                <button type="submit" disabled={isSaving} className="h-11 w-full rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-500">
-                  {isSaving ? "Saving..." : mode === "edit" ? "Save shipping zone" : "Create shipping zone"}
-                </button>
               </form>
-            </aside>
-          </section>
+            </section>
+          </div>
         </div>
       </AdminLayout>
     </AuthGuard>
   );
 }
 
-function SummaryCard({ label, value }: { label: string; value: string }) {
-  return (
-    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 shadow-xl transition hover:border-zinc-700">
-      <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p>
-      <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
-    </article>
-  );
-}
+function DeliveryTester({ money }: { money: (value: number) => string }) {
+  const [city, setCity] = useState("");
+  const [amount, setAmount] = useState("2500");
+  const [isChecking, setIsChecking] = useState(false);
+  const [result, setResult] = useState("");
 
-function Badge({ label, tone }: { label: string; tone: "amber" | "blue" | "slate" }) {
-  const styles = {
-    amber: "border-amber-500/40 bg-amber-500/10 text-amber-300",
-    blue: "border-sky-500/40 bg-sky-500/10 text-sky-300",
-    slate: "border-zinc-700 bg-zinc-800 text-zinc-300"
+  const check = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!city.trim()) return setResult("Write a city first.");
+    setIsChecking(true);
+    try {
+      const response = await apiFetch<{ quote: DeliveryQuote }>("/api/shipping/quote", { method: "POST", body: JSON.stringify({ city: city.trim(), subtotal: Number(amount) || 0 }) });
+      const quote = response.data?.quote;
+      if (!quote) return setResult("Unable to check this city.");
+      setResult(quote.problem || [
+        `${quote.fee ? `Delivery costs ${money(quote.fee)}` : "Delivery is free"} (${quote.zoneName ?? "normal fee"}).`,
+        quote.fee && quote.freeFrom ? `Free from ${money(quote.freeFrom)}.` : "",
+        quote.cashOnDelivery ? "" : "No cash on delivery.",
+        quote.estimatedDays ? `Time: ${quote.estimatedDays}.` : ""
+      ].filter(Boolean).join(" "));
+    } catch (checkError) {
+      setResult(checkError instanceof Error ? checkError.message : "Unable to check this city.");
+    } finally {
+      setIsChecking(false);
+    }
   };
-  return <span className={`rounded-full border px-2 py-1 text-xs font-bold ${styles[tone]}`}>{label}</span>;
-}
 
-function Select({ value, onChange, options, label }: { value: string; onChange: (value: string) => void; options: readonly string[]; label: string }) {
   return (
-    <select value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20">
-      <option value="">{label}</option>
-      {options.map((option) => (
-        <option key={option} value={option}>{formatLabel(option)}</option>
-      ))}
-    </select>
+    <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
+      <h2 className="text-lg font-semibold text-white">Check what a customer pays</h2>
+      <form onSubmit={check} className="mt-4 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_160px_auto]">
+        <Input label="City" value={city} onChange={setCity} placeholder="Lahore" />
+        <Input label="Order amount" value={amount} onChange={setAmount} numeric />
+        <button type="submit" disabled={isChecking} className="min-h-12 rounded-xl border border-zinc-600 bg-zinc-900 px-6 text-sm font-semibold text-white transition hover:border-white disabled:opacity-50">{isChecking ? "Checking..." : "Check"}</button>
+      </form>
+      {result ? <p role="status" className="mt-4 text-base leading-7 text-zinc-200">{result}</p> : null}
+    </section>
   );
 }
 
-function Input({ label, value, onChange, type = "text", placeholder = "" }: { label: string; value: string; onChange: (value: string) => void; type?: string; placeholder?: string }) {
+function RowButton({ children, onClick, disabled = false, danger = false }: { children: ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean }) {
+  return (
+    <button type="button" disabled={disabled} onClick={onClick} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${danger ? "border-red-900/70 text-red-400 hover:border-red-600 hover:text-white" : "border-zinc-700 text-zinc-200 hover:border-zinc-500 hover:bg-zinc-900"}`}>
+      {children}
+    </button>
+  );
+}
+
+const controlClass = "w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm";
+
+function Input({ label, hint, value, onChange, placeholder, numeric = false }: { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string; numeric?: boolean }) {
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+      <input value={value} placeholder={placeholder} inputMode={numeric ? "decimal" : undefined} onChange={(event) => onChange(numeric ? event.target.value.replace(/[^\d.]/g, "") : event.target.value)} className={`h-12 ${controlClass}`} />
+      {hint ? <span className="mt-1.5 block text-sm leading-6 text-zinc-400">{hint}</span> : null}
     </label>
   );
 }
 
-function Textarea({ label, value, onChange, rows }: { label: string; value: string; onChange: (value: string) => void; rows: number }) {
+function Area({ label, hint, value, onChange, placeholder }: { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string }) {
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <textarea value={value} onChange={(event) => onChange(event.target.value)} rows={rows} className="w-full resize-none rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+      <textarea value={value} placeholder={placeholder} rows={3} onChange={(event) => onChange(event.target.value)} className={`py-3 leading-6 ${controlClass}`} />
+      {hint ? <span className="mt-1.5 block text-sm leading-6 text-zinc-400">{hint}</span> : null}
     </label>
   );
 }
 
-function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
+function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-200">
-      <span className={`relative h-6 w-11 rounded-full p-0.5 transition ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}>
-        <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
-        <span className={`block h-5 w-5 rounded-full bg-white shadow-sm transition ${checked ? "translate-x-5" : ""}`} />
-      </span>
+    <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-zinc-200">
       <span>{label}</span>
+      <span className="relative">
+        <input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} className="peer sr-only" />
+        <span className={`block h-7 w-12 rounded-full p-0.5 transition peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-zinc-950 ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}>
+          <span className={`block h-6 w-6 rounded-full bg-white transition ${checked ? "translate-x-5" : ""}`} />
+        </span>
+      </span>
     </label>
   );
 }

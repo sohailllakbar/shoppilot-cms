@@ -130,6 +130,13 @@ export const calculateShippingSchema = z.object({
   })
 });
 
+export const quoteShippingSchema = z.object({
+  body: z.object({
+    city: z.string({ required_error: "City is required" }).trim().min(1, "City is required").max(100),
+    subtotal: z.number({ required_error: "Subtotal is required" }).min(0, "Subtotal cannot be negative")
+  })
+});
+
 export const getShippingZoneByCitySchema = z.object({
   params: z.object({
     city: z.string().trim().min(1, "City is required")
@@ -141,4 +148,5 @@ export type UpdateShippingZoneInput = z.infer<typeof updateShippingZoneSchema>["
 export type ListShippingZonesQuery = z.infer<typeof listShippingZonesSchema>["query"];
 export type ActiveShippingZonesQuery = z.infer<typeof activeShippingZonesSchema>["query"];
 export type CheckAvailabilityInput = z.infer<typeof checkAvailabilitySchema>["body"];
+export type QuoteShippingInput = z.infer<typeof quoteShippingSchema>["body"];
 export type CalculateShippingInput = z.infer<typeof calculateShippingSchema>["body"];

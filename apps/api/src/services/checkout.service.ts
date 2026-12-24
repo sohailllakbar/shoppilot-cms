@@ -4,7 +4,9 @@ import { CouponModel } from "../models/coupon.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { SettingsModel } from "../models/settings.model.js";
+import { ShippingZoneModel } from "../models/shippingZone.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { normalizeCity, quoteDelivery } from "../utils/delivery.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
 import { availablePaymentMethods } from "../utils/payment-methods.js";
@@ -187,17 +189,12 @@ const buildCheckoutItems = async (cart: Cart, session?: ClientSession) => {
   return items;
 };
 
-// Pure so it can be unit tested without a database — every client store's
-// checkout total depends on getting this right.
-export const calculateDeliveryFee = (subtotal: number, baseDeliveryFee: number, freeDeliveryThreshold: number) => {
-  const normalizedBaseFee = Math.max(0, baseDeliveryFee);
-  const normalizedThreshold = Math.max(0, freeDeliveryThreshold);
-
-  if (normalizedThreshold > 0 && subtotal >= normalizedThreshold) {
-    return 0;
-  }
-
-  return roundMoney(normalizedBaseFee);
+export const readDeliveryRules = async () => {
+  const [settings, zones] = await Promise.all([
+    SettingsModel.findOne({}).lean(),
+    ShippingZoneModel.find({ isActive: true }).sort({ sortOrder: 1, createdAt: -1 }).lean()
+  ]);
+  return { settings, zones };
 };
 
 export const calculateOrderTotal = (subtotal: number, deliveryFee: number, discount: number) =>
@@ -210,12 +207,15 @@ const calculateCheckoutTotals = async (
   const subtotal = roundMoney(items.reduce((sum, item) => sum + item.total, 0));
   const couponResult = input.couponCode ? await applyCouponToAmount(input.couponCode, subtotal) : null;
   const discount = roundMoney(couponResult?.discountAmount ?? 0);
-  const settings = await SettingsModel.findOne({}).lean();
-  const deliveryFee = calculateDeliveryFee(subtotal, settings?.deliveryFee ?? 0, settings?.freeDeliveryThreshold ?? 0);
+  const rules = await readDeliveryRules();
+  const delivery = quoteDelivery({ ...rules, city: input.city, subtotal });
+  const deliveryFee = delivery.fee;
   const totalAmount = calculateOrderTotal(subtotal, deliveryFee, discount);
 
   return {
     couponResult,
+    delivery,
+    deliveryCities: [...new Set(rules.zones.flatMap((zone) => zone.cities.map(normalizeCity)))].sort(),
     deliveryFee,
     discount,
     subtotal,
@@ -234,8 +234,22 @@ export const calculateCheckoutSummary = async (userId: string, input: CheckoutSu
     deliveryFee: totals.deliveryFee,
     discount: totals.discount,
     couponCode: totals.couponResult?.code ?? input.couponCode ?? null,
-    totalAmount: totals.totalAmount
+    totalAmount: totals.totalAmount,
+    delivery: { ...totals.delivery, cities: totals.deliveryCities }
   };
+};
+
+/** Refuses an order the delivery rules do not allow, or whose total is not the one the shopper agreed to. */
+const assertDeliveryAllowed = (totals: Awaited<ReturnType<typeof calculateCheckoutTotals>>, input: CheckoutInput) => {
+  const { delivery } = totals;
+  if (delivery.cityNeeded) throw new ApiError(400, "Please enter your city, so we can work out delivery");
+  if (delivery.problem) throw new ApiError(400, delivery.problem);
+  if (input.paymentMethod === "cash_on_delivery" && !delivery.cashOnDelivery) {
+    throw new ApiError(400, `Cash on delivery is not available in ${input.city}. Please choose another way to pay.`);
+  }
+  if (input.expectedTotal !== undefined && roundMoney(input.expectedTotal) !== totals.totalAmount) {
+    throw new ApiError(409, "The total of your order has changed. Please check the new total, then place your order again.");
+  }
 };
 
 export const completeCheckout = async (userId: string, input: CheckoutInput) => {
@@ -250,13 +264,15 @@ export const completeCheckout = async (userId: string, input: CheckoutInput) => 
       const cart = await getCartOrFail(userId, session);
       const items = await buildCheckoutItems(cart, session);
       const totals = await calculateCheckoutTotals(items, input);
+      assertDeliveryAllowed(totals, input);
       const [order] = await OrderModel.create(
         [
           {
             customerName: input.customerName,
             customerEmail: input.customerEmail,
             customerPhone: input.customerPhone,
-            shippingAddress: input.shippingAddress,
+            // The city that set the fee is always the one on the parcel.
+            shippingAddress: input.city ? `${input.shippingAddress}, ${input.city}` : input.shippingAddress,
             items: items.map(({ stockBeforeOrder: _stockBeforeOrder, ...item }) => item),
             subtotal: totals.subtotal,
             deliveryFee: totals.deliveryFee,

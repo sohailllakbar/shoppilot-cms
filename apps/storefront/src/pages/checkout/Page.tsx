@@ -1,6 +1,6 @@
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { Link, useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { notifyCartUpdated } from "../../components/CartActionLink";
 import { clearCustomerToken, getCustomerToken, paymentOptions, requestStorefrontApi, StorefrontApiError, formatMoney as formatStoreMoney, setStorefrontStorageItem, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
@@ -31,6 +31,16 @@ type CheckoutSummary = {
   discount: number;
   couponCode: string | null;
   totalAmount: number;
+  delivery: {
+    /** The store charges by city and does not know this one yet. */
+    cityNeeded: boolean;
+    cashOnDelivery: boolean;
+    estimatedDays: string;
+    /** Why this order cannot be delivered there, such as a smallest order amount. */
+    problem: string;
+    /** Cities with their own fee. Empty when every city pays the same. */
+    cities: string[];
+  };
 };
 
 type CheckoutOrder = {
@@ -57,7 +67,8 @@ const emptySummary: CheckoutSummary = {
   deliveryFee: 0,
   discount: 0,
   couponCode: null,
-  totalAmount: 0
+  totalAmount: 0,
+  delivery: { cityNeeded: false, cashOnDelivery: true, estimatedDays: "", problem: "", cities: [] }
 };
 
 export default function CheckoutPage() {
@@ -83,29 +94,36 @@ export default function CheckoutPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const loadSummary = async (authToken: string, nextCoupon = couponCode) => {
+  const latestRequest = useRef(0);
+
+  const loadSummary = async (authToken: string, coupon = summary.couponCode ?? "", isApplying = false) => {
+    const request = ++latestRequest.current;
     setIsLoading(true);
     setError("");
+    setMessage("");
     try {
       const response = await requestStorefrontApi<CheckoutSummary>("/api/checkout/summary", {
         method: "POST",
         body: JSON.stringify({
-          couponCode: nextCoupon.trim() || undefined
+          couponCode: coupon.trim() || undefined,
+          city: form.city.trim() || undefined
         })
       }, authToken);
+      // A slow answer for the previous city must not replace the newer one.
+      if (request !== latestRequest.current) return;
       setSummary(response.data ?? emptySummary);
-      setMessage(nextCoupon ? "Checkout summary updated." : "");
+      if (isApplying && coupon.trim()) setMessage("Discount code applied.");
     } catch (summaryError) {
+      if (request !== latestRequest.current) return;
       if (summaryError instanceof StorefrontApiError && summaryError.status === 401) {
         clearCustomerToken();
         setToken("");
         return;
       }
       setError(summaryError instanceof Error ? summaryError.message : "Unable to calculate checkout summary");
-      // A rejected coupon must not make the customer's cart look empty: keep what was already shown.
-      if (!nextCoupon.trim()) setSummary(emptySummary);
+      // Whatever was already shown stays: a rejected coupon or a dropped connection must not make the bag look empty.
     } finally {
-      setIsLoading(false);
+      if (request === latestRequest.current) setIsLoading(false);
     }
   };
 
@@ -149,10 +167,25 @@ export default function CheckoutPage() {
       .catch(() => undefined);
   }, []);
 
+  const feeDependsOnCity = summary.delivery.cities.length > 0;
+  const pricedCity = useRef("");
+  useEffect(() => {
+    if (!token || !feeDependsOnCity || form.city.trim() === pricedCity.current) return;
+    const timer = window.setTimeout(() => {
+      pricedCity.current = form.city.trim();
+      void loadSummary(token);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [form.city, token, feeDependsOnCity]);
+
+  const city = form.city.trim();
+  const methods = paymentOptions(settings).filter((method) => method.value !== "cash_on_delivery" || summary.delivery.cashOnDelivery);
+  const paymentMethod = methods.some((method) => method.value === form.paymentMethod) ? form.paymentMethod : methods[0]?.value ?? "";
+
   const submitCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token) return;
-    if (!form.paymentMethod) {
+    if (!paymentMethod) {
       setError("Please choose an available payment method.");
       return;
     }
@@ -160,14 +193,15 @@ export default function CheckoutPage() {
     setError("");
     setMessage("");
     try {
-      // The API stores one address string, so the city travels as its last line.
-      const { city, ...details } = form;
       const response = await requestStorefrontApi<{ order: CheckoutOrder }>("/api/checkout", {
         method: "POST",
         body: JSON.stringify({
-          ...details,
-          shippingAddress: `${details.shippingAddress.trim()}, ${city.trim()}`,
-          couponCode: couponCode.trim() || undefined
+          ...form,
+          city,
+          paymentMethod,
+          couponCode: couponCode.trim() || undefined,
+          // The server refuses the order if this is no longer the total, so nobody pays a price they did not see.
+          expectedTotal: summary.totalAmount
         })
       }, token);
       const order = response.data?.order;
@@ -175,6 +209,7 @@ export default function CheckoutPage() {
       notifyCartUpdated();
       navigate(`/order-success${order?._id ? `?order=${order._id}` : ""}`);
     } catch (checkoutError) {
+      if (checkoutError instanceof StorefrontApiError && checkoutError.status === 409) await loadSummary(token, couponCode);
       setError(checkoutError instanceof Error ? checkoutError.message : "Unable to place order");
     } finally {
       setIsSaving(false);
@@ -202,7 +237,7 @@ export default function CheckoutPage() {
     );
   }
 
-  const methods = paymentOptions(settings);
+  const { delivery } = summary;
   const hasItems = summary.items.length > 0;
   const itemCount = summary.items.reduce((count, item) => count + item.quantity, 0);
 
@@ -231,7 +266,7 @@ export default function CheckoutPage() {
       </ul>
       <div className="mt-5 space-y-2 border-t border-slate-200 pt-4 text-sm">
         <SummaryRow label="Subtotal" value={formatMoney(summary.subtotal)} />
-        <SummaryRow label="Delivery" value={summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"} />
+        <SummaryRow label="Delivery" value={delivery.cityNeeded ? "Enter your city" : summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"} />
         {summary.discount > 0 ? <SummaryRow label={summary.couponCode ? `Discount (${summary.couponCode})` : "Discount"} value={`-${formatMoney(summary.discount)}`} /> : null}
         <SummaryRow label="Total" value={formatMoney(summary.totalAmount)} strong />
       </div>
@@ -267,7 +302,14 @@ export default function CheckoutPage() {
           <Section title="Delivery">
             <Field label="Full name" autoComplete="name" value={form.customerName} onChange={(value) => setForm({ ...form, customerName: value })} required />
             <Field label="Address" autoComplete="street-address" value={form.shippingAddress} onChange={(value) => setForm({ ...form, shippingAddress: value })} required />
-            <Field label="City" autoComplete="address-level2" value={form.city} onChange={(value) => setForm({ ...form, city: value })} required />
+            <Field label="City" autoComplete="address-level2" value={form.city} onChange={(value) => setForm({ ...form, city: value })} suggestions={delivery.cities} required />
+            {feeDependsOnCity && city && !delivery.cityNeeded && !delivery.problem && !isLoading ? (
+              <p role="status" className="text-sm leading-6 text-slate-600">
+                Delivery to {city}: <strong className="font-semibold text-slate-950">{summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"}</strong>
+                {delivery.estimatedDays ? `, ${delivery.estimatedDays}` : ""}
+              </p>
+            ) : null}
+            {delivery.problem ? <Status tone="red" text={delivery.problem} /> : null}
           </Section>
 
           <fieldset>
@@ -275,27 +317,33 @@ export default function CheckoutPage() {
             <div className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-300">
               {methods.map((method) => (
                 <label key={method.value} className="flex min-h-14 cursor-pointer items-center gap-3 px-4 text-sm font-semibold text-slate-800 has-[:checked]:bg-slate-50">
-                  <input type="radio" name="paymentMethod" value={method.value} checked={form.paymentMethod === method.value} onChange={() => setForm({ ...form, paymentMethod: method.value })} className="h-4 w-4 accent-brand-ink" />
+                  <input type="radio" name="paymentMethod" value={method.value} checked={paymentMethod === method.value} onChange={() => setForm({ ...form, paymentMethod: method.value })} className="h-4 w-4 accent-brand-ink" />
                   {method.label}
                 </label>
               ))}
-              {!methods.length ? <p className="px-4 py-4 text-sm font-semibold text-red-600">No payment method is currently enabled.</p> : null}
+              {!methods.length ? (
+                <p className="px-4 py-4 text-sm leading-6 text-red-700">
+                  {delivery.cashOnDelivery ? "No payment method is available right now." : `Cash on delivery is not available in ${city}.`}{" "}
+                  <Link to="/contact" className="font-semibold underline underline-offset-4">Contact us to order</Link>
+                </p>
+              ) : null}
             </div>
-            {form.paymentMethod === "bank_transfer" ? <p className="mt-3 text-sm leading-6 text-slate-600">Place your order first. The next page shows our account details, and we prepare your order once your payment arrives.</p> : null}
+            {!delivery.cashOnDelivery && methods.length ? <p className="mt-3 text-sm leading-6 text-slate-600">Cash on delivery is not available in {city}.</p> : null}
+            {paymentMethod === "bank_transfer" ? <p className="mt-3 text-sm leading-6 text-slate-600">Place your order first. The next page shows our account details, and we prepare your order once your payment arrives.</p> : null}
           </fieldset>
 
           <div>
             <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
-              <Field label="Discount code" autoComplete="off" value={couponCode} onChange={setCouponCode} onEnter={() => void loadSummary(token)} />
-              <button type="button" onClick={() => void loadSummary(token)} className="min-h-12 rounded-full border border-brand-ink px-6 text-sm font-bold text-brand-ink hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Apply</button>
+              <Field label="Discount code" autoComplete="off" value={couponCode} onChange={setCouponCode} onEnter={() => void loadSummary(token, couponCode, true)} />
+              <button type="button" onClick={() => void loadSummary(token, couponCode, true)} className="min-h-12 rounded-full border border-brand-ink px-6 text-sm font-bold text-brand-ink hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Apply</button>
             </div>
           </div>
 
           {message ? <Status tone="green" text={message} /> : null}
           {error ? <Status tone="red" text={error} /> : null}
 
-          <button disabled={isSaving || isLoading || !hasItems || !form.paymentMethod} className={`${primaryButton} w-full disabled:cursor-not-allowed disabled:bg-slate-300`}>
-            {isSaving ? "Placing order..." : hasItems ? `Place order · ${formatMoney(summary.totalAmount)}` : "Place order"}
+          <button disabled={isSaving || isLoading || !hasItems || !paymentMethod || Boolean(delivery.problem)} className={`${primaryButton} w-full disabled:cursor-not-allowed disabled:bg-slate-300`}>
+            {isSaving ? "Placing order..." : hasItems && !delivery.cityNeeded ? `Place order · ${formatMoney(summary.totalAmount)}` : "Place order"}
           </button>
         </form>
 
@@ -319,11 +367,13 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Field({ label, value, onChange, type = "text", required = false, autoComplete, inputMode, onEnter }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; autoComplete?: string; inputMode?: "email" | "tel" | "text"; onEnter?: () => void }) {
+function Field({ label, value, onChange, type = "text", required = false, autoComplete, inputMode, onEnter, suggestions = [] }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; autoComplete?: string; inputMode?: "email" | "tel" | "text"; onEnter?: () => void; suggestions?: string[] }) {
+  const listId = useId();
   return (
     <label className="block">
       <span className="mb-1.5 block text-sm text-slate-600">{label}</span>
-      <input required={required} type={type} value={value} autoComplete={autoComplete} inputMode={inputMode} onKeyDown={onEnter ? (event) => { if (event.key === "Enter") { event.preventDefault(); onEnter(); } } : undefined} onChange={(event) => onChange(event.target.value)} className="min-h-12 w-full rounded-md border border-slate-300 bg-white px-4 text-base outline-none transition focus:border-slate-950 focus:ring-2 focus:ring-slate-950/10 sm:text-sm" />
+      <input required={required} type={type} list={suggestions.length ? listId : undefined} value={value} autoComplete={autoComplete} inputMode={inputMode} onKeyDown={onEnter ? (event) => { if (event.key === "Enter") { event.preventDefault(); onEnter(); } } : undefined} onChange={(event) => onChange(event.target.value)} className="min-h-12 w-full rounded-md border border-slate-300 bg-white px-4 text-base outline-none transition focus:border-slate-950 focus:ring-2 focus:ring-slate-950/10 sm:text-sm" />
+      {suggestions.length ? <datalist id={listId}>{suggestions.map((name) => <option key={name} value={name.replace(/(^|\s)\S/g, (letter) => letter.toUpperCase())} />)}</datalist> : null}
     </label>
   );
 }

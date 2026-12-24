@@ -8,6 +8,7 @@ import {
   getShippingZoneById,
   listActiveShippingZones,
   listShippingZones,
+  quoteShipping,
   updateShippingZone,
   updateShippingZoneStatus
 } from "../services/shipping.service.js";
@@ -35,6 +36,12 @@ export const listShippingZonesController: RequestHandler = async (req, res, next
 export const listActiveShippingZonesController: RequestHandler = async (req, res, next) => {
   try {
     sendSuccess(res, 200, "Active shipping zones fetched successfully", await listActiveShippingZones(req.query as unknown as ActiveShippingZonesQuery));
+  } catch (error) { next(error); }
+};
+
+export const quoteShippingController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Delivery fee calculated successfully", { quote: await quoteShipping(req.body) });
   } catch (error) { next(error); }
 };
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { didCrossLowStockThreshold } from "../utils/stock.js";
-import { calculateDeliveryFee, calculateOrderTotal } from "./checkout.service.js";
+import { calculateDeliveryFee } from "../utils/delivery.js";
+import { calculateOrderTotal } from "./checkout.service.js";
 
 describe("calculateDeliveryFee", () => {
   it("charges the base delivery fee when there is no free-delivery threshold", () => {
