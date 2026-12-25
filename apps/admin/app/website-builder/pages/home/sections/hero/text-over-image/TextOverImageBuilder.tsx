@@ -128,9 +128,11 @@ type Status = { tone: "amber" | "blue" | "green" | "zinc"; label: string };
 
 function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }: Props & { initialState: TextOverImageState }) {
   const toast = useAdminToast();
-  const seeded = !initialState.draft && !initialState.published;
+  // An old video hero is what the store shows, whatever was published here before it.
+  const published = legacyHero.heroStyle === "video" ? null : initialState.published;
+  const seeded = !initialState.draft && !published;
   const initial = useMemo(
-    () => normalizeConfig(initialState.draft ?? initialState.published ?? configFromLegacyHero(legacyHero)),
+    () => normalizeConfig(initialState.draft ?? published ?? configFromLegacyHero(legacyHero)),
     // The editor is keyed on the loaded state, so this only ever runs once per load.
     []
   );
@@ -280,7 +282,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
     setResetOpen(false);
     if (!isDirty) return;
     if (!(await ask(discardQuestion))) return;
-    editor.load(normalizeConfig(server.draft ?? server.published ?? configFromLegacyHero(legacyHero)));
+    editor.load(normalizeConfig(server.draft ?? (legacyHero.heroStyle === "video" ? null : server.published) ?? configFromLegacyHero(legacyHero)));
   };
 
   const discardDraft = async () => {
@@ -343,7 +345,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-800 bg-zinc-900 px-3 py-2.5">
           <div className="mr-1 min-w-0">
             <h2 className="text-sm font-semibold text-white">Text Over Image</h2>
-            <p className="text-[11px] text-zinc-500">{seeded ? "Started from your current hero" : "Hero layout"}</p>
+            <p className="text-[11px] text-zinc-500">{seeded && server.publishedAt === initialState.publishedAt ? "Started from your current hero" : "Hero layout"}</p>
           </div>
 
           <div role="group" aria-label="Editing mode" className="inline-flex gap-0.5 rounded-md border border-zinc-700 bg-zinc-950 p-0.5">

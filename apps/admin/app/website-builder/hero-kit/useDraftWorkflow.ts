@@ -55,14 +55,11 @@ type Options<TConfig, TState extends DraftState<TConfig>> = {
   uploading: boolean;
   /**
    * Whether "discard draft" is offered when nothing was ever published. Text Over
-   * Image has nothing to fall back to, so it says no; Split falls back to the
-   * classic editor it was upgraded from.
+   * Image says no; the others start again from the hero in the store.
    */
   discardWithoutPublished?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
   onPublished?: () => void;
-  /** Called with the new state after a saved draft is discarded. */
-  onDiscarded?: (state: TState) => void;
 };
 
 /**
@@ -83,8 +80,7 @@ export function useDraftWorkflow<TConfig, TState extends DraftState<TConfig>>({
   uploading,
   discardWithoutPublished = false,
   onDirtyChange,
-  onPublished,
-  onDiscarded
+  onPublished
 }: Options<TConfig, TState>) {
   const toast = useAdminToast();
   const { config, serialized, isDirty } = editor;
@@ -199,7 +195,6 @@ export function useDraftWorkflow<TConfig, TState extends DraftState<TConfig>>({
       editor.load(configFor(next));
       setProblems([]);
       toast.success(next.published ? "Back to the published version." : "Draft discarded.");
-      onDiscarded?.(next);
     } catch (error) {
       handleError(error, "The draft couldn't be discarded.");
     } finally {

@@ -16,6 +16,9 @@ export type LegacyBannerFields = {
   primaryButtonTarget?: "same_tab" | "new_tab";
   isEnabled?: boolean;
   deviceVisibility?: Array<"desktop" | "tablet" | "mobile">;
+  alwaysShow?: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
 };
 
 /**
@@ -47,6 +50,11 @@ export const configFromLegacyBanner = (legacy: LegacyBannerFields): BannerConfig
       mobile: legacy.deviceVisibility.includes("mobile")
     };
   }
+  config.schedule = {
+    alwaysShow: legacy.alwaysShow !== false,
+    startDate: legacy.startDate?.slice(0, 10) || null,
+    endDate: legacy.endDate?.slice(0, 10) || null
+  };
 
   return normalizeBannerConfig(config);
 };

@@ -20,7 +20,6 @@ import {
   Undo2
 } from "lucide-react";
 import { useState } from "react";
-import type { ReactNode } from "react";
 import { buttonClass } from "./controls";
 import { VersionHistory, type HeroVersion } from "./VersionHistory";
 import type { BuilderStatus } from "./useDraftWorkflow";
@@ -125,8 +124,6 @@ export function BuilderToolbar({
   isDirty,
   uploading,
   websiteUrl,
-  discardFallbackHint = "Starts again from your current settings",
-  leading,
   versions
 }: {
   title: string;
@@ -138,10 +135,6 @@ export function BuilderToolbar({
   isDirty: boolean;
   uploading: boolean;
   websiteUrl: string;
-  /** What "Discard draft" does when nothing has ever been published. */
-  discardFallbackHint?: string;
-  /** Extra controls placed after the title (for example "Back to the classic editor"). */
-  leading?: ReactNode;
   /** Lists a layout's past published versions; when given, a History button appears. */
   versions?: { fetch: () => Promise<HeroVersion<never>[]>; describe: (config: never) => { title: string; photo?: string | null } };
 }) {
@@ -156,7 +149,6 @@ export function BuilderToolbar({
         <p className="text-[11px] text-zinc-500">{subtitle}</p>
       </div>
 
-      {leading}
 
       <DeviceTabs device={device} onChange={onDeviceChange} />
 
@@ -219,7 +211,7 @@ export function BuilderToolbar({
               className="block w-full border-t border-zinc-800 px-3 py-2 text-left text-xs text-zinc-200 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {server.published ? "Discard draft, return to published" : "Discard draft"}
-              <span className="block text-[11px] text-zinc-500">{server.published ? "Back to what's live on your website" : discardFallbackHint}</span>
+              <span className="block text-[11px] text-zinc-500">{server.published ? "Back to what's live on your website" : "Starts again from the hero in your store"}</span>
             </button>
           </div>
         ) : null}

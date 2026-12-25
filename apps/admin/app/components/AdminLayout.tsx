@@ -39,7 +39,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import useSWR from "swr";
 import { apiFetch } from "../lib/api";
-import { MotionProvider } from "./motion";
 import { endImpersonation, getImpersonatorSession, getStoredUser, logout } from "../lib/auth";
 import { storefrontUrl } from "../lib/storefront";
 import type { AdminNotification, NotificationListResponse } from "../notifications/types";
@@ -835,10 +834,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <main
           className={`admin-dark-surface min-w-0 overflow-x-clip px-3 py-5 sm:px-4 sm:py-6 lg:px-6 xl:px-8 ${isWebsiteBuilderRoute ? "website-builder-surface" : ""}`}
         >
-          {/* Every section renders inside here, so the motion language — and
-              its "reduce motion" handling — is inherited rather than wired up
-              again per page. */}
-          <MotionProvider>{children}</MotionProvider>
+          {children}
         </main>
       </div>
     </div>

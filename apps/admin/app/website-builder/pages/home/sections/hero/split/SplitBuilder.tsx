@@ -11,10 +11,9 @@ import {
   type LegacySplitFields,
   type SplitConfig
 } from "@shoppilot/shared";
-import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { BuilderLoadError, BuilderLoading, BuilderToolbar, ConflictBanner, ProblemsBanner, PublishDialog } from "../../../../../hero-kit/BuilderChrome";
-import { Notice, Segmented, buttonClass } from "../../../../../hero-kit/controls";
+import { Notice, Segmented } from "../../../../../hero-kit/controls";
 import { measureImage } from "../../../../../hero-kit/upload";
 import { useDraftWorkflow, useLoadedState } from "../../../../../hero-kit/useDraftWorkflow";
 import { storefrontUrl } from "../../../../../../lib/storefront";
@@ -30,8 +29,6 @@ import { SplitEditorProvider } from "./fields";
 import { SplitGuided } from "./SplitGuided";
 import { SplitStyleGallery } from "./SplitStyleGallery";
 import { useSplitEditor } from "./useSplitEditor";
-import { ask } from "../../../../../../components/AskWindow";
-import { leaveQuestion } from "../../../../../../lib/useLeaveWarning";
 
 type Props = {
   /** The classic flat hero fields, used once to start a Split that has never been edited in this editor. */
@@ -40,8 +37,6 @@ type Props = {
   onDirtyChange?: (dirty: boolean) => void;
   /** Called after a publish so the page can refresh what it knows about the live hero. */
   onPublished?: () => void;
-  /** Steps back to the classic Split editor. Offered only while nothing has been saved in this editor yet. */
-  onExit?: () => void;
 };
 
 type PhotoSize = { width: number; height: number };
@@ -82,10 +77,9 @@ export function SplitBuilder(props: Props) {
   );
 }
 
-function BuilderEditor({ initialState, legacyHero, legacyPhotoSize, onDirtyChange, onPublished, onExit }: Props & { initialState: SplitState; legacyPhotoSize: PhotoSize | null }) {
+function BuilderEditor({ initialState, legacyHero, legacyPhotoSize, onDirtyChange, onPublished }: Props & { initialState: SplitState; legacyPhotoSize: PhotoSize | null }) {
   // Nothing saved yet: the editor starts from the classic fields, and the live
   // website keeps showing the classic Split until the merchant publishes.
-  const seeded = !initialState.draft && !initialState.published;
   const startingConfig = (state: { draft: SplitConfig | null; published: SplitConfig | null }) => {
     if (state.draft ?? state.published) return normalizeSplitConfig(state.draft ?? state.published);
     const fromClassic = configFromLegacySplit(legacyHero);
@@ -114,24 +108,16 @@ function BuilderEditor({ initialState, legacyHero, legacyPhotoSize, onDirtyChang
     configFor: startingConfig,
     problemsFor: splitPublishProblems,
     uploading,
-    // With nothing published, discarding the draft means going back to the classic editor.
     discardWithoutPublished: true,
     onDirtyChange,
-    onPublished,
-    // Nothing left saved or published: the merchant is back to the classic Split.
-    onDiscarded: (state) => {
-      if (!state.draft && !state.published) onExit?.();
-    }
+    onPublished
   });
   const { server } = workflow;
+  // Still showing what the store had when this opened: nothing was published from here yet.
+  const seeded = !initialState.draft && !initialState.published && server.publishedAt === initialState.publishedAt;
 
   const photos = photoPanels(config);
   const texts = wordsPanels(config);
-
-  const leave = async () => {
-    if (isDirty && !(await ask(leaveQuestion))) return;
-    onExit?.();
-  };
 
   const droppedBadge = seeded && legacyHero.badgeText?.trim();
 
@@ -155,14 +141,6 @@ function BuilderEditor({ initialState, legacyHero, legacyPhotoSize, onDirtyChang
               return { title: wordsPanels(config)[0]?.content.heading ?? "", photo: photoPanels(config)[0]?.images.desktop?.url };
             }) as never
           }}
-          discardFallbackHint="Back to the classic Split editor"
-          leading={
-            seeded && onExit ? (
-              <button type="button" className={buttonClass} onClick={leave}>
-                <ArrowLeft className="h-3.5 w-3.5" /> Classic editor
-              </button>
-            ) : null
-          }
         />
 
         {workflow.conflict ? <ConflictBanner /> : null}
@@ -256,7 +234,7 @@ function BuilderEditor({ initialState, legacyHero, legacyPhotoSize, onDirtyChang
                   Started from your current photo, words, buttons and settings. Your website keeps showing the current Split until you press <strong>Publish</strong>.
                 </Notice>
               ) : null}
-              {droppedBadge ? <Notice tone="warn">Your badge text (“{droppedBadge}”) isn't part of the new Split yet, so it won't appear once you publish.</Notice> : null}
+              {droppedBadge ? <Notice tone="warn">This layout has no badge, so your badge text (“{droppedBadge}”) goes away when you publish.</Notice> : null}
               {!server.isLive && server.published ? <Notice tone="warn">Your published Split isn't showing right now because a different hero layout is live. Publish to switch back to it.</Notice> : null}
             </div>
             <p className="mt-3 text-[11px] text-zinc-500">
