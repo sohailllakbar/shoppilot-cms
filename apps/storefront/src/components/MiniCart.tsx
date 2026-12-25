@@ -22,7 +22,7 @@ type MiniCartData = { items: MiniCartItem[]; subtotal: number; totalItems: numbe
 const emptyCart: MiniCartData = { items: [], subtotal: 0, totalItems: 0 };
 const itemId = (item: MiniCartItem) => (typeof item.product === "string" ? item.product : item.product._id);
 
-/** Slide-in basket that confirms an "Add to bag" without taking the shopper off the page. */
+/** Slide-in bag that confirms an "Add to bag" without taking the shopper off the page. */
 export function MiniCart() {
   const [open, setOpen] = useState(false);
   const [cart, setCart] = useState<MiniCartData>(emptyCart);
@@ -45,7 +45,7 @@ export function MiniCart() {
         const response = await requestStorefrontApi<{ cart: MiniCartData }>("/api/cart", {}, token);
         setCart(response.data?.cart ?? emptyCart);
       } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Unable to load your basket");
+        setError(loadError instanceof Error ? loadError.message : "Your bag could not load. Please try again.");
       } finally {
         setIsLoading(false);
       }

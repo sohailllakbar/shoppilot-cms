@@ -2,8 +2,9 @@ import type { QueryFilter, SortOrder } from "mongoose";
 import { BannerModel } from "../models/banner.model.js";
 import { CategoryModel } from "../models/category.model.js";
 import { PageSectionModel, type PageSection } from "../models/pageSection.model.js";
-import { ProductModel } from "../models/product.model.js";
+import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { productTabsSettingsSchema } from "../validations/pageSection.validation.js";
 import type {
   CreatePageSectionInput,
   ListActivePageSectionsQuery,
@@ -18,6 +19,9 @@ const populateSectionRelations = [
   { path: "linkedProducts", select: "name slug images price discountPrice stock isActive isFeatured saleLabel shortDescription category" },
   { path: "linkedBanner", select: "title subtitle description image mobileImage buttonText buttonLink secondaryButtonText secondaryButtonLink isActive" }
 ];
+
+// The products of a public section are looked up on their own, live ones only.
+const publicRelations = populateSectionRelations.filter(({ path }) => path !== "linkedProducts");
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -79,12 +83,67 @@ export const listPageSections = async (query: ListPageSectionsQuery) => {
   };
 };
 
+// What a product card and its size picker need.
+const cardFields = "name slug images price discountPrice stock isActive isFeatured saleLabel shortDescription category sizes colors options variants";
+
+const liveProducts = (filter: QueryFilter<Product>, limit: number, sort: Record<string, SortOrder> = { isFeatured: -1, createdAt: -1 }) =>
+  ProductModel.find({ ...filter, isActive: true }).select(cardFields).populate("category", "name slug").sort(sort).limit(limit);
+
+const onSale: QueryFilter<Product> = { $or: [{ discountPrice: { $ne: null } }, { saleLabel: { $nin: ["", null] } }] };
+
+/** The live products a section shows. Newest and featured ones are not here: the home page already has those. */
+const productsOf = async (section: PageSection): Promise<unknown[]> => {
+  if (section.linkedProducts.length) {
+    const ids = section.linkedProducts.map(String);
+    const products = await liveProducts({ _id: { $in: ids } }, ids.length);
+    // In the order the owner chose.
+    return products.sort((first, second) => ids.indexOf(String(first._id)) - ids.indexOf(String(second._id)));
+  }
+  if (section.type !== "product_grid") return [];
+  const { productsPerRow, carouselRows } = (section.settings ?? {}) as Record<string, unknown>;
+  const limit = Math.min(36, Math.max(1, (Number(productsPerRow) || 10) * (Number(carouselRows) || 2)));
+  if (section.dataSource === "sale_products") return liveProducts(onSale, limit);
+  if (section.dataSource === "category_products" && section.linkedCategory) return liveProducts({ category: section.linkedCategory._id }, limit);
+  return [];
+};
+
+const tabProductLimit = 8;
+
+const tabsOf = async (section: PageSection) => {
+  const settings = productTabsSettingsSchema.safeParse(section.settings);
+  if (!settings.success) return [];
+  const tabs = await Promise.all(
+    settings.data.tabs.map(async ({ label, source, category }) => {
+      const filters: Record<typeof source, QueryFilter<Product>> = {
+        latest_products: {},
+        featured_products: { isFeatured: true },
+        sale_products: onSale,
+        category_products: { category }
+      };
+      const [products, shownCategory] = await Promise.all([
+        liveProducts(filters[source], tabProductLimit, source === "latest_products" ? { createdAt: -1 } : undefined),
+        source === "category_products" ? CategoryModel.findOne({ _id: category, isActive: true }).select("slug") : null
+      ]);
+      return { label, source, categorySlug: shownCategory?.slug ?? "", products };
+    })
+  );
+  // An empty tab is a dead end for a shopper.
+  return tabs.filter((tab) => tab.products.length);
+};
+
 export const listActivePageSections = async (query: ListActivePageSectionsQuery) => {
   const pageKey = query.pageKey.toLowerCase();
-  const [sections, savedTypes] = await Promise.all([
-    PageSectionModel.find({ pageKey, isActive: true }).populate(populateSectionRelations).sort({ sortOrder: 1, createdAt: -1 }),
+  const [saved, savedTypes] = await Promise.all([
+    PageSectionModel.find({ pageKey, isActive: true }).populate(publicRelations).sort({ sortOrder: 1, createdAt: -1 }),
     PageSectionModel.distinct("type", { pageKey })
   ]);
+  const sections = await Promise.all(
+    saved.map(async (document) => {
+      const section = document.toObject();
+      const [linkedProducts, tabs] = await Promise.all([productsOf(section), section.type === "product_tabs" ? tabsOf(section) : undefined]);
+      return { ...section, linkedProducts, ...(tabs ? { tabs } : {}) };
+    })
+  );
   // savedTypes includes hidden sections, so the storefront knows not to show its standard one instead.
   return { sections, savedTypes };
 };

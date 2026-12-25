@@ -3,7 +3,7 @@ import { safeTimeZone } from "../utils/timezone.js";
 import type { UpdateSettingsInput } from "../validations/settings.validation.js";
 
 const defaultProductInfoBlocks = [
-  { id: "productLabel", enabled: true, order: 0, customLabel: "Product detail", settings: {} },
+  { id: "productLabel", enabled: false, order: 0, customLabel: "", settings: {} },
   { id: "title", enabled: true, order: 1, customLabel: "", settings: {} },
   { id: "shortDescription", enabled: true, order: 2, customLabel: "", settings: {} },
   { id: "price", enabled: true, order: 3, customLabel: "", settings: {} },
@@ -55,7 +55,7 @@ export const defaultSettings = {
   headerAccountEnabled: true,
   headerWishlistEnabled: true,
   headerCartEnabled: true,
-  headerCartLabel: "Basket",
+  headerCartLabel: "Bag",
   announcementBarEnabled: true,
   announcementText: "Free delivery over Rs 5,000. New season styles are live.",
   announcementLinkLabel: "Shop now",
@@ -156,7 +156,7 @@ export const defaultSettings = {
   productPageAttributesTitle: "Specifications",
   productPageAttributesDisplayMode: "table",
   productPageShowAttributeGroups: true,
-  productPageShowVariantSummary: true,
+  productPageShowVariantSummary: false,
   productPageVariantSummaryLabel: "Selected options",
   productPageMobileAttributesMode: "accordion",
   productPageInfoBlocks: defaultProductInfoBlocks,

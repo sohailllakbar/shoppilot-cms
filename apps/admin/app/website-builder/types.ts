@@ -1,4 +1,4 @@
-export type PageSectionType = "hero" | "collection_grid" | "category_grid" | "product_grid" | "banner" | "content" | "reviews" | "faqs" | "newsletter";
+export type PageSectionType = "hero" | "collection_grid" | "category_grid" | "product_grid" | "banner" | "content" | "reviews" | "faqs" | "newsletter" | "shop_look" | "product_tabs" | "shop_videos";
 export type PageSectionDataSource = "manual" | "featured_products" | "latest_products" | "sale_products" | "category_products" | "collections" | "categories" | "reviews" | "faqs";
 export type PageSectionLayout = "grid" | "carousel" | "split" | "full_bleed" | "compact";
 

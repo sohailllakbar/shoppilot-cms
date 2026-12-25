@@ -1,7 +1,7 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
 import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
-export const pageSectionTypes = ["hero", "collection_grid", "category_grid", "product_grid", "banner", "content", "reviews", "faqs", "newsletter"] as const;
+export const pageSectionTypes = ["hero", "collection_grid", "category_grid", "product_grid", "banner", "content", "reviews", "faqs", "newsletter", "shop_look", "product_tabs", "shop_videos"] as const;
 export const pageSectionDataSources = ["manual", "featured_products", "latest_products", "sale_products", "category_products", "collections", "categories", "reviews", "faqs"] as const;
 export const pageSectionLayouts = ["grid", "carousel", "split", "full_bleed", "compact"] as const;
 

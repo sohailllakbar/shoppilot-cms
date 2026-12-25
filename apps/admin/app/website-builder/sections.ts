@@ -13,6 +13,9 @@ export const sectionKinds: Record<Exclude<PageSectionType, "hero">, SectionKind>
   banner: { name: "Promotional banner", about: "A wide picture for a sale or a new season", editor: `${builders}/promotional-banner` },
   reviews: { name: "Customer reviews", about: "What happy customers wrote", editor: `${builders}/testimonials`, single: true },
   newsletter: { name: "Newsletter sign-up", about: "A box where customers leave their email", editor: `${builders}/newsletter`, single: true },
+  shop_look: { name: "Shop the look", about: "One photo of an outfit, with a dot on each product", editor: `${builders}/shop-the-look` },
+  product_tabs: { name: "Product tabs", about: "New, sale and categories in one place", editor: `${builders}/product-tabs` },
+  shop_videos: { name: "Watch and shop", about: "Your YouTube, TikTok or Instagram videos, each with its product", editor: `${builders}/watch-and-shop` },
   content: { name: "Text", about: "Your own words" },
   faqs: { name: "Questions and answers", about: "A title and a short text" }
 };

@@ -76,7 +76,9 @@ export function SaveBar({ step, steps, onStep, onSave, isLoaded, isDirty, isNew,
       ? [error, ""]
       : isDirty
         ? ["Not saved yet", "Shoppers see your changes after you save."]
-        : [`Step ${step + 1} of ${steps}`, isNew ? "" : "Everything is saved."];
+        : steps === 1
+          ? [isNew ? "Not saved yet" : "Everything is saved", ""]
+          : [`Step ${step + 1} of ${steps}`, isNew ? "" : "Everything is saved."];
 
   return (
     <section ref={barRef} aria-label="Save" className={`sticky bottom-3 z-20 flex flex-col gap-2 rounded-3xl border p-3 shadow-[0_-16px_40px_rgba(0,0,0,0.28)] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:p-4 ${error ? "border-red-500/60" : isDirty ? "border-amber-500/50" : "border-zinc-700"} bg-zinc-950`}>

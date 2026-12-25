@@ -1,3 +1,4 @@
+import { whatsappLink } from "@shoppilot/shared";
 import { Link, NavLink } from "react-router-dom";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { closedBarCookie, closedBarValue } from "../lib/firstAnswers";
@@ -25,10 +26,12 @@ type HeaderSettings = {
   headerWishlistEnabled: boolean;
   headerCartEnabled: boolean;
   headerCartLabel: string;
+  storePhone: string;
+  whatsapp: string;
 };
 
 export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
-  const loadedSettings = useAnswer<{ settings?: Partial<HeaderSettings> }>("/api/settings")?.settings;
+  const loadedSettings = useAnswer<{ settings?: Partial<Omit<HeaderSettings, "whatsapp">> & { currency?: string; socialLinks?: { whatsapp?: string } } }>("/api/settings")?.settings;
   const settings: HeaderSettings = {
     storeName: loadedSettings?.storeName || "Store",
     storeTagline: loadedSettings?.storeTagline || label,
@@ -39,7 +42,9 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
     headerAccountEnabled: loadedSettings?.headerAccountEnabled ?? true,
     headerWishlistEnabled: loadedSettings?.headerWishlistEnabled ?? true,
     headerCartEnabled: loadedSettings?.headerCartEnabled ?? true,
-    headerCartLabel: loadedSettings?.headerCartLabel || "Basket"
+    headerCartLabel: loadedSettings?.headerCartLabel || "Bag",
+    storePhone: loadedSettings?.storePhone?.trim() || "",
+    whatsapp: whatsappLink(loadedSettings?.socialLinks?.whatsapp ?? "", { currency: loadedSettings?.currency })
   };
   const navigationItems = useNavigationLinks("header");
   const { settings: barSettings, items: barItems } = useAnswer<{ settings?: AnnouncementBarSettings; items?: AnnouncementBarItem[] }>("/api/cms/announcement-bar") ?? {};
@@ -127,7 +132,7 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
             {settings.headerSearchEnabled ? <HeaderActionLink href="/search" label="Search" icon="search" className="hidden min-[360px]:inline-flex" onOpen={openSearchPanel} /> : null}
             {settings.headerWishlistEnabled ? <HeaderActionLink href="/wishlist" label="Wishlist" icon="heart" count={wishlistCount} className="hidden min-[430px]:inline-flex" /> : null}
             {settings.headerAccountEnabled ? <HeaderActionLink href="/account" label="Account" icon="account" className="hidden md:inline-flex" /> : null}
-            {settings.headerCartEnabled ? <HeaderActionLink href="/cart" label={settings.headerCartLabel || "Basket"} icon="basket" count={cartCount} /> : null}
+            {settings.headerCartEnabled ? <HeaderActionLink href="/cart" label={settings.headerCartLabel || "Bag"} icon="basket" count={cartCount} /> : null}
           </nav>
         </div>
         {visibleAnnouncementBar && visibleAnnouncementBar.settings.position === "below_header" ? (
@@ -275,7 +280,7 @@ function PremiumMobileMenuDrawer({
           {settings.headerSearchEnabled ? <MobileQuickLink href="/search" label="Search" icon="search" onClick={onClose} /> : null}
           {settings.headerWishlistEnabled ? <MobileQuickLink href="/wishlist" label="Wishlist" icon="heart" count={wishlistCount} onClick={onClose} /> : null}
           {settings.headerAccountEnabled ? <MobileQuickLink href="/account" label="Account" icon="account" onClick={onClose} /> : null}
-          {settings.headerCartEnabled ? <MobileQuickLink href="/cart" label={settings.headerCartLabel || "Basket"} icon="basket" count={cartCount} onClick={onClose} /> : null}
+          {settings.headerCartEnabled ? <MobileQuickLink href="/cart" label={settings.headerCartLabel || "Bag"} icon="basket" count={cartCount} onClick={onClose} /> : null}
         </div>
 
         <nav aria-label="Main" className="min-h-0 flex-1 overflow-y-auto">
@@ -305,9 +310,11 @@ function PremiumMobileMenuDrawer({
           })}
         </nav>
 
-        <div className="border-t border-slate-200 bg-slate-50 px-5 py-4">
-          <p className="text-sm font-bold text-slate-950">{settings.storeName}</p>
-          <p className="mt-1 text-sm leading-5 text-slate-500">{settings.storeTagline || "Fashion selected for everyday confidence."}</p>
+        <div className="grid grid-cols-2 gap-x-4 border-t border-slate-200 bg-slate-50 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm font-semibold text-slate-800">
+          <Link to="/track-order" onClick={onClose} className="flex min-h-11 items-center">Track your order</Link>
+          <Link to="/contact" onClick={onClose} className="flex min-h-11 items-center">Contact us</Link>
+          {settings.whatsapp ? <a href={settings.whatsapp} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center">WhatsApp</a> : null}
+          {settings.storePhone ? <a href={`tel:${settings.storePhone.replace(/[^\d+]/g, "")}`} className="flex min-h-11 items-center">{settings.storePhone}</a> : null}
         </div>
       </aside>
     </div>

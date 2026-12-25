@@ -14,6 +14,45 @@ const pageKeySchema = z
   .min(1, "Page key is required")
   .transform((value) => value.toLowerCase());
 
+const settingsId = z.string().trim().regex(objectIdRegex, "Please choose the product again");
+const percent = z.number().min(0).max(100);
+
+export const productTabSources = ["latest_products", "featured_products", "sale_products", "category_products"] as const;
+
+export const productTabsSettingsSchema = z.object({
+  tabs: z
+    .array(
+      z
+        .object({
+          label: z.string().trim().min(1, "Please write a name on every tab").max(40, "A tab name can have 40 letters"),
+          source: z.enum(productTabSources),
+          category: z.string().trim().regex(objectIdRegex, "Please choose the category again").nullable().optional().default(null)
+        })
+        .refine((tab) => tab.source !== "category_products" || tab.category, { message: "Please choose a category for this tab" })
+    )
+    .min(1, "Please add a tab")
+    .max(6, "You can have 6 tabs")
+});
+
+/** The blocks whose own settings must have the right shape. The settings of the others are free. */
+const settingsSchemas: Partial<Record<(typeof pageSectionTypes)[number], z.ZodTypeAny>> = {
+  // Where each product is on the photo, in percent from the left and from the top.
+  shop_look: z.object({ points: z.array(z.object({ product: settingsId, x: percent, y: percent })).max(8, "You can mark 8 products") }),
+  product_tabs: productTabsSettingsSchema,
+  shop_videos: z.object({
+    videos: z
+      .array(z.object({ url: z.string().trim().url("A video link is not complete").startsWith("https://", "A video link must start with https://").max(500), product: settingsId }))
+      .min(1, "Please add a video")
+      .max(12, "You can have 12 videos")
+  })
+};
+
+const checkSettings = (body: { type?: (typeof pageSectionTypes)[number]; settings?: unknown }, context: z.RefinementCtx) => {
+  if (!body.type || body.settings === undefined) return;
+  const checked = settingsSchemas[body.type]?.safeParse(body.settings);
+  if (checked && !checked.success) for (const issue of checked.error.issues) context.addIssue({ ...issue, path: ["settings", ...issue.path] });
+};
+
 const pageSectionBodySchema = z.object({
   pageKey: pageKeySchema,
   type: z.enum(pageSectionTypes, { required_error: "Section type is required" }),
@@ -34,7 +73,7 @@ const pageSectionBodySchema = z.object({
 });
 
 export const createPageSectionSchema = z.object({
-  body: pageSectionBodySchema
+  body: pageSectionBodySchema.superRefine(checkSettings)
 });
 
 export const listPageSectionsSchema = z.object({
@@ -65,7 +104,7 @@ export const updatePageSectionSchema = z.object({
   params: pageSectionIdSchema.shape.params,
   body: pageSectionBodySchema.partial().refine((body) => Object.keys(body).length > 0, {
     message: "At least one section field is required"
-  })
+  }).superRefine(checkSettings)
 });
 
 export const reorderPageSectionsSchema = z.object({

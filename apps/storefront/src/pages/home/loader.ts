@@ -63,7 +63,7 @@ export type Testimonial = {
 
 export type PageSection = {
   _id: string;
-  type: "hero" | "collection_grid" | "category_grid" | "product_grid" | "banner" | "content" | "reviews" | "faqs" | "newsletter";
+  type: "hero" | "collection_grid" | "category_grid" | "product_grid" | "banner" | "content" | "reviews" | "faqs" | "newsletter" | "shop_look" | "product_tabs" | "shop_videos";
   title: string;
   subtitle: string;
   description: string;
@@ -74,6 +74,8 @@ export type PageSection = {
   linkedCategory: Category | string | null;
   linkedProducts: Product[];
   linkedBanner: Banner | null;
+  /** The filled tabs of a "product_tabs" block. */
+  tabs?: { label: string; categorySlug: string; products: Product[] }[];
   layout: "grid" | "carousel" | "split" | "full_bleed" | "compact";
   sortOrder: number;
   isActive: boolean;
@@ -126,6 +128,10 @@ export type PageSection = {
     emailPlaceholder?: string;
     submitButtonText?: string;
     showIncentive?: boolean;
+    /** Where each product is on the photo of "shop_look". */
+    points?: unknown;
+    ratio?: number;
+    videos?: { url?: string; product?: string }[];
   };
 };
 
@@ -144,7 +150,7 @@ export const fallbackSettings: Settings = {
   headerAccountEnabled: true,
   headerWishlistEnabled: true,
   headerCartEnabled: true,
-  headerCartLabel: "Basket",
+  headerCartLabel: "Bag",
   primaryColor: "#111827",
   secondaryColor: "#2563eb",
   currency: "PKR",

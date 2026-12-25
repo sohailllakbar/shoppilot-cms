@@ -205,7 +205,7 @@ export const fallbackSettings: DetailSettings = {
   productPageAttributesTitle: "Specifications",
   productPageAttributesDisplayMode: "table",
   productPageShowAttributeGroups: true,
-  productPageShowVariantSummary: true,
+  productPageShowVariantSummary: false,
   productPageVariantSummaryLabel: "Selected options",
   productPageMobileAttributesMode: "accordion",
   productPageInfoBlocks: []

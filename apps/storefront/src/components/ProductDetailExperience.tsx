@@ -1,5 +1,5 @@
 
-import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, responsiveImage, returnsSummary, shownSections, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
+import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, responsiveImage, returnsSummary, shownSections, splitInfoBlocks, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
 import { Await, Link, useNavigate } from "react-router-dom";
@@ -37,6 +37,7 @@ import {
   selectOption,
   type SelectedOptionSnapshot
 } from "../lib/productOptions";
+import { ShareButton } from "./ShareButton";
 import { StorePhoto } from "./StorePhoto";
 import { useDialogFocus } from "../lib/useDialogFocus";
 
@@ -366,7 +367,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const sizeGuideUrl = settings.productPageShowSizeGuide !== false ? settings.productPageSizeGuideUrl : "";
   const showCareInfo = settings.productPageShowCareInfo !== false;
   const showShippingInfo = settings.productPageShowShippingInfo !== false;
-  const productInfoBlocks = normalizeProductInfoBlocks(settings.productPageInfoBlocks, settings).filter((block) => block.enabled && (showWishlistButton || block.id !== "wishlist"));
+  const infoBlocks = splitInfoBlocks(normalizeProductInfoBlocks(settings.productPageInfoBlocks, settings).filter((block) => block.enabled && (showWishlistButton || block.id !== "wishlist")));
   const productAttributes = visibleAttributes(product);
   const showAttributes = settings.productPageShowAttributes !== false;
   const attributesTitle = settings.productPageAttributesTitle?.trim() || "Specifications";
@@ -380,6 +381,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const infoPanelClass = infoStyle === "editorial" ? "lg:pt-2" : "lg:pt-2";
   const purchaseButtonHeightClass = purchaseButtonSize === "large" ? "h-14" : purchaseButtonSize === "compact" ? "h-10" : "h-12";
   const purchaseButtonTextClass = purchaseButtonSize === "compact" ? "text-xs tracking-[0.1em]" : "text-sm tracking-[0.14em]";
+  const quantityButtonClass = "grid h-full w-10 place-items-center rounded-full text-xl font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300 sm:w-11";
   const purchaseButtonGridClass = purchaseButtonLayout === "inline" && showBuyNow ? "sm:grid-cols-2" : "";
 
   useEffect(() => {
@@ -492,6 +494,26 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
     }
   };
 
+  const infoBlock = (block: (typeof infoBlocks.above)[number]) => (
+    <ProductInfoBlockRenderer
+      key={block.id}
+      block={block}
+      product={product}
+      category={category}
+      stockLabel={stockLabel}
+      canBuy={canBuy}
+      currentPrice={currentPrice}
+      currency={currency}
+      hasDiscount={hasDiscount}
+      originalPrice={originalPrice}
+      sku={sku}
+      savingsLabel={savingsLabel}
+      wishlistLabel={wishlistLabel}
+      isWishlistSaving={isWishlistSaving}
+      onWishlist={() => void addToWishlist()}
+    />
+  );
+
   return (
     <div className="bg-[#fbfaf8] pb-28 md:pb-0">
       {isSizeGuideOpen && sizeChart ? <SizeGuideDialog chart={sizeChart} title={sizeGuideLabel} selectedSize={sizeOption?.choices.find((choice) => choice.id === selectedOptions[sizeOption.id])?.label ?? ""} onClose={() => setIsSizeGuideOpen(false)} /> : null}
@@ -516,27 +538,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
 
         <aside className="min-w-0 lg:self-start">
           <div className={infoPanelClass}>
-            <div className="space-y-4">
-              {productInfoBlocks.map((block) => (
-                <ProductInfoBlockRenderer
-                  key={block.id}
-                  block={block}
-                  product={product}
-                  category={category}
-                  stockLabel={stockLabel}
-                  canBuy={canBuy}
-                  currentPrice={currentPrice}
-                  currency={currency}
-                  hasDiscount={hasDiscount}
-                  originalPrice={originalPrice}
-                  sku={sku}
-                  savingsLabel={savingsLabel}
-                  wishlistLabel={wishlistLabel}
-                  isWishlistSaving={isWishlistSaving}
-                  onWishlist={() => void addToWishlist()}
-                />
-              ))}
-            </div>
+            <div className="space-y-4">{infoBlocks.above.map(infoBlock)}</div>
 
             {hasVariants ? (
               <div className="mt-6">
@@ -574,47 +576,31 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
               <VariantSummary
                 label={variantSummaryLabel}
                 selectedOptions={selectedOptionSnapshots}
-                selectedSku={selectedVariant?.sku || ""}
                 stockLabel={selectedVariant ? `${selectedVariant.stock} in stock` : ""}
               />
             ) : null}
 
             {lowStockLabel ? <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-center text-xs font-black uppercase tracking-[0.14em] text-amber-800">{lowStockLabel}</p> : null}
 
-            {showQuantitySelector ? <div className="mt-5">
-              <p className="text-sm font-bold text-slate-900">Quantity</p>
-              <div className="mt-2 flex min-h-12 w-full items-center justify-between rounded-full border border-slate-950 bg-white px-2 sm:max-w-[150px]">
+            <div ref={purchaseButtonsRef} className={`mt-6 grid gap-3 ${purchaseButtonGridClass}`}>
+              {/* One row, so a shopper reaches the button without scrolling past a row for the number alone. */}
+              <div className="flex gap-2 sm:gap-3">
+                {showQuantitySelector ? (
+                  <div role="group" aria-label="Quantity" className={`flex ${purchaseButtonHeightClass} shrink-0 items-center rounded-full border border-slate-950 bg-white`}>
+                    <button type="button" aria-label="One less" disabled={!canBuy || quantity <= 1} onClick={() => setQuantity((value) => clampQuantity(value - 1))} className={quantityButtonClass}>-</button>
+                    <span aria-live="polite" className="min-w-6 text-center text-sm font-bold text-slate-950">{quantity}</span>
+                    <button type="button" aria-label="One more" disabled={!canBuy || quantity >= maxPurchasableQuantity} onClick={() => setQuantity((value) => clampQuantity(value + 1))} className={quantityButtonClass}>+</button>
+                  </div>
+                ) : null}
                 <button
                   type="button"
-                  aria-label="Decrease quantity"
-                  disabled={!canBuy || quantity <= 1}
-                  onClick={() => setQuantity((value) => clampQuantity(value - 1))}
-                  className="grid h-11 w-11 place-items-center rounded-full text-xl font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300"
+                  disabled={!canBuy || isCartSaving}
+                  onClick={() => void addToCart(cartFeedbackStyle === "redirect" ? "/cart" : undefined)}
+                  className={`flex min-w-0 flex-1 ${purchaseButtonHeightClass} items-center justify-center rounded-full bg-brand px-4 font-black uppercase ${purchaseButtonTextClass} text-on-brand transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none`}
                 >
-                  -
-                </button>
-                <span className="min-w-8 text-center text-sm font-bold text-slate-950">{quantity}</span>
-                <button
-                  type="button"
-                  aria-label="Increase quantity"
-                  disabled={!canBuy || quantity >= maxPurchasableQuantity}
-                  onClick={() => setQuantity((value) => clampQuantity(value + 1))}
-                  className="grid h-11 w-11 place-items-center rounded-full text-xl font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300"
-                >
-                  +
+                  {cartButtonLabel}
                 </button>
               </div>
-            </div> : null}
-
-            <div ref={purchaseButtonsRef} className={`mt-6 grid gap-3 ${purchaseButtonGridClass}`}>
-              <button
-                type="button"
-                disabled={!canBuy || isCartSaving}
-                onClick={() => void addToCart(cartFeedbackStyle === "redirect" ? "/cart" : undefined)}
-                className={`flex ${purchaseButtonHeightClass} items-center justify-center rounded-full bg-brand px-6 font-black uppercase ${purchaseButtonTextClass} text-on-brand transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none`}
-              >
-                {cartButtonLabel}
-              </button>
               {showBuyNow ? (
                 <button
                   type="button"
@@ -635,6 +621,11 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
                 Ask on WhatsApp
               </a>
             ) : null}
+
+            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
+              {infoBlocks.below.map(infoBlock)}
+              <ShareButton name={product.name} />
+            </div>
 
             {notice ? <NoticeBox notice={notice} floating={cartFeedbackStyle === "toast"} signInUrl={`/account?next=/products/${product.slug}`} /> : null}
 
@@ -788,7 +779,7 @@ function ProductInfoBlockRenderer({
     return (
       <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em]">
         <span className="text-slate-500">{label}:</span>
-        <Link to="/products" className="inline-block py-1 text-slate-500 underline-offset-4 transition hover:text-slate-950 hover:underline">{category}</Link>
+        <Link to={typeof product.category !== "string" && product.category?.slug ? `/categories/${product.category.slug}` : "/products"} className="inline-block py-1 text-slate-500 underline-offset-4 transition hover:text-slate-950 hover:underline">{category}</Link>
       </div>
     );
   }
@@ -1379,28 +1370,13 @@ function GalleryThumb({
   );
 }
 
-function VariantSummary({ label, selectedOptions, selectedSku, stockLabel }: { label: string; selectedOptions: SelectedOptionSnapshot[]; selectedSku: string; stockLabel: string }) {
+/** One small line: the shopper should reach the button, not read the same thing twice. */
+function VariantSummary({ label, selectedOptions, stockLabel }: { label: string; selectedOptions: SelectedOptionSnapshot[]; stockLabel: string }) {
   return (
-    <section className="mt-4 border-y border-[#eee5d8] py-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">{label}</p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {selectedOptions.map((option) => (
-              <span key={`${option.optionId}-${option.valueId}`} className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-800 ring-1 ring-slate-200">
-                {option.optionLabel}: {option.valueLabel}
-              </span>
-            ))}
-          </div>
-        </div>
-        {selectedSku || stockLabel ? (
-          <div className="min-w-[120px] text-right text-xs font-semibold leading-5 text-slate-500">
-            {selectedSku ? <p><span className="text-slate-500">SKU</span> {selectedSku}</p> : null}
-            {stockLabel ? <p className="text-emerald-700">{stockLabel}</p> : null}
-          </div>
-        ) : null}
-      </div>
-    </section>
+    <p role="status" className="mt-5 text-sm leading-6 text-slate-600">
+      {label}: <span className="font-semibold text-slate-950">{selectedOptions.map((option) => option.valueLabel).join(", ")}</span>
+      {stockLabel ? ` · ${stockLabel}` : ""}
+    </p>
   );
 }
 

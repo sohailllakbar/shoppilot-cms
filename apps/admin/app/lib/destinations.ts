@@ -15,7 +15,7 @@ const storePages: Array<[linkValue: string, label: string]> = [
   ["/track-order", "Track your order"],
   ["/account", "Account"],
   ["/wishlist", "Wishlist"],
-  ["/cart", "Basket"]
+  ["/cart", "Shopping bag"]
 ];
 
 const limit = 100;

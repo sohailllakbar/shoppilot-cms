@@ -290,20 +290,20 @@ const parts = [
   ["headerSearchEnabled", "Search"],
   ["headerAccountEnabled", "Account"],
   ["headerWishlistEnabled", "Wishlist"],
-  ["headerCartEnabled", "Basket"]
+  ["headerCartEnabled", "Bag"]
 ] as const;
 
 /** What stands left and right of the top menu. */
 function HeaderParts({ settings, onSaved }: { settings: StoreSettings; onSaved: (settings: StoreSettings) => void }) {
   const toast = useAdminToast();
-  const [form, setForm] = useState(() => ({ ...(Object.fromEntries(parts.map(([key]) => [key, settings[key] ?? true])) as Record<(typeof parts)[number][0], boolean>), headerCartLabel: settings.headerCartLabel || "Basket" }));
+  const [form, setForm] = useState(() => ({ ...(Object.fromEntries(parts.map(([key]) => [key, settings[key] ?? true])) as Record<(typeof parts)[number][0], boolean>), headerCartLabel: settings.headerCartLabel || "Bag" }));
   const [isSaving, setIsSaving] = useState(false);
 
   const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSaving(true);
     try {
-      const { data } = await apiFetch<SettingsResponse>("/api/settings", { method: "PATCH", body: JSON.stringify({ ...form, headerCartLabel: form.headerCartLabel.trim() || "Basket" }) });
+      const { data } = await apiFetch<SettingsResponse>("/api/settings", { method: "PATCH", body: JSON.stringify({ ...form, headerCartLabel: form.headerCartLabel.trim() || "Bag" }) });
       if (data?.settings) onSaved(data.settings);
       toast.success("Saved. Your store shows it now.");
     } catch (saveError) {
@@ -323,7 +323,7 @@ function HeaderParts({ settings, onSaved }: { settings: StoreSettings; onSaved: 
         <div className="grid gap-x-10 gap-y-1 sm:grid-cols-2">
           {parts.map(([key, label]) => <Toggle key={key} label={label} checked={form[key]} onChange={(value) => setForm((current) => ({ ...current, [key]: value }))} />)}
         </div>
-        <div className="mt-4 sm:max-w-xs"><Input label="What you call the basket" value={form.headerCartLabel} onChange={(value) => setForm((current) => ({ ...current, headerCartLabel: value }))} placeholder="Basket" /></div>
+        <div className="mt-4 sm:max-w-xs"><Input label="What you call the shopping bag" value={form.headerCartLabel} onChange={(value) => setForm((current) => ({ ...current, headerCartLabel: value }))} placeholder="Bag" /></div>
         <button type="submit" disabled={isSaving} className="mt-5 min-h-12 w-full rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400 sm:w-auto">{isSaving ? "Saving..." : "Save"}</button>
       </form>
     </section>

@@ -13708,6 +13708,113 @@
           "response": []
         },
         {
+          "name": "Create Product Tabs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Product tabs created', () => pm.response.to.have.status(201));",
+                  "pm.test('Tabs are kept', () => pm.expect(pm.response.json().data.section.settings.tabs).to.have.length(2));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pageKey\": \"home\",\n  \"type\": \"product_tabs\",\n  \"title\": \"Find Your Style\",\n  \"dataSource\": \"manual\",\n  \"layout\": \"grid\",\n  \"isActive\": false,\n  \"settings\": {\n    \"tabs\": [\n      {\n        \"label\": \"New\",\n        \"source\": \"latest_products\"\n      },\n      {\n        \"label\": \"Sale\",\n        \"source\": \"sale_products\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/page-sections",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "page-sections"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Product Tabs - No Tab (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('A block without a tab is refused', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pageKey\": \"home\",\n  \"type\": \"product_tabs\",\n  \"title\": \"Find Your Style\",\n  \"settings\": {\n    \"tabs\": []\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/page-sections",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "page-sections"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Get Page Section",
           "event": [
             {
