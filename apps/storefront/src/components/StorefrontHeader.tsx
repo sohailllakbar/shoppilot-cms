@@ -1,28 +1,11 @@
 import { Link, NavLink } from "react-router-dom";
 import { useEffect, useState, type MouseEvent } from "react";
+import { loadNavigation, navHref, type NavigationItem } from "../lib/navigation";
 import { fetchStorefrontApi, getStorefrontStorageItem, setStorefrontStorageItem } from "../lib/storefront";
 import { openSearchPanel } from "./searchPanelEvents";
 import { AnnouncementBar, type AnnouncementBarItem, type AnnouncementBarSettings } from "./AnnouncementBar";
 import { useCartCount } from "./CartActionLink";
 import { useWishlistCount } from "./WishlistActionLink";
-
-type NavigationItem = {
-  _id: string;
-  label: string;
-  linkType: "dropdown" | "collection" | "category" | "product" | "page" | "custom";
-  linkValue: string;
-  parentId: string | null;
-  opensInNewTab: boolean;
-};
-
-const navHref = (item: NavigationItem) => {
-  if (item.linkType === "dropdown") return "#";
-  if (item.linkType === "collection") return `/collections/${item.linkValue}`;
-  if (item.linkType === "category") return `/categories/${item.linkValue}`;
-  if (item.linkType === "product") return `/products/${item.linkValue}`;
-  if (item.linkType === "page") return `/pages/${item.linkValue}`;
-  return item.linkValue;
-};
 
 const isSale = (label: string) => /\bsale\b/i.test(label);
 const linkTarget = (item: NavigationItem) => (item.opensInNewTab ? { target: "_blank", rel: "noreferrer" } : {});
@@ -52,9 +35,9 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
   useEffect(() => {
     const loadHeader = async () => {
       try {
-        const [settingsPayload, navigationPayload, announcementPayload] = await Promise.all([
+        const [settingsPayload, links, announcementPayload] = await Promise.all([
           fetchStorefrontApi<{ settings?: typeof settings }>("/api/settings", {}, 0),
-          fetchStorefrontApi<{ navigationItems?: NavigationItem[] }>("/api/navigation/active?location=header", {}, 0),
+          loadNavigation("header"),
           fetchStorefrontApi<{ settings?: AnnouncementBarSettings; items?: AnnouncementBarItem[] }>("/api/cms/announcement-bar", {}, 0)
         ]);
         const loadedSettings = settingsPayload?.settings;
@@ -72,9 +55,7 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
             headerCartLabel: loadedSettings.headerCartLabel || "Basket"
           });
         }
-        if (navigationPayload?.navigationItems) {
-          setNavigationItems(navigationPayload.navigationItems);
-        }
+        if (links) setNavigationItems(links);
         if (announcementPayload?.settings && announcementPayload?.items) {
           setAnnouncementBar({ settings: announcementPayload.settings, items: announcementPayload.items });
         }

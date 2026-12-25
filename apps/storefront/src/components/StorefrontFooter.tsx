@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { fetchStorefrontApi, paymentOptions } from "../lib/storefront";
 import { NewsletterSignup } from "./NewsletterSignup";
+import { loadNavigation, navHref } from "../lib/navigation";
 
 type FooterSettings = {
   storeName: string;
@@ -35,7 +36,7 @@ type FooterSettings = {
   };
 };
 
-type FooterLink = { label: string; href: string };
+type FooterLink = { label: string; href: string; opensInNewTab?: boolean };
 
 // Contact details start empty so a placeholder address never flashes before the store's own settings load.
 const fallbackSettings: FooterSettings = {
@@ -95,6 +96,7 @@ const cleanCopyright = (value: string, storeName: string, year: number) => {
 export function StorefrontFooter() {
   const [settings, setSettings] = useState<FooterSettings>(fallbackSettings);
   const [categories, setCategories] = useState<FooterLink[]>([]);
+  const [ownLinks, setOwnLinks] = useState<FooterLink[]>([]);
   const { pathname } = useLocation();
 
   useEffect(() => {
@@ -121,6 +123,9 @@ export function StorefrontFooter() {
 
     void loadSettings();
     void loadCategories();
+    loadNavigation("footer")
+      .then((links) => setOwnLinks((links ?? []).filter((link) => link.linkType !== "dropdown").map((link) => ({ label: link.label, href: navHref(link), opensInNewTab: link.opensInNewTab }))))
+      .catch(() => setOwnLinks([]));
   }, []);
 
   const policyLinks = [
@@ -136,6 +141,9 @@ export function StorefrontFooter() {
   const email = settings.supportEmail || settings.storeEmail;
   const address = [settings.storeAddress, settings.country].filter(Boolean).join(", ");
   const shopLinks: FooterLink[] = [{ label: "All products", href: "/products" }, ...categories];
+  // A link the owner made replaces the standard one to the same page.
+  const isNotOwn = (link: FooterLink) => !ownLinks.some((own) => own.href === link.href);
+  const informationLinks = [...helpLinks.filter(isNotOwn), ...ownLinks, ...policyLinks.filter(isNotOwn)];
   // The home page has its own newsletter section, so the footer does not repeat it there.
   const showSignup = pathname !== "/";
 
@@ -168,7 +176,7 @@ export function StorefrontFooter() {
         </div>
 
         <FooterLinkGroup title="Shop" links={shopLinks} />
-        <FooterLinkGroup title="Information" links={[...helpLinks, ...policyLinks]} />
+        <FooterLinkGroup title="Information" links={informationLinks} />
 
         {showSignup ? (
           <div className="col-span-2 lg:col-span-1">
@@ -218,13 +226,14 @@ function FooterLinkGroup({ title, links }: { title: string; links: FooterLink[] 
       <h2 className="text-base font-semibold">{title}</h2>
       <ul className="mt-3">
         {links.map((link) => {
+          const newTab = link.opensInNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
           const className = "flex min-h-11 items-center text-sm text-white/65 transition hover:text-white sm:min-h-9";
           return (
             <li key={`${link.label}-${link.href}`}>
               {/^https?:\/\//i.test(link.href) ? (
-                <a href={link.href} className={className}>{link.label}</a>
+                <a href={link.href} {...newTab} className={className}>{link.label}</a>
               ) : (
-                <Link to={link.href} className={className}>{link.label}</Link>
+                <Link to={link.href} {...newTab} className={className}>{link.label}</Link>
               )}
             </li>
           );
