@@ -13,6 +13,8 @@ import { AdvancedGroup, MotionGroup, ShapeGroup, SlidesGroup } from "./SliderPan
 import { SliderGuided } from "./SliderGuided";
 import { SliderPreview } from "./SliderPreview";
 import { SliderEditorProvider, useSliderEditor } from "./useSliderEditor";
+import { ask } from "../../../../../../components/AskWindow";
+import { leaveQuestion } from "../../../../../../lib/useLeaveWarning";
 
 type Props = {
   /** The classic flat hero fields, used once to start a slider that has never been edited in this editor. */
@@ -58,8 +60,8 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished, o
   });
   const { server } = workflow;
 
-  const leave = () => {
-    if (isDirty && !window.confirm("Leave without saving? Your changes in the new Banner Slider editor will be lost.")) return;
+  const leave = async () => {
+    if (isDirty && !(await ask(leaveQuestion))) return;
     onExit?.();
   };
 

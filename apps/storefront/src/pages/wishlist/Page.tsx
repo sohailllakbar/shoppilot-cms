@@ -1,3 +1,4 @@
+import { ask } from "@shoppilot/shared/ask";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { notifyCartUpdated } from "../../components/CartActionLink";
@@ -83,8 +84,8 @@ export default function WishlistPage() {
       notifyCartAdded();
     });
 
-  const clear = () => {
-    if (!window.confirm("Remove everything from your wishlist?")) return;
+  const clear = async () => {
+    if (!(await ask({ title: "Empty your wishlist?", text: "Everything you saved is removed.", yes: "Empty wishlist", no: "Keep it", danger: true }))) return;
     void run("clear", "Unable to clear your wishlist", async () => {
       await requestStorefrontApi("/api/wishlist", { method: "DELETE" }, token);
       setItems([]);

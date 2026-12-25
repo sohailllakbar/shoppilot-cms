@@ -8,6 +8,7 @@ import { PhotosField } from "../components/PhotosField";
 import { apiFetch } from "../lib/api";
 import type { Category, CategoryListResponse } from "../categories/types";
 import type { Collection, CollectionBannerPosition, CollectionDetailResponse, CollectionLayout, CollectionListResponse, CollectionSourceType } from "./types";
+import { ask } from "../components/AskWindow";
 
 const sourceTypes: CollectionSourceType[] = ["manual", "category", "tag", "sale", "latest", "featured"];
 const layouts: CollectionLayout[] = ["grid", "editorial", "compact"];
@@ -211,7 +212,7 @@ export default function CollectionsPage() {
   };
 
   const deleteCollection = async (collection: Collection) => {
-    if (!window.confirm(`Delete collection "${collection.name}"?`)) return;
+    if (!(await ask({ title: `Delete the collection "${collection.name}"?`, text: "Its page is gone from your store, and you cannot undo this. The products in it stay.", yes: "Delete", danger: true }))) return;
     setMessage("");
     setError("");
     try {

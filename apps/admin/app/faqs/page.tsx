@@ -7,6 +7,7 @@ import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
 import type { FAQ, FAQCategory, FAQDetailResponse, FAQListResponse } from "./types";
+import { ask } from "../components/AskWindow";
 
 const faqCategories: FAQCategory[] = ["general", "orders", "shipping", "returns", "payments", "products", "account", "technical", "other"];
 const sortOptions = ["sortOrder", "createdAt", "updatedAt", "question"] as const;
@@ -190,8 +191,7 @@ export default function FAQsPage() {
   };
 
   const deleteFAQ = async (faq: FAQ) => {
-    const confirmed = window.confirm(`Delete FAQ "${faq.question}"?`);
-    if (!confirmed) return;
+    if (!(await ask({ title: "Delete this question?", text: `"${faq.question}" is gone from your store, and you cannot undo this.`, yes: "Delete", danger: true }))) return;
 
     setDeletingId(faq._id);
     setMessage("");

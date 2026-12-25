@@ -7,6 +7,7 @@ import { AuthGuard } from "../components/AuthGuard";
 import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { apiFetch } from "../lib/api";
 import type { TaxListResponse, TaxQuote, TaxRule, TaxSettings } from "./types";
+import { ask } from "../components/AskWindow";
 
 const emptyForm = {
   name: "",
@@ -128,7 +129,7 @@ export default function TaxPage() {
   const switchTax = async () => {
     const waiting = rules.filter((rule) => rule.isActive && !idleReason(rule));
     const list = waiting.map((rule) => `• ${ruleName(rule)}: ${amountOf(rule)} (${describe(rule)})`).join("\n");
-    if (!isTaxOn && waiting.length && !window.confirm(`Checkout will use these from now on:\n\n${list}\n\nSwitch on?`)) return;
+    if (!isTaxOn && waiting.length && !(await ask({ title: "Switch tax on?", text: `Checkout uses these from now on:\n\n${list}\n\nYou can switch it off at any time.`, yes: "Switch on" }))) return;
     setBusyId("switch");
     setMessage("");
     setError("");
@@ -212,8 +213,8 @@ export default function TaxPage() {
       `${ruleName(rule)} is ${rule.isActive ? "off" : "on"}.`
     );
 
-  const deleteRule = (rule: TaxRule) => {
-    if (!window.confirm(`Delete "${ruleName(rule)}"? Old orders keep it.`)) return;
+  const deleteRule = async (rule: TaxRule) => {
+    if (!(await ask({ title: `Delete "${ruleName(rule)}"?`, text: "New orders no longer pay it. Old orders keep it. You cannot undo this.", yes: "Delete", danger: true }))) return;
     void changeRule(rule, () => apiFetch(`/api/tax/rules/${rule._id}`, { method: "DELETE" }), `${ruleName(rule)} deleted.`);
   };
 

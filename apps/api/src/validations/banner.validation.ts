@@ -19,7 +19,7 @@ const optionalObjectId = (message: string) =>
   z.string().trim().regex(objectIdRegex, message).nullable().optional();
 
 const dateRangeRefinement = <T extends { startDate?: Date | null; endDate?: Date | null }>(body: T) => {
-  return !body.startDate || !body.endDate || body.endDate > body.startDate;
+  return !body.startDate || !body.endDate || body.endDate >= body.startDate;
 };
 
 const bannerBodySchema = z.object({

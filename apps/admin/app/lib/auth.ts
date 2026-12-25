@@ -5,6 +5,8 @@ export type AuthUser = {
   name: string;
   email: string;
   role: string;
+  /** What this person may do in the store. Empty means everything. */
+  staffTier?: "owner" | "manager" | "staff" | "viewer" | null;
   isActive: boolean;
   lastLoginAt?: string | null;
   createdAt?: string;

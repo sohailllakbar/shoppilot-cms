@@ -465,23 +465,26 @@ export const getAnalyticsTrend = async (query: AnalyticsTrendQuery) => {
 };
 
 export const getSalesAnalytics = async (query: SalesAnalyticsQuery) => {
+  // A month begins at midnight in the store, not in London.
+  const timeZone = await getStoreTimeZone();
+  const monthStart = (month: number) => startOfMonthInTimeZone(new Date(Date.UTC(query.year, month, 15)), timeZone);
   const match =
     query.period === "daily"
       ? {
           ...revenueOrderFilter,
           createdAt: {
-            $gte: new Date(query.year, query.month - 1, 1),
-            $lt: new Date(query.year, query.month, 1)
+            $gte: monthStart(query.month - 1),
+            $lt: monthStart(query.month)
           }
         }
       : {
           ...revenueOrderFilter,
           createdAt: {
-            $gte: new Date(query.year, 0, 1),
-            $lt: new Date(query.year + 1, 0, 1)
+            $gte: monthStart(0),
+            $lt: monthStart(12)
           }
         };
-  const groupBy = query.period === "daily" ? { $dayOfMonth: "$createdAt" } : { $month: "$createdAt" };
+  const groupBy = query.period === "daily" ? { $dayOfMonth: { date: "$createdAt", timezone: timeZone } } : { $month: { date: "$createdAt", timezone: timeZone } };
   const rows = await OrderModel.aggregate<SalesAggregationResult>([
     { $match: match },
     {

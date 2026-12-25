@@ -11,6 +11,7 @@ import type {
   UpdateBannerInput,
   UpdateBannerStatusInput
 } from "../validations/banner.validation.js";
+import { withStoreDays } from "./storeDays.service.js";
 
 const populateBannerRelations = [
   { path: "linkedProduct", select: "name slug images price discountPrice isActive" },
@@ -104,7 +105,7 @@ export const createBanner = async (input: CreateBannerInput, userId: string) => 
   await ensureLinkedRecordsExist(input);
 
   return BannerModel.create({
-    ...input,
+    ...(await withStoreDays(input)),
     createdBy: userId,
     updatedBy: userId
   });
@@ -167,7 +168,7 @@ export const updateBanner = async (id: string, input: UpdateBannerInput, userId:
   const updatedBanner = await BannerModel.findByIdAndUpdate(
     id,
     {
-      ...input,
+      ...(await withStoreDays(input)),
       updatedBy: userId
     },
     {

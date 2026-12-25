@@ -2,7 +2,8 @@
 
 import { ArrowLeft, Save } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
-import { leaveQuestion, useLeaveWarning } from "../lib/useLeaveWarning";
+import { ask } from "../components/AskWindow";
+import { discardQuestion, leaveQuestion, useLeaveWarning } from "../lib/useLeaveWarning";
 
 /** The form of one website section, and whether it still matches what is saved. */
 export function useSectionForm<T extends object>(empty: T) {
@@ -26,10 +27,10 @@ export function useSectionForm<T extends object>(empty: T) {
     markLoaded: () => setSaved((current) => current ?? empty),
     /** The form itself is left alone, so what was typed while saving is not lost. */
     markSaved: setSaved,
-    discard: () => {
-      if (saved && window.confirm("Remove your changes and go back to what was saved?")) setForm(saved);
+    discard: async () => {
+      if (saved && (await ask(discardQuestion))) setForm(saved);
     },
-    mayLeave: () => !isDirty || window.confirm(leaveQuestion)
+    mayLeave: async () => !isDirty || ask(leaveQuestion)
   };
 }
 

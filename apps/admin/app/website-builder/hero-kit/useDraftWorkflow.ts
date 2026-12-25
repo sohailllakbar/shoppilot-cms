@@ -4,6 +4,9 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useAdminToast } from "../../components/AdminToast";
 import { ApiClientError, getApiErrorMessage } from "../../lib/api";
 import { stableStringify } from "./history";
+import { discardQuestion } from "../../lib/useLeaveWarning";
+import { ask } from "../../components/AskWindow";
+import { discardDraftQuestion, olderVersionQuestion } from "./questions";
 
 /**
  * What the API reports about a hero layout that keeps a draft and a published
@@ -177,9 +180,9 @@ export function useDraftWorkflow<TConfig, TState extends DraftState<TConfig>>({
   };
 
   /** Throws away what hasn't been saved and goes back to the last saved draft. */
-  const discardLocal = () => {
+  const discardLocal = async () => {
     if (!isDirty) return;
-    if (!window.confirm("Throw away the changes you haven't saved?")) return;
+    if (!(await ask(discardQuestion))) return;
     editor.load(configFor(server));
   };
 
@@ -188,10 +191,7 @@ export function useDraftWorkflow<TConfig, TState extends DraftState<TConfig>>({
   /** Drops the saved draft: back to what is live, or (with nothing live) to the start. */
   const discardDraft = async () => {
     if (!canDiscardDraft) return;
-    const question = server.published
-      ? "Discard your draft and go back to the version that's live? Your saved draft is lost."
-      : "Discard your draft? Your saved draft is lost.";
-    if (!window.confirm(question)) return;
+    if (!(await ask(discardDraftQuestion(Boolean(server.published))))) return;
     setBusy("discarding");
     try {
       const next = await api.discardDraft(server.revision);
@@ -209,7 +209,7 @@ export function useDraftWorkflow<TConfig, TState extends DraftState<TConfig>>({
 
   const restoreVersion = async (versionId: string) => {
     if (!api.restoreVersion) return;
-    if (editor.isDirty && !window.confirm("Replace your unsaved changes with this older version?")) return;
+    if (editor.isDirty && !(await ask(olderVersionQuestion))) return;
     setBusy("saving");
     try {
       const next = await api.restoreVersion(versionId, server.revision);

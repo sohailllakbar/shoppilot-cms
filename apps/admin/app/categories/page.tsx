@@ -9,6 +9,8 @@ import { AuthGuard } from "../components/AuthGuard";
 import { PhotosField } from "../components/PhotosField";
 import { apiFetch } from "../lib/api";
 import type { Category, CategoryDetailResponse, CategoryListResponse, CategorySummaryResponse } from "./types";
+import { ask } from "../components/AskWindow";
+import { discardQuestion } from "../lib/useLeaveWarning";
 
 const slugify = (value: string) =>
   value
@@ -157,8 +159,8 @@ export default function CategoriesPage() {
     setForm(emptyForm);
   };
 
-  const beginEdit = (category: Category) => {
-    if (hasEditDraft && !window.confirm("Discard unsaved category changes?")) return;
+  const beginEdit = async (category: Category) => {
+    if (hasEditDraft && !(await ask(discardQuestion))) return;
     setEditingId(category._id);
     setError("");
     setEditForm({
@@ -171,8 +173,8 @@ export default function CategoriesPage() {
     });
   };
 
-  const cancelEdit = () => {
-    if (hasEditDraft && !window.confirm("Discard unsaved category changes?")) return;
+  const cancelEdit = async () => {
+    if (hasEditDraft && !(await ask(discardQuestion))) return;
     setEditingId("");
   };
 
@@ -249,8 +251,7 @@ export default function CategoriesPage() {
   };
 
   const deleteCategory = async (category: Category) => {
-    const confirmed = window.confirm(`Delete category "${category.name}"?`);
-    if (!confirmed) return;
+    if (!(await ask({ title: `Delete the category "${category.name}"?`, text: "You cannot undo this. A category that still has products cannot be deleted; move them to another category first.", yes: "Delete", danger: true }))) return;
 
     setDeletingId(category._id);
     setError("");

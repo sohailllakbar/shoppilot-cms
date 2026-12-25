@@ -12,6 +12,8 @@ import { Area, RowButton, Select } from "../../../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../../../lib/api";
 import type { Category, CategoryDetailResponse, CategoryListResponse } from "../../types";
 import { chartToGrid, maxColumns, maxSizes, pasteInto, readGrid, starters, type Grid, type Unit } from "./chartGrid";
+import { ask } from "../../../components/AskWindow";
+import { useLeaveWarning } from "../../../lib/useLeaveWarning";
 
 const readCategory = async (id: string) => {
   const category = (await apiFetch<CategoryDetailResponse>(`/api/categories/${id}`)).data?.category;
@@ -56,12 +58,7 @@ export default function SizeChartPage() {
     };
   }, [id]);
 
-  useEffect(() => {
-    if (!isDirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, [isDirty]);
+  useLeaveWarning(isDirty);
 
   const change = (next: Grid) => {
     setGrid(next);
@@ -82,7 +79,7 @@ export default function SizeChartPage() {
       setError("Add at least one size and one measurement before saving.");
       return;
     }
-    if (removing && !window.confirm("Remove this size chart from the store?")) return;
+    if (removing && !(await ask({ title: "Remove this size chart?", text: "Shoppers no longer see it on the products of this category, and you cannot undo this.", yes: "Remove", danger: true }))) return;
     setBusy("save");
     try {
       const response = await apiFetch<CategoryDetailResponse>(`/api/categories/${id}`, { method: "PATCH", body: JSON.stringify({ sizeChart: removing ? null : result?.chart }) });
@@ -123,7 +120,7 @@ export default function SizeChartPage() {
       <AdminLayout>
         <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 pb-24 sm:px-6 sm:py-8">
           <header>
-            <Link href="/categories" onClick={(event) => isDirty && !window.confirm("Leave without saving the size chart?") && event.preventDefault()} className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 hover:text-white">← All categories</Link>
+            <Link href="/categories" className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 hover:text-white">← All categories</Link>
             <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white">Size chart{category ? `: ${category.name}` : ""}</h1>
             <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">Shoppers can open this chart next to the sizes on every product in this category. A good chart means fewer returns.</p>
           </header>

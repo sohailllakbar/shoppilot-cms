@@ -1,4 +1,5 @@
 import type { Product, ProductAttributeValue, ProductOption, ProductVariant, ProductVariantOptionValue } from "./types";
+import { type Question } from "../components/AskWindow";
 
 export type ProductForm = {
   name: string;
@@ -275,3 +276,10 @@ export const changesPayload = (form: ProductForm, product: Product): Partial<Ret
   if (stockFields.every((field) => JSON.stringify(payload[field]) === JSON.stringify(before[field]))) for (const field of stockFields) delete payload[field];
   return payload;
 };
+
+export const deleteProductQuestion = (name: string): Question => ({
+  title: `Delete "${name}"?`,
+  text: "It is gone from your store, and you cannot undo this. Old orders keep it. To hide it for some time, turn off \"Show this product in the store\" instead.",
+  yes: "Delete",
+  danger: true
+});

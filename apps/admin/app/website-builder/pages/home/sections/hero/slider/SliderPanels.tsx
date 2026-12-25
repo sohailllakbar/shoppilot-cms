@@ -28,6 +28,8 @@ import { getIn, stableStringify } from "../../../../../hero-kit/history";
 import { ImagePicker } from "../../../../../hero-kit/ImagePicker";
 import { LinkPicker } from "../../../../../hero-kit/LinkPicker";
 import { useSlider } from "./useSliderEditor";
+import { ask } from "../../../../../../components/AskWindow";
+import { resetDesignQuestion } from "../../../../../hero-kit/questions";
 
 const defaults = createDefaultSliderConfig();
 
@@ -124,9 +126,9 @@ export function SlidesGroup({ onBusyChange, selected, onSelect }: { onBusyChange
     update((draft) => void draft.slides.splice(from + 1, 0, { ...JSON.parse(JSON.stringify(slide)), id }));
     onSelect(id);
   };
-  const remove = (slide: SliderSlide) => {
+  const remove = async (slide: SliderSlide) => {
     if (slides.length <= 1) return;
-    if (!window.confirm("Remove this slide? You can undo this.")) return;
+    if (!(await ask({ title: "Remove this slide?", text: "You can take this back with Undo.", yes: "Remove" }))) return;
     update((draft) => void (draft.slides = draft.slides.filter((candidate) => candidate.id !== slide.id)));
     if (selected === slide.id) onSelect(slides.find((candidate) => candidate.id !== slide.id)?.id ?? "");
   };
@@ -286,8 +288,8 @@ export function AdvancedGroup() {
   const { config, set, update } = useSlider();
   const { visibility, schedule, advanced } = config;
 
-  const resetDesign = () => {
-    if (!window.confirm("Reset animation, size and frame to their defaults? Your slides are kept.")) return;
+  const resetDesign = async () => {
+    if (!(await ask(resetDesignQuestion("The movement, size and frame go", "Your slides stay.")))) return;
     update((draft: SliderConfig) => {
       const fresh = createDefaultSliderConfig();
       draft.transition = fresh.transition;

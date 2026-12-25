@@ -9,6 +9,8 @@ import { getIn, stableStringify } from "../../../../../hero-kit/history";
 import { ImagePicker } from "../../../../../hero-kit/ImagePicker";
 import { LinkPicker } from "../../../../../hero-kit/LinkPicker";
 import { useBanner } from "./useBannerEditor";
+import { ask } from "../../../../../../components/AskWindow";
+import { resetDesignQuestion } from "../../../../../hero-kit/questions";
 
 const defaults = createDefaultBannerConfig();
 
@@ -133,8 +135,8 @@ export function AdvancedGroup() {
   const { config, set, update } = useBanner();
   const { visibility, schedule, advanced } = config;
 
-  const resetDesign = () => {
-    if (!window.confirm("Reset the size and frame to their defaults? Your images, link and description are kept.")) return;
+  const resetDesign = async () => {
+    if (!(await ask(resetDesignQuestion("The size and frame go", "Your images, link and description stay.")))) return;
     update((draft) => {
       const fresh = createDefaultBannerConfig();
       draft.sizing = fresh.sizing;

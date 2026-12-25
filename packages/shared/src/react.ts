@@ -6,4 +6,5 @@ export { SplitHero, type SplitHeroProps } from "./heroSplit/SplitHero";
 export { TextOverImageHero, type HeroLinkRenderProps, type TextOverImageHeroProps } from "./heroTextOverImage/TextOverImageHero";
 export { BannerHero, type BannerHeroProps } from "./heroBanner/BannerHero";
 export { SliderHero, type SliderHeroProps } from "./heroSlider/SliderHero";
+export { AnnouncementBar, type AnnouncementBarItem, type AnnouncementBarSettings, type AnnouncementBarStyle } from "./announcementBar/AnnouncementBar";
 export { PromoBanner, type PromoBannerLayout, type PromoBannerProps } from "./promoBanner/PromoBanner";

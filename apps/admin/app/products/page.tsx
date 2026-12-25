@@ -14,6 +14,8 @@ import type {
   Product,
   ProductListResponse,
 } from "./types";
+import { ask } from "../components/AskWindow";
+import { deleteProductQuestion } from "./productData";
 
 const categoryName = (category: Product["category"]) => {
   if (!category) return "No category";
@@ -28,6 +30,8 @@ export default function ProductsPage() {
   const [category, setCategory] = useState("");
   const [isActive, setIsActive] = useState("");
   const [isFeatured, setIsFeatured] = useState("");
+  // The dashboard links here with ?stock=sold_out.
+  const [stock, setStock] = useState(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("stock") === "sold_out" ? "sold_out" : ""));
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
@@ -42,8 +46,9 @@ export default function ProductsPage() {
     if (category) params.set("category", category);
     if (isActive) params.set("isActive", isActive);
     if (isFeatured) params.set("isFeatured", isFeatured);
+    if (stock) params.set("soldOutOnly", "true");
     return params.toString();
-  }, [page, search, category, isActive, isFeatured]);
+  }, [page, search, category, isActive, isFeatured, stock]);
 
   const loadProducts = async () => {
     setIsLoading(true);
@@ -88,10 +93,7 @@ export default function ProductsPage() {
   }, []);
 
   const deleteProduct = async (product: Product) => {
-    const confirmed = window.confirm(
-      `Delete product "${product.name}" permanently? This cannot be undone.`,
-    );
-    if (!confirmed) return;
+    if (!(await ask(deleteProductQuestion(product.name)))) return;
 
     setDeletingProductId(product._id);
     setError("");
@@ -200,7 +202,7 @@ export default function ProductsPage() {
             </div>
 
             {/* Filters */}
-            <div className="grid gap-3 border-b border-zinc-800 p-4 sm:p-5 xl:grid-cols-[minmax(240px,1fr)_210px_170px_170px]">
+            <div className="grid gap-3 border-b border-zinc-800 p-4 sm:p-5 xl:grid-cols-[minmax(200px,1fr)_190px_150px_160px_150px]">
               <input
                 value={search}
                 onChange={(event) => {
@@ -248,6 +250,18 @@ export default function ProductsPage() {
                 <option value="">All Featured</option>
                 <option value="true">Featured Only</option>
                 <option value="false">Not Featured</option>
+              </select>
+              <select
+                aria-label="Stock"
+                value={stock}
+                onChange={(event) => {
+                  setStock(event.target.value);
+                  setPage(1);
+                }}
+                className="min-h-12 min-w-0 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30"
+              >
+                <option value="">All Stock</option>
+                <option value="sold_out">Sold Out</option>
               </select>
             </div>
 

@@ -25,7 +25,7 @@ import { useAdminToast } from "../../../components/AdminToast";
 import { AuthGuard } from "../../../components/AuthGuard";
 import { apiFetch, getApiErrorMessage } from "../../../lib/api";
 import { storefrontUrl } from "../../../lib/storefront";
-import { useLeaveWarning } from "../../../lib/useLeaveWarning";
+import { discardQuestion, useLeaveWarning } from "../../../lib/useLeaveWarning";
 import type { Product } from "../../../products/types";
 import type { SettingsResponse, StoreSettings } from "../../../settings/types";
 import { SaveBar } from "../../SaveBar";
@@ -65,6 +65,7 @@ import {
 } from "./productPageForm";
 import { ProductPagePreview, type PreviewDevice, type PreviewLink } from "./ProductPagePreview";
 import { usePreviewProduct } from "./usePreviewProduct";
+import { ask } from "../../../components/AskWindow";
 
 const sectionLinks = [
   { id: "style", label: "Page Style", icon: LayoutDashboard },
@@ -555,8 +556,8 @@ export function ProductDetailBuilderClient() {
                 isSaving={isSaving}
                 error={error}
                 onSave={() => void save()}
-                onDiscard={() => {
-                  if (!savedForm || !window.confirm("Remove your changes and go back to what was saved?")) return;
+                onDiscard={async () => {
+                  if (!savedForm || !(await ask(discardQuestion))) return;
                   setForm(savedForm);
                   setError("");
                 }}

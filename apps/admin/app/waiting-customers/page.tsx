@@ -10,6 +10,7 @@ import { RowButton } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { storefrontUrl } from "../lib/storefront";
 import { useStoreSettings } from "../lib/useMoney";
+import { ask } from "../components/AskWindow";
 
 type Person = { id: string; name: string; phone: string; askedAt: string; toldAt: string | null };
 type Group = { key: string; productId: string; productName: string; slug: string; image: string; choice: string; pieces: number; state: "ready" | "soldOut" | "hidden" | "deleted"; people: Person[] };
@@ -60,8 +61,8 @@ export default function WaitingCustomersPage() {
   };
 
   const move = (person: Person, to: Status) => act(person, () => apiFetch(`/api/stock-requests/${person.id}`, { method: "PATCH", body: JSON.stringify({ status: to }) }), to === "told" ? "Marked as told." : "Back on the waiting list.");
-  const remove = (person: Person) => {
-    if (window.confirm(`Remove ${person.name || person.phone} from this list?`)) void act(person, () => apiFetch(`/api/stock-requests/${person.id}`, { method: "DELETE" }), "Removed.");
+  const remove = async (person: Person) => {
+    if (await ask({ title: `Remove ${person.name || person.phone} from this list?`, text: "You lose their phone number for this product, and you cannot undo this.", yes: "Remove", danger: true })) void act(person, () => apiFetch(`/api/stock-requests/${person.id}`, { method: "DELETE" }), "Removed.");
   };
 
   const messageFor = (group: Group, person: Person) =>

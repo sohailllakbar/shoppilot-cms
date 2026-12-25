@@ -18,6 +18,7 @@ import type {
   ContactMessageType,
   ContactUserRef
 } from "./types";
+import { ask } from "../components/AskWindow";
 
 const statusOptions: ContactMessageStatus[] = ["new", "read", "in_progress", "replied", "resolved", "closed", "spam"];
 const priorityOptions: ContactMessagePriority[] = ["low", "normal", "high", "urgent"];
@@ -276,8 +277,7 @@ export default function ContactMessagesPage() {
   };
 
   const deleteMessage = async (contactMessage: ContactMessage) => {
-    const confirmed = window.confirm(`Delete message "${contactMessage.subject}" from ${contactMessage.email}?`);
-    if (!confirmed) return;
+    if (!(await ask({ title: "Delete this message?", text: `"${contactMessage.subject}" from ${contactMessage.email}. You cannot undo this.`, yes: "Delete", danger: true }))) return;
 
     setDeletingId(contactMessage._id);
     setMessage("");

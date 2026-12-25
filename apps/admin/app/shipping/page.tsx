@@ -8,6 +8,7 @@ import { AuthGuard } from "../components/AuthGuard";
 import { Area, Input, RowButton, Toggle } from "../components/simpleForm";
 import { apiFetch } from "../lib/api";
 import type { DeliveryQuote, DeliverySettings, ShippingZone, ShippingZoneListResponse } from "./types";
+import { ask } from "../components/AskWindow";
 
 const emptyForm = {
   name: "",
@@ -165,8 +166,8 @@ export default function ShippingPage() {
       zone.isActive ? `${zone.name} is off. These cities now pay the normal fee.` : `${zone.name} is on. Checkout uses it now.`
     );
 
-  const deleteZone = (zone: ShippingZone) => {
-    if (!window.confirm(`Delete "${zone.name}"? Its cities will pay the normal delivery fee.`)) return;
+  const deleteZone = async (zone: ShippingZone) => {
+    if (!(await ask({ title: `Delete "${zone.name}"?`, text: "Its cities pay the normal delivery fee from now on. You cannot undo this.", yes: "Delete", danger: true }))) return;
     void changeZone(zone, () => apiFetch(`/api/shipping/zones/${zone._id}`, { method: "DELETE" }), `${zone.name} deleted.`);
   };
 

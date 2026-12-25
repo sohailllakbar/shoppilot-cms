@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
 import { AdminToastProvider } from "./components/AdminToast";
+import { AskWindow } from "./components/AskWindow";
 import "./globals.css";
 import "@fontsource-variable/playfair-display";
 import "@fontsource-variable/cormorant-garamond";
@@ -99,6 +100,7 @@ export default function RootLayout({
           `}
         </Script>
         <AdminToastProvider>{children}</AdminToastProvider>
+        <AskWindow />
       </body>
     </html>
   );

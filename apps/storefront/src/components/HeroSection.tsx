@@ -2,8 +2,9 @@ import { Link } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FocusEvent, PointerEvent } from "react";
 import { normalizeBannerConfig, normalizeConfig, normalizeSliderConfig, normalizeSplitConfig } from "@shoppilot/shared";
-import { BannerHero, SliderHero, SplitHero, TextOverImageHero, type HeroLinkRenderProps } from "@shoppilot/shared/react";
+import { BannerHero, SliderHero, SplitHero, TextOverImageHero } from "@shoppilot/shared/react";
 import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
+import { renderRouterLink } from "./renderRouterLink";
 
 export type PublicHero = {
   pageKey: string;
@@ -320,17 +321,6 @@ const deviceVisibilityClass = (deviceVisibility: string[]): string => {
 
 // Internal destinations go through the router (no full reload); mailto:, tel:,
 // #anchors and other sites stay plain anchors.
-const renderHeroLink = ({ href, children, ...rest }: HeroLinkRenderProps) =>
-  href.startsWith("/") ? (
-    <Link to={href} {...rest}>
-      {children}
-    </Link>
-  ) : (
-    <a href={href} {...rest}>
-      {children}
-    </a>
-  );
-
 // Same look as the slide arrows, for the pause/play controls.
 const heroControlClass =
   "flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/90 text-slate-950 shadow-lg backdrop-blur transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white";
@@ -430,22 +420,22 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
   // Same component, same stylesheet generator and same config as the admin
   // builder's live preview — see packages/shared/src/heroTextOverImage.
   if (textOverImageConfig) {
-    return <TextOverImageHero config={textOverImageConfig} renderLink={renderHeroLink} />;
+    return <TextOverImageHero config={textOverImageConfig} renderLink={renderRouterLink} />;
   }
 
   // The same goes for the Split layout once it has been published from its own
   // builder: one renderer shared with the admin preview.
   if (splitConfig) {
-    return <SplitHero config={splitConfig} renderLink={renderHeroLink} />;
+    return <SplitHero config={splitConfig} renderLink={renderRouterLink} />;
   }
 
   // Full Banner published from its own builder: one renderer shared with the admin preview.
   if (sliderConfig) {
-    return <SliderHero config={sliderConfig} renderLink={renderHeroLink} />;
+    return <SliderHero config={sliderConfig} renderLink={renderRouterLink} />;
   }
 
   if (bannerConfig) {
-    return <BannerHero config={bannerConfig} renderLink={renderHeroLink} />;
+    return <BannerHero config={bannerConfig} renderLink={renderRouterLink} />;
   }
 
   if (hero.heroStyle === "designed_banner") {

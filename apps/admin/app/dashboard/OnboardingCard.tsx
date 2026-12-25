@@ -1,0 +1,98 @@
+import Link from "next/link";
+import { AlertTriangle, ArrowRight, CheckCircle2, Circle, X } from "lucide-react";
+import type { OnboardingStatus } from "../analytics/types";
+
+/** What a new store still needs. It comes back by itself when something important breaks. */
+export function OnboardingCard({ status, onDismiss, dismissing }: { status: OnboardingStatus; onDismiss: () => void; dismissing: boolean }) {
+  const open = status.steps.filter((step) => !step.done);
+  const mustFix = open.filter((step) => step.required);
+  // Once dismissed, only real problems bring the card back.
+  const suggestions = status.dismissed ? [] : open.filter((step) => !step.required);
+  const done = status.dismissed ? [] : status.steps.filter((step) => step.done);
+  const progressPercent = Math.round((status.completedCount / status.totalCount) * 100);
+
+  return (
+    <section aria-label="Setting up your store" className={`overflow-hidden rounded-3xl border bg-zinc-950 shadow-2xl ${mustFix.length ? "border-amber-500/40" : "border-emerald-500/20"}`}>
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 bg-zinc-900 px-5 py-5">
+        <div className="min-w-0">
+          <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">
+            {mustFix.length
+              ? `Fix ${mustFix.length === 1 ? "1 thing" : `${mustFix.length} things`} before you sell`
+              : suggestions.length
+                ? "Your store is ready to sell"
+                : "You're all set up!"}
+          </h2>
+          <p className="mt-1 text-sm leading-6 text-zinc-400">
+            {status.completedCount} of {status.totalCount} steps done. This list updates by itself.
+          </p>
+        </div>
+        {mustFix.length ? null : (
+          <button
+            type="button"
+            onClick={onDismiss}
+            disabled={dismissing}
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <X className="h-4 w-4" />
+            Hide this list
+          </button>
+        )}
+      </div>
+      <div className="space-y-6 p-5">
+        <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
+          <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${progressPercent}%` }} />
+        </div>
+        {mustFix.length ? <SetupStepList title="Fix these first" steps={mustFix} /> : null}
+        {suggestions.length ? <SetupStepList title="Good to have" steps={suggestions} /> : null}
+        {done.length ? (
+          <details>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-zinc-400 transition hover:text-white">Show {done.length} finished {done.length === 1 ? "step" : "steps"}</summary>
+            <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {done.map((step) => (
+                <li key={step.id} className="flex items-center gap-2 text-sm leading-6 text-zinc-400">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                  {step.label}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+function SetupStepList({ title, steps }: { title: string; steps: OnboardingStatus["steps"] }) {
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-zinc-300">{title}</h3>
+      <ul className="mt-3 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+        {steps.map((step) => {
+          const Icon = step.required ? AlertTriangle : Circle;
+          const content = (
+            <>
+              <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${step.required ? "text-amber-400" : "text-zinc-500"}`} />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold leading-6 text-white">{step.label}</span>
+                <span className="mt-1 block break-words text-sm leading-6 text-zinc-400">{step.description}</span>
+              </span>
+              {step.href ? <ArrowRight className="mt-0.5 h-5 w-5 shrink-0 text-zinc-500 transition group-hover:text-white" /> : null}
+            </>
+          );
+          const box = `flex h-full items-start gap-3 rounded-2xl border p-4 ${step.required ? "border-amber-500/30 bg-amber-500/5" : "border-zinc-800 bg-zinc-900/60"}`;
+          return (
+            <li key={step.id}>
+              {step.href ? (
+                <Link href={step.href} className={`group ${box} transition hover:border-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60`}>
+                  {content}
+                </Link>
+              ) : (
+                <div className={box}>{content}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}

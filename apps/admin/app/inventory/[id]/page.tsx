@@ -10,6 +10,7 @@ import { AuthGuard } from "../../components/AuthGuard";
 import { apiFetch } from "../../lib/api";
 import { useMoney } from "../../lib/useMoney";
 import type { InventoryActionResponse, InventoryDetailResponse, InventoryHistory, InventoryHistoryResponse, InventoryProduct, InventoryRecord, StockStatus } from "../types";
+import { ask } from "../../components/AskWindow";
 
 const stockStatusOptions: StockStatus[] = ["in_stock", "low_stock", "out_of_stock", "discontinued"];
 const sourceOptions = ["admin", "order", "return", "system", "import", "other"];
@@ -174,8 +175,7 @@ export default function InventoryDetailPage() {
   };
 
   const deleteInventory = async () => {
-    const confirmed = window.confirm("Delete this inventory record? This action cannot be undone.");
-    if (!confirmed) return;
+    if (!(await ask({ title: "Delete this stock record?", text: "You cannot undo this. The product itself stays, with the stock number it has now.", yes: "Delete", danger: true }))) return;
 
     setError("");
     setIsDeleting(true);
