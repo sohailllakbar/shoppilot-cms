@@ -14,6 +14,8 @@ import { AdvancedGroup, ClickGroup, ImagesGroup, ShapeGroup } from "./BannerPane
 import { BannerPreview } from "./BannerPreview";
 import { discardBannerDraft, fetchBanner, fetchBannerHistory, publishBanner, restoreBannerVersion, saveBannerDraft, type BannerState } from "./api";
 import { BannerEditorProvider, useBannerEditor } from "./useBannerEditor";
+import { ask } from "../../../../../../components/AskWindow";
+import { leaveQuestion } from "../../../../../../lib/useLeaveWarning";
 
 type Props = {
   /** The classic flat hero fields, used once to start a banner that has never been edited in this editor. */
@@ -100,8 +102,8 @@ function BuilderEditor({ initialState, sizes, legacyHero, onDirtyChange, onPubli
   });
   const { server } = workflow;
 
-  const leave = () => {
-    if (isDirty && !window.confirm("Leave without saving? Your changes in the new Full Banner editor will be lost.")) return;
+  const leave = async () => {
+    if (isDirty && !(await ask(leaveQuestion))) return;
     onExit?.();
   };
 

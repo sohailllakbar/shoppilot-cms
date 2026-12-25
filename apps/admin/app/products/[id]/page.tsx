@@ -11,6 +11,8 @@ import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { storefrontUrl } from "../../lib/storefront";
 import { ProductForm } from "../ProductForm";
 import type { Product, ProductDetailResponse } from "../types";
+import { ask } from "../../components/AskWindow";
+import { deleteProductQuestion } from "../productData";
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -35,7 +37,7 @@ export default function ProductPage() {
   }, [load]);
 
   const remove = async () => {
-    if (!product || !window.confirm(`Delete "${product.name}"? You cannot undo this. To hide it for some time, turn off "Show this product in the store" instead.`)) return;
+    if (!product || !(await ask(deleteProductQuestion(product.name)))) return;
     setIsDeleting(true);
     try {
       await apiFetch(`/api/products/${product._id}`, { method: "DELETE" });

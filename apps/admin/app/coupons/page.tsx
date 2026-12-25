@@ -15,6 +15,7 @@ import type {
   CouponListResponse,
   CouponValidationResponse,
 } from "./types";
+import { ask } from "../components/AskWindow";
 
 const discountTypes: CouponDiscountType[] = ["percentage", "fixed"];
 
@@ -249,8 +250,7 @@ export default function CouponsPage() {
   };
 
   const deleteCoupon = async (coupon: Coupon) => {
-    const confirmed = window.confirm(`Delete coupon "${coupon.code}"?`);
-    if (!confirmed) return;
+    if (!(await ask({ title: `Delete the coupon ${coupon.code}?`, text: "Shoppers can no longer use it, and you cannot undo this. Orders that already used it keep their discount.", yes: "Delete", danger: true }))) return;
 
     setDeletingId(coupon._id);
     setError("");

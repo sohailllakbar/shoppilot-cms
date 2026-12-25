@@ -60,6 +60,9 @@ import { PublishDialog } from "../../../../../hero-kit/BuilderChrome";
 import { VersionHistory, type HeroVersion } from "../../../../../hero-kit/VersionHistory";
 import { EditorProvider, Notice, buttonClass } from "./ui";
 import { stableStringify, useHeroEditor } from "./useHeroEditor";
+import { ask } from "../../../../../../components/AskWindow";
+import { discardQuestion } from "../../../../../../lib/useLeaveWarning";
+import { discardDraftQuestion, olderVersionQuestion } from "../../../../../hero-kit/questions";
 
 const deviceTabs: Array<{ value: HeroDevice; label: string; icon: typeof Monitor }> = [
   { value: "desktop", label: "Desktop", icon: Monitor },
@@ -258,7 +261,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
   const publishNotes = useMemo(() => (confirmPublish ? heroAdvisories(config, { photoLuminance }).map((note) => note.message) : []), [confirmPublish, config, photoLuminance]);
 
   const restoreVersion = async (version: HeroVersion) => {
-    if (isDirty && !window.confirm("Replace your unsaved changes with this older version?")) return;
+    if (isDirty && !(await ask(olderVersionQuestion))) return;
     setBusy("saving");
     try {
       const next = await restoreTextOverImageVersion(version.id, server.revision);
@@ -273,17 +276,17 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
     }
   };
 
-  const discardLocal = () => {
+  const discardLocal = async () => {
     setResetOpen(false);
     if (!isDirty) return;
-    if (!window.confirm("Throw away the changes you haven't saved?")) return;
+    if (!(await ask(discardQuestion))) return;
     editor.load(normalizeConfig(server.draft ?? server.published ?? configFromLegacyHero(legacyHero)));
   };
 
   const discardDraft = async () => {
     setResetOpen(false);
     if (!server.published) return;
-    if (!window.confirm("Discard your draft and go back to the version that's live? Your saved draft is lost.")) return;
+    if (!(await ask(discardDraftQuestion(true)))) return;
     setBusy("discarding");
     try {
       const next = await discardTextOverImageDraft(server.revision);

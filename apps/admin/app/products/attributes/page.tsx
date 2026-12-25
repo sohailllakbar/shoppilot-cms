@@ -6,6 +6,7 @@ import type { FormEvent } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
 import { apiFetch } from "../../lib/api";
+import { ask } from "../../components/AskWindow";
 
 type FieldType = "text" | "textarea" | "number" | "boolean" | "select" | "multiSelect" | "color" | "measurement" | "url";
 
@@ -167,7 +168,7 @@ export default function ProductAttributesPage() {
   };
 
   const disableDefinition = async (definition: AttributeDefinition) => {
-    if (!window.confirm(`Disable "${definition.name}"? Products keep their saved values.`)) return;
+    if (!(await ask({ title: `Switch off "${definition.name}"?`, text: "You no longer see it when you add or edit a product. Products keep what they already have.", yes: "Switch off" }))) return;
     setError("");
     setMessage("");
     try {

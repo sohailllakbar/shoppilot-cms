@@ -10,6 +10,7 @@ import { useAdminToast } from "../../components/AdminToast";
 import { apiFetch } from "../../lib/api";
 import { useMoney } from "../../lib/useMoney";
 import type { Customer, CustomerDetailResponse } from "../types";
+import { ask } from "../../components/AskWindow";
 
 type CustomerCollection<T> = Record<string, T[]>;
 
@@ -137,7 +138,7 @@ export default function CustomerDetailPage() {
   };
 
   const updateStatus = async (status: "active" | "blocked") => {
-    if (status === "blocked" && !window.confirm("Block this customer account? They will no longer be active in the store.")) return;
+    if (status === "blocked" && !(await ask({ title: "Block this customer?", text: "They are signed out now and cannot sign in again. They can still order as a guest. You can unblock them at any time.", yes: "Block", danger: true }))) return;
 
     setError("");
     setIsStatusSaving(true);

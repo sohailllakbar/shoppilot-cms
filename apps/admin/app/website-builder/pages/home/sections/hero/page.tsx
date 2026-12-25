@@ -61,6 +61,8 @@ import type {
   HeroSlide,
   HeroStyle,
 } from "./types";
+import { ask } from "../../../../../components/AskWindow";
+import { discardQuestion, leaveQuestion } from "../../../../../lib/useLeaveWarning";
 
 const heroStyleCards: Array<{
   value: HeroStyle;
@@ -1112,15 +1114,13 @@ export default function HeroSectionBuilderPage() {
    * current headline is one a preset wrote, they are swapping between presets
    * and a prompt would just be noise.
    */
-  const applyTemplate = (values: Partial<HeroSection>, templateName: string) => {
+  const applyTemplate = async (values: Partial<HeroSection>, templateName: string) => {
     const currentTitle = form.title.trim();
     const isPresetCopy = starterTemplates.some((template) => template.values.title === currentTitle);
     if (
       currentTitle &&
       !isPresetCopy &&
-      !window.confirm(
-        `Apply “${templateName}”? This replaces your current headline, subtitle and button text. Your images are kept.`
-      )
+      !(await ask({ title: `Use "${templateName}"?`, text: "It replaces your headline, subtitle and button text. Your images stay. Nothing changes in your store until you publish.", yes: "Use it" }))
     ) {
       return;
     }
@@ -1192,9 +1192,9 @@ export default function HeroSectionBuilderPage() {
     };
   }, [isLoading, hasSelectedStyle, form.heroStyle]);
 
-  const switchLayout = (style: HeroStyle) => {
+  const switchLayout = async (style: HeroStyle) => {
     if (style === form.heroStyle) return;
-    if (builderDirty && !window.confirm("You have unsaved changes in the hero editor. Switch layout and lose them?")) return;
+    if (builderDirty && !(await ask({ ...leaveQuestion, title: "Switch without saving?", yes: "Switch" }))) return;
     setBuilderDirty(false);
     updateField("heroStyle", style);
     setHasSelectedStyle(true);
@@ -1366,8 +1366,8 @@ export default function HeroSectionBuilderPage() {
                   type="button"
                   title="Reload from the last save"
                   aria-label="Reload from the last save"
-                  onClick={() => {
-                    if (isDirty && !window.confirm("Reload will discard your unsaved changes. Continue?")) {
+                  onClick={async () => {
+                    if (isDirty && !(await ask(discardQuestion))) {
                       return;
                     }
                     void loadHero();
@@ -2804,8 +2804,8 @@ export default function HeroSectionBuilderPage() {
                           {isDirty ? (
                             <button
                               type="button"
-                              onClick={() => {
-                                if (!window.confirm("Discard your unsaved changes and reload the last saved version?")) {
+                              onClick={async () => {
+                                if (!(await ask(discardQuestion))) {
                                   return;
                                 }
                                 void loadHero();

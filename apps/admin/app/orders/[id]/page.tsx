@@ -14,6 +14,7 @@ import type { InvoiceDetailResponse } from "../../invoices/types";
 import type { PaymentTransaction } from "../../payments/types";
 import type { Order, OrderDetailResponse, OrderStatus } from "../types";
 import { orderWhatsappMessage } from "../whatsappMessage";
+import { ask } from "../../components/AskWindow";
 
 const statusOptions: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
 
@@ -106,7 +107,7 @@ export default function OrderDetailPage() {
   }, [orderId, order?.paymentStatus]);
 
   const savePayment = async (action: "mark-paid" | "undo-payment") => {
-    if (action === "undo-payment" && !window.confirm("Set this order back to unpaid? Use this only when the payment was recorded by mistake. For money you gave back, record a refund instead.")) return;
+    if (action === "undo-payment" && !(await ask({ title: "Set this order back to unpaid?", text: "Do this only when the payment was recorded by mistake. For money you gave back, record a refund instead.", yes: "Set to unpaid" }))) return;
 
     setIsSavingPayment(true);
     try {
@@ -141,7 +142,7 @@ export default function OrderDetailPage() {
   const trackingChanged = needsTracking && (["courier", "number", "url"] as const).some((key) => tracking[key].trim() !== (order?.tracking?.[key] ?? ""));
 
   const updateStatus = async () => {
-    if (status === "cancelled" && !window.confirm(`Cancel this order? Its items go back into stock${order?.couponCode ? ", its coupon can be used again" : ""} and the customer is told by email.`)) return;
+    if (status === "cancelled" && !(await ask({ title: "Cancel this order?", text: `Its items go back into stock${order?.couponCode ? ", its coupon can be used again" : ""} and the customer is told by email.`, yes: "Cancel order", no: "Keep order", danger: true }))) return;
 
     setIsSaving(true);
     setError("");
@@ -162,8 +163,7 @@ export default function OrderDetailPage() {
   };
 
   const deleteOrder = async () => {
-    const confirmed = window.confirm("Delete this order? This cannot be undone. If it has not shipped yet, its items go back into stock.");
-    if (!confirmed) return;
+    if (!(await ask({ title: "Delete this order?", text: "It is gone from your lists and reports, and you cannot undo this. If it has not shipped yet, its items go back into stock. To keep a record, cancel it instead.", yes: "Delete", danger: true }))) return;
 
     setIsDeleting(true);
     setError("");

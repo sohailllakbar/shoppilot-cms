@@ -8,6 +8,7 @@ import { AuthGuard } from "../components/AuthGuard";
 import { ImageUploadField } from "../components/ImageUploadField";
 import { apiFetch } from "../lib/api";
 import type { Banner, BannerDetailResponse, BannerListResponse, BannerPosition, BannerType } from "./types";
+import { ask } from "../components/AskWindow";
 
 const bannerTypes: BannerType[] = ["hero", "promotional", "sale", "category", "announcement", "cta"];
 const bannerPositions: BannerPosition[] = [
@@ -253,8 +254,7 @@ export default function BannersPage() {
   };
 
   const deleteBanner = async (banner: Banner) => {
-    const confirmed = window.confirm(`Delete banner "${banner.title}"?`);
-    if (!confirmed) return;
+    if (!(await ask({ title: `Delete the banner "${banner.title}"?`, text: "It is gone from your store at once, and you cannot undo this. To hide it for some time, switch it off instead.", yes: "Delete", danger: true }))) return;
 
     setDeletingId(banner._id);
     setMessage("");

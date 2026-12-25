@@ -7,6 +7,7 @@ import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
 import type { NewsletterSubscriber, SubscriberDetailResponse, SubscriberListResponse, SubscriberSource, SubscriberStatus } from "./types";
+import { ask } from "../components/AskWindow";
 
 const statusOptions: SubscriberStatus[] = ["subscribed", "unsubscribed", "blocked"];
 const sourceOptions: SubscriberSource[] = ["website_footer", "popup", "checkout", "account", "admin", "other"];
@@ -231,8 +232,7 @@ export default function NewsletterPage() {
   };
 
   const deleteSubscriber = async (subscriber: NewsletterSubscriber) => {
-    const confirmed = window.confirm(`Delete subscriber "${subscriber.email}"?`);
-    if (!confirmed) return;
+    if (!(await ask({ title: "Delete this subscriber?", text: `${subscriber.email} is removed from your list, and you cannot undo this. They can sign up again themselves.`, yes: "Delete", danger: true }))) return;
 
     setDeletingId(subscriber._id);
     setMessage("");

@@ -14,6 +14,8 @@ import type {
   Product,
   ProductListResponse,
 } from "./types";
+import { ask } from "../components/AskWindow";
+import { deleteProductQuestion } from "./productData";
 
 const categoryName = (category: Product["category"]) => {
   if (!category) return "No category";
@@ -88,10 +90,7 @@ export default function ProductsPage() {
   }, []);
 
   const deleteProduct = async (product: Product) => {
-    const confirmed = window.confirm(
-      `Delete product "${product.name}" permanently? This cannot be undone.`,
-    );
-    if (!confirmed) return;
+    if (!(await ask(deleteProductQuestion(product.name)))) return;
 
     setDeletingProductId(product._id);
     setError("");

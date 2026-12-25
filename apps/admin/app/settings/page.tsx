@@ -9,6 +9,7 @@ import { AuthGuard } from "../components/AuthGuard";
 import { PhotosField } from "../components/PhotosField";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import type { SettingsResponse, StoreSettings } from "./types";
+import { ask } from "../components/AskWindow";
 
 const emptySettingsForm = {
   storeName: "",
@@ -228,8 +229,7 @@ export default function SettingsPage() {
   };
 
   const resetSettings = async () => {
-    const confirmed = window.confirm("Reset store settings to ShopPilot defaults?");
-    if (!confirmed) return;
+    if (!(await ask({ title: "Reset all settings?", text: "Your store name, contact details, delivery fees, payment ways and colours go back to how a new store starts. You cannot undo this. Products and orders stay.", yes: "Reset all", danger: true }))) return;
 
     setIsResetting(true);
     setMessage("");

@@ -4,6 +4,8 @@ import { createDefaultPhotoPanel, createDefaultSplitConfig, createDefaultWordsPa
 import { RotateCcw, Settings2 } from "lucide-react";
 import { Disclosure, Group, Notice, SelectInput, SwitchRow, TextInput, buttonClass, inputClass } from "../../../../../hero-kit/controls";
 import { Field, useSplit } from "./fields";
+import { ask } from "../../../../../../components/AskWindow";
+import { resetDesignQuestion } from "../../../../../hero-kit/questions";
 
 const headingTagOptions: Array<{ value: HeroHeadingTag; label: string }> = [
   { value: "h1", label: "Page title (H1)" },
@@ -16,8 +18,8 @@ export function AdvancedGroup() {
   const { visibility, schedule, advanced } = config;
 
   /** Back to the built-in look — but the merchant's own words, photos and links stay. */
-  const resetDesign = () => {
-    if (!window.confirm("Reset the design to its defaults? Your text, photos and button links are kept.")) return;
+  const resetDesign = async () => {
+    if (!(await ask(resetDesignQuestion("The look goes", "Your text, photos and button links stay.")))) return;
     update((draft) => {
       draft.row = createDefaultSplitConfig().row;
       draft.panels = draft.panels.map((panel): SplitPanel => {

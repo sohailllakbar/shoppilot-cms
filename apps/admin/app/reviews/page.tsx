@@ -9,6 +9,7 @@ import { AuthGuard } from "../components/AuthGuard";
 import { PhotosField } from "../components/PhotosField";
 import { apiFetch } from "../lib/api";
 import type { Review, ReviewDetailResponse, ReviewListResponse, ReviewStatus } from "./types";
+import { ask } from "../components/AskWindow";
 
 const statusOptions: ReviewStatus[] = ["pending", "approved", "rejected"];
 
@@ -280,10 +281,7 @@ export default function ReviewsPage() {
   };
 
   const deleteReview = async (review: Review) => {
-    const confirmed = window.confirm(
-      `Delete review from ${safeText(review.customerName, "this customer")}?`,
-    );
-    if (!confirmed) return;
+    if (!(await ask({ title: `Delete the review of ${safeText(review.customerName, "this customer")}?`, text: "It is gone from your store, and you cannot undo this. To hide it, reject it instead.", yes: "Delete", danger: true }))) return;
 
     setDeletingId(review._id);
     setError("");

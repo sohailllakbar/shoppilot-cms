@@ -8,6 +8,7 @@ import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
 import { useMoney } from "../lib/useMoney";
 import type { Order, OrderListResponse, OrderStatus, OrderSummaryResponse } from "./types";
+import { ask } from "../components/AskWindow";
 
 const statusOptions: OrderStatus[] = [
   "pending",
@@ -146,7 +147,7 @@ export default function OrdersPage() {
   };
 
   const markReceived = async (order: Order) => {
-    if (!window.confirm(`Have you received ${formatMoney(order.totalAmount)} for ${orderNumber(order)} from ${order.customerName}?`)) return;
+    if (!(await ask({ title: `Have you received ${formatMoney(order.totalAmount)}?`, text: `From ${order.customerName}, for ${orderNumber(order)}. The order is then marked as paid. You can undo this on the order page.`, yes: "Yes, I have the money", no: "Not yet" }))) return;
 
     setSavingId(order._id);
     try {

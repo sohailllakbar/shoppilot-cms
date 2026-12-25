@@ -9,6 +9,7 @@ import { AuthGuard } from "../../components/AuthGuard";
 import { apiFetch } from "../../lib/api";
 import { useMoney } from "../../lib/useMoney";
 import type { Invoice, InvoiceActionResponse, InvoiceDetailResponse, InvoiceStatus } from "../types";
+import { ask } from "../../components/AskWindow";
 
 const statusStyles: Record<string, string> = {
   draft: "border-zinc-600 bg-zinc-800 text-zinc-300",
@@ -150,8 +151,7 @@ export default function InvoiceDetailPage() {
   };
 
   const deleteInvoice = async () => {
-    const confirmed = window.confirm("Delete this invoice? This action cannot be undone.");
-    if (!confirmed) return;
+    if (!(await ask({ title: "Delete this invoice?", text: "You cannot undo this. The order it belongs to stays.", yes: "Delete", danger: true }))) return;
 
     setMessage("");
     setError("");

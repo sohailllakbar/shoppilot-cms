@@ -8,6 +8,7 @@ import { AuthGuard } from "../components/AuthGuard";
 import { PhotosField } from "../components/PhotosField";
 import { apiFetch } from "../lib/api";
 import type { CmsPage, PageDetailResponse, PageListResponse, PageStatus } from "./types";
+import { ask } from "../components/AskWindow";
 
 const statusOptions: PageStatus[] = ["draft", "published", "archived"];
 
@@ -205,8 +206,7 @@ export default function PagesAdminPage() {
   };
 
   const deletePage = async (cmsPage: CmsPage) => {
-    const confirmed = window.confirm(`Delete page "${cmsPage.title}"?`);
-    if (!confirmed) return;
+    if (!(await ask({ title: `Delete the page "${cmsPage.title}"?`, text: "It is gone from your store, and you cannot undo this. Links to it stop working.", yes: "Delete", danger: true }))) return;
 
     setDeletingId(cmsPage._id);
     setMessage("");

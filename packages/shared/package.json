@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./react": "./src/react.ts"
+    "./react": "./src/react.ts",
+    "./ask": "./src/ask.tsx"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

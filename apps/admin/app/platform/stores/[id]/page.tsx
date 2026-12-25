@@ -17,6 +17,7 @@ import type {
   StoreOverviewAdmin,
   StoreOverviewResponse
 } from "../../types";
+import { ask, type Question } from "../../../components/AskWindow";
 
 const formatMoney = (value: number) => `Rs ${new Intl.NumberFormat("en-PK").format(value)}`;
 
@@ -101,8 +102,8 @@ export default function PlatformStoreDetailPage() {
     }
   };
 
-  const changeStatus = async (nextStatus: "active" | "suspended", confirmMessage: string, successMessage: string) => {
-    if (!window.confirm(confirmMessage)) return;
+  const changeStatus = async (nextStatus: "active" | "suspended", question: Question, successMessage: string) => {
+    if (!(await ask(question))) return;
 
     setIsChangingStatus(true);
     try {
@@ -123,7 +124,7 @@ export default function PlatformStoreDetailPage() {
     if (!data) return;
     void changeStatus(
       "active",
-      `Activate "${data.store.name}"? Its admins will be able to sign in and its storefront will start resolving immediately.`,
+      { title: `Activate "${data.store.name}"?`, text: "Its admins can sign in and its store opens to shoppers at once.", yes: "Activate" },
       "Store activated."
     );
   };
@@ -134,16 +135,14 @@ export default function PlatformStoreDetailPage() {
     void changeStatus(
       nextStatus,
       nextStatus === "suspended"
-        ? `Suspend "${data.store.name}"? Every admin at this store will be signed out and unable to log in until it's reactivated.`
-        : `Reactivate "${data.store.name}"? Its admins will be able to log in again immediately.`,
+        ? { title: `Suspend "${data.store.name}"?`, text: "Its store closes and all its admins are signed out. Nobody can sign in until you reactivate it. Nothing is deleted.", yes: "Suspend", danger: true }
+        : { title: `Reactivate "${data.store.name}"?`, text: "Its admins can sign in again and its store opens to shoppers at once.", yes: "Reactivate" },
       nextStatus === "suspended" ? "Store suspended." : "Store reactivated."
     );
   };
 
   const resetPassword = async (admin: StoreOverviewAdmin) => {
-    if (!window.confirm(`Reset the password for ${admin.email}? Their current password will stop working immediately.`)) {
-      return;
-    }
+    if (!(await ask({ title: "Reset this password?", text: `The password of ${admin.email} stops working at once, and you see a new one to give them.`, yes: "Reset password", danger: true }))) return;
 
     setResettingAdminId(admin._id);
     try {
@@ -164,13 +163,7 @@ export default function PlatformStoreDetailPage() {
 
   const impersonate = async (admin: StoreOverviewAdmin) => {
     if (!data) return;
-    if (
-      !window.confirm(
-        `View ${data.store.name} as ${admin.email}? You'll be signed in as this admin for up to 30 minutes. This is logged.`
-      )
-    ) {
-      return;
-    }
+    if (!(await ask({ title: `Open "${data.store.name}" as its admin?`, text: `You are signed in as ${admin.email} for up to 30 minutes. This is written in the log.`, yes: "Open store" }))) return;
 
     setImpersonatingAdminId(admin._id);
     try {

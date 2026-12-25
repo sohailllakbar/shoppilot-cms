@@ -39,7 +39,7 @@ Status: `[ ]` to do, `[~]` in progress, `[x]` done.
 
 | | Task | Done when |
 | --- | --- | --- |
-| [ ] | **9. Clear questions before deleting.** Replace the browser's plain pop-ups (59 places) with the admin's own window. | No plain pop-up is left. Each one says what happens and whether it can be undone. |
+| [~] | **9. Clear questions before deleting.** Replace the browser's plain pop-ups (59 places) with the admin's own window. | No plain pop-up is left. Each one says what happens and whether it can be undone. |
 | [ ] | **10. The busiest admin pages on a phone.** Announcement bar, Navigation, Coupons, Reviews, Dashboard. | Each main job can be done with a thumb on a 375 px screen. |
 | [ ] | **11. The old hero editor.** Split the 4,000-line page and remove parts the new builders replaced. | Saved heroes still open and look the same, and no unused editor is left. |
 | [ ] | **12. Speed and accessibility.** Home, category, product, bag and checkout. | Main photo in under 2.5 s on a simulated phone, no layout jumps, everything works by keyboard and screen reader. |

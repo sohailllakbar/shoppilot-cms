@@ -10,6 +10,7 @@ import { AuthGuard } from "../../components/AuthGuard";
 import { apiFetch } from "../../lib/api";
 import { useMoney } from "../../lib/useMoney";
 import type { PaymentActionResponse, PaymentDetailResponse, PaymentTransaction } from "../types";
+import { ask } from "../../components/AskWindow";
 
 const formatStatus = (status: string) => status.replaceAll("_", " ");
 
@@ -129,12 +130,7 @@ export default function PaymentDetailPage() {
   };
 
   const deletePayment = async () => {
-    if (
-      !window.confirm(
-        "Delete this payment transaction? This is only safe for pending, failed, or cancelled transactions.",
-      )
-    )
-      return;
+    if (!(await ask({ title: "Delete this payment?", text: "You cannot undo this. Do it only for a payment that never arrived. A payment that was received cannot be deleted.", yes: "Delete", danger: true }))) return;
 
     setMessage("");
     setError("");

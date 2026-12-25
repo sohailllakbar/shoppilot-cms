@@ -24,6 +24,7 @@ import type {
 } from "../../../../../page-builder/home/types";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
 import { StandardSectionNote } from "../../../../StandardSectionNote";
+import { ask } from "../../../../../components/AskWindow";
 
 type ProductRowSource =
   | "latest_products"
@@ -334,8 +335,8 @@ export default function ProductRowsBuilderPage() {
     }));
   };
 
-  const startEdit = (section: PageSection) => {
-    if (!mayLeave()) return;
+  const startEdit = async (section: PageSection) => {
+    if (!(await mayLeave())) return;
     open(formFromSection(section));
     setEditingId(section._id);
     setEditorStep("setup");
@@ -393,7 +394,7 @@ export default function ProductRowsBuilderPage() {
   };
 
   const deleteRow = async (section: PageSection) => {
-    if (!window.confirm(`Delete product row "${section.title}"?`)) return;
+    if (!(await ask({ title: `Delete the row "${section.title}"?`, text: "It is gone from your home page, and you cannot undo this. The products in it stay.", yes: "Delete", danger: true }))) return;
     try {
       await apiFetch(`/api/page-sections/${section._id}`, { method: "DELETE" });
       toast.success("The product row is deleted.");
@@ -862,8 +863,8 @@ export default function ProductRowsBuilderPage() {
                 {editingId && editorStep === "setup" ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      if (mayLeave()) resetForm();
+                    onClick={async () => {
+                      if (await mayLeave()) resetForm();
                     }}
                     className="min-h-11 shrink-0 rounded-2xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                   >

@@ -13,6 +13,7 @@ import {
 } from "@shoppilot/shared";
 import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { DeviceField, Group, Notice, Segmented, Switch, useEditor } from "./ui";
+import { ask } from "../../../../../../components/AskWindow";
 
 const deviceIcons = { desktop: Monitor, tablet: Tablet, mobile: Smartphone };
 const deviceNames: Record<HeroDevice, string> = { desktop: "Desktop", tablet: "Tablet", mobile: "Mobile" };
@@ -165,8 +166,8 @@ export function ResponsivePanel({ onJumpToPhotos }: { onJumpToPhotos: () => void
             {editingKeys.length || editingWords.length ? (
               <button
                 type="button"
-                onClick={() => {
-                  if (window.confirm(`Reset every ${deviceNames[device].toLowerCase()} setting back to what it inherits?`)) update((draft) => Object.assign(draft, clearAllOverrides(draft, device)));
+                onClick={async () => {
+                  if (await ask({ title: `Reset all ${deviceNames[device].toLowerCase()} settings?`, text: "This screen size follows the larger one again. You can take this back with Undo.", yes: "Reset" })) update((draft) => Object.assign(draft, clearAllOverrides(draft, device)));
                 }}
                 className="text-[11px] font-medium text-emerald-300 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
               >

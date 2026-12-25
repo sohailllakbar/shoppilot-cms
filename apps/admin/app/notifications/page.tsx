@@ -18,6 +18,7 @@ import type {
   NotificationSummary,
   NotificationType
 } from "./types";
+import { ask } from "../components/AskWindow";
 
 const typeOptions: NotificationType[] = ["info", "success", "warning", "error", "system"];
 const categoryOptions: NotificationCategory[] = ["order", "payment", "product", "stock", "review", "contact", "newsletter", "coupon", "banner", "page", "settings", "user", "system", "other"];
@@ -268,8 +269,7 @@ export default function NotificationsPage() {
   };
 
   const clearRead = async () => {
-    const confirmed = window.confirm("Clear read notifications for your scope?");
-    if (!confirmed) return;
+    if (!(await ask({ title: "Delete all notifications you have read?", text: "They are gone for your whole team, and you cannot undo this. Unread ones stay.", yes: "Delete all", danger: true }))) return;
     setMessage("");
     setError("");
     try {
@@ -282,8 +282,7 @@ export default function NotificationsPage() {
   };
 
   const deleteNotification = async (notification: AdminNotification) => {
-    const confirmed = window.confirm(`Delete notification "${notification.title}"?`);
-    if (!confirmed) return;
+    if (!(await ask({ title: "Delete this notification?", text: `"${notification.title}" is gone for your whole team, and you cannot undo this.`, yes: "Delete", danger: true }))) return;
     setDeletingId(notification._id);
     setMessage("");
     setError("");

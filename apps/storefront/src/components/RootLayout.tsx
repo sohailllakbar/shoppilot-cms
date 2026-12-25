@@ -1,4 +1,5 @@
 import { Outlet, ScrollRestoration, useNavigation } from "react-router-dom";
+import { StoreAskWindow } from "./StoreAskWindow";
 
 /**
  * Thin top-level route wrapper whose only job is showing a progress bar while
@@ -28,6 +29,7 @@ export function RootLayout() {
         }
       `}</style>
       <Outlet />
+      <StoreAskWindow />
       {/* New pages open at the top; Back returns to where the shopper was. Every freshly
           loaded page has the key "default", so those are remembered by path instead. */}
       <ScrollRestoration getKey={(location) => (location.key === "default" ? location.pathname : location.key)} />

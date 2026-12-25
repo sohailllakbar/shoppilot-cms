@@ -11,6 +11,7 @@ import type { PageListResponse, CmsPage } from "../pages/types";
 import type { Product, ProductListResponse } from "../products/types";
 import type { SettingsResponse, StoreSettings } from "../settings/types";
 import type { NavigationDetailResponse, NavigationItem, NavigationLinkType, NavigationListResponse, NavigationLocation } from "./types";
+import { ask } from "../components/AskWindow";
 
 const locations: NavigationLocation[] = ["header", "footer", "mobile"];
 const destinationChoices = ["dropdown", "system", "collection", "category", "product", "page", "custom"] as const;
@@ -265,7 +266,7 @@ export default function NavigationPage() {
   };
 
   const deleteItem = async (item: NavigationItem) => {
-    if (!window.confirm(`Delete navigation item "${item.label}"?`)) return;
+    if (!(await ask({ title: `Delete "${item.label}" from the menu?`, text: "You cannot undo this. The page it opens stays. If it has links under it, delete those first.", yes: "Delete", danger: true }))) return;
     setMessage("");
     setError("");
     try {

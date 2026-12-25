@@ -30,6 +30,8 @@ import { SplitEditorProvider } from "./fields";
 import { SplitGuided } from "./SplitGuided";
 import { SplitStyleGallery } from "./SplitStyleGallery";
 import { useSplitEditor } from "./useSplitEditor";
+import { ask } from "../../../../../../components/AskWindow";
+import { leaveQuestion } from "../../../../../../lib/useLeaveWarning";
 
 type Props = {
   /** The classic flat hero fields, used once to start a Split that has never been edited in this editor. */
@@ -126,8 +128,8 @@ function BuilderEditor({ initialState, legacyHero, legacyPhotoSize, onDirtyChang
   const photos = photoPanels(config);
   const texts = wordsPanels(config);
 
-  const leave = () => {
-    if (isDirty && !window.confirm("Leave without saving? Your changes in the new Split editor will be lost.")) return;
+  const leave = async () => {
+    if (isDirty && !(await ask(leaveQuestion))) return;
     onExit?.();
   };
 

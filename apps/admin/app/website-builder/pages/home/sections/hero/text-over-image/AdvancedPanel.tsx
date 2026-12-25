@@ -3,6 +3,8 @@
 import { createDefaultConfig, type HeroAnimationType, type HeroHeadingTag } from "@shoppilot/shared";
 import { RotateCcw, Settings2 } from "lucide-react";
 import { Disclosure, Field, Group, Notice, Segmented, SelectInput, Slider, SwitchRow, TextInput, buttonClass, inputClass, useEditor } from "./ui";
+import { ask } from "../../../../../../components/AskWindow";
+import { resetDesignQuestion } from "../../../../../hero-kit/questions";
 
 const animationOptions: Array<{ value: HeroAnimationType; label: string }> = [
   { value: "none", label: "None" },
@@ -23,8 +25,8 @@ export function AdvancedPanel({ onReplay }: { onReplay: () => void }) {
   const { visibility, schedule, animation, advanced } = config;
 
   /** Back to the built-in look — but the merchant's own words, photos and links stay. */
-  const resetDesign = () => {
-    if (!window.confirm("Reset the design to its defaults? Your text, photos and button links are kept.")) return;
+  const resetDesign = async () => {
+    if (!(await ask(resetDesignQuestion("The look goes", "Your text, photos and button links stay.")))) return;
     update((draft) => {
       const fresh = createDefaultConfig();
       draft.typography = fresh.typography;

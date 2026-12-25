@@ -1,3 +1,4 @@
+import { ask } from "@shoppilot/shared/ask";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { Link, useSearchParams } from "react-router-dom";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -169,8 +170,7 @@ function CartContent() {
 
   const clearCart = async () => {
     if (!token) return;
-    const confirmed = window.confirm("Remove everything from your bag?");
-    if (!confirmed) return;
+    if (!(await ask({ title: "Empty your bag?", text: "Everything in it is removed.", yes: "Empty bag", no: "Keep my bag", danger: true }))) return;
     setIsSaving("clear");
     setError("");
     setMessage("");

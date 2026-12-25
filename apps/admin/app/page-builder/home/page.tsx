@@ -7,6 +7,7 @@ import { AuthGuard } from "../../components/AuthGuard";
 import { ImageUploadField } from "../../components/ImageUploadField";
 import { apiFetch } from "../../lib/api";
 import type { PageSection, PageSectionDataSource, PageSectionDetailResponse, PageSectionLayout, PageSectionListResponse, PageSectionType } from "./types";
+import { ask } from "../../components/AskWindow";
 
 const sectionTypes: PageSectionType[] = ["hero", "collection_grid", "category_grid", "product_grid", "banner", "content", "reviews", "faqs", "newsletter"];
 const dataSources: PageSectionDataSource[] = ["manual", "featured_products", "latest_products", "sale_products", "category_products", "collections", "categories", "reviews", "faqs"];
@@ -203,7 +204,7 @@ export default function HomePageBuilder() {
   };
 
   const deleteSection = async (section: PageSection) => {
-    if (!window.confirm(`Delete Home section "${section.title || section.type}"?`)) return;
+    if (!(await ask({ title: `Delete the section "${section.title || section.type}"?`, text: "It is gone from your home page, and you cannot undo this. To hide it for some time, switch it off instead.", yes: "Delete", danger: true }))) return;
     setMessage("");
     setError("");
     try {
