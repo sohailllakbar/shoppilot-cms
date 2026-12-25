@@ -60,6 +60,7 @@ const sidebarItems: SidebarNode[] = [
     icon: LayoutDashboard,
     children: [
       { id: "dashboard-home", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+      { id: "analytics", label: "Analytics", href: "/analytics", icon: BarChart3 },
     ],
   },
   {
@@ -245,7 +246,6 @@ const sidebarItems: SidebarNode[] = [
       { id: "admin-users", label: "Admin Users", href: "/customers?role=admin", icon: UserCog },
       { id: "roles", label: "Roles & Permissions", href: "/settings?section=roles", icon: Shield },
       { id: "notifications", label: "Notifications", href: "/notifications", icon: Bell },
-      { id: "analytics", label: "Analytics", href: "/analytics", icon: BarChart3 },
       { id: "general-settings", label: "General Settings", href: "/settings", icon: Settings },
     ],
   },

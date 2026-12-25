@@ -130,7 +130,7 @@ export default function AnnouncementBarPage() {
   const saveLook = () => {
     if (!look) return;
     const countdownEndDate = look.barStyle === "countdown" ? toStoreDay(look.countdownEndDate, store?.timezone) || null : null;
-    void change(() => saveSettings({ ...look, isEnabled: settings?.isEnabled, countdownEndDate, separator: look.separator.trim() || "•" }), "Saved. Your store has the new look now.");
+    void change(() => saveSettings({ ...look, isEnabled: settings?.isEnabled, countdownEndDate, separator: look.separator.trim() || "•", countdownLabel: look.countdownLabel.trim() || "Offer ends in" }), "Saved. Your store has the new look now.");
   };
 
   const resetLook = async () => {

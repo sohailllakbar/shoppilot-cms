@@ -109,6 +109,10 @@ const buildProductFilter = (query: ListProductsQuery, search: ProductSearch | nu
     andFilters.push({ $or: [{ stock: { $gt: 0 } }, { "variants.stock": { $gt: 0, $exists: true } }] });
   }
 
+  if (query.soldOutOnly) {
+    andFilters.push({ stock: { $lte: 0 } });
+  }
+
   if (query.tag) {
     filter.tags = new RegExp(escapeRegex(query.tag), "i");
   }

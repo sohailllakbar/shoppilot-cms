@@ -152,10 +152,3 @@ export type OnboardingStatus = {
   totalCount: number;
   requiredLeft: number;
 };
-
-export type RecentActivity = {
-  recentOrders: Array<Record<string, unknown>>;
-  recentProducts: Array<Record<string, unknown>>;
-  recentReviews: Array<Record<string, unknown>>;
-  recentCoupons: Array<Record<string, unknown>>;
-};

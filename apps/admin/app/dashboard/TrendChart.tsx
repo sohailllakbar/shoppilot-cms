@@ -7,7 +7,7 @@ import type { AnalyticsTrendPoint } from "../analytics/types";
 type Metric = "revenue" | "orders";
 
 const metricOptions: Array<{ key: Metric; label: string }> = [
-  { key: "revenue", label: "Revenue" },
+  { key: "revenue", label: "Sales" },
   { key: "orders", label: "Orders" }
 ];
 
@@ -40,7 +40,7 @@ export function TrendChart({
               type="button"
               onClick={() => setMetric(option.key)}
               aria-pressed={metric === option.key}
-              className={`rounded-lg px-3 py-1.5 text-xs font-bold uppercase tracking-[0.1em] transition ${
+              className={`min-h-11 rounded-lg px-4 text-sm font-semibold transition ${
                 metric === option.key ? "bg-emerald-500 text-zinc-950" : "text-zinc-400 hover:text-zinc-200"
               }`}
             >
@@ -48,16 +48,16 @@ export function TrendChart({
             </button>
           ))}
         </div>
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{granularity === "hour" ? "By hour" : "By day"}</p>
+        <p className="text-sm text-zinc-400">{granularity === "hour" ? "By hour" : "By day"}</p>
       </div>
 
-      <div className="mt-5 h-64">
+      <div className="mt-5 h-56 sm:h-64">
         {loading ? (
           <div className="h-full animate-pulse rounded-2xl bg-zinc-900" />
         ) : !hasData ? (
           <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/40 text-center">
-            <p className="font-semibold text-white">No activity in this range</p>
-            <p className="mt-1 max-w-xs text-sm text-zinc-500">Try a wider range, or check back once orders start coming in.</p>
+            <p className="font-semibold text-white">No orders in these days</p>
+            <p className="mt-1 max-w-xs text-sm text-zinc-400">Choose more days above, or come back when orders arrive.</p>
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
@@ -69,13 +69,13 @@ export function TrendChart({
                 </linearGradient>
               </defs>
               <CartesianGrid stroke="#27272a" strokeDasharray="4 4" vertical={false} />
-              <XAxis dataKey="label" stroke="#71717a" fontSize={11} tickLine={false} axisLine={false} minTickGap={24} />
-              <YAxis stroke="#71717a" fontSize={11} tickLine={false} axisLine={false} width={56} tickFormatter={(value: number) => compactNumber(value)} />
+              <XAxis dataKey="label" stroke="#a1a1aa" fontSize={12} tickLine={false} axisLine={false} minTickGap={24} />
+              <YAxis stroke="#a1a1aa" fontSize={12} tickLine={false} axisLine={false} width={44} tickFormatter={(value: number) => compactNumber(value)} />
               <Tooltip
                 cursor={{ stroke: "#3f3f46" }}
                 contentStyle={{ background: "#0d031b", border: "1px solid #27272a", borderRadius: 12, color: "#fff" }}
                 labelStyle={{ color: "#a1a1aa", fontSize: 12, fontWeight: 600 }}
-                formatter={(value) => [formatValue(typeof value === "number" ? value : Number(value ?? 0)), metric === "revenue" ? "Revenue" : "Orders"]}
+                formatter={(value) => [formatValue(typeof value === "number" ? value : Number(value ?? 0)), metric === "revenue" ? "Sales" : "Orders"]}
               />
               <Area type="monotone" dataKey={metric} stroke="#34d399" strokeWidth={2} fill="url(#trendFill)" isAnimationActive={false} />
             </AreaChart>
@@ -85,11 +85,11 @@ export function TrendChart({
 
       {/* Screen-reader-only data table — same points the chart renders visually, so the trend is available without relying on the chart's shapes/colors. */}
       <table id={tableId} className="sr-only">
-        <caption>{metric === "revenue" ? "Revenue" : "Orders"} by {granularity === "hour" ? "hour" : "day"}</caption>
+        <caption>{metric === "revenue" ? "Sales" : "Orders"} by {granularity === "hour" ? "hour" : "day"}</caption>
         <thead>
           <tr>
             <th scope="col">{granularity === "hour" ? "Hour" : "Day"}</th>
-            <th scope="col">{metric === "revenue" ? "Revenue" : "Orders"}</th>
+            <th scope="col">{metric === "revenue" ? "Sales" : "Orders"}</th>
           </tr>
         </thead>
         <tbody>
