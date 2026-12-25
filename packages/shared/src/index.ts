@@ -32,3 +32,5 @@ export * from "./colorNames";
 
 export * from "./productOptions";
 export * from "./productView";
+
+export * from "./homeSections";

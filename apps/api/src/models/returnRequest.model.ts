@@ -22,6 +22,8 @@ const attachmentSchema = new Schema(
 const returnItemSchema = new Schema(
   {
     productId: { type: Schema.Types.ObjectId, ref: "Product", default: null },
+    /** The size or colour, so that exactly this one goes back on sale. */
+    variantId: { type: String, default: "", trim: true },
     name: { type: String, required: true, trim: true },
     sku: { type: String, default: "", trim: true },
     quantity: { type: Number, required: true, min: 1 },
@@ -71,6 +73,8 @@ const returnRequestSchema = new Schema(
     receivedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     itemCondition: { type: String, enum: returnItemConditions, default: "unknown" },
     restockAllowed: { type: Boolean, default: false },
+    /** When the items went back on sale. Set once, so they are never counted twice. */
+    restockedAt: { type: Date, default: null },
     refundMethod: { type: String, enum: returnRefundMethods, default: null },
     refundReference: { type: String, default: "", trim: true },
     refundProcessedAt: { type: Date, default: null },

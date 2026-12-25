@@ -10,13 +10,14 @@ const retryDelayMs = 5000;
 
 // The database is often briefly out of reach when a machine or network has only just come up.
 // After a couple of minutes it is a real problem, and exiting lets the host report and restart us.
+// On a developer's computer nobody restarts it, so there it keeps trying.
 const connectWithRetry = async () => {
   for (let attempt = 1; ; attempt += 1) {
     try {
       return await connectDatabase();
     } catch (error) {
-      if (attempt >= connectAttempts) throw error;
-      logger.warn("Database not reachable, trying again", { attempt, of: connectAttempts, error: error instanceof Error ? error.message : String(error) });
+      if (env.nodeEnv === "production" && attempt >= connectAttempts) throw error;
+      logger.warn("Database not reachable, trying again", { attempt, error: error instanceof Error ? error.message : String(error) });
       await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
     }
   }

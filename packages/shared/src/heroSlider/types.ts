@@ -10,7 +10,7 @@ export const SLIDER_SCHEMA_VERSION = 1;
 export const SLIDER_MAX_SLIDES = 8;
 
 /** Every slide is shown in the same shape so the page never jumps between slides. */
-export type SliderShape = "wide" | "ultra_wide" | "classic" | "portrait" | "square";
+export type SliderShape = "standard" | "wide" | "ultra_wide" | "classic" | "portrait" | "square";
 
 export type SliderTransition = "slide" | "fade" | "zoom";
 export type SliderIndicator = "dots" | "progress" | "numbers";

@@ -1,18 +1,10 @@
 import { Link, useLoaderData } from "react-router-dom";
 import { PageBanner } from "../../components/PageBanner";
+import { safeHtml } from "../../lib/safeHtml";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import type { CmsPage } from "./loader";
 
 export { cmsPageLoader } from "./loader";
-
-const sanitizeCmsHtml = (html: string) =>
-  html
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
-    .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, "")
-    .replace(/<iframe[\s\S]*?>[\s\S]*?<\/iframe>/gi, "")
-    .replace(/\son\w+="[^"]*"/gi, "")
-    .replace(/\son\w+='[^']*'/gi, "")
-    .replace(/href=(["'])javascript:[\s\S]*?\1/gi, 'href="#"');
 
 const hasHtml = (content: string) => /<\/?[a-z][\s\S]*>/i.test(content);
 
@@ -36,7 +28,7 @@ function CmsContent({ content }: { content: string }) {
     return (
       <div
         className="cms-content overflow-x-auto break-words text-slate-700"
-        dangerouslySetInnerHTML={{ __html: sanitizeCmsHtml(content) }}
+        dangerouslySetInnerHTML={{ __html: safeHtml(content) }}
       />
     );
   }

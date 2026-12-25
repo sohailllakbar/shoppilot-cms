@@ -2,6 +2,7 @@ import type { Request, RequestHandler } from "express";
 import {
   cancelInvoice,
   createInvoice,
+  createInvoiceForOrder,
   deleteInvoice,
   getInvoiceById,
   getInvoiceByNumber,
@@ -23,6 +24,14 @@ const userId = (req: Request) => {
 };
 
 export const createInvoiceController: RequestHandler = async (req, res, next) => { try { sendSuccess(res, 201, "Invoice created successfully", { invoice: await createInvoice(req.body, userId(req)) }); } catch (e) { next(e); } };
+export const createInvoiceForOrderController: RequestHandler = async (req, res, next) => {
+  try {
+    const { invoice, created } = await createInvoiceForOrder(req.params.orderId ?? "", userId(req));
+    sendSuccess(res, created ? 201 : 200, created ? "Invoice created successfully" : "This order already has an invoice", { invoice });
+  } catch (error) {
+    next(error);
+  }
+};
 export const listInvoicesController: RequestHandler = async (req, res, next) => { try { sendSuccess(res, 200, "Invoices fetched successfully", await listInvoices(req.query as unknown as ListInvoicesQuery)); } catch (e) { next(e); } };
 export const getInvoiceByIdController: RequestHandler = async (req, res, next) => { try { sendSuccess(res, 200, "Invoice fetched successfully", { invoice: await getInvoiceById(req.params.id ?? "") }); } catch (e) { next(e); } };
 export const getInvoiceByNumberController: RequestHandler = async (req, res, next) => { try { sendSuccess(res, 200, "Invoice fetched successfully", { invoice: await getInvoiceByNumber(req.params.invoiceNumber ?? "") }); } catch (e) { next(e); } };

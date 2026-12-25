@@ -23,6 +23,7 @@ import type {
   PageSectionListResponse,
 } from "../../../../../page-builder/home/types";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
+import { StandardSectionNote } from "../../../../StandardSectionNote";
 
 type ProductRowSource =
   | "latest_products"
@@ -449,6 +450,8 @@ export default function ProductRowsBuilderPage() {
             </strong>
             {!editingId && sections.length ? " To change a row you already have, press Edit in the list." : ""}
           </p>
+
+          {!isLoading && !sections.length ? <StandardSectionNote section="products" /> : null}
 
           <nav
             aria-label="Product row builder steps"

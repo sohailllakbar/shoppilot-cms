@@ -92,7 +92,7 @@ const heroSectionSchema = new Schema(
     eyebrowText: { type: String, default: "", trim: true },
     title: { type: String, default: "Discover Elegant Fashion for Every Occasion", trim: true },
     highlightedText: { type: String, default: "", trim: true },
-    subtitle: { type: String, default: "Explore premium clothing, everyday styles, and curated collections designed for modern fashion stores.", trim: true },
+    subtitle: { type: String, default: "Everyday styles, occasion wear and new collections, all in one place.", trim: true },
     badgeText: { type: String, default: "", trim: true },
     badgeColor: { type: String, default: "#111827", trim: true },
     badgeTextColor: { type: String, default: "#ffffff", trim: true },

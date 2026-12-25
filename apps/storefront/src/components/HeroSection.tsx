@@ -131,8 +131,6 @@ export type PublicHero = {
   bannerSlider?: unknown | null;
 };
 
-const fallbackImage = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1800&q=80";
-
 // Every band-height style below carries all five Tailwind breakpoints
 // (sm/md/lg/xl/2xl) so the hero band grows smoothly from tablet through
 // extra-large monitors instead of jumping once at 640px and then staying
@@ -359,7 +357,7 @@ type HeroSlide = PublicHero["slider"]["slides"][number];
  */
 function SlideBackground({ hero, slide, index, activeIndex }: { hero: PublicHero; slide: HeroSlide; index: number; activeIndex: number }) {
   const active = index === activeIndex;
-  const desktopImage = slide.desktopImage || hero.media.desktopImage || hero.media.videoFallbackImage || fallbackImage;
+  const desktopImage = slide.desktopImage || hero.media.desktopImage || hero.media.videoFallbackImage || slide.mobileImage;
   const mobileImage = slide.mobileImage || hero.media.mobileImage || desktopImage;
   const effect = hero.slider.transitionEffect;
   const shift = index < activeIndex ? "-translate-x-full" : index > activeIndex ? "translate-x-full" : "translate-x-0";
@@ -367,20 +365,22 @@ function SlideBackground({ hero, slide, index, activeIndex }: { hero: PublicHero
     effect === "slide" ? shift : effect === "zoom" ? (active ? "scale-100 opacity-100" : "scale-110 opacity-0") : active ? "opacity-100" : "opacity-0";
 
   return (
-    <div aria-hidden={!active} className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none ${state}`}>
-      <picture>
-        <source media="(max-width: 640px)" srcSet={mobileImage} />
-        <img
-          src={desktopImage}
-          alt={active ? slide.imageAlt || hero.media.imageAlt || slide.title || hero.content.title : ""}
-          className={`h-full w-full bg-slate-100 ${heroObjectFit(hero)}`}
-          style={{ objectPosition: heroObjectPosition(hero) }}
-          loading={index === 0 ? "eager" : "lazy"}
-          decoding="async"
-          fetchPriority={index === 0 ? "high" : "auto"}
-          sizes="100vw"
-        />
-      </picture>
+    <div aria-hidden={!active} className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none ${desktopImage ? "" : "bg-brand"} ${state}`}>
+      {desktopImage ? (
+        <picture>
+          <source media="(max-width: 640px)" srcSet={mobileImage} />
+          <img
+            src={desktopImage}
+            alt={active ? slide.imageAlt || hero.media.imageAlt || slide.title || hero.content.title : ""}
+            className={`h-full w-full bg-slate-100 ${heroObjectFit(hero)}`}
+            style={{ objectPosition: heroObjectPosition(hero) }}
+            loading={index === 0 ? "eager" : "lazy"}
+            decoding="async"
+            fetchPriority={index === 0 ? "high" : "auto"}
+            sizes="100vw"
+          />
+        </picture>
+      ) : null}
     </div>
   );
 }
@@ -449,7 +449,9 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
   }
 
   if (hero.heroStyle === "designed_banner") {
-    const desktopImage = hero.media.bannerImage || fallbackImage;
+    // This layout is only the owner's own picture, so without one there is nothing to show.
+    const desktopImage = hero.media.bannerImage || hero.media.mobileBannerImage;
+    if (!desktopImage) return null;
     const mobileImage = hero.media.mobileBannerImage || desktopImage;
     const isFullWidth = hero.contentWidth === "full_width" || hero.media.designedBannerDisplay === "full_bleed";
     const sectionPadding = isFullWidth ? "" : hero.design.sectionSpacing === "compact" ? "py-3" : hero.design.sectionSpacing === "spacious" ? "py-8" : "py-5";
@@ -500,7 +502,8 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
   }
 
   if (hero.heroStyle === "split_layout") {
-    const sideImage = hero.media.sideImage || hero.media.desktopImage || fallbackImage;
+    const sideImage = hero.media.sideImage || hero.media.desktopImage;
+    if (!sideImage) return <PlainHero hero={hero} />;
     const imageFirst = hero.media.sideImagePosition === "left";
     return (
       <section className={`bg-white ${deviceVisibilityClass(hero.deviceVisibility)}`}>
@@ -526,11 +529,14 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
       !activeSlide.primaryButtonText &&
       !activeSlide.secondaryButtonText
   );
-  const desktopImage = activeSlide?.desktopImage || hero.media.desktopImage || hero.media.videoFallbackImage || fallbackImage;
-  const mobileImage = activeSlide?.mobileImage || hero.media.mobileImage || desktopImage;
+  const mobileOnlyImage = activeSlide?.mobileImage || hero.media.mobileImage;
+  const desktopImage = activeSlide?.desktopImage || hero.media.desktopImage || hero.media.videoFallbackImage || mobileOnlyImage;
+  const mobileImage = mobileOnlyImage || desktopImage;
   const title = activeSlide?.title || hero.content.title;
 
   const isSlider = hero.heroStyle === "slider" && slides.length > 1;
+  const hasVideo = hero.heroStyle === "video" && Boolean(hero.media.videoUrl);
+  if (!desktopImage && !hasVideo && !isSlider) return <PlainHero hero={hero} slide={activeSlide} />;
   const activeIndex = Math.min(activeSlideIndex, Math.max(slides.length - 1, 0));
   const autoplayActive = isSlider && hero.slider.autoSlide && !reducedMotion && !autoplayPaused && !pointerInside && !focusInside;
   const videoPaused = videoPausedByEvent ?? reducedMotion;
@@ -565,13 +571,15 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
             slides.map((slide, index) => <SlideBackground key={slide.id ?? index} hero={hero} slide={slide} index={index} activeIndex={activeIndex} />)
           ) : (
             <div className="absolute inset-0">
-              <picture>
-                <source media="(max-width: 640px)" srcSet={mobileImage} />
-                <img src={desktopImage} alt={activeSlide?.imageAlt || hero.media.imageAlt || title} className={`h-full w-full bg-slate-100 ${heroObjectFit(hero)}`} style={{ objectPosition: heroObjectPosition(hero) }} decoding="async" fetchPriority="high" sizes="100vw" />
-              </picture>
+              {desktopImage ? (
+                <picture>
+                  <source media="(max-width: 640px)" srcSet={mobileImage} />
+                  <img src={desktopImage} alt={activeSlide?.imageAlt || hero.media.imageAlt || title} className={`h-full w-full bg-slate-100 ${heroObjectFit(hero)}`} style={{ objectPosition: heroObjectPosition(hero) }} decoding="async" fetchPriority="high" sizes="100vw" />
+                </picture>
+              ) : null}
             </div>
           )}
-          {hero.heroStyle === "video" && hero.media.videoUrl ? (
+          {hasVideo ? (
             <>
               <video
                 ref={videoRef}
@@ -581,7 +589,7 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
                 muted
                 loop
                 playsInline
-                poster={hero.media.videoFallbackImage || desktopImage}
+                poster={hero.media.videoFallbackImage || desktopImage || undefined}
                 aria-hidden="true"
                 onPlay={() => setVideoPausedByEvent(false)}
                 onPause={() => setVideoPausedByEvent(true)}
@@ -632,6 +640,34 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
             </>
           ) : null}
         </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * A hero with no photo yet: the owner's words on the store's own colour. The colours saved for the
+ * photo version are left out, because they were picked to be read on top of a picture.
+ */
+function PlainHero({ hero, slide = null }: { hero: PublicHero; slide?: HeroSlide | null }) {
+  const brand = "rgb(var(--brand))";
+  const onBrand = "rgb(var(--on-brand))";
+  const button = { backgroundColor: onBrand, textColor: brand };
+  const plain: PublicHero = {
+    ...hero,
+    textAlign: "center",
+    content: { ...hero.content, textColor: onBrand, badgeColor: onBrand, badgeTextColor: brand },
+    buttons: {
+      ...hero.buttons,
+      primary: { ...hero.buttons.primary, ...button, style: "solid" },
+      secondary: { ...hero.buttons.secondary, backgroundColor: "transparent", textColor: onBrand, style: "outline" }
+    }
+  };
+
+  return (
+    <section className={`bg-brand ${deviceVisibilityClass(hero.deviceVisibility)}`}>
+      <div className="mx-auto flex min-h-[340px] max-w-7xl items-center justify-center px-4 py-14 sm:min-h-[420px] sm:px-6 lg:min-h-[520px] lg:px-8">
+        <HeroCopy hero={plain} slide={slide} />
       </div>
     </section>
   );

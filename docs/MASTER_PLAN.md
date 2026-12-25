@@ -23,17 +23,17 @@ Status: `[ ]` to do, `[~]` in progress, `[x]` done.
 | --- | --- | --- |
 | [x] | **1. Honest product page preview.** Show the store's own products in the Product Detail builder, not made-up ones. | The preview and the real product page agree on price, stock, sizes and photos, on phone, tablet and computer. |
 | [x] | **2. Security updates.** Update the outside packages with known security problems (74 reports, 6 critical). | No critical or high report is left in the packages that run in production, or each one left has a written reason. |
-| [ ] | **3. Automatic checks on GitHub.** Types, lint, tests and builds run on every pull request. | A pull request shows green checks, and a deliberate mistake would turn them red. |
-| [ ] | **4. Publish the work.** Push the branch, open the pull request, merge. | `main` on GitHub holds all the work and the old pull request 2 is settled. |
+| [x] | **3. Automatic checks on GitHub.** Types, lint, tests and builds run on every pull request. | A pull request shows green checks, and a deliberate mistake would turn them red. |
+| [x] | **4. Publish the work.** Push the branch, open the pull request, merge. | `main` on GitHub holds all the work and the old pull request 2 is settled. |
 
 ## Phase 2: Proven, not assumed
 
 | | Task | Done when |
 | --- | --- | --- |
-| [ ] | **5. Every hero type, live.** Publish each one (Text Over Image, Split, Full Banner, Slider, Video) in a temporary store. | Each one shows correctly in the store on three screen sizes, and no stock photo appears as a fallback. |
-| [ ] | **6. A full shopping trip.** Guest and signed-in orders, coupon, tax, delivery by city, cancel, return, tracking. | Every total is right in the store, the admin and the invoice, and stock goes down and comes back correctly. |
-| [ ] | **7. One command to repeat that trip.** A script that runs task 6 against a temporary store and cleans up. | It passes twice in a row and leaves nothing behind. |
-| [ ] | **8. Security check.** Staff roles, one store reading another's data, file uploads, sign-in limits. | Each rule was tested by trying to break it, and every hole found is closed with a test. |
+| [x] | **5. Every hero type, live.** Publish each one (Text Over Image, Split, Full Banner, Slider, Video) in a temporary store. | Each one shows correctly in the store on three screen sizes, and no stock photo appears as a fallback. |
+| [x] | **6. A full shopping trip.** Guest and signed-in orders, coupon, tax, delivery by city, cancel, return, tracking. | Every total is right in the store, the admin and the invoice, and stock goes down and comes back correctly. |
+| [x] | **7. One command to repeat that trip.** A script that runs task 6 against a temporary store and cleans up. | It passes twice in a row and leaves nothing behind. |
+| [x] | **8. Security check.** Staff roles, one store reading another's data, file uploads, sign-in limits. | Each rule was tested by trying to break it, and every hole found is closed with a test. |
 
 ## Phase 3: Easier and faster
 

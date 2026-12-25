@@ -25,6 +25,7 @@ import type {
   PageSectionListResponse,
 } from "../../../../../page-builder/home/types";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
+import { StandardSectionNote } from "../../../../StandardSectionNote";
 
 type TitleDisplayMode = "hidden" | "always" | "hover";
 type DesktopColumns = "2" | "3" | "4";
@@ -103,7 +104,7 @@ const emptyForm: CategorySectionForm = {
   showDescription: false,
   buttonText: "Shop Now",
   sortOrder: "20",
-  titleDisplayMode: "hidden",
+  titleDisplayMode: "always",
   desktopColumns: "3",
   mobileColumns: "1",
   aspectRatio: "4/5",
@@ -418,6 +419,8 @@ export default function HomeCategoriesSectionPage() {
               </div>
             </div>
           </section>
+
+          {isLoaded && !section ? <StandardSectionNote section="categories" /> : null}
 
           <nav
             aria-label="Shop by category builder steps"

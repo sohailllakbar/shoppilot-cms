@@ -71,7 +71,8 @@ All responses carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` a
 
 | Endpoint | Limit |
 | --- | --- |
-| `POST /api/auth/login`, `POST /api/auth/register` | 20 per 15 minutes |
+| `POST /api/auth/login`, `POST /api/auth/register` | 20 per 15 minutes, and at most 30 sign-in attempts per 15 minutes for one email, from all visitors together |
+| `POST /api/uploads/image` | 200 per 10 minutes |
 | `POST /api/contact/messages` | 8 per 10 minutes |
 | `POST /api/newsletter/subscribe` | 10 per 10 minutes |
 | `POST /api/reviews` | 10 per 10 minutes |
@@ -82,7 +83,11 @@ All responses carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` a
 
 **Public read rules:** for products, categories, collections, pages, FAQs, banners, navigation and page sections, visitors and customers only ever get live content (active, or published) from the list and by-slug endpoints, whatever filter they send. The `/:id` lookups need a staff sign-in.
 
-Set `TRUST_PROXY` (hop count or `true`) when the API sits behind a proxy so the real visitor IP is counted.
+Set `TRUST_PROXY` to the number of proxies in front of the API (`true` counts as 1) so the real visitor IP is counted. Never a higher number than there really are: a visitor could then make up a new address for every try.
+
+### Who may call which address
+
+`apps/api/src/routes/access.routes.txt` lists every address with the roles that get in. A test knocks on each one as every role and fails when the list and the API disagree. After a wanted change, rewrite it with `UPDATE_ACCESS=1 npx vitest run src/routes/access.routes.test.ts` in `apps/api` and read the difference. `pnpm --filter @shoppilot/api run verify borders` proves that one store cannot reach another store's records through any of them.
 
 ## P0: Health
 
@@ -202,7 +207,7 @@ Core product CRUD was previously tested and working. Since then, product create/
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | POST | `/api/inventory` | Admin: `super_admin`, `store_admin` | `createInventoryController` / inventory service | Body: inventory record fields | Created inventory record | working |
-| GET | `/api/inventory` | Admin: `super_admin`, `store_admin` | `listInventoryController` / inventory service | Pagination/filter query, including `search`, `stockStatus`, `isActive`, low-stock, warehouse/supplier, product, and sorting | Inventory list, pagination, and summary including missing product link cleanup count | working |
+| GET | `/api/inventory` | Admin: `super_admin`, `store_admin` | `listInventoryController` / inventory service | Pagination/filter query, including `search`, `stockStatus`, `isActive`, low-stock, warehouse/supplier, product, and sorting | Inventory list, pagination, and summary including missing product link cleanup count. Quantities follow the product's real stock, so orders and cancellations show here at once | working |
 | GET | `/api/inventory/low-stock` | Admin: `super_admin`, `store_admin` | `listLowStockInventoryController` / inventory service | Low-stock query | Low-stock inventory records | working |
 | GET | `/api/inventory/out-of-stock` | Admin: `super_admin`, `store_admin` | `listOutOfStockInventoryController` / inventory service | Query | Out-of-stock inventory records | working |
 | GET | `/api/inventory/product/:productId` | Admin: `super_admin`, `store_admin` | `getInventoryByProductController` / inventory service | Param: product ObjectId | Inventory record for product | working |
@@ -245,6 +250,7 @@ Core product CRUD was previously tested and working. Since then, product create/
 | GET | `/api/invoices/summary` | Admin: `super_admin`, `store_admin` | `getInvoiceSummaryController` / invoice service | Summary query | Invoice summary metrics | working |
 | GET | `/api/invoices/number/:invoiceNumber` | Admin: `super_admin`, `store_admin` | `getInvoiceByNumberController` / invoice service | Param: invoice number | Invoice by number | working |
 | GET | `/api/invoices/order/:orderId` | Admin: `super_admin`, `store_admin` | `getInvoicesByOrderController` / invoice service | Param: order ObjectId | Invoices for order | working |
+| POST | `/api/invoices/order/:orderId` | Admin: `super_admin`, `store_admin` | `createInvoiceForOrderController` / invoice service | Param: order ObjectId; no body | The order's invoice: the one it has already (200) or a new one with the order's own amounts (201). 400 for a cancelled or refunded order | working |
 | POST | `/api/invoices` | Admin: `super_admin`, `store_admin` | `createInvoiceController` / invoice service | Body: invoice fields | Created invoice | working |
 | GET | `/api/invoices` | Admin: `super_admin`, `store_admin` | `listInvoicesController` / invoice service | Pagination/filter query, including `search`, `invoiceStatus`, `paymentStatus`, method, amount/date filters, and sorting | Invoice list | working |
 | PATCH | `/api/invoices/:id/status` | Admin: `super_admin`, `store_admin` | `updateInvoiceStatusController` / invoice service | Param: invoice ObjectId; body: status data | Updated invoice status | working |
@@ -266,7 +272,7 @@ Core product CRUD was previously tested and working. Since then, product create/
 | GET | `/api/returns/order/:orderId` | Admin: `super_admin`, `store_admin` | `getReturnRequestsByOrderController` / return service | Param: order ObjectId | Return requests for order | working |
 | GET | `/api/returns/customer/:email` | Admin: `super_admin`, `store_admin` | `getReturnRequestsByCustomerController` / return service | Param: customer email | Return requests for customer | working |
 | GET | `/api/returns` | Admin: `super_admin`, `store_admin` | `listReturnRequestsController` / return service | Pagination/filter query, including `search`, request/refund/return status, type, reason, amount/date filters, and sorting | Return request list | working |
-| PATCH | `/api/returns/:id/status` | Admin: `super_admin`, `store_admin` | `updateReturnRequestStatusController` / return service | Param: return ObjectId; body: status data | Updated return status | working |
+| PATCH | `/api/returns/:id/status` | Admin: `super_admin`, `store_admin` | `updateReturnRequestStatusController` / return service | Param: return ObjectId; body: status data | Updated return status. With `restockAllowed` the items go back into stock, once. The refund is also recorded on the order's payment, so the order, its invoice and the sales figures follow | working |
 | PATCH | `/api/returns/:id/approve` | Admin: `super_admin`, `store_admin` | `approveReturnRequestController` / return service | Param: return ObjectId; body: approval data | Return request approved | working |
 | PATCH | `/api/returns/:id/reject` | Admin: `super_admin`, `store_admin` | `rejectReturnRequestController` / return service | Param: return ObjectId; body: rejection data | Return request rejected | working |
 | PATCH | `/api/returns/:id/mark-received` | Admin: `super_admin`, `store_admin` | `markReturnReceivedController` / return service | Param: return ObjectId; body: receipt data | Return marked received | working |
@@ -391,7 +397,7 @@ Product create/update now accepts structured `attributes`, customer-selectable `
 | GET | `/api/cms/pages/:pageKey/sections/hero/slider/history` | Admin: `super_admin`, `store_admin` + `websiteBuilder.view` | `listSliderVersionsController` / hero Slider service | Param: `pageKey` | Up to the last 15 published versions, newest first: `[{ id, publishedAt, publishedBy, isCurrent, config }]` | untested |
 | POST | `/api/cms/pages/:pageKey/sections/hero/slider/history/:versionId/restore` | Admin: `super_admin`, `store_admin` + `websiteBuilder.manage` | `restoreSliderVersionController` / hero Slider service | Params: `pageKey`, `versionId`; body: `{ expectedRevision? }`. Loads the version into the **draft only**; the published copy and the public site are untouched | Updated state (as GET); `404` if the version is gone, `409` on stale revision | untested |
 | GET | `/api/cms/media/site-images` | Admin: `super_admin`, `store_admin` + `websiteBuilder.view` | `listSiteImagesController` / site images service | none | `{ images: [{ url, source }] }` — image URLs already used by this store's products, categories, collections, banners, page sections and heroes (store-scoped; no shared media library exists) | untested |
-| POST | `/api/uploads/image` | Admin: `super_admin`, `store_admin` (Bearer token required). Was open to anyone until 2026-10-31 | `uploadImageController` | multipart `image` (JPG/PNG/WEBP, max 5 MB). Stored in the signed-in store's own Cloudinary folder `shoppilot/stores/:storeId/uploads` | `url`, `publicId`, `width`, `height`; `401` without a valid token, `403` for other roles | untested (route unit-tested; live Postman run pending) |
+| POST | `/api/uploads/image` | Admin: `super_admin`, `store_admin` + `products.manage` (owner, manager) | `uploadImageController` | multipart `image` (JPG/PNG/WEBP, max 5 MB). Stored in the signed-in store's own Cloudinary folder `shoppilot/stores/:storeId/uploads` | `url`, `publicId`, `width`, `height`; `400` when the file is not really a JPG, PNG or WEBP photo, whatever its name says; `401` without a valid token, `403` for other roles | untested (route unit-tested; live Postman run pending) |
 
 ## P1: Navigation Builder
 
@@ -414,7 +420,7 @@ Product create/update now accepts structured `attributes`, customer-selectable `
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | GET | `/api/page-sections` | Public; visitors and customers only get live content | `listPageSectionsController` / page section service | Pagination query, optional `pageKey`, `type`, `isActive`, `search` | Page sections and pagination | untested |
-| GET | `/api/page-sections/active` | Public | `listActivePageSectionsController` / page section service | Query: optional `pageKey` | Active page sections | untested |
+| GET | `/api/page-sections/active` | Public | `listActivePageSectionsController` / page section service | Query: optional `pageKey` | Active page sections, and `savedTypes`: every section type saved for the page, hidden ones included | route test |
 | GET | `/api/page-sections/:id` | Staff: `super_admin`, `store_admin` | `getPageSectionByIdController` / page section service | Param: page section ObjectId | Page section detail | untested |
 | POST | `/api/page-sections` | Admin: `super_admin`, `store_admin` | `createPageSectionController` / page section service | Body: page key, type, content, data source, links, layout, sort/status fields | Created page section | untested |
 | PATCH | `/api/page-sections/:id/status` | Admin: `super_admin`, `store_admin` | `updatePageSectionStatusController` / page section service | Param: page section ObjectId; body: `isActive` | Updated page section status | untested |

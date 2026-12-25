@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { describe, expect, it, vi } from "vitest";
-import { rateLimit } from "./security.middleware.js";
+import { rateLimit, readTrustProxy } from "./security.middleware.js";
 
 const run = (limiter: ReturnType<typeof rateLimit>, ip = "1.1.1.1") => {
   const headers: Record<string, string> = {};
@@ -13,6 +13,13 @@ const run = (limiter: ReturnType<typeof rateLimit>, ip = "1.1.1.1") => {
   limiter({ ip, socket: {} } as unknown as Request, res, next);
   return { res, next, headers };
 };
+
+describe("readTrustProxy", () => {
+  it("believes only as many proxies as there are, and never everybody", () => {
+    expect(["", undefined, "false", "yes", "-1"].map(readTrustProxy)).toEqual([0, 0, 0, 0, 0]);
+    expect(["true", "1", "2"].map(readTrustProxy)).toEqual([1, 1, 2]);
+  });
+});
 
 describe("rateLimit", () => {
   it("allows up to the limit, then answers 429 with Retry-After", () => {

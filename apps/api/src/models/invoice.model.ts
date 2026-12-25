@@ -11,10 +11,11 @@ const invoiceAddressSchema = new Schema(
     phone: { type: String, default: "", trim: true },
     addressLine1: { type: String, required: true, trim: true },
     addressLine2: { type: String, default: "", trim: true },
-    city: { type: String, required: true, trim: true },
+    // Both can be part of addressLine1: an order keeps its address as one text.
+    city: { type: String, default: "", trim: true },
     province: { type: String, default: "", trim: true },
     postalCode: { type: String, default: "", trim: true },
-    country: { type: String, required: true, trim: true }
+    country: { type: String, default: "", trim: true }
   },
   { _id: false }
 );

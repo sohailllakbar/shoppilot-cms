@@ -79,10 +79,13 @@ export const listPageSections = async (query: ListPageSectionsQuery) => {
 };
 
 export const listActivePageSections = async (query: ListActivePageSectionsQuery) => {
-  const sections = await PageSectionModel.find({ pageKey: query.pageKey.toLowerCase(), isActive: true })
-    .populate(populateSectionRelations)
-    .sort({ sortOrder: 1, createdAt: -1 });
-  return { sections };
+  const pageKey = query.pageKey.toLowerCase();
+  const [sections, savedTypes] = await Promise.all([
+    PageSectionModel.find({ pageKey, isActive: true }).populate(populateSectionRelations).sort({ sortOrder: 1, createdAt: -1 }),
+    PageSectionModel.distinct("type", { pageKey })
+  ]);
+  // savedTypes includes hidden sections, so the storefront knows not to show its standard one instead.
+  return { sections, savedTypes };
 };
 
 export const getPageSectionById = async (id: string) => {

@@ -3,7 +3,7 @@ import { env } from "./config/env.js";
 import { compressJson } from "./middleware/compress-json.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 import { createPublicCache } from "./middleware/public-cache.middleware.js";
-import { securityHeaders } from "./middleware/security.middleware.js";
+import { readTrustProxy, securityHeaders } from "./middleware/security.middleware.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { tenantContextMiddleware } from "./middleware/tenant-context.middleware.js";
 import { analyticsRoutes } from "./routes/analytics.routes.js";
@@ -47,7 +47,7 @@ export const createApp = () => {
   const app = express();
   app.disable("x-powered-by");
   // Behind a proxy or load balancer the client IP (used by rate limiting) comes from X-Forwarded-For.
-  if (process.env.TRUST_PROXY) app.set("trust proxy", /^\d+$/.test(process.env.TRUST_PROXY) ? Number(process.env.TRUST_PROXY) : process.env.TRUST_PROXY === "true");
+  app.set("trust proxy", readTrustProxy(process.env.TRUST_PROXY));
   app.use(securityHeaders);
 
   app.use((req, res, next) => {

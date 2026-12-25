@@ -2,6 +2,7 @@ import { Router } from "express";
 import {
   cancelInvoiceController,
   createInvoiceController,
+  createInvoiceForOrderController,
   deleteInvoiceController,
   getInvoiceByIdController,
   getInvoiceByNumberController,
@@ -46,6 +47,7 @@ const canManage = requirePermission("orders", "manage");
 invoiceRoutes.get("/summary", canView, validate(invoiceSummarySchema), getInvoiceSummaryController);
 invoiceRoutes.get("/number/:invoiceNumber", canView, validate(invoiceNumberSchema), getInvoiceByNumberController);
 invoiceRoutes.get("/order/:orderId", canView, validate(invoiceOrderSchema), getInvoicesByOrderController);
+invoiceRoutes.post("/order/:orderId", canManage, validate(invoiceOrderSchema), createInvoiceForOrderController);
 invoiceRoutes.post("/", canManage, validate(createInvoiceSchema), createInvoiceController);
 invoiceRoutes.get("/", canView, validate(listInvoicesSchema), listInvoicesController);
 invoiceRoutes.patch("/:id/status", canManage, validate(updateInvoiceStatusSchema), updateInvoiceStatusController);

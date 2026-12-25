@@ -182,6 +182,7 @@ export default function InvoiceDetailPage() {
               </div>
               {invoice ? (
                 <div className="flex flex-wrap gap-3 sm:justify-end">
+                  <Link href={`/invoices/print?id=${invoice._id}`} className="inline-flex min-h-11 items-center rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900">Print</Link>
                   <span className={`inline-flex h-11 items-center justify-center rounded-xl border px-4 text-xs font-semibold uppercase tracking-wide ${badgeClass(invoice.invoiceStatus)}`}>
                     {formatLabel(invoice.invoiceStatus)}
                   </span>

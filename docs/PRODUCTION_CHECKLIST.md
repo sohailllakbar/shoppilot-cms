@@ -8,7 +8,7 @@ Run through this before pointing a real domain at a client store.
 - [ ] `JWT_SECRET` and `COOKIE_SECRET` are long random values, different from development.
 - [ ] `MONGODB_URI` points at the production database (with backups enabled at the host).
 - [ ] `CORS_ORIGIN` lists exactly the storefront and admin origins, nothing else.
-- [ ] `TRUST_PROXY` is set if the API sits behind a proxy or load balancer (hop count or `true`). Without it, rate limiting counts every visitor as the proxy's IP.
+- [ ] `TRUST_PROXY` is set if the API sits behind a proxy or load balancer (the number of proxies; `true` counts as 1). Without it, rate limiting counts every visitor as the proxy's IP. With too high a number, a visitor can make up an address and is never stopped.
 - [ ] Cloudinary keys are set (uploads, image resizing).
 - [ ] `VITE_API_URL` (storefront) and `NEXT_PUBLIC_API_URL` (admin) point at the public API URL, set **at build time**.
 - [ ] The storefront runs with `pnpm --filter @shoppilot/storefront start` after its build (`PORT`, default 3000; `API_URL` if the server reaches the API at another address).

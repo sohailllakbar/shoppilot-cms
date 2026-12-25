@@ -1,8 +1,9 @@
+import bcrypt from "bcryptjs";
 import { getTenantContext } from "../context/tenant-context.js";
 import { StoreModel } from "../models/store.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { signAuthToken } from "../utils/jwt.js";
-import { UserModel, type SafeUser } from "../models/user.model.js";
+import { UserModel, type SafeUser, type UserDocument } from "../models/user.model.js";
 import type { LoginInput, RegisterInput } from "../validators/auth.validation.js";
 
 type AuthResult = {
@@ -48,6 +49,10 @@ export const registerUser = async (input: RegisterInput): Promise<AuthResult> =>
   };
 };
 
+// The hash of a random text nobody knows.
+const nobodysPassword = "$2b$12$rA439J4tMuc8sy1s5tGtIe86ymN40MLWKsi8e.I3QhWfAyHQlRPL.";
+const comparePasswordOf = (user: UserDocument | null, password: string) => (user ? user.comparePassword(password) : bcrypt.compare(password, nobodysPassword));
+
 export const loginUser = async (input: LoginInput): Promise<AuthResult> => {
   const contextStoreId = getTenantContext()?.storeId ?? null;
 
@@ -64,7 +69,8 @@ export const loginUser = async (input: LoginInput): Promise<AuthResult> => {
     .select("+password")
     .setOptions({ skipTenantScope: true });
 
-  if (!user || !(await user.comparePassword(input.password))) {
+  // Also compares when there is no such account: a faster "no" would tell which emails exist.
+  if (!(await comparePasswordOf(user, input.password)) || !user) {
     throw new ApiError(401, "Invalid email or password");
   }
 

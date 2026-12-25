@@ -14,6 +14,7 @@ const attachmentSchema = z.object({
 
 const itemSchema = z.object({
   productId: optionalObjectId("Invalid product ID"),
+  variantId: z.string().trim().optional().default(""),
   name: z.string({ required_error: "Item name is required" }).trim().min(1),
   sku: z.string().trim().optional().default(""),
   quantity: z.number({ required_error: "Item quantity is required" }).min(1),

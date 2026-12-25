@@ -101,6 +101,7 @@ export const requestReturn = async (input: RequestReturnInput) => {
     const options = (line.selectedOptions ?? []).map((option) => `${option.optionLabel}: ${option.valueLabel}`).join(", ");
     return {
       productId: String(line.product),
+      variantId: line.variantId ?? "",
       name: options ? `${line.name} (${options})` : line.name,
       sku: line.sku ?? "",
       quantity,

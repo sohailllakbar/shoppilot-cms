@@ -1,0 +1,293 @@
+GET    /api/analytics/customers                                   viewer manager owner
+GET    /api/analytics/kpis                                        viewer manager owner
+GET    /api/analytics/onboarding                                  viewer manager owner
+GET    /api/analytics/orders                                      viewer manager owner
+GET    /api/analytics/overview                                    viewer manager owner
+GET    /api/analytics/products                                    viewer manager owner
+GET    /api/analytics/recent-activity                             viewer manager owner
+GET    /api/analytics/sales                                       viewer manager owner
+GET    /api/analytics/trend                                       viewer manager owner
+POST   /api/auth/forgot-password                                  everybody
+POST   /api/auth/login                                            everybody
+GET    /api/auth/me                                               customer viewer staff manager owner platform
+POST   /api/auth/register                                         everybody
+POST   /api/auth/reset-password                                   everybody
+GET    /api/banners                                               everybody
+POST   /api/banners                                               manager owner
+DELETE /api/banners/:id                                           manager owner
+PATCH  /api/banners/:id                                           manager owner
+GET    /api/banners/:id                                           viewer staff manager owner
+PATCH  /api/banners/:id/status                                    manager owner
+GET    /api/banners/active                                        everybody
+DELETE /api/cart                                                  customer viewer staff manager owner platform
+GET    /api/cart                                                  customer viewer staff manager owner platform
+POST   /api/cart                                                  everybody
+DELETE /api/cart/:productId                                       customer viewer staff manager owner platform
+PATCH  /api/cart/:productId                                       customer viewer staff manager owner platform
+POST   /api/cart/merge                                            customer viewer staff manager owner platform
+GET    /api/categories                                            everybody
+POST   /api/categories                                            manager owner
+DELETE /api/categories/:id                                        manager owner
+PATCH  /api/categories/:id                                        manager owner
+GET    /api/categories/:id                                        viewer staff manager owner
+GET    /api/categories/summary                                    viewer manager owner
+POST   /api/checkout                                              customer viewer staff manager owner platform
+POST   /api/checkout/summary                                      customer viewer staff manager owner platform
+GET    /api/cms/announcement-bar                                  everybody
+POST   /api/cms/announcement-bar/items                            manager owner
+GET    /api/cms/announcement-bar/items                            viewer manager owner
+DELETE /api/cms/announcement-bar/items/:id                        manager owner
+PATCH  /api/cms/announcement-bar/items/:id                        manager owner
+GET    /api/cms/announcement-bar/items/:id                        viewer manager owner
+PATCH  /api/cms/announcement-bar/items/:id/status                 manager owner
+PATCH  /api/cms/announcement-bar/items/reorder                    manager owner
+PATCH  /api/cms/announcement-bar/settings                         manager owner
+GET    /api/cms/announcement-bar/settings                         viewer manager owner
+POST   /api/cms/announcement-bar/settings/reset                   manager owner
+GET    /api/cms/media/site-images                                 viewer manager owner
+PATCH  /api/cms/pages/:pageKey/sections/hero                      manager owner
+GET    /api/cms/pages/:pageKey/sections/hero                      viewer manager owner
+GET    /api/cms/pages/:pageKey/sections/hero/banner               viewer manager owner
+POST   /api/cms/pages/:pageKey/sections/hero/banner/discard-draft manager owner
+PUT    /api/cms/pages/:pageKey/sections/hero/banner/draft         manager owner
+GET    /api/cms/pages/:pageKey/sections/hero/banner/history       viewer manager owner
+POST   /api/cms/pages/:pageKey/sections/hero/banner/history/:versionId/restore manager owner
+POST   /api/cms/pages/:pageKey/sections/hero/banner/publish       manager owner
+GET    /api/cms/pages/:pageKey/sections/hero/slider               viewer manager owner
+POST   /api/cms/pages/:pageKey/sections/hero/slider/discard-draft manager owner
+PUT    /api/cms/pages/:pageKey/sections/hero/slider/draft         manager owner
+GET    /api/cms/pages/:pageKey/sections/hero/slider/history       viewer manager owner
+POST   /api/cms/pages/:pageKey/sections/hero/slider/history/:versionId/restore manager owner
+POST   /api/cms/pages/:pageKey/sections/hero/slider/publish       manager owner
+GET    /api/cms/pages/:pageKey/sections/hero/split                viewer manager owner
+POST   /api/cms/pages/:pageKey/sections/hero/split/discard-draft  manager owner
+PUT    /api/cms/pages/:pageKey/sections/hero/split/draft          manager owner
+GET    /api/cms/pages/:pageKey/sections/hero/split/history        viewer manager owner
+POST   /api/cms/pages/:pageKey/sections/hero/split/history/:versionId/restore manager owner
+POST   /api/cms/pages/:pageKey/sections/hero/split/publish        manager owner
+GET    /api/cms/pages/:pageKey/sections/hero/text-over-image      viewer manager owner
+POST   /api/cms/pages/:pageKey/sections/hero/text-over-image/discard-draft manager owner
+PUT    /api/cms/pages/:pageKey/sections/hero/text-over-image/draft manager owner
+GET    /api/cms/pages/:pageKey/sections/hero/text-over-image/history viewer manager owner
+POST   /api/cms/pages/:pageKey/sections/hero/text-over-image/history/:versionId/restore manager owner
+POST   /api/cms/pages/:pageKey/sections/hero/text-over-image/publish manager owner
+GET    /api/cms/public/pages/:pageKey/sections/hero               everybody
+GET    /api/collections                                           everybody
+POST   /api/collections                                           manager owner
+DELETE /api/collections/:id                                       manager owner
+PATCH  /api/collections/:id                                       manager owner
+GET    /api/collections/:id                                       viewer staff manager owner
+GET    /api/collections/slug/:slug                                everybody
+POST   /api/contact/messages                                      everybody
+GET    /api/contact/messages                                      viewer staff manager owner
+DELETE /api/contact/messages/:id                                  manager owner
+PATCH  /api/contact/messages/:id                                  staff manager owner
+GET    /api/contact/messages/:id                                  viewer staff manager owner
+PATCH  /api/contact/messages/:id/assign                           staff manager owner
+PATCH  /api/contact/messages/:id/priority                         staff manager owner
+PATCH  /api/contact/messages/:id/read                             staff manager owner
+PATCH  /api/contact/messages/:id/status                           staff manager owner
+POST   /api/coupons                                               manager owner
+GET    /api/coupons                                               viewer manager owner
+DELETE /api/coupons/:id                                           manager owner
+PATCH  /api/coupons/:id                                           manager owner
+GET    /api/coupons/:id                                           viewer manager owner
+POST   /api/coupons/validate                                      everybody
+GET    /api/customers                                             viewer manager owner
+PATCH  /api/customers/:id                                         manager owner
+GET    /api/customers/:id                                         viewer manager owner
+GET    /api/customers/:id/activity                                viewer manager owner
+GET    /api/customers/:id/invoices                                viewer manager owner
+GET    /api/customers/:id/orders                                  viewer manager owner
+GET    /api/customers/:id/returns                                 viewer manager owner
+GET    /api/customers/:id/reviews                                 viewer manager owner
+PATCH  /api/customers/:id/status                                  manager owner
+GET    /api/customers/email/:email                                viewer manager owner
+GET    /api/customers/me                                          customer
+GET    /api/customers/summary                                     viewer manager owner
+GET    /api/faqs                                                  everybody
+POST   /api/faqs                                                  manager owner
+DELETE /api/faqs/:id                                              manager owner
+PATCH  /api/faqs/:id                                              manager owner
+GET    /api/faqs/:id                                              viewer staff manager owner
+PATCH  /api/faqs/:id/status                                       manager owner
+GET    /api/faqs/active                                           everybody
+POST   /api/inventory                                             manager owner
+GET    /api/inventory                                             viewer manager owner
+DELETE /api/inventory/:id                                         manager owner
+PATCH  /api/inventory/:id                                         manager owner
+GET    /api/inventory/:id                                         viewer manager owner
+PATCH  /api/inventory/:id/adjust                                  manager owner
+GET    /api/inventory/:id/history                                 viewer manager owner
+PATCH  /api/inventory/:id/release                                 manager owner
+PATCH  /api/inventory/:id/reserve                                 manager owner
+PATCH  /api/inventory/:id/restock                                 manager owner
+PATCH  /api/inventory/:id/status                                  manager owner
+GET    /api/inventory/low-stock                                   viewer manager owner
+GET    /api/inventory/out-of-stock                                viewer manager owner
+GET    /api/inventory/product/:productId                          viewer manager owner
+POST   /api/invoices                                              manager owner
+GET    /api/invoices                                              viewer staff manager owner
+DELETE /api/invoices/:id                                          manager owner
+PATCH  /api/invoices/:id                                          manager owner
+GET    /api/invoices/:id                                          viewer staff manager owner
+PATCH  /api/invoices/:id/cancel                                   manager owner
+PATCH  /api/invoices/:id/mark-paid                                manager owner
+PATCH  /api/invoices/:id/mark-unpaid                              manager owner
+PATCH  /api/invoices/:id/status                                   manager owner
+GET    /api/invoices/number/:invoiceNumber                        viewer staff manager owner
+POST   /api/invoices/order/:orderId                               manager owner
+GET    /api/invoices/order/:orderId                               viewer staff manager owner
+GET    /api/invoices/summary                                      viewer staff manager owner
+GET    /api/navigation                                            everybody
+POST   /api/navigation                                            manager owner
+DELETE /api/navigation/:id                                        manager owner
+PATCH  /api/navigation/:id                                        manager owner
+GET    /api/navigation/:id                                        viewer staff manager owner
+PATCH  /api/navigation/:id/status                                 manager owner
+GET    /api/navigation/active                                     everybody
+POST   /api/newsletter/subscribe                                  everybody
+GET    /api/newsletter/subscribers                                viewer manager owner
+DELETE /api/newsletter/subscribers/:id                            manager owner
+PATCH  /api/newsletter/subscribers/:id                            manager owner
+GET    /api/newsletter/subscribers/:id                            viewer manager owner
+PATCH  /api/newsletter/subscribers/:id/status                     manager owner
+GET    /api/newsletter/subscribers/active                         viewer manager owner
+PATCH  /api/newsletter/unsubscribe                                everybody
+POST   /api/notifications                                         manager owner
+GET    /api/notifications                                         viewer staff manager owner
+DELETE /api/notifications/:id                                     manager owner
+PATCH  /api/notifications/:id                                     manager owner
+GET    /api/notifications/:id                                     viewer staff manager owner
+PATCH  /api/notifications/:id/read                                viewer staff manager owner
+PATCH  /api/notifications/:id/unread                              viewer staff manager owner
+PATCH  /api/notifications/mark-all-read                           viewer staff manager owner
+GET    /api/notifications/my                                      viewer staff manager owner
+DELETE /api/notifications/read/clear                              manager owner
+GET    /api/notifications/unread                                  viewer staff manager owner
+POST   /api/orders                                                manager owner
+GET    /api/orders                                                viewer staff manager owner
+DELETE /api/orders/:id                                            manager owner
+GET    /api/orders/:id                                            viewer staff manager owner
+PATCH  /api/orders/:id/mark-paid                                  manager owner
+PATCH  /api/orders/:id/status                                     staff manager owner
+PATCH  /api/orders/:id/undo-payment                               manager owner
+GET    /api/orders/summary                                        viewer staff manager owner
+POST   /api/orders/track                                          everybody
+POST   /api/orders/track/return                                   everybody
+GET    /api/page-sections                                         everybody
+POST   /api/page-sections                                         manager owner
+DELETE /api/page-sections/:id                                     manager owner
+PATCH  /api/page-sections/:id                                     manager owner
+GET    /api/page-sections/:id                                     viewer staff manager owner
+PATCH  /api/page-sections/:id/status                              manager owner
+GET    /api/page-sections/active                                  everybody
+GET    /api/pages                                                 everybody
+POST   /api/pages                                                 manager owner
+DELETE /api/pages/:id                                             manager owner
+PATCH  /api/pages/:id                                             manager owner
+GET    /api/pages/:id                                             viewer staff manager owner
+PATCH  /api/pages/:id/status                                      manager owner
+GET    /api/pages/slug/:slug                                      everybody
+POST   /api/payments                                              manager owner
+GET    /api/payments                                              viewer staff manager owner
+DELETE /api/payments/:id                                          manager owner
+PATCH  /api/payments/:id                                          manager owner
+GET    /api/payments/:id                                          viewer staff manager owner
+GET    /api/payments/:id/history                                  viewer staff manager owner
+PATCH  /api/payments/:id/mark-failed                              manager owner
+PATCH  /api/payments/:id/mark-paid                                manager owner
+PATCH  /api/payments/:id/mark-refunded                            manager owner
+PATCH  /api/payments/:id/status                                   manager owner
+GET    /api/payments/invoice/:invoiceId                           viewer staff manager owner
+GET    /api/payments/order/:orderId                               viewer staff manager owner
+GET    /api/payments/summary                                      viewer staff manager owner
+POST   /api/product-attributes/definitions                        manager owner
+GET    /api/product-attributes/definitions                        viewer manager owner
+DELETE /api/product-attributes/definitions/:id                    manager owner
+PATCH  /api/product-attributes/definitions/:id                    manager owner
+POST   /api/product-attributes/groups                             manager owner
+GET    /api/product-attributes/groups                             viewer manager owner
+DELETE /api/product-attributes/groups/:id                         manager owner
+PATCH  /api/product-attributes/groups/:id                         manager owner
+GET    /api/products                                              everybody
+POST   /api/products                                              manager owner
+DELETE /api/products/:id                                          manager owner
+PATCH  /api/products/:id                                          manager owner
+GET    /api/products/:id                                          viewer staff manager owner
+POST   /api/products/ai/copy                                      manager owner
+GET    /api/products/filters                                      everybody
+GET    /api/products/slug/:slug                                   everybody
+POST   /api/returns                                               manager owner
+GET    /api/returns                                               viewer staff manager owner
+DELETE /api/returns/:id                                           manager owner
+PATCH  /api/returns/:id                                           manager owner
+GET    /api/returns/:id                                           viewer staff manager owner
+PATCH  /api/returns/:id/approve                                   manager owner
+PATCH  /api/returns/:id/mark-received                             manager owner
+PATCH  /api/returns/:id/mark-refunded                             manager owner
+PATCH  /api/returns/:id/reject                                    manager owner
+PATCH  /api/returns/:id/status                                    manager owner
+GET    /api/returns/customer/:email                               viewer staff manager owner
+GET    /api/returns/order/:orderId                                viewer staff manager owner
+GET    /api/returns/summary                                       viewer staff manager owner
+POST   /api/reviews                                               everybody
+GET    /api/reviews                                               viewer manager owner
+DELETE /api/reviews/:id                                           manager owner
+PATCH  /api/reviews/:id                                           manager owner
+GET    /api/reviews/:id                                           viewer manager owner
+PATCH  /api/reviews/:id/status                                    manager owner
+GET    /api/reviews/product/:productId                            everybody
+POST   /api/reviews/staff                                         manager owner
+GET    /api/reviews/testimonials                                  everybody
+GET    /api/search                                                viewer staff manager owner
+GET    /api/seo/page                                              everybody
+GET    /api/seo/sitemap                                           everybody
+GET    /api/settings                                              everybody
+PATCH  /api/settings                                              manager owner
+POST   /api/settings/onboarding/dismiss                           manager owner
+GET    /api/settings/plan-usage                                   owner
+POST   /api/settings/reset                                        manager owner
+POST   /api/shipping/calculate                                    everybody
+POST   /api/shipping/check-availability                           everybody
+GET    /api/shipping/city/:city                                   everybody
+POST   /api/shipping/quote                                        manager owner
+GET    /api/shipping/zones                                        manager owner
+POST   /api/shipping/zones                                        manager owner
+DELETE /api/shipping/zones/:id                                    manager owner
+GET    /api/shipping/zones/:id                                    manager owner
+PATCH  /api/shipping/zones/:id                                    manager owner
+PATCH  /api/shipping/zones/:id/status                             manager owner
+GET    /api/shipping/zones/active                                 everybody
+POST   /api/stock-requests                                        everybody
+GET    /api/stock-requests                                        viewer staff manager owner
+DELETE /api/stock-requests/:id                                    manager owner
+PATCH  /api/stock-requests/:id                                    manager owner
+GET    /api/stores                                                platform
+POST   /api/stores                                                platform
+DELETE /api/stores/:id                                            platform
+GET    /api/stores/:id                                            platform
+PATCH  /api/stores/:id                                            platform
+POST   /api/stores/:id/admins                                     platform
+PATCH  /api/stores/:id/admins/:adminId/reset-password             platform
+POST   /api/stores/:id/impersonate                                platform
+GET    /api/stores/audit-log                                      platform
+GET    /api/stores/overview                                       platform
+GET    /api/stores/slug/:slug                                     platform
+POST   /api/tax/calculate                                         manager owner
+POST   /api/tax/checkout-preview                                  everybody
+POST   /api/tax/preview                                           manager owner
+GET    /api/tax/rules                                             manager owner
+POST   /api/tax/rules                                             manager owner
+DELETE /api/tax/rules/:id                                         manager owner
+GET    /api/tax/rules/:id                                         manager owner
+PATCH  /api/tax/rules/:id                                         manager owner
+PATCH  /api/tax/rules/:id/status                                  manager owner
+GET    /api/tax/rules/active                                      everybody
+GET    /api/tax/summary                                           manager owner
+POST   /api/uploads/image                                         manager owner
+DELETE /api/wishlist                                              customer viewer staff manager owner platform
+GET    /api/wishlist                                              customer viewer staff manager owner platform
+POST   /api/wishlist                                              customer viewer staff manager owner platform
+DELETE /api/wishlist/:productId                                   customer viewer staff manager owner platform
+GET    /health                                                    everybody

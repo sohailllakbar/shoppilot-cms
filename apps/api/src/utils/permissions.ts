@@ -17,7 +17,7 @@ export const permissionMatrix = {
   orderStatus: { view: [], manage: ["owner", "manager", "staff"] },
   products: { view: ["owner", "manager", "viewer"], manage: ["owner", "manager"] },
   customers: { view: ["owner", "manager", "viewer"], manage: ["owner", "manager"] },
-  customerContact: { view: [], manage: ["owner", "manager", "staff"] },
+  customerContact: { view: ["owner", "manager", "staff", "viewer"], manage: ["owner", "manager", "staff"] },
   marketing: { view: ["owner", "manager", "viewer"], manage: ["owner", "manager"] },
   analytics: { view: ["owner", "manager", "viewer"], manage: [] },
   websiteBuilder: { view: ["owner", "manager", "viewer"], manage: ["owner", "manager"] },

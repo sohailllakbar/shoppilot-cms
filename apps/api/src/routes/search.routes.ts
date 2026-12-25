@@ -10,9 +10,8 @@ export const searchRoutes = Router();
 
 // Cross-entity lookup (products/orders/customers) is only ever meaningful
 // for admin staff working across the whole store — never public. Gated on
-// "orders view" as a light-touch floor (every tier has it) rather than
-// trying to filter individual result groups by tier — it's a read-only
-// discovery tool, not a data-mutation risk.
+// "orders view" (every tier has it); the service leaves out the products and
+// customers of a tier that may not open those pages.
 searchRoutes.get(
   "/",
   authenticate,

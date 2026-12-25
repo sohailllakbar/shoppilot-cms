@@ -136,7 +136,10 @@ const deviceRules = (config: TextOverImageConfig, device: HeroDevice): Rules => 
     ".toi__frame": frameHeightRules(config, device, v),
     ".toi__ratio": { "padding-bottom": v.height.preset === "image" ? "var(--toi-ratio)" : "0" },
     ".toi__inner": {
-      "padding-inline": sized(config, device, v, "paddingX"),
+      // On a very wide screen the words line up with the store's logo instead of sitting far out at the edge.
+      "padding-inline": device === "desktop"
+        ? `max(${sized(config, device, v, "paddingX")},calc((100% - 1360px) / 2))`
+        : sized(config, device, v, "paddingX"),
       "padding-block": sized(config, device, v, "paddingY"),
       "justify-content": flex.justify,
       "align-items": flex.align

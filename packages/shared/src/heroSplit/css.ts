@@ -207,6 +207,10 @@ export const safeSplitScope = (value: string): string => `spl-${value.replace(/[
 export const buildSplitCss = (config: SplitConfig, scopeKey = "main"): string => {
   const scope = safeSplitScope(scopeKey);
   const { frame } = config.row;
+  // Panels that touch look like one card: only its outside corners are rounded, with no notches in the middle.
+  const outerRadius = config.panels[0]?.radius ?? 0;
+  const joined = config.row.gap === 0 && config.panels.length > 1 && config.panels.every((panel) => panel.radius === outerRadius);
+  const corners = (radius: number) => px(joined ? 0 : radius);
   const frameWidth = frame.width === "full" ? "none" : frame.width === "contained" ? "1280px" : px(frame.customWidth);
   const sectionPadding = (inline: string) => `.${scope} .spl{padding-inline:${inline}}`;
 
@@ -217,13 +221,13 @@ export const buildSplitCss = (config: SplitConfig, scopeKey = "main"): string =>
         `@container spl (width < ${heroBreakpoints.tabletBelow}px){${sectionPadding("24px")}}` +
         `@container spl (width < ${heroBreakpoints.mobileBelow}px){${sectionPadding("16px")}}`
       : "") +
-    `.${scope} .spl__row{max-width:${frameWidth}}`;
+    `.${scope} .spl__row{max-width:${frameWidth}${joined ? `;overflow:hidden;border-radius:${px(outerRadius)}` : ""}}`;
 
   for (const panel of config.panels) {
     const key = `.${scope} [data-panel="${panel.id}"]`;
     if (panel.kind === "photo") {
       scoped +=
-        `${key}{background-color:${panel.fallbackColor};border-radius:${px(panel.radius)}}` +
+        `${key}{background-color:${panel.fallbackColor};border-radius:${corners(panel.radius)}}` +
         `${key} .spl__img{object-fit:${panel.fit};filter:${heroPhotoFilterCss[panel.look.filter]}}` +
         (panel.look.kenBurns ? `${key} .spl__img--zoom{animation:spl-kenburns 22s ease-in-out infinite alternate}` : "");
       continue;
@@ -231,7 +235,7 @@ export const buildSplitCss = (config: SplitConfig, scopeKey = "main"): string =>
 
     const { typography } = panel;
     scoped +=
-      `${key}{background-color:${panel.background.color};border-radius:${px(panel.radius)}}` +
+      `${key}{background-color:${panel.background.color};border-radius:${corners(panel.radius)}}` +
       `${key} .spl__content{font-family:${heroFontStacks[typography.fontFamily]}}` +
       `${key} .spl__eyebrow{${eyebrowRule(typography.eyebrowSize, typography.eyebrowColor, typography.eyebrowUppercase, typography.eyebrowStyle)}}` +
       `${key} .spl__heading{font-weight:${typography.headingWeight};line-height:${typography.headingLineHeight};` +

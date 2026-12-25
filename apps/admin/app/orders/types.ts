@@ -26,6 +26,9 @@ export type Order = {
   subtotal: number;
   deliveryFee: number;
   discount: number;
+  couponCode?: string;
+  /** Given back so far, after a return or a refund. */
+  refundedAmount?: number;
   isGuest?: boolean;
   tracking?: { courier?: string; number?: string; url?: string };
   taxLines?: Array<{ label: string; amount: number; included: boolean }>;

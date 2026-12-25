@@ -311,15 +311,16 @@ export default function ReturnDetailPage() {
                   <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
                     <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-5">
                       <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">Receive item</h2>
-                      <p className="mt-1 text-sm text-zinc-400">Record condition and restock eligibility.</p>
+                      <p className="mt-1 text-sm text-zinc-400">Tick the box when the items are good enough to sell again. Their stock goes up by itself.</p>
                     </div>
                     <div className="grid gap-3 p-5 sm:grid-cols-2">
                       <Select label="Item condition" value={itemCondition} onChange={setItemCondition} options={itemConditionOptions} />
                       <label className="flex h-12 items-center gap-3 self-end rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300">
                         <input type="checkbox" checked={restockAllowed} onChange={(event) => setRestockAllowed(event.target.checked)} className="h-4 w-4 rounded border-zinc-600 bg-zinc-900 accent-emerald-500" />
-                        Restock allowed
+                        Put the items back on sale
                       </label>
                     </div>
+                    {request.restockedAt ? <p className="mx-5 mb-4 text-sm font-semibold text-emerald-300">These items are back on sale.</p> : null}
                     <button
                       type="button"
                       disabled={Boolean(runningAction)}
@@ -335,7 +336,7 @@ export default function ReturnDetailPage() {
                   <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
                     <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-5">
                       <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">Refund processing</h2>
-                      <p className="mt-1 text-sm text-zinc-400">Record refunded amount and reference.</p>
+                      <p className="mt-1 text-sm text-zinc-400">Record the money you gave back. The order, its payment and its invoice are updated too.</p>
                     </div>
                     <div className="grid gap-3 p-5 sm:grid-cols-2">
                       <Input label="Refunded amount" value={refundedAmount} onChange={setRefundedAmount} />

@@ -15,6 +15,7 @@ import type {
   PageSectionListResponse,
 } from "../../../../../page-builder/home/types";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
+import { StandardSectionNote } from "../../../../StandardSectionNote";
 
 type TestimonialLayout = "editorial" | "cards" | "compact";
 type TestimonialMotion = "showcase" | "marquee" | "float" | "static";
@@ -276,6 +277,8 @@ export default function TestimonialsBuilderPage() {
               <StatusBadge tone="muted">{form.layout} layout</StatusBadge>
             </div>
           </section>
+
+          {isLoaded && !section ? <StandardSectionNote section="reviews" /> : null}
 
           <nav
             aria-label="Testimonials builder steps"

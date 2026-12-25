@@ -10,6 +10,7 @@ import { useAdminToast } from "../../components/AdminToast";
 import { apiFetch } from "../../lib/api";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
 import { Input } from "../../components/simpleForm";
+import type { InvoiceDetailResponse } from "../../invoices/types";
 import type { PaymentTransaction } from "../../payments/types";
 import type { Order, OrderDetailResponse, OrderStatus } from "../types";
 import { orderWhatsappMessage } from "../whatsappMessage";
@@ -59,6 +60,7 @@ export default function OrderDetailPage() {
   const [ordersView, setOrdersView] = useState("/orders");
   const [paymentReference, setPaymentReference] = useState("");
   const [isSavingPayment, setIsSavingPayment] = useState(false);
+  const [isOpeningInvoice, setIsOpeningInvoice] = useState(false);
   const [payments, setPayments] = useState<PaymentTransaction[]>([]);
 
   const syncOrder = (loadedOrder: Order | null) => {
@@ -123,11 +125,23 @@ export default function OrderDetailPage() {
     }
   };
 
+  /** Opens the order's invoice, and makes it first when there is none yet. */
+  const openInvoice = async () => {
+    setIsOpeningInvoice(true);
+    try {
+      const response = await apiFetch<InvoiceDetailResponse>(`/api/invoices/order/${orderId}`, { method: "POST" });
+      router.push(`/invoices/print?id=${response.data?.invoice._id}`);
+    } catch (invoiceError) {
+      toast.error(invoiceError instanceof Error ? invoiceError.message : "Unable to open the invoice");
+      setIsOpeningInvoice(false);
+    }
+  };
+
   const needsTracking = status === "shipped" || status === "delivered";
   const trackingChanged = needsTracking && (["courier", "number", "url"] as const).some((key) => tracking[key].trim() !== (order?.tracking?.[key] ?? ""));
 
   const updateStatus = async () => {
-    if (status === "cancelled" && !window.confirm("Cancel this order? Its items go back into stock and the customer is told by email.")) return;
+    if (status === "cancelled" && !window.confirm(`Cancel this order? Its items go back into stock${order?.couponCode ? ", its coupon can be used again" : ""} and the customer is told by email.`)) return;
 
     setIsSaving(true);
     setError("");
@@ -188,6 +202,7 @@ export default function OrderDetailPage() {
               {order ? (
                 <div className="flex flex-wrap items-center gap-3">
                   <Link href={`/orders/print?id=${order._id}`} className="inline-flex min-h-11 items-center rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900">Print packing slip</Link>
+                  <button type="button" disabled={isOpeningInvoice} onClick={() => void openInvoice()} className="inline-flex min-h-11 items-center rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 disabled:cursor-wait disabled:text-zinc-500">{isOpeningInvoice ? "Opening..." : "Print invoice"}</button>
                   <span className={`inline-flex h-11 w-fit items-center justify-center rounded-xl border px-4 text-xs font-semibold uppercase tracking-wide ${badgeClass(statusStyles, order.status)}`}>
                     {formatLabel(order.status)}
                   </span>
@@ -349,11 +364,12 @@ export default function OrderDetailPage() {
                       <Detail label="Payment Method" value={formatLabel(order.paymentMethod)} />
                       <Detail label="Subtotal" value={formatMoney(order.subtotal)} />
                       <Detail label="Delivery Fee" value={formatMoney(order.deliveryFee)} />
-                      <Detail label="Discount" value={formatMoney(order.discount)} />
+                      <Detail label={order.couponCode ? `Discount (coupon ${order.couponCode})` : "Discount"} value={formatMoney(order.discount)} />
                       {order.taxLines?.map((line, index) => <Detail key={index} label={line.included ? `Includes ${line.label}` : line.label} value={formatMoney(line.amount)} />)}
                       <div className="border-t border-zinc-800 pt-4">
                         <Detail label="Grand Total" value={formatMoney(order.totalAmount)} highlight />
                       </div>
+                      {order.refundedAmount ? <Detail label="Given back to the customer" value={formatMoney(order.refundedAmount)} /> : null}
                       <PaymentActions
                         order={order}
                         payments={payments}

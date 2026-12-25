@@ -15,6 +15,7 @@ import type {
   PageSectionListResponse,
 } from "../../../../../page-builder/home/types";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
+import { StandardSectionNote } from "../../../../StandardSectionNote";
 
 type NewsletterLayout = "editorial" | "split" | "minimal";
 type NewsletterTone = "dark" | "light" | "soft";
@@ -225,6 +226,8 @@ export default function NewsletterSectionBuilderPage() {
               <StatusBadge tone="muted">{form.tone} tone</StatusBadge>
             </div>
           </section>
+
+          {isLoaded && !section ? <StandardSectionNote section="newsletter" /> : null}
 
           <nav
             aria-label="Newsletter builder steps"
