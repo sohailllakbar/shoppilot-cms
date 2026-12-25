@@ -4,6 +4,7 @@ import { PageBanner } from "../../components/PageBanner";
 import { ProductReviews } from "../../components/ProductReviews";
 import { productImage, type Product, type ProductListResponse, loadStorefrontApi } from "../../lib/storefront";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
+import { StorePhoto } from "../../components/StorePhoto";
 
 export default function ReviewsPage() {
   useDocumentMeta({ title: "Customer reviews" });
@@ -36,7 +37,7 @@ export default function ReviewsPage() {
             <div className="flex items-center gap-3 lg:max-w-xl">
               {selected ? (
                 <Link to={`/products/${selected.slug}`} className="h-20 w-16 shrink-0 overflow-hidden bg-slate-100">
-                  <img src={productImage(selected)} alt={selected.name} className="h-full w-full object-cover" />
+                  <StorePhoto src={productImage(selected)} alt={selected.name} className="h-full w-full object-cover" />
                 </Link>
               ) : <div className="h-20 w-16 shrink-0 bg-slate-100" />}
               <label className="min-w-0 flex-1">

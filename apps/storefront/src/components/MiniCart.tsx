@@ -5,6 +5,7 @@ import { formatMoney, requestStorefrontApi, useStoreCurrency, useStoreStatus } f
 import { useDialogFocus } from "../lib/useDialogFocus";
 import { notifyCartUpdated } from "./CartActionLink";
 import { cartAddedEvent } from "./miniCartEvents";
+import { StorePhoto } from "./StorePhoto";
 
 type MiniCartItem = {
   product: string | { _id: string };
@@ -90,7 +91,7 @@ export function MiniCart() {
           <ul className="divide-y divide-slate-100">
             {cart.items.map((item) => (
               <li key={`${itemId(item)}-${item.optionSignature ?? "default"}`} className="flex gap-4 py-4">
-                <img src={item.image} alt="" loading="lazy" className="h-24 w-[72px] shrink-0 rounded-sm bg-slate-100 object-cover" />
+                <StorePhoto src={item.image} alt="" loading="lazy" className="h-24 w-[72px] shrink-0 rounded-sm bg-slate-100 object-cover" />
                 <div className="min-w-0 flex-1">
                   <p className="line-clamp-2 text-sm font-medium leading-5">{item.name}</p>
                   {item.selectedOptions?.length ? (

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { responsiveImage } from "@shoppilot/shared";
 import { fetchStorefrontApi, formatMoney, getStorefrontStorageItem, loadStorefrontApi, productImage, setStorefrontStorageItem, useStoreCurrency, type Category, type ProductListResponse } from "../lib/storefront";
 import { useDialogFocus } from "../lib/useDialogFocus";
 import { openSearchEvent } from "./searchPanelEvents";
+import { StorePhoto } from "./StorePhoto";
 
 const recentKey = "shoppilot_recent_searches";
 const maxRecent = 5;
@@ -155,7 +155,7 @@ export function SearchPanel() {
                   {products.map((product) => (
                     <li key={product._id}>
                       <Link to={`/products/${product.slug}`} onClick={remember} className="group flex items-center gap-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 md:block md:py-0">
-                        <img {...responsiveImage(productImage(product), [160, 320], 160)} sizes="(min-width: 768px) 180px, 64px" alt="" className="h-20 w-16 shrink-0 rounded-sm bg-slate-100 object-cover md:aspect-[3/4] md:h-auto md:w-full" />
+                        <StorePhoto src={productImage(product)} widths={[160, 320]} defaultWidth={160} sizes="(min-width: 768px) 180px, 64px" alt="" className="h-20 w-16 shrink-0 rounded-sm bg-slate-100 object-cover md:aspect-[3/4] md:h-auto md:w-full" />
                         <span className="min-w-0 flex-1 md:mt-2 md:block">
                           <span className="line-clamp-2 text-sm font-medium group-hover:underline group-hover:underline-offset-4">{product.name}</span>
                           <span className="mt-1 flex flex-wrap gap-x-2 text-sm">

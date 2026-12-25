@@ -1,8 +1,8 @@
-import { responsiveImage } from "@shoppilot/shared";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { Link, useLoaderData } from "react-router-dom";
 import { PageBanner } from "../../components/PageBanner";
 import type { CategoriesLoaderData } from "./loader";
+import { StorePhoto } from "../../components/StorePhoto";
 
 export { categoriesLoader } from "./loader";
 
@@ -19,7 +19,7 @@ export default function CategoriesPage() {
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
             {categories.map((category, index) => (
               <Link key={category._id} to={`/categories/${category.slug}`} className="group relative block aspect-[3/4] overflow-hidden rounded-sm bg-slate-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/40">
-                {category.featuredImage ? <img {...responsiveImage(category.featuredImage, [320, 480, 640, 800], 640)} sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw" alt="" loading={index < 4 ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]" /> : null}
+                <StorePhoto src={category.featuredImage} widths={[320, 480, 640, 800]} sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw" alt="" loading={index < 4 ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]" />
                 <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-3 text-center text-white sm:p-5">
                   <h2 className="line-clamp-2 text-base font-semibold sm:text-xl">{category.name}</h2>

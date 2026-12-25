@@ -2,12 +2,13 @@ import { responsiveImage } from "@shoppilot/shared";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { addToBag } from "../lib/bag";
-import { categoryName, fallbackImage, formatMoney, type Product } from "../lib/storefront";
+import { categoryName, formatMoney, productImage, type Product } from "../lib/storefront";
 import { notifyCartUpdated } from "./CartActionLink";
 import { notifyCartAdded } from "./miniCartEvents";
 import { openQuickAdd } from "./quickAddEvents";
 import { needsOptionChoice } from "../lib/productOptions";
 import { WishlistHeartButton } from "./WishlistHeartButton";
+import { StorePhoto } from "./StorePhoto";
 
 type ProductCardProps = {
   product: Product;
@@ -23,10 +24,9 @@ type ProductCardProps = {
   compact?: boolean;
 };
 
-const productImage = (product: Product) => product.images?.[0] || fallbackImage;
-
 // Cards are never wider than ~600px, so ask for sizes that match instead of the original upload.
-const cardImage = (url: string) => ({ ...responsiveImage(url, [320, 480, 640, 800], 640), sizes: "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw" });
+const cardWidths = [320, 480, 640, 800];
+const cardSizes = "(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw";
 
 export function ProductCard({
   product,
@@ -46,7 +46,8 @@ export function ProductCard({
   const hasDiscount = product.discountPrice !== null && product.discountPrice !== undefined;
   const showFeaturedBadge = product.isFeatured && product.saleLabel?.toLowerCase() !== "featured";
   const mainImage = productImage(product);
-  const hoverImage = product.images?.find((image) => image && image !== mainImage) || "";
+  const [brokenHoverImage, setBrokenHoverImage] = useState("");
+  const hoverImage = product.images?.find((image) => image && image !== mainImage && image !== brokenHoverImage) || "";
   const swatches = (product.colors || []).slice(0, 5);
   const canQuickAdd = product.stock > 0;
   const isEditorial = presentation === "editorial";
@@ -80,9 +81,9 @@ export function ProductCard({
     <article className={`group bg-white transition duration-300 ${isEditorial ? "overflow-visible" : "overflow-hidden rounded-[1.6rem] border border-white shadow-[0_16px_45px_rgba(15,23,42,0.06)] ring-1 ring-slate-200/70 hover:-translate-y-1 hover:shadow-[0_26px_70px_rgba(15,23,42,0.12)]"}`}>
       <div className={`relative overflow-hidden bg-slate-100 ${isEditorial ? "aspect-[3/4] rounded-sm" : "aspect-[4/5]"}`}>
         <Link to={`/products/${product.slug}`} className="block h-full w-full" aria-label={`View ${product.name}`}>
-          <img {...cardImage(mainImage)} alt={product.name} loading="lazy" decoding="async" className={`h-full w-full object-cover transition duration-500 group-hover:scale-[1.035] ${hoverImage ? "group-hover:opacity-0" : ""}`} />
+          <StorePhoto src={mainImage} widths={cardWidths} sizes={cardSizes} alt={product.name} loading="lazy" decoding="async" className={`h-full w-full object-cover transition duration-500 group-hover:scale-[1.035] ${hoverImage ? "group-hover:opacity-0" : ""}`} />
           {hoverImage ? (
-            <img {...cardImage(hoverImage)} alt={`${product.name} alternate view`} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:scale-[1.035] group-hover:opacity-100" />
+            <img {...responsiveImage(hoverImage, cardWidths, 640)} sizes={cardSizes} alt={`${product.name} alternate view`} loading="lazy" decoding="async" onError={() => setBrokenHoverImage(hoverImage)} className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:scale-[1.035] group-hover:opacity-100" />
           ) : null}
         </Link>
         <div className={`absolute left-3 top-3 flex flex-col gap-2 ${isEditorial ? "!left-2 !top-2 sm:!left-3 sm:!top-3" : ""}`}>

@@ -10,6 +10,7 @@ import { notifyWishlistUpdated } from "../../components/WishlistActionLink";
 import { clearCustomerToken, formatMoney, useStoreCurrency, getCustomerToken, requestStorefrontApi, StorefrontApiError, useStoreStatus } from "../../lib/storefront";
 import { startCustomerSession } from "../../lib/bag";
 import { OrderProgress, type OrderProgressData } from "../../components/OrderProgress";
+import { StorePhoto } from "../../components/StorePhoto";
 
 type User = {
   id?: string;
@@ -309,7 +310,7 @@ function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
                 {order.items.slice(0, 3).map((item, index) => (
                   <li key={`${order._id}-${item.name}-${index}`} className="flex gap-3">
                     <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden bg-slate-100">
-                      {item.image ? <img src={item.image} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
+                      <StorePhoto src={item.image} alt="" loading="lazy" className="h-full w-full object-cover" />
                     </div>
                     <div className="min-w-0">
                       <p className="text-sm font-semibold text-slate-950">{item.name}</p>

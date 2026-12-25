@@ -242,17 +242,6 @@ const payloadFromForm = (form: ProductRowForm) => ({
   },
 });
 
-const demoHoverImages = [
-  "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1520975954732-35dd22299614?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1506629905607-d9e297d39d30?auto=format&fit=crop&w=900&q=80",
-];
-
 export default function ProductRowsBuilderPage() {
   const toast = useAdminToast();
   const [sections, setSections] = useState<PageSection[]>([]);
@@ -264,10 +253,15 @@ export default function ProductRowsBuilderPage() {
   const [editingId, setEditingId] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [isPreparingImages, setIsPreparingImages] = useState(false);
   const [error, setError] = useState("");
   const firstEditableSection = sections.find((section) => section.isActive) ?? sections[0] ?? null;
   const editorStepIndex = editorSteps.findIndex((step) => step.value === editorStep);
+
+  // Products with no photo at all come first: they need it most.
+  const needSecondPhoto = useMemo(
+    () => products.filter((product) => product.images.length < 2).sort((a, b) => a.images.length - b.images.length),
+    [products],
+  );
 
   const previewProducts = useMemo(() => {
     if (form.dataSource === "manual") {
@@ -394,37 +388,6 @@ export default function ProductRowsBuilderPage() {
       setError(getApiErrorMessage(saveError, "This could not be saved. Please try again."));
     } finally {
       setIsSaving(false);
-    }
-  };
-
-  const addDemoHoverImages = async () => {
-    const productsNeedingImages = products
-      .filter((product) => product.images.length < 2)
-      .slice(0, demoHoverImages.length);
-
-    if (!productsNeedingImages.length) {
-      toast.info("All loaded products already have hover images.");
-      return;
-    }
-
-    setIsPreparingImages(true);
-    try {
-      await Promise.all(
-        productsNeedingImages.map((product, index) => {
-          const firstImage = product.images[0] || demoHoverImages[index % demoHoverImages.length];
-          const secondImage = demoHoverImages[index % demoHoverImages.length];
-          return apiFetch(`/api/products/${product._id}`, {
-            method: "PATCH",
-            body: JSON.stringify({ images: [firstImage, secondImage] }),
-          });
-        }),
-      );
-      toast.success(`Added demo hover images to ${productsNeedingImages.length} products.`);
-      await loadData();
-    } catch (imageError) {
-      toast.error(getApiErrorMessage(imageError, "Unable to add demo hover images"));
-    } finally {
-      setIsPreparingImages(false);
     }
   };
 
@@ -813,25 +776,37 @@ export default function ProductRowsBuilderPage() {
                       onChange={(value) => updateForm("showWishlist", value)}
                     />
                   </div>
-                  <div className="mt-4 rounded-2xl border border-dashed border-zinc-700 bg-zinc-900 p-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-sm font-semibold text-white">Hover image demo data</p>
-                        <p className="mt-1 text-xs leading-5 text-zinc-500">
-                          Adds a second image to loaded products that only have one image, so the
-                          storefront can show an alternate angle on hover.
+                  {needSecondPhoto.length ? (
+                    <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
+                      <p className="text-sm font-semibold text-white">
+                        {needSecondPhoto.length === 1 ? "1 product needs" : `${needSecondPhoto.length} products need`} a second photo
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-zinc-400">
+                        On a computer, shoppers see the second photo when they point at a product. A back
+                        view or a photo of someone wearing it works well.
+                      </p>
+                      <ul className="mt-3 flex flex-wrap gap-2">
+                        {needSecondPhoto.slice(0, 6).map((product) => (
+                          <li key={product._id} className="min-w-0">
+                            <Link
+                              href={`/products/${product._id}`}
+                              target="_blank"
+                              className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                            >
+                              <span className="truncate">{product.name}</span>
+                              <span className="shrink-0 text-zinc-400">{product.images.length ? "1 photo" : "No photo"}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                      {needSecondPhoto.length > 6 ? (
+                        <p className="mt-3 text-xs text-zinc-400">
+                          And {needSecondPhoto.length - 6} more on the{" "}
+                          <Link href="/products" target="_blank" className="font-semibold text-emerald-400 underline underline-offset-4">Products page</Link>.
                         </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void addDemoHoverImages()}
-                        disabled={isPreparingImages || isLoading}
-                        className="h-10 shrink-0 border border-zinc-700 bg-zinc-950 px-4 text-xs font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:text-zinc-600"
-                      >
-                        {isPreparingImages ? "Adding..." : "Add demo hover images"}
-                      </button>
+                      ) : null}
                     </div>
-                  </div>
+                  ) : null}
                 </Panel>
               ) : null}
 

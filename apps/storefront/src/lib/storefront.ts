@@ -140,7 +140,8 @@ export type ProductListResponse = {
 
 export const apiBaseUrl = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 export const customerTokenKey = "shoppilot_customer_token";
-export const fallbackImage = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1400&q=80";
+/** Shown where a photo is missing. Use it through `StorePhoto`. */
+export const noPhotoImage = "/no-photo.svg";
 // Reads get long enough for a slow phone connection. Writes get longer, because giving up
 // on an order the server is still creating invites the shopper to place it twice.
 const apiTimeoutMs = 15000;
@@ -248,7 +249,7 @@ export function useStoreCurrency() {
   return symbol;
 }
 
-export const productImage = (product: Product) => product.images?.[0] || fallbackImage;
+export const productImage = (product: Product) => product.images?.find(Boolean) ?? "";
 
 export const categoryName = (category: Product["category"]) => (typeof category === "string" ? "Catalog" : category?.name ?? "Catalog");
 

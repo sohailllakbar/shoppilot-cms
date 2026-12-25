@@ -1,4 +1,3 @@
-import { responsiveImage } from "@shoppilot/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { buildInitialSelectedOptions, buildSelectedOptionSnapshots, firstMissingOption, hasVariantMatrix, isChoiceUnavailable, isPurchasable, normalizeProductOptions, optionLabel, resolveVariantForSelection, selectOption } from "../lib/productOptions";
@@ -9,6 +8,7 @@ import { notifyCartUpdated } from "./CartActionLink";
 import { notifyCartAdded } from "./miniCartEvents";
 import { ProductOptionSelector } from "./ProductOptionSelector";
 import { quickAddEvent } from "./quickAddEvents";
+import { StorePhoto } from "./StorePhoto";
 
 /** Mounted once in the layout; any product card can open it with openQuickAdd(product). */
 export function QuickAddSheet() {
@@ -76,12 +76,12 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
         <button ref={closeRef} type="button" aria-label="Close" onClick={onClose} className="absolute right-2 top-2 z-10 grid h-11 w-11 place-items-center rounded-full bg-white text-2xl leading-none hover:bg-slate-100">
           ×
         </button>
-        <img {...responsiveImage(image, [480, 800], 800)} sizes="340px" alt="" className="hidden w-[340px] shrink-0 bg-slate-100 object-cover sm:block" />
+        <StorePhoto src={image} widths={[480, 800]} defaultWidth={800} sizes="340px" alt="" className="hidden w-[340px] shrink-0 bg-slate-100 object-cover sm:block" />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-4 sm:px-7 sm:pt-8">
             <div className="flex gap-4 pr-11">
-              <img {...responsiveImage(image, [160, 320], 160)} sizes="72px" alt="" className="h-24 w-[72px] shrink-0 bg-slate-100 object-cover sm:hidden" />
+              <StorePhoto src={image} widths={[160, 320]} defaultWidth={160} sizes="72px" alt="" className="h-24 w-[72px] shrink-0 bg-slate-100 object-cover sm:hidden" />
               <div className="min-w-0">
                 <h2 id="quick-add-title" className="text-base font-medium leading-6 sm:text-xl">{product.name}</h2>
                 <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-base font-semibold">

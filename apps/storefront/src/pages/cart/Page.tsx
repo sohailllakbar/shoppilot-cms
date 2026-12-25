@@ -6,6 +6,7 @@ import { notifyCartUpdated } from "../../components/CartActionLink";
 import { PageBanner } from "../../components/PageBanner";
 import { addToBag, forgetShopper, getShopperToken, isExpiredShopper } from "../../lib/bag";
 import { formatMoney as formatStoreMoney, getCustomerToken, requestStorefrontApi, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
+import { StorePhoto } from "../../components/StorePhoto";
 
 type CartItem = {
   product: string | {
@@ -214,7 +215,7 @@ function CartContent() {
                   const lineKey = cartLineKey(item);
                   const slug = slugs.current.get(productId(item));
                   const busy = isSaving === lineKey;
-                  const image = item.image ? <img src={item.image} alt={item.name} className="h-full w-full object-cover" /> : null;
+                  const image = <StorePhoto src={item.image} alt={item.name} className="h-full w-full object-cover" />;
                   const imageClass = "block aspect-[3/4] w-24 shrink-0 overflow-hidden bg-slate-100 sm:w-32";
 
                   return (

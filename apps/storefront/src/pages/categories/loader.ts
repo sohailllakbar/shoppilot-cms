@@ -1,4 +1,4 @@
-import { fallbackImage, loadStorefrontApi, type Category } from "../../lib/storefront";
+import { loadStorefrontApi, type Category } from "../../lib/storefront";
 
 export type CategoryWithCount = Category & {
   productCount: number;
@@ -16,7 +16,7 @@ export async function categoriesLoader(): Promise<CategoriesLoaderData> {
     categories: items.map((category) => ({
       ...category,
       productCount: category.liveProductCount ?? 0,
-      featuredImage: category.coverImage || category.image || fallbackImage
+      featuredImage: category.coverImage || category.image || ""
     }))
   };
 }

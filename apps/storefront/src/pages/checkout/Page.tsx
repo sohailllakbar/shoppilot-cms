@@ -6,6 +6,7 @@ import { notifyCartUpdated } from "../../components/CartActionLink";
 import { forgetShopper, getShopperToken, isExpiredShopper } from "../../lib/bag";
 import { getCustomerToken, paymentOptions, requestStorefrontApi, StorefrontApiError, formatMoney as formatStoreMoney, setStorefrontStorageItem, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
 import { CheckoutPaused } from "../../components/StoreClosed";
+import { StorePhoto } from "../../components/StorePhoto";
 
 type CheckoutItem = {
   product: string;
@@ -279,7 +280,7 @@ export default function CheckoutPage() {
         {summary.items.map((item) => (
           <li key={`${item.product}-${item.variantId ?? item.selectedOptions?.map((option) => option.valueId).join("-") ?? "default"}`} className="flex gap-3">
             <div className="aspect-[3/4] w-16 shrink-0 overflow-hidden bg-slate-100">
-              {item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : null}
+              <StorePhoto src={item.image} alt="" className="h-full w-full object-cover" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold leading-5 text-slate-950">{item.name}</p>

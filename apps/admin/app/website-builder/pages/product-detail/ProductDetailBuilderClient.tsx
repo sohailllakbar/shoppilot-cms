@@ -35,7 +35,9 @@ import { AdminLayout } from "../../../components/AdminLayout";
 import { useAdminToast } from "../../../components/AdminToast";
 import { AuthGuard } from "../../../components/AuthGuard";
 import { apiFetch, getApiErrorMessage } from "../../../lib/api";
+import { storefrontUrl } from "../../../lib/storefront";
 import { useLeaveWarning } from "../../../lib/useLeaveWarning";
+import type { Product, ProductListResponse } from "../../../products/types";
 import type { SettingsResponse, StoreSettings } from "../../../settings/types";
 import { SaveBar } from "../../SaveBar";
 
@@ -383,13 +385,15 @@ const sectionLinks = [
   { id: "advanced", label: "Advanced Settings", icon: Settings2 }
 ];
 
-const storefrontPreviewPath = "/products/structured-mini-crossbody-bag";
-const storefrontPreviewBaseUrl = (
-  process.env.NEXT_PUBLIC_STOREFRONT_URL ??
-  process.env.NEXT_PUBLIC_APP_URL ??
-  "http://localhost:3000"
-).replace(/\/$/, "");
-const storefrontPreviewUrl = `${storefrontPreviewBaseUrl}${storefrontPreviewPath}`;
+type PreviewLink = { href: string; label: string; title: string };
+
+/** The page is the same for every product, so it is shown with one of the store's own. */
+const previewLinkFor = (products: Product[] | null): PreviewLink => {
+  if (!products) return { href: storefrontUrl("/products"), label: "Open store products", title: "Opens your store. Pick any product to see its page." };
+  const product = products.find((item) => item.images.length > 0) ?? products[0];
+  if (!product) return { href: "/products/new", label: "Add your first product", title: "Add a product to see its page in your store." };
+  return { href: storefrontUrl(`/products/${product.slug}`), label: "Preview in store", title: `Opens ${product.name} in your store. Save first to see your changes.` };
+};
 
 const styleOptions: Array<{ id: Template; title: string; description: string }> = [
   { id: "balanced", title: "Classic", description: "Balanced product media and buying column for most stores." },
@@ -682,6 +686,9 @@ export function ProductDetailBuilderClient() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  // Null while loading, or when the list could not be loaded.
+  const [products, setProducts] = useState<Product[] | null>(null);
+  const previewLink = previewLinkFor(products);
 
   const dirty = savedForm !== null && serialize(form) !== serialize(savedForm);
   useLeaveWarning(dirty);
@@ -703,6 +710,9 @@ export function ProductDetailBuilderClient() {
 
   useEffect(() => {
     void load();
+    apiFetch<ProductListResponse>("/api/products?page=1&limit=20&isActive=true")
+      .then((response) => setProducts(response.data?.items ?? null))
+      .catch(() => setProducts(null));
   }, []);
 
   const updateForm = <TKey extends keyof ProductPageForm>(field: TKey, value: ProductPageForm[TKey]) => {
@@ -837,7 +847,7 @@ export function ProductDetailBuilderClient() {
         <main className="min-w-0 overflow-x-clip rounded-3xl bg-zinc-950">
           <BuilderHeader
             isBusy={isLoading || isSaving}
-            previewUrl={storefrontPreviewUrl}
+            previewLink={previewLink}
             onReset={reset}
           />
 
@@ -1082,7 +1092,7 @@ export function ProductDetailBuilderClient() {
               sampleProfile={sampleProfile}
               onDeviceChange={setPreviewDevice}
               onSampleChange={setSampleProfile}
-              previewUrl={storefrontPreviewUrl}
+              previewLink={previewLink}
               hiddenOnMobile={mobileMode !== "preview"}
             />
           </div>
@@ -1092,7 +1102,7 @@ export function ProductDetailBuilderClient() {
   );
 }
 
-function BuilderHeader({ isBusy, previewUrl, onReset }: { isBusy: boolean; previewUrl: string; onReset: () => void }) {
+function BuilderHeader({ isBusy, previewLink, onReset }: { isBusy: boolean; previewLink: PreviewLink; onReset: () => void }) {
   return (
     <header className="border-b border-zinc-800 px-3 py-4 sm:px-4 lg:px-5">
       <div className="mx-auto flex max-w-[1800px] min-w-0 flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
@@ -1104,8 +1114,8 @@ function BuilderHeader({ isBusy, previewUrl, onReset }: { isBusy: boolean; previ
           </p>
         </div>
         <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center xl:w-auto xl:justify-end">
-          <Link href={previewUrl} target="_blank" className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-center text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 sm:px-4">
-            Preview storefront
+          <Link href={previewLink.href} title={previewLink.title} target="_blank" className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-center text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 sm:px-4">
+            {previewLink.label}
           </Link>
           <button type="button" onClick={onReset} disabled={isBusy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4">
             <RotateCcw className="h-4 w-4" />
@@ -1412,7 +1422,7 @@ function ProductDetailPreview({
   form,
   device,
   sampleProfile,
-  previewUrl,
+  previewLink,
   onDeviceChange,
   onSampleChange,
   hiddenOnMobile
@@ -1420,7 +1430,7 @@ function ProductDetailPreview({
   form: ProductPageForm;
   device: PreviewDevice;
   sampleProfile: SampleProfile;
-  previewUrl: string;
+  previewLink: PreviewLink;
   onDeviceChange: (device: PreviewDevice) => void;
   onSampleChange: (profile: SampleProfile) => void;
   hiddenOnMobile: boolean;
@@ -1445,7 +1455,7 @@ function ProductDetailPreview({
               <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">Responsive Canvas</p>
               <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">Storefront Preview</h2>
             </div>
-            <Link href={previewUrl} target="_blank" className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 hover:text-emerald-400">Open</Link>
+            <Link href={previewLink.href} title={previewLink.title} target="_blank" className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-400 hover:text-emerald-400">{previewLink.label}</Link>
           </div>
           <div className="mt-4 grid grid-cols-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-1">
             {(["desktop", "tablet", "mobile"] as const).map((item) => {

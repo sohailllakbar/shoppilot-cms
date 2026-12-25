@@ -18,7 +18,7 @@ import { WishlistHeartButton } from "./WishlistHeartButton";
 import { notifyWishlistUpdated } from "./WishlistActionLink";
 import {
   categoryName,
-  fallbackImage,
+  noPhotoImage,
   formatMoney,
   getCustomerToken,
   paymentOptions,
@@ -38,6 +38,7 @@ import {
   selectOption,
   type SelectedOptionSnapshot
 } from "../lib/productOptions";
+import { StorePhoto } from "./StorePhoto";
 
 type DetailSettings = {
   storeName: string;
@@ -319,8 +320,8 @@ type AttributeDisplayMode = "table" | "stacked" | "accordion";
 
 export function ProductDetailExperience({ product, relatedProducts, settings, zones }: ProductDetailExperienceProps) {
   const navigate = useNavigate();
-  const images = useMemo(() => (product.images?.length ? product.images : [fallbackImage]), [product.images]);
-  const [activeImage, setActiveImage] = useState(images[0] || fallbackImage);
+  const images = useMemo(() => (product.images?.length ? product.images : [noPhotoImage]), [product.images]);
+  const [activeImage, setActiveImage] = useState(images[0] || noPhotoImage);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
   const [quantity, setQuantity] = useState(1);
   const [isCartSaving, setIsCartSaving] = useState(false);
@@ -414,7 +415,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const purchaseButtonGridClass = purchaseButtonLayout === "inline" && showBuyNow ? "sm:grid-cols-2" : "";
 
   useEffect(() => {
-    setActiveImage(images[0] || fallbackImage);
+    setActiveImage(images[0] || noPhotoImage);
   }, [images]);
 
   useEffect(() => {
@@ -541,7 +542,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
           showThumbsBottom={showThumbsBottom}
           imageFit={settings.productPageImageFit || "cover"}
           imageAspectRatio={settings.productPageImageAspectRatio || "portrait"}
-          zoomMode={settings.productPageZoomMode || "hover"}
+          zoomMode={product.images?.length ? settings.productPageZoomMode || "hover" : "disabled"}
           badgePosition={settings.productPageBadgePosition || "top_left"}
           mobileGalleryMode={settings.productPageMobileGalleryMode || "thumbnails"}
           onSelectImage={setActiveImage}
@@ -973,7 +974,7 @@ function ProductGallery({
   const fitClass = imageFit === "contain" ? "object-contain" : "object-cover";
   const badgePositionClass = badgePosition === "top_right" ? "right-3 top-3 sm:right-4 sm:top-4" : badgePosition === "bottom_left" ? "bottom-3 left-3 sm:bottom-4 sm:left-4" : badgePosition === "bottom_right" ? "bottom-3 right-3 sm:bottom-4 sm:right-4" : "left-3 top-3 sm:left-4 sm:top-4";
   const activeIndex = Math.max(visibleImages.findIndex((image) => image === activeImage), 0);
-  const activeZoomImage = getHighResolutionImageUrl(activeImage || fallbackImage);
+  const activeZoomImage = getHighResolutionImageUrl(activeImage || noPhotoImage);
   const previousIndexRef = useRef(activeIndex);
   const previousImageRef = useRef(activeZoomImage);
   const [previousSlideImage, setPreviousSlideImage] = useState("");
@@ -1023,12 +1024,12 @@ function ProductGallery({
 
   const showPreviousImage = () => {
     const nextIndex = activeIndex <= 0 ? visibleImages.length - 1 : activeIndex - 1;
-    selectImage(visibleImages[nextIndex] || fallbackImage);
+    selectImage(visibleImages[nextIndex] || noPhotoImage);
   };
 
   const showNextImage = () => {
     const nextIndex = activeIndex >= visibleImages.length - 1 ? 0 : activeIndex + 1;
-    selectImage(visibleImages[nextIndex] || fallbackImage);
+    selectImage(visibleImages[nextIndex] || noPhotoImage);
   };
 
   useEffect(() => {
@@ -1132,13 +1133,10 @@ function ProductGallery({
             onMouseLeave={closeZoom}
             className={`product-zoom-frame group relative block w-full touch-pan-y overflow-hidden rounded-sm bg-[#f3f0eb] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${canOpenLightbox ? "cursor-zoom-in" : "cursor-default"}`}
           >
-            <img
+            <StorePhoto
               key={activeZoomImage}
               src={activeZoomImage}
               alt={productName}
-              onError={(event) => {
-                event.currentTarget.src = fallbackImage;
-              }}
               className={`product-zoom-image ${slideDirection === "next" ? "product-image-slide-next" : "product-image-slide-previous"} ${aspectClass} w-full bg-slate-100 ${fitClass} object-center transition duration-500`}
             />
             {previousSlideImage ? (
@@ -1308,7 +1306,7 @@ function LightboxStage({ src, alt }: { src: string; alt: string }) {
         if (event.deltaY > 0 && zoomed) toggle(event.clientX, event.clientY);
       }}
     >
-      <img
+      <StorePhoto
         src={src}
         alt={alt}
         draggable={false}
@@ -1327,7 +1325,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function getHighResolutionImageUrl(image: string) {
-  if (!image) return fallbackImage;
+  if (!image) return noPhotoImage;
 
   try {
     const url = new URL(image);
@@ -1400,12 +1398,9 @@ function GalleryThumb({
         compact ? "h-20 w-20" : "h-[118px] w-full"
       } ${isActive ? "opacity-100 ring-2 ring-slate-950" : "opacity-55 ring-slate-200"}`}
     >
-      <img
+      <StorePhoto
         src={image}
         alt={`${productName} view ${index + 1}`}
-        onError={(event) => {
-          event.currentTarget.src = fallbackImage;
-        }}
         className="h-full w-full object-cover"
       />
     </button>

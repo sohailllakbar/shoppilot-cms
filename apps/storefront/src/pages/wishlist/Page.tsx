@@ -8,6 +8,7 @@ import { notifyWishlistUpdated } from "../../components/WishlistActionLink";
 import { clearCustomerToken, formatMoney, getCustomerToken, productImage, requestStorefrontApi, StorefrontApiError, useStoreCurrency, type Product } from "../../lib/storefront";
 import { needsOptionChoice } from "../../lib/productOptions";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
+import { StorePhoto } from "../../components/StorePhoto";
 
 // The product is null when it was deleted after being saved.
 type WishlistItem = { _id: string; product: Product | null };
@@ -141,7 +142,7 @@ function WishlistCard({ product, currency, busy, added, onRemove, onAdd }: { pro
     <li className="flex min-w-0 flex-col">
       <div className="relative aspect-[3/4] overflow-hidden bg-slate-100">
         <Link to={`/products/${product.slug}`} className="block h-full w-full">
-          <img src={productImage(product)} alt={product.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+          <StorePhoto src={productImage(product)} alt={product.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
         </Link>
         <button type="button" disabled={busy} onClick={() => onRemove(product._id)} aria-label={`Remove ${product.name} from wishlist`} className="absolute right-2 top-2 grid h-10 w-10 place-items-center rounded-full bg-white/95 text-brand-ink shadow-sm hover:bg-brand hover:text-on-brand">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>

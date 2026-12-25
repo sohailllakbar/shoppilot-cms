@@ -8,6 +8,7 @@ import { PageBanner } from "../../components/PageBanner";
 import { ReturnRequest, type OrderReturns } from "../../components/ReturnRequest";
 import { formatMoney, getStorefrontStorageItem, requestStorefrontApi, useStoreCurrency } from "../../lib/storefront";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
+import { StorePhoto } from "../../components/StorePhoto";
 
 type TrackedOrder = OrderProgressData & {
   orderNumber: string;
@@ -80,7 +81,7 @@ export default function TrackOrderPage() {
               {order.items.map((item, index) => (
                 <li key={index} className="flex gap-3 py-4">
                   <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden bg-slate-100">
-                    {item.image ? <img src={item.image} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
+                    <StorePhoto src={item.image} alt="" loading="lazy" className="h-full w-full object-cover" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-slate-950">{item.name}</p>
