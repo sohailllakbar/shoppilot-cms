@@ -401,6 +401,7 @@ export function ProductDetailBuilderClient() {
                   </BuilderSection>
 
                   <BuilderSection id="information" active={activeSection === "information"} title="Product Information" description="Choose exactly which product facts appear beside the gallery, then arrange them in the order customers should read them.">
+                    <SupportNote>The name, the price and the short description stand above the sizes. The other facts stand under the Add to bag button, so a shopper on a phone reaches the sizes sooner.</SupportNote>
                     <ProductInfoBlockEditor
                       blocks={form.productPageInfoBlocks}
                       onToggle={toggleInfoBlock}

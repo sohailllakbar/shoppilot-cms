@@ -144,7 +144,7 @@ export type ProductPageForm = {
 
 /** Every list of defaults here matches what the API gives a new store (settings.service.ts). A test checks it. */
 export const productInfoBlockDefinitions: ProductInfoBlockDefinition[] = [
-  { id: "productLabel", title: "Product label", description: "Small eyebrow text above the product name.", defaultLabel: "Product detail", editableLabel: true, icon: Tag },
+  { id: "productLabel", title: "Product label", description: "A few words of your own above the name, such as New season. The standard words are not shown.", defaultLabel: "Product detail", editableLabel: true, icon: Tag },
   { id: "title", title: "Product title", description: "The product name from the catalog.", defaultLabel: "Product title", editableLabel: false, required: true, icon: Type },
   { id: "shortDescription", title: "Short description", description: "A compact product summary when available.", defaultLabel: "Short description", editableLabel: false, icon: Text },
   { id: "price", title: "Price", description: "Current price and compare-at price when discounted.", defaultLabel: "Price", editableLabel: false, required: true, icon: CircleDollarSign },
@@ -159,9 +159,9 @@ export const productInfoBlockDefinitions: ProductInfoBlockDefinition[] = [
 
 export const defaultProductInfoBlocks = productInfoBlockDefinitions.map((block, index) => ({
   id: block.id,
-  enabled: true,
+  enabled: block.id !== "productLabel",
   order: index,
-  customLabel: block.defaultLabel,
+  customLabel: block.id === "productLabel" ? "" : block.defaultLabel,
   settings: {}
 }));
 
@@ -324,7 +324,7 @@ export const defaultForm: ProductPageForm = {
   productPageAttributesTitle: "Specifications",
   productPageAttributesDisplayMode: "table",
   productPageShowAttributeGroups: true,
-  productPageShowVariantSummary: true,
+  productPageShowVariantSummary: false,
   productPageVariantSummaryLabel: "Selected options",
   productPageMobileAttributesMode: "accordion",
   productPageInfoBlocks: defaultProductInfoBlocks,

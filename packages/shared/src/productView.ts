@@ -101,3 +101,18 @@ export const galleryStrips = (
     phone: settings.productPageMobileGalleryMode !== "swipe_only"
   };
 };
+
+const blocksAboveChoices = new Set(["productLabel", "title", "shortDescription", "price", "discountBadge"]);
+
+/**
+ * What stands above the sizes and the buttons, and what stands below them. On a phone a shopper
+ * should reach the sizes right after the price, not after the category, the SKU and the tags.
+ */
+export const splitInfoBlocks = <Block extends { id: string; customLabel?: string }>(blocks: Block[]) => {
+  // The standard words above the name tell a shopper nothing. The owner's own words do.
+  const useful = blocks.filter((block) => block.id !== "productLabel" || !["", "product detail"].includes((block.customLabel ?? "").trim().toLowerCase()));
+  return {
+    above: useful.filter((block) => blocksAboveChoices.has(block.id)),
+    below: useful.filter((block) => !blocksAboveChoices.has(block.id))
+  };
+};

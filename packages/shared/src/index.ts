@@ -27,3 +27,6 @@ export * from "./productOptions";
 export * from "./productView";
 
 export * from "./homeSections";
+
+export * from "./shopLook";
+export * from "./shopVideo";

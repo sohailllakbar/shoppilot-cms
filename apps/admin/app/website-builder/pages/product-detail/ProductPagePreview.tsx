@@ -16,6 +16,7 @@ import {
   returnsSummary,
   selectOption,
   shownSections,
+  splitInfoBlocks,
   visibleAttributes,
   visibleSizeChart,
   whatsappLink
@@ -225,6 +226,9 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
   const buttonHeight = { large: "h-12", standard: "h-10", compact: "h-9" }[form.productPagePurchaseButtonSize];
   const mainButton: CSSProperties = view.canBuy ? { backgroundColor: palette.brand, color: palette.onBrand } : { backgroundColor: "#cbd5e1", color: "#ffffff" };
   const mainLabel = view.canBuy ? form.productPagePrimaryCtaLabel || "Add to bag" : form.productPageSoldOutLabel || "Sold out";
+  const infoBlocks = splitInfoBlocks(
+    normalizeProductInfoBlocks(form.productPageInfoBlocks, form).filter((block) => block.enabled && (form.productPageShowWishlistButton || block.id !== "wishlist"))
+  );
   const askOnWhatsapp = whatsappLink(settings?.socialLinks?.whatsapp, { currency: settings?.currency, text: "" });
 
   return (
@@ -254,11 +258,9 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
 
           <div className="min-w-0">
             <div className="space-y-3">
-              {normalizeProductInfoBlocks(form.productPageInfoBlocks, form)
-                .filter((block) => block.enabled && (form.productPageShowWishlistButton || block.id !== "wishlist"))
-                .map((block) => (
-                  <InfoBlock key={block.id} block={block} product={product} view={view} categoryName={categoryName || "Catalog"} money={formatMoney} />
-                ))}
+              {infoBlocks.above.map((block) => (
+                <InfoBlock key={block.id} block={block} product={product} view={view} categoryName={categoryName || "Catalog"} money={formatMoney} />
+              ))}
             </div>
 
             {options.map((option) => (
@@ -293,25 +295,23 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
             ))}
 
             {form.productPageShowVariantSummary && view.chosen.length ? (
-              <div className={`mt-4 rounded-[12px] border ${line} bg-[#ffffff] px-3 py-3 text-[12px]`}>
-                <div className={`text-[10px] font-black ${caps} ${faint}`}>{form.productPageVariantSummaryLabel.trim() || "Selected options"}</div>
-                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 font-semibold">
-                  {view.chosen.map((option) => <span key={option.optionId}>{optionLabel(option.optionLabel)}: {option.valueLabel}</span>)}
-                </div>
-                {view.variant ? <div className={`mt-1 ${soft}`}>{view.variant.stock} in stock</div> : null}
+              <div className={`mt-4 text-[12px] leading-5 ${soft}`}>
+                {form.productPageVariantSummaryLabel.trim() || "Selected options"}: <span className="font-semibold text-[#020617]">{view.chosen.map((option) => option.valueLabel).join(", ")}</span>
+                {view.variant ? ` · ${view.variant.stock} in stock` : ""}
               </div>
             ) : null}
 
             {view.lowStockLabel ? <div className={`mt-4 rounded-[12px] border border-[#fde68a] bg-[#fffbeb] px-3 py-2 text-center text-[10px] font-black text-[#92400e] ${caps}`}>{view.lowStockLabel}</div> : null}
 
-            {form.productPageShowQuantitySelector ? (
-              <div className="mt-4 flex h-10 w-28 items-center justify-between rounded-full border border-[#020617] bg-[#ffffff] px-4 text-[13px] font-bold">
-                <span className={faint}>-</span><span>1</span><span>+</span>
-              </div>
-            ) : null}
-
             <div className={`mt-4 grid gap-2 text-center text-[11px] font-black ${caps} ${form.productPagePurchaseButtonLayout === "inline" && form.productPageShowBuyNow && isDesktop ? "grid-cols-2" : ""}`}>
-              <div style={mainButton} className={`flex items-center justify-center rounded-full px-3 ${buttonHeight}`}>{mainLabel}</div>
+              <div className="flex gap-2">
+                {form.productPageShowQuantitySelector ? (
+                  <div className={`flex w-24 shrink-0 items-center justify-between rounded-full border border-[#020617] bg-[#ffffff] px-4 text-[13px] font-bold ${buttonHeight}`}>
+                    <span className={faint}>-</span><span>1</span><span>+</span>
+                  </div>
+                ) : null}
+                <div style={mainButton} className={`flex flex-1 items-center justify-center rounded-full px-3 ${buttonHeight}`}>{mainLabel}</div>
+              </div>
               {form.productPageShowBuyNow ? (
                 <div style={view.canBuy ? { borderColor: palette.brandInk, color: palette.brandInk } : { borderColor: "#e2e8f0", color: "#94a3b8" }} className={`flex items-center justify-center rounded-full border bg-[#ffffff] px-3 ${buttonHeight}`}>
                   {form.productPageBuyNowLabel || "Buy it now"}
@@ -324,6 +324,13 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
               <div className={`mt-3 text-[11px] underline underline-offset-2 ${soft}`}>Is your choice sold out? We can tell you when it is back.</div>
             ) : null}
             {askOnWhatsapp ? <div className="mt-2 flex h-10 items-center justify-center rounded-full border border-[#cbd5e1] text-[12px] font-semibold">Ask on WhatsApp</div> : null}
+
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              {infoBlocks.below.map((block) => (
+                <InfoBlock key={block.id} block={block} product={product} view={view} categoryName={categoryName || "Catalog"} money={formatMoney} />
+              ))}
+              <span className="inline-flex h-9 items-center text-[12px] font-bold">Share</span>
+            </div>
 
             {form.productPageShowTrustNotes && trustBlocks.length ? (
               <div className={`mt-4 ${form.productPageTrustBlockLayout === "cards" ? `grid gap-2 ${device === "mobile" ? "" : "grid-cols-2"}` : form.productPageTrustBlockLayout === "inline" ? `space-y-3 border-t ${line} pt-4` : `divide-y divide-[#e2e8f0] rounded-[8px] border ${line} bg-[#ffffff]`}`}>

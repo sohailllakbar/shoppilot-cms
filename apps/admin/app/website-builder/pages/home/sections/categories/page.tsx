@@ -107,7 +107,7 @@ const emptyForm: CategorySectionForm = {
   sortOrder: "20",
   titleDisplayMode: "always",
   desktopColumns: "3",
-  mobileColumns: "1",
+  mobileColumns: "2",
   aspectRatio: "4/5",
   overlayStrength: "medium",
   showButton: true,

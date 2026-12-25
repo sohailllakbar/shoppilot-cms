@@ -49,7 +49,7 @@ export function useCartCount() {
   return count;
 }
 
-export function CartActionLink({ label = "Basket", className = "inline-flex" }: { label?: string; className?: string }) {
+export function CartActionLink({ label = "Bag", className = "inline-flex" }: { label?: string; className?: string }) {
   const count = useCartCount();
 
   return (

@@ -10,6 +10,9 @@ import { cardPhoto, WidePhoto } from "../../components/StorePhoto";
 import { paymentOptions, type Category, type Collection, type Product } from "../../lib/storefront";
 import { fallbackSettings, type HomeLoaderData, type PageSection, type Settings, type Testimonial } from "./loader";
 import { standardSections } from "./standardSections";
+import { ProductTabs } from "../../components/home/ProductTabs";
+import { ShopLook } from "../../components/home/ShopLook";
+import { ShopVideos } from "../../components/home/ShopVideos";
 import { renderRouterLink } from "../../components/renderRouterLink";
 
 const formatMoney = (value: number, settings: Settings) => `${settings.currencySymbol || settings.currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
@@ -46,13 +49,19 @@ export default function HomePage() {
   );
 }
 
+const shopBlocks = {
+  shop_look: [ShopLook, "Shop the Look"],
+  product_tabs: [ProductTabs, "Find Your Style"],
+  shop_videos: [ShopVideos, "Watch & Shop"]
+} as const;
+
 function DynamicSection({ section, settings, categories, collections, products, latestProducts, featuredProducts, testimonials }: { section: PageSection; settings: Settings; categories: Category[]; collections: Collection[]; products: Product[]; latestProducts: Product[]; featuredProducts: Product[]; testimonials: Testimonial[] }) {
   if (section.type === "category_grid") {
     // Shoppers should not read about what the store has not added yet.
     if (!categories.length) return null;
     const settings = section.settings ?? {};
     const selectedDesktopColumns = settings.desktopColumns ?? "3";
-    const mobileColumns = settings.mobileColumns ?? "1";
+    const mobileColumns = settings.mobileColumns ?? "2";
     const desktopColumns = String(Math.max(1, Math.min(Number(selectedDesktopColumns) || 3, categories.length || Number(selectedDesktopColumns) || 3)));
     const gridClass = [
       mobileColumns === "2" ? "grid-cols-2" : "grid-cols-1",
@@ -76,7 +85,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
     if (!collections.length) return null;
     const settings = section.settings ?? {};
     const selectedDesktopColumns = settings.desktopColumns ?? "3";
-    const mobileColumns = settings.mobileColumns ?? "1";
+    const mobileColumns = settings.mobileColumns ?? "2";
     const desktopColumns = String(Math.max(1, Math.min(Number(selectedDesktopColumns) || 3, collections.length || Number(selectedDesktopColumns) || 3)));
     const gridClass = [
       mobileColumns === "2" ? "grid-cols-2" : "grid-cols-1",
@@ -197,6 +206,11 @@ function DynamicSection({ section, settings, categories, collections, products, 
     return <PromotionalBannerSection section={section} />;
   }
 
+  if (section.type === "shop_look" || section.type === "product_tabs" || section.type === "shop_videos") {
+    const [Block, title] = shopBlocks[section.type];
+    return <Block section={section} heading={<SectionHeading section={section} fallback={title} centered />} currency={settings.currencySymbol || settings.currency} />;
+  }
+
   if (section.type === "reviews") {
     return <TestimonialsSection section={section} testimonials={testimonials} />;
   }
@@ -220,21 +234,18 @@ function DynamicSection({ section, settings, categories, collections, products, 
 function getSectionProducts(section: PageSection, sources: { products: Product[]; latestProducts: Product[]; featuredProducts: Product[] }) {
   if (section.linkedProducts.length) return section.linkedProducts.filter((product) => product.isActive !== false);
   if (section.dataSource === "featured_products") return sources.featuredProducts.length ? sources.featuredProducts : sources.products.filter((product) => product.isFeatured);
-  if (section.dataSource === "sale_products") return sources.latestProducts.filter((product) => product.discountPrice !== null || Boolean(product.saleLabel));
-  if (section.dataSource === "category_products" && section.linkedCategory) {
-    const categoryId = typeof section.linkedCategory === "string" ? section.linkedCategory : section.linkedCategory._id;
-    return sources.latestProducts.filter((product) => typeof product.category !== "string" && product.category?._id === categoryId);
-  }
+  // The API looks through the whole shop for these two. None sent means there are none.
+  if (section.dataSource === "sale_products" || section.dataSource === "category_products") return [];
   return sources.latestProducts;
 }
 
 function SectionHeading({ section, fallback, centered = false }: { section: PageSection; fallback: string; centered?: boolean }) {
   const settings = section.settings ?? {};
   const isCollectionSection = section.type === "category_grid" || section.type === "collection_grid";
-  const isProductSection = section.type === "product_grid";
+  const isProductSection = section.type === "product_grid" || section.type in shopBlocks;
   const rawTitle = section.title || fallback;
   const title = isCollectionSection && /edit$/i.test(rawTitle.trim()) ? (section.type === "collection_grid" ? "Shop by Collection" : "Shop by Category") : rawTitle;
-  const showDescription = isCollectionSection || isProductSection ? settings.showDescription === true : false;
+  const showDescription = section.type in shopBlocks || (isCollectionSection || isProductSection ? settings.showDescription === true : false);
 
   return (
     <div className={`${centered ? "mx-auto text-center" : ""} px-4 sm:px-6 lg:px-8`}>
@@ -254,7 +265,7 @@ function CollectionCard({ category, section }: { category: Category; section: Pa
 
 function ImageLinkCard({ item, href, section, label }: { item: Pick<Category, "_id" | "name" | "slug" | "description" | "image"> | Pick<Collection, "_id" | "name" | "slug" | "description" | "image">; href: string; section: PageSection; label: "category" | "collection" }) {
   const settings = section.settings ?? {};
-  const titleMode = settings.titleDisplayMode ?? "hidden";
+  const titleMode = settings.titleDisplayMode ?? "always";
   const showTitle = titleMode !== "hidden";
   const hoverTitle = titleMode === "hover";
   const showButton = settings.showButton !== false;
