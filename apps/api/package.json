@@ -4,11 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json",
     "dev": "tsx watch src/server.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "verify": "tsx src/scripts/verifyAll.ts",
     "migrate:multi-tenant": "tsx src/scripts/migrate-multi-tenant.ts"
   },
   "dependencies": {

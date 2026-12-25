@@ -17,6 +17,8 @@ const hasIndex = (indexes: Array<{ key: Record<string, unknown> }>, key: Record<
 
 const run = async () => {
   await connectDatabase();
+  // Connecting starts building the indexes; on a new database they may not be there yet.
+  await Promise.all([OrderModel.init(), ProductModel.init()]);
 
   const orderIndexes = await OrderModel.collection.indexes();
   const productIndexes = await ProductModel.collection.indexes();
