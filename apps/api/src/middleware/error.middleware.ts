@@ -21,6 +21,15 @@ const formatDuplicateKeyMessage = (error: MongoDuplicateKeyError) => {
   return `${readableField.charAt(0).toUpperCase()}${readableField.slice(1)} already exists`;
 };
 
+const { MongoNetworkError, MongoServerSelectionError, MongoNotConnectedError, MongoTopologyClosedError } = mongoose.mongo;
+const outages = [mongoose.Error.MongooseServerSelectionError, MongoServerSelectionError, MongoNetworkError, MongoNotConnectedError, MongoTopologyClosedError];
+
+/** The database cannot be reached. Nothing is wrong with what was asked, so trying again later helps. */
+export const isDatabaseOutage = (error: unknown) =>
+  outages.some((kind) => error instanceof kind) || (error instanceof mongoose.Error && error.message.includes("buffering timed out"));
+
+export const outageMessage = "We could not reach the store just now. Please try again in a moment.";
+
 export const errorMiddleware: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof multer.MulterError) {
     sendError(
@@ -64,6 +73,13 @@ export const errorMiddleware: ErrorRequestHandler = (error, _req, res, _next) =>
 
   if (isMongoDuplicateKeyError(error)) {
     sendError(res, 409, formatDuplicateKeyMessage(error));
+    return;
+  }
+
+  if (isDatabaseOutage(error)) {
+    logger.error("The database cannot be reached", { error: (error as Error).message });
+    res.setHeader("Retry-After", "10");
+    sendError(res, 503, outageMessage);
     return;
   }
 
