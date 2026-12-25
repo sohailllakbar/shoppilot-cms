@@ -51,7 +51,7 @@ Status: `[ ]` to do, `[~]` in progress, `[x]` done.
 | | Task | Done when |
 | --- | --- | --- |
 | [x] | **14. Guides.** Going-live steps, an owner's guide in simple words, up-to-date API list and Postman file. | A new person can start the project and a new store by following them. |
-| [ ] | **15. Final check.** All tests, production builds started for real, one last trip through the store. | Everything passes on `main`. |
+| [x] | **15. Final check.** All tests, production builds started for real, one last trip through the store. | Everything passes on `main`. |
 
 ## Only the store owner can do these
 
@@ -62,6 +62,8 @@ They need a decision, a real fact or a password, so they are never guessed. They
 - Real store name, email, WhatsApp number and, if wanted, bank details.
 - Real product photos, and measurements for the size charts.
 - Email sending account (SMTP), web address, hosting and database plan. These can cost money.
+- Run `pnpm --filter @shoppilot/api run create-admin` once on the real database: it makes your own platform
+  admin and switches off the old one, whose password was public.
 - Change the admin password before going live.
 - Say yes to deleting the old test records in the real store.
 

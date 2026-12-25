@@ -326,7 +326,7 @@ function CatalogEmptyState({ term, hasFilters, isPastTheEnd, isWholeShop, clearH
       <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-500">{description}</p>
       <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
         {isPastTheEnd || hasFilters ? <Link to={clearHref} className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{isPastTheEnd ? "Back to the first page" : "Clear filters"}</Link> : null}
-        <Link to={isEmptyShop ? "/" : "/products"} className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-brand px-5 py-3 text-sm font-bold text-on-brand shadow-lg transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{isEmptyShop ? "Go to the home page" : "See all products"}</Link>
+        {hasFilters && clearHref === "/products" ? null : <Link to={isEmptyShop ? "/" : "/products"} className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-brand px-5 py-3 text-sm font-bold text-on-brand shadow-lg transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{isEmptyShop ? "Go to the home page" : "See all products"}</Link>}
       </div>
     </div>
   );

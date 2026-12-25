@@ -61,11 +61,11 @@ const waitFor = async (name: string, port: number, path: string) => {
   throw new Error(`FAILED: the ${name} did not start within 30 seconds`);
 };
 
-const send = async <T>(path: string, body: unknown, token?: string) => {
+const send = async <T>(path: string, body: unknown, token?: string, method = "POST") => {
   const response = await fetch(`${apiUrl}${path}`, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json", "x-store-slug": slug, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-    body: JSON.stringify(body)
+    ...(body ? { body: JSON.stringify(body) } : {})
   });
   const answer = (await response.json()) as { message?: string; data: T };
   if (!response.ok) throw new Error(`FAILED: ${path} answered ${response.status}: ${answer.message ?? ""}`);
@@ -119,12 +119,18 @@ const run = async () => {
   check(sitemap!.text.includes("/products/first-lawn-dress"), "search engines find the product");
 
   const bag = await send<{ guestToken: string }>("/api/cart", { product: product._id, quantity: 1 });
-  const { order } = await send<{ order: { totalAmount: number } }>(
+  const { order } = await send<{ order: { _id: string; totalAmount: number } }>(
     "/api/checkout",
     { customerName: "First Shopper", customerEmail: "shopper@example.com", customerPhone: "03000000000", shippingAddress: "House 1, Street 1", city: "Lahore", paymentMethod: "cash_on_delivery" },
     bag.guestToken
   );
   check(order.totalAmount >= 2500, "a visitor buys it without an account");
+
+  const seen = await send<{ order: { customerName: string } }>(`/api/orders/${order._id}`, null, token, "GET");
+  const moved = await send<{ order: { status: string } }>(`/api/orders/${order._id}/status`, { status: "confirmed" }, token, "PATCH");
+  const left = await send<{ product: { stock: number } }>("/api/products/slug/first-lawn-dress", null, undefined, "GET");
+  check(seen.order.customerName === "First Shopper" && moved.order.status === "confirmed", "the owner sees the order and confirms it");
+  check(left.product.stock === 2, "one piece less is for sale");
 };
 
 run()
