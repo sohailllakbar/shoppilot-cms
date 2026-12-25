@@ -3,8 +3,6 @@ import { CatalogPageShell } from "../../components/catalog/CatalogPage";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import type { CollectionLoaderData } from "./loader";
 
-export { collectionDetailLoader } from "./loader";
-
 export default function CollectionPage() {
   const { data, params, page, settingsData, categories, filterOptions } = useLoaderData() as CollectionLoaderData;
   const { collection } = data;

@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-export default defineConfig({
+export default defineConfig(({ isSsrBuild }) => ({
   plugins: [react()],
   server: {
     port: 3000,
@@ -11,6 +11,9 @@ export default defineConfig({
   },
   build: {
     outDir: "dist",
-    sourcemap: true
-  }
-});
+    sourcemap: true,
+    copyPublicDir: !isSsrBuild
+  },
+  // The store's web server brings its packages along, so it runs without node_modules.
+  ...(isSsrBuild ? { ssr: { noExternal: true as const }, define: { "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV ?? "production") } } : {})
+}));

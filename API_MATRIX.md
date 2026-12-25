@@ -115,7 +115,7 @@ Set `TRUST_PROXY` to the number of proxies in front of the API (`true` counts as
 
 **Module status:** Ready for Postman Testing
 
-Tenant context is seeded for every request by `tenantContextMiddleware`. Public storefront requests should send `X-Store-Slug: <store-slug>`; single-store/local deployments may use `DEFAULT_STORE_ID`. Tenant-scoped models fail closed when no store context exists unless a deliberate internal bypass is used.
+Tenant context is seeded for every request by `tenantContextMiddleware`. Public storefront requests should send `X-Store-Slug: <store-slug>`. A plain `GET` without that header may name the store as `?_store=<store-slug>` instead: the storefront does this for public reads, so the browser does not have to ask for CORS permission first. Anything that changes data still needs the header; single-store/local deployments may use `DEFAULT_STORE_ID`. Tenant-scoped models fail closed when no store context exists unless a deliberate internal bypass is used.
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|

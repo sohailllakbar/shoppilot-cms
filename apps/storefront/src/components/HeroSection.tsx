@@ -5,6 +5,7 @@ import { normalizeBannerConfig, normalizeConfig, normalizeSliderConfig, normaliz
 import { BannerHero, SliderHero, SplitHero, TextOverImageHero } from "@shoppilot/shared/react";
 import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
 import { renderRouterLink } from "./renderRouterLink";
+import { WidePhoto } from "./StorePhoto";
 
 export type PublicHero = {
   pageKey: string;
@@ -357,23 +358,35 @@ function SlideBackground({ hero, slide, index, activeIndex }: { hero: PublicHero
   return (
     <div aria-hidden={!active} className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out motion-reduce:transition-none ${desktopImage ? "" : "bg-brand"} ${state}`}>
       {desktopImage ? (
-        <picture>
-          <source media="(max-width: 640px)" srcSet={mobileImage} />
-          <img
-            src={desktopImage}
-            alt={active ? slide.imageAlt || hero.media.imageAlt || slide.title || hero.content.title : ""}
-            className={`h-full w-full bg-slate-100 ${heroObjectFit(hero)}`}
-            style={{ objectPosition: heroObjectPosition(hero) }}
-            loading={index === 0 ? "eager" : "lazy"}
-            decoding="async"
-            fetchPriority={index === 0 ? "high" : "auto"}
-            sizes="100vw"
-          />
-        </picture>
+        <WidePhoto
+          src={desktopImage}
+          phoneSrc={mobileImage}
+          alt={active ? slide.imageAlt || hero.media.imageAlt || slide.title || hero.content.title : ""}
+          className={`h-full w-full bg-slate-100 ${heroObjectFit(hero)}`}
+          style={{ objectPosition: heroObjectPosition(hero) }}
+          loading={index === 0 ? "eager" : "lazy"}
+          decoding="async"
+          fetchPriority={index === 0 ? "high" : "auto"}
+        />
       ) : null}
     </div>
   );
 }
+
+/** Whether the hero says what the store is. A banner or slider is only pictures, so then the home page needs a heading of its own. */
+export const hasMainHeading = (hero: PublicHero | null) => {
+  if (!hero?.isEnabled) return false;
+  if (hero.heroStyle === "background_image" && hero.textOverImage) {
+    const { advanced, content } = normalizeConfig(hero.textOverImage);
+    return advanced.headingTag === "h1" && Boolean(content.heading.trim());
+  }
+  if (hero.heroStyle === "split_layout" && hero.split) {
+    const { advanced, panels } = normalizeSplitConfig(hero.split);
+    return advanced.headingTag === "h1" && panels.some((panel) => panel.kind === "words" && panel.content.heading.trim());
+  }
+  if (hero.heroStyle === "designed_banner" || (hero.heroStyle === "slider" && hero.bannerSlider)) return false;
+  return hero.content.headingTag === "h1" && Boolean(hero.content.title.trim());
+};
 
 export function HeroSection({ hero }: { hero: PublicHero | null }) {
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
@@ -454,10 +467,7 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
     const bannerFrameClass = `block w-full overflow-hidden ${hasPhoneBanner ? "hb-phone-natural " : ""}${isFullWidth ? "" : radiusClasses[hero.design.borderRadius]}`;
     const bannerFrameStyle = { aspectRatio: designedBannerAspectRatio(hero), maxHeight: "85vh" };
     const bannerImageEl = (
-      <picture className="block h-full w-full">
-        <source media="(max-width: 640px)" srcSet={mobileImage} />
-        <img src={desktopImage} alt={hero.media.imageAlt || hero.content.title || "Store hero"} className={`block h-full w-full bg-slate-100 ${imageFitClass}`} style={{ objectPosition: heroObjectPosition(hero) }} decoding="async" fetchPriority="high" sizes="100vw" />
-      </picture>
+      <WidePhoto src={desktopImage} phoneSrc={mobileImage} pictureClassName="block h-full w-full" alt={hero.media.imageAlt || hero.content.title || "Store hero"} className={`block h-full w-full bg-slate-100 ${imageFitClass}`} style={{ objectPosition: heroObjectPosition(hero) }} decoding="async" fetchPriority="high" />
     );
     return (
       <section className={`bg-white ${isFullWidth ? "w-full overflow-hidden" : ""} ${sectionPadding} ${deviceVisibilityClass(hero.deviceVisibility)}`}>
@@ -499,7 +509,7 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
       <section className={`bg-white ${deviceVisibilityClass(hero.deviceVisibility)}`}>
         <div className="mx-auto grid max-w-7xl gap-0 px-4 py-6 sm:px-6 md:grid-cols-2 lg:px-8 xl:max-w-[90rem]">
           <div className={`${imageFirst ? "md:order-1" : "md:order-2"} overflow-hidden rounded-3xl bg-slate-100`}>
-            <img src={sideImage} alt={hero.media.imageAlt || hero.content.title} className={`h-[420px] w-full md:h-[480px] lg:h-[560px] xl:h-[620px] 2xl:h-[680px] ${heroObjectFit(hero)}`} style={{ objectPosition: heroObjectPosition(hero) }} />
+            <WidePhoto src={sideImage} sizes="(min-width: 768px) 50vw, 100vw" fetchPriority="high" alt={hero.media.imageAlt || hero.content.title} className={`h-[420px] w-full md:h-[480px] lg:h-[560px] xl:h-[620px] 2xl:h-[680px] ${heroObjectFit(hero)}`} style={{ objectPosition: heroObjectPosition(hero) }} />
           </div>
           <div className={`${imageFirst ? "md:order-2" : "md:order-1"} flex items-center bg-slate-950 px-5 py-10 text-white sm:px-8 md:rounded-3xl md:px-8 lg:px-10 xl:px-14`}>
             <HeroCopy hero={hero} />
@@ -562,10 +572,7 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
           ) : (
             <div className="absolute inset-0">
               {desktopImage ? (
-                <picture>
-                  <source media="(max-width: 640px)" srcSet={mobileImage} />
-                  <img src={desktopImage} alt={activeSlide?.imageAlt || hero.media.imageAlt || title} className={`h-full w-full bg-slate-100 ${heroObjectFit(hero)}`} style={{ objectPosition: heroObjectPosition(hero) }} decoding="async" fetchPriority="high" sizes="100vw" />
-                </picture>
+                <WidePhoto src={desktopImage} phoneSrc={mobileImage} alt={activeSlide?.imageAlt || hero.media.imageAlt || title} className={`h-full w-full bg-slate-100 ${heroObjectFit(hero)}`} style={{ objectPosition: heroObjectPosition(hero) }} decoding="async" fetchPriority="high" />
               ) : null}
             </div>
           )}

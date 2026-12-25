@@ -1,0 +1,118 @@
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { drawPage, fillPage, loadPages } from "../../../storefront/server/draw";
+import { firstPageAt } from "../../../storefront/src/lib/firstAnswers";
+import { categoryDetailLoader } from "../../../storefront/src/pages/categories/detailLoader";
+import { collectionDetailLoader } from "../../../storefront/src/pages/collections/loader";
+import { homeLoader } from "../../../storefront/src/pages/home/loader";
+import { productDetailLoader } from "../../../storefront/src/pages/products/detailLoader";
+import { productsLoader } from "../../../storefront/src/pages/products/loader";
+
+const product = { _id: "p1", name: "Lawn suit", slug: "lawn-suit", price: 4500, stock: 5, images: [], category: { _id: "c1", name: "Lawn", slug: "lawn" } };
+const pagination = { page: 1, limit: 12, total: 1, totalPages: 1 };
+
+/** What the API would say. Settings differ per store, so a mix-up shows. */
+const answerTo = (path: string, settings: Record<string, unknown> = {}): unknown => {
+  if (path === "/api/settings") return { settings: { storeName: "Test store", currencySymbol: "Rs", ...settings } };
+  if (path.startsWith("/api/navigation")) return { navigationItems: [] };
+  if (path === "/api/cms/announcement-bar") return { settings: null, items: [] };
+  if (path.startsWith("/api/products/slug/")) return { product };
+  if (path.startsWith("/api/products/filters")) return { filters: { sizes: [], colors: [], tags: [], attributes: [], price: null } };
+  if (path.startsWith("/api/collections/slug/")) return { collection: { _id: "k1", name: "Eid", slug: "eid" }, products: [product], pagination };
+  if (path.startsWith("/api/categories")) return { items: [{ _id: "c1", name: "Lawn", slug: "lawn", isActive: true }], pagination };
+  if (path.startsWith("/api/products")) return { items: [product], pagination };
+  if (path.startsWith("/api/collections")) return { collections: [] };
+  if (path.startsWith("/api/page-sections")) return { sections: [], savedTypes: [] };
+  if (path.endsWith("/sections/hero")) return { hero: null };
+  if (path.startsWith("/api/reviews")) return { reviews: [] };
+  if (path.startsWith("/api/shipping")) return { zones: [] };
+  throw new Error(`Nothing prepared for ${path}`);
+};
+
+const answersFor = (path: string, search = "", settings?: Record<string, unknown>) => {
+  const page = firstPageAt(path, search)!;
+  const answers = Object.fromEntries(page.asks.map((ask) => [ask, answerTo(ask, settings)]));
+  for (const ask of page.then?.(answers) ?? []) answers[ask] = answerTo(ask, settings);
+  return answers;
+};
+
+afterEach(() => vi.unstubAllGlobals());
+
+const aroundThePage = Object.keys(answersFor("/cart"));
+
+describe("the answers that come with the first page", () => {
+  const request = (search = "") => new Request(`https://store.test/${search}`);
+  const filters = "?category=c1&size=M&size=L&sort=price_asc&page=2";
+  const pages: Array<[string, string, () => Promise<unknown>]> = [
+    ["/", "", () => homeLoader()],
+    ["/products", "", () => productsLoader({ request: request() })],
+    ["/products", filters, () => productsLoader({ request: request(filters) })],
+    ["/products/lawn-suit", "", () => productDetailLoader({ params: { slug: "lawn-suit" } })],
+    ["/categories/lawn", "?color=Red&minPrice=100", () => categoryDetailLoader({ params: { slug: "lawn" }, request: request("?color=Red&minPrice=100") })],
+    ["/collections/eid", "?tag=new", () => collectionDetailLoader({ params: { slug: "eid" }, request: request("?tag=new") })]
+  ];
+
+  it.each(pages)("%s%s: are exactly what the page itself asks for", async (path, search, load) => {
+    const asked = new Set<string>();
+    vi.stubGlobal("fetch", async (address: string) => {
+      const ask = address.replace(/^https?:\/\/[^/]+/, "");
+      asked.add(ask);
+      return Response.json({ success: true, data: answerTo(ask) });
+    });
+    // Answers are shared for half a minute, so each page starts on a clock of its own.
+    vi.useFakeTimers({ now: Date.now() + (pages.findIndex((page) => page[2] === load) + 1) * 60_000, toFake: ["Date"] });
+    await load();
+    vi.useRealTimers();
+
+    const related = "/api/products?page=1&limit=5";
+    const expected = Object.keys(answersFor(path, search)).filter((ask) => !aroundThePage.includes(ask) || ask === "/api/settings");
+    expect([...asked].filter((ask) => !(path === "/products/lawn-suit" && ask.startsWith(related))).sort()).toEqual(expected.sort());
+  });
+
+  it.each(["/products/..", "/products/%2e%2e", "/products/a%2Fb", "/products/a%3Fb", "/collections/%", "/products/a/b", "/nothing-here"])("%s: asks nothing", (path) => {
+    expect(firstPageAt(path)).toBeNull();
+  });
+});
+
+describe("the first page as the store's server draws it", () => {
+  const draw = (path: string, settings?: Record<string, unknown>) => drawPage(path, { origin: "https://store.test", answers: answersFor(path, "", settings) });
+
+  // The store's server does this before it opens.
+  beforeAll(() => loadPages(), 30_000);
+
+  it("keeps two stores apart that are drawn at the same moment", async () => {
+    const [first, second] = await Promise.all([draw("/products", { storeName: "Noor", currencySymbol: "Rs" }), draw("/products", { storeName: "Zara Kids", currencySymbol: "AED" })]);
+    expect(first).toContain("Noor");
+    expect(first).toContain("Rs 4,500");
+    expect(first).not.toMatch(/Zara Kids|AED/);
+    expect(second).toContain("Zara Kids");
+    expect(second).toContain("AED 4,500");
+    expect(second).not.toMatch(/Noor|Rs 4,500/);
+  });
+
+  it.each(["/", "/products/lawn-suit", "/categories/lawn", "/collections/eid"])("draws %s", async (path) => {
+    expect(await draw(path)).toMatch(/<main[\s\S]*<footer/);
+  });
+
+  it("draws the store's message, and no products, while the store is closed", async () => {
+    const html = await draw("/products", { maintenanceMode: true, maintenanceMessage: "Back on Friday" });
+    expect(html).toContain("Back on Friday");
+    expect(html).not.toContain("Lawn suit");
+  });
+
+  it("leaves the page to the browser when an answer is missing", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const answers = answersFor("/products");
+    delete answers["/api/products/filters"];
+    expect(await drawPage("/products", { origin: "https://store.test", answers })).toBeNull();
+  });
+
+  it("does not let text from the store out of the data or the styles", () => {
+    const evil = "</script></style></body><script>alert(1)</script>";
+    const page = fillPage('<html><head></head><body><div id="root">wait<!-- end of the first look --></div></body></html>', { "/api/settings": { settings: { storeName: evil, primaryColor: evil } } }, [], "<main>$& drawn</main>");
+    expect(page).not.toContain("<script>alert");
+    expect(page.match(/<\/body>/g)).toHaveLength(1);
+    expect(page).toContain('<div id="root" data-drawn><main>$& drawn</main></div>');
+    const data = /id="first-answers">(.*?)<\/script>/.exec(page)![1]!;
+    expect(JSON.parse(data).answers["/api/settings"].settings.storeName).toBe(evil);
+  });
+});

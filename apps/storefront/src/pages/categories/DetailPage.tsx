@@ -3,8 +3,6 @@ import { CatalogPageShell } from "../../components/catalog/CatalogPage";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import type { CategoryDetailLoaderData } from "./detailLoader";
 
-export { categoryDetailLoader } from "./detailLoader";
-
 export default function CategoryPage() {
   const { category, params, page, settingsData, productsData, filterOptions } = useLoaderData() as CategoryDetailLoaderData;
   useDocumentMeta({ title: category.name, description: category.description || `Browse products in ${category.name}` });

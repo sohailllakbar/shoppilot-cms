@@ -4,8 +4,6 @@ import { RecentlyViewed } from "../../components/RecentlyViewed";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import type { ProductDetailLoaderData } from "./detailLoader";
 
-export { productDetailLoader } from "./detailLoader";
-
 export default function ProductDetailPage() {
   const { product, relatedProducts, settings, zones } = useLoaderData() as ProductDetailLoaderData;
   useDocumentMeta({ title: product.name, description: product.shortDescription || product.description, image: product.images?.[0] });

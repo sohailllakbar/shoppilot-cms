@@ -1,4 +1,4 @@
-import { fetchStorefrontApi } from "./storefront";
+import { useAnswer } from "./storefront";
 
 export type NavigationItem = {
   _id: string;
@@ -19,5 +19,4 @@ export const navHref = (item: NavigationItem) => {
 };
 
 /** The links the owner made for one place in the store, in the owner's order. */
-export const loadNavigation = async (location: "header" | "footer") =>
-  (await fetchStorefrontApi<{ navigationItems?: NavigationItem[] }>(`/api/navigation/active?location=${location}`, {}, 0))?.navigationItems ?? null;
+export const useNavigationLinks = (location: "header" | "footer") => useAnswer<{ navigationItems?: NavigationItem[] }>(`/api/navigation/active?location=${location}`)?.navigationItems ?? [];

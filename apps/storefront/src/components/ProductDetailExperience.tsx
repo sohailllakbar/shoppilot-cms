@@ -1,11 +1,12 @@
 
-import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, returnsSummary, shownSections, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
+import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, responsiveImage, returnsSummary, shownSections, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
 import { Await, Link, useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { MouseEvent, PointerEvent } from "react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { notifyCartUpdated } from "./CartActionLink";
 import { notifyCartAdded } from "./miniCartEvents";
 import { ProductCard } from "./ProductCard";
@@ -23,7 +24,8 @@ import {
   getCustomerToken,
   paymentOptions,
   requestStorefrontApi,
-  type Product
+  type Product,
+  siteOrigin
 } from "../lib/storefront";
 import {
   buildInitialSelectedOptions,
@@ -36,6 +38,7 @@ import {
   type SelectedOptionSnapshot
 } from "../lib/productOptions";
 import { StorePhoto } from "./StorePhoto";
+import { useDialogFocus } from "../lib/useDialogFocus";
 
 type DetailSettings = {
   storeName: string;
@@ -322,7 +325,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const chosenText = selectedOptionSnapshots.map((option) => option.valueLabel).join(", ");
   const askOnWhatsapp = whatsappLink(settings.socialLinks?.whatsapp, {
     currency: settings.currency,
-    text: `Hello, I have a question about ${product.name}${chosenText ? ` (${chosenText})` : ""}.\n${window.location.origin}/products/${product.slug}`
+    text: `Hello, I have a question about ${product.name}${chosenText ? ` (${chosenText})` : ""}.\n${siteOrigin()}/products/${product.slug}`
   });
   const category = categoryName(product.category);
   const primaryCtaLabel = settings.productPagePrimaryCtaLabel || "Add to bag";
@@ -657,7 +660,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
         </aside>
       </section>
 
-      <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-20 border-t border-[#eee5d8] bg-white">
+      <section id="reviews" aria-labelledby="reviews-title" className="border-t border-[#eee5d8] bg-white">
         <div className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
           <h2 id="reviews-title" className="mb-5 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl">Customer reviews</h2>
           <ProductReviews key={product._id} productId={product._id} />
@@ -668,7 +671,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
         <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              {settings.productPageRelatedEyebrow ? <p className="text-xs font-black uppercase tracking-[0.24em] text-slate-400">{settings.productPageRelatedEyebrow}</p> : null}
+              {settings.productPageRelatedEyebrow ? <p className="text-xs font-black uppercase tracking-[0.24em] text-slate-500">{settings.productPageRelatedEyebrow}</p> : null}
               <h2 className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl">{settings.productPageRelatedTitle || "You may also like"}</h2>
               {settings.productPageRelatedDescription ? <p className="mt-2 text-sm leading-6 text-slate-500">{settings.productPageRelatedDescription}</p> : null}
             </div>
@@ -694,7 +697,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
         </div>
       </section> : null}</Await></Suspense> : null}
 
-      <div className={`product-sticky-buy fixed inset-x-0 bottom-0 z-40 border-t border-[#e8dfd2] bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_40px_rgba(15,23,42,0.14)] backdrop-blur-xl transition md:hidden ${stickyBuyEnabled && showStickyBuy ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"}`}>
+      <div className={`product-sticky-buy fixed inset-x-0 bottom-0 z-40 border-t border-[#e8dfd2] bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_40px_rgba(15,23,42,0.14)] backdrop-blur-xl transition-[transform,opacity,visibility] md:hidden ${stickyBuyEnabled && showStickyBuy ? "translate-y-0 opacity-100" : "pointer-events-none invisible translate-y-full opacity-0"}`}>
         <div className="mx-auto flex max-w-md items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-semibold text-slate-500">{product.name}</p>
@@ -749,7 +752,7 @@ function ProductInfoBlockRenderer({
   const label = block.customLabel || definition?.defaultLabel || "";
 
   if (block.id === "productLabel" && label) {
-    return <p className="text-[11px] font-black uppercase tracking-[0.22em] text-slate-400">{label}</p>;
+    return <p className="text-[11px] font-black uppercase tracking-[0.22em] text-slate-500">{label}</p>;
   }
 
   if (block.id === "title") {
@@ -770,7 +773,7 @@ function ProductInfoBlockRenderer({
     return (
       <div className="flex flex-wrap items-end gap-3 border-t border-slate-200 pt-5">
         <p className="text-3xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-4xl">{formatMoney(currentPrice, currency)}</p>
-        {hasDiscount ? <p className="pb-1 text-sm font-semibold text-slate-400 line-through">{formatMoney(originalPrice, currency)}</p> : null}
+        {hasDiscount ? <p className="pb-1 text-sm font-semibold text-slate-500 line-through">{formatMoney(originalPrice, currency)}</p> : null}
       </div>
     );
   }
@@ -784,15 +787,15 @@ function ProductInfoBlockRenderer({
     if (!category) return null;
     return (
       <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-[0.18em]">
-        <span className="text-slate-400">{label}:</span>
-        <Link to="/products" className="text-slate-500 underline-offset-4 transition hover:text-slate-950 hover:underline">{category}</Link>
+        <span className="text-slate-500">{label}:</span>
+        <Link to="/products" className="inline-block py-1 text-slate-500 underline-offset-4 transition hover:text-slate-950 hover:underline">{category}</Link>
       </div>
     );
   }
 
   if (block.id === "sku") {
     if (!sku) return null;
-    return <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-500"><span className="text-slate-400">{label}:</span> {sku}</p>;
+    return <p className="text-[11px] font-black uppercase tracking-[0.18em] text-slate-500"><span className="text-slate-500">{label}:</span> {sku}</p>;
   }
 
   if (block.id === "tags") {
@@ -805,7 +808,7 @@ function ProductInfoBlockRenderer({
   }
 
   if (block.id === "stockStatus") {
-    return <p className={`text-[11px] font-black uppercase tracking-[0.18em] ${canBuy ? "text-emerald-700" : "text-red-700"}`}><span className="text-slate-400">{label}:</span> {stockLabel}</p>;
+    return <p className={`text-[11px] font-black uppercase tracking-[0.18em] ${canBuy ? "text-emerald-700" : "text-red-700"}`}><span className="text-slate-500">{label}:</span> {stockLabel}</p>;
   }
 
   if (block.id === "wishlist") {
@@ -843,10 +846,10 @@ function ProductBreadcrumb({ productName, settings }: { productName: string; set
       <section className="border-b border-slate-200 bg-white">
         <div className="mx-auto max-w-[1235px] px-4 py-3 sm:px-6 lg:px-[15px]">
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center justify-between gap-4">
-            <ol className="flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.15em] text-slate-400 no-scrollbar sm:text-xs">
-              <li><Link to="/" className="text-slate-500 transition hover:text-slate-950">Home</Link></li>
+            <ol className="flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.15em] text-slate-500 no-scrollbar sm:text-xs">
+              <li><Link to="/" className="inline-block py-2 text-slate-500 transition hover:text-slate-950">Home</Link></li>
               <li><BreadcrumbArrow /></li>
-              <li><Link to="/products" className="text-slate-500 transition hover:text-slate-950">Products</Link></li>
+              <li><Link to="/products" className="inline-block py-2 text-slate-500 transition hover:text-slate-950">Products</Link></li>
               <li><BreadcrumbArrow /></li>
               <li className="min-w-0"><span className="block max-w-[48vw] truncate text-slate-950 sm:max-w-[520px]" title={productName}>{productName}</span></li>
             </ol>
@@ -869,11 +872,11 @@ function ProductBreadcrumb({ productName, settings }: { productName: string; set
               <BackArrowIcon />
             </Link>
             <div className="min-w-0">
-              <p className={`hidden text-[10px] font-black uppercase tracking-[0.24em] sm:block ${isEditorial ? "text-slate-400" : "text-[#9b856b]"}`}>{productLabel}</p>
-              <ol className="mt-0 flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.15em] text-slate-400 no-scrollbar sm:mt-0.5 sm:text-xs">
-                <li><Link to="/" className="rounded-full py-1 text-slate-500 transition hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-slate-950/15">Home</Link></li>
+              <p className={`hidden text-[10px] font-black uppercase tracking-[0.24em] sm:block ${isEditorial ? "text-slate-500" : "text-[#9b856b]"}`}>{productLabel}</p>
+              <ol className="mt-0 flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.15em] text-slate-500 no-scrollbar sm:mt-0.5 sm:text-xs">
+                <li><Link to="/" className="inline-block rounded-full py-2 text-slate-500 transition hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-slate-950/15">Home</Link></li>
                 <li><BreadcrumbArrow /></li>
-                <li><Link to="/products" className="rounded-full py-1 text-slate-500 transition hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-slate-950/15">Products</Link></li>
+                <li><Link to="/products" className="inline-block rounded-full py-2 text-slate-500 transition hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-slate-950/15">Products</Link></li>
                 <li><BreadcrumbArrow /></li>
                 <li className="min-w-0"><span className="block max-w-[38vw] truncate py-1 font-black text-slate-950 sm:max-w-[440px]" title={productName}>{productName}</span></li>
               </ol>
@@ -919,6 +922,9 @@ function ProductGallery({
   onSelectImage: (image: string) => void;
 }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const lightboxRef = useRef<HTMLDivElement>(null);
+  const lightboxCloseRef = useRef<HTMLButtonElement>(null);
+  useDialogFocus(lightboxOpen, lightboxRef, lightboxCloseRef, () => setLightboxOpen(false));
   const galleryFrameRef = useRef<HTMLButtonElement | null>(null);
   const zoomPaneRef = useRef<HTMLDivElement | null>(null);
   const animationFrameRef = useRef<number | null>(null);
@@ -934,7 +940,7 @@ function ProductGallery({
   const activeIndex = Math.max(visibleImages.findIndex((image) => image === activeImage), 0);
   const activeZoomImage = getHighResolutionImageUrl(activeImage || noPhotoImage);
   const previousIndexRef = useRef(activeIndex);
-  const previousImageRef = useRef(activeZoomImage);
+  const previousImageRef = useRef(activeImage);
   const [previousSlideImage, setPreviousSlideImage] = useState("");
   const [slideDirection, setSlideDirection] = useState<"next" | "previous">("next");
 
@@ -994,18 +1000,12 @@ function ProductGallery({
     if (!lightboxOpen) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setLightboxOpen(false);
       if (event.key === "ArrowLeft" && visibleImages.length > 1) showPreviousImage();
       if (event.key === "ArrowRight" && visibleImages.length > 1) showNextImage();
     };
 
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = originalOverflow;
-      window.removeEventListener("keydown", onKeyDown);
-    };
+    return () => window.removeEventListener("keydown", onKeyDown);
   }, [activeIndex, lightboxOpen, visibleImages]);
 
   useEffect(() => {
@@ -1014,11 +1014,11 @@ function ProductGallery({
       setSlideDirection(activeIndex > previousIndex ? "next" : "previous");
       setPreviousSlideImage(previousImageRef.current);
       previousIndexRef.current = activeIndex;
-      previousImageRef.current = activeZoomImage;
+      previousImageRef.current = activeImage;
       const timer = window.setTimeout(() => setPreviousSlideImage(""), 420);
       return () => window.clearTimeout(timer);
     }
-  }, [activeIndex, activeZoomImage]);
+  }, [activeIndex, activeImage]);
 
   return (
     <div className={`min-w-0 lg:sticky lg:top-24 lg:self-start ${strips.left ? "lg:grid lg:grid-cols-[92px_minmax(0,1fr)] lg:gap-2" : ""}`}>
@@ -1092,14 +1092,17 @@ function ProductGallery({
             className={`product-zoom-frame group relative block w-full touch-pan-y overflow-hidden rounded-sm bg-[#f3f0eb] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${canOpenLightbox ? "cursor-zoom-in" : "cursor-default"}`}
           >
             <StorePhoto
-              key={activeZoomImage}
-              src={activeZoomImage}
+              key={activeImage}
+              src={activeImage}
+              {...productPhoto}
               alt={productName}
+              fetchPriority="high"
               className={`product-zoom-image ${slideDirection === "next" ? "product-image-slide-next" : "product-image-slide-previous"} ${aspectClass} w-full bg-slate-100 ${fitClass} object-center transition duration-500`}
             />
             {previousSlideImage ? (
               <img
-                src={previousSlideImage}
+                {...responsiveImage(previousSlideImage, productPhoto.widths, productPhoto.defaultWidth)}
+                sizes={productPhoto.sizes}
                 alt=""
                 aria-hidden="true"
                 className={`pointer-events-none absolute inset-0 h-full w-full object-cover object-center ${slideDirection === "next" ? "product-image-slide-out-left" : "product-image-slide-out-right"}`}
@@ -1138,8 +1141,10 @@ function ProductGallery({
         ) : null}
       </div>
 
-      {lightboxOpen ? (
+      {/* Outside the sticky column, or the header and the announcement bar would cover it. */}
+      {lightboxOpen ? createPortal(
         <div
+          ref={lightboxRef}
           className="fixed inset-0 z-50 flex flex-col bg-white"
           role="dialog"
           aria-modal="true"
@@ -1163,7 +1168,7 @@ function ProductGallery({
         >
           <div className="flex h-14 shrink-0 items-center justify-between px-4 text-sm font-semibold text-slate-950 sm:px-6">
             <span aria-live="polite">{activeIndex + 1} / {visibleImages.length}</span>
-            <button type="button" aria-label="Close image gallery" onClick={() => setLightboxOpen(false)} className="grid h-10 w-10 place-items-center rounded-full text-2xl leading-none text-slate-950 transition hover:bg-slate-100">
+            <button ref={lightboxCloseRef} type="button" aria-label="Close image gallery" onClick={() => setLightboxOpen(false)} className="grid h-10 w-10 place-items-center rounded-full text-2xl leading-none text-slate-950 transition hover:bg-slate-100">
               ×
             </button>
           </div>
@@ -1197,7 +1202,8 @@ function ProductGallery({
               ))}
             </div>
           ) : null}
-        </div>
+        </div>,
+        document.body
       ) : null}
     </div>
   );
@@ -1266,6 +1272,9 @@ function LightboxStage({ src, alt }: { src: string; alt: string }) {
     >
       <StorePhoto
         src={src}
+        widths={[1600]}
+        defaultWidth={1600}
+        sizes="100vw"
         alt={alt}
         draggable={false}
         className="max-h-full max-w-full object-contain transition-transform duration-300 ease-out"
@@ -1281,6 +1290,9 @@ function LightboxStage({ src, alt }: { src: string; alt: string }) {
 function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
+
+// On a phone 80vw is still about two dots per pixel, and half the file of the full width. Zoom loads the large one.
+const productPhoto = { widths: [480, 640, 828, 1080, 1600], sizes: "(min-width: 1024px) 45vw, (min-width: 640px) 100vw, 80vw", defaultWidth: 1080 };
 
 function getHighResolutionImageUrl(image: string) {
   if (!image) return noPhotoImage;
@@ -1359,6 +1371,8 @@ function GalleryThumb({
       <StorePhoto
         src={image}
         alt={`${productName} view ${index + 1}`}
+        sizes="100px"
+        loading="lazy"
         className="h-full w-full object-cover"
       />
     </button>
@@ -1370,7 +1384,7 @@ function VariantSummary({ label, selectedOptions, selectedSku, stockLabel }: { l
     <section className="mt-4 border-y border-[#eee5d8] py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">{label}</p>
+          <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">{label}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {selectedOptions.map((option) => (
               <span key={`${option.optionId}-${option.valueId}`} className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-800 ring-1 ring-slate-200">
@@ -1381,7 +1395,7 @@ function VariantSummary({ label, selectedOptions, selectedSku, stockLabel }: { l
         </div>
         {selectedSku || stockLabel ? (
           <div className="min-w-[120px] text-right text-xs font-semibold leading-5 text-slate-500">
-            {selectedSku ? <p><span className="text-slate-400">SKU</span> {selectedSku}</p> : null}
+            {selectedSku ? <p><span className="text-slate-500">SKU</span> {selectedSku}</p> : null}
             {stockLabel ? <p className="text-emerald-700">{stockLabel}</p> : null}
           </div>
         ) : null}
@@ -1557,14 +1571,14 @@ function ProductAttributesSection({ attributes, displayMode, showGroups }: { att
     <div className="space-y-5">
       {groups.map((group) => (
         <section key={group.label}>
-          {showGroups ? <h3 className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">{group.label}</h3> : null}
+          {showGroups ? <h3 className="text-xs font-black uppercase tracking-[0.18em] text-slate-500">{group.label}</h3> : null}
           <dl className={displayMode === "stacked" ? "mt-3 grid gap-3 sm:grid-cols-2" : "mt-3 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200"}>
             {group.attributes.map((attribute) => {
               const value = attributeText(attribute);
               if (!value) return null;
               return (
                 <div key={attribute.id} className={displayMode === "stacked" ? "rounded-xl border border-slate-200 bg-[#fbfaf8] px-4 py-3" : "grid gap-1 bg-white px-4 py-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4"}>
-                  <dt className={displayMode === "stacked" ? "text-xs font-black uppercase tracking-[0.16em] text-slate-400" : "text-sm font-bold text-slate-700"}>{attribute.label}</dt>
+                  <dt className={displayMode === "stacked" ? "text-xs font-black uppercase tracking-[0.16em] text-slate-500" : "text-sm font-bold text-slate-700"}>{attribute.label}</dt>
                   <dd className="min-w-0 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">
                     {attribute.type === "url" && typeof attribute.value === "string" ? (
                       <Link to={attribute.value} className="font-bold text-slate-950 underline underline-offset-4" target={attribute.value.startsWith("http") ? "_blank" : undefined} rel={attribute.value.startsWith("http") ? "noreferrer" : undefined}>
@@ -1613,7 +1627,7 @@ function ProductTrustBlocks({ blocks, layout }: { blocks: ProductPageTrustBlock[
             {trustIconPath(block.icon)}
           </svg>
           <div className="min-w-0">
-            <h3 className="text-sm font-semibold leading-5 text-slate-900">{block.title || "Store support"}</h3>
+            <p className="text-sm font-semibold leading-5 text-slate-900">{block.title || "Store support"}</p>
             {block.text ? <p className="mt-0.5 text-xs leading-5 text-slate-500">{block.text}</p> : null}
           </div>
         </li>
@@ -1637,7 +1651,7 @@ function DetailAccordion({ title, children, open = false }: { title: string; chi
       <summary className="flex min-h-14 cursor-pointer list-none items-center px-5 py-4 text-sm font-bold text-slate-950 marker:hidden">
         <span className="flex w-full items-center justify-between gap-4">
           {title}
-          <span aria-hidden="true" className="text-lg font-light text-slate-400 transition-transform group-open:rotate-45">+</span>
+          <span aria-hidden="true" className="text-lg font-light text-slate-500 transition-transform group-open:rotate-45">+</span>
         </span>
       </summary>
       <div className="px-5 pb-5">{children}</div>

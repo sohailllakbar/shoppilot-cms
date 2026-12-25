@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import type { SiteSettings } from "../lib/storefront";
 import { useDocumentMeta } from "../lib/useDocumentMeta";
+import { logoSource } from "./StorePhoto";
 
 const isRealEmail = (email?: string) => Boolean(email) && !/@example\.com$/i.test(email ?? "");
 
@@ -14,7 +15,7 @@ export function StoreClosed({ settings, message }: { settings: SiteSettings; mes
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center bg-white px-6 py-16 text-center text-slate-950">
       {settings.logo ? (
-        <img src={settings.logo} alt={settings.storeName ?? ""} className="h-16 w-auto max-w-[220px] object-contain" />
+        <img src={logoSource(settings.logo)} alt={settings.storeName ?? ""} className="h-16 w-auto max-w-[220px] object-contain" />
       ) : (
         <p className="text-xl font-semibold tracking-tight">{settings.storeName}</p>
       )}

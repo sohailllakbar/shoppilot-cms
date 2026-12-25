@@ -4,8 +4,6 @@ import { safeHtml } from "../../lib/safeHtml";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import type { CmsPage } from "./loader";
 
-export { cmsPageLoader } from "./loader";
-
 const hasHtml = (content: string) => /<\/?[a-z][\s\S]*>/i.test(content);
 
 export default function CmsPageRoute() {

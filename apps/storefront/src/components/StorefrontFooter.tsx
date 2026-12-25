@@ -1,10 +1,10 @@
 import { whatsappLink } from "@shoppilot/shared";
 import { Link, useLocation } from "react-router-dom";
-import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
-import { fetchStorefrontApi, paymentOptions } from "../lib/storefront";
+import { paymentOptions, useAnswer } from "../lib/storefront";
 import { NewsletterSignup } from "./NewsletterSignup";
-import { loadNavigation, navHref } from "../lib/navigation";
+import { navHref, useNavigationLinks } from "../lib/navigation";
+import { logoSource } from "./StorePhoto";
 
 type FooterSettings = {
   storeName: string;
@@ -94,39 +94,13 @@ const cleanCopyright = (value: string, storeName: string, year: number) => {
 };
 
 export function StorefrontFooter() {
-  const [settings, setSettings] = useState<FooterSettings>(fallbackSettings);
-  const [categories, setCategories] = useState<FooterLink[]>([]);
-  const [ownLinks, setOwnLinks] = useState<FooterLink[]>([]);
+  const loadedSettings = useAnswer<{ settings?: Partial<FooterSettings> }>("/api/settings")?.settings;
+  const settings: FooterSettings = { ...fallbackSettings, ...loadedSettings, socialLinks: loadedSettings?.socialLinks ?? {} };
+  const categories: FooterLink[] = (useAnswer<{ items?: Array<{ name: string; slug: string }> }>("/api/categories?page=1&limit=6&isActive=true")?.items ?? []).map((category) => ({ label: category.name, href: `/categories/${category.slug}` }));
+  const ownLinks: FooterLink[] = useNavigationLinks("footer")
+    .filter((link) => link.linkType !== "dropdown")
+    .map((link) => ({ label: link.label, href: navHref(link), opensInNewTab: link.opensInNewTab }));
   const { pathname } = useLocation();
-
-  useEffect(() => {
-    const loadSettings = async () => {
-      try {
-        const payload = await fetchStorefrontApi<{ settings?: FooterSettings }>("/api/settings", {}, 0);
-        const loadedSettings = payload?.settings;
-        if (loadedSettings) {
-          setSettings({ ...fallbackSettings, ...loadedSettings, socialLinks: loadedSettings.socialLinks ?? {} });
-        }
-      } catch {
-        setSettings((current) => current);
-      }
-    };
-
-    const loadCategories = async () => {
-      try {
-        const payload = await fetchStorefrontApi<{ items: Array<{ name: string; slug: string }> }>("/api/categories?page=1&limit=6&isActive=true", { items: [] });
-        setCategories((payload?.items ?? []).map((category) => ({ label: category.name, href: `/categories/${category.slug}` })));
-      } catch {
-        setCategories([]);
-      }
-    };
-
-    void loadSettings();
-    void loadCategories();
-    loadNavigation("footer")
-      .then((links) => setOwnLinks((links ?? []).filter((link) => link.linkType !== "dropdown").map((link) => ({ label: link.label, href: navHref(link), opensInNewTab: link.opensInNewTab }))))
-      .catch(() => setOwnLinks([]));
-  }, []);
 
   const policyLinks = [
     { label: "Privacy policy", href: settings.privacyPolicyUrl },
@@ -152,7 +126,7 @@ export function StorefrontFooter() {
       <div className={`mx-auto grid max-w-[1440px] grid-cols-2 gap-x-6 gap-y-10 px-5 py-12 sm:px-8 lg:gap-x-10 lg:px-10 lg:py-16 ${showSignup ? "lg:grid-cols-[1.3fr_0.8fr_0.8fr_1.3fr]" : "lg:grid-cols-[1.6fr_1fr_1fr]"}`}>
         <div className="col-span-2 lg:col-span-1">
           {settings.logo ? (
-            <img src={settings.logo} alt={settings.storeName} loading="lazy" className="max-h-12 max-w-[180px] object-contain" />
+            <img src={logoSource(settings.logo)} alt={settings.storeName} loading="lazy" className="max-h-12 max-w-[180px] object-contain" />
           ) : (
             <p className="text-xl font-semibold tracking-tight">{settings.storeName}</p>
           )}
@@ -160,8 +134,8 @@ export function StorefrontFooter() {
 
           <ul className="mt-6 space-y-1 text-sm text-white/80">
             {address ? <ContactRow icon={<><path d="M12 21s7-5.800 7-11a7 7 0 1 0-14 0c0 5.200 7 11 7 11Z" /><circle cx="12" cy="10" r="2.500" /></>}>{address}</ContactRow> : null}
-            {email ? <ContactRow icon={<><rect x="3" y="5" width="18" height="14" rx="1.500" /><path d="m3.500 6.500 8.500 6.500 8.500-6.500" /></>}><a href={`mailto:${email}`} className="break-all transition hover:text-white">{email}</a></ContactRow> : null}
-            {settings.storePhone ? <ContactRow icon={<path d="M5 4h3.500l1.500 4.500-2 1.500a11 11 0 0 0 6 6l1.500-2 4.500 1.500V19a1.500 1.500 0 0 1-1.500 1.500C10.500 20.500 3.500 13.500 3.500 5.500A1.500 1.500 0 0 1 5 4Z" />}><a href={`tel:${settings.storePhone.replace(/[^\d+]/g, "")}`} className="transition hover:text-white">{settings.storePhone}</a></ContactRow> : null}
+            {email ? <ContactRow icon={<><rect x="3" y="5" width="18" height="14" rx="1.500" /><path d="m3.500 6.500 8.500 6.500 8.500-6.500" /></>}><a href={`mailto:${email}`} className="inline-block break-all py-1.5 transition hover:text-white">{email}</a></ContactRow> : null}
+            {settings.storePhone ? <ContactRow icon={<path d="M5 4h3.500l1.500 4.500-2 1.500a11 11 0 0 0 6 6l1.500-2 4.500 1.500V19a1.500 1.500 0 0 1-1.500 1.500C10.500 20.500 3.500 13.500 3.500 5.500A1.500 1.500 0 0 1 5 4Z" />}><a href={`tel:${settings.storePhone.replace(/[^\d+]/g, "")}`} className="inline-block py-1.5 transition hover:text-white">{settings.storePhone}</a></ContactRow> : null}
           </ul>
 
           {socialLinks.length ? (

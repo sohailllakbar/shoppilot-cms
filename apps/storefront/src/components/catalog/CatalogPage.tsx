@@ -3,35 +3,10 @@ import { Form, Link, useSubmit } from "react-router-dom";
 import type { ReactNode } from "react";
 import { PageBanner } from "../PageBanner";
 import { ProductCard } from "../ProductCard";
-import { fetchStorefrontApi, type Category, type Product } from "../../lib/storefront";
+import type { Category, Product } from "../../lib/storefront";
 import { CatalogFilterDrawer } from "./CatalogFilterDrawer";
-
-export type CatalogParams = {
-  q?: string;
-  page?: string;
-  category?: string;
-  minPrice?: string;
-  maxPrice?: string;
-  stock?: string;
-  size?: string;
-  color?: string;
-  tag?: string;
-  attribute?: string;
-  sort?: string;
-};
-
-export type CatalogFilterOption = {
-  label: string;
-  value: string;
-};
-
-export type CatalogFilterOptions = {
-  sizes: string[];
-  colors: { label: string; hex: string }[];
-  price: { min: number; max: number } | null;
-  tags: CatalogFilterOption[];
-  attributes: CatalogFilterOption[];
-};
+import type { CatalogFilterOption, CatalogFilterOptions } from "./filters";
+import { cleanCatalogParam, splitChoices, type CatalogParams } from "./query";
 
 export type CatalogContext = "products" | "collection" | "category" | "search";
 
@@ -48,68 +23,6 @@ const browsingSortOptions: CatalogFilterOption[] = [
   { label: "Price: Low to High", value: "price-asc" },
   { label: "Price: High to Low", value: "price-desc" }
 ];
-
-export const cleanCatalogParam = (value?: string) => (value || "").trim();
-
-export const normaliseCatalogPage = (value?: string) => {
-  const page = Number(value || "1");
-  return Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
-};
-
-export const hasCatalogFilters = (params: CatalogParams) =>
-  Boolean(params.category || params.minPrice || params.maxPrice || params.stock || params.size || params.color || params.tag || params.attribute || (params.sort && params.sort !== "relevance" && params.sort !== "featured"));
-
-const noFilterOptions: CatalogFilterOptions = { sizes: [], colors: [], tags: [], attributes: [], price: null };
-
-/** What can be chosen in the filter panel, for the whole shop, one category or one collection. */
-export const loadCatalogFilters = async (scope: { category?: string; collection?: string } = {}): Promise<CatalogFilterOptions> => {
-  const query = new URLSearchParams(scope).toString();
-  const data = await fetchStorefrontApi<{ filters: CatalogFilterOptions }>(`/api/products/filters${query ? `?${query}` : ""}`, { filters: noFilterOptions });
-  return data.filters;
-};
-
-/** The choices in the page address. Ticking several sizes sends "size" several times; they are kept as "M,L". */
-export const readCatalogParams = (request: Request): CatalogParams => {
-  const params: Record<string, string> = {};
-  new URL(request.url).searchParams.forEach((value, key) => {
-    params[key] = params[key] && (key === "size" || key === "color") ? `${params[key]},${value}` : value;
-  });
-  return params as CatalogParams;
-};
-
-const splitChoices = (value?: string) => (value ?? "").split(",").map((item) => item.trim()).filter(Boolean);
-
-export const buildProductCatalogQuery = (params: CatalogParams, page: number, limit = 12) => {
-  const query = new URLSearchParams({ page: String(page), limit: String(limit), isActive: "true" });
-  const q = cleanCatalogParam(params.q);
-  if (q) query.set("search", q);
-  if (params.category) query.set("category", params.category);
-  if (params.minPrice) query.set("minPrice", params.minPrice);
-  if (params.maxPrice) query.set("maxPrice", params.maxPrice);
-  if (params.stock === "in") query.set("inStockOnly", "true");
-  if (params.size) query.set("size", params.size);
-  if (params.color) query.set("color", params.color);
-  if (params.tag) query.set("tag", params.tag);
-  if (params.attribute) query.set("attribute", params.attribute);
-  if (params.sort) query.set("sort", params.sort);
-  return query;
-};
-
-export const buildCollectionCatalogQuery = (params: CatalogParams, page: number, limit = 12) => {
-  const query = new URLSearchParams({ page: String(page), limit: String(limit) });
-  const q = cleanCatalogParam(params.q);
-  if (q) query.set("search", q);
-  if (params.category) query.set("category", params.category);
-  if (params.minPrice) query.set("minPrice", params.minPrice);
-  if (params.maxPrice) query.set("maxPrice", params.maxPrice);
-  if (params.stock === "in") query.set("inStockOnly", "true");
-  if (params.size) query.set("size", params.size);
-  if (params.color) query.set("color", params.color);
-  if (params.tag) query.set("tag", params.tag);
-  if (params.attribute) query.set("attribute", params.attribute);
-  if (params.sort) query.set("sort", params.sort);
-  return query;
-};
 
 const humanizeAttribute = (value: string) => {
   const [key, ...rest] = value.split(":");
@@ -379,11 +292,12 @@ function CatalogActiveFilters({ basePath, filters, params, preserveSearch }: { b
 
 function CatalogProductGrid({ products, currency }: { products: Product[]; currency: string }) {
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 sm:gap-y-10 md:grid-cols-3 xl:grid-cols-4">
-      {products.map((product) => (
-        <ProductCard key={product._id} product={product} currency={currency} presentation="editorial" showDescription={false} showStock={false} />
+    <section aria-labelledby="catalog-products" className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 sm:gap-y-10 md:grid-cols-3 xl:grid-cols-4">
+      <h2 id="catalog-products" className="sr-only">Products</h2>
+      {products.map((product, index) => (
+        <ProductCard key={product._id} product={product} currency={currency} presentation="editorial" showDescription={false} showStock={false} isFirst={index < 4} />
       ))}
-    </div>
+    </section>
   );
 }
 
@@ -451,7 +365,7 @@ export function CategoryGridSkeleton() {
     <>
       <section className="border-b border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,rgba(180,140,90,0.12),transparent_34%),#fff]">
         <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-12 lg:px-10">
-          <p className="text-xs font-black uppercase tracking-[0.28em] text-[#806f5f]">Categories</p>
+          <p className="text-xs font-black uppercase tracking-[0.28em] text-[#6e5e50]">Categories</p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Loading categories</h1>
           <div className="mt-4 h-4 max-w-xl animate-pulse rounded-full bg-slate-200" />
         </div>

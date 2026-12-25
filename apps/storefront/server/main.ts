@@ -2,19 +2,22 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { extname, join, relative, sep } from "node:path";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
+import { closedBarCookie, closedBarValue, firstPageAt } from "../src/lib/firstAnswers";
 import { resolveStoreSlugFromHost, storeSlugHeaderName } from "../src/lib/store-slug";
+import { drawPage, fillPage, loadPages } from "./draw";
 import { describePage, sitemapXml, type SeoPage } from "./html";
 
-// The storefront's production web server: `pnpm build`, then `pnpm start`. It serves the built app and
-// describes each page to search engines and link previews. Uses Node only, no extra packages.
+// The storefront's production web server: `pnpm build`, then `pnpm start`. It serves the built app, draws
+// the first page a shopper opens, and describes each page to search engines and link previews. Everything
+// it needs is inside build/ and dist/, so the computer it runs on needs Node only.
 
 const port = Number(process.env.PORT) || 3000;
 const apiUrl = (process.env.API_URL || import.meta.env.VITE_API_URL || "http://localhost:4000").replace(/\/+$/, "");
 const distFolder = process.env.STOREFRONT_DIST || join(import.meta.dirname, "..", "dist");
 const apiTimeoutMs = 8000;
 const freshMs = 60 * 1000;
-// A shopper's browser runs the app and finds everything itself, so it only waits for what is almost ready.
-const shopperPatienceMs = 150;
+// Without the answers a shopper's browser has to ask for them itself, which takes a phone about a second.
+const shopperPatienceMs = 500;
 const previewBots = /bot|crawl|spider|slurp|whatsapp|facebookexternalhit|facebookcatalog|embedly|pinterest|snapchat|skype|vkshare|preview|lighthouse|google-inspectiontool|curl/i;
 const cacheLimit = 2000;
 
@@ -58,6 +61,19 @@ const indexHtml = files.get("/index.html")?.body.toString("utf8");
 if (!indexHtml) throw new Error(`No index.html in ${distFolder}. Run the build first.`);
 const robotsTxt = files.get("/robots.txt")?.body.toString("utf8") ?? "User-agent: *\nAllow: /\n";
 
+type BuiltFile = { file: string; imports?: string[]; isEntry?: boolean };
+/** From `vite build --manifest`: which files a page's code is in. */
+const builtFiles = JSON.parse(files.get("/.vite/manifest.json")?.body.toString("utf8") ?? "{}") as Record<string, BuiltFile>;
+files.delete("/.vite/manifest.json");
+const codeOf = (source: string, found = new Set<string>()): Set<string> => {
+  const built = builtFiles[source];
+  // The entry is already in the page.
+  if (!built || built.isEntry || found.has(built.file)) return found;
+  found.add(built.file);
+  built.imports?.forEach((name) => codeOf(name, found));
+  return found;
+};
+
 const encode = (body: Buffer, encoding: string, quality: number) =>
   encoding === "br" ? brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: quality } }) : gzipSync(body);
 
@@ -89,22 +105,32 @@ const send = (req: IncomingMessage, res: ServerResponse, status: number, type: s
 const cache = new Map<string, { value: unknown; readAt: number }>();
 const running = new Map<string, Promise<unknown>>();
 
-/** Null when the API is down: the shop must open anyway, only without its descriptions. */
-const askApi = async (key: string, path: string, slug: string | null) => {
+/** Null when the API is down or says no: the shop must open anyway, only without what was asked. */
+const askApi = async (path: string, slug: string | null): Promise<unknown> => {
   try {
     const response = await fetch(`${apiUrl}${path}`, { headers: slug ? { [storeSlugHeaderName]: slug } : {}, signal: AbortSignal.timeout(apiTimeoutMs) });
     if (!response.ok) return null;
-    const { data } = (await response.json()) as { data?: unknown };
-    if (!data) return null;
-    // The oldest entry goes first, so many made-up addresses cannot fill the memory.
-    cache.delete(key);
-    if (cache.size >= cacheLimit) cache.delete(cache.keys().next().value!);
-    cache.set(key, { value: data, readAt: Date.now() });
-    return data;
+    return ((await response.json()) as { data?: unknown }).data ?? null;
   } catch (error) {
     console.error(`Could not read ${path} from the API:`, error instanceof Error ? error.message : error);
     return null;
   }
+};
+
+/** Shoppers who open the same page at the same moment share one question to the API. */
+const askOnce = (path: string, slug: string | null) => {
+  const key = `${slug ?? ""} ${path}`;
+  const request = running.get(key) ?? askApi(path, slug).finally(() => running.delete(key));
+  running.set(key, request);
+  return request;
+};
+
+const waitAtMost = async <TValue>(request: Promise<TValue>, patienceMs: number): Promise<TValue | null> => {
+  let timer: NodeJS.Timeout | undefined;
+  const giveUp = new Promise<null>((resolve) => {
+    timer = setTimeout(resolve, patienceMs, null);
+  });
+  return Promise.race([request, giveUp]).finally(() => clearTimeout(timer));
 };
 
 /** Answers from memory at once, reading a newer version in the background when it is getting old. */
@@ -113,15 +139,47 @@ const readApi = async <TData>(path: string, slug: string | null, patienceMs = ap
   const cached = cache.get(key);
   if (cached && Date.now() - cached.readAt < freshMs) return cached.value as TData;
 
-  const request = running.get(key) ?? askApi(key, path, slug).finally(() => running.delete(key));
-  running.set(key, request);
-  if (cached) return cached.value as TData;
-
-  let timer: NodeJS.Timeout | undefined;
-  const giveUp = new Promise<null>((resolve) => {
-    timer = setTimeout(resolve, patienceMs, null);
+  const request = askOnce(path, slug).then((data) => {
+    if (!data) return null;
+    // The oldest entry goes first, so many made-up addresses cannot fill the memory.
+    cache.delete(key);
+    if (cache.size >= cacheLimit) cache.delete(cache.keys().next().value!);
+    cache.set(key, { value: data, readAt: Date.now() });
+    return data;
   });
-  return Promise.race([request, giveUp]).finally(() => clearTimeout(timer)) as Promise<TData | null>;
+  return (cached ? cached.value : await waitAtMost(request, patienceMs)) as TData | null;
+};
+
+/**
+ * The data the page asks for first. Never from this server's memory: prices and what the owner just
+ * changed must be right, and the API keeps its own answers ready. What is not here in time is left out,
+ * and the shopper's browser asks for it itself.
+ */
+const readFirstAnswers = async (page: NonNullable<ReturnType<typeof firstPageAt>>, slug: string | null, patienceMs: number) => {
+  const answers: Record<string, unknown> = {};
+  const until = Date.now() + patienceMs;
+  const ask = (paths: string[]) =>
+    Promise.all(
+      paths.map(async (path) => {
+        const answer = await waitAtMost(askOnce(path, slug), until - Date.now());
+        if (answer) answers[path] = answer;
+      })
+    );
+  await ask(page.asks);
+  if (page.then) await ask(page.then(answers));
+  return answers;
+};
+
+const drawFirstPage = (page: NonNullable<ReturnType<typeof firstPageAt>>, answers: Record<string, unknown>, origin: string, address: string) => {
+  const needed = [...page.asks, ...(page.then?.(answers) ?? [])];
+  return page.isSame && needed.every((path) => path in answers) ? drawPage(address, { origin, answers }) : null;
+};
+
+/** A shopper who closed the announcement bar does not get it again, until the owner changes it. */
+const forgetClosedBar = (answers: Record<string, unknown>, cookies = "") => {
+  const path = "/api/cms/announcement-bar";
+  const items = (answers[path] as { items?: Array<{ id: string }> } | undefined)?.items;
+  if (items?.length && cookies.split(/;\s*/).includes(`${closedBarCookie}=${closedBarValue(items)}`)) answers[path] = { settings: null, items: [] };
 };
 
 /** Behind a proxy that handles https, the proxy says so. */
@@ -135,7 +193,7 @@ const readOrigin = (req: IncomingMessage) => {
 
 const handle = async (req: IncomingMessage, res: ServerResponse) => {
   const site = readOrigin(req);
-  const path = (req.url ?? "/").split("?")[0]!;
+  const [path = "", query] = (req.url ?? "/").split("?");
   if (!site || !path.startsWith("/")) return send(req, res, 400, contentTypes[".txt"]!, "Bad request\n", "no-store");
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.setHeader("Allow", "GET, HEAD");
@@ -157,17 +215,29 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
   if (extname(path) && !path.endsWith(".html")) return send(req, res, 404, contentTypes[".txt"]!, "Not found\n", "no-store");
 
   const isBot = previewBots.test(req.headers["user-agent"] ?? "");
-  const seo = path.length <= 300 ? await readApi<{ page: SeoPage }>(`/api/seo/page?path=${encodeURIComponent(path)}`, slug, isBot ? apiTimeoutMs : shopperPatienceMs) : null;
+  const patienceMs = isBot ? apiTimeoutMs : shopperPatienceMs;
+  const firstPage = path.length <= 300 ? firstPageAt(path, query ? `?${query}` : "") : null;
+  const [seo, answers] = await Promise.all([
+    path.length <= 300 ? readApi<{ page: SeoPage }>(`/api/seo/page?path=${encodeURIComponent(path)}`, slug, patienceMs) : null,
+    firstPage ? readFirstAnswers(firstPage, slug, patienceMs) : {}
+  ]);
+  forgetClosedBar(answers, req.headers.cookie);
+  const page = firstPage ? fillPage(indexHtml, answers, [...codeOf(firstPage.file)], await drawFirstPage(firstPage, answers, site.origin, req.url!)) : indexHtml;
   // Always checked again, so a new version of the shop is seen at once.
   const cacheControl = "no-cache";
-  if (!seo) return send(req, res, 200, contentTypes[".html"]!, indexHtml, cacheControl);
-  return send(req, res, seo.page.found ? 200 : 404, contentTypes[".html"]!, describePage(indexHtml, seo.page, site.origin, path), cacheControl);
+  if (!seo) return send(req, res, 200, contentTypes[".html"]!, page, cacheControl);
+  return send(req, res, seo.page.found ? 200 : 404, contentTypes[".html"]!, describePage(page, seo.page, site.origin, path), cacheControl);
 };
 
-createServer((req, res) => {
+const server = createServer((req, res) => {
   handle(req, res).catch((error: unknown) => {
     console.error("Could not answer a request:", error);
     if (!res.headersSent) res.writeHead(500, { "Content-Type": contentTypes[".txt"] });
     res.end("Something went wrong\n");
   });
-}).listen(port, () => console.log(`Storefront is running on port ${port}, using the API at ${apiUrl}`));
+});
+
+// The store opens either way: a page that is not loaded yet is loaded when someone asks for it.
+void loadPages()
+  .catch((error: unknown) => console.error("Could not load every page before the start:", error))
+  .finally(() => server.listen(port, () => console.log(`Storefront is running on port ${port}, using the API at ${apiUrl}`)));

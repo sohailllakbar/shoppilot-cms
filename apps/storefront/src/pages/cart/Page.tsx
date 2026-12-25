@@ -225,7 +225,7 @@ function CartContent() {
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <h2 className="text-sm font-semibold leading-6 text-slate-950 sm:text-base">
-                              {slug ? <Link to={`/products/${slug}`} className="hover:underline">{item.name}</Link> : item.name}
+                              {slug ? <Link to={`/products/${slug}`} className="inline-block py-1 hover:underline">{item.name}</Link> : item.name}
                             </h2>
                             {item.selectedOptions?.length ? (
                               <p className="mt-1 text-sm capitalize text-slate-500">
@@ -234,7 +234,7 @@ function CartContent() {
                             ) : null}
                             <p className="mt-1 text-sm text-slate-500">{formatMoney(item.price)}</p>
                           </div>
-                          <button type="button" disabled={busy} onClick={() => void removeItem(item)} aria-label={`Remove ${item.name}`} className="-mr-3 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center text-slate-400 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950"><TrashIcon /></button>
+                          <button type="button" disabled={busy} onClick={() => void removeItem(item)} aria-label={`Remove ${item.name}`} className="-mr-3 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center text-slate-500 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950"><TrashIcon /></button>
                         </div>
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div className="inline-flex items-center rounded-full border border-slate-300">
