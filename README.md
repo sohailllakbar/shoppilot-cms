@@ -1,114 +1,87 @@
 # ShopPilot CMS
 
-Multi-tenant e-commerce platform: a single deployment provisions each client an isolated CMS and storefront, with fully separated data and revenue.
+An online store system for fashion shops: clothes, shoes, bags and accessories. One installation can run one shop or many. Every shop has its own products, customers, orders and website, and cannot see the others.
 
-ShopPilot CMS is a full-stack platform for product-based stores that need a customer-facing storefront, an admin CMS, and an operational dashboard. Fashion is the primary reference vertical today, but the platform isn't locked to it — a client can start with clothing and expand into shoes, bags, or accessories without a structural rebuild. Each client store is created through the platform's own store-provisioning flow rather than a separate deployment per client.
+It has three apps:
 
-## Tech Stack
+| App | Folder | What it is | On your computer |
+| --- | --- | --- | --- |
+| Store | `apps/storefront` | The website shoppers visit (React, Vite, its own small web server) | http://localhost:3000 |
+| Admin | `apps/admin` | Where the shop owner works (Next.js) | http://localhost:3001 |
+| API | `apps/api` | Data, prices, orders and rules (Express, MongoDB) | http://localhost:4000 |
 
-- Next.js
-- TypeScript
-- Tailwind CSS
-- Node.js
-- Express.js
-- MongoDB
-- Cloudinary
-- JWT Auth
-- RBAC
+`packages/shared` holds what the store and the admin must do the same way, for example how a price or the big picture on the home page is shown.
 
-## Repository Structure
+## Which guide do I need?
 
-```txt
-shoppilot-cms/
-  apps/
-    storefront/          # Next.js customer-facing e-commerce website
-    admin/               # Next.js admin CMS and dashboard
-    api/                 # Node.js + Express.js API service
-  packages/
-    config/              # Shared TypeScript, linting, Tailwind, and app config
-    shared/              # Shared types, constants, utilities, and validation schemas
-    ui/                  # Reusable white-label UI components
-  docs/
-    architecture/        # System design notes and technical decisions
-    deployment/          # Hosting, domain, database, and Cloudinary setup notes
-    client-handoff/      # Reusable client delivery checklist and handoff docs
-  scripts/               # Local setup, seed, migration, and delivery helper scripts
-  AGENTS.md              # Agent and contributor operating instructions
-  .env.example           # Environment variable template
-  README.md              # Project overview
-```
+| I want to | Read |
+| --- | --- |
+| try it on my computer | [the next part](#start-it-on-your-computer) |
+| put it on the internet | [docs/GOING_LIVE.md](docs/GOING_LIVE.md) |
+| check everything before opening | [docs/PRODUCTION_CHECKLIST.md](docs/PRODUCTION_CHECKLIST.md) |
+| run my shop (for the shop owner) | [docs/OWNER_GUIDE.md](docs/OWNER_GUIDE.md) |
+| show it to a client | [docs/CLIENT_WALKTHROUGH.md](docs/CLIENT_WALKTHROUGH.md) |
+| call the API | [API_MATRIX.md](API_MATRIX.md) and the file in `postman/` |
+| know what is done and what is left | [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) |
+| change the code | [AGENTS.md](AGENTS.md) |
 
-## Planned Applications
+`MODULE_STATUS.md`, `PAGE_BUILDER_STATUS.md`, `STOREFRONT_STATUS.md`, `THREADS.md`, `docs/PROJECT_CONTROL.md` and `docs/STOREFRONT_WHITE_LABEL_PLAN.md` are notes from the time it was built. They are not kept up to date.
 
-### Storefront
+## Start it on your computer
 
-The public clothing e-commerce website. It will eventually include catalog browsing, product details, cart, checkout flow, customer account pages, and brand-specific content.
+You need [Node.js](https://nodejs.org) 20.19 or newer, and a MongoDB database.
 
-### Admin CMS
+1. Install the packages, in the project folder:
 
-The private admin interface for store owners and staff. It will eventually manage products, categories, collections, orders, customers, promotions, media, settings, and role-based access.
+   ```powershell
+   corepack enable
+   pnpm install
+   ```
 
-### API
+2. Get a database. Either a free one at [MongoDB Atlas](https://www.mongodb.com/atlas) (add your own IP address under Network Access), or one on your computer with Docker:
 
-The backend service for authentication, RBAC, product data, orders, settings, media uploads, and integrations.
+   ```powershell
+   docker run -d --name shoppilot-mongo -p 27017:27017 mongo:8 --replSet rs0
+   docker exec shoppilot-mongo mongosh --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]})"
+   ```
 
-## White-Label Goals
+   The database must be a "replica set", as both of these are. Without that, orders cannot be saved.
 
-- Rebrand quickly with client name, logo, colors, copy, and domain.
-- Isolate client-specific configuration in environment variables and settings.
-- Keep shared business logic reusable across multiple clothing store projects.
-- Support a delivery workflow suitable for Fiverr and Upwork projects.
+3. Make the settings files, and fill in `MONGODB_URI` and `JWT_SECRET` in the first one. Each file explains its settings.
 
-## Current Status
+   ```powershell
+   Copy-Item apps/api/.env.example apps/api/.env
+   Copy-Item apps/admin/.env.example apps/admin/.env
+   Copy-Item apps/storefront/.env.example apps/storefront/.env
+   ```
 
-Initial professional monorepo foundation only.
+4. Make your own admin. It asks for an email and a password:
 
-No application features, routes, database models, authentication logic, or UI components have been implemented yet.
+   ```powershell
+   pnpm --filter @shoppilot/api run create-admin
+   ```
 
-## Workspace Setup
+5. Start all three apps:
 
-This repository uses pnpm workspaces with Turborepo for task orchestration.
+   ```powershell
+   pnpm dev
+   ```
 
-### Requirements
+6. Open http://localhost:3001, sign in and make a store under **Client stores**. With the short name `noor`, the store opens at http://noor.localhost:3000.
+   To open it at http://localhost:3000 as well, put its id in `DEFAULT_STORE_ID` in `apps/api/.env` and start again. The id is the last part of the address of the store's page in the admin.
 
-- Node.js 20 or newer
-- pnpm 9 or newer
+## Check your work
 
-### Install
-
-```bash
-corepack enable
-pnpm install
-```
-
-### Common Commands
-
-```bash
-pnpm dev
-pnpm build
-pnpm lint
+```powershell
 pnpm typecheck
-pnpm format
-pnpm format:check
+pnpm lint
+pnpm --filter @shoppilot/api run test
+pnpm build
 ```
 
-The app directories are reserved for their planned runtimes:
+These two need a database:
 
-- `apps/storefront`: Next.js storefront
-- `apps/admin`: Next.js admin CMS and dashboard
-- `apps/api`: Express.js TypeScript API
+- `pnpm --filter @shoppilot/api run verify` makes temporary stores, shops in them, tries to break in, and deletes them again. Your own stores are left alone.
+- `pnpm --filter @shoppilot/api run fresh-start` follows the going-live guide from an empty database. It refuses to run when there is something in it.
 
-The package directories are reserved for shared workspace code and configuration:
-
-- `packages/shared`: shared types, utilities, constants, and schemas
-- `packages/ui`: reusable white-label UI components
-- `packages/config`: shared TypeScript and tooling configuration
-
-## Next Milestones
-
-1. Initialize Next.js apps for storefront and admin.
-2. Initialize Express.js API with TypeScript.
-3. Add package-level TypeScript configs and workspace package manifests.
-4. Add shared package aliases after the apps and packages are initialized.
-5. Add database, Cloudinary, JWT auth, and RBAC foundations when explicitly requested.
-6. Build storefront, CMS, and dashboard features incrementally.
+GitHub runs all of this for every pull request.

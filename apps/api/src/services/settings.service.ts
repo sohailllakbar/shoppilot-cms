@@ -1,4 +1,6 @@
+import { getTenantContext } from "../context/tenant-context.js";
 import { SettingsModel } from "../models/settings.model.js";
+import { StoreModel } from "../models/store.model.js";
 import { safeTimeZone } from "../utils/timezone.js";
 import type { UpdateSettingsInput } from "../validations/settings.validation.js";
 
@@ -177,10 +179,29 @@ export const getStoreTimeZone = async (): Promise<string> => {
   return safeTimeZone(settings?.timezone);
 };
 
+/** What a shop starts with: its own name wherever shoppers and search engines read one. */
+const firstSettings = async () => {
+  const storeId = getTenantContext()?.storeId;
+  const store = storeId ? await StoreModel.findById(storeId).select("name").lean() : null;
+  if (!store) return defaultSettings;
+
+  return {
+    ...defaultSettings,
+    storeName: store.name,
+    storeDescription: "",
+    metaTitle: store.name,
+    copyrightText: `© ${new Date().getFullYear()} ${store.name}. All rights reserved.`
+  };
+};
+
 export const getStoreSettings = async () => {
+  const settings = await SettingsModel.findOne({});
+  if (settings) return settings;
+
+  // Two first visitors at the same moment still make only one.
   return SettingsModel.findOneAndUpdate(
     {},
-    { $setOnInsert: defaultSettings },
+    { $setOnInsert: await firstSettings() },
     {
       new: true,
       runValidators: true,
@@ -216,7 +237,7 @@ export const resetStoreSettings = async (userId: string) => {
     {},
     {
       $set: {
-        ...defaultSettings,
+        ...(await firstSettings()),
         updatedBy: userId
       }
     },

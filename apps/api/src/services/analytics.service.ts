@@ -5,12 +5,11 @@ import { CouponModel } from "../models/coupon.model.js";
 import { OrderModel, orderStatuses, paymentStatuses, type Order } from "../models/order.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { ReviewModel } from "../models/review.model.js";
-import { SettingsModel } from "../models/settings.model.js";
 import { UserModel } from "../models/user.model.js";
 import { getPublicAnnouncementBar } from "./announcementBar.service.js";
 import { outstandingOrderFilter } from "./order.service.js";
 import { realAddress } from "./orderEmail.service.js";
-import { defaultSettings, getStoreTimeZone } from "./settings.service.js";
+import { defaultSettings, getStoreSettings, getStoreTimeZone } from "./settings.service.js";
 import { DAY_MS, resolveAnalyticsRange, type DateRange } from "../utils/date-ranges.js";
 import { promisesWrongDelivery } from "../utils/free-delivery.js";
 import { logger } from "../utils/logger.js";
@@ -741,7 +740,8 @@ export const getOnboardingStatus = async (): Promise<OnboardingStatus> => {
     CategoryModel.exists({}),
     CouponModel.exists({}),
     OrderModel.exists(notTestOrderFilter),
-    SettingsModel.findOne().lean(),
+    // The same settings shoppers see, made on the spot when the shop has none yet.
+    getStoreSettings(),
     getPublicAnnouncementBar()
   ]);
 

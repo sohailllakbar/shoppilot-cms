@@ -1,0 +1,109 @@
+# Going live
+
+From nothing to a shop on the internet. Do the steps in order. GitHub follows the same steps with an empty database on every pull request, so they are known to work.
+
+You need about five accounts. Some of them cost money, so the owner of the shop decides which:
+
+| For | Example | Needed? |
+| --- | --- | --- |
+| The database | MongoDB Atlas | Yes |
+| Three running apps | Any host that runs Node.js 20.19 or newer | Yes |
+| Photos | Cloudinary | Yes |
+| A web address | Any domain company | Yes |
+| Sending emails | Any SMTP service, or your email company | Very useful: order emails, forgotten passwords |
+
+## 1. The database
+
+1. Make a cluster and a database user with a long password. Do not use the same database as on your own computer.
+2. Under **Network Access**, allow the addresses of your host. If the API cannot reach the database, this is nearly always why.
+3. Switch on backups. Orders and customers are only stored here.
+4. Copy the connection address. It becomes `MONGODB_URI`.
+
+## 2. Choose the addresses
+
+You need three, for example:
+
+| App | Address |
+| --- | --- |
+| Store | `www.example.com` |
+| Admin | `admin.example.com` |
+| API | `api.example.com` |
+
+**One shop.** The store opens on `example.com` and `www.example.com`. Put the id of the shop in `DEFAULT_STORE_ID` (step 6).
+
+**Many shops.** Every shop gets `its-short-name.example.com`. Send all of them (`*.example.com`) to the store app.
+
+Watch out: when an address has a name in front, that name decides which shop opens. `noor.example.com` opens the shop with the short name `noor`, and nothing else. This is also true for the free address of a hosting company, such as `noor.some-host.com`: there, call your app the same as the shop's short name. Endings like `.com.pk` and `.co.uk` are understood.
+
+## 3. The settings
+
+Each app has a file `.env.example` that explains every setting. Type the names and values into the settings page of your host.
+
+| App | Must be set |
+| --- | --- |
+| `apps/api` | `NODE_ENV=production`, `MONGODB_URI`, `JWT_SECRET`, `CLIENT_URL`, `CORS_ORIGIN`, `ADMIN_URL`, `TRUST_PROXY`, the three `CLOUDINARY_` ones, the `SMTP_` ones for emails |
+| `apps/admin` | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_STOREFRONT_URL` |
+| `apps/storefront` | `VITE_API_URL` |
+
+- The settings of the admin and the store are built in. After a change, **build again**.
+- With many shops, write `https://{slug}.example.com` in `STOREFRONT_URL` and `NEXT_PUBLIC_STOREFRONT_URL`, exactly with `{slug}`. Then every email and every "See your store" button leads to the right shop. In `CORS_ORIGIN`, `https://*.example.com` stands for all of them.
+- Never use the `JWT_SECRET` of your own computer. Whoever knows it can sign in as anybody.
+
+## 4. Build and start
+
+| App | Build | Start | It works when |
+| --- | --- | --- | --- |
+| API | `pnpm install --frozen-lockfile` and `pnpm --filter @shoppilot/api run build` | `pnpm --filter @shoppilot/api run start` | `/health` says the database is `connected` |
+| Admin | `pnpm install --frozen-lockfile` and `pnpm --filter @shoppilot/admin run build` | `pnpm --filter @shoppilot/admin run start` | `/login` opens |
+| Store | `pnpm install --frozen-lockfile` and `pnpm --filter @shoppilot/storefront run build` | `pnpm --filter @shoppilot/storefront run start` | `/robots.txt` opens |
+
+All three listen on the port in `PORT`, which most hosts set by themselves. Without it they use 4000, 3001 and 3000. On one computer, `pnpm build` and `pnpm start` do all three at once.
+
+Host the store as a **running Node app**, not as "static files". Its server draws the pages, which makes the shop fast and gives every product its own title and photo when somebody shares it.
+
+## 5. Make your admin
+
+On your own computer, with the live `MONGODB_URI` in `apps/api/.env` for this one moment, or in the console of your host:
+
+```powershell
+pnpm --filter @shoppilot/api run create-admin
+```
+
+It asks for your email and a password of at least 12 characters. The same command gives you a new password if you forget it.
+
+This is the platform admin, who can open every shop. Do not share it. The first versions of this project had an admin with a password that is in the public code. This command switches that admin off, and in production the password does not work any more.
+
+## 6. Make the shop
+
+1. Sign in to the admin and open **Client stores**.
+2. Under **Create New Store**, type the name and the short name (**Slug**), for example `noor`. The short name is part of the address, so choose it well.
+3. Choose the plan. **Free** stops at 25 products and 2 team members, **Starter** at 200 and 5, **Pro** has no limit.
+4. Fill in the owner's name, email and first password, and press **Create Store**. The owner gets these by email when `SMTP_` is set. If not, copy them now: they are shown once.
+5. One shop only: open it, copy the last part of the address in your browser, and put it in `DEFAULT_STORE_ID`. Start the API again.
+
+The rest is the owner's work. Give them [the owner's guide](OWNER_GUIDE.md). Their dashboard shows what is still missing.
+
+## 7. Before you tell anybody
+
+Go through [the checklist](PRODUCTION_CHECKLIST.md). The most important point: buy something yourself, on a real phone, and follow it to "delivered".
+
+## Updates
+
+1. Read what changed, and let the checks on GitHub turn green.
+2. **Update the API first, then the store and the admin.** A new store may ask the API for things an old API does not know.
+3. Open the shop, a product and the admin once.
+
+If something is wrong, start the version from before again. The three apps can go back on their own; the data stays.
+
+## When something is wrong
+
+| You see | Look here |
+| --- | --- |
+| The API does not start: "Missing required environment variable" | That setting is empty (step 3) |
+| `/health` is not `connected`, or "Database not reachable" | Network Access of the database (step 1), or a wrong `MONGODB_URI` |
+| The store is empty, or says it is not available | The name in front of the address is not the short name of an active shop (step 2), or `DEFAULT_STORE_ID` is missing |
+| The admin says it cannot reach the API | `NEXT_PUBLIC_API_URL` was wrong or empty **while building**, or the admin's address is missing in `CORS_ORIGIN` |
+| Orders fail, everything else works | The database is not a replica set (Atlas always is one) |
+| Photos cannot be uploaded | The three `CLOUDINARY_` settings |
+| No emails | The `SMTP_` settings. The dashboard also says so |
+| "Too many requests" for everybody at once | `TRUST_PROXY` is not set, so all visitors count as one |

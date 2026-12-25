@@ -26,8 +26,6 @@ export default function ProductsPage() {
         categories={categories}
         filterOptions={filterOptions}
         currency={settings.currencySymbol || settings.currency}
-        emptyTitle="No products available"
-        emptyDescription="No products match this catalog view. Remove filters or browse again after new products are published."
       />
     </>
   );

@@ -1,7 +1,8 @@
 import type { RequestHandler } from "express";
 import { getTenantContext } from "../context/tenant-context.js";
+import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
-import { registerUser, loginUser } from "../services/auth.service.js";
+import { changePassword, registerUser, loginUser } from "../services/auth.service.js";
 import { requestPasswordReset, resetPassword } from "../services/passwordReset.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
@@ -42,8 +43,11 @@ export const meController: RequestHandler = async (req, res, next) => {
       throw new ApiError(401, "Authentication required");
     }
 
+    // The admin links to the store of the person who is signed in.
+    const store = user.storeId && user.role !== "customer" ? await StoreModel.findById(user.storeId).select("slug") : null;
+
     sendSuccess(res, 200, "Authenticated user fetched successfully", {
-      user: user.toSafeUser(),
+      user: { ...user.toSafeUser(), ...(store ? { storeSlug: store.slug } : {}) },
       impersonatedBy: req.authUser.impersonatedBy ?? null
     });
   } catch (error) {
@@ -72,6 +76,17 @@ export const resetPasswordController: RequestHandler = async (req, res, next) =>
     await resetPassword(req.body.token, req.body.password);
 
     sendSuccess(res, 200, "Password updated. Please sign in", { reset: true });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const changePasswordController: RequestHandler = async (req, res, next) => {
+  try {
+    if (!req.authUser) throw new ApiError(401, "Authentication required");
+    if (req.authUser.impersonatedBy) throw new ApiError(403, "Only the person themself can change this password");
+
+    sendSuccess(res, 200, "Your password was changed", await changePassword(req.authUser.userId, req.body));
   } catch (error) {
     next(error);
   }

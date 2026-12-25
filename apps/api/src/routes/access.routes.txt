@@ -10,6 +10,7 @@ GET    /api/analytics/trend                                       viewer manager
 POST   /api/auth/forgot-password                                  everybody
 POST   /api/auth/login                                            everybody
 GET    /api/auth/me                                               customer viewer staff manager owner platform
+PATCH  /api/auth/password                                         customer viewer staff manager owner platform
 POST   /api/auth/register                                         everybody
 POST   /api/auth/reset-password                                   everybody
 GET    /api/banners                                               everybody

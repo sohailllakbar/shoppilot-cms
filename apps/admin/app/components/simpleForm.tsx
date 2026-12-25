@@ -12,11 +12,13 @@ export function RowButton({ children, onClick, disabled = false, danger = false 
 
 const controlClass = "w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm";
 
-export function Input({ label, hint, value, onChange, placeholder, numeric = false }: { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string; numeric?: boolean }) {
+type InputProps = { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string; numeric?: boolean; type?: "text" | "password"; autoComplete?: string };
+
+export function Input({ label, hint, value, onChange, placeholder, numeric = false, type, autoComplete }: InputProps) {
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <input value={value} placeholder={placeholder} inputMode={numeric ? "decimal" : undefined} onChange={(event) => onChange(numeric ? event.target.value.replace(/[^\d.]/g, "") : event.target.value)} className={`h-12 ${controlClass}`} />
+      <input type={type} autoComplete={autoComplete} value={value} placeholder={placeholder} inputMode={numeric ? "decimal" : undefined} onChange={(event) => onChange(numeric ? event.target.value.replace(/[^\d.]/g, "") : event.target.value)} className={`h-12 ${controlClass}`} />
       {hint ? <span className="mt-1.5 block text-sm leading-6 text-zinc-400">{hint}</span> : null}
     </label>
   );

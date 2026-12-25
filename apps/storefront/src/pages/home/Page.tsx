@@ -7,7 +7,7 @@ import { NewsletterSignup } from "../../components/NewsletterSignup";
 import { ProductCard } from "../../components/ProductCard";
 import { ProductRowCarousel } from "../../components/ProductRowCarousel";
 import { cardPhoto, WidePhoto } from "../../components/StorePhoto";
-import { paymentOptions, type Category, type Collection, type Product } from "../../lib/storefront";
+import { paymentOptions, shopEmail, type Category, type Collection, type Product } from "../../lib/storefront";
 import { fallbackSettings, type HomeLoaderData, type PageSection, type Settings, type Testimonial } from "./loader";
 import { standardSections } from "./standardSections";
 import { ProductTabs } from "../../components/home/ProductTabs";
@@ -502,7 +502,7 @@ function SmartLink({ href, className, children }: { href: string; className?: st
 /** Internal links go through the router so they don't reload the page. */
 function ServiceStrip({ settings }: { settings: Settings }) {
   const payments = paymentOptions(settings).map((method) => method.label).join(" or ");
-  const email = settings.supportEmail || settings.storeEmail;
+  const email = shopEmail(settings);
   const items = [
     settings.freeDeliveryThreshold ? { title: "Free delivery", text: `On orders over ${formatMoney(settings.freeDeliveryThreshold, settings)}`, icon: "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" } : null,
     payments ? { title: "Easy payment", text: payments, icon: "M3 6h18v12H3zM3 10h18M7 15h3" } : null,

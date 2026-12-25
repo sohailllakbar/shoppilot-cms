@@ -53,9 +53,14 @@ jobs:
       - run: pnpm --filter @shoppilot/api exec vitest run --shard=${{ matrix.part }}/3
 
   database:
-    name: Database checks
+    name: Database checks (${{ matrix.check }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # "fresh-start" does what docs/GOING_LIVE.md says, with nothing in the database.
+        check: [verify, fresh-start]
     env:
       MONGODB_URI: mongodb://127.0.0.1:27017/shoppilot-checks?replicaSet=rs0
       JWT_SECRET: only-for-this-throwaway-check
@@ -76,7 +81,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @shoppilot/api run verify
+      - if: matrix.check == 'fresh-start'
+        run: pnpm build
+      - run: pnpm --filter @shoppilot/api run ${{ matrix.check }}
 
   build:
     name: Build (${{ matrix.app }})

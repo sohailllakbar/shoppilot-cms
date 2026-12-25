@@ -1,4 +1,4 @@
 {
   "extends": "./tsconfig.json",
-  "exclude": ["node_modules", "dist", "src/**/*.test.ts", "src/scripts/verify-*.ts", "src/scripts/verifyAll.ts", "src/scripts/removeTestStore.ts"]
+  "exclude": ["node_modules", "dist", "src/**/*.test.ts", "src/scripts/verify-*.ts", "src/scripts/verifyAll.ts", "src/scripts/removeTestStore.ts", "src/scripts/freshStart.ts"]
 }

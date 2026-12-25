@@ -1,10 +1,12 @@
 import bcrypt from "bcryptjs";
+import { env } from "../config/env.js";
+import { publicLogin } from "../config/public-login.js";
 import { getTenantContext } from "../context/tenant-context.js";
 import { StoreModel } from "../models/store.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { signAuthToken } from "../utils/jwt.js";
 import { UserModel, type SafeUser, type UserDocument } from "../models/user.model.js";
-import type { LoginInput, RegisterInput } from "../validators/auth.validation.js";
+import type { ChangePasswordInput, LoginInput, RegisterInput } from "../validators/auth.validation.js";
 
 type AuthResult = {
   token: string;
@@ -13,7 +15,7 @@ type AuthResult = {
 
 // Public and customer-only: staff accounts (super_admin/store_admin/platform_admin)
 // have their own controlled creation paths (store.service.ts's createStoreAdmin,
-// the ensure-platform-admin.ts script) that this endpoint must never reach.
+// the create-platform-admin.ts script) that this endpoint must never reach.
 export const registerUser = async (input: RegisterInput): Promise<AuthResult> => {
   const storeId = getTenantContext()?.storeId ?? null;
 
@@ -74,6 +76,10 @@ export const loginUser = async (input: LoginInput): Promise<AuthResult> => {
     throw new ApiError(401, "Invalid email or password");
   }
 
+  if (env.nodeEnv === "production" && user.role === "platform_admin" && input.password === publicLogin.password) {
+    throw new ApiError(403, "This password is in the public code, so it does not work here. Make a new one with the create-admin command.");
+  }
+
   if (!user.isActive) {
     throw new ApiError(403, "User account is inactive");
   }
@@ -103,4 +109,20 @@ export const loginUser = async (input: LoginInput): Promise<AuthResult> => {
     }),
     user: safeUser
   };
+};
+
+/** Somebody who is signed in chooses a new password. Ends every other session, and gives this one a new token. */
+export const changePassword = async (userId: string, input: ChangePasswordInput): Promise<AuthResult> => {
+  const user = await UserModel.findById(userId).select("+password").setOptions({ skipTenantScope: true });
+
+  if (!user || !(await user.comparePassword(input.currentPassword))) throw new ApiError(400, "This is not the password you have now");
+  if (input.password === input.currentPassword) throw new ApiError(400, "Please choose a password that is different from the one you have now");
+  if (input.password === publicLogin.password) throw new ApiError(400, "Everybody can know this password. Please choose another one");
+
+  user.password = input.password;
+  user.passwordChangedAt = new Date();
+  await user.save();
+
+  const safeUser = user.toSafeUser();
+  return { token: signAuthToken({ userId: safeUser.id, role: safeUser.role, storeId: safeUser.storeId }), user: safeUser };
 };

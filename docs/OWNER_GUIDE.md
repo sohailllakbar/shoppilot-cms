@@ -1,0 +1,127 @@
+# Your shop: a guide for owners
+
+This guide is for you if you run the shop. You do not need to know anything about computers. Everything here also works on your phone.
+
+Words in **bold** are exactly what you see on the screen.
+
+## The first day
+
+Open the admin address you got, for example `admin.example.com`, and sign in with your email and password.
+
+1. Press **Change my password** at the bottom of the menu. Choose a password that only you know.
+2. Look at the **Dashboard**. The list **Fix these first** shows what your shop still needs. Do it from top to bottom. When the list is empty, you are ready.
+3. Press **See your store** at the bottom of the menu. This is what your customers see. Look at it often.
+
+On a phone, press **Menu** at the top to open the menu.
+
+## What your shop needs before you open
+
+| What | Where | Tip |
+| --- | --- | --- |
+| Name, logo, email, phone, WhatsApp | **Settings → Store settings** | Customers trust a shop they can call. |
+| How people pay | **Settings → Store settings** | **Cash on delivery** and **Bank transfer**. For a bank transfer, write where the money goes. |
+| What delivery costs | **Settings → Delivery** | You can set a different price for some cities. |
+| Free delivery | **Settings → Store settings**, **Free delivery from** | Say the same amount here and on your announcement bar. |
+| How many days for a return | **Settings → Store settings**, **Days to return an item** | 0 means: no returns. |
+| Your policies | **Your website → About, policies and more** | Delivery, returns, privacy. |
+| Products | **Products → Products** | See the next part. |
+
+## Add a product
+
+1. First make your categories, for example "Women" and "Shoes": **Products → Categories**.
+2. Open **Products → Products** and add a product.
+3. Fill in four things: **photos**, **name**, **price** and **how many you have**. The page finds the rest for you.
+4. Does it have sizes or colours? Add them, and say how many you have of each. Customers can only buy what is there.
+5. Press **Add product**, or **Add and start another** for the next one.
+
+**Good photos sell.** Use daylight and a plain wall. Take the front, the back and one close photo of the fabric. Tall photos look best. Large photos are made smaller for you.
+
+**Many products at once?** On the products page, press **Import or export**. Download the example, fill it in like a table, and send it back.
+
+**A product is finished?** Do not delete it. Switch off **Show this product in the store**. Old orders keep working.
+
+## An order comes in
+
+You get an email (if emails are set up), and the order is on top under **Orders → Orders**.
+
+| Step | What you do | What to choose under **New status** |
+| --- | --- | --- |
+| 1 | Read it. Call or write to the customer if something is not clear. | **Confirmed** |
+| 2 | Pack it. **Print packing slip** gives you the paper for the box. | **Processing** |
+| 3 | Give it to the courier. Type the courier and the tracking number. | **Shipped** |
+| 4 | The customer has it. | **Delivered** |
+| 5 | You have the money. | Press **Mark … as received** |
+
+After each step you find a ready message under **Message for the customer**. Press **Open in WhatsApp**, read it, and send it.
+
+- **Cancelled** puts the products back in stock by itself.
+- "Delivered" and "paid" are two things. With cash on delivery the courier often pays you days later. **Money to Collect** on the orders page shows how much is still on its way to you.
+
+**A customer sends something back?** Open **Orders → Returns**. You decide about each request. The stock and the money are counted for you.
+
+## Your home page
+
+Open **Your website → Home page**. You see a list, in the same order as in your shop. For each part you can press **Change**, move it up or down, switch it to **Hidden**, or **Delete** it.
+
+Under **Add a part** you find more:
+
+| Part | Good for |
+| --- | --- |
+| **Hero** | The big picture at the top. Change it with every season. |
+| **Product row** | New arrivals, sale, or products you choose yourself |
+| **Product tabs** | New, sale and categories in one place. Saves space on a phone. |
+| **Shop the look** | One photo of a whole outfit. Put a dot on each product. |
+| **Watch and shop** | Your TikTok, Instagram or YouTube videos, each with its product. Paste the link of the video. |
+| **Shop by category**, **Shop by collection** | Photo tiles that lead people to the right place |
+| **Promotional banner** | A sale or a new season |
+| **Customer reviews** | What happy customers wrote |
+| **Newsletter sign-up** | Customers leave their email |
+
+**Less is more.** A hero, new arrivals, categories and one more part are enough for a start.
+
+The hero has a draft. What you change is only for you until you publish it. The other parts are in your shop as soon as you press **Save**.
+
+## Sell more
+
+- **Coupons** (**Products → Coupons**): for example EID10. Always set a last day.
+- **Announcement bar** (**Your website → Announcement bar**): the thin line at the very top. One short message is best.
+- **Waiting for stock** (**Customers → Waiting for stock**): people who want something that was sold out. When it is back, one press writes to them on WhatsApp. These people want to buy, so do this first.
+- **Reviews** (**Customers → Reviews**): read them and press **Show in store**. A few honest ones with a photo sell more than ten perfect ones.
+- **Messages** (**Customers → Messages**): answer on the same day.
+
+## Holidays
+
+Open **Settings → Store settings**, **Open or closed**.
+
+- Switch off **Take orders**: people can look, but not buy.
+- **Close the whole website**: people only see your message.
+
+## People who help you
+
+The person who set up your shop can add your helpers. Each one gets a level:
+
+| Level | May do |
+| --- | --- |
+| **Owner** | Everything |
+| **Manager** | Everything in the daily work, the website and the settings |
+| **Staff** | See orders and move them on, answer messages |
+| **Viewer** | Look, but change nothing |
+
+Never share your own password. Give every helper their own.
+
+## Every day, five minutes
+
+1. New orders: confirm them.
+2. **Money to Collect**: what has arrived?
+3. Messages and people waiting for stock.
+4. **Almost sold out** on the dashboard: what do you have to order again?
+
+## If something is wrong
+
+| You see | Try this |
+| --- | --- |
+| A product is not in the shop | Is **Show this product in the store** on? Does it have stock? |
+| A change is not in the shop | Did you press **Save**, or **Publish** for the hero? Wait one minute and open the page again. |
+| "I forgot my password" | The person who set up your shop can give you a new one. Then change it yourself. |
+| A customer gets no emails | Look at **Fix these first** on the dashboard. Emails may not be set up yet. |
+| "Something went wrong" | Wait a minute and try again. If it stays, send a photo of the screen to the person who set up your shop. |

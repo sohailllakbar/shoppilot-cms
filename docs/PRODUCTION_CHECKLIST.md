@@ -1,13 +1,14 @@
 # Production Checklist
 
-Run through this before pointing a real domain at a client store.
+Run through this before pointing a real domain at a client store. [GOING_LIVE.md](GOING_LIVE.md) explains how to do each step.
 
 ## 1. Environment
 
 - [ ] `NODE_ENV=production` on the API (turns on HSTS and production error handling).
-- [ ] `JWT_SECRET` and `COOKIE_SECRET` are long random values, different from development.
+- [ ] `JWT_SECRET` is a long random value, different from development.
+- [ ] `pnpm --filter @shoppilot/api run create-admin` was run on the live database. It also switches off the old admin whose password is in the public code.
 - [ ] `MONGODB_URI` points at the production database (with backups enabled at the host).
-- [ ] `CORS_ORIGIN` lists exactly the storefront and admin origins, nothing else.
+- [ ] `CORS_ORIGIN` lists exactly the storefront and admin origins, nothing else. `https://*.example.com` stands for every shop on that domain.
 - [ ] `TRUST_PROXY` is set if the API sits behind a proxy or load balancer (the number of proxies; `true` counts as 1). Without it, rate limiting counts every visitor as the proxy's IP. With too high a number, a visitor can make up an address and is never stopped.
 - [ ] Cloudinary keys are set (uploads, image resizing).
 - [ ] `VITE_API_URL` (storefront) and `NEXT_PUBLIC_API_URL` (admin) point at the public API URL, set **at build time**.

@@ -24,8 +24,6 @@ export default function CollectionPage() {
         categories={categories}
         filterOptions={filterOptions}
         currency={settingsData.settings.currencySymbol || settingsData.settings.currency}
-        emptyTitle="No products found in this collection"
-        emptyDescription="Try removing filters, adjusting the price range, or browsing all products in the catalog."
         heroImage={collection.image || collection.mobileImage}
         mobileHeroImage={collection.mobileImage}
       />

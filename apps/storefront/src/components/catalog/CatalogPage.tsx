@@ -82,8 +82,6 @@ export function CatalogPageShell({
   categories,
   filterOptions,
   currency,
-  emptyTitle,
-  emptyDescription,
   heroImage,
   mobileHeroImage,
   startState,
@@ -102,8 +100,6 @@ export function CatalogPageShell({
   categories: Category[];
   filterOptions: CatalogFilterOptions;
   currency: string;
-  emptyTitle: string;
-  emptyDescription: string;
   heroImage?: string;
   mobileHeroImage?: string;
   startState?: ReactNode;
@@ -161,7 +157,7 @@ export function CatalogPageShell({
                   {totalPages > 1 ? <CatalogPagination basePath={basePath} params={params} page={page} totalPages={totalPages} /> : null}
                 </>
               ) : (
-                <CatalogEmptyState title={emptyTitle} description={emptyDescription} clearHref={context === "search" && params.q ? `/search?q=${encodeURIComponent(params.q)}` : basePath} />
+                <CatalogEmptyState term={context === "search" ? params.q : undefined} hasFilters={filterCount > 0} isPastTheEnd={total > 0} isWholeShop={context === "products"} clearHref={context === "search" && params.q ? `/search?q=${encodeURIComponent(params.q)}` : basePath} />
               )}
             </div>
           </>
@@ -313,15 +309,24 @@ function CatalogPagination({ basePath, params, page, totalPages }: { basePath: s
   );
 }
 
-function CatalogEmptyState({ title, description, clearHref }: { title: string; description: string; clearHref: string }) {
+/** Says why nothing is shown, and offers only the ways out that help. */
+function CatalogEmptyState({ term, hasFilters, isPastTheEnd, isWholeShop, clearHref }: { term?: string; hasFilters: boolean; isPastTheEnd: boolean; isWholeShop: boolean; clearHref: string }) {
+  const [title, description] = isPastTheEnd
+    ? ["There are no more products", "You have reached the end of this list."]
+    : hasFilters
+      ? ["Nothing matches these filters", "Remove a filter, or look at all products."]
+      : term
+        ? [`No results for "${term}"`, "Try another word, or look at all products."]
+        : ["New pieces are on their way", "There is nothing here yet. Please look again soon."];
+  const isEmptyShop = isWholeShop && !hasFilters && !isPastTheEnd;
+
   return (
     <div className="rounded-3xl border border-dashed border-[#d8cbb9] bg-white p-8 text-center shadow-[0_18px_50px_rgba(69,48,27,0.07)] sm:p-12">
-      <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">No matches</p>
-      <h2 className="mt-2 text-2xl font-semibold text-slate-950">{title}</h2>
+      <h2 className="text-2xl font-semibold text-slate-950">{title}</h2>
       <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-500">{description}</p>
       <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-        <Link to={clearHref} className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Clear filters</Link>
-        <Link to="/products" className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-brand px-5 py-3 text-sm font-bold text-on-brand shadow-lg transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Browse catalog</Link>
+        {isPastTheEnd || hasFilters ? <Link to={clearHref} className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{isPastTheEnd ? "Back to the first page" : "Clear filters"}</Link> : null}
+        {hasFilters && clearHref === "/products" ? null : <Link to={isEmptyShop ? "/" : "/products"} className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-brand px-5 py-3 text-sm font-bold text-on-brand shadow-lg transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{isEmptyShop ? "Go to the home page" : "See all products"}</Link>}
       </div>
     </div>
   );

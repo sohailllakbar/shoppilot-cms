@@ -23,8 +23,6 @@ export default function CategoryPage() {
         categories={[]}
         filterOptions={filterOptions}
         currency={settingsData.settings.currencySymbol || settingsData.settings.currency}
-        emptyTitle="No products found in this category"
-        emptyDescription="Try removing filters, adjusting the price range, or browsing all products in the catalog."
         heroImage={category.image}
       />
     </>

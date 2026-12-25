@@ -2,13 +2,14 @@
 
 This document tracks backend API documentation, Postman readiness, and tested status by module.
 
-**Last control-room audit:** 2026-06-20. Postman collection was synced with the current route surface through Collections, Navigation Builder, Page Sections, Hero Section Builder, Announcement Bar Builder, Product Attributes / Options, checkout delivery/payment rules, and structured product cart/checkout payloads. The 2026-06-20 end-to-end business workflow QA passed for admin auth, category creation, structured product creation, public product visibility, customer registration, cart add with selected options/variant, checkout order creation, cart clearing, stock/variant-stock decrement, admin order read, and order status update.
+**Last check:** 2026-12-25. Every address of the API is in this list and in the Postman file. A test (`apps/api/src/routes/apiList.test.ts`) fails when one is missing.
 
 ## Status Rules
 
 - Endpoint status values: `working`, `partial`, `broken`, `missing`, `untested`.
 - Module status values: `Pending`, `In Progress`, `Ready for Postman Testing`, `Tested - Working`, `Tested - Partial`, `Tested - Broken`, `Missing`, `Needs Fix`, `Retest Required`, `Complete`.
 - A P0 module is marked `Complete` only when its required P0 endpoints are documented and reported working from Postman testing.
+- `access test`: a test knocks on the address as every role and checks who gets in. The rules behind it have their own tests, and `pnpm --filter @shoppilot/api run verify` shops through a temporary store.
 - This matrix currently uses the user's 2026-05-24 Postman testing report as test evidence for P0 module completion.
 
 ## Priority Rules
@@ -80,6 +81,7 @@ All responses carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` a
 | `PATCH /api/newsletter/unsubscribe` | 10 per 10 minutes |
 | `POST /api/auth/forgot-password` | 5 per 15 minutes |
 | `POST /api/auth/reset-password` | 10 per 15 minutes |
+| `PATCH /api/auth/password` | 10 per 15 minutes for one account |
 
 **Public read rules:** for products, categories, collections, pages, FAQs, banners, navigation and page sections, visitors and customers only ever get live content (active, or published) from the list and by-slug endpoints, whatever filter they send. The `/:id` lookups need a staff sign-in.
 
@@ -109,7 +111,8 @@ Set `TRUST_PROXY` to the number of proxies in front of the API (`true` counts as
 | POST | `/api/auth/login` | Public | `loginController` / `loginUser` | Body: `email`, `password` | Auth `token` and safe `user`; updates `lastLoginAt` | working |
 | POST | `/api/auth/forgot-password` | Public; customers only; 5 per 15 minutes | `forgotPasswordController` / `requestPasswordReset` | Body: `email` | Same message whether or not the account exists; emails a single-use link valid 30 minutes (needs SMTP) | working |
 | POST | `/api/auth/reset-password` | Public; reset token; 10 per 15 minutes | `resetPasswordController` / `resetPassword` | Body: `token`, `password` (min 8) | Sets the new password and ends earlier sessions; 400 if the link is invalid, used or expired | working |
-| GET | `/api/auth/me` | Authenticated bearer token | `meController` / `UserModel.findById` | Header: `Authorization: Bearer <token>` | Current safe `user` | working |
+| PATCH | `/api/auth/password` | Authenticated bearer token; 10 per 15 minutes for one account; not while viewing as somebody else | `changePasswordController` / `changePassword` | Body: `currentPassword`, `password` (min 8) | New `token` and safe `user`; every other session of this person ends; 400 when the password they have now is wrong | access test |
+| GET | `/api/auth/me` | Authenticated bearer token | `meController` / `UserModel.findById` | Header: `Authorization: Bearer <token>` | Current safe `user`; for the store team also `storeSlug`, the short name of their store | working |
 
 ## P0: Platform Stores / Multi-Tenant Isolation
 
@@ -134,6 +137,9 @@ Tenant context is seeded for every request by `tenantContextMiddleware`. Public 
 |---|---|---|
 | `pnpm --filter @shoppilot/api migrate:multi-tenant` | Creates/backfills default store, stamps `storeId`, rebuilds indexes, prints `DEFAULT_STORE_ID` | implemented |
 | `pnpm --filter @shoppilot/api exec tsx src/scripts/verify-tenant-isolation.ts` | Dev sanity check proving store A cannot list or directly fetch store B category data | implemented |
+| GET | `/api/stores/overview` | Platform admin | `getPlatformOverviewController` / `getPlatformOverview` | None | `stores`, `orderSummary`, `productCount`, `customerCount`, `topStores` | access test |
+| GET | `/api/stores/audit-log` | Platform admin | `listAuditLogsController` / `listAuditLogs` | Query: optional `page`, `limit`, `search`, `storeId`, `action` (store.created / store.updated / store.activated / store.suspended / store.reactivated / store.deleted / store.admin_created / store.admin_password_reset / store.impersonation_started / permission.denied) | `items`, `pagination` | access test |
+| POST | `/api/stores/:id/impersonate` | Platform admin | `impersonateStoreController` / `impersonateStore` | Address: `id`. Body: optional `adminId` | `token` for 30 minutes, `admin`, `store` | access test |
 
 ## P0: Categories
 
@@ -163,6 +169,7 @@ Core product CRUD was previously tested and working. Since then, product create/
 | POST | `/api/products` | Admin: `super_admin`, `store_admin` | `createProductController` / `createProduct` | Body: product catalog fields, including newer optional structured `attributes`, customer-selectable `options`, and embedded `variants` | Created `product` | partial |
 | PATCH | `/api/products/:id` | Admin: `super_admin`, `store_admin` | `updateProductController` / `updateProduct` | Param: product ObjectId; body: product fields, including newer optional structured `attributes`, customer-selectable `options`, and embedded `variants` | Updated `product` | partial |
 | DELETE | `/api/products/:id` | Admin: `super_admin`, `store_admin` | `deleteProductController` / `deleteProduct` | Param: product ObjectId | Deleted `product` | working |
+| POST | `/api/products/ai/copy` | Store team: manager, owner | `generateProductCopyController` / `generateProductCopy` | Body: `productName`; optional `category`, `keyFeatures` (list), `tone` (premium / playful / minimal / bold), `price` | The written words; 503 when no AI key is set | access test |
 
 ## P0: Customers
 
@@ -303,6 +310,8 @@ Core settings endpoints were previously tested and working. The endpoint contrac
 | GET | `/api/settings` | Public | `getStoreSettingsController` / settings service | None | Current store settings, including storefront header logo/name/action visibility fields, announcement bar fields, social links, policy links, footer defaults, and product detail page builder fields | partial |
 | PATCH | `/api/settings` | Admin: `super_admin`, `store_admin` | `updateStoreSettingsController` / settings service | Body: store settings fields, including `headerLogoEnabled`, `headerStoreNameEnabled`, `headerSearchEnabled`, `headerAccountEnabled`, `headerWishlistEnabled`, `headerCartEnabled`, `headerCartLabel`, `announcementBarEnabled`, `announcementText`, `announcementLinkLabel`, `announcementLinkUrl`, internal/external policy URLs, and product detail controls such as `productPageTemplate`, `productPageBreadcrumbStyle`, `productPageMediaLayout`, gallery settings (`productPageImageFit`, `productPageImageAspectRatio`, `productPageZoomMode`, `productPageShowThumbnails`, `productPageBadgePosition`, `productPageMobileGalleryMode`), `productPageInfoStyle`, `productPageInfoBlocks` ordered block configuration, `productPageInfoSections` long-form section configuration, `productPageDefaultProductType`, purchase controls (`productPagePrimaryCtaLabel`, `productPageShowBuyNow`, `productPageBuyNowLabel`, `productPageShowWishlistButton`, `productPageWishlistLabel`, `productPageShowQuantitySelector`, `productPageCartFeedbackStyle`, `productPageSoldOutLabel`, `productPageShowLowStockMessage`, `productPageLowStockThreshold`, `productPagePurchaseButtonLayout`, `productPagePurchaseButtonSize`, `productPageStickyBuyEnabled`), trust controls (`productPageShowTrustNotes`, `productPageTrustBlockLayout`, `productPageTrustBlocks` for delivery/returns/secure checkout/support/guarantee/payment confidence), recommendation controls (`productPageRelatedTitle`, `productPageRelatedEyebrow`, `productPageRelatedDescription`, `productPageRelatedSource`, `productPageRelatedLimit`, `productPageRelatedLayout`, `productPageRelatedDesktopColumns`, `productPageRelatedMobileColumns`, `productPageRelatedShowViewAll`), size guide, product attributes/specifications controls (`productPageShowAttributes`, `productPageAttributesTitle`, `productPageAttributesDisplayMode`, `productPageShowAttributeGroups`, `productPageMobileAttributesMode`), variant summary controls (`productPageShowVariantSummary`, `productPageVariantSummaryLabel`), legacy SKU/category/tag visibility fallback, care/shipping copy, ask-question visibility fallback, and related products visibility | Updated store settings | partial |
 | POST | `/api/settings/reset` | Admin: `super_admin`, `store_admin` | `resetStoreSettingsController` / settings service | None | Reset/default store settings | working |
+| GET | `/api/settings/plan-usage` | Store owner | `getPlanUsageController` / `getPlanUsage` | None | `plan`, `products` and `staffAccounts`: `used` and `limit` | access test |
+| POST | `/api/settings/onboarding/dismiss` | Store team: manager, owner | `dismissOnboardingController` / `dismissOnboarding` | None | `settings` | access test |
 
 ## P1: Product Attributes / Options
 
@@ -452,10 +461,189 @@ Read by the storefront web server (`apps/storefront/server`) to build page title
 | GET | `/api/seo/page` | Public | `getSeoPageController` / SEO service | Query: `path` (required, starts with `/`, max 300) | `page`: found, storeName, language, title, description, image, noindex, product | untested |
 | GET | `/api/seo/sitemap` | Public | `getSitemapController` / SEO service | None | `entries`: path and updatedAt for public pages | untested |
 
-## Next API Control Priority
+## P1: Cart
 
-1. Run the synced Postman folders added on 2026-06-20: Product Attributes / Options, Announcement Bar Builder, Hero Section Builder, Navigation Builder, Page Sections, and Collections.
-2. Retest expanded `/api/settings` Product Detail Page Builder fields.
-3. Retest product update/delete with attributes, options, and variants after the E2E create/list/get path passed.
-4. Retest cart update/remove with `selectedOptions` option signatures.
-5. Retest checkout/order snapshots in Postman for selected options, variant title, SKU, price, image, payment-method availability, and store-controlled delivery fee.
+A visitor needs no account: the first item starts a bag and gives a guest token. `optionSignature` tells two sizes of one product apart.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/cart` | Public: starts a guest bag; 120 per 10 minutes | `addProductToCartController` / `addProductToCart` | Body: `product`, `quantity`; optional `selectedOptions` (list), `selectedVariantId` | `cart`; for a new visitor also `guestToken`, which the browser sends back as its bearer token (201) | access test |
+| POST | `/api/cart/merge` | Shopper: a sign-in or the guest token of the bag | `mergeGuestCartController` / `mergeGuestCart` | Body: `guestToken` | `cart` | access test |
+| GET | `/api/cart` | Shopper: a sign-in or the guest token of the bag | `getCartController` / `getCart` | None | `cart` | access test |
+| DELETE | `/api/cart` | Shopper: a sign-in or the guest token of the bag | `clearCartController` / `clearCart` | None | `cart` | access test |
+| PATCH | `/api/cart/:productId` | Shopper: a sign-in or the guest token of the bag | `updateCartItemQuantityController` / `updateCartItemQuantity` | Address: `productId`. Body: `quantity`; optional `optionSignature` | `cart` | access test |
+| DELETE | `/api/cart/:productId` | Shopper: a sign-in or the guest token of the bag | `removeProductFromCartController` / `removeProductFromCart` | Address: `productId`. Query: optional `optionSignature` | `cart` | access test |
+
+## P1: Checkout
+
+Prices, stock, coupon, tax and delivery are always worked out by the API. `deliveryFee` in the body is ignored; send `expectedTotal` so that nobody pays another amount than they saw.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/checkout/summary` | Shopper: a sign-in or the guest token of the bag | `checkoutSummaryController` / `calculateCheckoutSummary` | Body: optional `couponCode`, `city`, `paymentMethod` (cash_on_delivery / bank_transfer / card), `deliveryFee` | `items`, `subtotal`, `deliveryFee`, `discount`, `couponCode`, `tax`, `totalAmount`, `cityNeeded`, `delivery` with its `cities` | access test |
+| POST | `/api/checkout` | Shopper: a sign-in or the guest token of the bag; 20 per 10 minutes | `checkoutController` / `completeCheckout` | Body: `customerName`, `customerEmail`, `customerPhone`, `shippingAddress`, `paymentMethod` (cash_on_delivery / bank_transfer / card); optional `city`, `couponCode`, `expectedTotal`, `deliveryFee` | `order` (201) | access test |
+
+## P1: Coupons
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/coupons/validate` | Public; 30 per 10 minutes | `validateCouponController` / `validateCoupon` | Body: `code`, `orderAmount` | `code`, `discountType`, `discountValue`, `discountAmount`, `finalAmount` | access test |
+| GET | `/api/coupons` | Store team: viewer, manager, owner | `listCouponsController` / `listCoupons` | Query: optional `page`, `limit`, `search`, `isActive` (true / false) | `coupons`, `pagination`, `summary` | access test |
+| GET | `/api/coupons/:id` | Store team: viewer, manager, owner | `getCouponController` / `getCouponById` | Address: `id` | `coupon` | access test |
+| POST | `/api/coupons` | Store team: manager, owner | `createCouponController` / `createCoupon` | Body: `code`, `title`, `discountType` (percentage / fixed), `discountValue`; optional `description`, `minimumOrderAmount`, `maximumDiscountAmount`, `usageLimit`, `startDate`, `endDate`, `isActive` (yes/no) | `coupon` (201) | access test |
+| PATCH | `/api/coupons/:id` | Store team: manager, owner | `updateCouponController` / `updateCoupon` | Address: `id`. Body: optional `code`, `title`, `description`, `discountType` (percentage / fixed), `discountValue`, `minimumOrderAmount`, `maximumDiscountAmount`, `usageLimit`, `startDate`, `endDate`, `isActive` (yes/no) | `coupon` | access test |
+| DELETE | `/api/coupons/:id` | Store team: manager, owner | `deleteCouponController` / `deleteCoupon` | Address: `id` | Message only | access test |
+
+## P1: Wishlist
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/wishlist` | Signed in, any role | `addProductToWishlistController` / `addProductToWishlist` | Body: `product` | `wishlistItem` (201) | access test |
+| GET | `/api/wishlist` | Signed in, any role | `getWishlistController` / `getWishlist` | None | `wishlist`, `total` | access test |
+| DELETE | `/api/wishlist` | Signed in, any role | `clearWishlistController` / `clearWishlist` | None | Message only | access test |
+| DELETE | `/api/wishlist/:productId` | Signed in, any role | `removeProductFromWishlistController` / `removeProductFromWishlist` | Address: `productId` | Message only | access test |
+
+## P1: CMS - Banners
+
+API only. The store does not show banners by themselves; older home page sections can still borrow one.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/banners` | Public | `listBannersController` / `listBanners` | Query: optional `page`, `limit`, `search`, `type` (hero / promotional / sale / category / announcement / cta), `position` (homepage_hero / homepage_top / homepage_middle / homepage_bottom / category_page / product_page / global_top / global_bottom), `isActive` (true / false), `sortBy` (createdAt / updatedAt / title / sortOrder), `sortOrder` (asc / desc) | `banners`, `pagination` | access test |
+| GET | `/api/banners/active` | Public | `listActiveBannersController` / `listActiveBanners` | Query: optional `type` (hero / promotional / sale / category / announcement / cta), `position` (homepage_hero / homepage_top / homepage_middle / homepage_bottom / category_page / product_page / global_top / global_bottom), `page` | `banners` | access test |
+| GET | `/api/banners/:id` | Store team: every role | `getBannerByIdController` / `getBannerById` | Address: `id` | `banner` | access test |
+| POST | `/api/banners` | Store team: manager, owner | `createBannerController` / `createBanner` | Body: `title`, `image`, `type` (hero / promotional / sale / category / announcement / cta), `position` (homepage_hero / homepage_top / homepage_middle / homepage_bottom / category_page / product_page / global_top / global_bottom); optional `subtitle`, `description`, `imagePublicId`, `mobileImage`, `mobileImagePublicId`, `buttonText`, `buttonLink`, `secondaryButtonText`, `secondaryButtonLink`, `page`, `linkedProduct`, `linkedCategory`, `isActive` (yes/no), `sortOrder`, `startDate`, `endDate`, `textColor`, `backgroundColor`, `overlayColor`, `overlayOpacity` | `banner` (201) | access test |
+| PATCH | `/api/banners/:id/status` | Store team: manager, owner | `updateBannerStatusController` / `updateBannerStatus` | Address: `id`. Body: `isActive` (yes/no) | `banner` | access test |
+| PATCH | `/api/banners/:id` | Store team: manager, owner | `updateBannerController` / `updateBanner` | Address: `id`. Body: optional `title`, `subtitle`, `description`, `image`, `imagePublicId`, `mobileImage`, `mobileImagePublicId`, `buttonText`, `buttonLink`, `secondaryButtonText`, `secondaryButtonLink`, `type` (hero / promotional / sale / category / announcement / cta), `position` (homepage_hero / homepage_top / homepage_middle / homepage_bottom / category_page / product_page / global_top / global_bottom), `page`, `linkedProduct`, `linkedCategory`, `isActive` (yes/no), `sortOrder`, `startDate`, `endDate`, `textColor`, `backgroundColor`, `overlayColor`, `overlayOpacity` | `banner` | access test |
+| DELETE | `/api/banners/:id` | Store team: manager, owner | `deleteBannerController` / `deleteBanner` | Address: `id` | Message only | access test |
+
+## P1: CMS - Pages
+
+Visitors only get published pages.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/pages` | Public | `listPagesController` / `listPages` | Query: optional `page`, `limit`, `search`, `status` (draft / published / archived), `isFeatured` (true / false), `sortBy` (createdAt / updatedAt / title / sortOrder), `sortOrder` (asc / desc) | `pages`, `pagination` | access test |
+| GET | `/api/pages/slug/:slug` | Public | `getPageBySlugController` / `getPageBySlug` | Address: `slug` | `page` | access test |
+| GET | `/api/pages/:id` | Store team: every role | `getPageByIdController` / `getPageById` | Address: `id` | `page` | access test |
+| POST | `/api/pages` | Store team: manager, owner | `createPageController` / `createPage` | Body: `title`, `slug`, `content`; optional `excerpt`, `featuredImage`, `featuredImagePublicId`, `metaTitle`, `metaDescription`, `metaKeywords` (list), `ogImage`, `ogImagePublicId`, `status` (draft / published / archived), `isFeatured` (yes/no), `sortOrder` | `page` (201) | access test |
+| PATCH | `/api/pages/:id/status` | Store team: manager, owner | `updatePageStatusController` / `updatePageStatus` | Address: `id`. Body: `status` (draft / published / archived) | `page` | access test |
+| PATCH | `/api/pages/:id` | Store team: manager, owner | `updatePageController` / `updatePage` | Address: `id`. Body: optional `title`, `slug`, `excerpt`, `content`, `featuredImage`, `featuredImagePublicId`, `metaTitle`, `metaDescription`, `metaKeywords` (list), `ogImage`, `ogImagePublicId`, `status` (draft / published / archived), `isFeatured` (yes/no), `sortOrder` | `page` | access test |
+| DELETE | `/api/pages/:id` | Store team: manager, owner | `deletePageController` / `deletePage` | Address: `id` | Message only | access test |
+
+## P1: CMS - FAQs
+
+Visitors only get active questions.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/faqs` | Public | `listFAQsController` / `listFAQs` | Query: optional `page`, `limit`, `search`, `category` (general / orders / shipping / returns / payments / products / account / technical / other), `isActive` (true / false), `isFeatured` (true / false), `sortBy` (createdAt / updatedAt / question / sortOrder), `sortOrder` (asc / desc) | `faqs`, `pagination` | access test |
+| GET | `/api/faqs/active` | Public | `listActiveFAQsController` / `listActiveFAQs` | Query: optional `category` (general / orders / shipping / returns / payments / products / account / technical / other), `isFeatured` (true / false), `limit` | `faqs` | access test |
+| GET | `/api/faqs/:id` | Store team: every role | `getFAQByIdController` / `getFAQById` | Address: `id` | `faq` | access test |
+| POST | `/api/faqs` | Store team: manager, owner | `createFAQController` / `createFAQ` | Body: `question`, `answer`; optional `slug`, `category` (general / orders / shipping / returns / payments / products / account / technical / other), `tags` (list), `isActive` (yes/no), `isFeatured` (yes/no), `sortOrder` | `faq` (201) | access test |
+| PATCH | `/api/faqs/:id/status` | Store team: manager, owner | `updateFAQStatusController` / `updateFAQStatus` | Address: `id`. Body: `isActive` (yes/no) | `faq` | access test |
+| PATCH | `/api/faqs/:id` | Store team: manager, owner | `updateFAQController` / `updateFAQ` | Address: `id`. Body: optional `question`, `answer`, `slug`, `category` (general / orders / shipping / returns / payments / products / account / technical / other), `tags` (list), `isActive` (yes/no), `isFeatured` (yes/no), `sortOrder` | `faq` | access test |
+| DELETE | `/api/faqs/:id` | Store team: manager, owner | `deleteFAQController` / `deleteFAQ` | Address: `id` | Message only | access test |
+
+## P1: Newsletter
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/newsletter/subscribe` | Public; 10 per 10 minutes | `subscribeNewsletterController` / `subscribeNewsletter` | Body: `email`; optional `name`, `phone`, `source` (website_footer / popup / checkout / account / admin / other), `interests` (list), `tags` (list), `acceptsMarketing` (yes/no) | `subscriber` (201) | access test |
+| PATCH | `/api/newsletter/unsubscribe` | Public; 10 per 10 minutes | `unsubscribeNewsletterController` / `unsubscribeNewsletter` | Body: `email`; optional `unsubscribeReason` | Message only | access test |
+| GET | `/api/newsletter/subscribers/active` | Store team: viewer, manager, owner | `listActiveSubscribersController` / `listActiveSubscribers` | Query: optional `limit`, `source` (website_footer / popup / checkout / account / admin / other), `search` | `subscribers` | access test |
+| GET | `/api/newsletter/subscribers` | Store team: viewer, manager, owner | `listSubscribersController` / `listSubscribers` | Query: optional `page`, `limit`, `search`, `status` (subscribed / unsubscribed / blocked), `source` (website_footer / popup / checkout / account / admin / other), `acceptsMarketing` (true / false), `sortBy` (createdAt / updatedAt / email / subscribedAt), `sortOrder` (asc / desc) | `subscribers`, `pagination` | access test |
+| GET | `/api/newsletter/subscribers/:id` | Store team: viewer, manager, owner | `getSubscriberByIdController` / `getSubscriberById` | Address: `id` | `subscriber` | access test |
+| PATCH | `/api/newsletter/subscribers/:id/status` | Store team: manager, owner | `updateSubscriberStatusController` / `updateSubscriberStatus` | Address: `id`. Body: `status` (subscribed / unsubscribed / blocked); optional `unsubscribeReason`, `acceptsMarketing` (yes/no) | `subscriber` | access test |
+| PATCH | `/api/newsletter/subscribers/:id` | Store team: manager, owner | `updateSubscriberController` / `updateSubscriber` | Address: `id`. Body: optional `name`, `phone`, `source` (website_footer / popup / checkout / account / admin / other), `interests` (list), `tags` (list), `acceptsMarketing` (yes/no) | `subscriber` | access test |
+| DELETE | `/api/newsletter/subscribers/:id` | Store team: manager, owner | `deleteSubscriberController` / `deleteSubscriber` | Address: `id` | Message only | access test |
+
+## P1: Contact
+
+Staff may read and answer messages. Deleting needs a manager or the owner.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/contact/messages` | Public; 8 per 10 minutes | `createContactMessageController` / `createContactMessage` | Body: `name`, `email`, `subject`, `message`; optional `phone`, `type` (contact / support / complaint / inquiry / bulk_order / return_request / refund_request / order_issue / product_question / other), `category` (general / orders / shipping / returns / refunds / payments / products / technical / partnership / other), `priority` (low / normal / high / urgent), `orderId`, `productId`, `source` (website_contact_form / product_page / order_page / checkout_page / footer / admin / other) | `message` (201) | access test |
+| GET | `/api/contact/messages` | Store team: every role | `listContactMessagesController` / `listContactMessages` | Query: optional `page`, `limit`, `search`, `status` (new / read / in_progress / replied / resolved / closed / spam), `priority` (low / normal / high / urgent), `type` (contact / support / complaint / inquiry / bulk_order / return_request / refund_request / order_issue / product_question / other), `category` (general / orders / shipping / returns / refunds / payments / products / technical / partnership / other), `isRead` (true / false), `assignedTo`, `source` (website_contact_form / product_page / order_page / checkout_page / footer / admin / other), `sortBy` (createdAt / updatedAt / subject / priority / status), `sortOrder` (asc / desc), `dateFrom`, `dateTo` | `messages`, `pagination`, `summary` | access test |
+| PATCH | `/api/contact/messages/:id/read` | Store team: staff, manager, owner | `markContactMessageAsReadController` / `markContactMessageAsRead` | Address: `id`. Body: optional `isRead` (yes/no) | `message` | access test |
+| PATCH | `/api/contact/messages/:id/status` | Store team: staff, manager, owner | `updateContactMessageStatusController` / `updateContactMessageStatus` | Address: `id`. Body: `status` (new / read / in_progress / replied / resolved / closed / spam) | `message` | access test |
+| PATCH | `/api/contact/messages/:id/priority` | Store team: staff, manager, owner | `updateContactMessagePriorityController` / `updateContactMessagePriority` | Address: `id`. Body: `priority` (low / normal / high / urgent) | `message` | access test |
+| PATCH | `/api/contact/messages/:id/assign` | Store team: staff, manager, owner | `assignContactMessageController` / `assignContactMessage` | Address: `id`. Body: optional `assignedTo` | `message` | access test |
+| GET | `/api/contact/messages/:id` | Store team: every role | `getContactMessageByIdController` / `getContactMessageById` | Address: `id` | `message` | access test |
+| PATCH | `/api/contact/messages/:id` | Store team: staff, manager, owner | `updateContactMessageController` / `updateContactMessage` | Address: `id`. Body: optional `subject`, `category` (general / orders / shipping / returns / refunds / payments / products / technical / partnership / other), `type` (contact / support / complaint / inquiry / bulk_order / return_request / refund_request / order_issue / product_question / other), `adminNotes`, `responseMessage`, `assignedTo` | `message` | access test |
+| DELETE | `/api/contact/messages/:id` | Store team: manager, owner | `deleteContactMessageController` / `deleteContactMessage` | Address: `id` | Message only | access test |
+
+## P1: Shipping
+
+The checkout works out delivery itself. `quote` is the admin's "try a city" box and uses the same rules.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/shipping/zones/active` | Public | `listActiveShippingZonesController` / `listActiveShippingZones` | Query: optional `city`, `country`, `province` | `zones` | access test |
+| POST | `/api/shipping/check-availability` | Public | `checkDeliveryAvailabilityController` / `checkDeliveryAvailability` | Body: `city`; optional `postalCode`, `country` | `available`, `zone`, ways to pay, `estimatedDeliveryDays` | access test |
+| POST | `/api/shipping/calculate` | Public | `calculateShippingFeeController` / `calculateShippingFee` | Body: `city`, `subtotal`, `paymentMethod` (cod / online); optional `postalCode`, `country`, `deliveryType` (standard / express) | `zone`, `shippingFee`, `isFreeShipping`, `remainingForFreeShipping`, delivery days | access test |
+| GET | `/api/shipping/city/:city` | Public | `getShippingZoneByCityController` / `getShippingZoneByCity` | Address: `city` | `zone` | access test |
+| POST | `/api/shipping/quote` | Store team: manager, owner | `quoteShippingController` / `quoteShipping` | Body: `city`, `subtotal` | `quote` | access test |
+| POST | `/api/shipping/zones` | Store team: manager, owner | `createShippingZoneController` / `createShippingZone` | Body: `name`, `cities` (list), `baseShippingFee`; optional `slug`, `description`, `country`, `province`, `postalCodes` (list), `freeShippingThreshold`, `expressShippingFee`, `estimatedDeliveryDays`, `minDeliveryDays`, `maxDeliveryDays`, `supportsCOD` (yes/no), `supportsOnlinePayment` (yes/no), `supportsExpressDelivery` (yes/no), `expressDeliveryDays`, `minOrderAmount`, `maxOrderAmount`, `isActive` (yes/no), `sortOrder`, `courierPartner`, `notes` | `zone` (201) | access test |
+| GET | `/api/shipping/zones` | Store team: manager, owner | `listShippingZonesController` / `listShippingZones` | Query: optional `page`, `limit`, `search`, `country`, `province`, `city`, `isActive` (true / false), `supportsCOD` (true / false), `supportsExpressDelivery` (true / false), `sortBy` (createdAt / updatedAt / name / sortOrder / baseShippingFee), `sortOrder` (asc / desc) | `zones`, `pagination`, `summary` | access test |
+| PATCH | `/api/shipping/zones/:id/status` | Store team: manager, owner | `updateShippingZoneStatusController` / `updateShippingZoneStatus` | Address: `id`. Body: `isActive` (yes/no) | `zone` | access test |
+| GET | `/api/shipping/zones/:id` | Store team: manager, owner | `getShippingZoneByIdController` / `getShippingZoneById` | Address: `id` | `zone` | access test |
+| PATCH | `/api/shipping/zones/:id` | Store team: manager, owner | `updateShippingZoneController` / `updateShippingZone` | Address: `id`. Body: optional `name`, `slug`, `description`, `country`, `province`, `cities` (list), `postalCodes` (list), `baseShippingFee`, `freeShippingThreshold`, `expressShippingFee`, `estimatedDeliveryDays`, `minDeliveryDays`, `maxDeliveryDays`, `supportsCOD` (yes/no), `supportsOnlinePayment` (yes/no), `supportsExpressDelivery` (yes/no), `expressDeliveryDays`, `minOrderAmount`, `maxOrderAmount`, `isActive` (yes/no), `sortOrder`, `courierPartner`, `notes` | `zone` | access test |
+| DELETE | `/api/shipping/zones/:id` | Store team: manager, owner | `deleteShippingZoneController` / `deleteShippingZone` | Address: `id` | Message only | access test |
+
+## P1: Tax
+
+`preview` is the admin's "try an order" box and uses the same rules as the checkout.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/tax/rules/active` | Public | `listActiveTaxRulesController` / `listActiveTaxRules` | Query: optional `country`, `province`, `city`, `ruleType` (tax / vat / gst / sales_tax / service_fee / platform_fee / processing_fee / environmental_fee / other_fee), `appliesTo` (order / shipping / products / specific_products / categories / payment_method / customer_type) | `rules` | access test |
+| POST | `/api/tax/calculate` | Store team: manager, owner | `calculateTaxController` / `calculateTaxAndFees` | Body: `subtotal`; optional `shippingFee`, `discountAmount`, `currency`, `country`, `province`, `city`, `customerType` (guest / registered / wholesale / business / tax_exempt / other), `paymentMethod` (cod / online / card / bank_transfer / wallet / other), `shippingMethod` (standard / express / pickup / other), `items` (list), `saveLog` (yes/no), `orderId`, `cartId`, `userId`, `sessionId` | Tax and fee lines with their totals | access test |
+| POST | `/api/tax/checkout-preview` | Public | `checkoutPreviewController` / `calculateTaxAndFees` | Body: `subtotal`; optional `shippingFee`, `discountAmount`, `currency`, `country`, `province`, `city`, `customerType` (guest / registered / wholesale / business / tax_exempt / other), `paymentMethod` (cod / online / card / bank_transfer / wallet / other), `shippingMethod` (standard / express / pickup / other), `items` (list), `saveLog` (yes/no), `orderId`, `cartId`, `userId`, `sessionId` | Tax and fee lines with their totals | access test |
+| POST | `/api/tax/preview` | Store team: manager, owner | `previewTaxController` / `previewCheckoutTax` | Body: `subtotal`; optional `city`, `paymentMethod` (cash_on_delivery / bank_transfer) | `quote` | access test |
+| GET | `/api/tax/summary` | Store team: manager, owner | `getTaxSummaryController` / `getTaxSummary` | None | `summary` (numbers of rules), `recentLogs` | access test |
+| POST | `/api/tax/rules` | Store team: manager, owner | `createTaxRuleController` / `createTaxRule` | Body: `name`, `ruleType` (tax / vat / gst / sales_tax / service_fee / platform_fee / processing_fee / environmental_fee / other_fee); optional `slug`, `description`, `taxType` (percentage / fixed), `feeType` (tax / fee), `rate`, `fixedAmount`, `calculationType` (percentage / fixed), `priceMode` (exclusive / inclusive), `country`, `province`, `city`, `postalCodes` (list), `appliesTo` (order / shipping / products / specific_products / categories / payment_method / customer_type), `productCategories` (list), `productIds` (list), `customerTypes` (list), `paymentMethods` (list), `shippingMethods` (list), `minOrderAmount`, `maxOrderAmount`, `isCompound` (yes/no), `compoundOn` (list), `priority`, `isDefault` (yes/no), `startsAt`, `endsAt`, `label`, `displayOnInvoice` (yes/no), `displayOnCheckout` (yes/no), `isActive` (yes/no), `sortOrder`, `notes` | `rule` (201) | access test |
+| GET | `/api/tax/rules` | Store team: manager, owner | `listTaxRulesController` / `listTaxRules` | Query: optional `page`, `limit`, `search`, `ruleType` (tax / vat / gst / sales_tax / service_fee / platform_fee / processing_fee / environmental_fee / other_fee), `feeType` (tax / fee), `calculationType` (percentage / fixed), `priceMode` (exclusive / inclusive), `country`, `province`, `city`, `appliesTo` (order / shipping / products / specific_products / categories / payment_method / customer_type), `isActive` (true / false), `isDefault` (true / false), `sortBy` (createdAt / updatedAt / priority / sortOrder / name), `sortOrder` (asc / desc) | `rules`, `pagination`, `summary` | access test |
+| PATCH | `/api/tax/rules/:id/status` | Store team: manager, owner | `updateTaxRuleStatusController` / `updateTaxRuleStatus` | Address: `id`. Body: `isActive` (yes/no) | `rule` | access test |
+| GET | `/api/tax/rules/:id` | Store team: manager, owner | `getTaxRuleByIdController` / `getTaxRuleById` | Address: `id` | `rule` | access test |
+| PATCH | `/api/tax/rules/:id` | Store team: manager, owner | `updateTaxRuleController` / `updateTaxRule` | Address: `id`. Body: optional `name`, `slug`, `description`, `ruleType` (tax / vat / gst / sales_tax / service_fee / platform_fee / processing_fee / environmental_fee / other_fee), `taxType` (percentage / fixed), `feeType` (tax / fee), `rate`, `fixedAmount`, `calculationType` (percentage / fixed), `priceMode` (exclusive / inclusive), `country`, `province`, `city`, `postalCodes` (list), `appliesTo` (order / shipping / products / specific_products / categories / payment_method / customer_type), `productCategories` (list), `productIds` (list), `customerTypes` (list), `paymentMethods` (list), `shippingMethods` (list), `minOrderAmount`, `maxOrderAmount`, `isCompound` (yes/no), `compoundOn` (list), `priority`, `isDefault` (yes/no), `startsAt`, `endsAt`, `label`, `displayOnInvoice` (yes/no), `displayOnCheckout` (yes/no), `isActive` (yes/no), `sortOrder`, `notes` | `rule` | access test |
+| DELETE | `/api/tax/rules/:id` | Store team: manager, owner | `deleteTaxRuleController` / `deleteTaxRule` | Address: `id` | Message only | access test |
+
+## P2: Notifications
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| POST | `/api/notifications` | Store team: manager, owner | `createNotificationController` / `createNotification` | Body: `title`, `message`; optional `type` (info / success / warning / error / system), `category` (order / payment / product / stock / review / contact / newsletter / coupon / banner / page / settings / user / system / other), `priority` (low / normal / high / urgent), `recipientType` (all_admins / role_based / specific_user), `recipient`, `roles` (list), `actionUrl`, `actionLabel`, `entityType` (order / product / review / contact_message / newsletter_subscriber / coupon / banner / page / user / category / system / other), `entityId`, `metadata`, `expiresAt` | `notification` (201) | access test |
+| GET | `/api/notifications` | Store team: every role | `listNotificationsController` / `listNotifications` | Query: optional `page`, `limit`, `search`, `type` (info / success / warning / error / system), `category` (order / payment / product / stock / review / contact / newsletter / coupon / banner / page / settings / user / system / other), `priority` (low / normal / high / urgent), `isRead` (true / false), `recipientType` (all_admins / role_based / specific_user), `recipient`, `role`, `entityType` (order / product / review / contact_message / newsletter_subscriber / coupon / banner / page / user / category / system / other), `includeExpired` (true / false), `sortBy` (createdAt / updatedAt / title / priority), `sortOrder` (asc / desc), `dateFrom`, `dateTo` | `notifications`, `pagination`, `summary` | access test |
+| GET | `/api/notifications/my` | Store team: every role | `listMyNotificationsController` / `listMyNotifications` | Query: optional `page`, `limit`, `isRead` (true / false), `category` (order / payment / product / stock / review / contact / newsletter / coupon / banner / page / settings / user / system / other), `priority` (low / normal / high / urgent), `includeExpired` (true / false) | `notifications`, `pagination`, `summary` | access test |
+| GET | `/api/notifications/unread` | Store team: every role | `listUnreadNotificationsController` / `listUnreadNotifications` | Query: optional `limit`, `category` (order / payment / product / stock / review / contact / newsletter / coupon / banner / page / settings / user / system / other), `priority` (low / normal / high / urgent) | `notifications`, `count` | access test |
+| PATCH | `/api/notifications/mark-all-read` | Store team: every role | `markAllNotificationsReadController` / `markAllNotificationsRead` | Query: optional `includeExpired` (true / false) | `modifiedCount` | access test |
+| DELETE | `/api/notifications/read/clear` | Store team: manager, owner | `clearReadNotificationsController` / `clearReadNotifications` | Query: optional `scope` (my / all) | `deletedCount` | access test |
+| PATCH | `/api/notifications/:id/read` | Store team: every role | `markNotificationReadController` / `markNotificationRead` | Address: `id` | `notification` | access test |
+| PATCH | `/api/notifications/:id/unread` | Store team: every role | `markNotificationUnreadController` / `markNotificationUnread` | Address: `id` | `notification` | access test |
+| GET | `/api/notifications/:id` | Store team: every role | `getNotificationByIdController` / `getNotificationById` | Address: `id` | `notification` | access test |
+| PATCH | `/api/notifications/:id` | Store team: manager, owner | `updateNotificationController` / `updateNotification` | Address: `id`. Body: optional `title`, `message`, `type` (info / success / warning / error / system), `category` (order / payment / product / stock / review / contact / newsletter / coupon / banner / page / settings / user / system / other), `priority` (low / normal / high / urgent), `recipientType` (all_admins / role_based / specific_user), `recipient`, `roles` (list), `actionUrl`, `actionLabel`, `entityType` (order / product / review / contact_message / newsletter_subscriber / coupon / banner / page / user / category / system / other), `entityId`, `metadata`, `expiresAt` | `notification` | access test |
+| DELETE | `/api/notifications/:id` | Store team: manager, owner | `deleteNotificationController` / `deleteNotification` | Address: `id` | Message only | access test |
+
+## P2: Analytics
+
+Read only.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/analytics/overview` | Store team: viewer, manager, owner | `dashboardOverviewController` / `getDashboardOverview` | None | `overview` (products, orders, revenue, customers) and the lists of the dashboard | access test |
+| GET | `/api/analytics/kpis` | Store team: viewer, manager, owner | `analyticsKpisController` / `getAnalyticsKpis` | Query: `range` (today / yesterday / last_7_days / last_30_days / month_to_date / last_month / custom); optional `from`, `to` | `range`, `comparisonRange`, `metrics`: revenue, refunds, orders, new customers and average order, each with the change | access test |
+| GET | `/api/analytics/trend` | Store team: viewer, manager, owner | `analyticsTrendController` / `getAnalyticsTrend` | Query: `range` (today / yesterday / last_7_days / last_30_days / month_to_date / last_month / custom); optional `from`, `to` | `range`, `granularity`, `points` | access test |
+| GET | `/api/analytics/sales` | Store team: viewer, manager, owner | `salesAnalyticsController` / `getSalesAnalytics` | Query: optional `period` (daily / weekly / monthly / yearly), `year`, `month` | `totalRevenue`, `totalOrders`, `averageOrderValue`, `chartData` | access test |
+| GET | `/api/analytics/orders` | Store team: viewer, manager, owner | `orderAnalyticsController` / `getOrderAnalytics` | None | `totalOrders` and the number of orders per status | access test |
+| GET | `/api/analytics/products` | Store team: viewer, manager, owner | `productAnalyticsController` / `getProductAnalytics` | Query: optional `lowStockThreshold` | Numbers of products (active, low stock, out of stock, featured) and `topSellingProducts` | access test |
+| GET | `/api/analytics/recent-activity` | Store team: viewer, manager, owner | `recentActivityController` / `getRecentActivity` | Query: optional `limit` | `recentOrders`, `recentProducts`, `recentReviews`, `recentCoupons` | access test |
+| GET | `/api/analytics/customers` | Store team: viewer, manager, owner | `customerOverviewController` / `getCustomerOverview` | None | `totalCustomers`, `purchasers`, `repeatCustomerRate`, `averageLifetimeValue`, `topCustomers` | access test |
+| GET | `/api/analytics/onboarding` | Store team: viewer, manager, owner | `onboardingStatusController` / `getOnboardingStatus` | None | `steps`, `completedCount`, `totalCount`, `requiredLeft`, `dismissed` | access test |
+
+## P2: Admin Search
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/search` | Store team: every role | `globalSearchController` / `globalSearch` | Query: optional `q` | `query`, `products`, `orders`, `customers`: only the kinds this role may see | access test |

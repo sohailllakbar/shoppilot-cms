@@ -1,14 +1,12 @@
 import { Link } from "react-router-dom";
-import type { SiteSettings } from "../lib/storefront";
+import { shopEmail, type SiteSettings } from "../lib/storefront";
 import { useDocumentMeta } from "../lib/useDocumentMeta";
 import { logoSource } from "./StorePhoto";
-
-const isRealEmail = (email?: string) => Boolean(email) && !/@example\.com$/i.test(email ?? "");
 
 /** Replaces the whole storefront while the owner has closed the website in Settings. */
 export function StoreClosed({ settings, message }: { settings: SiteSettings; message: string }) {
   useDocumentMeta({ title: "Back soon" });
-  const email = [settings.supportEmail, settings.storeEmail].find(isRealEmail);
+  const email = shopEmail(settings);
   const phone = settings.storePhone?.trim();
   const contactLink = "inline-flex min-h-12 items-center justify-center rounded-full border border-brand-ink px-6 text-base font-semibold text-brand-ink transition hover:bg-brand hover:text-on-brand";
 

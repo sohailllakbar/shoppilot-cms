@@ -38,5 +38,13 @@ export const resetPasswordSchema = z.object({
   })
 });
 
+export const changePasswordSchema = z.object({
+  body: z.object({
+    currentPassword: z.string({ required_error: "Please type the password you have now" }).min(1, "Please type the password you have now").max(128),
+    password: z.string({ required_error: "Please choose a new password" }).min(8, "The new password needs at least 8 characters").max(128, "The new password can have at most 128 characters")
+  })
+});
+
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>["body"];
 export type LoginInput = z.infer<typeof loginSchema>["body"];
 export type RegisterInput = z.infer<typeof registerSchema>["body"];

@@ -7,6 +7,8 @@ export type AuthUser = {
   role: string;
   /** What this person may do in the store. Empty means everything. */
   staffTier?: "owner" | "manager" | "staff" | "viewer" | null;
+  /** The short name of the store this person works in. */
+  storeSlug?: string;
   isActive: boolean;
   lastLoginAt?: string | null;
   createdAt?: string;
