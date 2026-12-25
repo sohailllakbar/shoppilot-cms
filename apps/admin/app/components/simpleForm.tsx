@@ -57,3 +57,13 @@ export function Select({ label, hint, value, onChange, options }: { label: strin
     </label>
   );
 }
+
+/** A day, without a time. */
+export function DateInput({ label, value, min, onChange }: { label: string; value: string; min?: string; onChange: (value: string) => void }) {
+  return (
+    <label className="block min-w-0">
+      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
+      <input type="date" value={value} min={min || undefined} onChange={(event) => onChange(event.target.value)} className={`h-12 [color-scheme:dark] ${controlClass}`} />
+    </label>
+  );
+}

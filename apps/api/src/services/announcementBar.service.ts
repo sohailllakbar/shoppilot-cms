@@ -1,11 +1,10 @@
 import type { QueryFilter } from "mongoose";
 import { AnnouncementBarSettingsModel, AnnouncementItemModel, type AnnouncementItem } from "../models/announcementBar.model.js";
 import { SettingsModel } from "../models/settings.model.js";
-import { getStoreTimeZone } from "./settings.service.js";
+import { withStoreDays } from "./storeDays.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { escapeRegex } from "../utils/search.js";
 import { fillFreeDelivery } from "../utils/free-delivery.js";
-import { resolveScheduleBoundary } from "../utils/timezone.js";
 import type {
   CreateAnnouncementItemInput,
   ListAnnouncementItemsQuery,
@@ -45,17 +44,8 @@ const normalizeItemDates = async <T extends { alwaysShow?: boolean; startDate?: 
     };
   }
 
-  if (!input.startDate && !input.endDate) {
-    return input;
-  }
-
-  const timeZone = await getStoreTimeZone();
-
-  return {
-    ...input,
-    startDate: input.startDate ? resolveScheduleBoundary(input.startDate, "start", timeZone) : input.startDate,
-    endDate: input.endDate ? resolveScheduleBoundary(input.endDate, "end", timeZone) : input.endDate
-  };
+  return withStoreDays(input);
+};
 };
 
 const buildAdminItemFilter = (query: ListAnnouncementItemsQuery): QueryFilter<AnnouncementItem> => {
@@ -113,7 +103,10 @@ export const getAnnouncementBarSettings = async () => {
 
 export const updateAnnouncementBarSettings = async (input: UpdateAnnouncementBarSettingsInput) => {
   const settings = await getAnnouncementBarSettings();
-  const updatedSettings = await AnnouncementBarSettingsModel.findByIdAndUpdate(settings._id, input, {
+  // An offer that ends on a day runs until that day is over.
+  const { endDate: countdownEndDate } = await withStoreDays({ endDate: input.countdownEndDate });
+  const changes = countdownEndDate ? { ...input, countdownEndDate } : input;
+  const updatedSettings = await AnnouncementBarSettingsModel.findByIdAndUpdate(settings._id, changes, {
     new: true,
     runValidators: true
   });

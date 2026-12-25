@@ -9,6 +9,8 @@ import { ImageUploadField } from "../components/ImageUploadField";
 import { apiFetch } from "../lib/api";
 import type { Banner, BannerDetailResponse, BannerListResponse, BannerPosition, BannerType } from "./types";
 import { ask } from "../components/AskWindow";
+import { toStoreDay } from "../lib/storeDay";
+import { useStoreSettings } from "../lib/useMoney";
 
 const bannerTypes: BannerType[] = ["hero", "promotional", "sale", "category", "announcement", "cta"];
 const bannerPositions: BannerPosition[] = [
@@ -51,7 +53,6 @@ type BannerForm = typeof emptyForm;
 
 const formatLabel = (value: string) => value.replaceAll("_", " ");
 const formatDate = (value: string | null) => (value ? new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(new Date(value)) : "No limit");
-const toDateInput = (value: string | null) => (value ? new Date(value).toISOString().slice(0, 10) : "");
 const relationId = (value: Banner["linkedProduct"] | Banner["linkedCategory"]) => (typeof value === "string" ? value : value?._id ?? "");
 const relationName = (value: Banner["linkedProduct"] | Banner["linkedCategory"]) => (typeof value === "string" ? value : value?.name ?? "");
 const bannerState = (banner: Banner) => {
@@ -68,7 +69,7 @@ const statusStyle = (status: string) => {
   return "border-zinc-700 bg-zinc-900 text-zinc-500";
 };
 
-const formFromBanner = (banner: Banner): BannerForm => ({
+const formFromBanner = (banner: Banner, timeZone?: string): BannerForm => ({
   title: banner.title,
   subtitle: banner.subtitle,
   description: banner.description,
@@ -85,8 +86,8 @@ const formFromBanner = (banner: Banner): BannerForm => ({
   linkedCategory: relationId(banner.linkedCategory),
   isActive: banner.isActive,
   sortOrder: String(banner.sortOrder),
-  startDate: toDateInput(banner.startDate),
-  endDate: toDateInput(banner.endDate),
+  startDate: toStoreDay(banner.startDate, timeZone),
+  endDate: toStoreDay(banner.endDate, timeZone),
   textColor: banner.textColor,
   backgroundColor: banner.backgroundColor,
   overlayColor: banner.overlayColor,
@@ -119,6 +120,7 @@ const payloadFromForm = (form: BannerForm) => ({
 });
 
 export default function BannersPage() {
+  const store = useStoreSettings();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [search, setSearch] = useState("");
   const [type, setType] = useState("");
@@ -208,7 +210,7 @@ export default function BannersPage() {
     setEditingId(banner._id);
     setMessage("");
     setError("");
-    setEditForm(formFromBanner(banner));
+    setEditForm(formFromBanner(banner, store?.timezone));
   };
 
   const saveBanner = async (event: FormEvent<HTMLFormElement>) => {

@@ -74,7 +74,7 @@ const formatDate = (value: string | null) => {
 const toDateTimeInput = (value: string | null) => {
   if (!value) return "";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 16);
+  return Number.isNaN(date.getTime()) ? "" : new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 const relationName = (value: AdminNotification["recipient"]) => (typeof value === "string" ? value : value?.name || value?.email || value?._id || "None");
 const relationId = (value: AdminNotification["recipient"]) => (typeof value === "string" ? value : value?._id ?? "");
@@ -110,7 +110,7 @@ const payloadFromForm = (form: NotificationForm) => ({
   entityType: form.entityType ? (form.entityType as NotificationEntityType) : null,
   entityId: form.entityId.trim() || null,
   metadata: JSON.parse(form.metadata || "{}") as Record<string, unknown>,
-  expiresAt: form.expiresAt || null
+  expiresAt: form.expiresAt ? new Date(form.expiresAt).toISOString() : null
 });
 
 const validateForm = (form: NotificationForm) => {

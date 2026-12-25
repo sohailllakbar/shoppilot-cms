@@ -22,6 +22,8 @@ import type {
   AnnouncementSettingsResponse,
   AnnouncementTarget
 } from "./types";
+import { toStoreDay } from "../lib/storeDay";
+import { useStoreSettings } from "../lib/useMoney";
 
 const defaultSettings: AnnouncementBarSettings = {
   _id: "",
@@ -215,7 +217,6 @@ const contrastRatio = (hexA: string, hexB: string): number | null => {
 };
 const wcagAaMinimumContrast = 4.5;
 
-const toDateInput = (value: string | null) => (value ? new Date(value).toISOString().slice(0, 10) : "");
 const formatDate = (value: string | null) => (value ? new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(new Date(value)) : "");
 const speedDuration: Record<AnnouncementScrollSpeed, string> = {
   slow: "42s",
@@ -233,7 +234,7 @@ const heightClass: Record<AnnouncementBarHeight, string> = {
   large: "min-h-12"
 };
 
-const formFromItem = (item: AnnouncementItem): AnnouncementForm => ({
+const formFromItem = (item: AnnouncementItem, timeZone?: string): AnnouncementForm => ({
   text: item.text,
   icon: item.icon,
   href: item.href,
@@ -241,8 +242,8 @@ const formFromItem = (item: AnnouncementItem): AnnouncementForm => ({
   isActive: item.isActive,
   sortOrder: String(item.sortOrder),
   alwaysShow: item.alwaysShow,
-  startDate: toDateInput(item.startDate),
-  endDate: toDateInput(item.endDate),
+  startDate: toStoreDay(item.startDate, timeZone),
+  endDate: toStoreDay(item.endDate, timeZone),
   isHighlighted: item.isHighlighted ?? false,
   badgeText: item.badgeText || "",
   badgeBackgroundColor: item.badgeBackgroundColor || "#ef4444",
@@ -307,6 +308,7 @@ const payloadFromForm = (form: AnnouncementForm) => ({
 });
 
 export default function AnnouncementBarPage() {
+  const store = useStoreSettings();
   const [settings, setSettings] = useState<AnnouncementBarSettings>(defaultSettings);
   const [items, setItems] = useState<AnnouncementItem[]>([]);
   const [delivery, setDelivery] = useState<FreeDeliverySettings | null>(null);
@@ -403,7 +405,7 @@ export default function AnnouncementBarPage() {
           rememberClose: settings.rememberClose,
           position: settings.position,
           barStyle: settings.barStyle,
-          countdownEndDate: settings.barStyle === "countdown" ? settings.countdownEndDate || null : null,
+          countdownEndDate: settings.barStyle === "countdown" ? toStoreDay(settings.countdownEndDate, store?.timezone) || null : null,
           countdownLabel: settings.countdownLabel
         })
       });
@@ -444,7 +446,7 @@ export default function AnnouncementBarPage() {
 
   const openEditForm = (item: AnnouncementItem) => {
     setEditingId(item._id);
-    setForm(formFromItem(item));
+    setForm(formFromItem(item, store?.timezone));
     setLinkMode(linkModeFromHref(item.href));
     setIsFormOpen(true);
     setMessage("");
@@ -847,7 +849,7 @@ export default function AnnouncementBarPage() {
                   {barStyleFieldVisibility[settings.barStyle].countdown ? (
                     <>
                       <TextField label="Countdown Label" help="Text shown before the timer, e.g. 'Sale ends in'." value={settings.countdownLabel} maxLength={40} onChange={(value) => updateSettings("countdownLabel", value)} />
-                      <TextField label="Countdown Ends" help="The date the countdown reaches zero." type="date" value={settings.countdownEndDate ? settings.countdownEndDate.slice(0, 10) : ""} onChange={(value) => updateSettings("countdownEndDate", value)} />
+                      <TextField label="Countdown Ends" help="The last day of the offer. The countdown reaches zero at midnight." type="date" value={toStoreDay(settings.countdownEndDate, store?.timezone)} onChange={(value) => updateSettings("countdownEndDate", value)} />
                     </>
                   ) : null}
                 </SettingsGroup>

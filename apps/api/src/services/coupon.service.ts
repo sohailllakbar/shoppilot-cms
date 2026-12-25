@@ -8,6 +8,7 @@ import type {
   UpdateCouponInput,
   ValidateCouponInput
 } from "../validations/coupon.validation.js";
+import { withStoreDays } from "./storeDays.service.js";
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -140,7 +141,7 @@ export const changeCouponUse = async (code: string | null | undefined, change: 1
 export const createCoupon = async (input: CreateCouponInput) => {
   await ensureCouponCodeIsUnique(input.code);
 
-  return CouponModel.create(input);
+  return CouponModel.create(await withStoreDays(input));
 };
 
 export const listCoupons = async (query: ListCouponsQuery) => {
@@ -180,7 +181,7 @@ export const updateCoupon = async (id: string, input: UpdateCouponInput) => {
     await ensureCouponCodeIsUnique(input.code, id);
   }
 
-  const coupon = await CouponModel.findByIdAndUpdate(id, input, {
+  const coupon = await CouponModel.findByIdAndUpdate(id, await withStoreDays(input), {
     new: true,
     runValidators: true
   });
