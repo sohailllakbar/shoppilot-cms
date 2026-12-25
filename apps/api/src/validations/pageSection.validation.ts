@@ -68,6 +68,17 @@ export const updatePageSectionSchema = z.object({
   })
 });
 
+export const reorderPageSectionsSchema = z.object({
+  body: z.object({
+    pageKey: pageKeySchema,
+    ids: z
+      .array(z.string().regex(objectIdRegex, "Invalid page section ID"))
+      .min(1, "At least one section is required")
+      .max(100, "Too many sections")
+      .refine((ids) => new Set(ids).size === ids.length, { message: "Each section can be in the list only once" })
+  })
+});
+
 export const updatePageSectionStatusSchema = z.object({
   params: pageSectionIdSchema.shape.params,
   body: z.object({
@@ -79,4 +90,5 @@ export type CreatePageSectionInput = z.infer<typeof createPageSectionSchema>["bo
 export type ListPageSectionsQuery = z.infer<typeof listPageSectionsSchema>["query"];
 export type ListActivePageSectionsQuery = z.infer<typeof listActivePageSectionsSchema>["query"];
 export type UpdatePageSectionInput = z.infer<typeof updatePageSectionSchema>["body"];
+export type ReorderPageSectionsInput = z.infer<typeof reorderPageSectionsSchema>["body"];
 export type UpdatePageSectionStatusInput = z.infer<typeof updatePageSectionStatusSchema>["body"];

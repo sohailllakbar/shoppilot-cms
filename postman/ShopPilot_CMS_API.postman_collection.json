@@ -13751,6 +13751,67 @@
           "response": []
         },
         {
+          "name": "Reorder Page Sections",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"The sections come back in order\", function () {",
+                  "  const places = pm.response.json().data.sections.map((section) => section.sortOrder);",
+                  "  pm.expect(places).to.eql([...places].sort((a, b) => a - b));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pageKey\": \"home\",\n  \"ids\": [\n    \"{{page_section_id}}\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/page-sections/reorder",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "page-sections",
+                "reorder"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Update Page Section Status",
           "event": [
             {

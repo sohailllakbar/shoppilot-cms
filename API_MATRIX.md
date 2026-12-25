@@ -37,7 +37,7 @@ This document tracks backend API documentation, Postman readiness, and tested st
 | 14 | P1 | Coupons | Tested - Working | Tested app module API; admin list summary now returns full promotion metrics with coupon pagination. |
 | 15 | P1 | Wishlist | Tested - Working | Tested app module API. |
 | 16 | P1 | Reviews | Tested - Working | Added public approved-featured testimonials endpoint for storefront home sections; admin list now returns full moderation summary metrics and supports product-name search. |
-| 17 | P1 | CMS - Banners | Tested - Working | Tested app module API. |
+| 17 | P1 | CMS - Banners | Tested - Working | API only: the store does not show these by themselves, so the admin page is gone. Older home page sections can still borrow one (`linkedBanner`). |
 | 18 | P1 | CMS - Pages | Tested - Working | Tested app module API. |
 | 19 | P1 | CMS - FAQs | Tested - Working | Tested app module API. |
 | 20 | P1 | Newsletter | Tested - Working | Tested app module API. |
@@ -423,6 +423,7 @@ Product create/update now accepts structured `attributes`, customer-selectable `
 | GET | `/api/page-sections/active` | Public | `listActivePageSectionsController` / page section service | Query: optional `pageKey` | Active page sections, and `savedTypes`: every section type saved for the page, hidden ones included | route test |
 | GET | `/api/page-sections/:id` | Staff: `super_admin`, `store_admin` | `getPageSectionByIdController` / page section service | Param: page section ObjectId | Page section detail | untested |
 | POST | `/api/page-sections` | Admin: `super_admin`, `store_admin` | `createPageSectionController` / page section service | Body: page key, type, content, data source, links, layout, sort/status fields | Created page section | untested |
+| PATCH | `/api/page-sections/reorder` | Admin: `super_admin`, `store_admin` + `websiteBuilder.manage` | `reorderPageSectionsController` / page section service | Body: `pageKey`, `ids` (page section ObjectIds in the order to show, 1 to 100, each once). 404 when one is not a section of this page and store | All sections of the page in the new order | validation test, `verify owner-pages` |
 | PATCH | `/api/page-sections/:id/status` | Admin: `super_admin`, `store_admin` | `updatePageSectionStatusController` / page section service | Param: page section ObjectId; body: `isActive` | Updated page section status | untested |
 | PATCH | `/api/page-sections/:id` | Admin: `super_admin`, `store_admin` | `updatePageSectionController` / page section service | Param: page section ObjectId; body: editable section fields | Updated page section | untested |
 | DELETE | `/api/page-sections/:id` | Admin: `super_admin`, `store_admin` | `deletePageSectionController` / page section service | Param: page section ObjectId | Deleted page section | untested |

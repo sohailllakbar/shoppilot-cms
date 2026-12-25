@@ -1,5 +1,5 @@
 /**
- * What the owner sets on the Coupons, Menu, Announcement bar and Dashboard pages, against a real
+ * What the owner sets on the Coupons, Menu, Announcement bar, Home page and Dashboard pages, against a real
  * database: an offer lasts until midnight of its last day in the store's own time zone, saving one
  * switch leaves the rest alone, footer links reach the store, and a month begins at the store's midnight.
  *
@@ -17,12 +17,14 @@ import { getSalesAnalytics } from "../services/analytics.service.js";
 import { createAnnouncementItem, getPublicAnnouncementBar, updateAnnouncementBarSettings } from "../services/announcementBar.service.js";
 import { createCoupon, updateCoupon } from "../services/coupon.service.js";
 import { createNavigationItem, listActiveNavigationItems } from "../services/navigation.service.js";
+import { createPageSection, listActivePageSections, reorderPageSections, updatePageSection } from "../services/pageSection.service.js";
 import { listProducts } from "../services/product.service.js";
 import { getStoreSettings } from "../services/settings.service.js";
 import { logger } from "../utils/logger.js";
 import { createAnnouncementItemSchema, updateAnnouncementBarSettingsSchema } from "../validations/announcementBar.validation.js";
 import { createCouponSchema, updateCouponSchema } from "../validations/coupon.validation.js";
 import { createNavigationItemSchema } from "../validations/navigation.validation.js";
+import { createPageSectionSchema, updatePageSectionSchema } from "../validations/pageSection.validation.js";
 import { listProductsSchema } from "../validators/product.validation.js";
 import { removeTestStore } from "./removeTestStore.js";
 
@@ -63,6 +65,15 @@ const run = async () => {
       await createNavigationItem(createNavigationItemSchema.parse({ body: { label: "About us", location: "footer", linkType: "page", linkValue: "about" } }).body, user.id);
       const [footer, header] = await Promise.all([listActiveNavigationItems({ location: "footer" }), listActiveNavigationItems({ location: "header" })]);
       assert(footer.navigationItems.length === 1 && header.navigationItems.length === 0, "a footer link reaches the footer and only the footer");
+
+      const addPart = (title: string) => createPageSection(createPageSectionSchema.parse({ body: { pageKey: "home", type: "content", title, sortOrder: 50 } }).body, user.id);
+      const [first, second, third] = [await addPart("One"), await addPart("Two"), await addPart("Three")];
+      await reorderPageSections({ pageKey: "home", ids: [third.id, first.id, second.id] }, user.id);
+      await updatePageSection(third.id, updatePageSectionSchema.parse({ params: { id: third.id }, body: { title: "Three again" } }).body, user.id);
+      const homePage = await listActivePageSections({ pageKey: "home" });
+      assert(homePage.sections.map((section) => section.title).join() === "Three again,One,Two", "the home page keeps the owner's order, also after changing the words of a part");
+      const stranger = await reorderPageSections({ pageKey: "home", ids: [first.id, store.id] }, user.id).then(() => "saved", () => "refused");
+      assert(stranger === "refused", "a list with a section that is not this store's is refused");
 
       const category = await CategoryModel.create({ name: "Verify", slug: "verify", createdBy: user._id, updatedBy: user._id });
       const product = (name: string, stock: number) => ({ name, slug: name, sku: `${name}-${Date.now()}`, category: category._id, price: 1000, stock, createdBy: user._id, updatedBy: user._id });

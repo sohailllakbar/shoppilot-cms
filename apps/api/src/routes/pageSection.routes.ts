@@ -5,6 +5,7 @@ import {
   getPageSectionByIdController,
   listActivePageSectionsController,
   listPageSectionsController,
+  reorderPageSectionsController,
   updatePageSectionController,
   updatePageSectionStatusController
 } from "../controllers/pageSection.controller.js";
@@ -17,6 +18,7 @@ import {
   listActivePageSectionsSchema,
   listPageSectionsSchema,
   pageSectionIdSchema,
+  reorderPageSectionsSchema,
   updatePageSectionSchema,
   updatePageSectionStatusSchema
 } from "../validations/pageSection.validation.js";
@@ -34,6 +36,8 @@ pageSectionRoutes.get("/", optionalAuthenticate, validate(listPageSectionsSchema
 pageSectionRoutes.get("/active", validate(listActivePageSectionsSchema), listActivePageSectionsController);
 pageSectionRoutes.get("/:id", optionalAuthenticate, staffOnly, validate(pageSectionIdSchema), getPageSectionByIdController);
 pageSectionRoutes.post("/", ...canManage, validate(createPageSectionSchema), createPageSectionController);
+// Before "/:id", which would read "reorder" as an id.
+pageSectionRoutes.patch("/reorder", ...canManage, validate(reorderPageSectionsSchema), reorderPageSectionsController);
 pageSectionRoutes.patch("/:id/status", ...canManage, validate(updatePageSectionStatusSchema), updatePageSectionStatusController);
 pageSectionRoutes.patch("/:id", ...canManage, validate(updatePageSectionSchema), updatePageSectionController);
 pageSectionRoutes.delete("/:id", ...canManage, validate(pageSectionIdSchema), deletePageSectionController);

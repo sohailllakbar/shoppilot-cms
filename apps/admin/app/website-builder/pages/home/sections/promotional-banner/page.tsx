@@ -20,6 +20,7 @@ import { useAdminToast } from "../../../../../components/AdminToast";
 import { AuthGuard } from "../../../../../components/AuthGuard";
 import { ImageUploadField } from "../../../../../components/ImageUploadField";
 import { apiFetch, getApiErrorMessage } from "../../../../../lib/api";
+import { keepPlace, rememberSection, sectionToOpen } from "../../../../homeSection";
 import { storefrontUrl } from "../../../../../lib/storefront";
 import { DevicePreviewFrame } from "../../../../hero-kit/DevicePreviewFrame";
 import { PromoBanner } from "@shoppilot/shared/react";
@@ -27,7 +28,7 @@ import type {
   PageSection,
   PageSectionDetailResponse,
   PageSectionListResponse,
-} from "../../../../../page-builder/home/types";
+} from "../../../../../website-builder/types";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
 
 type BannerPresetId = "sale" | "collection" | "seasonal" | "shipping" | "image_only";
@@ -220,20 +221,22 @@ const labelFor = (value: string) => value.replaceAll("_", " ");
 
 const formFromSection = (section: PageSection): PromotionalBannerForm => {
   const settings = section.settings ?? {};
+  // An older section can borrow its picture and words from a saved banner. Saving here makes them its own.
+  const borrowed = typeof section.linkedBanner === "object" ? section.linkedBanner : null;
 
   return {
     isActive: section.isActive,
     internalName: section.title || emptyForm.internalName,
-    eyebrow: section.subtitle,
-    headline: stringValue(settings.headline, section.title || emptyForm.headline),
-    description: section.description,
-    desktopImage: section.image,
-    mobileImage: stringValue(settings.mobileImage),
+    eyebrow: section.subtitle || borrowed?.subtitle || "",
+    headline: stringValue(settings.headline, borrowed?.title || section.title || emptyForm.headline),
+    description: section.description || borrowed?.description || "",
+    desktopImage: section.image || borrowed?.image || "",
+    mobileImage: stringValue(settings.mobileImage) || borrowed?.mobileImage || "",
     imageAlt: stringValue(settings.imageAlt),
-    primaryButtonText: section.buttonText,
-    primaryButtonLink: section.buttonLink,
-    secondaryButtonText: stringValue(settings.secondaryButtonText),
-    secondaryButtonLink: stringValue(settings.secondaryButtonLink),
+    primaryButtonText: section.buttonText || borrowed?.buttonText || "",
+    primaryButtonLink: section.buttonLink || borrowed?.buttonLink || "",
+    secondaryButtonText: stringValue(settings.secondaryButtonText) || borrowed?.secondaryButtonText || "",
+    secondaryButtonLink: stringValue(settings.secondaryButtonLink) || borrowed?.secondaryButtonLink || "",
     sortOrder: String(section.sortOrder),
     preset: oneOf(
       settings.preset,
@@ -332,7 +335,6 @@ export default function PromotionalBannerPage() {
 
   const problem = useMemo<{ step: EditorStep; message: string } | null>(() => {
     if (!form.internalName.trim()) return { step: "setup", message: "Please write a name for this banner." };
-    if (!Number.isFinite(Number(form.sortOrder))) return { step: "setup", message: "The sort order must be a number." };
     if (!isImageOnly && !form.headline.trim()) return { step: "content", message: "Please write the headline." };
     if (form.primaryButtonText.trim() && !form.primaryButtonLink.trim())
       return { step: "content", message: "Please add a link for the first button." };
@@ -358,7 +360,7 @@ export default function PromotionalBannerPage() {
       const response = await apiFetch<PageSectionListResponse>(
         `/api/page-sections?${query.toString()}`,
       );
-      const currentSection = response.data?.sections?.[0] ?? null;
+      const currentSection = sectionToOpen(response.data?.sections);
       setSection(currentSection);
       open(currentSection ? formFromSection(currentSection) : emptyForm);
     } catch (loadError) {
@@ -406,9 +408,10 @@ export default function PromotionalBannerPage() {
     try {
       const response = await apiFetch<PageSectionDetailResponse>(section ? `/api/page-sections/${section._id}` : "/api/page-sections", {
         method: section ? "PATCH" : "POST",
-        body: JSON.stringify(payloadFromForm(form)),
+        body: JSON.stringify(keepPlace(payloadFromForm(form), !section)),
       });
       setSection(response.data?.section ?? section);
+      rememberSection(response.data?.section._id);
       markSaved(form);
       toast.success("The banner is saved.");
     } catch (saveError) {
@@ -447,12 +450,6 @@ export default function PromotionalBannerPage() {
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                 >
                   Preview Storefront <ExternalLink className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/banners"
-                  className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                >
-                  Manage Banners
                 </Link>
                 <button
                   type="button"
@@ -563,12 +560,6 @@ export default function PromotionalBannerPage() {
                           value={form.internalName}
                           onChange={(value) => updateForm("internalName", value)}
                           required
-                        />
-                        <Input
-                          label="Sort order"
-                          type="number"
-                          value={form.sortOrder}
-                          onChange={(value) => updateForm("sortOrder", value)}
                         />
                       </div>
 
@@ -902,11 +893,6 @@ export default function PromotionalBannerPage() {
                           label="Text"
                           value={isImageOnly ? "Image Only" : form.headline ? "Ready" : "Missing"}
                           ready={Boolean(isImageOnly || form.headline)}
-                        />
-                        <ReadinessItem
-                          label="Sort Order"
-                          value={form.sortOrder || "Missing"}
-                          ready={Number.isFinite(Number(form.sortOrder))}
                         />
                       </div>
 

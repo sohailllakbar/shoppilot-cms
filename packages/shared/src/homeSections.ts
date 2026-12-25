@@ -1,6 +1,9 @@
 /** Home page sections the storefront shows by itself, so that a new store is never empty. */
 export type StandardHomeSection = "category_grid" | "product_grid" | "reviews" | "newsletter";
 
+/** Where the automatic sections stand between the owner's own ones. Reviews and newsletter close the page. */
+export const standardHomeSectionPlace: Record<StandardHomeSection, number> = { category_grid: 20, product_grid: 30, reviews: 999, newsletter: 1000 };
+
 type HomeContent = {
   /** Every section type the owner has saved for the home page, hidden ones included. */
   savedTypes: readonly string[];

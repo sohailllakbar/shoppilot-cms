@@ -1,309 +1,19 @@
 "use client";
 
-import {
-  BarChart3,
-  Bell,
-  Boxes,
-  Building2,
-  ChevronRight,
-  CreditCard,
-  FileText,
-  Home,
-  Image,
-  LayoutDashboard,
-  LayoutTemplate,
-  Mail,
-  MapPin,
-  Menu,
-  MessageCircle,
-  Newspaper,
-  Package,
-  Receipt,
-  RotateCcw,
-  Search,
-  Settings,
-  Shield,
-  ShoppingBag,
-  SlidersHorizontal,
-  Star,
-  Tags,
-  Truck,
-  UserCog,
-  Users,
-  Wallet,
-  X,
-} from "lucide-react";
+import { Bell, ExternalLink, Menu, Search, X, Package, Receipt, Users } from "lucide-react";
 import Link from "next/link";
-import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { ComponentType, ReactNode } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import useSWR from "swr";
 import { apiFetch } from "../lib/api";
 import { endImpersonation, getImpersonatorSession, getStoredUser, logout } from "../lib/auth";
 import { storefrontUrl } from "../lib/storefront";
 import type { AdminNotification, NotificationListResponse } from "../notifications/types";
+import { menuFor } from "./adminMenu";
+import { SideMenu } from "./SideMenu";
 
-type SidebarNode = {
-  id: string;
-  label: string;
-  href?: string;
-  icon?: ComponentType<{ className?: string }>;
-  description?: string;
-  children?: SidebarNode[];
-};
-
-const sidebarItems: SidebarNode[] = [
-  {
-    id: "dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-    children: [
-      { id: "dashboard-home", label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-      { id: "analytics", label: "Analytics", href: "/analytics", icon: BarChart3 },
-    ],
-  },
-  {
-    id: "commerce",
-    label: "Commerce",
-    icon: ShoppingBag,
-    children: [
-      { id: "products", label: "Products", href: "/products", icon: Package },
-      { id: "categories", label: "Categories", href: "/categories", icon: Tags },
-      { id: "orders", label: "Orders", href: "/orders", icon: Receipt },
-      { id: "customers", label: "Customers", href: "/customers", icon: Users },
-      { id: "waiting-customers", label: "Waiting Customers", href: "/waiting-customers", icon: Bell },
-      { id: "inventory", label: "Inventory", href: "/inventory", icon: Boxes },
-      { id: "coupons", label: "Coupons", href: "/coupons", icon: Tags },
-      { id: "reviews", label: "Reviews", href: "/reviews", icon: Star },
-    ],
-  },
-  {
-    id: "website-builder",
-    label: "Website Builder",
-    icon: LayoutTemplate,
-    children: [
-      {
-        id: "builder-pages",
-        label: "Pages",
-        icon: FileText,
-        children: [
-          {
-            id: "builder-overview",
-            label: "Builder Overview",
-            href: "/website-builder",
-            icon: LayoutTemplate,
-          },
-          {
-            id: "builder-home",
-            label: "Home",
-            icon: Home,
-            children: [
-              {
-                id: "home-announcement-bar",
-                label: "Announcement Bar",
-                href: "/announcement-bar",
-                icon: Bell,
-              },
-              {
-                id: "home-hero",
-                label: "Hero Section",
-                href: "/website-builder/pages/home/sections/hero",
-                icon: Image,
-              },
-              {
-                id: "home-featured-collections",
-                label: "Featured Collections",
-                href: "/website-builder/pages/home/sections/collections",
-                icon: LayoutTemplate,
-              },
-              {
-                id: "home-new-arrivals",
-                label: "New Arrivals",
-                href: "/website-builder/pages/home/sections/product-rows?section=new-arrivals",
-                icon: Package,
-              },
-              {
-                id: "home-trending-products",
-                label: "Trending Products",
-                href: "/website-builder/pages/home/sections/product-rows?section=trending-products",
-                icon: BarChart3,
-              },
-              {
-                id: "home-shop-by-category",
-                label: "Shop by Category",
-                href: "/website-builder/pages/home/sections/categories",
-                icon: Tags,
-              },
-              {
-                id: "home-promotional-banner",
-                label: "Promotional Banner",
-                href: "/website-builder/pages/home/sections/promotional-banner",
-                icon: Image,
-              },
-              {
-                id: "home-testimonials",
-                label: "Testimonials",
-                href: "/website-builder/pages/home/sections/testimonials",
-                icon: MessageCircle,
-              },
-              {
-                id: "home-newsletter",
-                label: "Newsletter Section",
-                href: "/website-builder/pages/home/sections/newsletter",
-                icon: Mail,
-              },
-            ],
-          },
-          {
-            id: "builder-about",
-            label: "About",
-            icon: FileText,
-            children: [
-              { id: "about-hero", label: "About Hero", href: "/pages?slug=about&section=hero" },
-              {
-                id: "about-brand-story",
-                label: "Brand Story",
-                href: "/pages?slug=about&section=brand-story",
-              },
-              {
-                id: "about-mission",
-                label: "Mission Section",
-                href: "/pages?slug=about&section=mission",
-              },
-              { id: "about-team", label: "Team Section", href: "/pages?slug=about&section=team" },
-            ],
-          },
-          {
-            id: "builder-contact",
-            label: "Contact",
-            icon: MapPin,
-            children: [
-              { id: "contact-hero", label: "Contact Hero", href: "/contact?section=hero" },
-              { id: "contact-form", label: "Contact Form", href: "/contact?section=form" },
-              {
-                id: "contact-store-location",
-                label: "Store Location",
-                href: "/settings?section=store-location",
-              },
-              { id: "contact-faq", label: "FAQ Section", href: "/faqs" },
-            ],
-          },
-          {
-            id: "builder-product-detail",
-            label: "Product Detail",
-            href: "/website-builder/pages/product-detail",
-            icon: Package,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: "marketing",
-    label: "Marketing",
-    icon: Newspaper,
-    children: [
-      { id: "banners", label: "Banners", href: "/banners", icon: Image },
-      { id: "newsletter", label: "Newsletter Subscribers", href: "/newsletter", icon: Mail },
-      { id: "contact", label: "Contact Messages", href: "/contact", icon: MessageCircle },
-      { id: "faqs", label: "FAQs", href: "/faqs", icon: Search },
-    ],
-  },
-  {
-    id: "payments",
-    label: "Payments",
-    icon: Wallet,
-    children: [
-      { id: "payments-list", label: "Payments", href: "/payments", icon: CreditCard },
-      { id: "invoices", label: "Invoices", href: "/invoices", icon: Receipt },
-      { id: "returns", label: "Returns / Refunds", href: "/returns", icon: RotateCcw },
-    ],
-  },
-  {
-    id: "store-setup",
-    label: "Store Setup",
-    icon: SlidersHorizontal,
-    children: [
-      { id: "settings", label: "Store Settings", href: "/settings", icon: Settings },
-      { id: "shipping", label: "Shipping", href: "/shipping", icon: Truck },
-      { id: "tax", label: "Tax", href: "/tax", icon: Receipt },
-      { id: "navigation", label: "Navigation Menu", href: "/navigation", icon: LayoutTemplate },
-      {
-        id: "footer",
-        label: "Footer Builder",
-        href: "/settings?section=footer",
-        icon: LayoutTemplate,
-      },
-      { id: "uploads", label: "Uploads", href: "/uploads", icon: Image },
-    ],
-  },
-  {
-    id: "system",
-    label: "System",
-    icon: Shield,
-    children: [
-      { id: "admin-users", label: "Admin Users", href: "/customers?role=admin", icon: UserCog },
-      { id: "roles", label: "Roles & Permissions", href: "/settings?section=roles", icon: Shield },
-      { id: "notifications", label: "Notifications", href: "/notifications", icon: Bell },
-      { id: "general-settings", label: "General Settings", href: "/settings", icon: Settings },
-    ],
-  },
-];
-
-const platformSidebarItems: SidebarNode[] = [
-  {
-    id: "platform",
-    label: "Platform",
-    icon: Building2,
-    children: [
-      { id: "platform-stores", label: "Client Stores", href: "/platform/stores", icon: Building2 },
-      { id: "platform-audit-log", label: "Activity Log", href: "/platform/audit-log", icon: Shield },
-    ],
-  },
-];
-
-const storageKey = "shoppilot_admin_sidebar_open_groups";
-
-const splitUrl = (value: string) => {
-  const [path = "", query = ""] = value.split("?");
-  return { path, query };
-};
-
-const isHrefActive = (href: string | undefined, currentUrl: string) => {
-  if (!href) return false;
-  const current = splitUrl(currentUrl);
-  const target = splitUrl(href);
-
-  if (target.query) return currentUrl === href;
-  return current.path === target.path || current.path.startsWith(`${target.path}/`);
-};
-
-const isHrefExact = (href: string | undefined, currentUrl: string) => {
-  if (!href) return false;
-  const current = splitUrl(currentUrl);
-  const target = splitUrl(href);
-  return target.query ? currentUrl === href : current.path === target.path && !current.query;
-};
-
-const isNodeActive = (node: SidebarNode, currentUrl: string): boolean => {
-  const selfActive = isHrefActive(node.href, currentUrl);
-  return selfActive || Boolean(node.children?.some((child) => isNodeActive(child, currentUrl)));
-};
-
-const collectActiveIds = (nodes: SidebarNode[], currentUrl: string, ids = new Set<string>()) => {
-  nodes.forEach((node) => {
-    if (isNodeActive(node, currentUrl)) {
-      ids.add(node.id);
-      if (node.children) collectActiveIds(node.children, currentUrl, ids);
-    }
-  });
-  return ids;
-};
-
-const defaultOpenGroups = (currentUrl: string, navItems: SidebarNode[]) => {
-  const activeIds = collectActiveIds(navItems, currentUrl);
-  return new Set<string>(["dashboard", "commerce", "website-builder", "platform", ...activeIds]);
-};
+const personLevels = { owner: "Owner", manager: "Manager", staff: "Staff", viewer: "Can only look" } as const;
 
 const relativeTime = (isoDate: string) => {
   const diffMs = Date.now() - new Date(isoDate).getTime();
@@ -611,9 +321,6 @@ function GlobalSearchBox() {
 export function AdminLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const queryString = searchParams.toString();
-  const currentUrl = queryString ? `${pathname}?${queryString}` : pathname;
   // Routes deliberately excluded from the legacy light-theme retrofit below:
   // unlike the rest of the Website Builder section, these were rebuilt fully
   // dark-native (zinc-900/950 surfaces, emerald accents) rather than relying
@@ -622,54 +329,30 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   // intentionally-colored controls (e.g. an emerald "Save" button, or an
   // active-state tab), forcing their background back to dark zinc while
   // leaving near-black text untouched — invisible text-on-background.
-  const darkNativeWebsiteBuilderRoutes = ["/website-builder/pages/home/sections/hero"];
+  const darkNativeWebsiteBuilderRoutes = ["/website-builder", "/website-builder/pages/home/sections/hero"];
   const isWebsiteBuilderRoute = pathname.startsWith("/website-builder") && !darkNativeWebsiteBuilderRoutes.includes(pathname);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const user = getStoredUser();
   const isPlatformAdmin = user?.role === "platform_admin";
-  const navItems = isPlatformAdmin ? platformSidebarItems : sidebarItems;
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => defaultOpenGroups(currentUrl, navItems));
+  const menu = menuFor(user);
   const impersonator = getImpersonatorSession();
+
+  useEffect(() => {
+    if (!isSidebarOpen) return;
+    const close = (event: KeyboardEvent) => event.key === "Escape" && setIsSidebarOpen(false);
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [isSidebarOpen]);
 
   const exitImpersonation = () => {
     endImpersonation();
     router.push("/platform/stores");
   };
 
-  useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem(storageKey);
-      if (saved) {
-        setOpenGroups(new Set([...JSON.parse(saved), ...defaultOpenGroups(currentUrl, navItems)]));
-      } else {
-        setOpenGroups(defaultOpenGroups(currentUrl, navItems));
-      }
-    } catch {
-      setOpenGroups(defaultOpenGroups(currentUrl, navItems));
-    }
-  }, [currentUrl]);
-
-  const toggleGroup = (id: string) => {
-    setOpenGroups((current) => {
-      const next = new Set(current);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      try {
-        window.localStorage.setItem(storageKey, JSON.stringify(Array.from(next)));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
-  };
-
   const sidebar = (
     <aside
-      className={`fixed inset-y-0 left-0 z-40 flex w-[304px] flex-col border-r border-white/10 bg-[#0D031B] shadow-2xl shadow-black/40 transition-transform duration-300 lg:translate-x-0 ${
-        isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+      className={`fixed inset-y-0 left-0 z-40 flex w-[304px] flex-col border-r border-white/10 bg-[#0D031B] shadow-2xl shadow-black/40 transition-[transform,visibility] duration-300 motion-reduce:transition-none lg:translate-x-0 ${
+        isSidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full lg:visible"
       }`}
     >
       <div className="flex h-[76px] items-center justify-between border-b border-white/10 bg-white/[0.03] px-5">
@@ -694,40 +377,20 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         </button>
       </div>
 
-      <div className="mx-3 mt-3 rounded-3xl border border-emerald-400/20 bg-emerald-400/10 p-3">
-        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-300">
-          Today&apos;s focus
-        </p>
-        <p className="mt-1 text-sm font-semibold leading-5 text-white">
-          Build, preview, and manage your store from one clean workspace.
-        </p>
-      </div>
-
-      <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-4 [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin]">
-        <div className="space-y-2">
-          {navItems.map((node) => (
-            <SidebarNodeItem
-              key={node.id}
-              node={node}
-              depth={0}
-              currentUrl={currentUrl}
-              openGroups={openGroups}
-              onToggle={toggleGroup}
-              onNavigate={() => setIsSidebarOpen(false)}
-            />
-          ))}
-        </div>
+      <nav aria-label="Admin pages" className="min-h-0 flex-1 overflow-y-auto px-3 py-4 [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin]">
+        <SideMenu menu={menu} pathname={pathname} onNavigate={() => setIsSidebarOpen(false)} />
       </nav>
 
       {!isPlatformAdmin && (
         <div className="border-t border-white/10 p-3">
-          <Link
-            href="/website-builder"
-            onClick={() => setIsSidebarOpen(false)}
-            className="flex min-h-11 items-center justify-center rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3 text-sm font-black text-emerald-200 transition hover:bg-emerald-400 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+          <a
+            href={storefrontUrl()}
+            target="_blank"
+            rel="noreferrer"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 px-3 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
           >
-            Open Website Builder
-          </Link>
+            See your store <ExternalLink className="h-4 w-4" />
+          </a>
         </div>
       )}
     </aside>
@@ -797,14 +460,14 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                   href="/website-builder"
                   className="hidden min-h-10 items-center rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-zinc-200 transition hover:border-emerald-400/40 hover:bg-emerald-400/10 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 xl:inline-flex"
                 >
-                  Builder
+                  Home page
                 </Link>
                 <Link
                   href={storefrontUrl()}
                   target="_blank"
                   className="hidden min-h-10 items-center rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-zinc-200 transition hover:border-cyan-400/40 hover:bg-cyan-400/10 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50 xl:inline-flex"
                 >
-                  Storefront
+                  See your store
                 </Link>
               </>
             )}
@@ -817,7 +480,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                   {user?.name ?? "Admin"}
                 </p>
                 <p className="mt-1 max-w-40 truncate text-xs font-medium text-zinc-400">
-                  {user?.role ?? "admin"}
+                  {isPlatformAdmin ? "Platform" : personLevels[user?.staffTier ?? "owner"]}
                 </p>
               </div>
             </div>
@@ -837,121 +500,6 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           {children}
         </main>
       </div>
-    </div>
-  );
-}
-
-function SidebarNodeItem({
-  node,
-  depth,
-  currentUrl,
-  openGroups,
-  onToggle,
-  onNavigate,
-}: {
-  node: SidebarNode;
-  depth: number;
-  currentUrl: string;
-  openGroups: Set<string>;
-  onToggle: (id: string) => void;
-  onNavigate: () => void;
-}) {
-  const hasChildren = Boolean(node.children?.length);
-  const isOpen = openGroups.has(node.id);
-  const isActive = isNodeActive(node, currentUrl);
-  const exactActive = isHrefExact(node.href, currentUrl);
-  const Icon = node.icon;
-
-  const childIndent = depth > 0 ? "ml-4 border-l border-zinc-800 pl-2" : "";
-
-  const buttonClass = useMemo(() => {
-    if (exactActive)
-      return "border border-emerald-400/40 bg-emerald-400/15 text-white shadow-lg shadow-emerald-950/20";
-    if (isActive) return "border border-white/10 bg-white/[0.06] text-white";
-    return depth === 0
-      ? "border border-transparent text-zinc-300 hover:border-white/10 hover:bg-white/[0.05] hover:text-white"
-      : "border border-transparent text-zinc-400 hover:border-white/10 hover:bg-white/[0.04] hover:text-zinc-200";
-  }, [depth, exactActive, isActive]);
-
-  const rowHeight = depth === 0 ? "min-h-11" : depth === 1 ? "min-h-10" : "min-h-9";
-
-  const iconClass = exactActive
-    ? "bg-emerald-400 text-zinc-950"
-    : isActive
-      ? "bg-white/10 text-white"
-      : "bg-white/[0.04] text-zinc-500 group-hover:text-zinc-300";
-
-  const content = (
-    <span
-      className={`group relative flex ${rowHeight} w-full items-center gap-3 rounded-xl px-3 text-sm font-semibold tracking-tight transition-all ${buttonClass}`}
-    >
-      {exactActive && (
-        <span
-          className="absolute left-0 top-2 h-6 w-1 rounded-r-full bg-emerald-500"
-          aria-hidden="true"
-        />
-      )}
-
-      {Icon ? (
-        <span
-          className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition ${iconClass}`}
-        >
-          <Icon className="h-4 w-4" />
-        </span>
-      ) : depth > 1 ? (
-        <span
-          className={`h-1.5 w-1.5 shrink-0 rounded-full ${exactActive ? "bg-emerald-400" : "bg-zinc-700"}`}
-        />
-      ) : null}
-
-      <span className="min-w-0 flex-1 truncate text-left">{node.label}</span>
-
-      {hasChildren && (
-        <ChevronRight
-          className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isOpen ? "rotate-90 text-white" : "text-zinc-500"}`}
-        />
-      )}
-    </span>
-  );
-
-  return (
-    <div className={depth === 0 ? "rounded-xl" : childIndent}>
-      {node.href && !hasChildren ? (
-        <Link href={node.href} onClick={onNavigate} className="min-w-0 flex-1">
-          {content}
-        </Link>
-      ) : (
-        <button
-          type="button"
-          aria-expanded={hasChildren ? isOpen : undefined}
-          onClick={() => (hasChildren ? onToggle(node.id) : undefined)}
-          className="w-full"
-        >
-          {content}
-        </button>
-      )}
-
-      {hasChildren && (
-        <div
-          className={`grid transition-[grid-template-rows,opacity] duration-200 ${isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
-        >
-          <div className="min-h-0 overflow-hidden">
-            <div className={`${depth === 0 ? "mt-1 space-y-1" : "mt-1 space-y-1"}`}>
-              {node.children?.map((child) => (
-                <SidebarNodeItem
-                  key={child.id}
-                  node={child}
-                  depth={depth + 1}
-                  currentUrl={currentUrl}
-                  openGroups={openGroups}
-                  onToggle={onToggle}
-                  onNavigate={onNavigate}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

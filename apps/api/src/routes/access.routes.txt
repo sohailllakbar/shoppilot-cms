@@ -182,6 +182,7 @@ PATCH  /api/page-sections/:id                                     manager owner
 GET    /api/page-sections/:id                                     viewer staff manager owner
 PATCH  /api/page-sections/:id/status                              manager owner
 GET    /api/page-sections/active                                  everybody
+PATCH  /api/page-sections/reorder                                 manager owner
 GET    /api/pages                                                 everybody
 POST   /api/pages                                                 manager owner
 DELETE /api/pages/:id                                             manager owner

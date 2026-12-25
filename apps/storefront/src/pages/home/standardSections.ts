@@ -1,4 +1,4 @@
-import type { StandardHomeSection } from "@shoppilot/shared";
+import { standardHomeSectionPlace, type StandardHomeSection } from "@shoppilot/shared";
 import type { PageSection } from "./loader";
 
 const base = {
@@ -23,7 +23,7 @@ export const standardSections: Record<StandardHomeSection, PageSection> = {
     buttonText: "Shop Now",
     dataSource: "categories",
     layout: "grid",
-    sortOrder: 20,
+    sortOrder: standardHomeSectionPlace.category_grid,
     settings: { titleDisplayMode: "always", desktopColumns: "3", mobileColumns: "2", headingAlign: "center" }
   },
   product_grid: {
@@ -36,7 +36,7 @@ export const standardSections: Record<StandardHomeSection, PageSection> = {
     buttonLink: "/products",
     dataSource: "latest_products",
     layout: "carousel",
-    sortOrder: 30,
+    sortOrder: standardHomeSectionPlace.product_grid,
     settings: { cardDensity: "editorial", desktopColumns: "4", mobileColumns: "2", headingAlign: "center", showWishlist: true }
   },
   reviews: {
@@ -48,7 +48,7 @@ export const standardSections: Record<StandardHomeSection, PageSection> = {
     description: "Real feedback from shoppers who chose the latest fashion picks.",
     dataSource: "reviews",
     layout: "grid",
-    sortOrder: 999,
+    sortOrder: standardHomeSectionPlace.reviews,
     settings: {
       testimonialLayout: "editorial",
       testimonialLimit: 6,
@@ -69,7 +69,7 @@ export const standardSections: Record<StandardHomeSection, PageSection> = {
     buttonText: "Subscribe",
     dataSource: "manual",
     layout: "split",
-    sortOrder: 1000,
+    sortOrder: standardHomeSectionPlace.newsletter,
     settings: {
       newsletterLayout: "editorial",
       newsletterTone: "dark",
