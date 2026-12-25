@@ -3,7 +3,8 @@ import { useEffect, useState, type MouseEvent } from "react";
 import { loadNavigation, navHref, type NavigationItem } from "../lib/navigation";
 import { fetchStorefrontApi, getStorefrontStorageItem, setStorefrontStorageItem } from "../lib/storefront";
 import { openSearchPanel } from "./searchPanelEvents";
-import { AnnouncementBar, type AnnouncementBarItem, type AnnouncementBarSettings } from "./AnnouncementBar";
+import { AnnouncementBar, type AnnouncementBarItem, type AnnouncementBarSettings } from "@shoppilot/shared/react";
+import { renderRouterLink } from "./renderRouterLink";
 import { useCartCount } from "./CartActionLink";
 import { useWishlistCount } from "./WishlistActionLink";
 
@@ -130,6 +131,7 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
         <AnnouncementBar
           settings={visibleAnnouncementBar.settings}
           items={visibleAnnouncementBar.items}
+          renderLink={renderRouterLink}
           onDismiss={visibleAnnouncementBar.settings.showCloseButton ? dismissAnnouncement : undefined}
         />
       ) : null}
@@ -162,6 +164,7 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
         <AnnouncementBar
           settings={visibleAnnouncementBar.settings}
           items={visibleAnnouncementBar.items}
+          renderLink={renderRouterLink}
           onDismiss={visibleAnnouncementBar.settings.showCloseButton ? dismissAnnouncement : undefined}
         />
       ) : null}

@@ -67,3 +67,15 @@ export function DateInput({ label, value, min, onChange }: { label: string; valu
     </label>
   );
 }
+
+export function ColorInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  return (
+    <label className="block min-w-0">
+      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
+      <span className="flex h-12 overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900 focus-within:border-emerald-500">
+        <input type="color" aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="h-full w-14 cursor-pointer border-0 bg-transparent p-1.5" />
+        <span className="self-center pr-3 text-sm uppercase text-zinc-400">{value}</span>
+      </span>
+    </label>
+  );
+}

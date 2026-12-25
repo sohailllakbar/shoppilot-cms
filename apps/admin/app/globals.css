@@ -232,20 +232,6 @@ body {
   border-color: #3f3f46;
 }
 
-@keyframes announcement-admin-preview-marquee {
-  from {
-    transform: translateX(0);
-  }
-
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-.announcement-admin-preview-track {
-  animation: announcement-admin-preview-marquee 28s linear infinite;
-}
-
 .website-builder-surface {
   min-height: calc(100vh - 76px);
   background:

@@ -1,5 +1,5 @@
-import { apiFetch } from "../lib/api";
-import type { NavigationItem, NavigationLinkType } from "./types";
+import type { NavigationLinkType } from "../navigation/types";
+import { apiFetch } from "./api";
 
 /** Something a link can open: a page of the store, a collection, a category, a page the owner wrote or a product. */
 export type Destination = { linkType: NavigationLinkType; linkValue: string; label: string };
@@ -48,20 +48,15 @@ export const loadDestinations = async (): Promise<DestinationGroup[]> => [
 
 export const sameDestination = (one: Pick<Destination, "linkType" | "linkValue">, other: Pick<Destination, "linkType" | "linkValue">) => one.linkType === other.linkType && one.linkValue === other.linkValue;
 
-const kindWords: Record<NavigationLinkType, string> = { dropdown: "", custom: "", category: "category", collection: "collection", page: "page", product: "product" };
-
-/** One plain sentence about what a link does, and whether shoppers would land on a missing page. */
-export const describeLink = (item: NavigationItem, groups: DestinationGroup[]) => {
-  if (item.linkType === "dropdown") return { text: "Only opens the links under it", isMissing: false };
-  const from = groups.find((entry) => entry.linkType === item.linkType);
-  const found = from?.choices.find((choice) => sameDestination(choice, item));
-  const isMissing = item.linkType !== "custom" && Boolean(from?.isComplete) && !found;
-  return { text: `Opens ${kindWords[item.linkType] ? `the ${kindWords[item.linkType]} ` : ""}${found?.label ?? item.linkValue}`, isMissing };
-};
-
 /** "instagram.com/shop" and "products" are what people type; the store needs the full address. */
 export const tidyAddress = (typed: string) => {
   const address = typed.trim();
   if (!address || /^(https?:\/\/|mailto:|tel:|\/|#)/i.test(address)) return address;
   return /^[\w-]+(\.[\w-]+)+([/?#]|$)/.test(address) ? `https://${address}` : `/${address}`;
 };
+
+const folders: Partial<Record<NavigationLinkType, string>> = { category: "/categories/", collection: "/collections/", page: "/pages/", product: "/products/" };
+
+/** The address in the store, for places that keep an address and not a kind and a name. */
+export const hrefOf = ({ linkType, linkValue }: Pick<Destination, "linkType" | "linkValue">) => `${folders[linkType] ?? ""}${linkValue}`;
+export const destinationKey = ({ linkType, linkValue }: Pick<Destination, "linkType" | "linkValue">) => `${linkType}:${linkValue}`;

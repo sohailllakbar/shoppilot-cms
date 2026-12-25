@@ -49,7 +49,7 @@ export const updateAnnouncementBarSettingsSchema = z.object({
       direction: z.enum(announcementDirections).optional(),
       pauseOnHover: z.boolean().optional(),
       showSeparator: z.boolean().optional(),
-      separator: optionalPlainTextSchema("Separator", 4).default("\u2022"),
+      separator: optionalPlainTextSchema("Separator", 4),
       backgroundColor: hexColorSchema.optional(),
       textColor: hexColorSchema.optional(),
       fontSize: z.enum(announcementFontSizes).optional(),
@@ -60,7 +60,7 @@ export const updateAnnouncementBarSettingsSchema = z.object({
       position: z.enum(announcementPositions).optional(),
       barStyle: z.enum(announcementBarStyles).optional(),
       countdownEndDate: z.coerce.date().nullable().optional(),
-      countdownLabel: optionalPlainTextSchema("Countdown label", 40).default("Offer ends in")
+      countdownLabel: optionalPlainTextSchema("Countdown label", 40)
     })
     .refine((body) => Object.keys(body).length > 0, "At least one setting is required")
 });

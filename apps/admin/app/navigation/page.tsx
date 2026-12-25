@@ -9,13 +9,25 @@ import { useAdminToast } from "../components/AdminToast";
 import { ask } from "../components/AskWindow";
 import { AuthGuard } from "../components/AuthGuard";
 import { Input, RowButton, Select, Toggle } from "../components/simpleForm";
+import { DestinationSelect, otherAddress } from "../components/DestinationSelect";
 import { apiFetch } from "../lib/api";
+import { destinationKey, loadDestinations, sameDestination, tidyAddress, type DestinationGroup } from "../lib/destinations";
 import type { SettingsResponse, StoreSettings } from "../settings/types";
-import { describeLink, loadDestinations, sameDestination, tidyAddress, type DestinationGroup } from "./links";
 import type { NavigationItem, NavigationLinkType, NavigationListResponse, NavigationLocation } from "./types";
 
 /** Computers have room for this many links next to the logo. Phones show all of them. */
 const roomOnComputers = 7;
+
+const kindWords: Record<NavigationLinkType, string> = { dropdown: "", custom: "", category: "category", collection: "collection", page: "page", product: "product" };
+
+/** One plain sentence about what a link does, and whether shoppers would land on a missing page. */
+const describeLink = (item: NavigationItem, groups: DestinationGroup[]) => {
+  if (item.linkType === "dropdown") return { text: "Only opens the links under it", isMissing: false };
+  const from = groups.find((entry) => entry.linkType === item.linkType);
+  const found = from?.choices.find((choice) => sameDestination(choice, item));
+  const isMissing = item.linkType !== "custom" && Boolean(from?.isComplete) && !found;
+  return { text: `Opens ${kindWords[item.linkType] ? `the ${kindWords[item.linkType]} ` : ""}${found?.label ?? item.linkValue}`, isMissing };
+};
 
 type LinkForm = { label: string; linkType: NavigationLinkType; linkValue: string; parentId: string; isActive: boolean; opensInNewTab: boolean };
 type Editing = { location: NavigationLocation; item: NavigationItem | null; parentId?: string };
@@ -215,7 +227,6 @@ function MoveButton({ label, disabled, onClick, children }: { label: string; dis
   );
 }
 
-const otherAddress = "other";
 const onlyList = "dropdown:#";
 
 function LinkFields({ start, groups, parents, canOpenList, isBusy, onSave, onCancel, onDelete }: { start: LinkForm; groups: DestinationGroup[]; parents: NavigationItem[]; canOpenList: boolean; isBusy: boolean; onSave: (form: LinkForm) => Promise<void>; onCancel: () => void; onDelete?: () => void }) {
@@ -226,7 +237,7 @@ function LinkFields({ start, groups, parents, canOpenList, isBusy, onSave, onCan
   const [error, setError] = useState("");
   const update = <Field extends keyof LinkForm>(field: Field, value: LinkForm[Field]) => setForm((current) => ({ ...current, [field]: value }));
 
-  const chosen = isOther ? otherAddress : form.linkValue ? `${form.linkType}:${form.linkValue}` : "";
+  const chosen = isOther ? otherAddress : form.linkValue ? destinationKey(form) : "";
   // The name follows the page until the owner writes their own.
   const suggested = choices.find((choice) => sameDestination(choice, form))?.label ?? "";
 
@@ -250,20 +261,12 @@ function LinkFields({ start, groups, parents, canOpenList, isBusy, onSave, onCan
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <label className="block">
-        <span className="mb-2 block text-sm font-semibold text-zinc-300">What it opens</span>
-        <select value={chosen} onChange={(event) => choose(event.target.value)} className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm">
-          <option value="">Choose a page</option>
-          {canOpenList ? <option value={onlyList}>Nothing, it only opens the links under it</option> : null}
-          <option value={otherAddress}>Another address, for example Instagram</option>
-          {chosen && chosen !== otherAddress && chosen !== onlyList && !isKnown(form) ? <option value={chosen}>{form.linkValue} (not in your store)</option> : null}
-          {groups.filter((group) => group.choices.length).map((group) => (
-            <optgroup key={group.title} label={group.title}>
-              {group.choices.map((choice) => <option key={choice.linkValue} value={`${choice.linkType}:${choice.linkValue}`}>{choice.label}</option>)}
-            </optgroup>
-          ))}
-        </select>
-      </label>
+      <DestinationSelect
+        value={chosen}
+        onChange={choose}
+        groups={groups}
+        first={[["", "Choose a page"], ...(canOpenList ? [[onlyList, "Nothing, it only opens the links under it"] as [string, string]] : [])]}
+      />
       {isOther ? <Input label="Address" value={form.linkValue} onChange={(value) => update("linkValue", value)} placeholder="https://instagram.com/yourstore" /> : null}
       <Input label="Words shoppers see" value={form.label} onChange={(value) => update("label", value)} placeholder="Women" />
       {parents.length && form.linkType !== "dropdown" ? <Select label="Where it goes" value={form.parentId} onChange={(value) => update("parentId", value)} options={[["", "In the menu itself"], ...parents.map((parent): [string, string] => [parent._id, `Under ${parent.label}`])]} /> : null}

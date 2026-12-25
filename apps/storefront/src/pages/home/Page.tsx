@@ -1,5 +1,5 @@
 import { responsiveImage, standardHomeSections } from "@shoppilot/shared";
-import { PromoBanner, type HeroLinkRenderProps } from "@shoppilot/shared/react";
+import { PromoBanner } from "@shoppilot/shared/react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link, useLoaderData } from "react-router-dom";
 import { HeroSection } from "../../components/HeroSection";
@@ -9,6 +9,7 @@ import { ProductRowCarousel } from "../../components/ProductRowCarousel";
 import { paymentOptions, type Category, type Collection, type Product } from "../../lib/storefront";
 import { fallbackSettings, type HomeLoaderData, type PageSection, type Settings, type Testimonial } from "./loader";
 import { standardSections } from "./standardSections";
+import { renderRouterLink } from "../../components/renderRouterLink";
 
 export { homeLoader } from "./loader";
 
@@ -468,7 +469,7 @@ function PromotionalBannerSection({ section }: { section: PageSection }) {
       primaryLink={section.buttonLink || section.linkedBanner?.buttonLink || ""}
       secondaryText={settings.secondaryButtonText || section.linkedBanner?.secondaryButtonText || ""}
       secondaryLink={settings.secondaryButtonLink || section.linkedBanner?.secondaryButtonLink || ""}
-      renderLink={renderPromoLink}
+      renderLink={renderRouterLink}
       scopeKey={section._id || "promo"}
     />
   );
@@ -488,17 +489,6 @@ function SmartLink({ href, className, children }: { href: string; className?: st
 }
 
 /** Internal links go through the router so they don't reload the page. */
-const renderPromoLink = ({ href, children, ...rest }: HeroLinkRenderProps) =>
-  href.startsWith("/") && !href.startsWith("//") ? (
-    <Link to={href} {...rest}>
-      {children}
-    </Link>
-  ) : (
-    <a href={href} {...rest}>
-      {children}
-    </a>
-  );
-
 function ServiceStrip({ settings }: { settings: Settings }) {
   const payments = paymentOptions(settings).map((method) => method.label).join(" or ");
   const email = settings.supportEmail || settings.storeEmail;
