@@ -31,8 +31,6 @@ export default function SearchPage() {
         categories={categories}
         filterOptions={filterOptions}
         currency={currency}
-        emptyTitle={term ? `No results found for "${term}"` : "No products match this search"}
-        emptyDescription="Try different keywords, remove a category or price filter, or browse all active products."
         startState={!shouldShowResults ? <SearchStart products={products} categories={categories} currency={currency} /> : undefined}
       />
     </>

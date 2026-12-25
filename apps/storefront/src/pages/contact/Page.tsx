@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { PageBanner } from "../../components/PageBanner";
-import { fetchStorefrontApi, requestStorefrontApi } from "../../lib/storefront";
+import { fetchStorefrontApi, requestStorefrontApi, shopEmail } from "../../lib/storefront";
 
 type ContactSettings = {
   storeName: string;
@@ -85,7 +85,7 @@ export default function ContactPage() {
     }
   };
 
-  const email = settings.supportEmail || settings.storeEmail;
+  const email = shopEmail(settings);
   const whatsapp = whatsappLink(settings.socialLinks?.whatsapp, { currency: settings.currency, text: "Hello, I have a question." });
   const socialLinks = Object.entries(settings.socialLinks ?? {}).filter(([name, href]) => name !== "whatsapp" && /^https?:\/\//i.test(href));
 

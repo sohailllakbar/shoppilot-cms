@@ -1,7 +1,7 @@
 import { whatsappLink } from "@shoppilot/shared";
 import { Link, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
-import { paymentOptions, useAnswer } from "../lib/storefront";
+import { paymentOptions, shopEmail, useAnswer } from "../lib/storefront";
 import { NewsletterSignup } from "./NewsletterSignup";
 import { navHref, useNavigationLinks } from "../lib/navigation";
 import { logoSource } from "./StorePhoto";
@@ -112,7 +112,7 @@ export function StorefrontFooter() {
     .map(([name, href]) => ({ name, href: normalizeSocialHref(name, href || "", settings.currency) }))
     .filter((item) => Boolean(item.href));
   const paymentMethods = paymentOptions(settings).map((method) => method.label);
-  const email = settings.supportEmail || settings.storeEmail;
+  const email = shopEmail(settings);
   const address = [settings.storeAddress, settings.country].filter(Boolean).join(", ");
   const shopLinks: FooterLink[] = [{ label: "All products", href: "/products" }, ...categories];
   // A link the owner made replaces the standard one to the same page.

@@ -38,7 +38,8 @@ const run = async () => {
       const initial = await getOnboardingStatus();
       assert(initial.dismissed === false, "a brand-new store's onboarding is not dismissed");
       assert(initial.totalCount === 13, "there are 13 onboarding steps");
-      assert(["add-product", "store-name", "contact-email"].every((id) => stepDone(initial.steps, id) === false), "a brand-new store still has its placeholders to replace");
+      assert(["add-product", "contact-email"].every((id) => stepDone(initial.steps, id) === false), "a brand-new store still has its placeholders to replace");
+      assert(stepDone(initial.steps, "store-name") === true, "a brand-new store already has its own name");
 
       const category = await CategoryModel.create({ name: "Verify Category", slug: "verify-category", createdBy: admin._id, updatedBy: admin._id });
       const afterCategory = await getOnboardingStatus();

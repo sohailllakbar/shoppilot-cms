@@ -183,6 +183,10 @@ export type SiteSettings = {
   maintenanceMessage?: string;
 };
 
+/** The address shoppers can write to. A new shop still has a sample one, which must never be shown. */
+export const shopEmail = (settings: Pick<SiteSettings, "supportEmail" | "storeEmail">) =>
+  [settings.supportEmail, settings.storeEmail].find((email) => email && !/@example\.com$/i.test(email)) ?? "";
+
 let siteSettingsRequest: Promise<SiteSettings> | null = null;
 export const loadSiteSettings = (): Promise<SiteSettings> => {
   siteSettingsRequest ??= fetchStorefrontApi<{ settings?: SiteSettings }>("/api/settings", {}, 0)
