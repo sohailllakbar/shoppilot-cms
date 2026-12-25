@@ -20,6 +20,7 @@ import {
   updatePageSectionSchema,
   updatePageSectionStatusSchema
 } from "../validations/pageSection.validation.js";
+import { liveContentOnly, staffOnly } from "../middleware/public-read.middleware.js";
 
 const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
 const canManage = [...adminOnly, requirePermission("websiteBuilder", "manage")];
@@ -29,9 +30,9 @@ export const pageSectionRoutes = Router();
 // optionalAuthenticate: shared by anonymous storefront traffic (x-store-slug)
 // and the admin app's own page-sections list (bearer token only) — see
 // auth.middleware.ts.
-pageSectionRoutes.get("/", optionalAuthenticate, validate(listPageSectionsSchema), listPageSectionsController);
+pageSectionRoutes.get("/", optionalAuthenticate, validate(listPageSectionsSchema), liveContentOnly({ isActive: true }), listPageSectionsController);
 pageSectionRoutes.get("/active", validate(listActivePageSectionsSchema), listActivePageSectionsController);
-pageSectionRoutes.get("/:id", optionalAuthenticate, validate(pageSectionIdSchema), getPageSectionByIdController);
+pageSectionRoutes.get("/:id", optionalAuthenticate, staffOnly, validate(pageSectionIdSchema), getPageSectionByIdController);
 pageSectionRoutes.post("/", ...canManage, validate(createPageSectionSchema), createPageSectionController);
 pageSectionRoutes.patch("/:id/status", ...canManage, validate(updatePageSectionStatusSchema), updatePageSectionStatusController);
 pageSectionRoutes.patch("/:id", ...canManage, validate(updatePageSectionSchema), updatePageSectionController);

@@ -1,10 +1,21 @@
 "use client";
 
 import {
+  AlertCircle,
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  ArrowLeft,
   ArrowRight,
   CalendarClock,
+  Check,
+  Circle,
+  Clock,
+  Eye,
+  EyeOff,
   ExternalLink,
   ImageIcon,
+  LayoutTemplate,
   Monitor,
   PanelLeft,
   Palette,
@@ -16,12 +27,33 @@ import {
   Type,
   Video,
 } from "lucide-react";
+import { cropReferenceWidth, heroCropPercent } from "@shoppilot/shared";
+import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import {
+  Reveal,
+  TravellingIndicator,
+  springs,
+  useTravellingIndicator
+} from "../../../../../components/motion";
 import { AdminLayout } from "../../../../../components/AdminLayout";
 import { AuthGuard } from "../../../../../components/AuthGuard";
 import { ImageUploadField } from "../../../../../components/ImageUploadField";
-import { apiFetch } from "../../../../../lib/api";
+import { ApiClientError, apiFetch, getApiErrorMessage } from "../../../../../lib/api";
+import { storefrontUrl } from "../../../../../lib/storefront";
+import { BuilderLoading } from "../../../../hero-kit/BuilderChrome";
+import { fetchBanner, isUpgraded as isBannerUpgraded } from "./banner/api";
+import { BannerBuilder } from "./banner/BannerBuilder";
+import { BannerUpgradeBanner } from "./banner/UpgradeBanner";
+import { fetchSlider, isUpgraded as isSliderUpgraded } from "./slider/api";
+import { SliderBuilder } from "./slider/SliderBuilder";
+import { SliderUpgradeBanner } from "./slider/UpgradeBanner";
+import { fetchSplit, isUpgraded } from "./split/api";
+import { SplitBuilder } from "./split/SplitBuilder";
+import { UpgradeBanner } from "./split/UpgradeBanner";
+import { LayoutSwitcherBar } from "./text-over-image/LayoutSwitcherBar";
+import { TextOverImageBuilder } from "./text-over-image/TextOverImageBuilder";
 import type {
   HeroButtonStyle,
   HeroSection,
@@ -68,6 +100,119 @@ const heroStyleCards: Array<{
   },
 ];
 
+// Shown only when the merchant hasn't uploaded a hero image yet. It's one
+// image, not five: the old picker gave every style its own stock photo, so
+// the cards read as five different stores, and — worse — the card you
+// clicked never matched the preview it produced. The only thing that should
+// differ between these cards is the layout.
+const fallbackStyleImage =
+  "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=800&q=80";
+
+/**
+ * Each style card renders the merchant's real hero — their photo, headline,
+ * and button — arranged the way that layout would arrange it. Picking a card
+ * is then a true preview of the result, not an advert for a stock photo they
+ * will never see again. Falls back to placeholder copy and one shared image
+ * so a brand-new hero with nothing entered still looks finished.
+ */
+const styleCardSample = (hero: HeroSection, style: HeroStyle) => {
+  const activeSlide = hero.slides?.find((slide) => slide.isActive);
+  // Mirrors the per-style image each branch of HeroPreview actually reaches
+  // for — split_layout leads with sideImage, designed_banner with bannerImage,
+  // and so on. Diverging here is what made a card advertise one photo and the
+  // preview render another.
+  const styleImage =
+    style === "designed_banner"
+      ? hero.bannerImage
+      : style === "split_layout"
+        ? hero.sideImage
+        : style === "slider"
+          ? activeSlide?.desktopImage || ""
+          : style === "video"
+            ? hero.videoFallbackImage
+            : "";
+
+  return {
+    image: styleImage || hero.desktopImage || hero.bannerImage || fallbackStyleImage,
+    eyebrow: hero.eyebrowText || "New Collection",
+    title: hero.title || "Your headline here",
+    button: hero.primaryButtonText || "Shop Now",
+  };
+};
+
+/**
+ * A compact, purpose-built mockup for the style picker — not a scaled-down
+ * HeroPreview. HeroPreview is tuned for a large, real render at real
+ * proportions; forcing it down to card size would either blow past a small
+ * box or leave text illegibly tiny. This instead hand-fits each style's
+ * distinguishing shape (overlay text, split panel, plain banner, dots,
+ * play button) to a fixed miniature frame.
+ */
+function StyleCardPreview({ style, hero }: { style: HeroStyle; hero: HeroSection }) {
+  const sample = styleCardSample(hero, style);
+
+  if (style === "split_layout") {
+    return (
+      <div className="flex h-36 w-full overflow-hidden">
+        <div className="flex w-2/5 shrink-0 flex-col justify-center bg-zinc-950 p-3">
+          <p className="line-clamp-1 text-[8px] font-black uppercase tracking-[0.14em] text-emerald-400">
+            {sample.eyebrow}
+          </p>
+          <p className="line-clamp-3 mt-1 text-xs font-black leading-tight text-white">{sample.title}</p>
+          <span className="mt-2 inline-flex w-fit max-w-full truncate rounded-full bg-white px-2 py-1 text-[8px] font-black text-zinc-950">
+            {sample.button}
+          </span>
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={sample.image} alt="" className="h-full w-3/5 object-cover" />
+      </div>
+    );
+  }
+
+  if (style === "designed_banner") {
+    return (
+      <div className="relative h-36 w-full overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={sample.image} alt="" className="h-full w-full object-cover" />
+        <span className="absolute right-2 top-2 rounded-full bg-zinc-950/80 px-2 py-1 text-[8px] font-black uppercase tracking-wider text-white backdrop-blur">
+          Your Design
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative h-36 w-full overflow-hidden">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={sample.image} alt="" className="h-full w-full object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/85 via-zinc-950/10 to-transparent" />
+      {style === "video" ? (
+        <span className="absolute inset-0 flex items-center justify-center">
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/25 backdrop-blur-sm">
+            <span className="ml-0.5 h-0 w-0 border-y-[6px] border-l-[9px] border-y-transparent border-l-white" />
+          </span>
+        </span>
+      ) : null}
+      <div className="absolute inset-x-0 bottom-0 p-3">
+        <p className="line-clamp-1 text-[8px] font-black uppercase tracking-[0.14em] text-emerald-300">
+          {sample.eyebrow}
+        </p>
+        <p className="line-clamp-2 mt-1 text-xs font-black leading-tight text-white">{sample.title}</p>
+        <span className="mt-2 inline-flex w-fit max-w-full truncate rounded-full bg-white px-2 py-1 text-[8px] font-black text-zinc-950">
+          {sample.button}
+        </span>
+      </div>
+      {style === "slider" ? (
+        <div className="absolute bottom-2 left-1/2 flex -translate-x-1/2 gap-1">
+          <span className="h-1 w-4 rounded-full bg-white" />
+          <span className="h-1 w-1 rounded-full bg-white/50" />
+          <span className="h-1 w-1 rounded-full bg-white/50" />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 type EditorStep = "setup" | "content" | "media" | "design" | "publish";
 
 const editorSteps: Array<{
@@ -82,6 +227,113 @@ const editorSteps: Array<{
   { value: "design", label: "Design", text: "Colors & effects", icon: Palette },
   { value: "publish", label: "Publish", text: "Visibility & SEO", icon: CalendarClock },
 ];
+
+/**
+ * Card metadata for the starter templates.
+ *
+ * The tags describe what each preset is *for* — "Festive", "Kidswear" — rather
+ * than how it is performing. Labels like "Popular", "Updated" or "Elite" imply
+ * usage data and recency that nothing here actually tracks, so they would be
+ * decoration pretending to be information.
+ */
+const templateCategories = ["All", "Everyday & Luxury", "Seasonal & Promo", "Collections"] as const;
+type TemplateCategory = (typeof templateCategories)[number];
+
+/**
+ * Each preset gets its own sample storefront — imagery, palette and wordmark.
+ *
+ * Rendering all six over the merchant's single hero photo made the gallery six
+ * near-identical grey rectangles, which is the one thing a gallery cannot be:
+ * you could not tell the presets apart, so there was nothing to choose between.
+ * Sample content is the normal convention for a template picker (a theme store
+ * shows each theme with its own demo store) and it is what makes the character
+ * of a preset — festive, playful, restrained — legible before you apply it.
+ *
+ * The sample copy is the preset's own; only the imagery and palette are staged.
+ */
+const starterTemplateMeta: Record<
+  string,
+  {
+    tag: string;
+    purpose: string;
+    category: Exclude<TemplateCategory, "All">;
+    brand: string;
+    image: string;
+    surface: string;
+    ink: string;
+    accent: string;
+    accentInk: string;
+  }
+> = {
+  "Fashion Collection": {
+    tag: "Everyday",
+    purpose: "A refined showcase for your signature styles.",
+    category: "Everyday & Luxury",
+    brand: "Atelier",
+    image: "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=600&q=70",
+    surface: "#f3ece3",
+    ink: "#1c1917",
+    accent: "#1c1917",
+    accentInk: "#f7f3ee"
+  },
+  "Eid Sale": {
+    tag: "Festive",
+    purpose: "An elegant home for your festive collection.",
+    category: "Seasonal & Promo",
+    brand: "Zahra",
+    image: "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=600&q=70",
+    surface: "#0f2a22",
+    ink: "#eefaf3",
+    accent: "#d4af6a",
+    accentInk: "#1a1207"
+  },
+  "New Arrivals": {
+    tag: "New in",
+    purpose: "Put your latest pieces in the spotlight.",
+    category: "Collections",
+    brand: "Nur",
+    image: "https://images.unsplash.com/photo-1469334031218-e382a71b716b?auto=format&fit=crop&w=600&q=70",
+    surface: "#f6e3e8",
+    ink: "#4a1d2b",
+    accent: "#9d2f4d",
+    accentInk: "#fff5f7"
+  },
+  "Kids Collection": {
+    tag: "Kidswear",
+    purpose: "A playful space for their next adventure.",
+    category: "Collections",
+    brand: "mini&me",
+    image: "https://images.unsplash.com/photo-1503944583220-79d8926ad5e2?auto=format&fit=crop&w=600&q=70",
+    surface: "#dbeeff",
+    ink: "#123a5c",
+    accent: "#1d6fd0",
+    accentInk: "#ffffff"
+  },
+  "Minimal Luxury": {
+    tag: "Boutique",
+    purpose: "Let beautiful details speak for themselves.",
+    category: "Everyday & Luxury",
+    brand: "Aura",
+    image: "https://images.unsplash.com/photo-1487222477894-8943e31ef7b2?auto=format&fit=crop&w=600&q=70",
+    surface: "#ece7e1",
+    ink: "#14110f",
+    accent: "#14110f",
+    accentInk: "#f5f2ee"
+  },
+  "Seasonal Sale": {
+    tag: "Promotion",
+    purpose: "Make your next promotion stand out.",
+    category: "Seasonal & Promo",
+    brand: "Rivaa",
+    image: "https://images.unsplash.com/photo-1445205170230-053b83016050?auto=format&fit=crop&w=600&q=70",
+    surface: "#7a2410",
+    ink: "#fdece4",
+    accent: "#fdece4",
+    accentInk: "#7a2410"
+  }
+};
+
+type TemplateMeta = (typeof starterTemplateMeta)[string];
 
 const starterTemplates: Array<{ name: string; values: Partial<HeroSection> }> = [
   {
@@ -190,7 +442,18 @@ const starterTemplates: Array<{ name: string; values: Partial<HeroSection> }> = 
   },
 ];
 
-const emptySlide: HeroSlide = {
+// A fresh id per new slide, independent of the array position, so the slide
+// list's React key (see the slides.map below) stays stable across reorders
+// and deletes even before the slide has been saved and given a real _id —
+// keying purely on index made React reuse a deleted slide's row (and any
+// in-flight upload state in it) for whichever slide shifted into that index.
+const createSlideId = () =>
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `slide-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+const createEmptySlide = (): HeroSlide => ({
+  clientId: createSlideId(),
   title: "",
   subtitle: "",
   eyebrowText: "",
@@ -200,11 +463,13 @@ const emptySlide: HeroSlide = {
   imageAlt: "",
   primaryButtonText: "Shop Now",
   primaryButtonLink: "/products",
+  showPrimaryButton: true,
   secondaryButtonText: "",
   secondaryButtonLink: "",
+  showSecondaryButton: false,
   sortOrder: 0,
   isActive: true,
-};
+});
 
 const fallbackHero: HeroSection = {
   _id: "",
@@ -293,6 +558,120 @@ const fallbackHero: HeroSection = {
 };
 
 const labelFor = (value: string) => value.replaceAll("_", " ");
+
+/**
+ * What each choice means in practice, shown beside its field.
+ *
+ * The ratios are the real ones from the storefront's `designedBannerAspectRatios`
+ * — "E-commerce Hero" is 16:7, not the 16:9 people assume — so the hint is worth
+ * reading rather than being decorative.
+ */
+const heroSizeHints: Record<string, string> = {
+  compact: "fixed height",
+  standard: "fixed height",
+  tall: "fixed height",
+  screen: "viewport height",
+  adapt: "auto-expand"
+};
+
+const imageRatioHints: Record<string, string> = {
+  ecommerce_16_7: "16:7 wide",
+  wide_21_9: "21:9 ultrawide",
+  portrait_4_5: "4:5 tall",
+  square_1_1: "1:1 square",
+  natural: "matches your file"
+};
+
+// Used by the Hero Size dropdown and by the crop warning that names the
+// chosen size, so the two can never call the same band different things.
+const heroSizeLabels: Record<string, string> = {
+  compact: "Compact",
+  standard: "Standard",
+  tall: "Tall",
+  screen: "Full Screen",
+  // Kept short so it doesn't truncate inside a narrow select — the
+  // "never crops" part is carried by the field's help text instead.
+  adapt: "Adapt to Image"
+};
+
+// The merchant-facing name of a layout ("Slider Hero"), not the stored enum
+// prettified ("slider"). Same wording as the style cards, so what they picked
+// and what the page calls it afterwards always match.
+const heroStyleLabel = (value: HeroStyle) =>
+  heroStyleCards.find((card) => card.value === value)?.title ?? labelFor(value);
+
+// The status strip's third pill used to just say "Updated after save" —
+// always, unconditionally, regardless of whether the hero had ever been
+// saved at all. It told the merchant nothing. This reads the real
+// last-save time (see form.updatedAt) and reports it in relative terms,
+// e.g. "Saved 3m ago" — recomputed on a short interval by the component
+// below so it keeps counting up while the page stays open, not just once
+// on load.
+const formatSavedRelativeTime = (updatedAt: string | undefined): string => {
+  if (!updatedAt) return "Not saved yet";
+
+  const savedAt = new Date(updatedAt).getTime();
+  if (Number.isNaN(savedAt)) return "Not saved yet";
+
+  const elapsedMs = Date.now() - savedAt;
+  if (elapsedMs < 45_000) return "Saved just now";
+
+  const minutes = Math.round(elapsedMs / 60_000);
+  if (minutes < 60) return `Saved ${minutes}m ago`;
+
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `Saved ${hours}h ago`;
+
+  const days = Math.round(hours / 24);
+  return `Saved ${days}d ago`;
+};
+
+function SavedStatusPill({
+  updatedAt,
+  isSaving,
+  isDirty,
+}: {
+  updatedAt: string | undefined;
+  isSaving: boolean;
+  /** True when the form no longer matches what's actually saved — the one
+   * thing merchants most need a save-status indicator to actually tell
+   * them, and the thing a plain "last saved at" timestamp can't. */
+  isDirty: boolean;
+}) {
+  // Forces a re-render every 30s purely so the relative-time text below
+  // keeps counting up ("Saved 3m ago" -> "Saved 4m ago") while the page
+  // stays open, without needing any real state change to react to.
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = window.setInterval(() => tick((count) => count + 1), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  if (isSaving) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-800 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+        <Circle className="h-2 w-2 animate-pulse fill-current text-emerald-400" />
+        Saving…
+      </span>
+    );
+  }
+
+  if (isDirty) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-amber-400">
+        <Circle className="h-2 w-2 fill-current" />
+        Unsaved changes
+      </span>
+    );
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-800 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+      <Clock className="h-3 w-3" />
+      {formatSavedRelativeTime(updatedAt)}
+    </span>
+  );
+}
 const fieldClass =
   "min-h-12 w-full rounded-2xl border border-zinc-700 bg-zinc-900 px-3.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
 const textareaClass =
@@ -301,6 +680,55 @@ const textareaClass =
 const normalizeDateInput = (value: string | null) => (value ? value.slice(0, 10) : "");
 const imageGuidance =
   "For sharp full-HD hero images, upload desktop at 1920 x 900 or at least 1600px wide. Mobile: 800 x 1000. Use JPG, PNG, or WebP. Keep product/model details in the safe center area.";
+
+// WCAG 2.x relative-luminance contrast ratio (the same formula behind every
+// browser accessibility inspector), computed live as a merchant picks
+// colors — the same treatment already used for the announcement bar and
+// banners. A hero's text usually sits over a photo, not a flat color, so
+// there's no way to check the *actual* pixels short of image analysis; this
+// checks against the strongest signal available for what's behind the text —
+// the overlay tint for overlay-based styles, or the fixed dark copy panel
+// for split layout — which is exactly what the merchant controls to fix it.
+const hexColorRegex = /^#(?:[0-9a-fA-F]{3}){1,2}$/;
+const heroHexToRgb = (hex: string) => {
+  const normalized = hex.replace("#", "");
+  const full = normalized.length === 3 ? normalized.split("").map((c) => c + c).join("") : normalized;
+  const num = Number.parseInt(full, 16);
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+};
+const heroRelativeLuminance = ({ r, g, b }: { r: number; g: number; b: number }) => {
+  const channel = (value: number) => {
+    const s = value / 255;
+    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
+};
+const heroContrastRatio = (hexA: string, hexB: string): number | null => {
+  if (!hexColorRegex.test(hexA) || !hexColorRegex.test(hexB)) return null;
+  const luminanceA = heroRelativeLuminance(heroHexToRgb(hexA));
+  const luminanceB = heroRelativeLuminance(heroHexToRgb(hexB));
+  const lighter = Math.max(luminanceA, luminanceB);
+  const darker = Math.min(luminanceA, luminanceB);
+  return (lighter + 0.05) / (darker + 0.05);
+};
+const wcagAaMinimumContrast = 4.5;
+const splitLayoutPanelColor = "#020617"; // matches the storefront's fixed bg-slate-950 copy panel
+// A neutral stand-in for "an unknown photo" — there's no way to check
+// contrast against the actual hero image pixels without image analysis, so
+// a low-opacity overlay gets blended toward this mid-gray instead of being
+// treated as its full, opaque color. Without this, a nearly-transparent
+// overlay (e.g. 5% black) reported "Good contrast" purely from black vs.
+// white text, while the real rendered background is ~95% whatever photo is
+// underneath — which could be anything.
+const unknownPhotoGray = "#808080";
+const blendOverlayColor = (hex: string, opacityPercent: number): string => {
+  const alpha = Math.min(100, Math.max(0, opacityPercent)) / 100;
+  const overlay = heroHexToRgb(hex);
+  const backdrop = heroHexToRgb(unknownPhotoGray);
+  const blend = (fg: number, bg: number) => Math.round(fg * alpha + bg * (1 - alpha));
+  const toHex = (channel: number) => channel.toString(16).padStart(2, "0");
+  return `#${toHex(blend(overlay.r, backdrop.r))}${toHex(blend(overlay.g, backdrop.g))}${toHex(blend(overlay.b, backdrop.b))}`;
+};
 
 const buttonCount = (hero: HeroSection) =>
   Number(hero.showPrimaryButton) + Number(hero.showSecondaryButton);
@@ -323,8 +751,7 @@ const scheduleStatus = (hero: HeroSection) => {
 };
 
 const imageQualityStatus = (hero: HeroSection) => {
-  const desktopWidth =
-    hero.heroStyle === "designed_banner" ? hero.desktopImageWidth : hero.desktopImageWidth;
+  const desktopWidth = hero.desktopImageWidth;
   const mobileWidth = hero.mobileImageWidth;
   if (
     desktopWidth >= 1920 &&
@@ -352,6 +779,27 @@ const withHeroDefaults = (hero?: Partial<HeroSection>): HeroSection => {
     mobileSubtitle: merged.mobileSubtitle ?? "",
     mobilePrimaryButtonText: merged.mobilePrimaryButtonText ?? "",
     mobileSecondaryButtonText: merged.mobileSecondaryButtonText ?? "",
+    // The API returns startDate/endDate as full resolved timestamps (already
+    // anchored to the store's local midnight). Cutting them down to a plain
+    // "YYYY-MM-DD" the moment they enter form state — not just at the
+    // <input> display layer — is what stops an unrelated save (e.g. editing
+    // just the title) from resending that resolved timestamp and having the
+    // server re-anchor it a second time, which silently shifts the schedule
+    // by a day on every save for any store timezone ahead of UTC.
+    startDate: merged.startDate ? merged.startDate.slice(0, 10) : null,
+    endDate: merged.endDate ? merged.endDate.slice(0, 10) : null,
+    // Server-loaded slides don't carry a clientId (that's a client-only
+    // concept); assign one so every slide — saved or not — has a React key
+    // that's stable across reorders instead of falling back to its array
+    // index. Also backfill the two per-slide button-visibility flags for
+    // slides saved before those fields existed.
+    slides: merged.slides.map((slide) => ({
+      ...slide,
+      showPrimaryButton: slide.showPrimaryButton ?? true,
+      showSecondaryButton: slide.showSecondaryButton ?? false,
+      clientId: slide.clientId ?? slide._id ?? createSlideId(),
+    })),
+    updatedAt: merged.updatedAt,
   };
 };
 const previewPositionClasses = {
@@ -373,33 +821,51 @@ const previewObjectPosition = (position: HeroSection["imagePosition"]) => {
   return "center center";
 };
 
-const previewHeightClass = (
+/**
+ * Aspect ratios, not fixed pixel heights. A fixed height (the previous
+ * `h-[500px]` cap for every desktop width) makes the preview read as squashed:
+ * the canvas stretches to whatever the admin column is — often 1000px+ — while
+ * the height stays put, so a hero that renders 860px tall on a real 1440px
+ * screen was being previewed at barely half that proportion. Tying height to
+ * width instead keeps the preview true to the storefront at any column width,
+ * on any monitor, with the sidebar open or closed.
+ *
+ * Each ratio is width/height taken from the real storefront's own size table
+ * (`heroSizeClasses` in the storefront's HeroSection.tsx) at that device's
+ * representative breakpoint, rounded to a clean fraction.
+ */
+const previewAspectClass = (
   size: HeroSection["heroSize"],
   device: "desktop" | "tablet" | "mobile",
 ) => {
+  // "adapt" has no bucket — the frame takes the image's own ratio, applied as
+  // an inline style by previewFrameStyle so the preview crops exactly as
+  // little as the storefront does (i.e. not at all).
+  if (size === "adapt") return "";
+
   if (device === "mobile") {
     return {
-      compact: "h-[330px]",
-      standard: "h-[430px]",
-      tall: "h-[500px]",
-      screen: "h-[560px]",
+      compact: "aspect-[4/3]",
+      standard: "aspect-[1/1]",
+      tall: "aspect-[5/6]",
+      screen: "aspect-[9/10]",
     }[size];
   }
 
   if (device === "tablet") {
     return {
-      compact: "h-[280px]",
-      standard: "h-[360px]",
-      tall: "h-[430px]",
-      screen: "h-[500px]",
+      compact: "aspect-[16/9]",
+      standard: "aspect-[4/3]",
+      tall: "aspect-[6/5]",
+      screen: "aspect-[1/1]",
     }[size];
   }
 
   return {
-    compact: "h-[260px]",
-    standard: "h-[330px]",
-    tall: "h-[420px]",
-    screen: "h-[500px]",
+    compact: "aspect-[5/2]",
+    standard: "aspect-[15/8]",
+    tall: "aspect-[5/3]",
+    screen: "aspect-[3/2]",
   }[size];
 };
 const previewGradient = (hero: HeroSection) => {
@@ -423,6 +889,53 @@ export default function HeroSectionBuilderPage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [hasSelectedStyle, setHasSelectedStyle] = useState(false);
+  // Whether the Text Over Image builder holds edits it hasn't saved yet — so
+  // switching to another layout can ask first instead of silently dropping them.
+  const [builderDirty, setBuilderDirty] = useState(false);
+  // Whether the store has started using the new Split editor (it has a saved
+  // draft or a published copy). `null` while that is still being checked.
+  const [splitUpgraded, setSplitUpgraded] = useState<boolean | null>(null);
+  // The merchant pressed "Upgrade" and is in the new editor, started from their
+  // current Split. Nothing is saved or published until they choose to.
+  const [upgrading, setUpgrading] = useState(false);
+  // The same two pieces of state for the new Full Banner editor.
+  const [bannerUpgraded, setBannerUpgraded] = useState<boolean | null>(null);
+  const [upgradingBanner, setUpgradingBanner] = useState(false);
+  const [sliderUpgraded, setSliderUpgraded] = useState<boolean | null>(null);
+  const [upgradingSlider, setUpgradingSlider] = useState(false);
+  // A snapshot of form as of the last successful load/save, so the header
+  // can tell a merchant "you have unsaved changes" instead of only ever
+  // reporting *when* it last saved — which says nothing about whether
+  // what's on screen right now still matches that save.
+  const [lastSavedSnapshot, setLastSavedSnapshot] = useState("");
+  const isDirty = useMemo(
+    () => hasSelectedStyle && JSON.stringify(form) !== lastSavedSnapshot,
+    [form, lastSavedSnapshot, hasSelectedStyle],
+  );
+  const [templateCategory, setTemplateCategory] = useState<TemplateCategory>("All");
+  const [selectedTemplate, setSelectedTemplate] = useState<string | null>(null);
+  const selectedTemplateEntry = useMemo(
+    () => starterTemplates.find((template) => template.name === selectedTemplate) ?? null,
+    [selectedTemplate]
+  );
+  const visibleTemplates = useMemo(
+    () =>
+      templateCategory === "All"
+        ? starterTemplates
+        : starterTemplates.filter(
+            (template) => starterTemplateMeta[template.name]?.category === templateCategory
+          ),
+    [templateCategory]
+  );
+  const cropPercent = useMemo(
+    () =>
+      heroCropPercent({
+        heroSize: form.heroSize,
+        imageWidth: form.desktopImageWidth,
+        imageHeight: form.desktopImageHeight
+      }),
+    [form.heroSize, form.desktopImageWidth, form.desktopImageHeight]
+  );
   const showContentFields = !["slider", "designed_banner"].includes(form.heroStyle);
   const showOverlayFields =
     form.heroStyle !== "designed_banner" && form.heroStyle !== "split_layout";
@@ -434,8 +947,15 @@ export default function HeroSectionBuilderPage() {
   const needsTextAlignment = ["background_image", "split_layout", "video", "slider"].includes(
     form.heroStyle,
   );
-  const contrastWarning =
-    form.enableOverlay && form.overlayOpacity < 20 && form.textColor.toLowerCase() === "#ffffff";
+  // The strongest signal available for "what's behind the text" without
+  // doing actual image analysis: the overlay tint blended by its opacity
+  // over a neutral gray standing in for the unknown photo (for overlay-based
+  // styles), or the storefront's fixed dark split-layout copy panel.
+  const heroContrastBackground = isSplitLayout
+    ? splitLayoutPanelColor
+    : showOverlayFields && form.enableOverlay
+      ? blendOverlayColor(form.overlayColor, form.overlayOpacity)
+      : null;
 
   const updateField = <TField extends keyof HeroSection>(
     field: TField,
@@ -461,6 +981,7 @@ export default function HeroSectionBuilderPage() {
           standard: "large",
           tall: "large",
           screen: "full_screen",
+          adapt: "large",
         }[value as HeroSection["heroSize"]] as HeroSection["heroHeight"];
         next.heroHeight = mappedHeight;
       }
@@ -473,12 +994,29 @@ export default function HeroSectionBuilderPage() {
     setError("");
     try {
       const response = await apiFetch<HeroSectionResponse>("/api/cms/pages/home/sections/hero");
-      setForm(withHeroDefaults(response.data?.hero));
+      const loaded = withHeroDefaults(response.data?.hero);
+      setForm(loaded);
+      setLastSavedSnapshot(JSON.stringify(loaded));
       setHasSelectedStyle(Boolean(response.data?.hero?.heroStyle ?? fallbackHero.heroStyle));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load hero section.");
+      setError(getApiErrorMessage(loadError, "Unable to load hero section."));
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  // After the Text Over Image builder publishes, re-read the classic fields it
+  // mirrors into — without the loading state, which would unmount the builder
+  // (and its undo history) mid-session.
+  const refreshHeroQuietly = async () => {
+    try {
+      const response = await apiFetch<HeroSectionResponse>("/api/cms/pages/home/sections/hero");
+      const refreshed = withHeroDefaults(response.data?.hero);
+      setForm(refreshed);
+      setLastSavedSnapshot(JSON.stringify(refreshed));
+    } catch {
+      // The builder already reported success; a failed refresh only leaves the
+      // classic form's baseline one step behind until the next reload.
     }
   };
 
@@ -494,9 +1032,13 @@ export default function HeroSectionBuilderPage() {
     if (form.heroStyle === "split_layout" && !form.sideImage)
       return "Please upload a side image for split layout.";
     if (form.heroStyle === "video" && !form.videoUrl) return "Please add a video URL.";
-    if (form.showPrimaryButton && !form.primaryButtonText)
+    // Full Banner Image's "Banner Click Link" is genuinely optional — the
+    // whole banner doesn't have to link anywhere — and that style hides the
+    // only toggle that could otherwise turn showPrimaryButton off, so
+    // enforcing this here left no way to actually clear it.
+    if (form.heroStyle !== "designed_banner" && form.showPrimaryButton && !form.primaryButtonText)
       return "Please enter primary button text.";
-    if (form.showPrimaryButton && !form.primaryButtonLink)
+    if (form.heroStyle !== "designed_banner" && form.showPrimaryButton && !form.primaryButtonLink)
       return "Please enter a primary button link.";
     if (form.showSecondaryButton && !form.secondaryButtonText)
       return "Please enter secondary button text.";
@@ -510,6 +1052,8 @@ export default function HeroSectionBuilderPage() {
       return "End date cannot be before start date.";
     if (form.heroStyle === "slider" && !form.slides.some((slide) => slide.isActive))
       return "Please add at least one active slide.";
+    if (form.heroStyle === "slider" && form.slides.some((slide) => slide.isActive && !slide.desktopImage))
+      return "Every active slide needs a desktop image.";
     return "";
   }, [form]);
 
@@ -536,29 +1080,61 @@ export default function HeroSectionBuilderPage() {
           ...form,
           startDate: form.alwaysShow ? null : form.startDate,
           endDate: form.alwaysShow ? null : form.endDate,
-          slides: form.slides.map(({ _id, ...slide }) => slide),
+          // eslint-disable-next-line @typescript-eslint/no-unused-vars -- destructured only to drop client-side keys from the payload
+          slides: form.slides.map(({ _id, clientId, ...slide }) => slide),
+          // Round-trips the updatedAt this form was loaded/last-saved with,
+          // so the API can reject the save (409) instead of silently
+          // overwriting a more recent edit from another tab or teammate.
+          expectedUpdatedAt: form.updatedAt,
         }),
       });
-      setForm(withHeroDefaults(response.data?.hero));
+      const saved = withHeroDefaults(response.data?.hero);
+      setForm(saved);
+      setLastSavedSnapshot(JSON.stringify(saved));
       setMessage("Hero section updated successfully.");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to save hero section.");
+      if (saveError instanceof ApiClientError && saveError.status === 409) {
+        setError("Someone else saved changes to this hero section after you loaded it. Reload the page to see the latest version, then reapply your changes.");
+      } else {
+        setError(getApiErrorMessage(saveError, "Unable to save hero section."));
+      }
     } finally {
       setIsSaving(false);
     }
   };
 
-  const applyTemplate = (values: Partial<HeroSection>) => {
+  /**
+   * Applying a preset overwrites the headline, subtitle and buttons, and did so
+   * silently — one stray click could discard copy a merchant had written by
+   * hand, with only an unsaved-changes bar hinting anything had happened.
+   *
+   * It asks first, but only when there is something of theirs to lose: if the
+   * current headline is one a preset wrote, they are swapping between presets
+   * and a prompt would just be noise.
+   */
+  const applyTemplate = (values: Partial<HeroSection>, templateName: string) => {
+    const currentTitle = form.title.trim();
+    const isPresetCopy = starterTemplates.some((template) => template.values.title === currentTitle);
+    if (
+      currentTitle &&
+      !isPresetCopy &&
+      !window.confirm(
+        `Apply “${templateName}”? This replaces your current headline, subtitle and button text. Your images are kept.`
+      )
+    ) {
+      return;
+    }
+
     setForm((current) => ({ ...current, ...values, showSecondaryButton: true }));
     setHasSelectedStyle(true);
-    setMessage("Starter template applied. Review the copy and images, then save.");
+    setMessage(`“${templateName}” applied. Review the copy and images, then publish.`);
     setError("");
   };
 
   const addSlide = () => {
     setForm((current) => ({
       ...current,
-      slides: [...current.slides, { ...emptySlide, sortOrder: current.slides.length }],
+      slides: [...current.slides, { ...createEmptySlide(), sortOrder: current.slides.length }],
     }));
   };
 
@@ -578,19 +1154,187 @@ export default function HeroSectionBuilderPage() {
     }));
   };
 
+  useEffect(() => {
+    if (isLoading || !hasSelectedStyle || form.heroStyle !== "split_layout") return;
+    let cancelled = false;
+    setSplitUpgraded(null);
+    fetchSplit()
+      .then((state) => !cancelled && setSplitUpgraded(isUpgraded(state)))
+      // If the new editor's state can't be read, the classic editor still works.
+      .catch(() => !cancelled && setSplitUpgraded(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoading, hasSelectedStyle, form.heroStyle]);
+
+  useEffect(() => {
+    if (isLoading || !hasSelectedStyle || form.heroStyle !== "designed_banner") return;
+    let cancelled = false;
+    setBannerUpgraded(null);
+    fetchBanner()
+      .then((state) => !cancelled && setBannerUpgraded(isBannerUpgraded(state)))
+      // If the new editor's state can't be read, the classic editor still works.
+      .catch(() => !cancelled && setBannerUpgraded(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoading, hasSelectedStyle, form.heroStyle]);
+
+  useEffect(() => {
+    if (isLoading || !hasSelectedStyle || form.heroStyle !== "slider") return;
+    let cancelled = false;
+    setSliderUpgraded(null);
+    fetchSlider()
+      .then((state) => !cancelled && setSliderUpgraded(isSliderUpgraded(state)))
+      .catch(() => !cancelled && setSliderUpgraded(false));
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoading, hasSelectedStyle, form.heroStyle]);
+
+  const switchLayout = (style: HeroStyle) => {
+    if (style === form.heroStyle) return;
+    if (builderDirty && !window.confirm("You have unsaved changes in the hero editor. Switch layout and lose them?")) return;
+    setBuilderDirty(false);
+    updateField("heroStyle", style);
+    setHasSelectedStyle(true);
+  };
+
+  // Text Over Image and the new Split each have their own editor, with their own
+  // draft/publish flow. They render outside the classic <form> on purpose:
+  // pressing Enter in one of their fields must never submit the classic form,
+  // which publishes straight away.
+  const builderPage = (builder: ReactNode) => (
+    <AuthGuard>
+      <AdminLayout>
+        <div className="mx-auto w-full max-w-[1800px] space-y-4 px-3 py-5 pb-24 sm:px-4 lg:px-5">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <a
+                href="/website-builder"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-500 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" /> Website Builder
+              </a>
+              <p className="font-admin-mono mt-2 text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Home</p>
+              <h1 className="font-admin-heading mt-1 text-2xl font-semibold tracking-tight text-white sm:text-3xl">Hero Section Builder</h1>
+            </div>
+          </div>
+          <LayoutSwitcherBar options={heroStyleCards} value={form.heroStyle} onChange={switchLayout} />
+          {builder}
+        </div>
+      </AdminLayout>
+    </AuthGuard>
+  );
+
+  if (!isLoading && hasSelectedStyle && form.heroStyle === "background_image") {
+    return builderPage(<TextOverImageBuilder legacyHero={form} onDirtyChange={setBuilderDirty} onPublished={() => void refreshHeroQuietly()} />);
+  }
+
+  // A Split nobody has upgraded keeps its classic editor (with an invitation to
+  // upgrade); once a store has a draft or a published new Split, or has chosen
+  // to upgrade, it gets the new editor.
+  if (!isLoading && hasSelectedStyle && form.heroStyle === "split_layout" && (upgrading || splitUpgraded !== false)) {
+    return builderPage(
+      splitUpgraded === null && !upgrading ? (
+        <BuilderLoading />
+      ) : (
+        <SplitBuilder
+          legacyHero={form}
+          onDirtyChange={setBuilderDirty}
+          onPublished={() => void refreshHeroQuietly()}
+          onExit={() => {
+            setUpgrading(false);
+            setSplitUpgraded(false);
+          }}
+        />
+      )
+    );
+  }
+
+  if (!isLoading && hasSelectedStyle && form.heroStyle === "slider" && (upgradingSlider || sliderUpgraded !== false)) {
+    return builderPage(
+      sliderUpgraded === null && !upgradingSlider ? (
+        <BuilderLoading />
+      ) : (
+        <SliderBuilder
+          legacyHero={form}
+          onDirtyChange={setBuilderDirty}
+          onPublished={() => void refreshHeroQuietly()}
+          onExit={() => {
+            setUpgradingSlider(false);
+            setSliderUpgraded(false);
+          }}
+        />
+      )
+    );
+  }
+
+  // Same rule for the Full Banner: a store keeps its classic banner editor until
+  // it has a draft or published new banner, or chooses to upgrade.
+  if (!isLoading && hasSelectedStyle && form.heroStyle === "designed_banner" && (upgradingBanner || bannerUpgraded !== false)) {
+    return builderPage(
+      bannerUpgraded === null && !upgradingBanner ? (
+        <BuilderLoading />
+      ) : (
+        <BannerBuilder
+          legacyHero={form}
+          onDirtyChange={setBuilderDirty}
+          onPublished={() => void refreshHeroQuietly()}
+          onExit={() => {
+            setUpgradingBanner(false);
+            setBannerUpgraded(false);
+          }}
+        />
+      )
+    );
+  }
+
   return (
     <AuthGuard>
       <AdminLayout>
         <form
           onSubmit={saveHero}
-          className="mx-auto w-full max-w-[1800px] space-y-5 px-3 py-5 pb-24 sm:px-4 lg:px-5"
+          className="mx-auto w-full max-w-[1800px] space-y-5 px-3 py-5 pb-40 sm:px-4 lg:px-5"
         >
-          <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-950 via-zinc-950 to-emerald-950/40 shadow-2xl">
-            <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
+          {hasSelectedStyle && form.heroStyle === "split_layout" && splitUpgraded === false ? <UpgradeBanner onUpgrade={() => setUpgrading(true)} /> : null}
+          {hasSelectedStyle && form.heroStyle === "video" ? (
+            <section aria-label="Video backgrounds in the new editor" className="rounded-3xl border border-emerald-500/30 bg-emerald-500/5 p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="min-w-0 max-w-3xl">
+                  <p className="text-sm font-semibold text-white">Put a video behind your words in the new editor</p>
+                  <p className="mt-1.5 text-xs leading-5 text-zinc-300">
+                    The new Text Over Image editor now supports a silent looping video background, with your photo shown first, a pause button, a phone data-saver option, and every font, style, badge and countdown it offers. Open it, then find “Background video” under Background.
+                  </p>
+                  <p className="mt-1.5 text-xs leading-5 text-zinc-500">Switching here only changes the editor you are looking at; your website keeps its current hero until you publish.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => switchLayout("background_image")}
+                  className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 text-sm font-bold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                >
+                  Open Text Over Image
+                </button>
+              </div>
+            </section>
+          ) : null}
+          {hasSelectedStyle && form.heroStyle === "slider" && sliderUpgraded === false ? <SliderUpgradeBanner onUpgrade={() => setUpgradingSlider(true)} /> : null}
+          {hasSelectedStyle && form.heroStyle === "designed_banner" && bannerUpgraded === false ? <BannerUpgradeBanner onUpgrade={() => setUpgradingBanner(true)} /> : null}
+          <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-950 via-zinc-900 to-emerald-950/50 shadow-2xl">
+            {/* A signature top hairline instead of the generic blurred
+                corner glow every dark SaaS panel reaches for — quieter,
+                and it reads as considered rather than borrowed. */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent" />
             <div className="relative flex flex-col gap-6 p-5 sm:p-6 lg:p-7 xl:flex-row xl:items-end xl:justify-between">
               <div className="min-w-0">
-                <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">
-                  Website Builder / Home
+                <a
+                  href="/website-builder"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-500 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" /> Website Builder
+                </a>
+                <p className="font-admin-mono mt-3 text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">
+                  Home
                 </p>
                 <h1 className="font-admin-heading mt-2 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
                   Hero Section Builder
@@ -600,15 +1344,18 @@ export default function HeroSectionBuilderPage() {
                   media, and responsive controls.
                 </p>
               </div>
-              <div className="grid w-full gap-3 sm:grid-cols-2 xl:w-auto">
+              {/*
+                Four actions, three different jobs — they shouldn't all look
+                the same weight. Reload quietly discards unsaved edits, so
+                it's demoted to an icon-only ghost button (with a confirm
+                below when there's actually something to lose) instead of
+                sitting in the same visual tier as harmless navigation.
+                Publish is the one thing this page exists to let you do, so
+                it's the only button that looks like a decision.
+              */}
+              <div className="flex flex-wrap items-center gap-2.5">
                 <a
-                  href="/site-builder/home"
-                  className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-center text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                >
-                  Back to Website Builder
-                </a>
-                <a
-                  href="http://localhost:3000/"
+                  href={storefrontUrl()}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
@@ -617,33 +1364,44 @@ export default function HeroSectionBuilderPage() {
                 </a>
                 <button
                   type="button"
-                  onClick={() => void loadHero()}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                  title="Reload from the last save"
+                  aria-label="Reload from the last save"
+                  onClick={() => {
+                    if (isDirty && !window.confirm("Reload will discard your unsaved changes. Continue?")) {
+                      return;
+                    }
+                    void loadHero();
+                  }}
+                  className="inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-zinc-800 text-zinc-500 transition hover:border-zinc-600 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                 >
-                  <RefreshCw className="h-4 w-4" /> Reload
+                  <RefreshCw className="h-4 w-4" />
                 </button>
                 <button
                   disabled={isSaving || isUploading || isLoading}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400"
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-6 text-sm font-bold text-zinc-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 hover:shadow-emerald-400/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400 disabled:shadow-none"
                 >
                   <Save className="h-4 w-4" />
-                  {isUploading ? "Uploading..." : isSaving ? "Saving..." : "Publish / Save Hero"}
+                  {isUploading ? "Uploading…" : isSaving ? "Saving…" : "Publish Hero"}
                 </button>
               </div>
             </div>
             {hasSelectedStyle ? (
               <div className="flex flex-wrap gap-2 border-t border-zinc-800 bg-zinc-900/60 px-5 py-3 sm:px-6">
                 <span
-                  className={`rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider ${form.isEnabled ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400" : "border-zinc-700 bg-zinc-800 text-zinc-400"}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider ${form.isEnabled ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400" : "border-zinc-700 bg-zinc-800 text-zinc-400"}`}
                 >
+                  {form.isEnabled ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
                   {form.isEnabled ? "Visible" : "Hidden"}
                 </span>
-                <span className="rounded-full border border-zinc-700 bg-zinc-800 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
-                  {labelFor(form.heroStyle)}
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-800 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
+                  {(() => {
+                    const StyleIcon =
+                      heroStyleCards.find((card) => card.value === form.heroStyle)?.icon ?? ImageIcon;
+                    return <StyleIcon className="h-3 w-3" />;
+                  })()}
+                  {heroStyleLabel(form.heroStyle)}
                 </span>
-                <span className="rounded-full border border-zinc-700 bg-zinc-800 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                  Updated after save
-                </span>
+                <SavedStatusPill updatedAt={form.updatedAt} isSaving={isSaving} isDirty={isDirty} />
               </div>
             ) : null}
           </section>
@@ -666,12 +1424,129 @@ export default function HeroSectionBuilderPage() {
 
           {!isLoading ? (
             <>
+              {/*
+                One canvas, read top to bottom: choose a layout, watch it
+                render, then check it per device. The five layouts stay on
+                screen as thumbnails rather than hiding behind a "Change
+                Style" button that swapped the preview away — switching
+                layouts is the most common thing a merchant does here, and it
+                should show its result instantly, in place, not cost them the
+                view they were judging.
+              */}
+              <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
+                <div className="border-b border-zinc-800 bg-zinc-900 p-6 text-center sm:p-8">
+                  <p className="font-admin-mono text-2xs font-semibold uppercase tracking-[0.16em] text-emerald-400">
+                    Responsive Canvas
+                  </p>
+                  <h2 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                    Live Preview
+                  </h2>
+                  <p className="mx-auto mt-2 max-w-xl text-sm leading-6 text-zinc-400 sm:text-base">
+                    Choose a layout below and watch your hero build itself in real time.
+                  </p>
+                </div>
+
+                <div className="border-b border-zinc-800 bg-zinc-900/40 p-5 sm:p-6">
+                  {/*
+                    Labelled as an explicit step with a visible instruction:
+                    a merchant landing here cold should be able to tell what
+                    these five tiles are for without clicking one to find out.
+                  */}
+                  <div className="mb-5 text-center">
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-admin-mono text-2xs font-semibold uppercase tracking-[0.14em] text-emerald-300">
+                      <Sparkles className="h-3 w-3" /> Step 1 — Layout Style
+                    </span>
+                    <h3 className="font-admin-heading mt-3 text-xl font-semibold text-white sm:text-2xl">
+                      Choose your hero layout
+                    </h3>
+                    <p className="mx-auto mt-1.5 max-w-lg text-sm leading-6 text-zinc-400">
+                      Click any layout to switch — the preview updates instantly. Currently using{" "}
+                      <span className="font-semibold text-emerald-300">{heroStyleLabel(form.heroStyle)}</span>.
+                    </p>
+                  </div>
+                  <div
+                    role="radiogroup"
+                    aria-label="Hero layout style"
+                    className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5"
+                  >
+                    {heroStyleCards.map((card) => {
+                      const selected = form.heroStyle === card.value;
+                      return (
+                        <button
+                          type="button"
+                          key={card.value}
+                          role="radio"
+                          aria-checked={selected}
+                          onClick={() => {
+                            updateField("heroStyle", card.value);
+                            setHasSelectedStyle(true);
+                          }}
+                          className={`group relative overflow-hidden rounded-2xl border-2 text-left transition hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-950/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${selected ? "border-emerald-500 bg-emerald-500/5 shadow-lg shadow-emerald-950/30" : "border-zinc-800 bg-zinc-900 hover:border-emerald-500/60"}`}
+                        >
+                          <StyleCardPreview style={card.value} hero={form} />
+                          {selected ? (
+                            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-950 shadow">
+                              <Check className="h-3 w-3" /> Selected
+                            </span>
+                          ) : (
+                            <span className="absolute inset-0 flex items-center justify-center bg-zinc-950/70 opacity-0 transition group-hover:opacity-100">
+                              <span className="rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-zinc-950">
+                                Use this layout
+                              </span>
+                            </span>
+                          )}
+                          <div className="p-3">
+                            <p
+                              className={`text-sm font-semibold ${selected ? "text-emerald-300" : "text-white"}`}
+                            >
+                              {card.title}
+                            </p>
+                            <p className="mt-0.5 text-xs leading-5 text-zinc-500">{card.text}</p>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="bg-zinc-950 p-5 sm:p-6">
+                  <HeroPreview hero={form} device={previewDevice} />
+                </div>
+
+                <div className="flex justify-center border-t border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
+                  <div
+                    role="group"
+                    aria-label="Preview device"
+                    className="inline-flex gap-1 rounded-xl border border-zinc-800 bg-zinc-950 p-1"
+                  >
+                    <DeviceTab
+                      icon={Monitor}
+                      label="Desktop"
+                      active={previewDevice === "desktop"}
+                      onClick={() => setPreviewDevice("desktop")}
+                    />
+                    <DeviceTab
+                      icon={Tablet}
+                      label="Tablet"
+                      active={previewDevice === "tablet"}
+                      onClick={() => setPreviewDevice("tablet")}
+                    />
+                    <DeviceTab
+                      icon={Smartphone}
+                      label="Mobile"
+                      active={previewDevice === "mobile"}
+                      onClick={() => setPreviewDevice("mobile")}
+                    />
+                  </div>
+                </div>
+              </section>
+
               <nav
                 aria-label="Hero builder steps"
                 className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl"
               >
                 <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-4">
-                  <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">
+                  <p className="font-admin-mono text-2xs font-semibold uppercase tracking-[0.16em] text-emerald-400">
                     Build Workflow
                   </p>
                   <h2 className="font-admin-heading mt-1 text-lg font-semibold text-white">
@@ -716,14 +1591,29 @@ export default function HeroSectionBuilderPage() {
                 </div>
               </nav>
 
-              <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(380px,440px)]">
-                <div className="space-y-6">
+              {/*
+                Live Preview now lives full-width above (see the section
+                before this nav), not squeezed beside the form in a
+                520-640px side column — so the form no longer shares the row
+                with anything and can just be one column, capped for
+                readability rather than fighting a neighbor for space.
+              */}
+              <div className="grid min-w-0 gap-6">
+                {/*
+                  @container: every multi-column grid inside this form panel
+                  (below) is keyed to `@sm:`/`@lg:`/`@3xl:` — this column's
+                  own rendered width — instead of the viewport's. With the
+                  preview no longer squeezing this column, viewport
+                  breakpoints would mostly work again here, but container
+                  queries stay correct even if a side panel ever returns.
+                */}
+                <div className="@container mx-auto w-full max-w-5xl space-y-6">
                   {editorStep === "setup" && hasSelectedStyle ? (
                     <Panel
                       title="Hero Status"
                       text="Control whether the hero is visible on the storefront."
                     >
-                      <div className="grid gap-4 md:grid-cols-[240px_minmax(0,1fr)]">
+                      <div className="grid gap-4 @sm:grid-cols-[240px_minmax(0,1fr)]">
                         <Toggle
                           label="Show Hero Section"
                           help="Turn this on to show the hero section on your website."
@@ -740,58 +1630,82 @@ export default function HeroSectionBuilderPage() {
                     </Panel>
                   ) : null}
 
-                  {editorStep === "setup" ? (
+                  {editorStep === "setup" && hasSelectedStyle ? (
                     <Panel
-                      title="Hero Layout Style"
-                      text="Choose the hero layout that best fits this client or campaign."
+                      title="Layout Options"
+                      icon={LayoutTemplate}
+                      badge="Active Block"
+                      text={`Fine-tune the ${heroStyleLabel(form.heroStyle)} layout. Want a different layout entirely? Pick one from Layout Style on the preview above.`}
                     >
-                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                        {heroStyleCards.map((card) => {
-                          const Icon = card.icon;
-                          const isActive = form.heroStyle === card.value;
-                          return (
-                            <button
-                              type="button"
-                              key={card.value}
-                              onClick={() => {
-                                updateField("heroStyle", card.value);
-                                setHasSelectedStyle(true);
-                              }}
-                              className={`group min-h-[142px] rounded-2xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${isActive ? "border-emerald-500 bg-emerald-500/10 text-white shadow-[inset_0_0_0_1px_rgba(16,185,129,0.2)]" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-600 hover:bg-zinc-800"}`}
-                            >
-                              <span
-                                className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border ${isActive ? "border-emerald-500/50 bg-emerald-500 text-zinc-950" : "border-zinc-700 bg-zinc-950 text-zinc-400 group-hover:text-white"}`}
-                              >
-                                <Icon className="h-4 w-4" />
-                              </span>
-                              <p className="mt-4 text-sm font-semibold leading-5">{card.title}</p>
-                              <p
-                                className={`mt-1 text-xs leading-5 ${isActive ? "text-emerald-100/70" : "text-zinc-500"}`}
-                              >
-                                {card.text}
+                      {/*
+                        Two groups, not one undifferentiated row of five
+                        dropdowns: how big the hero is, then where the words go.
+                        Four columns truncated the labels and wrapped the help
+                        into ragged blocks, so it drops to two — the panel reads
+                        as a designed surface instead of a settings dump.
+                      */}
+                      <GroupHeading label="Size &amp; Framing" code="SYS_FRM_01" />
+                      <div className="mt-4 grid items-start gap-x-5 gap-y-5 @xl:grid-cols-2">
+                          {/* Full Banner Image renders at its own aspect
+                              ratio (from "Hero Image Ratio" below) so the
+                              banner is never cropped by an arbitrary
+                              viewport-height bucket — Hero Size has no effect
+                              for that style, so it's hidden here rather than
+                              left visible and silently doing nothing. */}
+                          {isDesignedBanner ? (
+                            <div className="rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/60 p-3.5 text-xs leading-5 text-zinc-500">
+                              <span className="block text-sm font-medium text-zinc-300">Hero Size</span>
+                              Full Banner Image sizes itself from "Hero Image Ratio" instead, so it never crops your banner — Hero Size doesn't apply to this layout.
+                            </div>
+                          ) : (
+                            <Select
+                              label="Hero Size"
+                              hint={heroSizeHints[form.heroSize]}
+                              help="How tall the hero band is. Adapt to Image is the only one that never crops."
+                              value={form.heroSize}
+                              options={["compact", "standard", "tall", "screen", "adapt"]}
+                              labels={heroSizeLabels}
+                              onChange={(value) =>
+                                updateField("heroSize", value as HeroSection["heroSize"])
+                              }
+                            />
+                          )}
+                          {/*
+                            A merchant on a 1440px laptop cannot see what their
+                            hero does to a 1920px monitor, so the trim is
+                            reported as a number with a one-click way out
+                            instead of leaving them to discover it from a
+                            customer. Only speaks up when the loss is worth
+                            acting on.
+                          */}
+                          <AnimatePresence>
+                          {cropPercent !== null && cropPercent >= 20 ? (
+                            <Reveal className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 @xl:col-span-2">
+                              <p className="flex items-start gap-2 text-sm font-semibold text-amber-200">
+                                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                                About {cropPercent}% of your image is cut off on a large screen
                               </p>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      {hasSelectedStyle ? (
-                        <div className="mt-4 grid gap-3 md:grid-cols-4">
-                          <Select
-                            label="Hero Size"
-                            value={form.heroSize}
-                            options={["compact", "standard", "tall", "screen"]}
-                            labels={{
-                              compact: "Compact",
-                              standard: "Standard",
-                              tall: "Tall",
-                              screen: "Full Screen",
-                            }}
-                            onChange={(value) =>
-                              updateField("heroSize", value as HeroSection["heroSize"])
-                            }
-                          />
+                              <p className="mt-1.5 text-xs leading-5 text-amber-100/70">
+                                {heroSizeLabels[form.heroSize] ?? labelFor(form.heroSize)} uses a set
+                                height, so on a{" "}
+                                {cropReferenceWidth}px monitor the top and bottom of your photo are trimmed
+                                to fill the width. Switch to Adapt to Image to show all of it, or set the
+                                focal point below so the part that matters stays in frame.
+                              </p>
+                              <button
+                                type="button"
+                                onClick={() => updateField("heroSize", "adapt")}
+                                className="mt-2.5 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-amber-500 px-3 text-xs font-bold text-zinc-950 transition hover:bg-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
+                              >
+                                Use Adapt to Image
+                              </button>
+                            </Reveal>
+                          ) : null}
+                          </AnimatePresence>
                           <Select
                             label="Hero Image Ratio"
+                            hint={imageRatioHints[form.imageRatio]}
+                            help="The shape your banner is cropped to. Natural Image keeps your file's own proportions."
                             value={form.imageRatio}
                             options={[
                               "ecommerce_16_7",
@@ -801,61 +1715,56 @@ export default function HeroSectionBuilderPage() {
                               "natural",
                             ]}
                             labels={{
-                              ecommerce_16_7: "E-commerce Hero",
-                              wide_21_9: "Wide Campaign",
-                              portrait_4_5: "Portrait",
-                              square_1_1: "Square",
+                              ecommerce_16_7: "E-commerce Hero (16:7)",
+                              wide_21_9: "Wide Campaign (21:9)",
+                              portrait_4_5: "Portrait (4:5)",
+                              square_1_1: "Square (1:1)",
                               natural: "Natural Image",
                             }}
                             onChange={(value) =>
                               updateField("imageRatio", value as HeroSection["imageRatio"])
                             }
                           />
-                          <Select
+                          <Field
                             label="Content Width"
-                            value={form.contentWidth}
-                            options={["contained", "full_width"]}
-                            onChange={(value) =>
-                              updateField("contentWidth", value as HeroSection["contentWidth"])
-                            }
-                          />
-                          {needsTextPosition ? (
-                            <Select
-                              label="Text Position"
-                              value={form.textPosition}
-                              options={[
-                                "top_left",
-                                "top_center",
-                                "top_right",
-                                "center_left",
-                                "center",
-                                "center_right",
-                                "bottom_left",
-                                "bottom_center",
-                                "bottom_right",
-                              ]}
-                              onChange={(value) =>
-                                updateField("textPosition", value as HeroSection["textPosition"])
-                              }
+                            help="Full Width runs edge to edge. Contained keeps the hero inside the page margins."
+                          >
+                            <ContentWidthPicker
+                              value={form.contentWidth}
+                              onChange={(value) => updateField("contentWidth", value)}
                             />
-                          ) : null}
-                          {needsTextAlignment ? (
-                            <Select
-                              label="Text Alignment"
-                              value={form.textAlign}
-                              options={["left", "center", "right"]}
-                              onChange={(value) =>
-                                updateField("textAlign", value as HeroSection["textAlign"])
-                              }
-                            />
-                          ) : null}
+                          </Field>
+                      </div>
+
+                      {needsTextPosition || needsTextAlignment ? (
+                        <div className="mt-6 border-t border-zinc-800 pt-6">
+                          <GroupHeading label="Text Placement" code="SYS_POS_02" />
+                          <div className="mt-4 flex flex-wrap items-start gap-x-10 gap-y-5">
+                            {needsTextPosition ? (
+                              <Field
+                                label="Text Position"
+                                help="Where your headline sits on the image. Keep it clear of the main subject."
+                              >
+                                <PositionGrid
+                                  value={form.textPosition}
+                                  onChange={(value) => updateField("textPosition", value)}
+                                />
+                              </Field>
+                            ) : null}
+                            {needsTextAlignment ? (
+                              <Field
+                                label="Text Alignment"
+                                help="How the lines of text line up within that position."
+                              >
+                                <AlignmentPicker
+                                  value={form.textAlign}
+                                  onChange={(value) => updateField("textAlign", value)}
+                                />
+                              </Field>
+                            ) : null}
+                          </div>
                         </div>
-                      ) : (
-                        <div className="mt-4 border border-dashed border-zinc-700 bg-zinc-900 px-4 py-5 text-sm font-semibold text-zinc-400">
-                          Choose one layout style to continue. The builder will then show only the
-                          fields needed for that style.
-                        </div>
-                      )}
+                      ) : null}
                     </Panel>
                   ) : null}
 
@@ -864,23 +1773,139 @@ export default function HeroSectionBuilderPage() {
                       title="Start with a Template"
                       text="Choose a professional fashion-store starting point, then replace images and copy."
                     >
-                      <div className="grid gap-3 md:grid-cols-3">
-                        {starterTemplates.map((template) => (
-                          <button
-                            type="button"
-                            key={template.name}
-                            onClick={() => applyTemplate(template.values)}
-                            className="group rounded-2xl border border-zinc-800 bg-zinc-900 p-4 text-left transition hover:border-emerald-500/60 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                          >
-                            <p className="text-sm font-semibold text-white group-hover:text-emerald-400">
-                              {template.name}
-                            </p>
-                            <p className="mt-1 text-xs leading-5 text-zinc-500">
-                              Fill sample copy, buttons, and layout settings.
-                            </p>
-                          </button>
-                        ))}
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <GroupHeading label="Presets" code={`${visibleTemplates.length} OF ${starterTemplates.length}`} />
                       </div>
+                      {/* Six presets don't need search, but they do sort into
+                          three jobs — everyday, seasonal, and collection-led. */}
+                      <div role="tablist" aria-label="Preset category" className="-mt-1 flex flex-wrap gap-2">
+                        {templateCategories.map((category) => {
+                          const active = templateCategory === category;
+                          const count =
+                            category === "All"
+                              ? starterTemplates.length
+                              : starterTemplates.filter(
+                                  (t) => starterTemplateMeta[t.name]?.category === category
+                                ).length;
+                          return (
+                            <button
+                              key={category}
+                              type="button"
+                              role="tab"
+                              aria-selected={active}
+                              onClick={() => setTemplateCategory(category)}
+                              className={`inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${active ? "border-emerald-500 bg-emerald-500/10 text-emerald-300" : "border-zinc-800 bg-zinc-950 text-zinc-400 hover:border-zinc-600 hover:text-zinc-200"}`}
+                            >
+                              {category}
+                              <span className={active ? "text-emerald-400/70" : "text-zinc-600"}>{count}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {/*
+                        The preview carries the card; everything else is a
+                        caption under it.
+
+                        The previous version gave each card a thumbnail, a name,
+                        a tag, an icon chip, a purpose line and a dense mono
+                        block of settings — six things competing at the same
+                        weight, in a card too small to hold them. The layout is
+                        what actually differs between presets, so the render is
+                        now large enough to read at a glance and the supporting
+                        text is one quiet line.
+                      */}
+                      <div className="grid gap-4 @lg:grid-cols-2 @4xl:grid-cols-3">
+                        {visibleTemplates.map((template) => {
+                          const meta = starterTemplateMeta[template.name];
+                          const isActivePreset = form.title.trim() === template.values.title;
+                          const isSelected = selectedTemplate === template.name;
+                          return (
+                            <button
+                              type="button"
+                              key={template.name}
+                              aria-pressed={isSelected}
+                              onClick={() => setSelectedTemplate(isSelected ? null : template.name)}
+                              className={`group flex flex-col overflow-hidden rounded-2xl border text-left transition hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-950/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${isSelected ? "border-emerald-500 shadow-lg shadow-emerald-950/40" : "border-zinc-800 bg-zinc-900 hover:border-emerald-500/60"}`}
+                            >
+                              <span className="relative block">
+                                {meta ? <TemplatePreview values={template.values} meta={meta} /> : null}
+                                {isSelected ? (
+                                  <span className="absolute right-2.5 top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-zinc-950 shadow">
+                                    <Check className="h-3.5 w-3.5" />
+                                  </span>
+                                ) : null}
+                              </span>
+                              <span className="flex items-baseline justify-between gap-2 px-3.5 pt-3">
+                                <span
+                                  className={`text-sm font-semibold ${isSelected ? "text-emerald-300" : "text-white"}`}
+                                >
+                                  {template.name}
+                                </span>
+                                {isActivePreset ? (
+                                  <span className="text-2xs font-semibold uppercase tracking-wide text-emerald-400">
+                                    In use
+                                  </span>
+                                ) : meta ? (
+                                  <span className="text-2xs text-zinc-500">{meta.tag}</span>
+                                ) : null}
+                              </span>
+                              {meta ? (
+                                <span className="px-3.5 pb-3.5 pt-1 text-xs leading-5 text-zinc-500">
+                                  {meta.purpose}
+                                </span>
+                              ) : null}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {/*
+                        Choosing and applying are two steps on purpose. A single
+                        click used to overwrite the headline, subtitle and
+                        buttons immediately, so browsing the gallery meant
+                        risking your copy on every card you were curious about.
+                        Selecting is now free; only this bar commits.
+                      */}
+                      <AnimatePresence>
+                        {selectedTemplateEntry ? (
+                          <Reveal className="flex flex-col gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/5 p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                            <span className="flex items-start gap-2.5">
+                              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-zinc-950">
+                                <Check className="h-3.5 w-3.5" />
+                              </span>
+                              <span>
+                                <span className="block text-sm font-semibold text-emerald-200">
+                                  {selectedTemplateEntry.name} selected
+                                </span>
+                                <span className="mt-0.5 block text-xs leading-5 text-zinc-400">
+                                  Applies its copy, buttons and layout. Your images stay as they are.
+                                </span>
+                              </span>
+                            </span>
+                            <span className="flex shrink-0 gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setSelectedTemplate(null)}
+                                className="min-h-10 rounded-xl border border-zinc-700 px-4 text-xs font-semibold text-zinc-300 transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  applyTemplate(
+                                    selectedTemplateEntry.values,
+                                    selectedTemplateEntry.name
+                                  );
+                                  setSelectedTemplate(null);
+                                }}
+                                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-emerald-500 px-4 text-xs font-bold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                              >
+                                Use template <ArrowRight className="h-3.5 w-3.5" />
+                              </button>
+                            </span>
+                          </Reveal>
+                        ) : null}
+                      </AnimatePresence>
                     </Panel>
                   ) : null}
 
@@ -889,7 +1914,7 @@ export default function HeroSectionBuilderPage() {
                       title="Hero Content"
                       text="Keep the message short, visual, and easy to understand."
                     >
-                      <div className="grid gap-3 md:grid-cols-2">
+                      <div className="grid gap-3 @sm:grid-cols-2">
                         <Input
                           label="Small Label / Eyebrow Text"
                           value={form.eyebrowText}
@@ -910,7 +1935,7 @@ export default function HeroSectionBuilderPage() {
                         maxLength={90}
                         help={`${form.title.length} / 90 characters. Ideal: 30 to 70.`}
                       />
-                      <div className="grid gap-3 md:grid-cols-2">
+                      <div className="grid gap-3 @sm:grid-cols-2">
                         <Input
                           label="Highlighted Heading Text"
                           value={form.highlightedText}
@@ -932,7 +1957,7 @@ export default function HeroSectionBuilderPage() {
                         maxLength={180}
                         help={`${form.subtitle.length} / 180 characters. Ideal: 80 to 160.`}
                       />
-                      <div className="grid gap-3 md:grid-cols-4">
+                      <div className="grid gap-3 @3xl:grid-cols-4">
                         <ColorInput
                           label="Text Color"
                           value={form.textColor}
@@ -972,7 +1997,7 @@ export default function HeroSectionBuilderPage() {
                         help="When enabled, the storefront uses these shorter labels on phones."
                       />
                       {form.useMobileContent ? (
-                        <div className="grid gap-3 md:grid-cols-2">
+                        <div className="grid gap-3 @sm:grid-cols-2">
                           <Textarea
                             label="Mobile Heading"
                             value={form.mobileTitle}
@@ -1017,7 +2042,7 @@ export default function HeroSectionBuilderPage() {
                           stretched across a full hero.
                         </p>
                       </div>
-                      <div className="grid gap-4 lg:grid-cols-2">
+                      <div className="grid gap-4 @lg:grid-cols-2">
                         {!isDesignedBanner && !isSplitLayout ? (
                           <ImageUploadField
                             label="Desktop Background Image"
@@ -1073,7 +2098,7 @@ export default function HeroSectionBuilderPage() {
                           />
                         ) : null}
                       </div>
-                      <div className="grid gap-3 lg:grid-cols-2">
+                      <div className="grid gap-3 @lg:grid-cols-2">
                         {!isDesignedBanner && !isSplitLayout ? (
                           <ImageQualityCheck
                             label="Desktop background"
@@ -1177,7 +2202,7 @@ export default function HeroSectionBuilderPage() {
                           />
                         ) : null}
                       </div>
-                      <div className="mt-4 grid gap-3 md:grid-cols-4">
+                      <div className="mt-4 grid gap-3 @3xl:grid-cols-4">
                         <Input
                           label="Image Alt Text"
                           value={form.imageAlt}
@@ -1237,7 +2262,7 @@ export default function HeroSectionBuilderPage() {
                         ) : null}
                       </div>
                       {isDesignedBanner ? (
-                        <div className="grid gap-3 md:grid-cols-2">
+                        <div className="grid gap-3 @sm:grid-cols-2">
                           <Input
                             label="Banner Click Link"
                             value={form.primaryButtonLink}
@@ -1278,7 +2303,7 @@ export default function HeroSectionBuilderPage() {
                       title="Buttons / Call To Action"
                       text="Guide shoppers to the most important collection or product list."
                     >
-                      <div className="grid gap-5 lg:grid-cols-2">
+                      <div className="grid gap-5 @lg:grid-cols-2">
                         <ButtonEditor
                           title="Primary Button"
                           enabled={form.showPrimaryButton}
@@ -1347,7 +2372,7 @@ export default function HeroSectionBuilderPage() {
                       title="Design & Overlay"
                       text="Make text readable and match the brand mood."
                     >
-                      <div className="grid gap-4 md:grid-cols-2">
+                      <div className="grid gap-4 @sm:grid-cols-2">
                         <Toggle
                           label="Enable Image Overlay"
                           checked={form.enableOverlay}
@@ -1360,7 +2385,7 @@ export default function HeroSectionBuilderPage() {
                           onChange={(value) => updateField("enableGradient", value)}
                         />
                       </div>
-                      <div className="grid gap-3 md:grid-cols-4">
+                      <div className="grid gap-3 @3xl:grid-cols-4">
                         <ColorInput
                           label="Overlay Color"
                           value={form.overlayColor}
@@ -1419,22 +2444,26 @@ export default function HeroSectionBuilderPage() {
                           }
                         />
                       </div>
-                      {contrastWarning ? (
-                        <div className="border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-300">
-                          Text may be hard to read. Increase overlay opacity or choose a darker
-                          image.
-                        </div>
-                      ) : null}
+                      {form.enableOverlay ? (
+                        <HeroContrastNote background={heroContrastBackground} textColor={form.textColor} against="your overlay" overlayOpacity={form.overlayOpacity} />
+                      ) : (
+                        <p className="text-xs leading-5 text-zinc-500">Enable the image overlay to check text contrast against it.</p>
+                      )}
                     </Panel>
                   ) : editorStep === "design" && hasSelectedStyle && !isSlider ? (
                     <Panel title="Design" text="Simple visual controls for this layout.">
-                      <div className="grid gap-3 md:grid-cols-3">
+                      <div className="grid gap-3 @lg:grid-cols-3">
                         {!isDesignedBanner ? (
                           <ColorInput
                             label="Background Color"
                             value={form.backgroundColor}
                             onChange={(value) => updateField("backgroundColor", value)}
                           />
+                        ) : null}
+                        {isSplitLayout ? (
+                          <div className="md:col-span-3">
+                            <HeroContrastNote background={heroContrastBackground} textColor={form.textColor} against="the copy panel background" />
+                          </div>
                         ) : null}
                         <Select
                           label="Border Radius"
@@ -1469,7 +2498,7 @@ export default function HeroSectionBuilderPage() {
                           subtitle, and buttons.
                         </p>
                       </div>
-                      <div className="grid gap-3 md:grid-cols-4">
+                      <div className="grid gap-3 @3xl:grid-cols-4">
                         <Toggle
                           label="Auto Slide"
                           checked={form.autoSlide}
@@ -1508,7 +2537,7 @@ export default function HeroSectionBuilderPage() {
                       <div className="mt-4 space-y-3">
                         {form.slides.map((slide, index) => (
                           <div
-                            key={`${slide._id ?? "new"}-${index}`}
+                            key={slide.clientId}
                             className="rounded-2xl border border-zinc-800 bg-zinc-900 p-4"
                           >
                             <div className="mb-3 flex items-center justify-between gap-3">
@@ -1524,6 +2553,11 @@ export default function HeroSectionBuilderPage() {
                                         {
                                           ...slide,
                                           _id: undefined,
+                                          // A fresh id, not the original's —
+                                          // reusing it would give the
+                                          // duplicate and its source the same
+                                          // React key.
+                                          clientId: createSlideId(),
                                           sortOrder: current.slides.length,
                                         },
                                       ],
@@ -1542,7 +2576,7 @@ export default function HeroSectionBuilderPage() {
                                 </button>
                               </div>
                             </div>
-                            <div className="grid gap-3 md:grid-cols-3">
+                            <div className="grid gap-3 @lg:grid-cols-3">
                               <Input
                                 label="Slide Title"
                                 value={slide.title}
@@ -1563,15 +2597,27 @@ export default function HeroSectionBuilderPage() {
                                 value={slide.badgeText}
                                 onChange={(value) => updateSlide(index, "badgeText", value)}
                               />
+                              <Toggle
+                                label="Show Primary Button"
+                                checked={slide.showPrimaryButton}
+                                onChange={(value) => updateSlide(index, "showPrimaryButton", value)}
+                              />
                               <Input
                                 label="Primary Button Text"
                                 value={slide.primaryButtonText}
                                 onChange={(value) => updateSlide(index, "primaryButtonText", value)}
+                                disabled={!slide.showPrimaryButton}
                               />
                               <Input
                                 label="Primary Button Link"
                                 value={slide.primaryButtonLink}
                                 onChange={(value) => updateSlide(index, "primaryButtonLink", value)}
+                                disabled={!slide.showPrimaryButton}
+                              />
+                              <Toggle
+                                label="Show Secondary Button"
+                                checked={slide.showSecondaryButton}
+                                onChange={(value) => updateSlide(index, "showSecondaryButton", value)}
                               />
                               <Input
                                 label="Secondary Button Text"
@@ -1579,6 +2625,7 @@ export default function HeroSectionBuilderPage() {
                                 onChange={(value) =>
                                   updateSlide(index, "secondaryButtonText", value)
                                 }
+                                disabled={!slide.showSecondaryButton}
                               />
                               <Input
                                 label="Secondary Button Link"
@@ -1586,6 +2633,7 @@ export default function HeroSectionBuilderPage() {
                                 onChange={(value) =>
                                   updateSlide(index, "secondaryButtonLink", value)
                                 }
+                                disabled={!slide.showSecondaryButton}
                               />
                               <Input
                                 label="Sort Order"
@@ -1594,7 +2642,7 @@ export default function HeroSectionBuilderPage() {
                                 onChange={(value) => updateSlide(index, "sortOrder", Number(value))}
                               />
                             </div>
-                            <div className="mt-3 grid gap-3 md:grid-cols-2">
+                            <div className="mt-3 grid gap-3 @sm:grid-cols-2">
                               <ImageUploadField
                                 label="Desktop Image"
                                 value={slide.desktopImage}
@@ -1608,7 +2656,7 @@ export default function HeroSectionBuilderPage() {
                                 onUploadingChange={setIsUploading}
                               />
                             </div>
-                            <div className="mt-3 grid gap-3 md:grid-cols-[1fr_180px]">
+                            <div className="mt-3 grid gap-3 @sm:grid-cols-[1fr_180px]">
                               <Input
                                 label="Image Alt Text"
                                 value={slide.imageAlt}
@@ -1638,7 +2686,7 @@ export default function HeroSectionBuilderPage() {
                       title="Schedule & Visibility"
                       text="Choose when and where this hero appears."
                     >
-                      <div className="grid gap-3 md:grid-cols-3">
+                      <div className="grid gap-3 @lg:grid-cols-3">
                         <Toggle
                           label="Always Show"
                           checked={form.alwaysShow}
@@ -1689,7 +2737,7 @@ export default function HeroSectionBuilderPage() {
                       title="SEO / Accessibility"
                       text="Use a strong heading and helpful alt text for search and screen readers."
                     >
-                      <div className="grid gap-3 md:grid-cols-3">
+                      <div className="grid gap-3 @lg:grid-cols-3">
                         <Select
                           label="SEO Heading Tag"
                           value={form.headingTag}
@@ -1712,24 +2760,71 @@ export default function HeroSectionBuilderPage() {
                     </Panel>
                   ) : null}
 
+                  {/*
+                    The bar reports save state, not just step position. It used
+                    to say "Changes are kept while you move through the builder"
+                    on every step — reassuring, and the opposite of the truth:
+                    nothing reaches the storefront until publish, and Publish
+                    only appeared on the last step, so edits made on step 2 had
+                    no save button anywhere in reach. Now it turns amber the
+                    moment anything is dirty and carries Publish on every step.
+                  */}
                   {hasSelectedStyle ? (
-                    <div className="sticky bottom-3 z-20 flex flex-col gap-3 rounded-3xl border border-zinc-700 bg-zinc-950/95 p-3 shadow-2xl backdrop-blur sm:p-4 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-sm font-semibold text-white">
-                          Step {editorStepIndex + 1} of {editorSteps.length}
-                        </p>
-                        <p className="mt-1 text-xs text-zinc-500">
-                          Changes are kept while you move through the builder.
-                        </p>
+                    <div
+                      className="pointer-events-none fixed inset-x-0 bottom-0 z-20 lg:pl-[304px]"
+                    >
+                      <div className="mx-auto w-full max-w-[1800px] px-3 pb-3 sm:px-4 lg:px-5">
+                        <div
+                          // Opaque, and no backdrop-blur. A filtered element is
+                          // promoted to its own composited layer, and text on
+                          // such a layer loses subpixel antialiasing — at 95%
+                          // opacity the blur behind was invisible anyway, so
+                          // this was paying for softer text with nothing to show
+                          // for it.
+                          className={`pointer-events-auto flex flex-col gap-3 rounded-3xl border p-3 shadow-2xl sm:flex-row sm:items-center sm:justify-between sm:p-4 ${isDirty ? "border-amber-500/60 bg-[#2a1a05]" : "border-zinc-700 bg-[#0b0b0e]"}`}
+                        >
+                      <div className="flex items-start gap-3">
+                        <span
+                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${isDirty ? "bg-amber-500/15 text-amber-300" : "bg-emerald-500/15 text-emerald-300"}`}
+                        >
+                          {isDirty ? <AlertCircle className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+                        </span>
+                        <div>
+                          <p
+                            className={`text-sm font-semibold ${isDirty ? "text-amber-200" : "text-white"}`}
+                          >
+                            {isDirty ? "You have unsaved changes" : "All changes saved"}
+                          </p>
+                          <p className="mt-0.5 text-xs text-zinc-400">
+                            Step {editorStepIndex + 1} of {editorSteps.length}
+                            {isDirty
+                              ? " — nothing reaches your storefront until you publish."
+                              : " — your storefront is up to date."}
+                          </p>
+                          {isDirty ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (!window.confirm("Discard your unsaved changes and reload the last saved version?")) {
+                                  return;
+                                }
+                                void loadHero();
+                              }}
+                              className="mt-1 text-xs font-semibold text-zinc-400 underline underline-offset-2 transition hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                            >
+                              Discard changes
+                            </button>
+                          ) : null}
+                        </div>
                       </div>
-                      <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
+                      <div className="flex flex-wrap gap-2 sm:gap-3">
                         <button
                           type="button"
                           disabled={editorStepIndex === 0}
                           onClick={() =>
                             setEditorStep(editorSteps[Math.max(0, editorStepIndex - 1)]!.value)
                           }
-                          className="min-h-11 rounded-2xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-35"
+                          className="min-h-11 flex-1 rounded-2xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-35 sm:flex-none"
                         >
                           Previous
                         </button>
@@ -1737,97 +2832,53 @@ export default function HeroSectionBuilderPage() {
                           <button
                             type="button"
                             onClick={() => setEditorStep(editorSteps[editorStepIndex + 1]!.value)}
-                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 sm:flex-none ${isDirty ? "border border-zinc-700 text-zinc-200 hover:bg-zinc-900" : "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"}`}
                           >
                             Continue <ArrowRight className="h-4 w-4" />
                           </button>
-                        ) : (
+                        ) : null}
+                        {/* Always reachable while dirty, not just on the last step. */}
+                        {isDirty || editorStepIndex === editorSteps.length - 1 ? (
                           <button
                             disabled={isSaving || isUploading}
-                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:opacity-50"
+                            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:opacity-50 sm:flex-none"
                           >
-                            <Save className="h-4 w-4" /> Save Hero
+                            <Save className="h-4 w-4" />
+                            {isUploading ? "Uploading…" : isSaving ? "Saving…" : "Publish Hero"}
                           </button>
-                        )}
+                        ) : null}
+                      </div>
+                        </div>
                       </div>
                     </div>
                   ) : null}
                 </div>
 
                 {hasSelectedStyle ? (
-                  <aside className="min-w-0 xl:sticky xl:top-24 xl:h-fit">
-                    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-                      <div className="border-b border-zinc-800 bg-zinc-900 p-5">
-                        <div className="flex items-start justify-between gap-3">
-                          <div>
-                            <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">
-                              Responsive Canvas
-                            </p>
-                            <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">
-                              Live Preview
-                            </h2>
-                            <p className="mt-1 text-xs leading-5 text-zinc-500">
-                              See the storefront result before publishing.
-                            </p>
-                          </div>
-                        </div>
-                        <div className="mt-4 grid grid-cols-3 gap-2">
-                          <DeviceTab
-                            icon={Monitor}
-                            label="Desktop"
-                            active={previewDevice === "desktop"}
-                            onClick={() => setPreviewDevice("desktop")}
-                          />
-                          <DeviceTab
-                            icon={Tablet}
-                            label="Tablet"
-                            active={previewDevice === "tablet"}
-                            onClick={() => setPreviewDevice("tablet")}
-                          />
-                          <DeviceTab
-                            icon={Smartphone}
-                            label="Mobile"
-                            active={previewDevice === "mobile"}
-                            onClick={() => setPreviewDevice("mobile")}
-                          />
-                        </div>
-                      </div>
-                      <div className="bg-zinc-950 p-4 sm:p-5">
-                        <HeroPreview hero={form} device={previewDevice} />
-                      </div>
-                      <div className="border-t border-zinc-800 bg-zinc-900/60 p-5">
-                        <h3 className="text-sm font-semibold text-white">Storefront Readiness</h3>
-                        <div className="mt-3 grid grid-cols-2 gap-2 text-xs font-semibold text-zinc-400">
-                          <ResultItem
-                            label="Status"
-                            value={form.isEnabled ? "Visible" : "Hidden"}
-                          />
-                          <ResultItem label="Layout" value={labelFor(form.heroStyle)} />
-                          <ResultItem label="Image" value={imageStatus(form)} />
-                          <ResultItem
-                            label="Mobile Image"
-                            value={
-                              form.mobileImage ||
-                              form.mobileBannerImage ||
-                              form.slides.some((slide) => slide.mobileImage)
-                                ? "Added"
-                                : "Missing"
-                            }
-                          />
-                          <ResultItem
-                            label="Buttons"
-                            value={buttonCount(form) ? `${buttonCount(form)}` : "None"}
-                          />
-                          <ResultItem label="Schedule" value={scheduleStatus(form)} />
-                          <ResultItem
-                            label="SEO"
-                            value={form.imageAlt ? "Alt Text Added" : "Missing"}
-                          />
-                          <ResultItem label="Image Quality" value={imageQualityStatus(form)} />
-                        </div>
-                      </div>
-                    </section>
-                  </aside>
+                  <Panel title="Storefront Readiness" text="A quick check before you publish.">
+                    <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-zinc-400 sm:grid-cols-4">
+                      <ResultItem label="Status" value={form.isEnabled ? "Visible" : "Hidden"} />
+                      <ResultItem label="Layout" value={heroStyleLabel(form.heroStyle)} />
+                      <ResultItem label="Image" value={imageStatus(form)} />
+                      <ResultItem
+                        label="Mobile Image"
+                        value={
+                          form.mobileImage ||
+                          form.mobileBannerImage ||
+                          form.slides.some((slide) => slide.mobileImage)
+                            ? "Added"
+                            : "Missing"
+                        }
+                      />
+                      <ResultItem
+                        label="Buttons"
+                        value={buttonCount(form) ? `${buttonCount(form)}` : "None"}
+                      />
+                      <ResultItem label="Schedule" value={scheduleStatus(form)} />
+                      <ResultItem label="SEO" value={form.imageAlt ? "Alt Text Added" : "Missing"} />
+                      <ResultItem label="Image Quality" value={imageQualityStatus(form)} />
+                    </div>
+                  </Panel>
                 ) : null}
               </div>
             </>
@@ -1838,15 +2889,72 @@ export default function HeroSectionBuilderPage() {
   );
 }
 
-function Panel({ title, text, children }: { title: string; text: string; children: ReactNode }) {
+function Panel({
+  title,
+  text,
+  icon: Icon,
+  badge,
+  children
+}: {
+  title: string;
+  text: string;
+  icon?: typeof ImageIcon;
+  badge?: string;
+  children: ReactNode;
+}) {
   return (
     <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
       <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-4">
-        <h2 className="font-admin-heading text-lg font-semibold text-white">{title}</h2>
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="font-admin-heading flex items-center gap-2 text-lg font-semibold text-white">
+            {Icon ? <Icon className="h-4 w-4 shrink-0 text-emerald-400" /> : null}
+            {title}
+          </h2>
+          {badge ? (
+            <span className="shrink-0 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1 font-admin-mono text-2xs font-semibold uppercase tracking-[0.14em] text-emerald-300">
+              {badge}
+            </span>
+          ) : null}
+        </div>
         <p className="mt-1 text-sm leading-6 text-zinc-500">{text}</p>
       </div>
       <div className="space-y-4 p-4 sm:p-5">{children}</div>
     </section>
+  );
+}
+
+function HeroContrastNote({
+  background,
+  textColor,
+  against,
+  overlayOpacity,
+}: {
+  background: string | null;
+  textColor: string;
+  against: string;
+  /** When set, this note is checking an overlay tint rather than a solid panel — a low value means the estimate is less certain, since it's blended against a generic gray stand-in for whatever photo is actually underneath. */
+  overlayOpacity?: number;
+}) {
+  if (!background) return null;
+  const ratio = heroContrastRatio(background, textColor);
+  if (ratio === null) return null;
+
+  const passes = ratio >= wcagAaMinimumContrast;
+  const isLowOpacityEstimate = overlayOpacity !== undefined && overlayOpacity < 30;
+  return (
+    <p className={`col-span-full flex items-start gap-2 text-xs font-semibold ${passes ? "text-emerald-400" : "text-amber-400"}`}>
+      <span className={`mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full ${passes ? "bg-emerald-400" : "bg-amber-400"}`} />
+      <span>
+        {passes
+          ? `Good contrast (${ratio.toFixed(1)}:1) against ${against} — meets WCAG AA for readable text.`
+          : `Low contrast (${ratio.toFixed(1)}:1) against ${against} — below the 4.5:1 WCAG AA minimum. Customers may struggle to read this.`}
+        {isLowOpacityEstimate ? (
+          <span className="block font-normal text-zinc-500">
+            Your overlay is only {overlayOpacity}% opaque, so this is an estimate — the real background is mostly your photo, which we can't check directly. Increase overlay opacity for a more reliable read, or preview against your actual image.
+          </span>
+        ) : null}
+      </span>
+    </p>
   );
 }
 
@@ -1868,6 +2976,7 @@ function Input({
   type = "text",
   placeholder = "",
   help = "",
+  disabled = false,
 }: {
   label: string;
   value: string;
@@ -1875,6 +2984,7 @@ function Input({
   type?: string;
   placeholder?: string;
   help?: string;
+  disabled?: boolean;
 }) {
   return (
     <label className="block">
@@ -1884,7 +2994,8 @@ function Input({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className={fieldClass}
+        disabled={disabled}
+        className={`${fieldClass} disabled:cursor-not-allowed disabled:opacity-50`}
       />
       {help ? <span className="mt-1 block text-xs leading-5 text-zinc-500">{help}</span> : null}
     </label>
@@ -1921,12 +3032,16 @@ function Textarea({
 
 function Select({
   label,
+  hint,
+  help,
   value,
   options,
   labels = {},
   onChange,
 }: {
   label: string;
+  hint?: string;
+  help?: string;
   value: string;
   options: string[];
   labels?: Record<string, string>;
@@ -1934,11 +3049,25 @@ function Select({
 }) {
   return (
     <label className="block">
-      <span className="mb-2 block text-sm font-medium text-zinc-300">{label}</span>
+      <span className="mb-2 flex items-baseline justify-between gap-3">
+        <span className="text-sm font-medium text-zinc-300">{label}</span>
+        {hint ? (
+          <span className="font-admin-mono text-2xs lowercase tracking-[0.08em] text-emerald-400/80">
+            {hint}
+          </span>
+        ) : null}
+      </span>
+      {/*
+        `capitalize` exists for the options that fall through to labelFor(),
+        which yields raw enum text ("full width", "center left"). It title-cases
+        every word, so on a caller-written label it produced "E-Commerce Hero"
+        and "Adapt To Image". Written labels are already cased on purpose, so
+        they opt out of it.
+      */}
       <select
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className={`${fieldClass} capitalize`}
+        className={`${fieldClass} ${Object.keys(labels).length > 0 ? "" : "capitalize"}`}
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -1946,7 +3075,344 @@ function Select({
           </option>
         ))}
       </select>
+      {help ? <span className="mt-1.5 block text-xs leading-5 text-zinc-500">{help}</span> : null}
     </label>
+  );
+}
+
+/**
+ * A miniature of what a preset will actually produce.
+ *
+ * Built from the preset's own values — its layout, text position, alignment,
+ * overlay strength and badge — over the merchant's real hero image, so the
+ * thumbnail is the result rather than an artist's impression of it. A preset
+ * that centres its text shows centred text; one with a 55% overlay shows a
+ * correspondingly darker image. Nothing in it is decorative.
+ */
+function TemplatePreview({ values, meta }: { values: Partial<HeroSection>; meta: TemplateMeta }) {
+  const isSplit = values.heroStyle === "split_layout";
+  const align = values.textAlign ?? "left";
+  const textAlign = align === "center" ? "text-center" : align === "right" ? "text-right" : "text-left";
+  const selfAlign = align === "center" ? "mx-auto" : align === "right" ? "ml-auto" : "";
+  const isCentred = (values.textPosition ?? "center_left") === "center";
+
+  // The strip of chrome is what makes a thumbnail read as a shop rather than a
+  // cropped photograph — it gives the copy somewhere to sit and a sense of scale.
+  const chrome = (
+    <span
+      className="flex items-center justify-between px-3 py-1.5 text-[7px] font-semibold uppercase tracking-[0.14em]"
+      style={{ color: meta.ink, opacity: 0.75 }}
+    >
+      <span className="font-black tracking-[0.2em]">{meta.brand}</span>
+      <span className="flex gap-2">
+        <span>Women</span>
+        <span>Men</span>
+        <span>Collections</span>
+      </span>
+    </span>
+  );
+
+  const copy = (
+    <span className={`flex w-full flex-col gap-1.5 ${textAlign}`}>
+      {values.eyebrowText ? (
+        <span
+          className="text-[7px] font-bold uppercase tracking-[0.16em]"
+          style={{ color: meta.ink, opacity: 0.7 }}
+        >
+          {values.eyebrowText}
+        </span>
+      ) : null}
+      <span
+        className="line-clamp-2 text-[15px] font-black leading-[1.1] tracking-tight"
+        style={{ color: meta.ink }}
+      >
+        {values.title}
+      </span>
+      <span
+        className={`inline-flex w-fit rounded-full px-2.5 py-1 text-[7px] font-black uppercase tracking-wide ${selfAlign}`}
+        style={{ backgroundColor: meta.accent, color: meta.accentInk }}
+      >
+        {values.primaryButtonText}
+      </span>
+    </span>
+  );
+
+  return (
+    <div className="h-44 w-full overflow-hidden" style={{ backgroundColor: meta.surface }}>
+      {chrome}
+      {isSplit ? (
+        <div className="flex h-[calc(100%-1.75rem)]">
+          <span className="flex w-1/2 shrink-0 items-center px-3">{copy}</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={meta.image} alt="" className="h-full w-1/2 object-cover" loading="lazy" />
+        </div>
+      ) : (
+        <div className="relative flex h-[calc(100%-1.75rem)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={meta.image}
+            alt=""
+            className={`absolute inset-y-0 object-cover ${isCentred ? "left-0 w-full" : "right-0 w-1/2"}`}
+            loading="lazy"
+          />
+          {isCentred ? (
+            <span aria-hidden className="absolute inset-0" style={{ backgroundColor: meta.surface, opacity: 0.72 }} />
+          ) : (
+            <span
+              aria-hidden
+              className="absolute inset-y-0 left-0 w-2/3"
+              style={{ background: `linear-gradient(90deg, ${meta.surface} 55%, transparent)` }}
+            />
+          )}
+          <span
+            className={`relative flex w-full items-center px-3 ${isCentred ? "justify-center" : "justify-start"}`}
+          >
+            <span className={isCentred ? "w-3/4" : "w-1/2"}>{copy}</span>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Group heading for a cluster of related fields.
+ *
+ * The rule on the right is a stable identifier for the group, not decoration:
+ * it gives a merchant on a support call something exact to point at ("the
+ * SYS_POS block"), which is otherwise impossible in a long editor where half
+ * the headings are variations on "Layout".
+ */
+function GroupHeading({ label, code }: { label: string; code: string }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <span className="flex items-center gap-2">
+        <span aria-hidden className="h-3.5 w-1 rounded-full bg-emerald-400" />
+        <span className="font-admin-mono text-2xs font-semibold uppercase tracking-[0.16em] text-zinc-300">
+          {label}
+        </span>
+      </span>
+      <span aria-hidden className="font-admin-mono text-2xs uppercase tracking-[0.12em] text-zinc-600">
+        {code}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Shared shell so a visual picker sits on the same baseline as a Select.
+ *
+ * `hint` reads out what the current choice actually means in concrete terms
+ * ("auto-expand", "16:7 wide"). The control tells you what you picked; the hint
+ * tells you what it does, without making you open the dropdown to find out.
+ */
+function Field({
+  label,
+  hint,
+  help,
+  children
+}: {
+  label: string;
+  hint?: string;
+  help?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="block">
+      <span className="mb-2 flex items-baseline justify-between gap-3">
+        <span className="text-sm font-medium text-zinc-300">{label}</span>
+        {hint ? (
+          <span className="font-admin-mono text-2xs lowercase tracking-[0.08em] text-emerald-400/80">
+            {hint}
+          </span>
+        ) : null}
+      </span>
+      {children}
+      {help ? <span className="mt-1.5 block text-xs leading-5 text-zinc-500">{help}</span> : null}
+    </div>
+  );
+}
+
+const textPositionCells: Array<HeroSection["textPosition"]> = [
+  "top_left",
+  "top_center",
+  "top_right",
+  "center_left",
+  "center",
+  "center_right",
+  "bottom_left",
+  "bottom_center",
+  "bottom_right"
+];
+
+/**
+ * Nine positions as a 3x3 map rather than a dropdown.
+ *
+ * "Center Left" in a list is a phrase you have to decode and picture; the same
+ * choice as a grid is the shape of the hero itself, and each cell previews the
+ * text sitting where that option puts it. Same nine values, no imagination
+ * required.
+ */
+function PositionGrid({
+  value,
+  onChange
+}: {
+  value: HeroSection["textPosition"];
+  onChange: (value: HeroSection["textPosition"]) => void;
+}) {
+  const { containerRef, rect } = useTravellingIndicator(value);
+  return (
+    <div
+      ref={containerRef}
+      role="radiogroup"
+      aria-label="Text position"
+      className="relative grid w-fit grid-cols-3 gap-1.5 rounded-2xl border border-zinc-800 bg-zinc-950 p-1.5"
+    >
+      <TravellingIndicator
+        rect={rect}
+        className="z-0 rounded-lg border border-emerald-500 bg-emerald-500/15 shadow-lg shadow-emerald-950/40"
+      />
+      {textPositionCells.map((position) => {
+        const active = value === position;
+        const vertical = position.startsWith("top")
+          ? "justify-start"
+          : position.startsWith("bottom")
+            ? "justify-end"
+            : "justify-center";
+        const horizontal = position.endsWith("left")
+          ? "items-start"
+          : position.endsWith("right")
+            ? "items-end"
+            : "items-center";
+        return (
+          <button
+            key={position}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            aria-label={labelFor(position)}
+            title={labelFor(position)}
+            onClick={() => onChange(position)}
+            className="group relative z-10 flex h-12 w-16 rounded-lg p-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+          >
+            {active ? null : (
+              <span className="absolute inset-0 rounded-lg bg-zinc-900 transition group-hover:bg-zinc-800" />
+            )}
+            <motion.span
+              whileTap={{ scale: 0.9 }}
+              transition={springs.press}
+              className={`relative flex w-full flex-col gap-1 ${vertical} ${horizontal}`}
+            >
+              <span
+                className={`h-[3px] w-6 rounded-full transition ${active ? "bg-emerald-400" : "bg-zinc-500 group-hover:bg-zinc-300"}`}
+              />
+              <span
+                className={`h-[3px] w-4 rounded-full transition ${active ? "bg-emerald-400/70" : "bg-zinc-600 group-hover:bg-zinc-400"}`}
+              />
+            </motion.span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const textAlignOptions: Array<{ value: HeroSection["textAlign"]; icon: typeof AlignLeft; label: string }> = [
+  { value: "left", icon: AlignLeft, label: "Left" },
+  { value: "center", icon: AlignCenter, label: "Center" },
+  { value: "right", icon: AlignRight, label: "Right" }
+];
+
+/** The control every text editor already taught people to read. */
+function AlignmentPicker({
+  value,
+  onChange
+}: {
+  value: HeroSection["textAlign"];
+  onChange: (value: HeroSection["textAlign"]) => void;
+}) {
+  const { containerRef, rect } = useTravellingIndicator(value);
+  return (
+    <div
+      ref={containerRef}
+      role="radiogroup"
+      aria-label="Text alignment"
+      className="relative inline-flex gap-1 rounded-xl border border-zinc-800 bg-zinc-950 p-1"
+    >
+      {/* Same travelling highlight as PositionGrid — the pill slides between
+          segments instead of being redrawn under the new one. */}
+      <TravellingIndicator rect={rect} className="z-0 rounded-lg bg-emerald-500" />
+      {textAlignOptions.map(({ value: option, icon: Icon, label }) => {
+        const active = value === option;
+        return (
+          <button
+            key={option}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            aria-label={label}
+            title={label}
+            onClick={() => onChange(option)}
+            className={`relative z-10 inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg px-4 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${active ? "text-zinc-950" : "text-zinc-400 hover:text-zinc-100"}`}
+          >
+            <Icon className="h-4 w-4" />
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Two diagrams instead of two words — the difference is a shape, so show it. */
+function ContentWidthPicker({
+  value,
+  onChange
+}: {
+  value: HeroSection["contentWidth"];
+  onChange: (value: HeroSection["contentWidth"]) => void;
+}) {
+  const options: Array<{ value: HeroSection["contentWidth"]; label: string; inset: string }> = [
+    { value: "full_width", label: "Full Width", inset: "inset-x-0" },
+    { value: "contained", label: "Contained", inset: "inset-x-3" }
+  ];
+  return (
+    <div role="radiogroup" aria-label="Content width" className="grid grid-cols-2 gap-2">
+      {options.map((option) => {
+        const active = value === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(option.value)}
+            className={`relative rounded-xl border p-2.5 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${active ? "border-emerald-500 bg-emerald-500/10" : "border-zinc-800 bg-zinc-950 hover:border-zinc-600"}`}
+          >
+            <span className="relative block h-8 overflow-hidden rounded-md bg-zinc-900">
+              <motion.span
+                layout
+                transition={springs.glide}
+                className={`absolute inset-y-1 rounded-sm ${option.inset} ${active ? "bg-emerald-500/70" : "bg-zinc-700"}`}
+              />
+            </span>
+            <span className="mt-2 flex items-center justify-between gap-2">
+              <span className={`text-xs font-semibold ${active ? "text-emerald-300" : "text-zinc-400"}`}>
+                {option.label}
+              </span>
+              {/* A filled check on the chosen card, a hollow ring on the other:
+                  the selected state is then readable without relying on colour
+                  alone, which matters for the ~8% of men with colour blindness. */}
+              {active ? (
+                <Check className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+              ) : (
+                <span aria-hidden className="h-3.5 w-3.5 shrink-0 rounded-full border border-zinc-700" />
+              )}
+            </span>
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -2221,7 +3687,8 @@ function DeviceTab({
     <button
       type="button"
       onClick={onClick}
-      className={`flex min-h-11 items-center justify-center gap-2 rounded-2xl border text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${active ? "border-emerald-500 bg-emerald-500 text-zinc-950" : "border-zinc-700 bg-zinc-950 text-zinc-500 hover:border-zinc-500 hover:text-zinc-200"}`}
+      aria-pressed={active}
+      className={`flex min-h-10 items-center justify-center gap-2 rounded-lg px-5 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${active ? "bg-emerald-500 text-zinc-950 shadow-sm" : "text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"}`}
     >
       <Icon className="h-4 w-4" />
       {label}
@@ -2236,9 +3703,24 @@ function HeroPreview({
   hero: HeroSection;
   device: "desktop" | "tablet" | "mobile";
 }) {
+  const activeSlides = useMemo(
+    () => hero.slides.filter((item) => item.isActive).sort((a, b) => a.sortOrder - b.sortOrder),
+    [hero.slides],
+  );
+  const [activeSlideIndex, setActiveSlideIndex] = useState(0);
+
+  useEffect(() => {
+    if (hero.heroStyle !== "slider" || !hero.autoSlide || activeSlides.length <= 1) return;
+    const timer = window.setInterval(
+      () => setActiveSlideIndex((current) => (current + 1) % activeSlides.length),
+      Math.max(1000, hero.slideDuration),
+    );
+    return () => window.clearInterval(timer);
+  }, [hero.heroStyle, hero.autoSlide, hero.slideDuration, activeSlides.length]);
+
   const slide =
-    hero.heroStyle === "slider"
-      ? hero.slides.filter((item) => item.isActive).sort((a, b) => a.sortOrder - b.sortOrder)[0]
+    hero.heroStyle === "slider" && activeSlides.length
+      ? activeSlides[Math.min(activeSlideIndex, activeSlides.length - 1)]
       : null;
   const imageOnlySlide = Boolean(
     slide &&
@@ -2250,26 +3732,39 @@ function HeroPreview({
     !slide.secondaryButtonText,
   );
   const isMobilePreview = device === "mobile";
+  // hero.useMobileContent is a hero-level override with no per-slide
+  // equivalent — restrict it to "no slide active" (matching the storefront's
+  // HeroCopy) so it doesn't get stuck applying one static mobile
+  // title/subtitle to every slide once a hero built for another style is
+  // switched to slider.
   const title = imageOnlySlide
     ? ""
-    : isMobilePreview && hero.useMobileContent && hero.mobileTitle
+    : isMobilePreview && !slide && hero.useMobileContent && hero.mobileTitle
       ? hero.mobileTitle
       : slide?.title || hero.title;
   const subtitle = imageOnlySlide
     ? ""
-    : isMobilePreview && hero.useMobileContent && hero.mobileSubtitle
+    : isMobilePreview && !slide && hero.useMobileContent && hero.mobileSubtitle
       ? hero.mobileSubtitle
       : slide?.subtitle || hero.subtitle;
   const eyebrowText = imageOnlySlide ? "" : slide?.eyebrowText || hero.eyebrowText;
   const badgeText = imageOnlySlide ? "" : slide?.badgeText || hero.badgeText;
+  // bannerImage/mobileBannerImage only belong to the designed_banner style —
+  // preferring them unconditionally (as this used to, including a leftover
+  // unconditional `|| hero.bannerImage` tail on both branches) meant
+  // switching a hero to background_image/slider/video still showed a
+  // leftover banner image from earlier designed_banner editing instead of
+  // the desktopImage/mobileImage the merchant actually set for the style
+  // they're now on. Scope the banner-specific fields to when that style is
+  // actually active, matching the storefront's per-style branching in
+  // HeroSection.tsx exactly (including its videoFallbackImage fallback for
+  // the video style, which this preview was also missing).
+  const isDesignedBanner = hero.heroStyle === "designed_banner";
   const image =
     device === "mobile"
       ? slide?.mobileImage ||
-        hero.mobileImage ||
-        hero.mobileBannerImage ||
-        hero.bannerImage ||
-        hero.desktopImage
-      : slide?.desktopImage || hero.bannerImage || hero.desktopImage;
+        (isDesignedBanner ? hero.mobileBannerImage || hero.bannerImage : hero.mobileImage || hero.desktopImage || hero.videoFallbackImage)
+      : slide?.desktopImage || (isDesignedBanner ? hero.bannerImage : hero.desktopImage || hero.videoFallbackImage);
   const hasDesignedBanner = hero.heroStyle === "designed_banner" && image;
   const widthClass =
     device === "mobile"
@@ -2277,7 +3772,19 @@ function HeroPreview({
       : device === "tablet"
         ? "mx-auto max-w-[390px]"
         : "w-full";
-  const heightClass = previewHeightClass(hero.heroSize, device);
+  const aspectClass = previewAspectClass(hero.heroSize, device);
+  // Mirrors the storefront's heroFrameStyle/heroFitClass: adapt drives the
+  // frame from the image's real dimensions and contains rather than crops.
+  const isAdaptSize = hero.heroSize === "adapt";
+  const adaptFrameStyle = isAdaptSize
+    ? {
+        aspectRatio:
+          hero.desktopImageWidth && hero.desktopImageHeight
+            ? `${hero.desktopImageWidth} / ${hero.desktopImageHeight}`
+            : "16 / 9",
+        width: "100%",
+      }
+    : {};
   const textAlignClass =
     hero.textAlign === "center"
       ? "text-center items-center"
@@ -2291,6 +3798,7 @@ function HeroPreview({
     return (
       <div
         className={`${widthClass} rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm font-bold text-slate-500`}
+        style={{ backgroundColor: "#ffffff" }}
       >
         Add a title and image to preview your hero section.
       </div>
@@ -2302,12 +3810,13 @@ function HeroPreview({
     return (
       <div
         className={`${widthClass} overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm`}
+        style={{ backgroundColor: "#ffffff" }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={image}
           alt={hero.imageAlt || title}
-          className={`block w-full ${heightClass} ${designedFitClass}`}
+          className={`block w-full ${aspectClass} ${designedFitClass}`}
           style={{ objectPosition }}
         />
       </div>
@@ -2320,12 +3829,18 @@ function HeroPreview({
     const splitGridClass = device === "mobile" ? "grid-cols-1" : "grid-cols-2";
     const imageOrderClass = imageFirst ? "order-1" : device === "mobile" ? "order-1" : "order-2";
     const copyOrderClass = imageFirst ? "order-2" : device === "mobile" ? "order-2" : "order-1";
+    // Side by side, the aspect ratio belongs to the whole canvas — putting it
+    // on the copy column alone would measure against half the width and come
+    // out half as tall. Stacked (mobile), the two panels each need their own
+    // height or they'd fight over one ratio's worth of space.
+    const splitIsStacked = device === "mobile";
 
     return (
       <div
-        className={`${widthClass} overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm`}
+        className={`${widthClass} ${splitIsStacked ? "" : aspectClass} overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm`}
+        style={{ backgroundColor: "#ffffff" }}
       >
-        <div className={`grid ${splitGridClass}`}>
+        <div className={`grid ${splitGridClass} ${splitIsStacked ? "" : "h-full"}`}>
           <div className={`${imageOrderClass} overflow-hidden bg-slate-100`}>
             {sideImage ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -2341,7 +3856,9 @@ function HeroPreview({
               </div>
             )}
           </div>
-          <div className={`${copyOrderClass} flex ${heightClass} items-center bg-slate-950 p-6`}>
+          <div
+            className={`${copyOrderClass} flex ${splitIsStacked ? "min-h-[320px]" : "h-full"} items-center bg-slate-950 p-6`}
+          >
             <div
               className={`flex max-w-[520px] flex-col ${textAlignClass}`}
               style={{ color: hero.textColor }}
@@ -2390,8 +3907,8 @@ function HeroPreview({
   return (
     <div className={`${widthClass} overflow-hidden rounded-2xl border border-slate-200 shadow-sm`}>
       <div
-        className={`relative flex ${heightClass} overflow-hidden p-6`}
-        style={{ backgroundColor: hero.backgroundColor }}
+        className={`relative flex ${aspectClass} overflow-hidden p-6`}
+        style={{ backgroundColor: hero.backgroundColor, ...adaptFrameStyle }}
       >
         {image ? (
           <div className="absolute inset-0">
@@ -2449,10 +3966,14 @@ function HeroPreview({
             <div
               className={`mt-5 flex flex-wrap gap-2 ${hero.textAlign === "center" ? "justify-center" : hero.textAlign === "right" ? "justify-end" : "justify-start"}`}
             >
-              {hero.showPrimaryButton ? (
+              {/* A slide's own show-button flag (default true/false — see
+                  createEmptySlide) is the merchant's explicit say on whether
+                  *this* slide has a button; the hero-level toggle governs
+                  every non-slide style. Matches the storefront's HeroCopy. */}
+              {(slide ? slide.showPrimaryButton !== false : hero.showPrimaryButton) ? (
                 <PreviewButton
                   text={
-                    isMobilePreview && hero.useMobileContent && hero.mobilePrimaryButtonText
+                    isMobilePreview && !slide && hero.useMobileContent && hero.mobilePrimaryButtonText
                       ? hero.mobilePrimaryButtonText
                       : slide?.primaryButtonText || hero.primaryButtonText
                   }
@@ -2460,10 +3981,10 @@ function HeroPreview({
                   color={hero.primaryButtonTextColor}
                 />
               ) : null}
-              {hero.showSecondaryButton ? (
+              {(slide ? slide.showSecondaryButton === true : hero.showSecondaryButton) ? (
                 <PreviewButton
                   text={
-                    isMobilePreview && hero.useMobileContent && hero.mobileSecondaryButtonText
+                    isMobilePreview && !slide && hero.useMobileContent && hero.mobileSecondaryButtonText
                       ? hero.mobileSecondaryButtonText
                       : slide?.secondaryButtonText || hero.secondaryButtonText
                   }
@@ -2473,10 +3994,19 @@ function HeroPreview({
                 />
               ) : null}
             </div>
-            {hero.heroStyle === "slider" && hero.slides.length ? (
-              <p className="mt-4 text-xs font-bold opacity-70">
-                {hero.slides.filter((item) => item.isActive).length} active slide(s)
-              </p>
+            {hero.heroStyle === "slider" && activeSlides.length > 1 && hero.showDots ? (
+              <div className="mt-4 flex gap-2" aria-hidden="true">
+                {activeSlides.map((activeSlide, index) => (
+                  <button
+                    key={activeSlide.clientId}
+                    type="button"
+                    onClick={() => setActiveSlideIndex(index)}
+                    className={`h-2 rounded-full transition-all ${index === activeSlideIndex ? "w-6 bg-current" : "w-2 bg-current opacity-40"}`}
+                  />
+                ))}
+              </div>
+            ) : hero.heroStyle === "slider" && activeSlides.length ? (
+              <p className="mt-4 text-xs font-bold opacity-70">{activeSlides.length} active slide(s)</p>
             ) : null}
           </div>
         </div>

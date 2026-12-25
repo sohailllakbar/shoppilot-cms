@@ -1,20 +1,41 @@
 
-import { Link, useNavigate } from "react-router-dom";
+import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, returnsSummary, shownSections, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
+import { WhatsappIcon } from "./WhatsappIcon";
+import { addToBag } from "../lib/bag";
+import { Await, Link, useNavigate } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { MouseEvent, PointerEvent } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { notifyCartUpdated } from "./CartActionLink";
+import { notifyCartAdded } from "./miniCartEvents";
 import { ProductCard } from "./ProductCard";
+import { ProductRating, ProductReviews } from "./ProductReviews";
+import { BackInStock } from "./BackInStock";
+import { DeliveryRates } from "./DeliveryRates";
+import { ProductOptionSelector } from "./ProductOptionSelector";
+import { productSizeChart, SizeGuideDialog, SizeTable } from "./SizeGuide";
 import { WishlistHeartButton } from "./WishlistHeartButton";
 import { notifyWishlistUpdated } from "./WishlistActionLink";
 import {
   categoryName,
-  fallbackImage,
+  noPhotoImage,
   formatMoney,
   getCustomerToken,
+  paymentOptions,
   requestStorefrontApi,
   type Product
 } from "../lib/storefront";
+import {
+  buildInitialSelectedOptions,
+  firstMissingOption,
+  hasVariantMatrix,
+  isChoiceUnavailable,
+  normalizeProductOptions,
+  optionLabel,
+  selectOption,
+  type SelectedOptionSnapshot
+} from "../lib/productOptions";
+import { StorePhoto } from "./StorePhoto";
 
 type DetailSettings = {
   storeName: string;
@@ -23,7 +44,11 @@ type DetailSettings = {
   deliveryFee?: number;
   freeDeliveryThreshold?: number;
   cashOnDeliveryEnabled?: boolean;
+  bankTransferEnabled?: boolean;
+  bankTransferDetails?: string;
+  returnDays?: number;
   returnPolicyUrl?: string;
+  socialLinks?: { whatsapp?: string };
   productPageTemplate?: "balanced" | "editorial" | "compact";
   productPageBreadcrumbStyle?: "minimal" | "boutique" | "editorial";
   productPageMediaLayout?: "thumbs_left" | "thumbs_bottom" | "clean";
@@ -180,15 +205,15 @@ const normalizeInfoSections = (sections: ProductPageInfoSection[] | undefined) =
 };
 
 const defaultTrustBlocks: Required<Pick<ProductPageTrustBlock, "id" | "enabled" | "order" | "title" | "text" | "icon">>[] = [
-  { id: "delivery", enabled: true, order: 0, title: "Delivery", text: "Fast delivery options are shown at checkout.", icon: "truck" },
-  { id: "returns", enabled: true, order: 1, title: "Returns & exchange", text: "Eligible items can be exchanged according to store policy.", icon: "refresh" },
+  { id: "delivery", enabled: true, order: 0, title: "Delivery", text: "", icon: "truck" },
+  { id: "returns", enabled: true, order: 1, title: "Returns & exchange", text: "", icon: "refresh" },
   { id: "secureCheckout", enabled: true, order: 2, title: "Secure checkout", text: "Order details and payment steps are handled safely.", icon: "shield" },
   { id: "support", enabled: true, order: 3, title: "Product support", text: "Need help choosing? Contact support before ordering.", icon: "support" },
   { id: "guarantee", enabled: false, order: 4, title: "Quality checked", text: "Products are checked before dispatch.", icon: "badge" },
-  { id: "payment", enabled: true, order: 5, title: "Payment options", text: "Available payment methods appear during checkout.", icon: "payment" }
+  { id: "payment", enabled: true, order: 5, title: "Payment options", text: "", icon: "payment" }
 ];
 
-const normalizeTrustBlocks = (blocks: ProductPageTrustBlock[] | undefined, settings: DetailSettings, currency: string) => {
+const normalizeTrustBlocks = (blocks: ProductPageTrustBlock[] | undefined, settings: DetailSettings, facts: Partial<Record<ProductPageTrustBlockId, string>>) => {
   const saved = new Map<ProductPageTrustBlockId, ProductPageTrustBlock>();
   blocks?.forEach((block) => {
     if (defaultTrustBlocks.some((item) => item.id === block.id)) saved.set(block.id, block);
@@ -198,18 +223,12 @@ const normalizeTrustBlocks = (blocks: ProductPageTrustBlock[] | undefined, setti
   return defaultTrustBlocks
     .map((block) => {
       const savedBlock = saved.get(block.id);
-      const dynamicText =
-        block.id === "delivery" && settings.freeDeliveryThreshold
-          ? `Free over ${formatMoney(settings.freeDeliveryThreshold, currency)}`
-          : block.id === "payment" && settings.cashOnDeliveryEnabled
-            ? "Cash on delivery available"
-            : "";
       const legacyTitle =
-        block.id === "delivery" ? settings.productPageShippingInfoTitle :
+        block.id === "delivery" ? ownWords(settings.productPageShippingInfoTitle) :
         block.id === "support" ? settings.productPageCareInfoTitle :
         undefined;
       const legacyText =
-        block.id === "delivery" ? settings.productPageShippingInfoText :
+        block.id === "delivery" ? ownWords(settings.productPageShippingInfoText) :
         block.id === "support" ? settings.productPageCareInfoText :
         undefined;
       const legacyEnabled =
@@ -223,10 +242,12 @@ const normalizeTrustBlocks = (blocks: ProductPageTrustBlock[] | undefined, setti
         ...savedBlock,
         enabled: savedBlock?.enabled ?? (hasSavedBlocks ? block.enabled : legacyEnabled),
         title: savedBlock?.title || legacyTitle || block.title,
-        text: savedBlock?.text || dynamicText || legacyText || block.text,
+        text: ownWords(savedBlock?.text) || legacyText || facts[block.id] || block.text,
         icon: savedBlock?.icon || block.icon
       };
     })
+    // Without the owner's words and without a fact there is nothing true to say.
+    .filter((block) => block.text)
     .sort((first, second) => (first.order ?? 0) - (second.order ?? 0));
 };
 
@@ -263,197 +284,11 @@ const normalizeProductInfoBlocks = (blocks: ProductInfoBlock[] | undefined, sett
     .map((block, index) => ({ ...block, order: index }));
 };
 
-type NormalizedProductOption = {
-  id: string;
-  name: string;
-  key: string;
-  type: "select" | "button" | "color";
-  required: boolean;
-  showOnStorefront: boolean;
-  supportLabel: string;
-  supportUrl: string;
-  order: number;
-  source: "definition" | "legacy" | "custom";
-  choices: Array<{
-    id: string;
-    label: string;
-    value: string;
-    colorHex: string;
-    image: string;
-    order: number;
-    enabled: boolean;
-  }>;
-};
-
-const normalizeProductOptions = (product: Product): NormalizedProductOption[] => {
-  const savedOptions = (product.options ?? [])
-    .filter((option) => option.showOnStorefront !== false && option.choices?.some((choice) => choice.enabled !== false))
-    .map((option, order) => ({
-      id: option.id,
-      name: option.name,
-      key: option.key,
-      type: option.type,
-      required: option.required !== false,
-      showOnStorefront: option.showOnStorefront !== false,
-      supportLabel: option.supportLabel ?? "",
-      supportUrl: option.supportUrl ?? "",
-      order: option.order ?? order,
-      source: option.source ?? "custom",
-      choices: option.choices.map((choice, choiceOrder) => ({
-        id: choice.id,
-        label: choice.label,
-        value: choice.value,
-        colorHex: choice.colorHex ?? "",
-        image: choice.image ?? "",
-        order: choice.order ?? choiceOrder,
-        enabled: choice.enabled !== false
-      }))
-    }));
-
-  if (savedOptions.length) {
-    return savedOptions.sort((first, second) => (first.order ?? 0) - (second.order ?? 0));
-  }
-
-  const legacyOptions = [];
-  if (product.sizes?.length) {
-    legacyOptions.push({
-      id: "size",
-      name: "Select size",
-      key: "size",
-      type: "button" as const,
-      required: true,
-      showOnStorefront: true,
-      supportLabel: "",
-      supportUrl: "",
-      order: 0,
-      source: "legacy" as const,
-      choices: product.sizes.map((size, order) => ({ id: slugifyOption(size), label: size, value: slugifyOption(size), colorHex: "", image: "", order, enabled: true }))
-    });
-  }
-  if (product.colors?.length) {
-    legacyOptions.push({
-      id: "color",
-      name: "Select color",
-      key: "color",
-      type: "color" as const,
-      required: true,
-      showOnStorefront: true,
-      supportLabel: "",
-      supportUrl: "",
-      order: 1,
-      source: "legacy" as const,
-      choices: product.colors.map((color, order) => ({ id: slugifyOption(color), label: color, value: slugifyOption(color), colorHex: "", image: "", order, enabled: true }))
-    });
-  }
-  return legacyOptions;
-};
-
-const slugifyOption = (value: string) =>
-  value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "option";
-
-const buildSelectedOptionSnapshots = (options: ReturnType<typeof normalizeProductOptions>, selectedOptions: Record<string, string>): SelectedOptionSnapshot[] =>
-  options.flatMap((option) => {
-    const selectedValue = selectedOptions[option.id];
-    const choice = option.choices.find((item) => item.id === selectedValue);
-    return choice ? [{ optionId: option.id, optionLabel: option.name, valueId: choice.id, valueLabel: choice.label }] : [];
-  });
-
-const buildOptionSignature = (selectedOptions: SelectedOptionSnapshot[]) =>
-  selectedOptions
-    .map((option) => `${option.optionId}:${option.valueId}`)
-    .sort()
-    .join("|");
-
-const resolveVariantForSelection = (product: Product, optionSnapshots: SelectedOptionSnapshot[]) => {
-  const variants = (product.variants ?? []).filter((variant) => variant.enabled !== false);
-  if (!variants.length || !optionSnapshots.length) return null;
-  const signature = buildOptionSignature(optionSnapshots);
-
-  return variants.find((variant) => variant.optionSignature === signature) ?? null;
-};
-
-const hasVariantMatrix = (product: Product) => Boolean(product.variants?.some((variant) => variant.enabled !== false));
-
-const buildInitialSelectedOptions = (product: Product, options: ReturnType<typeof normalizeProductOptions>) => {
-  const requiredOptions = options.filter((option) => option.required !== false);
-  const nextSelections: Record<string, string> = {};
-  if (!requiredOptions.length) return nextSelections;
-
-  const inStockVariant = (product.variants ?? [])
-    .filter((variant) => variant.enabled !== false && variant.stock > 0)
-    .find((variant) => {
-      const variantChoices = new Map(variant.optionValues.map((value) => [value.optionId, value.valueId]));
-      return requiredOptions.every((option) => {
-        const valueId = variantChoices.get(option.id);
-        return Boolean(valueId && option.choices.some((choice) => choice.enabled !== false && choice.id === valueId));
-      });
-    });
-
-  if (inStockVariant) {
-    const variantChoices = new Map(inStockVariant.optionValues.map((value) => [value.optionId, value.valueId]));
-    requiredOptions.forEach((option) => {
-      const valueId = variantChoices.get(option.id);
-      if (valueId) nextSelections[option.id] = valueId;
-    });
-    return nextSelections;
-  }
-
-  requiredOptions.forEach((option) => {
-    const firstChoice = option.choices.find((choice) => choice.enabled !== false);
-    if (firstChoice) nextSelections[option.id] = firstChoice.id;
-  });
-
-  return nextSelections;
-};
-
-const isChoiceUnavailable = (
-  product: Product,
-  options: ReturnType<typeof normalizeProductOptions>,
-  selectedOptions: Record<string, string>,
-  optionId: string,
-  valueId: string
-) => {
-  const variants = (product.variants ?? []).filter((variant) => variant.enabled !== false && variant.stock > 0);
-  if (!variants.length) return false;
-
-  const nextSelected = { ...selectedOptions, [optionId]: valueId };
-  const requiredOptionIds = options.filter((option) => option.required !== false).map((option) => option.id);
-
-  return !variants.some((variant) => {
-    const variantMap = new Map(variant.optionValues.map((value) => [value.optionId, value.valueId]));
-
-    return requiredOptionIds.every((requiredOptionId) => {
-      const selectedValue = nextSelected[requiredOptionId];
-      return !selectedValue || variantMap.get(requiredOptionId) === selectedValue;
-    });
-  });
-};
-
-const visibleAttributes = (product: Product) =>
-  (product.attributes ?? [])
-    .filter((attribute) => attribute.showOnStorefront !== false && formatProductAttributeValue(attribute))
-    .sort((first, second) => (first.order ?? 0) - (second.order ?? 0));
-
-const formatProductAttributeValue = (attribute: NonNullable<Product["attributes"]>[number]) => {
-  if (attribute.type === "measurement") {
-    if (!attribute.measurement || !Number.isFinite(attribute.measurement.value)) return "";
-    return `${attribute.measurement.value} ${attribute.measurement.unit}`.trim();
-  }
-  if (Array.isArray(attribute.value)) return attribute.value.filter(Boolean).join(", ");
-  if (typeof attribute.value === "boolean") return attribute.value ? "Yes" : "No";
-  if (typeof attribute.value === "number") return Number.isFinite(attribute.value) ? `${attribute.value}${attribute.unit ? ` ${attribute.unit}` : ""}` : "";
-  if (typeof attribute.value === "string") return attribute.value.trim();
-  return "";
-};
-
 type ProductDetailExperienceProps = {
   product: Product;
-  relatedProducts: Product[];
+  relatedProducts: Promise<Product[]>;
   settings: DetailSettings;
+  zones: PublicDeliveryZone[] | null;
 };
 
 type Notice = {
@@ -461,42 +296,35 @@ type Notice = {
   text: string;
 };
 
-type SelectedOptionSnapshot = {
-  optionId: string;
-  optionLabel: string;
-  valueId: string;
-  valueLabel: string;
-};
-
 type AttributeDisplayMode = "table" | "stacked" | "accordion";
 
-export function ProductDetailExperience({ product, relatedProducts, settings }: ProductDetailExperienceProps) {
+export function ProductDetailExperience({ product, relatedProducts, settings, zones }: ProductDetailExperienceProps) {
   const navigate = useNavigate();
-  const images = useMemo(() => (product.images?.length ? product.images : [fallbackImage]), [product.images]);
-  const [activeImage, setActiveImage] = useState(images[0] || fallbackImage);
+  const images = useMemo(() => (product.images?.length ? product.images : [noPhotoImage]), [product.images]);
+  const [activeImage, setActiveImage] = useState(images[0] || noPhotoImage);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
   const [quantity, setQuantity] = useState(1);
   const [isCartSaving, setIsCartSaving] = useState(false);
   const [isWishlistSaving, setIsWishlistSaving] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
+  const [optionError, setOptionError] = useState({ id: "", text: "" });
+  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const [showStickyBuy, setShowStickyBuy] = useState(false);
-  const buyPanelRef = useRef<HTMLDivElement | null>(null);
+  const purchaseButtonsRef = useRef<HTMLDivElement | null>(null);
 
   const currency = settings.currencySymbol || settings.currency || "PKR";
   const productOptions = useMemo(() => normalizeProductOptions(product), [product]);
-  const selectedOptionSnapshots = useMemo(() => buildSelectedOptionSnapshots(productOptions, selectedOptions), [productOptions, selectedOptions]);
-  const selectedVariant = useMemo(() => resolveVariantForSelection(product, selectedOptionSnapshots), [product, selectedOptionSnapshots]);
-  const usesVariantMatrix = hasVariantMatrix(product);
-  const variantPrice = selectedVariant?.price ?? null;
-  const variantDiscountPrice = selectedVariant?.discountPrice ?? null;
-  const effectiveOriginalPrice = variantPrice ?? product.price;
-  const currentPrice = variantPrice !== null ? variantDiscountPrice ?? variantPrice : product.discountPrice ?? product.price;
-  const hasDiscount = variantPrice !== null ? variantDiscountPrice !== null && variantDiscountPrice !== undefined : product.discountPrice !== null && product.discountPrice !== undefined;
-  const effectiveStock = selectedVariant?.stock ?? product.stock;
-  const maxPurchasableQuantity = Math.max(effectiveStock, 1);
-  const canBuy = usesVariantMatrix ? Boolean(selectedVariant && selectedVariant.stock > 0) : product.stock > 0;
+  const { chosen: selectedOptionSnapshots, variant: selectedVariant, canBuy, price: currentPrice, originalPrice, hasDiscount, savingsLabel, sku, stock, stockLabel, lowStockLabel } = useMemo(
+    () => productView(product, productOptions, selectedOptions, settings),
+    [product, productOptions, selectedOptions, settings]
+  );
+  const maxPurchasableQuantity = Math.max(stock, 1);
+  const chosenText = selectedOptionSnapshots.map((option) => option.valueLabel).join(", ");
+  const askOnWhatsapp = whatsappLink(settings.socialLinks?.whatsapp, {
+    currency: settings.currency,
+    text: `Hello, I have a question about ${product.name}${chosenText ? ` (${chosenText})` : ""}.\n${window.location.origin}/products/${product.slug}`
+  });
   const category = categoryName(product.category);
-  const stockLabel = canBuy ? `${effectiveStock} in stock` : usesVariantMatrix && !selectedVariant ? "Choose available options" : "Sold out";
   const primaryCtaLabel = settings.productPagePrimaryCtaLabel || "Add to bag";
   const buyNowLabel = settings.productPageBuyNowLabel || "Buy it now";
   const wishlistLabel = settings.productPageWishlistLabel || "Wishlist";
@@ -505,23 +333,20 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
   const showWishlistButton = settings.productPageShowWishlistButton !== false;
   const showQuantitySelector = settings.productPageShowQuantitySelector !== false;
   const cartFeedbackStyle = settings.productPageCartFeedbackStyle || "inline";
-  const showLowStockMessage = settings.productPageShowLowStockMessage !== false;
-  const lowStockThreshold = Math.max(0, settings.productPageLowStockThreshold ?? 5);
   const purchaseButtonLayout = settings.productPagePurchaseButtonLayout || "stacked";
   const purchaseButtonSize = settings.productPagePurchaseButtonSize || "standard";
   const cartButtonLabel = isCartSaving ? "Adding..." : canBuy ? primaryCtaLabel : soldOutLabel;
-  const lowStockLabel = canBuy && showLowStockMessage && effectiveStock > 0 && effectiveStock <= lowStockThreshold ? `Only ${effectiveStock} left` : "";
-  const discountPercent = hasDiscount && effectiveOriginalPrice > 0 ? Math.round(((effectiveOriginalPrice - currentPrice) / effectiveOriginalPrice) * 100) : 0;
-  const savingsLabel = discountPercent > 0 ? `${discountPercent}% off` : "";
   const hasVariants = productOptions.length > 0;
   const template = settings.productPageTemplate || "balanced";
-  const mediaLayout = settings.productPageMediaLayout || "thumbs_left";
-  const showGalleryThumbnails = settings.productPageShowThumbnails !== false;
   const infoStyle = settings.productPageInfoStyle || "clean";
-  const showThumbsLeft = showGalleryThumbnails && mediaLayout === "thumbs_left" && images.length > 1;
-  const showThumbsBottom = showGalleryThumbnails && mediaLayout === "thumbs_bottom" && images.length > 1;
+  const strips = galleryStrips(settings, images.length);
   const showTrustNotes = settings.productPageShowTrustNotes !== false;
-  const trustBlocks = normalizeTrustBlocks(settings.productPageTrustBlocks, settings, currency).filter((block) => block.enabled !== false);
+  const rates = zones && settings.deliveryFee !== undefined ? deliveryRates(settings, zones) : [];
+  const trustBlocks = normalizeTrustBlocks(settings.productPageTrustBlocks, settings, {
+    delivery: rates.length ? deliverySummary(rates, (amount) => formatMoney(amount, currency)) : "The price for your city is shown at checkout.",
+    returns: returnsSummary(settings.returnDays),
+    payment: paymentOptions(settings).map((method) => method.label).join(" or ")
+  }).filter((block) => block.enabled !== false);
   const trustBlockLayout = settings.productPageTrustBlockLayout || "compact";
   const showRelatedProducts = settings.productPageShowRelatedProducts !== false;
   const relatedLayout = settings.productPageRelatedLayout || "grid";
@@ -532,7 +357,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
     relatedDesktopColumns === 2 ? "lg:grid-cols-2" : relatedDesktopColumns === 3 ? "lg:grid-cols-3" : relatedDesktopColumns === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"
   ].join(" ");
   const stickyBuyEnabled = settings.productPageStickyBuyEnabled !== false;
-  const showSizeGuide = settings.productPageShowSizeGuide !== false && Boolean(product.sizes?.length);
+  const sizeOption = productOptions.find((option) => option.key === "size");
+  const sizeChart = settings.productPageShowSizeGuide !== false && sizeOption ? productSizeChart(product) : null;
+  const sizeGuideLabel = settings.productPageSizeGuideLabel?.trim() || "Size guide";
+  const sizeGuideUrl = settings.productPageShowSizeGuide !== false ? settings.productPageSizeGuideUrl : "";
   const showCareInfo = settings.productPageShowCareInfo !== false;
   const showShippingInfo = settings.productPageShowShippingInfo !== false;
   const productInfoBlocks = normalizeProductInfoBlocks(settings.productPageInfoBlocks, settings).filter((block) => block.enabled && (showWishlistButton || block.id !== "wishlist"));
@@ -540,22 +368,19 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
   const showAttributes = settings.productPageShowAttributes !== false;
   const attributesTitle = settings.productPageAttributesTitle?.trim() || "Specifications";
   const showAttributeGroups = settings.productPageShowAttributeGroups !== false;
-  const showVariantSummary = settings.productPageShowVariantSummary !== false;
+  const showVariantSummary = settings.productPageShowVariantSummary === true;
   const variantSummaryLabel = settings.productPageVariantSummaryLabel?.trim() || "Selected options";
   const mobileAttributesMode = settings.productPageMobileAttributesMode || "accordion";
-  const infoSections = normalizeInfoSections(settings.productPageInfoSections).filter((section) => section.enabled !== false);
+  const infoSections = shownSections(normalizeInfoSections(settings.productPageInfoSections));
   const productGridClass = template === "editorial" ? "lg:grid-cols-[minmax(0,1.08fr)_minmax(380px,0.92fr)]" : template === "compact" ? "lg:grid-cols-[minmax(0,0.92fr)_minmax(380px,1.08fr)]" : "lg:grid-cols-[minmax(0,1fr)_minmax(380px,0.95fr)]";
-  const infoPanelClass = infoStyle === "card"
-    ? "rounded-3xl bg-white p-5 shadow-[0_20px_60px_rgba(69,48,27,0.09)] ring-1 ring-[#e8dfd2] sm:p-6 lg:p-7"
-    : infoStyle === "editorial"
-      ? "rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_50px_rgba(69,48,27,0.07)] sm:p-6 lg:p-7"
-      : "rounded-3xl bg-white p-5 shadow-[0_18px_50px_rgba(69,48,27,0.07)] ring-1 ring-[#e8dfd2] sm:p-6 lg:p-7";
+  // Flat, open layout: the buy box sits directly on the page instead of inside a boxed card.
+  const infoPanelClass = infoStyle === "editorial" ? "lg:pt-2" : "lg:pt-2";
   const purchaseButtonHeightClass = purchaseButtonSize === "large" ? "h-14" : purchaseButtonSize === "compact" ? "h-10" : "h-12";
   const purchaseButtonTextClass = purchaseButtonSize === "compact" ? "text-xs tracking-[0.1em]" : "text-sm tracking-[0.14em]";
   const purchaseButtonGridClass = purchaseButtonLayout === "inline" && showBuyNow ? "sm:grid-cols-2" : "";
 
   useEffect(() => {
-    setActiveImage(images[0] || fallbackImage);
+    setActiveImage(images[0] || noPhotoImage);
   }, [images]);
 
   useEffect(() => {
@@ -563,69 +388,77 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
   }, [selectedVariant?.image]);
 
   useEffect(() => {
-    setSelectedOptions(buildInitialSelectedOptions(product, productOptions));
+    setSelectedOptions(buildInitialSelectedOptions(productOptions));
+    setOptionError({ id: "", text: "" });
   }, [product, productOptions]);
 
   useEffect(() => {
     setQuantity((value) => Math.min(Math.max(1, value || 1), maxPurchasableQuantity));
   }, [maxPurchasableQuantity]);
 
+  // The phone buy bar appears once the main buttons have scrolled up out of view,
+  // and steps aside again at the footer so it never covers it.
   useEffect(() => {
-    const target = buyPanelRef.current;
-    if (!target || typeof IntersectionObserver === "undefined") return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const buttons = purchaseButtonsRef.current;
+      if (!buttons) return;
+      const footer = document.querySelector("footer");
+      const pastButtons = buttons.getBoundingClientRect().bottom < 0;
+      const atFooter = footer ? footer.getBoundingClientRect().top < window.innerHeight : false;
+      setShowStickyBuy(pastButtons && !atFooter);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry) return;
-        setShowStickyBuy(!entry.isIntersecting);
-      },
-      { threshold: 0.15 }
-    );
-
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, []);
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) window.cancelAnimationFrame(frame);
+    };
+  }, [product._id]);
 
   const clampQuantity = (value: number) => {
     return Math.min(Math.max(1, value || 1), maxPurchasableQuantity);
   };
 
   const addToCart = async (redirectTo?: "/cart" | "/checkout") => {
-    const token = getCustomerToken();
     setNotice(null);
-
-    if (!token) {
-      setNotice({ tone: "warning", text: "Sign in or create an account to add this product to your basket." });
-      return false;
-    }
 
     if (!canBuy) {
       setNotice({ tone: "error", text: "This product is currently out of stock." });
       return false;
     }
 
-    const missingOption = productOptions.find((option) => option.required !== false && !selectedOptions[option.id]);
+    const missingOption = firstMissingOption(productOptions, selectedOptions);
     if (missingOption) {
-      setNotice({ tone: "warning", text: `Please select ${missingOption.name}.` });
+      // The phone buy bar can be tapped far below the options, so bring the shopper back to them.
+      setOptionError({ id: missingOption.id, text: `Please choose a ${optionLabel(missingOption.name).toLowerCase()}.` });
+      const group = document.getElementById(`product-option-${missingOption.id}`);
+      group?.scrollIntoView({ block: "center" });
+      group?.querySelector<HTMLElement>("button:not([disabled]), select")?.focus({ preventScroll: true });
       return false;
     }
-    if (usesVariantMatrix && !selectedVariant) {
-      setNotice({ tone: "warning", text: "This option combination is not available." });
+    if (hasVariantMatrix(product) && !selectedVariant) {
+      setNotice({ tone: "error", text: "This option combination is not available." });
       return false;
     }
 
     setIsCartSaving(true);
     try {
-      await requestStorefrontApi("/api/cart", {
-        method: "POST",
-        body: JSON.stringify({ product: product._id, quantity, selectedOptions: selectedOptionSnapshots, selectedVariantId: selectedVariant?.id ?? "" })
-      }, token);
+      await addToBag({ product: product._id, quantity, selectedOptions: selectedOptionSnapshots, selectedVariantId: selectedVariant?.id ?? "" });
       notifyCartUpdated();
-      setNotice({ tone: "success", text: "Added to basket." });
+      setNotice({ tone: "success", text: "Added to your bag." });
       if (redirectTo) navigate(redirectTo);
+      else notifyCartAdded();
       return true;
     } catch (error) {
-      setNotice({ tone: "error", text: error instanceof Error ? error.message : "Unable to add this product to basket." });
+      setNotice({ tone: "error", text: error instanceof Error ? error.message : "Unable to add this product to your bag." });
       return false;
     } finally {
       setIsCartSaving(false);
@@ -658,6 +491,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
 
   return (
     <div className="bg-[#fbfaf8] pb-28 md:pb-0">
+      {isSizeGuideOpen && sizeChart ? <SizeGuideDialog chart={sizeChart} title={sizeGuideLabel} selectedSize={sizeOption?.choices.find((choice) => choice.id === selectedOptions[sizeOption.id])?.label ?? ""} onClose={() => setIsSizeGuideOpen(false)} /> : null}
       <ProductBreadcrumb productName={product.name} settings={settings} />
 
       <section className={`mx-auto grid max-w-[1400px] items-start gap-8 px-4 py-6 sm:px-6 md:py-10 ${productGridClass} lg:gap-10 lg:px-8 lg:py-12`}>
@@ -669,17 +503,15 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
           saleLabel={product.saleLabel}
           savingsLabel={savingsLabel}
           isFeatured={Boolean(product.isFeatured)}
-          showThumbsLeft={showThumbsLeft}
-          showThumbsBottom={showThumbsBottom}
+          strips={strips}
           imageFit={settings.productPageImageFit || "cover"}
           imageAspectRatio={settings.productPageImageAspectRatio || "portrait"}
-          zoomMode={settings.productPageZoomMode || "hover"}
+          zoomMode={product.images?.length ? settings.productPageZoomMode || "hover" : "disabled"}
           badgePosition={settings.productPageBadgePosition || "top_left"}
-          mobileGalleryMode={settings.productPageMobileGalleryMode || "thumbnails"}
           onSelectImage={setActiveImage}
         />
 
-        <aside className="min-w-0 lg:self-start" ref={buyPanelRef}>
+        <aside className="min-w-0 lg:self-start">
           <div className={infoPanelClass}>
             <div className="space-y-4">
               {productInfoBlocks.map((block) => (
@@ -693,8 +525,8 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
                   currentPrice={currentPrice}
                   currency={currency}
                   hasDiscount={hasDiscount}
-                  originalPrice={effectiveOriginalPrice}
-                  sku={selectedVariant?.sku || product.sku || ""}
+                  originalPrice={originalPrice}
+                  sku={sku}
                   savingsLabel={savingsLabel}
                   wishlistLabel={wishlistLabel}
                   isWishlistSaving={isWishlistSaving}
@@ -704,22 +536,27 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
             </div>
 
             {hasVariants ? (
-              <div className="mt-6 rounded-3xl border border-[#e8dfd2] bg-[#fbfaf8] p-4 sm:p-5">
+              <div className="mt-6">
                 {productOptions.map((option) => (
                   <ProductOptionSelector
                     key={option.id}
+                    id={`product-option-${option.id}`}
                     option={option}
+                    error={optionError.id === option.id ? optionError.text : ""}
                     selectedValue={selectedOptions[option.id] || ""}
-                    onSelect={(value) => setSelectedOptions((current) => ({ ...current, [option.id]: value }))}
+                    onSelect={(value) => {
+                      setOptionError({ id: "", text: "" });
+                      setSelectedOptions((current) => selectOption(product, productOptions, current, option.id, value));
+                    }}
                     isChoiceDisabled={(value) => isChoiceUnavailable(product, productOptions, selectedOptions, option.id, value)}
-                    helper={option.key === "size" && showSizeGuide ? (
-                      settings.productPageSizeGuideUrl ? (
-                        <Link to={settings.productPageSizeGuideUrl} className="font-bold text-slate-950 underline-offset-4 hover:underline">
-                          {settings.productPageSizeGuideLabel || "Size guide"}
-                        </Link>
-                      ) : (
-                        <span>{settings.productPageSizeGuideLabel || "Size guide"}</span>
-                      )
+                    helper={option.key === "size" && sizeChart ? (
+                      <button type="button" aria-haspopup="dialog" onClick={() => setIsSizeGuideOpen(true)} className="-my-3 inline-flex min-h-11 items-center font-bold text-slate-950 underline underline-offset-4">
+                        {sizeGuideLabel}
+                      </button>
+                    ) : option.key === "size" && sizeGuideUrl ? (
+                      <Link to={sizeGuideUrl} className="-my-3 inline-flex min-h-11 items-center font-bold text-slate-950 underline underline-offset-4">
+                        {sizeGuideLabel}
+                      </Link>
                     ) : option.supportUrl && option.supportLabel ? (
                       <Link to={option.supportUrl} className="font-bold text-slate-950 underline-offset-4 hover:underline">
                         {option.supportLabel}
@@ -743,13 +580,13 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
 
             {showQuantitySelector ? <div className="mt-5">
               <p className="text-sm font-bold text-slate-900">Quantity</p>
-              <div className="mt-2 flex min-h-12 w-full items-center justify-between rounded-2xl border border-slate-300 bg-white px-2 shadow-inner shadow-slate-100 sm:max-w-[180px]">
+              <div className="mt-2 flex min-h-12 w-full items-center justify-between rounded-full border border-slate-950 bg-white px-2 sm:max-w-[150px]">
                 <button
                   type="button"
                   aria-label="Decrease quantity"
                   disabled={!canBuy || quantity <= 1}
                   onClick={() => setQuantity((value) => clampQuantity(value - 1))}
-                  className="grid h-10 w-10 place-items-center rounded-xl text-xl font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300"
+                  className="grid h-11 w-11 place-items-center rounded-full text-xl font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300"
                 >
                   -
                 </button>
@@ -759,19 +596,19 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
                   aria-label="Increase quantity"
                   disabled={!canBuy || quantity >= maxPurchasableQuantity}
                   onClick={() => setQuantity((value) => clampQuantity(value + 1))}
-                  className="grid h-10 w-10 place-items-center rounded-xl text-xl font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300"
+                  className="grid h-11 w-11 place-items-center rounded-full text-xl font-semibold text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-300"
                 >
                   +
                 </button>
               </div>
             </div> : null}
 
-            <div className={`mt-6 grid gap-3 ${purchaseButtonGridClass}`}>
+            <div ref={purchaseButtonsRef} className={`mt-6 grid gap-3 ${purchaseButtonGridClass}`}>
               <button
                 type="button"
                 disabled={!canBuy || isCartSaving}
                 onClick={() => void addToCart(cartFeedbackStyle === "redirect" ? "/cart" : undefined)}
-                className={`flex ${purchaseButtonHeightClass} items-center justify-center rounded-2xl bg-slate-950 px-6 font-black uppercase ${purchaseButtonTextClass} text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none`}
+                className={`flex ${purchaseButtonHeightClass} items-center justify-center rounded-full bg-brand px-6 font-black uppercase ${purchaseButtonTextClass} text-on-brand transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:bg-slate-300 disabled:shadow-none`}
               >
                 {cartButtonLabel}
               </button>
@@ -780,14 +617,23 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
                   type="button"
                   disabled={!canBuy || isCartSaving}
                   onClick={() => void addToCart("/checkout")}
-                  className={`flex ${purchaseButtonHeightClass} items-center justify-center rounded-2xl border border-slate-950 bg-white px-6 font-black uppercase ${purchaseButtonTextClass} text-slate-950 transition hover:-translate-y-0.5 hover:bg-slate-950 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:border-slate-200 disabled:text-slate-300`}
+                  className={`flex ${purchaseButtonHeightClass} items-center justify-center rounded-full border border-brand-ink bg-white px-6 font-black uppercase ${purchaseButtonTextClass} text-brand-ink transition hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:translate-y-0 disabled:border-slate-200 disabled:text-slate-300`}
                 >
                   {buyNowLabel}
                 </button>
               ) : null}
             </div>
 
-            {notice ? <NoticeBox notice={notice} floating={cartFeedbackStyle === "toast"} /> : null}
+            <BackInStock key={product._id} product={product} options={productOptions} selected={selectedOptions} />
+
+            {askOnWhatsapp ? (
+              <a href={askOnWhatsapp} target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-full border border-slate-300 px-6 text-sm font-semibold text-slate-800 transition hover:border-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+                <WhatsappIcon />
+                Ask on WhatsApp
+              </a>
+            ) : null}
+
+            {notice ? <NoticeBox notice={notice} floating={cartFeedbackStyle === "toast"} signInUrl={`/account?next=/products/${product.slug}`} /> : null}
 
             {showTrustNotes && trustBlocks.length ? (
               <ProductTrustBlocks blocks={trustBlocks} layout={trustBlockLayout} />
@@ -798,6 +644,8 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
             sections={infoSections}
             product={product}
             settings={settings}
+            rates={rates}
+            currency={currency}
             attributes={productAttributes}
             showAttributes={showAttributes}
             attributesTitle={attributesTitle}
@@ -809,7 +657,14 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
         </aside>
       </section>
 
-      {showRelatedProducts ? <section className="border-t border-[#eee5d8] bg-white">
+      <section id="reviews" aria-labelledby="reviews-title" className="scroll-mt-20 border-t border-[#eee5d8] bg-white">
+        <div className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+          <h2 id="reviews-title" className="mb-5 text-2xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-3xl">Customer reviews</h2>
+          <ProductReviews key={product._id} productId={product._id} />
+        </div>
+      </section>
+
+      {showRelatedProducts ? <Suspense key={product._id} fallback={null}><Await resolve={relatedProducts}>{(related: Product[]) => related.length ? <section className="border-t border-[#eee5d8] bg-white">
         <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
@@ -820,10 +675,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
             {settings.productPageRelatedShowViewAll !== false ? <Link to="/products" className="inline-flex min-h-11 w-fit items-center justify-center rounded-2xl border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">View all</Link> : null}
           </div>
           <div className={relatedLayout === "carousel" ? "mt-8 flex snap-x gap-4 overflow-x-auto pb-3" : `mt-8 grid ${relatedGridClass} gap-4 sm:gap-5`}>
-            {relatedProducts.length ? relatedProducts.map((related) => (
-              <div key={related._id} className={relatedLayout === "carousel" ? "w-[72vw] max-w-[260px] shrink-0 snap-start sm:w-[240px] lg:w-[250px]" : "min-w-0"}>
+            {related.map((item) => (
+              <div key={item._id} className={relatedLayout === "carousel" ? "w-[72vw] max-w-[260px] shrink-0 snap-start sm:w-[240px] lg:w-[250px]" : "min-w-0"}>
                 <ProductCard
-                  product={related}
+                  product={item}
                   currency={currency}
                   presentation="editorial"
                   compact
@@ -834,12 +689,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
                   showWishlist={settings.productPageRelatedShowWishlist !== false}
                 />
               </div>
-            )) : (
-              <div className="rounded-3xl border border-dashed border-[#d8cbb9] bg-[#fbfaf8] p-10 text-center text-sm font-medium text-slate-500 sm:col-span-2 lg:col-span-4">No related products found yet.</div>
-            )}
+            ))}
           </div>
         </div>
-      </section> : null}
+      </section> : null}</Await></Suspense> : null}
 
       <div className={`product-sticky-buy fixed inset-x-0 bottom-0 z-40 border-t border-[#e8dfd2] bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_40px_rgba(15,23,42,0.14)] backdrop-blur-xl transition md:hidden ${stickyBuyEnabled && showStickyBuy ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-full opacity-0"}`}>
         <div className="mx-auto flex max-w-md items-center gap-3">
@@ -851,7 +704,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
             type="button"
             disabled={!canBuy || isCartSaving}
             onClick={() => void addToCart(cartFeedbackStyle === "redirect" ? "/cart" : undefined)}
-            className="min-h-11 shrink-0 rounded-2xl bg-slate-950 px-5 text-sm font-black uppercase tracking-[0.1em] text-white shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:bg-slate-300 disabled:shadow-none"
+            className="min-h-11 shrink-0 rounded-2xl bg-brand px-5 text-sm font-black uppercase tracking-[0.1em] text-on-brand shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:bg-slate-300 disabled:shadow-none"
           >
             {cartButtonLabel}
           </button>
@@ -900,7 +753,12 @@ function ProductInfoBlockRenderer({
   }
 
   if (block.id === "title") {
-    return <h1 className="text-[1.9rem] font-semibold leading-[1.08] tracking-[-0.015em] text-slate-950 sm:text-4xl lg:text-[2.25rem]">{product.name}</h1>;
+    return (
+      <div>
+        <h1 className="text-[1.9rem] font-semibold leading-[1.08] tracking-[-0.015em] text-slate-950 sm:text-4xl lg:text-[2.25rem]">{product.name}</h1>
+        <ProductRating productId={product._id} />
+      </div>
+    );
   }
 
   if (block.id === "shortDescription") {
@@ -1007,7 +865,7 @@ function ProductBreadcrumb({ productName, settings }: { productName: string; set
       <div className="mx-auto max-w-[1235px] px-4 py-3 sm:px-6 lg:px-[15px]">
         <nav aria-label="Breadcrumb" className={`flex min-w-0 items-center justify-between gap-3 rounded-2xl px-3 py-2.5 sm:px-4 ${isEditorial ? "border border-slate-200 bg-white shadow-sm" : "border border-[#eadfce] bg-gradient-to-r from-[#fffaf3] via-white to-[#f7efe4] shadow-[0_14px_34px_rgba(88,62,35,0.08)]"}`}>
           <div className="flex min-w-0 items-center gap-3">
-            <Link to="/products" aria-label={backLabel} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-950 text-white shadow-sm transition hover:-translate-x-0.5 hover:bg-[#2a211a] focus:outline-none focus:ring-2 focus:ring-slate-950/20">
+            <Link to="/products" aria-label={backLabel} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-on-brand shadow-sm transition hover:-translate-x-0.5 hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-slate-950/20">
               <BackArrowIcon />
             </Link>
             <div className="min-w-0">
@@ -1039,13 +897,11 @@ function ProductGallery({
   saleLabel,
   savingsLabel,
   isFeatured,
-  showThumbsLeft,
-  showThumbsBottom,
+  strips,
   imageFit,
   imageAspectRatio,
   zoomMode,
   badgePosition,
-  mobileGalleryMode,
   onSelectImage
 }: {
   images: string[];
@@ -1055,13 +911,11 @@ function ProductGallery({
   saleLabel?: string;
   savingsLabel: string;
   isFeatured: boolean;
-  showThumbsLeft: boolean;
-  showThumbsBottom: boolean;
+  strips: ReturnType<typeof galleryStrips>;
   imageFit: "cover" | "contain";
   imageAspectRatio: "portrait" | "square" | "landscape" | "natural";
   zoomMode: "hover" | "click" | "disabled";
   badgePosition: "top_left" | "top_right" | "bottom_left" | "bottom_right";
-  mobileGalleryMode: "thumbnails" | "swipe_only";
   onSelectImage: (image: string) => void;
 }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -1069,16 +923,16 @@ function ProductGallery({
   const zoomPaneRef = useRef<HTMLDivElement | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const swipedRef = useRef(false);
   const visibleImages = images.slice(0, 12);
-  const shouldRenderBottomThumbs = images.length > 1 && mobileGalleryMode === "thumbnails";
-  const bottomThumbClass = showThumbsLeft && !showThumbsBottom ? "lg:hidden" : "";
+  const bottomThumbClass = !strips.bottom ? "flex lg:hidden" : !strips.phone ? "hidden lg:flex" : "flex";
   const canOpenLightbox = zoomMode !== "disabled";
   const canHoverZoom = zoomMode === "hover";
   const aspectClass = imageAspectRatio === "square" ? "aspect-square" : imageAspectRatio === "landscape" ? "aspect-[4/3]" : imageAspectRatio === "natural" ? "aspect-auto min-h-[420px]" : "aspect-[4/5] md:aspect-[4/3] lg:aspect-[3/4]";
   const fitClass = imageFit === "contain" ? "object-contain" : "object-cover";
   const badgePositionClass = badgePosition === "top_right" ? "right-3 top-3 sm:right-4 sm:top-4" : badgePosition === "bottom_left" ? "bottom-3 left-3 sm:bottom-4 sm:left-4" : badgePosition === "bottom_right" ? "bottom-3 right-3 sm:bottom-4 sm:right-4" : "left-3 top-3 sm:left-4 sm:top-4";
   const activeIndex = Math.max(visibleImages.findIndex((image) => image === activeImage), 0);
-  const activeZoomImage = getHighResolutionImageUrl(activeImage || fallbackImage);
+  const activeZoomImage = getHighResolutionImageUrl(activeImage || noPhotoImage);
   const previousIndexRef = useRef(activeIndex);
   const previousImageRef = useRef(activeZoomImage);
   const [previousSlideImage, setPreviousSlideImage] = useState("");
@@ -1128,12 +982,12 @@ function ProductGallery({
 
   const showPreviousImage = () => {
     const nextIndex = activeIndex <= 0 ? visibleImages.length - 1 : activeIndex - 1;
-    selectImage(visibleImages[nextIndex] || fallbackImage);
+    selectImage(visibleImages[nextIndex] || noPhotoImage);
   };
 
   const showNextImage = () => {
     const nextIndex = activeIndex >= visibleImages.length - 1 ? 0 : activeIndex + 1;
-    selectImage(visibleImages[nextIndex] || fallbackImage);
+    selectImage(visibleImages[nextIndex] || noPhotoImage);
   };
 
   useEffect(() => {
@@ -1167,8 +1021,8 @@ function ProductGallery({
   }, [activeIndex, activeZoomImage]);
 
   return (
-    <div className={`min-w-0 ${showThumbsLeft ? "lg:grid lg:grid-cols-[92px_minmax(0,1fr)] lg:gap-2" : ""}`}>
-      {showThumbsLeft ? (
+    <div className={`min-w-0 lg:sticky lg:top-24 lg:self-start ${strips.left ? "lg:grid lg:grid-cols-[92px_minmax(0,1fr)] lg:gap-2" : ""}`}>
+      {strips.left ? (
         <div className="order-first hidden max-h-[720px] flex-col gap-2.5 overflow-y-auto pr-0 lg:flex">
           {visibleImages.map((image, index) => (
             <GalleryThumb
@@ -1192,7 +1046,30 @@ function ProductGallery({
             type="button"
             aria-label={`Open larger image for ${productName}`}
             onClick={() => {
+              // A swipe changes the photo; it must not also open the full-screen view.
+              if (swipedRef.current) {
+                swipedRef.current = false;
+                return;
+              }
               if (canOpenLightbox) setLightboxOpen(true);
+            }}
+            onTouchStart={(event) => {
+              swipedRef.current = false;
+              const touch = event.touches[0];
+              if (touch) touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+            }}
+            onTouchEnd={(event) => {
+              const touch = event.changedTouches[0];
+              const start = touchStartRef.current;
+              touchStartRef.current = null;
+              if (!touch || !start || visibleImages.length <= 1) return;
+              const deltaX = touch.clientX - start.x;
+              const deltaY = touch.clientY - start.y;
+              if (Math.abs(deltaX) > 40 && Math.abs(deltaX) > Math.abs(deltaY)) {
+                swipedRef.current = true;
+                if (deltaX > 0) showPreviousImage();
+                else showNextImage();
+              }
             }}
             onPointerEnter={(event) => {
               if (canHoverZoom && event.pointerType === "mouse" && zoomPaneRef.current) {
@@ -1212,15 +1089,12 @@ function ProductGallery({
             }}
             onMouseMove={canHoverZoom ? updateZoomWithMouse : undefined}
             onMouseLeave={closeZoom}
-            className={`product-zoom-frame group relative block w-full overflow-hidden rounded-3xl bg-[#f3f0eb] text-left shadow-[0_20px_55px_rgba(69,48,27,0.1)] ring-1 ring-[#e8dfd2] focus:outline-none focus:ring-2 focus:ring-slate-950 ${canOpenLightbox ? "cursor-zoom-in" : "cursor-default"}`}
+            className={`product-zoom-frame group relative block w-full touch-pan-y overflow-hidden rounded-sm bg-[#f3f0eb] text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${canOpenLightbox ? "cursor-zoom-in" : "cursor-default"}`}
           >
-            <img
+            <StorePhoto
               key={activeZoomImage}
               src={activeZoomImage}
               alt={productName}
-              onError={(event) => {
-                event.currentTarget.src = fallbackImage;
-              }}
               className={`product-zoom-image ${slideDirection === "next" ? "product-image-slide-next" : "product-image-slide-previous"} ${aspectClass} w-full bg-slate-100 ${fitClass} object-center transition duration-500`}
             />
             {previousSlideImage ? (
@@ -1232,7 +1106,7 @@ function ProductGallery({
               />
             ) : null}
             <div className={`absolute ${badgePositionClass} flex flex-wrap gap-2`}>
-              {saleLabel ? <span className="rounded-full bg-slate-950 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-white">{saleLabel}</span> : null}
+              {saleLabel ? <span className="rounded-full bg-accent px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-on-accent">{saleLabel}</span> : null}
               {savingsLabel ? <span className="rounded-full bg-white/95 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-slate-950 shadow-sm">{savingsLabel}</span> : null}
               {isFeatured && !saleLabel ? <span className="rounded-full bg-white/95 px-3 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-slate-950 shadow-sm">Featured</span> : null}
             </div>
@@ -1245,8 +1119,8 @@ function ProductGallery({
           />
         </div>
 
-        {shouldRenderBottomThumbs ? (
-          <div className={`mt-3 flex gap-2 overflow-x-auto pb-1 no-scrollbar ${bottomThumbClass}`}>
+        {strips.bottom || strips.phone ? (
+          <div className={`mt-3 gap-2 overflow-x-auto pb-1 no-scrollbar ${bottomThumbClass}`}>
             {visibleImages.map((image, index) => (
               <GalleryThumb
                 key={`${image}-${index}`}
@@ -1266,7 +1140,7 @@ function ProductGallery({
 
       {lightboxOpen ? (
         <div
-          className="fixed inset-0 z-50 grid place-items-center bg-black/85 p-4"
+          className="fixed inset-0 z-50 flex flex-col bg-white"
           role="dialog"
           aria-modal="true"
           aria-label={`${productName} image gallery`}
@@ -1280,48 +1154,126 @@ function ProductGallery({
             if (!touch || !start || visibleImages.length <= 1) return;
             const deltaX = touch.clientX - start.x;
             const deltaY = touch.clientY - start.y;
-            if (Math.abs(deltaX) > 48 && Math.abs(deltaX) > Math.abs(deltaY)) {
+            if (Math.abs(deltaX) > 70 && Math.abs(deltaX) > Math.abs(deltaY) * 1.6) {
               if (deltaX > 0) showPreviousImage();
               else showNextImage();
             }
             touchStartRef.current = null;
           }}
         >
-          <button type="button" aria-label="Close image gallery" onClick={() => setLightboxOpen(false)} className="absolute right-4 top-4 grid h-11 w-11 place-items-center rounded-full bg-white text-xl font-bold text-slate-950 shadow-sm">
-            ×
-          </button>
-          {visibleImages.length > 1 ? (
-            <>
-              <button type="button" aria-label="Previous image" onClick={showPreviousImage} className="absolute left-4 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white text-xl font-bold text-slate-950 shadow-sm sm:grid">
-                <BackArrowIcon />
-              </button>
-              <button type="button" aria-label="Next image" onClick={showNextImage} className="absolute right-4 top-1/2 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-white text-xl font-bold text-slate-950 shadow-sm sm:grid">
-                <svg viewBox="0 0 20 20" className="h-4 w-4 rotate-180" fill="none" aria-hidden="true">
-                  <path d="M12.5 4.5 7.5 10l5 5.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </button>
-            </>
-          ) : null}
-          <div className="w-full max-w-5xl">
-            <img src={activeZoomImage} alt={productName} className="mx-auto max-h-[82vh] w-auto max-w-full object-contain" />
-            {images.length > 1 ? (
-              <div className="mx-auto mt-4 flex max-w-xl justify-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-                {visibleImages.map((image, index) => (
-                  <GalleryThumb
-                    key={`${image}-${index}-lightbox`}
-                    image={image}
-                    index={index}
-                    productName={productName}
-                    isActive={activeImage === image}
-                    onClick={() => selectImage(image)}
-                    compact
-                  />
-                ))}
-              </div>
-            ) : null}
+          <div className="flex h-14 shrink-0 items-center justify-between px-4 text-sm font-semibold text-slate-950 sm:px-6">
+            <span aria-live="polite">{activeIndex + 1} / {visibleImages.length}</span>
+            <button type="button" aria-label="Close image gallery" onClick={() => setLightboxOpen(false)} className="grid h-10 w-10 place-items-center rounded-full text-2xl leading-none text-slate-950 transition hover:bg-slate-100">
+              ×
+            </button>
           </div>
+          <div className="relative min-h-0 flex-1 px-2 sm:px-16">
+            {visibleImages.length > 1 ? (
+              <>
+                <button type="button" aria-label="Previous image" onClick={showPreviousImage} className="absolute left-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-slate-950 transition hover:bg-slate-100 sm:grid">
+                  <BackArrowIcon />
+                </button>
+                <button type="button" aria-label="Next image" onClick={showNextImage} className="absolute right-3 top-1/2 z-10 hidden h-11 w-11 -translate-y-1/2 place-items-center rounded-full text-slate-950 transition hover:bg-slate-100 sm:grid">
+                  <svg viewBox="0 0 20 20" className="h-4 w-4 rotate-180" fill="none" aria-hidden="true">
+                    <path d="M12.5 4.5 7.5 10l5 5.5" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </button>
+              </>
+            ) : null}
+            <LightboxStage src={activeZoomImage} alt={productName} />
+          </div>
+          {images.length > 1 ? (
+            <div className="flex shrink-0 justify-center gap-2 overflow-x-auto px-4 py-3 no-scrollbar">
+              {visibleImages.map((image, index) => (
+                <GalleryThumb
+                  key={`${image}-${index}-lightbox`}
+                  image={image}
+                  index={index}
+                  productName={productName}
+                  isActive={activeImage === image}
+                  onClick={() => selectImage(image)}
+                  compact
+                />
+              ))}
+            </div>
+          ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function LightboxStage({ src, alt }: { src: string; alt: string }) {
+  const [zoomed, setZoomed] = useState(false);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const frameRef = useRef<HTMLDivElement | null>(null);
+  const drag = useRef({ active: false, moved: false, startX: 0, startY: 0, baseX: 0, baseY: 0 });
+  const SCALE = 2.6;
+
+  useEffect(() => {
+    setZoomed(false);
+    setOffset({ x: 0, y: 0 });
+  }, [src]);
+
+  // Keeps the picture from being dragged past its own edges.
+  const limit = (x: number, y: number) => {
+    const rect = frameRef.current?.getBoundingClientRect();
+    if (!rect) return { x, y };
+    const maxX = (rect.width * (SCALE - 1)) / 2;
+    const maxY = (rect.height * (SCALE - 1)) / 2;
+    return { x: clamp(x, -maxX, maxX), y: clamp(y, -maxY, maxY) };
+  };
+
+  const toggle = (clientX: number, clientY: number) => {
+    if (zoomed) {
+      setZoomed(false);
+      setOffset({ x: 0, y: 0 });
+      return;
+    }
+    const rect = frameRef.current?.getBoundingClientRect();
+    if (!rect) return setZoomed(true);
+    // Zoom toward the point that was clicked.
+    const dx = clientX - (rect.left + rect.width / 2);
+    const dy = clientY - (rect.top + rect.height / 2);
+    setOffset(limit(-dx * (SCALE - 1), -dy * (SCALE - 1)));
+    setZoomed(true);
+  };
+
+  return (
+    <div
+      ref={frameRef}
+      className={`relative mx-auto flex h-full max-h-full w-full touch-none select-none items-center justify-center overflow-hidden ${zoomed ? "cursor-grab active:cursor-grabbing" : "cursor-zoom-in"}`}
+      onPointerDown={(event) => {
+        drag.current = { active: true, moved: false, startX: event.clientX, startY: event.clientY, baseX: offset.x, baseY: offset.y };
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }}
+      onPointerMove={(event) => {
+        if (!drag.current.active || !zoomed) return;
+        const dx = event.clientX - drag.current.startX;
+        const dy = event.clientY - drag.current.startY;
+        if (Math.abs(dx) + Math.abs(dy) > 4) drag.current.moved = true;
+        setOffset(limit(drag.current.baseX + dx, drag.current.baseY + dy));
+      }}
+      onPointerUp={(event) => {
+        const wasDrag = drag.current.moved;
+        drag.current.active = false;
+        if (!wasDrag) toggle(event.clientX, event.clientY);
+      }}
+      onWheel={(event) => {
+        if (event.deltaY < 0 && !zoomed) toggle(event.clientX, event.clientY);
+        if (event.deltaY > 0 && zoomed) toggle(event.clientX, event.clientY);
+      }}
+    >
+      <StorePhoto
+        src={src}
+        alt={alt}
+        draggable={false}
+        className="max-h-full max-w-full object-contain transition-transform duration-300 ease-out"
+        style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${zoomed ? SCALE : 1})`, transitionDuration: drag.current.active && zoomed ? "0ms" : undefined }}
+      />
+      <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/90">
+        {zoomed ? "Drag to look around · click to reset" : "Click or scroll to zoom"}
+      </span>
     </div>
   );
 }
@@ -1331,7 +1283,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 function getHighResolutionImageUrl(image: string) {
-  if (!image) return fallbackImage;
+  if (!image) return noPhotoImage;
 
   try {
     const url = new URL(image);
@@ -1404,82 +1356,18 @@ function GalleryThumb({
         compact ? "h-20 w-20" : "h-[118px] w-full"
       } ${isActive ? "opacity-100 ring-2 ring-slate-950" : "opacity-55 ring-slate-200"}`}
     >
-      <img
+      <StorePhoto
         src={image}
         alt={`${productName} view ${index + 1}`}
-        onError={(event) => {
-          event.currentTarget.src = fallbackImage;
-        }}
         className="h-full w-full object-cover"
       />
     </button>
   );
 }
 
-function ProductOptionSelector({
-  option,
-  selectedValue,
-  onSelect,
-  isChoiceDisabled,
-  helper = null
-}: {
-  option: ReturnType<typeof normalizeProductOptions>[number];
-  selectedValue: string;
-  onSelect: (value: string) => void;
-  isChoiceDisabled: (value: string) => boolean;
-  helper?: ReactNode;
-}) {
-  return (
-    <div className="mt-4 first:mt-0">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-bold text-slate-900">{option.name}</p>
-        {helper ? <div className="text-xs font-semibold text-slate-500">{helper}</div> : null}
-      </div>
-      {option.type === "select" ? (
-        <select
-          value={selectedValue}
-          onChange={(event) => onSelect(event.target.value)}
-          className="mt-2 min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
-        >
-          <option value="">Choose {option.name.toLowerCase()}</option>
-          {option.choices.filter((choice) => choice.enabled !== false).map((choice) => (
-            <option key={choice.id} value={choice.id} disabled={isChoiceDisabled(choice.id)}>
-              {choice.label}{isChoiceDisabled(choice.id) ? " (unavailable)" : ""}
-            </option>
-          ))}
-        </select>
-      ) : (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {option.choices.filter((choice) => choice.enabled !== false).map((choice) => {
-            const isSelected = selectedValue === choice.id;
-            const disabled = isChoiceDisabled(choice.id);
-            const swatchStyle = option.type === "color" && choice.colorHex ? { backgroundColor: choice.colorHex } : undefined;
-            return (
-              <button
-                key={choice.id}
-                type="button"
-                aria-pressed={isSelected}
-                aria-label={`${disabled ? "Unavailable" : "Select"} ${choice.label} for ${option.name}`}
-                disabled={disabled}
-                onClick={() => onSelect(choice.id)}
-                className={`inline-flex min-h-11 items-center gap-2 rounded-2xl border px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${
-                  isSelected ? "border-slate-950 bg-slate-950 text-white" : disabled ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 line-through" : "border-slate-300 bg-white text-slate-700 hover:border-slate-950"
-                }`}
-              >
-                {option.type === "color" ? <span className="h-4 w-4 rounded-full border border-black/10 bg-slate-200 shadow-sm" style={swatchStyle} /> : null}
-                {choice.label}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
 function VariantSummary({ label, selectedOptions, selectedSku, stockLabel }: { label: string; selectedOptions: SelectedOptionSnapshot[]; selectedSku: string; stockLabel: string }) {
   return (
-    <section className="mt-5 rounded-3xl border border-[#e8dfd2] bg-[#fbfaf8] p-5">
+    <section className="mt-4 border-y border-[#eee5d8] py-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">{label}</p>
@@ -1506,6 +1394,8 @@ function ProductLongFormSections({
   sections,
   product,
   settings,
+  rates,
+  currency,
   attributes,
   showAttributes,
   attributesTitle,
@@ -1517,7 +1407,9 @@ function ProductLongFormSections({
   sections: ProductPageInfoSection[];
   product: Product;
   settings: DetailSettings;
-  attributes: ReturnType<typeof visibleAttributes>;
+  rates: DeliveryRate[];
+  currency: string;
+  attributes: NonNullable<Product["attributes"]>;
   showAttributes: boolean;
   attributesTitle: string;
   mobileAttributesMode: "accordion" | "stacked";
@@ -1532,24 +1424,43 @@ function ProductLongFormSections({
     }
 
     if (section.id === "sizeGuide") {
-      if (!settings.productPageShowSizeGuide || !product.sizes?.length) return null;
+      if (settings.productPageShowSizeGuide === false || !normalizeProductOptions(product).some((option) => option.key === "size")) return null;
+      const chart = productSizeChart(product);
+      if (!chart && !section.content && !settings.productPageSizeGuideUrl) return null;
       return (
         <div className="space-y-3 text-sm leading-6 text-slate-600">
-          <p>{section.content || "Use the available size options as a guide before ordering. If unsure, contact support before checkout."}</p>
-          {settings.productPageSizeGuideUrl ? <Link to={settings.productPageSizeGuideUrl} className="font-bold text-slate-950 underline underline-offset-4">{settings.productPageSizeGuideLabel || "Open size guide"}</Link> : null}
+          {section.content ? <p className="whitespace-pre-line">{section.content}</p> : null}
+          {chart ? <SizeTable chart={chart} /> : null}
+          {!chart && settings.productPageSizeGuideUrl ? <Link to={settings.productPageSizeGuideUrl} className="font-bold text-slate-950 underline underline-offset-4">{settings.productPageSizeGuideLabel || "Open size guide"}</Link> : null}
         </div>
       );
     }
 
     if (section.id === "shipping") {
       if (!showShippingInfo) return null;
-      return <p className="text-sm leading-7 text-slate-600">{section.content || settings.productPageShippingInfoText || "Orders are prepared with care and delivered through the store delivery setup."}</p>;
+      const words = ownWords(section.content) || ownWords(settings.productPageShippingInfoText);
+      if (!words && !rates.length) return null;
+      return (
+        <div className="space-y-3 text-sm leading-7 text-slate-600">
+          {words ? <p className="whitespace-pre-line">{words}</p> : null}
+          <DeliveryRates rates={rates} currency={currency} />
+        </div>
+      );
     }
 
     if (section.id === "returns") {
+      const words = ownWords(section.content);
+      const takesReturns = (settings.returnDays ?? 0) > 0;
+      if (!words && !takesReturns && !settings.returnPolicyUrl) return null;
       return (
         <div className="space-y-3 text-sm leading-7 text-slate-600">
-          <p>{section.content || "Exchange and return support is available for eligible items according to store policy."}</p>
+          {words ? <p className="whitespace-pre-line">{words}</p> : null}
+          {takesReturns ? (
+            <p>
+              You can ask for a return or an exchange within {settings.returnDays} {settings.returnDays === 1 ? "day" : "days"} after delivery, on the page{" "}
+              <Link to="/track-order" className="font-bold text-slate-950 underline underline-offset-4">Track your order</Link>.
+            </p>
+          ) : null}
           {settings.returnPolicyUrl ? <Link to={settings.returnPolicyUrl} className="font-bold text-slate-950 underline underline-offset-4">View return policy</Link> : null}
         </div>
       );
@@ -1567,11 +1478,11 @@ function ProductLongFormSections({
     }
 
     if (section.id === "faqs") {
-      return <p className="text-sm leading-7 text-slate-600">{section.content || "Product FAQs can be connected here when product-specific FAQ data is available."}</p>;
+      return section.content ? <p className="text-sm leading-7 text-slate-600">{section.content}</p> : null;
     }
 
     if (section.id === "reviews") {
-      return <p className="text-sm leading-7 text-slate-600">{section.content || "Customer review highlights can appear here when product-specific review data is available."}</p>;
+      return section.content ? <p className="text-sm leading-7 text-slate-600">{section.content}</p> : null;
     }
 
     return null;
@@ -1581,7 +1492,7 @@ function ProductLongFormSections({
     .map((section) => ({
       ...section,
       label:
-        section.id === "shipping" ? section.label || settings.productPageShippingInfoTitle || "Shipping" :
+        section.id === "shipping" ? section.label || ownWords(settings.productPageShippingInfoTitle) || "Delivery" :
         section.id === "care" ? section.label || settings.productPageCareInfoTitle || "Care instructions" :
         section.id === "specifications" || section.id === "dynamicAttributes" ? section.label || attributesTitle :
         section.label || "Product information",
@@ -1631,7 +1542,7 @@ function ProductLongFormSections({
   );
 }
 
-function ProductAttributesSection({ attributes, displayMode, showGroups }: { attributes: ReturnType<typeof visibleAttributes>; displayMode: AttributeDisplayMode; showGroups: boolean }) {
+function ProductAttributesSection({ attributes, displayMode, showGroups }: { attributes: NonNullable<Product["attributes"]>; displayMode: AttributeDisplayMode; showGroups: boolean }) {
   const groups = attributes.reduce<Array<{ label: string; attributes: typeof attributes }>>((collection, attribute) => {
     const label = showGroups ? attribute.groupLabel?.trim() || "Product details" : "Product details";
     const existing = collection.find((group) => group.label === label);
@@ -1649,7 +1560,7 @@ function ProductAttributesSection({ attributes, displayMode, showGroups }: { att
           {showGroups ? <h3 className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">{group.label}</h3> : null}
           <dl className={displayMode === "stacked" ? "mt-3 grid gap-3 sm:grid-cols-2" : "mt-3 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200"}>
             {group.attributes.map((attribute) => {
-              const value = formatProductAttributeValue(attribute);
+              const value = attributeText(attribute);
               if (!value) return null;
               return (
                 <div key={attribute.id} className={displayMode === "stacked" ? "rounded-xl border border-slate-200 bg-[#fbfaf8] px-4 py-3" : "grid gap-1 bg-white px-4 py-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4"}>
@@ -1671,7 +1582,7 @@ function ProductAttributesSection({ attributes, displayMode, showGroups }: { att
   );
 }
 
-function NoticeBox({ notice, floating = false }: { notice: Notice; floating?: boolean }) {
+function NoticeBox({ notice, floating = false, signInUrl }: { notice: Notice; floating?: boolean; signInUrl: string }) {
   const styles = {
     success: "border-emerald-200 bg-emerald-50 text-emerald-700",
     warning: "border-amber-200 bg-amber-50 text-amber-800",
@@ -1679,8 +1590,8 @@ function NoticeBox({ notice, floating = false }: { notice: Notice; floating?: bo
   };
 
   return (
-    <div className={`${floating ? "fixed left-4 right-4 top-4 z-50 mx-auto max-w-md shadow-xl" : "mt-4"} rounded-2xl border px-4 py-3 text-sm font-semibold ${styles[notice.tone]}`}>
-      {notice.text} {notice.tone === "warning" ? <Link to="/account" className="underline">Account</Link> : null}
+    <div role="status" className={`${floating ? "fixed left-4 right-4 top-4 z-50 mx-auto max-w-md shadow-xl" : "mt-4"} rounded-2xl border px-4 py-3 text-sm font-semibold ${styles[notice.tone]}`}>
+      {notice.text} {notice.tone === "warning" ? <Link to={signInUrl} className="underline underline-offset-4">Sign in</Link> : null}{notice.tone === "success" && /cart|bag|basket/i.test(notice.text) ? <Link to="/cart" className="ml-1 font-black underline underline-offset-4">View bag</Link> : null}
     </div>
   );
 }
@@ -1688,53 +1599,45 @@ function NoticeBox({ notice, floating = false }: { notice: Notice; floating?: bo
 function ProductTrustBlocks({ blocks, layout }: { blocks: ProductPageTrustBlock[]; layout: "compact" | "cards" | "inline" }) {
   const containerClass =
     layout === "inline"
-      ? "mt-6 space-y-3 border-t border-slate-200 pt-5"
+      ? "mt-6 space-y-4 border-t border-slate-200 pt-5"
       : layout === "cards"
         ? "mt-6 grid gap-3 sm:grid-cols-2"
-        : "mt-6 grid gap-3 border-t border-slate-200 pt-5 sm:grid-cols-2";
+        : "mt-6 divide-y divide-slate-200 rounded-lg border border-slate-200 bg-slate-50/60";
+  const itemClass = layout === "cards" ? "flex items-start gap-3 rounded-lg border border-slate-200 p-4" : layout === "inline" ? "flex items-start gap-3" : "flex items-start gap-3 px-4 py-3";
 
   return (
-    <div className={containerClass}>
+    <ul className={containerClass}>
       {blocks.map((block) => (
-        <article
-          key={block.id}
-          className={
-            layout === "inline"
-              ? "flex items-start gap-3 rounded-xl bg-white"
-              : layout === "cards"
-                ? "rounded-2xl border border-slate-200 bg-[#fbfaf8] p-4 shadow-sm"
-                : "rounded-xl bg-[#fbfaf8] px-4 py-3 ring-1 ring-slate-200/70"
-          }
-        >
-          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xs font-black ${layout === "inline" ? "bg-slate-100 text-slate-700" : "bg-white text-slate-950 ring-1 ring-slate-200"}`} aria-hidden="true">
-            {trustIconLabel(block.icon)}
-          </span>
+        <li key={block.id} className={itemClass}>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+            {trustIconPath(block.icon)}
+          </svg>
           <div className="min-w-0">
-            <h3 className="text-xs font-black uppercase tracking-[0.16em] text-slate-500">{block.title || "Store support"}</h3>
-            {block.text ? <p className="mt-1 text-sm font-semibold leading-6 text-slate-800">{block.text}</p> : null}
+            <h3 className="text-sm font-semibold leading-5 text-slate-900">{block.title || "Store support"}</h3>
+            {block.text ? <p className="mt-0.5 text-xs leading-5 text-slate-500">{block.text}</p> : null}
           </div>
-        </article>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
-function trustIconLabel(icon: ProductPageTrustBlock["icon"]) {
-  if (icon === "truck") return "D";
-  if (icon === "refresh") return "R";
-  if (icon === "shield") return "S";
-  if (icon === "support") return "?";
-  if (icon === "payment") return "$";
-  return "✓";
+function trustIconPath(icon: ProductPageTrustBlock["icon"]) {
+  if (icon === "truck") return <><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z" /><circle cx="7" cy="17.5" r="1.5" /><circle cx="17" cy="17.5" r="1.5" /></>;
+  if (icon === "refresh") return <><path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5" /><path d="M4 4v4.5h4.5" /></>;
+  if (icon === "shield") return <><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.700 7-5.500 7-10V6Z" /><path d="m9 12 2 2 4-4" /></>;
+  if (icon === "support") return <><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><path d="M4 14h3v5H5a1 1 0 0 1-1-1ZM20 14h-3v5h2a1 1 0 0 0 1-1Z" /></>;
+  if (icon === "payment") return <><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18M7 14.500h3" /></>;
+  return <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>;
 }
 
 function DetailAccordion({ title, children, open = false }: { title: string; children: ReactNode; open?: boolean }) {
   return (
-    <details open={open} className="border-b border-slate-200 last:border-b-0">
+    <details open={open} className="group border-b border-slate-200 last:border-b-0">
       <summary className="flex min-h-14 cursor-pointer list-none items-center px-5 py-4 text-sm font-bold text-slate-950 marker:hidden">
-        <span className="flex items-center justify-between gap-4">
+        <span className="flex w-full items-center justify-between gap-4">
           {title}
-          <span aria-hidden="true" className="text-lg font-light text-slate-400">+</span>
+          <span aria-hidden="true" className="text-lg font-light text-slate-400 transition-transform group-open:rotate-45">+</span>
         </span>
       </summary>
       <div className="px-5 pb-5">{children}</div>

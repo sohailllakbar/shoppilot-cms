@@ -19,7 +19,9 @@ export const heroTransitionEffects = ["fade", "slide", "zoom"] as const;
 export const heroDeviceVisibility = ["desktop", "tablet", "mobile"] as const;
 export const heroHeadingTags = ["h1", "h2"] as const;
 export const heroImageRatios = ["ecommerce_16_7", "wide_21_9", "portrait_4_5", "square_1_1", "natural"] as const;
-export const heroSizes = ["compact", "standard", "tall", "screen"] as const;
+// "adapt" sizes the hero from the uploaded image's own aspect ratio instead of
+// a fixed height bucket, so the photo is never cropped at any viewport width.
+export const heroSizes = ["compact", "standard", "tall", "screen", "adapt"] as const;
 export const heroImageCropModes = ["cover", "contain"] as const;
 export const heroDesignedBannerDisplays = ["full_bleed", "contained", "fit_width"] as const;
 export const heroLinkTargets = ["same_tab", "new_tab"] as const;
@@ -35,13 +37,44 @@ const heroSlideSchema = new Schema(
     imageAlt: { type: String, default: "", trim: true },
     primaryButtonText: { type: String, default: "Shop Now", trim: true },
     primaryButtonLink: { type: String, default: "/products", trim: true },
+    showPrimaryButton: { type: Boolean, default: true, required: true },
     secondaryButtonText: { type: String, default: "", trim: true },
     secondaryButtonLink: { type: String, default: "", trim: true },
+    showSecondaryButton: { type: Boolean, default: false, required: true },
     sortOrder: { type: Number, default: 0, min: 0 },
     isActive: { type: Boolean, default: true, required: true }
   },
   { _id: true }
 );
+
+/** The draft/published pair a builder-based layout keeps on the hero document. */
+const layoutDraftFields = () => ({
+  draft: { type: Schema.Types.Mixed, default: null },
+  published: { type: Schema.Types.Mixed, default: null },
+  // Bumped on every draft save / publish / discard; the editor sends back
+  // the one it loaded so a stale tab can't silently overwrite a newer save.
+  revision: { type: Number, default: 0, min: 0 },
+  draftSavedAt: { type: Date, default: null },
+  draftSavedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  publishedAt: { type: Date, default: null },
+  publishedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+  // The last few published versions, newest last, so a merchant can look back
+  // and restore one (into the draft — never straight to live). Capped on write.
+  history: {
+    type: [
+      new Schema(
+        {
+          config: { type: Schema.Types.Mixed, required: true },
+          publishedAt: { type: Date, required: true },
+          publishedBy: { type: Schema.Types.ObjectId, ref: "User", default: null }
+        },
+        // Keep empty objects (e.g. responsive overrides) exactly as published.
+        { _id: true, minimize: false }
+      )
+    ],
+    default: []
+  }
+});
 
 const heroSectionSchema = new Schema(
   {
@@ -135,6 +168,17 @@ const heroSectionSchema = new Schema(
 
     headingTag: { type: String, enum: heroHeadingTags, default: "h1", required: true },
     buttonAriaLabel: { type: String, default: "", trim: true },
+
+    // The Text Over Image and Split layouts' versioned configurations, one
+    // field each, both written only by heroLayoutDraft.service.ts. `draft` is
+    // what the editor works on; `published` is the only copy the public site
+    // is ever allowed to read. They are separate fields on purpose — saving or
+    // previewing a draft cannot reach the storefront by construction.
+    // Each holds a document validated by its own *.validation.ts.
+    textOverImage: layoutDraftFields(),
+    split: layoutDraftFields(),
+    banner: layoutDraftFields(),
+    slider: layoutDraftFields(),
     updatedBy: { type: Schema.Types.ObjectId, ref: "User", default: null }
   },
   { timestamps: true }

@@ -2,13 +2,15 @@ import type { Request, RequestHandler } from "express";
 import {
   createProduct,
   deleteProduct,
+  getLiveProductBySlug,
   getProductById,
+  getProductFilters,
   listProducts,
   updateProduct
 } from "../services/product.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
-import type { ListProductsQuery } from "../validators/product.validation.js";
+import type { ListProductsQuery, ProductFiltersQuery } from "../validators/product.validation.js";
 
 const readAuthUserId = (req: Request) => {
   if (!req.authUser) {
@@ -53,6 +55,26 @@ export const listProductsController: RequestHandler = async (req, res, next) => 
 export const getProductController: RequestHandler = async (req, res, next) => {
   try {
     const product = await getProductById(readIdParam(req));
+
+    sendSuccess(res, 200, "Product fetched successfully", { product });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getProductFiltersController: RequestHandler = async (req, res, next) => {
+  try {
+    const filters = await getProductFilters(req.query as unknown as ProductFiltersQuery);
+
+    sendSuccess(res, 200, "Product filters fetched successfully", { filters });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getProductBySlugController: RequestHandler = async (req, res, next) => {
+  try {
+    const product = await getLiveProductBySlug(req.params.slug ?? "");
 
     sendSuccess(res, 200, "Product fetched successfully", { product });
   } catch (error) {

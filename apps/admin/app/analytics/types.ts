@@ -83,6 +83,8 @@ export type OrderAnalytics = {
   delivered: number;
   cancelled: number;
   statusBreakdown: Array<{ status: string; count: number }>;
+  /** Not paid and not cancelled. */
+  outstanding: number;
   paymentBreakdown: Array<{ paymentStatus: string; count: number }>;
 };
 
@@ -136,7 +138,10 @@ export type OnboardingStep = {
   id: string;
   label: string;
   description: string;
+  /** Empty when nothing in the admin can fix it. */
   href: string;
+  /** Customers are misled or orders go wrong until this is fixed. */
+  required: boolean;
   done: boolean;
 };
 
@@ -145,6 +150,7 @@ export type OnboardingStatus = {
   steps: OnboardingStep[];
   completedCount: number;
   totalCount: number;
+  requiredLeft: number;
 };
 
 export type RecentActivity = {

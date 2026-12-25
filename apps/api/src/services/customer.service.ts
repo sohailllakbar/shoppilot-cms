@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { CartModel } from "../models/cart.model.js";
 import { ContactMessageModel } from "../models/contactMessage.model.js";
 import { CustomerProfileModel } from "../models/customerProfile.model.js";
@@ -164,7 +164,7 @@ const buildEmailCustomerResponse = async (email: string, adminId?: string | null
 };
 
 export const listCustomers = async (query: ListCustomersQuery, adminId?: string | null) => {
-  const filter: FilterQuery<UserDocument> = { role: "customer" };
+  const filter: QueryFilter<UserDocument> = { role: "customer" };
   if (query.search) {
     const pattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [{ name: pattern }, { email: pattern }];
@@ -172,7 +172,7 @@ export const listCustomers = async (query: ListCustomersQuery, adminId?: string 
   if (query.isActive !== undefined) filter.isActive = query.isActive;
 
   if (query.status || query.tag) {
-    const profileFilter: FilterQuery<unknown> = {};
+    const profileFilter: QueryFilter<unknown> = {};
     if (query.status) profileFilter.status = query.status;
     if (query.tag) profileFilter.tags = query.tag;
     const profiles = await CustomerProfileModel.find(profileFilter).select("email");
@@ -206,14 +206,27 @@ export const getCustomerByEmail = (email: string, adminId?: string | null) => bu
 
 export const getAuthenticatedCustomerAccount = async (userId: string, query: CustomerMeQuery) => {
   const customer = await getCustomerOrThrow(userId);
-  const normalizedEmail = normalizeEmail(customer.email);
-  const [account, orders] = await Promise.all([
-    buildCustomerResponse(customer),
-    OrderModel.find({ customerEmail: normalizedEmail }).sort({ createdAt: -1 }).limit(query.limit)
+  const [cart, wishlistItems, orders] = await Promise.all([
+    CartModel.findOne({ user: customer._id }).select("totalItems subtotal").lean(),
+    WishlistModel.countDocuments({ user: customer._id }),
+    // Anyone can register with somebody else's email, so an email alone only matches old orders,
+    // which could only be placed with an account.
+    OrderModel.find({ $or: [{ customer: customer._id }, { customer: null, isGuest: { $ne: true }, customerEmail: normalizeEmail(customer.email) }] })
+      .sort({ createdAt: -1 })
+      .limit(query.limit)
   ]);
 
+  // Not the admin's view of a customer, which holds the shop's private notes and tags.
   return {
-    customer: account,
+    customer: {
+      id: customer.id,
+      name: customer.name,
+      email: customer.email,
+      role: customer.role,
+      isActive: customer.isActive,
+      createdAt: customer.createdAt,
+      stats: { cartItems: cart?.totalItems ?? 0, cartSubtotal: cart?.subtotal ?? 0, wishlistItems }
+    },
     orders
   };
 };

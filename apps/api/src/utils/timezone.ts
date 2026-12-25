@@ -86,3 +86,63 @@ export const safeTimeZone = (timezone: string | null | undefined): string => {
     return "UTC";
   }
 };
+
+/**
+ * Re-anchors a date-only admin selection (e.g. an <input type="date">
+ * submission, which z.coerce.date() parses as UTC midnight for that
+ * calendar date) to real store-local day boundaries: "start" becomes local
+ * midnight on that day, "end" becomes the last instant (23:59:59.999) of
+ * that day in local time. Left as UTC midnight, a schedule window would
+ * start/stop hours off from the store's actual midnight for any store
+ * outside UTC. Shared by every CMS section with a schedule field
+ * (announcement bar, hero, ...) rather than each keeping its own copy.
+ */
+export const resolveScheduleBoundary = (date: Date, boundary: "start" | "end", timeZone: string): Date => {
+  // The calendar date components straight off the UTC-midnight instant
+  // z.coerce.date() produced are exactly the Y/M/D the merchant chose —
+  // reading them with the UTC getters (not local ones) is what recovers
+  // that original selection correctly regardless of what timezone this
+  // server process itself happens to run in.
+  const year = date.getUTCFullYear();
+  const month = date.getUTCMonth();
+  const day = date.getUTCDate();
+
+  if (boundary === "start") {
+    return startOfDayInTimeZone(new Date(Date.UTC(year, month, day, 12)), timeZone);
+  }
+
+  // End of day = the instant right before the *next* local day starts.
+  // Date.UTC correctly rolls `day + 1` into the next month/year when needed.
+  const nextLocalDayStart = startOfDayInTimeZone(new Date(Date.UTC(year, month, day + 1, 12)), timeZone);
+  return new Date(nextLocalDayStart.getTime() - 1);
+};
+
+/**
+ * The inverse of resolveScheduleBoundary: given a boundary instant it
+ * already produced (store-local midnight, or store-local end-of-day), reads
+ * back the "YYYY-MM-DD" the merchant originally chose — in the store's
+ * timezone, not the server's or the reader's.
+ *
+ * This matters because the two boundary kinds land on different UTC
+ * calendar dates for the same local day (start = local 00:00, end = local
+ * 23:59:59.999, e.g. Dec 25 local in UTC+5 is `Dec 24T19:00Z` for start but
+ * `Dec 25T18:59:59.999Z` for end) — so naively slicing either ISO string's
+ * first 10 characters reads the *UTC* calendar date, which is one day
+ * behind the local one for any store east of UTC on the "start" boundary.
+ * Left uncorrected, an admin form that round-trips a schedule date through
+ * this slice-only approach drifts the schedule a day earlier on every save
+ * that doesn't touch the date fields at all.
+ */
+export const toLocalDateInput = (date: Date | null, timeZone: string): string | null => {
+  if (!date) return null;
+
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+
+  // en-CA formats as YYYY-MM-DD, exactly what <input type="date"> expects.
+  return formatter.format(date);
+};

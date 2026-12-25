@@ -115,7 +115,7 @@ const defaultOverview: Overview = {
 };
 
 const quickActions = [
-  { label: "Add product", href: "/products#create-product", icon: Package, description: "Create a new storefront item" },
+  { label: "Add product", href: "/products/new", icon: Package, description: "Create a new storefront item" },
   { label: "Review orders", href: "/orders", icon: ShoppingCart, description: "Process customer purchases" },
   { label: "Moderate reviews", href: "/reviews", icon: Star, description: "Approve customer feedback" },
   { label: "Edit homepage", href: "/website-builder/pages/home/sections/hero", icon: Award, description: "Polish the storefront entry" }
@@ -227,8 +227,7 @@ export default function DashboardPage() {
     }
   };
 
-  const unpaidPayments = orders?.paymentBreakdown.find((item) => item.paymentStatus === "unpaid")?.count ?? 0;
-  const failedPayments = orders?.paymentBreakdown.find((item) => item.paymentStatus === "failed")?.count ?? 0;
+  const unpaidPayments = orders?.outstanding ?? 0;
   const processingOrders = orders?.processing ?? 0;
   const recentOrders = (activity?.recentOrders ?? []) as Array<Record<string, unknown>>;
   const topProducts = products?.topSellingProducts ?? [];
@@ -240,7 +239,7 @@ export default function DashboardPage() {
         label: "Pending orders",
         value: overview.pendingOrders,
         detail: overview.pendingOrders > 0 ? "Waiting for review or confirmation" : "No pending orders",
-        href: "/orders",
+        href: "/orders?status=pending",
         tone: overview.pendingOrders > 0 ? "amber" : "emerald",
         icon: Clock,
         loading: overviewSWR.isLoading
@@ -249,22 +248,18 @@ export default function DashboardPage() {
         label: "Processing orders",
         value: processingOrders,
         detail: processingOrders > 0 ? "Move orders toward shipping" : "No processing backlog",
-        href: "/orders",
+        href: "/orders?status=processing",
         tone: processingOrders > 0 ? "sky" : "emerald",
         icon: ShoppingCart,
         loading: ordersSWR.isLoading
       },
       {
-        label: "Unpaid payments",
+        label: "Orders to collect money for",
         value: unpaidPayments,
         detail:
-          failedPayments > 0
-            ? `${formatNumber(failedPayments)} failed payments also need review`
-            : unpaidPayments > 0
-              ? "Awaiting payment confirmation or collection"
-              : "No unpaid payment follow-up needed",
-        href: "/payments",
-        tone: unpaidPayments > 0 || failedPayments > 0 ? "amber" : "emerald",
+          unpaidPayments > 0 ? "Not paid yet" : "Nothing left to collect",
+        href: "/orders?payment=outstanding",
+        tone: unpaidPayments > 0 ? "amber" : "emerald",
         icon: CreditCard,
         loading: ordersSWR.isLoading
       },
@@ -292,7 +287,7 @@ export default function DashboardPage() {
       if (leftHealthy !== rightHealthy) return leftHealthy - rightHealthy;
       return right.value - left.value;
     });
-  }, [failedPayments, overview.lowStockProducts, overview.pendingOrders, overviewSWR.isLoading, ordersSWR.isLoading, processingOrders, unpaidPayments]);
+  }, [overview.lowStockProducts, overview.pendingOrders, overviewSWR.isLoading, ordersSWR.isLoading, processingOrders, unpaidPayments]);
 
   const healthItems = useMemo(
     () => [
@@ -403,7 +398,7 @@ export default function DashboardPage() {
             </div>
           ) : null}
 
-          {onboardingSWR.data && !onboardingSWR.data.dismissed ? (
+          {onboardingSWR.data && (!onboardingSWR.data.dismissed || onboardingSWR.data.requiredLeft > 0) ? (
             <OnboardingCard status={onboardingSWR.data} onDismiss={() => void dismissOnboarding()} dismissing={isDismissingOnboarding} />
           ) : null}
 
@@ -1079,58 +1074,96 @@ function EmptyState({ title, text }: { title: string; text: string }) {
 }
 
 function OnboardingCard({ status, onDismiss, dismissing }: { status: OnboardingStatus; onDismiss: () => void; dismissing: boolean }) {
-  const allDone = status.completedCount === status.totalCount;
+  const open = status.steps.filter((step) => !step.done);
+  const mustFix = open.filter((step) => step.required);
+  // Once dismissed, only real problems bring the card back.
+  const suggestions = status.dismissed ? [] : open.filter((step) => !step.required);
+  const done = status.dismissed ? [] : status.steps.filter((step) => step.done);
   const progressPercent = Math.round((status.completedCount / status.totalCount) * 100);
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-emerald-500/20 bg-zinc-950 shadow-2xl">
+    <section className={`overflow-hidden rounded-3xl border bg-zinc-950 shadow-2xl ${mustFix.length ? "border-amber-500/40" : "border-emerald-500/20"}`}>
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 bg-zinc-900 px-5 py-5">
         <div className="min-w-0">
-          <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Getting Started</p>
-          <h2 className="font-admin-heading mt-2 text-2xl font-semibold tracking-tight text-white">
-            {allDone ? "You're all set up!" : "Finish setting up your store"}
+          <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">
+            {mustFix.length
+              ? `Fix ${mustFix.length === 1 ? "1 thing" : `${mustFix.length} things`} before you sell`
+              : suggestions.length
+                ? "Your store is ready to sell"
+                : "You're all set up!"}
           </h2>
-          <p className="mt-1 text-sm text-zinc-400">
-            {allDone
-              ? "Every core setup step is complete — dismiss this card whenever you're ready."
-              : `${status.completedCount} of ${status.totalCount} steps complete.`}
+          <p className="mt-1 text-sm leading-6 text-zinc-400">
+            {status.completedCount} of {status.totalCount} steps done. This list updates by itself.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onDismiss}
-          disabled={dismissing}
-          className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-bold uppercase tracking-[0.1em] text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <X className="h-3.5 w-3.5" />
-          Dismiss
-        </button>
+        {mustFix.length ? null : (
+          <button
+            type="button"
+            onClick={onDismiss}
+            disabled={dismissing}
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <X className="h-4 w-4" />
+            Hide this list
+          </button>
+        )}
       </div>
-      <div className="p-5">
+      <div className="space-y-6 p-5">
         <div className="h-2 overflow-hidden rounded-full bg-zinc-800">
           <div className="h-full rounded-full bg-emerald-400 transition-all" style={{ width: `${progressPercent}%` }} />
         </div>
-        <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-3">
-          {status.steps.map((step) => (
-            <Link
-              key={step.id}
-              href={step.href}
-              className="group flex min-w-0 items-start gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4 transition hover:border-emerald-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950"
-            >
-              {step.done ? (
-                <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
-              ) : (
-                <Circle className="h-5 w-5 shrink-0 text-zinc-600 group-hover:text-emerald-400" />
-              )}
-              <div className="min-w-0">
-                <p className={`truncate font-semibold ${step.done ? "text-zinc-500 line-through" : "text-white"}`}>{step.label}</p>
-                <p className="mt-1 text-xs leading-5 text-zinc-500">{step.description}</p>
-              </div>
-            </Link>
-          ))}
-        </div>
+        {mustFix.length ? <SetupStepList title="Fix these first" steps={mustFix} /> : null}
+        {suggestions.length ? <SetupStepList title="Good to have" steps={suggestions} /> : null}
+        {done.length ? (
+          <details>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-zinc-400 transition hover:text-white">Show {done.length} finished {done.length === 1 ? "step" : "steps"}</summary>
+            <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {done.map((step) => (
+                <li key={step.id} className="flex items-center gap-2 text-sm leading-6 text-zinc-400">
+                  <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+                  {step.label}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
       </div>
     </section>
+  );
+}
+
+function SetupStepList({ title, steps }: { title: string; steps: OnboardingStatus["steps"] }) {
+  return (
+    <div>
+      <h3 className="text-sm font-semibold text-zinc-300">{title}</h3>
+      <ul className="mt-3 grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
+        {steps.map((step) => {
+          const Icon = step.required ? AlertTriangle : Circle;
+          const content = (
+            <>
+              <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${step.required ? "text-amber-400" : "text-zinc-500"}`} />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold leading-6 text-white">{step.label}</span>
+                <span className="mt-1 block break-words text-sm leading-6 text-zinc-400">{step.description}</span>
+              </span>
+              {step.href ? <ArrowRight className="mt-0.5 h-5 w-5 shrink-0 text-zinc-500 transition group-hover:text-white" /> : null}
+            </>
+          );
+          const box = `flex h-full items-start gap-3 rounded-2xl border p-4 ${step.required ? "border-amber-500/30 bg-amber-500/5" : "border-zinc-800 bg-zinc-900/60"}`;
+          return (
+            <li key={step.id}>
+              {step.href ? (
+                <Link href={step.href} className={`group ${box} transition hover:border-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60`}>
+                  {content}
+                </Link>
+              ) : (
+                <div className={box}>{content}</div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

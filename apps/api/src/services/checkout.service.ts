@@ -5,11 +5,18 @@ import { OrderModel } from "../models/order.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { normalizeCity, quoteDelivery } from "../utils/delivery.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
+import { availablePaymentMethods } from "../utils/payment-methods.js";
+import { assertOptionsChosen } from "../utils/product-options.js";
+import { orderingClosedReason } from "../utils/store-open.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD } from "../utils/stock.js";
 import { applyCouponToAmount } from "./coupon.service.js";
 import { createSystemNotification } from "./notification.service.js";
+import { readDeliveryRules } from "./shipping.service.js";
+import { quoteTax } from "./tax.service.js";
+import { sendNewOrderAlert, sendOrderConfirmation } from "./orderEmail.service.js";
 import type { CheckoutInput, CheckoutSummaryInput } from "../validations/checkout.validation.js";
 
 type ProductDocument = Product & {
@@ -34,6 +41,8 @@ type CheckoutItem = {
   }>;
   /** Effective stock read at build time, before this order's decrement — used to detect a low-stock threshold crossing. Not persisted on the order. */
   stockBeforeOrder: number;
+  /** For taxes on some categories only. Not persisted on the order. */
+  category: string;
 };
 
 type ProductVariantSnapshot = {
@@ -123,16 +132,14 @@ const getSnapshotImage = (product: ProductDocument, variant?: ProductVariantSnap
   return product.images[0] ?? "";
 };
 
-const assertPaymentMethodEnabled = async (paymentMethod: CheckoutInput["paymentMethod"]) => {
+const assertCanOrder = async (paymentMethod: CheckoutInput["paymentMethod"], isGuest: boolean) => {
   const settings = await SettingsModel.findOne({}).lean();
-  const isEnabled =
-    paymentMethod === "cash_on_delivery"
-      ? settings?.cashOnDeliveryEnabled !== false
-      : paymentMethod === "bank_transfer"
-        ? settings?.bankTransferEnabled === true
-        : settings?.onlinePaymentEnabled === true;
+  // The storefront hides checkout too, but a page opened before the store closed can still send an order.
+  const closedReason = orderingClosedReason(settings);
+  if (closedReason) throw new ApiError(409, closedReason);
+  if (isGuest && settings?.guestCheckoutEnabled === false) throw new ApiError(403, "Please sign in to place your order");
 
-  if (!isEnabled) {
+  if (!availablePaymentMethods(settings).includes(paymentMethod)) {
     throw new ApiError(400, "Selected payment method is not available");
   }
 };
@@ -157,6 +164,8 @@ const buildCheckoutItems = async (cart: Cart, session?: ClientSession) => {
 
   for (const cartItem of cart.items) {
     const product = await readProductForCheckout(cartItem.product.toString(), session);
+    // Catches bags saved before a size was required, or whose size has since been removed.
+    assertOptionsChosen(product, cartItem.selectedOptions ?? []);
     const variant = resolveCartVariant(product, cartItem.variantId, cartItem.optionSignature);
     const availableStock = variant?.stock ?? product.stock;
 
@@ -177,28 +186,16 @@ const buildCheckoutItems = async (cart: Cart, session?: ClientSession) => {
       variantTitle: variant?.title ?? cartItem.variantTitle ?? "",
       sku: variant?.sku || cartItem.sku || product.sku,
       selectedOptions: cartItem.selectedOptions ?? [],
-      stockBeforeOrder: availableStock
+      stockBeforeOrder: availableStock,
+      category: String(product.category)
     });
   }
 
   return items;
 };
 
-// Pure so it can be unit tested without a database — every client store's
-// checkout total depends on getting this right.
-export const calculateDeliveryFee = (subtotal: number, baseDeliveryFee: number, freeDeliveryThreshold: number) => {
-  const normalizedBaseFee = Math.max(0, baseDeliveryFee);
-  const normalizedThreshold = Math.max(0, freeDeliveryThreshold);
-
-  if (normalizedThreshold > 0 && subtotal >= normalizedThreshold) {
-    return 0;
-  }
-
-  return roundMoney(normalizedBaseFee);
-};
-
-export const calculateOrderTotal = (subtotal: number, deliveryFee: number, discount: number) =>
-  roundMoney(Math.max(subtotal + deliveryFee - discount, 0));
+export const calculateOrderTotal = (subtotal: number, deliveryFee: number, discount: number, tax = 0) =>
+  roundMoney(Math.max(subtotal + deliveryFee - discount, 0) + tax);
 
 const calculateCheckoutTotals = async (
   items: CheckoutItem[],
@@ -207,15 +204,30 @@ const calculateCheckoutTotals = async (
   const subtotal = roundMoney(items.reduce((sum, item) => sum + item.total, 0));
   const couponResult = input.couponCode ? await applyCouponToAmount(input.couponCode, subtotal) : null;
   const discount = roundMoney(couponResult?.discountAmount ?? 0);
-  const settings = await SettingsModel.findOne({}).lean();
-  const deliveryFee = calculateDeliveryFee(subtotal, settings?.deliveryFee ?? 0, settings?.freeDeliveryThreshold ?? 0);
-  const totalAmount = calculateOrderTotal(subtotal, deliveryFee, discount);
+  const rules = await readDeliveryRules();
+  const delivery = quoteDelivery({ ...rules, city: input.city, subtotal });
+  const deliveryFee = delivery.fee;
+  const tax = await quoteTax({
+    isEnabled: rules.settings?.taxEnabled === true,
+    subtotal,
+    discountAmount: discount,
+    shippingFee: deliveryFee,
+    city: input.city,
+    paymentMethod: input.paymentMethod,
+    items: items.map((item) => ({ productId: String(item.product), categoryId: item.category, price: item.price, quantity: item.quantity }))
+  });
+  const totalAmount = calculateOrderTotal(subtotal, deliveryFee, discount, tax.added);
 
   return {
     couponResult,
+    delivery,
+    deliveryCities: [...new Set(rules.zones.flatMap((zone) => zone.cities.map(normalizeCity)))].sort(),
     deliveryFee,
     discount,
     subtotal,
+    tax,
+    /** Delivery or tax depends on the city, and it is not known yet. */
+    cityNeeded: delivery.cityNeeded || (tax.byCity && !input.city?.trim()),
     totalAmount
   };
 };
@@ -231,12 +243,28 @@ export const calculateCheckoutSummary = async (userId: string, input: CheckoutSu
     deliveryFee: totals.deliveryFee,
     discount: totals.discount,
     couponCode: totals.couponResult?.code ?? input.couponCode ?? null,
-    totalAmount: totals.totalAmount
+    totalAmount: totals.totalAmount,
+    cityNeeded: totals.cityNeeded,
+    tax: totals.tax,
+    delivery: { ...totals.delivery, cities: totals.deliveryCities }
   };
 };
 
-export const completeCheckout = async (userId: string, input: CheckoutInput) => {
-  await assertPaymentMethodEnabled(input.paymentMethod);
+/** Refuses an order the delivery rules do not allow, or whose total is not the one the shopper agreed to. */
+const assertDeliveryAllowed = (totals: Awaited<ReturnType<typeof calculateCheckoutTotals>>, input: CheckoutInput) => {
+  const { delivery } = totals;
+  if (totals.cityNeeded) throw new ApiError(400, "Please enter your city, so we can work out the total");
+  if (delivery.problem) throw new ApiError(400, delivery.problem);
+  if (input.paymentMethod === "cash_on_delivery" && !delivery.cashOnDelivery) {
+    throw new ApiError(400, `Cash on delivery is not available in ${input.city}. Please choose another way to pay.`);
+  }
+  if (input.expectedTotal !== undefined && roundMoney(input.expectedTotal) !== totals.totalAmount) {
+    throw new ApiError(409, "The total of your order has changed. Please check the new total, then place your order again.");
+  }
+};
+
+export const completeCheckout = async (userId: string, input: CheckoutInput, { isGuest = false } = {}) => {
+  await assertCanOrder(input.paymentMethod, isGuest);
   const session = await mongoose.startSession();
 
   try {
@@ -244,20 +272,28 @@ export const completeCheckout = async (userId: string, input: CheckoutInput) => 
     const lowStockCrossings: Array<{ name: string; productId: Types.ObjectId; stockAfter: number }> = [];
 
     await session.withTransaction(async () => {
+      // The database may run this more than once; only the last run counts.
+      lowStockCrossings.length = 0;
       const cart = await getCartOrFail(userId, session);
       const items = await buildCheckoutItems(cart, session);
       const totals = await calculateCheckoutTotals(items, input);
+      assertDeliveryAllowed(totals, input);
       const [order] = await OrderModel.create(
         [
           {
+            customer: isGuest ? null : userId,
+            isGuest,
             customerName: input.customerName,
             customerEmail: input.customerEmail,
             customerPhone: input.customerPhone,
-            shippingAddress: input.shippingAddress,
-            items: items.map(({ stockBeforeOrder: _stockBeforeOrder, ...item }) => item),
+            // The city that set the fee is always the one on the parcel.
+            shippingAddress: input.city ? `${input.shippingAddress}, ${input.city}` : input.shippingAddress,
+            items: items.map(({ stockBeforeOrder: _stockBeforeOrder, category: _category, ...item }) => item),
             subtotal: totals.subtotal,
             deliveryFee: totals.deliveryFee,
             discount: totals.discount,
+            taxLines: totals.tax.lines,
+            taxTotal: totals.tax.added,
             totalAmount: totals.totalAmount,
             paymentMethod: input.paymentMethod,
             paymentStatus: "unpaid",
@@ -312,7 +348,16 @@ export const completeCheckout = async (userId: string, input: CheckoutInput) => 
     // actually succeeded, and never let a notification failure surface as a
     // checkout failure (the order is already real at this point).
     if (createdOrder) {
-      const order = createdOrder as { _id: Types.ObjectId; customerName: string; totalAmount: number };
+      type PlacedOrder = Parameters<typeof sendNewOrderAlert>[0];
+      const order = createdOrder as PlacedOrder & { _id: Types.ObjectId; toObject: () => PlacedOrder };
+
+      // Not awaited: a slow mail server must not keep the shopper waiting on "Place order".
+      void sendOrderConfirmation(order.toObject()).catch((error: unknown) => {
+        logger.error("Failed to send order confirmation", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
+      });
+      void sendNewOrderAlert(order.toObject()).catch((error: unknown) => {
+        logger.error("Failed to email the store about a new order", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
+      });
 
       try {
         await notifyNewOrder(order.customerName, order.totalAmount, order._id);

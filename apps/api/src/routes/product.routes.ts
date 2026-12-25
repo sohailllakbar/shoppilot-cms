@@ -2,10 +2,13 @@ import { Router } from "express";
 import {
   createProductController,
   deleteProductController,
+  getProductBySlugController,
   getProductController,
+  getProductFiltersController,
   listProductsController,
   updateProductController
 } from "../controllers/product.controller.js";
+import { generateProductCopyController } from "../controllers/productAi.controller.js";
 import { authenticate, optionalAuthenticate } from "../middleware/auth.middleware.js";
 import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
@@ -13,9 +16,13 @@ import { validate } from "../middleware/validate.middleware.js";
 import {
   createProductSchema,
   getProductByIdSchema,
+  getProductBySlugSchema,
+  productFiltersSchema,
   listProductsSchema,
   updateProductSchema
 } from "../validators/product.validation.js";
+import { generateProductCopySchema } from "../validators/productAi.validation.js";
+import { liveContentOnly, staffOnly } from "../middleware/public-read.middleware.js";
 
 export const productRouter = Router();
 
@@ -26,8 +33,12 @@ export const productRouter = Router();
 // No staff-tier check: an anonymous storefront request has no staffTier to
 // check in the first place, and an authenticated admin viewing the catalog
 // is exactly the "products.view" grant every tier already has.
-productRouter.get("/", optionalAuthenticate, validate(listProductsSchema), listProductsController);
-productRouter.get("/:id", optionalAuthenticate, validate(getProductByIdSchema), getProductController);
+productRouter.get("/", optionalAuthenticate, validate(listProductsSchema), liveContentOnly({ isActive: true }), listProductsController);
+// Public: only products that are on sale.
+productRouter.get("/filters", validate(productFiltersSchema), getProductFiltersController);
+// The admin shows this answer in its Product Detail preview, so it has to be the signed-in owner's store.
+productRouter.get("/slug/:slug", optionalAuthenticate, validate(getProductBySlugSchema), getProductBySlugController);
+productRouter.get("/:id", optionalAuthenticate, staffOnly, validate(getProductByIdSchema), getProductController);
 productRouter.post(
   "/",
   authenticate,
@@ -35,6 +46,16 @@ productRouter.post(
   requirePermission("products", "manage"),
   validate(createProductSchema),
   createProductController
+);
+// Draft-only: generates copy for the admin to review, never writes to a product
+// directly, so it only needs the same "can manage products" gate as creation.
+productRouter.post(
+  "/ai/copy",
+  authenticate,
+  authorizeRoles("super_admin", "store_admin"),
+  requirePermission("products", "manage"),
+  validate(generateProductCopySchema),
+  generateProductCopyController
 );
 productRouter.patch(
   "/:id",

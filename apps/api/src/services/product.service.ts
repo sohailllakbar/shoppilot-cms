@@ -1,20 +1,22 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder, Types } from "mongoose";
 import { requireStoreId } from "../context/tenant-context.js";
 import { CategoryModel } from "../models/category.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { buildCatalogFilters, choiceFilters } from "../utils/catalog-filters.js";
+import { escapeRegex, rankProducts, searchPatterns } from "../utils/search.js";
+import { getLiveCollectionFilter } from "./collection.service.js";
 import { assertProductLimitNotReached } from "./plan-limit.service.js";
 import type {
   CreateProductInput,
   ListProductsQuery,
+  ProductFiltersQuery,
   UpdateProductInput
 } from "../validators/product.validation.js";
 
 type MutationContext = {
   userId: string;
 };
-
-const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const effectivePriceExpression = {
   $ifNull: ["$discountPrice", "$price"]
@@ -31,36 +33,65 @@ const parseAttributeFilter = (value?: string) => {
   };
 };
 
-const buildProductFilter = async (query: ListProductsQuery): Promise<FilterQuery<Product>> => {
-  const filter: FilterQuery<Product> = {};
-  const andFilters: FilterQuery<Product>[] = [];
+type ProductSearch = {
+  text: string;
+  patterns: string[];
+  categories: Map<string, { _id: Types.ObjectId; name: string; slug: string }>;
+  /** One filter for each word, so a product must answer every word. */
+  filters: QueryFilter<Product>[];
+};
 
-  if (query.search) {
-    const searchPattern = new RegExp(escapeRegex(query.search), "i");
-    const matchedCategories = await CategoryModel.find({
-      $or: [{ name: searchPattern }, { slug: searchPattern }, { description: searchPattern }]
-    }).select("_id");
+const searchedFields = [
+  "name",
+  "slug",
+  "description",
+  "shortDescription",
+  "tags",
+  "saleLabel",
+  "metaTitle",
+  "metaDescription",
+  "attributes.label",
+  "attributes.value",
+  "attributes.groupLabel",
+  "options.name",
+  "options.choices.label"
+];
 
-    andFilters.push({
-      $or: [
-      { name: searchPattern },
-      { slug: searchPattern },
-      { description: searchPattern },
-      { shortDescription: searchPattern },
-      { sku: searchPattern },
-      { tags: searchPattern },
-      { saleLabel: searchPattern },
-      { metaTitle: searchPattern },
-      { metaDescription: searchPattern },
-      { "attributes.label": searchPattern },
-      { "attributes.value": searchPattern },
-      { "attributes.groupLabel": searchPattern },
-      { "options.name": searchPattern },
-      { "options.choices.label": searchPattern },
-      ...(matchedCategories.length ? [{ category: { $in: matchedCategories.map((category) => category._id) } }] : [])
-      ]
-    });
+const readProductSearch = async (text: string): Promise<ProductSearch> => {
+  const patterns = searchPatterns(text);
+  const categories = await CategoryModel.find().select("name slug").lean();
+  // The office searches for a part of a product code, which is not always the start of a word.
+  const bySku: QueryFilter<Product> = { sku: new RegExp(escapeRegex(text), "i") };
+
+  return {
+    text,
+    patterns,
+    categories: new Map(categories.map(({ _id, name, slug }) => [String(_id), { _id, name, slug }])),
+    filters: patterns.length
+      ? patterns.map((pattern) => {
+          const word = new RegExp(pattern, "iu");
+          const inCategories = categories.filter((category) => word.test(`${category.name} ${category.slug}`)).map((category) => category._id);
+          return {
+            $or: [
+              ...searchedFields.map((field) => ({ [field]: { $regex: pattern, $options: "i" } })),
+              bySku,
+              ...(inCategories.length ? [{ category: { $in: inCategories } }] : [])
+            ]
+          };
+        })
+      : [bySku]
+  };
+};
+
+const buildProductFilter = (query: ListProductsQuery, search: ProductSearch | null): QueryFilter<Product> => {
+  const filter: QueryFilter<Product> = {};
+  const andFilters: QueryFilter<Product>[] = [];
+
+  if (search) {
+    andFilters.push(...search.filters);
   }
+
+  andFilters.push(...choiceFilters(query));
 
   if (query.category) {
     filter.category = query.category;
@@ -128,7 +159,7 @@ const ensureCategoryExists = async (categoryId: string) => {
 };
 
 const ensureUniqueProductFields = async (input: { slug?: string; sku?: string; variantSkus?: string[] }, productId?: string) => {
-  const duplicateConditions: FilterQuery<Product>[] = [];
+  const duplicateConditions: QueryFilter<Product>[] = [];
   const skuValues = [input.sku, ...(input.variantSkus ?? [])].filter((value): value is string => Boolean(value));
 
   if (input.slug) {
@@ -176,8 +207,47 @@ export const createProduct = async (input: CreateProductInput, context: Mutation
   });
 };
 
+const listBestMatches = async (query: ListProductsQuery, search: ProductSearch) => {
+  const readMatches = (wanted: ProductSearch) =>
+    ProductModel.find(buildProductFilter(query, wanted)).select("name category tags sku isFeatured createdAt").lean();
+
+  let matches = await readMatches(search);
+  // Nothing answers every word: show what answers some of them, and say so.
+  const closestMatches = !matches.length && search.filters.length > 1;
+  if (closestMatches) matches = await readMatches({ ...search, filters: [{ $or: search.filters }] });
+
+  const ranked = rankProducts(
+    matches.map((product) => {
+      const category = search.categories.get(String(product.category));
+      return { ...product, categoryText: category && `${category.name} ${category.slug}` };
+    }),
+    search.patterns,
+    search.text
+  );
+  const pageIds = ranked.slice((query.page - 1) * query.limit, query.page * query.limit).map((product) => String(product._id));
+  const products = pageIds.length ? await ProductModel.find({ _id: { $in: pageIds } }) : [];
+
+  return {
+    // The categories are already here, so they are added instead of read again.
+    items: pageIds.flatMap((id) => {
+      const product = products.find((item) => item.id === id);
+      return product ? [{ ...product.toObject(), category: search.categories.get(String(product.category)) ?? null }] : [];
+    }),
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total: ranked.length,
+      totalPages: Math.ceil(ranked.length / query.limit)
+    },
+    ...(closestMatches && ranked.length ? { closestMatches: true } : {})
+  };
+};
+
 export const listProducts = async (query: ListProductsQuery) => {
-  const filter = await buildProductFilter(query);
+  const search = query.search ? await readProductSearch(query.search) : null;
+  if (search && query.sort === "relevance") return listBestMatches(query, search);
+
+  const filter = buildProductFilter(query, search);
   const skip = (query.page - 1) * query.limit;
   const sort = buildProductSort(query);
 
@@ -201,8 +271,34 @@ export const listProducts = async (query: ListProductsQuery) => {
   };
 };
 
+/** The sizes, colours and other choices in the live products of the shop, a category or a collection. */
+export const getProductFilters = async (query: ProductFiltersQuery) => {
+  const products = await ProductModel.find({
+    ...(query.collection ? await getLiveCollectionFilter(query.collection) : {}),
+    ...(query.category ? { category: query.category } : {}),
+    isActive: true
+  })
+    .select("price discountPrice sizes colors tags attributes.key attributes.label attributes.value attributes.showOnStorefront options.name options.showOnStorefront options.choices.label options.choices.colorHex options.choices.enabled variants.enabled variants.stock variants.optionValues")
+    .lean();
+  return buildCatalogFilters(products);
+};
+
 export const getProductById = async (id: string) => {
   const product = await ProductModel.findById(id).populate("category", "name slug");
+
+  if (!product) {
+    throw new ApiError(404, "Product not found");
+  }
+
+  return product;
+};
+
+/** For the storefront's product page, whose address holds the slug (or the id, on some older links). */
+export const getLiveProductBySlug = async (slug: string) => {
+  const product = await ProductModel.findOne({
+    ...(/^[a-f\d]{24}$/i.test(slug) ? { $or: [{ slug }, { _id: slug }] } : { slug }),
+    isActive: true
+  }).populate("category", "name slug sizeChart");
 
   if (!product) {
     throw new ApiError(404, "Product not found");

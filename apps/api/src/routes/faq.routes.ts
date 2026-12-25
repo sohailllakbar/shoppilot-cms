@@ -20,6 +20,7 @@ import {
   updateFAQSchema,
   updateFAQStatusSchema
 } from "../validations/faq.validation.js";
+import { liveContentOnly, staffOnly } from "../middleware/public-read.middleware.js";
 
 const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
 const canManage = [...adminOnly, requirePermission("marketing", "manage")];
@@ -29,9 +30,9 @@ export const faqRoutes = Router();
 // optionalAuthenticate: shared by anonymous storefront traffic (x-store-slug)
 // and the admin app's own FAQ list (bearer token only) — see
 // auth.middleware.ts.
-faqRoutes.get("/", optionalAuthenticate, validate(listFAQsSchema), listFAQsController);
+faqRoutes.get("/", optionalAuthenticate, validate(listFAQsSchema), liveContentOnly({ isActive: true }), listFAQsController);
 faqRoutes.get("/active", validate(listActiveFAQsSchema), listActiveFAQsController);
-faqRoutes.get("/:id", optionalAuthenticate, validate(getFAQByIdSchema), getFAQByIdController);
+faqRoutes.get("/:id", optionalAuthenticate, staffOnly, validate(getFAQByIdSchema), getFAQByIdController);
 faqRoutes.post("/", ...canManage, validate(createFAQSchema), createFAQController);
 faqRoutes.patch("/:id/status", ...canManage, validate(updateFAQStatusSchema), updateFAQStatusController);
 faqRoutes.patch("/:id", ...canManage, validate(updateFAQSchema), updateFAQController);

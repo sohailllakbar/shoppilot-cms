@@ -107,9 +107,12 @@ export type StoreSettings = {
   cashOnDeliveryEnabled: boolean;
   onlinePaymentEnabled: boolean;
   bankTransferEnabled: boolean;
+  bankTransferDetails?: string;
   maintenanceMode: boolean;
   maintenanceMessage: string;
   isStoreActive: boolean;
+  guestCheckoutEnabled: boolean;
+  returnDays: number;
   copyrightText: string;
   privacyPolicyUrl: string;
   termsAndConditionsUrl: string;

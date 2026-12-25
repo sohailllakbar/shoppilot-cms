@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { PageModel, type Page } from "../models/page.model.js";
 import { ApiError } from "../utils/api-error.js";
 import type {
@@ -10,8 +10,8 @@ import type {
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const buildPageFilter = (query: ListPagesQuery): FilterQuery<Page> => {
-  const filter: FilterQuery<Page> = {};
+const buildPageFilter = (query: ListPagesQuery): QueryFilter<Page> => {
+  const filter: QueryFilter<Page> = {};
 
   if (query.status) {
     filter.status = query.status;
@@ -106,7 +106,7 @@ export const getPageById = async (id: string) => {
 };
 
 export const getPageBySlug = async (slug: string) => {
-  const page = await PageModel.findOne({ slug });
+  const page = await PageModel.findOne({ slug, status: "published" });
 
   if (!page) {
     throw new ApiError(404, "Page not found");

@@ -10,6 +10,9 @@ const couponCodeSchema = z
   .transform((code) => code.toUpperCase())
   .optional();
 
+const citySchema = z.string({ invalid_type_error: "City must be a string" }).trim().max(100, "City cannot be more than 100 characters").optional();
+
+/** Ignored: the server works the fee out itself. Still accepted from older clients. */
 const deliveryFeeSchema = z
   .number({
     invalid_type_error: "Delivery fee must be a number"
@@ -21,6 +24,8 @@ const deliveryFeeSchema = z
 export const checkoutSummarySchema = z.object({
   body: z.object({
     couponCode: couponCodeSchema,
+    city: citySchema,
+    paymentMethod: z.enum(paymentMethods, { invalid_type_error: "Payment method is invalid" }).optional(),
     deliveryFee: deliveryFeeSchema
   })
 });
@@ -56,7 +61,9 @@ export const checkoutSchema = z.object({
       })
       .trim()
       .min(1, "Shipping address is required"),
+    city: citySchema,
     couponCode: couponCodeSchema,
+    expectedTotal: z.number({ invalid_type_error: "Expected total must be a number" }).min(0).optional(),
     deliveryFee: deliveryFeeSchema,
     paymentMethod: z.enum(paymentMethods, {
       required_error: "Payment method is required",

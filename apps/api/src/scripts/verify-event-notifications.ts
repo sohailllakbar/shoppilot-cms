@@ -12,7 +12,7 @@ import { tenantContextStorage } from "../context/tenant-context.js";
 import { CartModel } from "../models/cart.model.js";
 import { CategoryModel } from "../models/category.model.js";
 import { ContactMessageModel } from "../models/contactMessage.model.js";
-import { NotificationModel } from "../models/notification.model.js";
+import { NotificationModel, type Notification } from "../models/notification.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { ReviewModel } from "../models/review.model.js";
@@ -29,7 +29,7 @@ const assert = (condition: boolean, message: string) => {
   logger.info(`PASSED: ${message}`);
 };
 
-const latestNotification = async (category: string) =>
+const latestNotification = async (category: Notification["category"]) =>
   NotificationModel.findOne({ category }).sort({ createdAt: -1 });
 
 const run = async () => {
@@ -46,7 +46,7 @@ const run = async () => {
         slug: "verify-notify-product",
         category: category._id,
         price: 1000,
-        stock: 6,
+        stock: 7,
         sku: `VERIFY-NOTIFY-${Date.now()}`,
         createdBy: admin._id,
         updatedBy: admin._id
@@ -88,8 +88,8 @@ const run = async () => {
       assert(afterContactNotif === beforeContactNotif + 1, "createContactMessage fires exactly one new-contact-message notification");
 
       // 4. Cart-based checkout (checkout.service.ts completeCheckout) — also
-      // exercises the low-stock crossing: product starts at 6 (above the
-      // threshold of 5), ordering 2 drops it to 4 (at-or-below), which must
+      // exercises the low-stock crossing: the guest order above left 6 (above
+      // the threshold of 5), ordering 2 drops it to 4 (at-or-below), which must
       // fire a stock notification in addition to the order notification.
       await CartModel.create({
         storeId: store._id,

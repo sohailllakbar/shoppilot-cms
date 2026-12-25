@@ -1,19 +1,11 @@
-import type { Request, RequestHandler } from "express";
+import type { RequestHandler } from "express";
 import { calculateCheckoutSummary, completeCheckout } from "../services/checkout.service.js";
-import { ApiError } from "../utils/api-error.js";
+import { readShopper } from "../middleware/shopper.middleware.js";
 import { sendSuccess } from "../utils/api-response.js";
-
-const readAuthUserId = (req: Request) => {
-  if (!req.authUser) {
-    throw new ApiError(401, "Authentication required");
-  }
-
-  return req.authUser.userId;
-};
 
 export const checkoutSummaryController: RequestHandler = async (req, res, next) => {
   try {
-    const summary = await calculateCheckoutSummary(readAuthUserId(req), req.body);
+    const summary = await calculateCheckoutSummary(readShopper(req).id, req.body);
 
     sendSuccess(res, 200, "Checkout summary calculated successfully", summary);
   } catch (error) {
@@ -23,7 +15,8 @@ export const checkoutSummaryController: RequestHandler = async (req, res, next) 
 
 export const checkoutController: RequestHandler = async (req, res, next) => {
   try {
-    const order = await completeCheckout(readAuthUserId(req), req.body);
+    const shopper = readShopper(req);
+    const order = await completeCheckout(shopper.id, req.body, { isGuest: shopper.isGuest });
 
     sendSuccess(res, 201, "Checkout completed successfully", { order });
   } catch (error) {

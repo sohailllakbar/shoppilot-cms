@@ -1,4 +1,4 @@
-import type { FilterQuery } from "mongoose";
+import type { QueryFilter, Types } from "mongoose";
 import { ProductModel } from "../models/product.model.js";
 import { ReviewModel, type Review } from "../models/review.model.js";
 import { ApiError } from "../utils/api-error.js";
@@ -29,6 +29,9 @@ const emptyRatingBreakdown = (): RatingBreakdown => ({
   1: 0
 });
 
+// Shoppers' emails and moderation details are for the admin only, never for public responses.
+const publicReviewFields = "-customerEmail -status -storeId -__v";
+
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const ensureProductExists = async (productId: string) => {
@@ -39,8 +42,8 @@ const ensureProductExists = async (productId: string) => {
   }
 };
 
-const buildReviewFilter = async (query: ListReviewsQuery): Promise<FilterQuery<Review>> => {
-  const filter: FilterQuery<Review> = {};
+const buildReviewFilter = async (query: ListReviewsQuery): Promise<QueryFilter<Review>> => {
+  const filter: QueryFilter<Review> = {};
 
   if (query.status) {
     filter.status = query.status;
@@ -57,7 +60,7 @@ const buildReviewFilter = async (query: ListReviewsQuery): Promise<FilterQuery<R
     })
       .select("_id")
       .limit(100)
-      .lean<{ _id: unknown }[]>();
+      .lean<{ _id: Types.ObjectId }[]>();
     const productIds = matchingProducts.map((product) => product._id);
 
     filter.$or = [
@@ -150,13 +153,17 @@ const calculateProductReviewStats = async (productId: string) => {
   };
 };
 
-export const createReview = async (input: CreateReviewInput) => {
+export const createReview = async (input: CreateReviewInput, { byStaff = false } = {}) => {
   await ensureProductExists(input.product);
 
   const review = await ReviewModel.create({
     ...input,
-    status: "pending"
+    status: "pending",
+    // Only staff choose which reviews are featured on the home page.
+    isFeatured: byStaff ? input.isFeatured : false
   });
+  // Staff do not need to be told about a review they just added.
+  if (byStaff) return review;
 
   // Side effect of a committed review, not a precondition for one.
   try {
@@ -208,6 +215,7 @@ export const listPublicTestimonials = async (query: ListPublicTestimonialsQuery)
     status: "approved",
     isFeatured: true
   })
+    .select(publicReviewFields)
     .populate("product", "name slug images")
     .sort({ createdAt: -1 })
     .limit(query.limit);
@@ -219,13 +227,13 @@ export const listReviewsByProduct = async (productId: string, query: ListProduct
   await ensureProductExists(productId);
 
   const skip = (query.page - 1) * query.limit;
-  const filter: FilterQuery<Review> = {
+  const filter: QueryFilter<Review> = {
     product: productId,
-    status: query.status
+    status: "approved"
   };
 
   const [reviews, stats] = await Promise.all([
-    ReviewModel.find(filter).sort({ createdAt: -1 }).skip(skip).limit(query.limit),
+    ReviewModel.find(filter).select(publicReviewFields).sort({ createdAt: -1 }).skip(skip).limit(query.limit),
     calculateProductReviewStats(productId)
   ]);
 

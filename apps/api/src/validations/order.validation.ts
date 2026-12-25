@@ -101,13 +101,47 @@ export const listOrdersSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
     search: z.string().trim().max(120).optional(),
-    status: z.enum(orderStatuses).optional()
+    status: z.enum(orderStatuses).optional(),
+    // "outstanding" is every order still to be paid: unpaid or failed, and not cancelled.
+    payment: z.enum(["outstanding", ...paymentStatuses]).optional()
   })
 });
 
 export const getOrderByIdSchema = z.object({
   params: z.object({
     id: z.string().regex(/^[a-f\d]{24}$/i, "Invalid order ID")
+  })
+});
+
+const trackingSchema = z.object({
+  courier: z.string().trim().max(80, "Courier name is too long").default(""),
+  number: z.string().trim().max(80, "Tracking number is too long").default(""),
+  // Customers click this, so only ordinary web links are accepted.
+  url: z.string().trim().max(500, "Tracking link is too long").refine((url) => !url || (/^https?:\/\//i.test(url) && z.string().url().safeParse(url).success), "Tracking link must start with https://").default("")
+});
+
+export const trackOrderSchema = z.object({
+  body: z.object({
+    orderNumber: z.string({ required_error: "Order number is required" }).trim().min(1, "Order number is required").max(40),
+    phone: z.string({ required_error: "Phone number is required" }).trim().min(1, "Phone number is required").max(40)
+  })
+});
+
+// The reasons and types a shopper can choose; staff have more.
+export const shopperReturnReasons = ["size_issue", "damaged_product", "wrong_product", "product_not_as_described", "quality_issue", "changed_mind", "other"] as const;
+
+export const requestReturnSchema = z.object({
+  body: trackOrderSchema.shape.body.extend({
+    requestType: z.enum(["return", "exchange"], { required_error: "Please choose a refund or an exchange" }),
+    reason: z.enum(shopperReturnReasons, { required_error: "Please choose a reason", invalid_type_error: "Please choose a reason" }),
+    details: z.string().trim().max(1000, "Please use at most 1000 letters").optional().default(""),
+    items: z.array(z.object({ index: z.number().int().min(0), quantity: z.number().int().min(1) })).min(1, "Please choose at least one item").max(100)
+  }).refine((body) => body.requestType !== "exchange" || body.details.length > 0, {
+    path: ["details"],
+    message: "Please write which size or colour you would like instead"
+  }).refine((body) => new Set(body.items.map((item) => item.index)).size === body.items.length, {
+    path: ["items"],
+    message: "Each item can be chosen only once"
   })
 });
 
@@ -119,10 +153,18 @@ export const updateOrderStatusSchema = z.object({
     status: z.enum(orderStatuses, {
       required_error: "Order status is required",
       invalid_type_error: "Order status is invalid"
-    })
+    }),
+    tracking: trackingSchema.optional()
   })
+});
+
+export const markOrderPaidSchema = z.object({
+  params: getOrderByIdSchema.shape.params,
+  body: z.object({ paymentReference: z.string().trim().max(120, "Payment reference is too long").optional().default("") }).default({})
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>["body"];
 export type ListOrdersQuery = z.infer<typeof listOrdersSchema>["query"];
+export type TrackOrderInput = z.infer<typeof trackOrderSchema>["body"];
+export type RequestReturnInput = z.infer<typeof requestReturnSchema>["body"];
 export type UpdateOrderStatusInput = z.infer<typeof updateOrderStatusSchema>["body"];

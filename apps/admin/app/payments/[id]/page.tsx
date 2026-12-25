@@ -8,10 +8,9 @@ import type { ComponentType, FormEvent } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
 import { apiFetch } from "../../lib/api";
+import { useMoney } from "../../lib/useMoney";
 import type { PaymentActionResponse, PaymentDetailResponse, PaymentTransaction } from "../types";
 
-const formatMoney = (value: number, currency = "PKR") =>
-  `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatStatus = (status: string) => status.replaceAll("_", " ");
 
 const parseMoneyInput = (value: string) => {
@@ -31,6 +30,7 @@ const statusStyles: Record<string, string> = {
 };
 
 export default function PaymentDetailPage() {
+  const { formatMoney } = useMoney();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const paymentId = params.id;

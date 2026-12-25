@@ -1,8 +1,14 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Inter, JetBrains_Mono } from "next/font/google";
 import Script from "next/script";
 import { AdminToastProvider } from "./components/AdminToast";
 import "./globals.css";
+import "@fontsource-variable/playfair-display";
+import "@fontsource-variable/cormorant-garamond";
+import "@fontsource-variable/bodoni-moda";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/montserrat";
+import "@fontsource-variable/dm-sans";
 
 const adminUiFont = Inter({
   subsets: ["latin"],
@@ -10,11 +16,20 @@ const adminUiFont = Inter({
   display: "swap",
 });
 
-const adminHeadingFont = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-admin-heading",
-  display: "swap",
-});
+/*
+ * Headings use Inter too, rather than a second family — see `.font-admin-heading`
+ * in globals.css, which now points at --font-admin-ui.
+ *
+ * Space Grotesk was here, and it is a geometric *display* face: its wide, open
+ * forms are built for large sizes, and it renders noticeably softer than Inter
+ * at the sizes this admin actually uses. Inter is drawn for screens and hinted
+ * for exactly this case, which is what matters most on the 1x displays the CMS
+ * runs on.
+ *
+ * Keeping one family and letting weight and size carry the hierarchy is also
+ * simply the sharper look — it is what Linear, Vercel and Stripe do — and it
+ * removes a whole font download from every page load.
+ */
 
 const adminMonoFont = JetBrains_Mono({
   subsets: ["latin"],
@@ -51,7 +66,12 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${adminUiFont.variable} ${adminHeadingFont.variable} ${adminMonoFont.variable} min-h-screen bg-[#0D031B] text-zinc-100 antialiased`}
+        // No `antialiased` here on purpose. That utility is
+        // `-webkit-font-smoothing: antialiased` unconditionally, which turns off
+        // subpixel rendering (ClearType) on the 1x Windows displays this admin
+        // mostly runs on and makes every glyph thinner and softer. globals.css
+        // opts into it only at 2x and above, where it genuinely looks better.
+        className={`${adminUiFont.variable} ${adminMonoFont.variable} min-h-screen bg-[#0D031B] text-zinc-100`}
         suppressHydrationWarning
       >
         <Script id="clean-extension-hydration-attrs" strategy="beforeInteractive">

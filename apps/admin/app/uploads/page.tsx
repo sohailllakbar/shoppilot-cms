@@ -6,10 +6,8 @@ import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiBaseUrl, type ApiResponse } from "../lib/api";
 import { getToken } from "../lib/auth";
+import { preparePhoto } from "../lib/photoFile";
 import type { UploadedAsset, UploadImageResponse } from "./types";
-
-const allowedTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-const maxFileSize = 5 * 1024 * 1024;
 
 const formatBytes = (bytes: number) => {
   if (!bytes) return "0 B";
@@ -31,24 +29,12 @@ export default function UploadsPage() {
   const previewUrl = useMemo(() => (selectedFile ? URL.createObjectURL(selectedFile) : ""), [selectedFile]);
   const latestAsset = uploadedAssets[0] ?? null;
 
-  const validateFile = (file: File) => {
-    if (!allowedTypes.includes(file.type)) return "Only JPG, JPEG, PNG, and WEBP images are allowed.";
-    if (file.size > maxFileSize) return "Image must be 5MB or smaller.";
-    return "";
-  };
-
   const chooseFile = (file: File | null) => {
     setMessage("");
     setError("");
     setCopiedValue("");
     if (!file) {
       setSelectedFile(null);
-      return;
-    }
-    const validationError = validateFile(file);
-    if (validationError) {
-      setSelectedFile(null);
-      setError(validationError);
       return;
     }
     setSelectedFile(file);
@@ -65,7 +51,8 @@ export default function UploadsPage() {
     setError("");
     try {
       const formData = new FormData();
-      formData.append("image", selectedFile);
+      const photo = await preparePhoto(selectedFile);
+      formData.append("image", photo);
 
       const token = getToken();
       const response = await fetch(`${apiBaseUrl}/api/uploads/image`, {
@@ -85,7 +72,7 @@ export default function UploadsPage() {
           url: uploadedImage.url,
           publicId: uploadedImage.publicId,
           fileName: selectedFile.name,
-          fileSize: selectedFile.size,
+          fileSize: photo.size,
           uploadedAt: new Date().toISOString()
         },
         ...current
@@ -121,7 +108,7 @@ export default function UploadsPage() {
 
           <section className="grid gap-4 sm:grid-cols-3">
             <SummaryCard label="Session uploads" value={String(uploadedAssets.length)} />
-            <SummaryCard label="Max file size" value="5 MB" />
+            <SummaryCard label="Large photos" value="Made smaller" />
             <SummaryCard label="Accepted formats" value="JPG PNG WEBP" />
           </section>
 
@@ -134,7 +121,7 @@ export default function UploadsPage() {
               <label className="mt-5 flex min-h-44 cursor-pointer flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/70 px-4 text-center transition hover:border-emerald-500/50 hover:bg-zinc-900">
                 <input type="file" accept="image/jpeg,image/jpg,image/png,image/webp" className="sr-only" onChange={(event) => chooseFile(event.target.files?.[0] ?? null)} />
                 <span className="text-sm font-semibold text-zinc-200">Choose image file</span>
-                <span className="mt-1 text-xs text-zinc-500">JPG, PNG, or WEBP up to 5MB</span>
+                <span className="mt-1 text-xs text-zinc-500">JPG, PNG or WebP. Large photos are made smaller for you.</span>
               </label>
 
               {selectedFile ? (

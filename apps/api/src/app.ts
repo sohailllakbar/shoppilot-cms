@@ -1,6 +1,9 @@
 import express from "express";
 import { env } from "./config/env.js";
+import { compressJson } from "./middleware/compress-json.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
+import { createPublicCache } from "./middleware/public-cache.middleware.js";
+import { securityHeaders } from "./middleware/security.middleware.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { tenantContextMiddleware } from "./middleware/tenant-context.middleware.js";
 import { analyticsRoutes } from "./routes/analytics.routes.js";
@@ -30,7 +33,9 @@ import { productRouter } from "./routes/product.routes.js";
 import { productAttributeRoutes } from "./routes/productAttribute.routes.js";
 import { reviewRoutes } from "./routes/review.routes.js";
 import { returnRoutes } from "./routes/return.routes.js";
+import { stockRequestRoutes } from "./routes/stockRequest.routes.js";
 import { searchRoutes } from "./routes/search.routes.js";
+import { seoRoutes } from "./routes/seo.routes.js";
 import { settingsRoutes } from "./routes/settings.routes.js";
 import { shippingRoutes } from "./routes/shipping.routes.js";
 import { storeRoutes } from "./routes/store.routes.js";
@@ -40,6 +45,10 @@ import { wishlistRoutes } from "./routes/wishlist.routes.js";
 
 export const createApp = () => {
   const app = express();
+  app.disable("x-powered-by");
+  // Behind a proxy or load balancer the client IP (used by rate limiting) comes from X-Forwarded-For.
+  if (process.env.TRUST_PROXY) app.set("trust proxy", /^\d+$/.test(process.env.TRUST_PROXY) ? Number(process.env.TRUST_PROXY) : process.env.TRUST_PROXY === "true");
+  app.use(securityHeaders);
 
   app.use((req, res, next) => {
     const requestOrigin = req.headers.origin;
@@ -64,7 +73,10 @@ export const createApp = () => {
     next();
   });
 
-  app.use(express.json());
+  app.use(compressJson);
+  // Tests change what the services answer between requests, so they read it fresh.
+  if (env.nodeEnv !== "test") app.use(createPublicCache());
+  app.use(express.json({ limit: "1mb" }));
   app.use(tenantContextMiddleware);
 
   app.use("/api/analytics", analyticsRoutes);
@@ -93,7 +105,9 @@ export const createApp = () => {
   app.use("/api/product-attributes", productAttributeRoutes);
   app.use("/api/reviews", reviewRoutes);
   app.use("/api/returns", returnRoutes);
+  app.use("/api/stock-requests", stockRequestRoutes);
   app.use("/api/search", searchRoutes);
+  app.use("/api/seo", seoRoutes);
   app.use("/api/settings", settingsRoutes);
   app.use("/api/shipping", shippingRoutes);
   app.use("/api/stores", storeRoutes);

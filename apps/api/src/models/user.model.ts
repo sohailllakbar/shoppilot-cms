@@ -42,6 +42,10 @@ export type User = {
   storeId: Types.ObjectId | null;
   isActive: boolean;
   lastLoginAt: Date | null;
+  passwordResetTokenHash?: string;
+  passwordResetExpiresAt?: Date;
+  /** Sessions issued before this are no longer accepted (see auth.middleware.ts). */
+  passwordChangedAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -102,6 +106,19 @@ const userSchema = new Schema<User, UserModel, UserMethods>(
     lastLoginAt: {
       type: Date,
       default: null
+    },
+    passwordResetTokenHash: {
+      type: String,
+      select: false,
+      index: { sparse: true }
+    },
+    passwordResetExpiresAt: {
+      type: Date,
+      select: false
+    },
+    passwordChangedAt: {
+      type: Date,
+      default: null
     }
   },
   {
@@ -126,14 +143,10 @@ userSchema.index(
 // of this plugin's automatic query scoping for that one call.
 userSchema.plugin(tenantScopePlugin);
 
-userSchema.pre("save", async function hashPassword(next) {
-  if (!this.isModified("password")) {
-    next();
-    return;
-  }
+userSchema.pre("save", async function hashPassword() {
+  if (!this.isModified("password")) return;
 
   this.password = await bcrypt.hash(this.password, 12);
-  next();
 });
 
 userSchema.methods.comparePassword = function comparePassword(candidatePassword: string) {

@@ -1,0 +1,34 @@
+// Extensionless on purpose. This package ships TypeScript source, and its
+// consumers resolve with `moduleResolution: "Bundler"` (Vite, and Next via
+// transpilePackages) where that is the correct form. A `.js` specifier — right
+// for the API's NodeNext setup — makes webpack look for a hero.js that does not
+// exist and fails the admin's production build.
+export {
+  cropReferenceWidth,
+  heroBandMaxAspect,
+  heroBandPixelHeight,
+  heroCropPercent,
+  heroScreenBandHeight,
+  type HeroCropInput
+} from "./hero";
+
+export * from "./heroTextOverImage/index";
+
+export * from "./heroCore/index";
+export * from "./heroSplit/index";
+export * from "./heroBanner/index";
+
+export * from "./heroSlider/index";
+
+export * from "./brand";
+
+export * from "./whatsapp";
+
+export * from "./sizeChart";
+
+export * from "./storePromises";
+
+export * from "./colorNames";
+
+export * from "./productOptions";
+export * from "./productView";

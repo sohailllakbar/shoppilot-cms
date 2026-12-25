@@ -12,13 +12,39 @@ body {
   background: #0d031b;
   color: #e5e7eb;
   font-family: var(--font-admin-ui), "SF Pro Text", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* Inter's contextual alternates, plus cv11 for the single-storey "g", which
+     is measurably easier to read at the small sizes a dense admin relies on. */
+  font-feature-settings: "calt" 1, "cv11" 1;
 }
 
+/**
+ * Font smoothing is applied only where it actually helps.
+ *
+ * `-webkit-font-smoothing: antialiased` is a Retina-era macOS idiom: it forces
+ * grayscale antialiasing. On a 2x display there are enough physical pixels that
+ * this looks clean and slightly lighter. On a 1x display — a normal 1080p
+ * monitor, which is what this admin is mostly used on — it *switches off*
+ * subpixel rendering (ClearType on Windows), and subpixel rendering is exactly
+ * what makes small text look sharp there. Applied globally it thins every glyph
+ * and reads as a soft, slightly out-of-focus UI.
+ *
+ * So: leave it to the OS at 1x, and only opt into grayscale AA at 2x and above.
+ *
+ * `text-rendering: optimizeLegibility` was removed rather than moved. It is not
+ * a quality setting despite the name — it enables extra kerning/ligature work
+ * that changes metrics and is a well-known source of inconsistent rendering,
+ * with no sharpness benefit here.
+ */
+@media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Headings share the UI family — see the note in layout.tsx. */
 .font-admin-heading {
-  font-family: var(--font-admin-heading), var(--font-admin-ui), ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-admin-ui), ui-sans-serif, system-ui, sans-serif;
 }
 
 .font-admin-ui {
@@ -46,7 +72,9 @@ body {
   color: #f8fafc;
 }
 
-.admin-dark-surface p,
+/* Colours that mean something (an error, a warning, the chosen option) are left out of these two rules.
+   Without that, every error reads as plain grey text and a chosen card looks like all others. */
+.admin-dark-surface p:not(:where([class^="text-emerald-"], [class*=" text-emerald-"], [class^="text-cyan-"], [class*=" text-cyan-"], [class^="text-sky-"], [class*=" text-sky-"], [class^="text-blue-"], [class*=" text-blue-"], [class^="text-violet-"], [class*=" text-violet-"], [class^="text-amber-"], [class*=" text-amber-"], [class^="text-yellow-"], [class*=" text-yellow-"], [class^="text-orange-"], [class*=" text-orange-"], [class^="text-red-"], [class*=" text-red-"], [class^="text-rose-"], [class*=" text-rose-"], [class^="text-white"], [class*=" text-white"], [class^="text-black"], [class*=" text-black"], [class^="text-zinc-1"], [class*=" text-zinc-1"], [class^="text-zinc-2"], [class*=" text-zinc-2"], [class^="text-zinc-3"], [class*=" text-zinc-3"], [class^="text-zinc-9"], [class*=" text-zinc-9"])),
 .admin-dark-surface .text-slate-700,
 .admin-dark-surface .text-slate-600,
 .admin-dark-surface .text-slate-500,
@@ -68,12 +96,12 @@ body {
   border-color: #3f3f46;
 }
 
-.admin-dark-surface section,
-.admin-dark-surface article,
-.admin-dark-surface aside > section,
-.admin-dark-surface .rounded-xl.border,
-.admin-dark-surface .rounded-2xl.border,
-.admin-dark-surface .rounded-lg.border {
+.admin-dark-surface section:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.admin-dark-surface article:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.admin-dark-surface aside > section:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.admin-dark-surface .rounded-xl.border:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.admin-dark-surface .rounded-2xl.border:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.admin-dark-surface .rounded-lg.border:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])) {
   border-color: rgba(63, 63, 70, 0.9);
 }
 
@@ -226,12 +254,12 @@ body {
   color: #e5e7eb;
 }
 
-.website-builder-surface > div > section,
-.website-builder-surface form > section,
-.website-builder-surface aside > section,
-.website-builder-surface details,
-.website-builder-surface .rounded-xl.border,
-.website-builder-surface .rounded-2xl.border {
+.website-builder-surface > div > section:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.website-builder-surface form > section:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.website-builder-surface aside > section:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.website-builder-surface details:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.website-builder-surface .rounded-xl.border:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.website-builder-surface .rounded-2xl.border:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])) {
   border-color: rgba(63, 63, 70, 0.9);
   background-color: rgba(24, 24, 27, 0.9);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
@@ -250,7 +278,7 @@ body {
   color: #f8fafc;
 }
 
-.website-builder-surface p,
+.website-builder-surface p:not(:where([class^="text-emerald-"], [class*=" text-emerald-"], [class^="text-cyan-"], [class*=" text-cyan-"], [class^="text-sky-"], [class*=" text-sky-"], [class^="text-blue-"], [class*=" text-blue-"], [class^="text-violet-"], [class*=" text-violet-"], [class^="text-amber-"], [class*=" text-amber-"], [class^="text-yellow-"], [class*=" text-yellow-"], [class^="text-orange-"], [class*=" text-orange-"], [class^="text-red-"], [class*=" text-red-"], [class^="text-rose-"], [class*=" text-rose-"], [class^="text-white"], [class*=" text-white"], [class^="text-black"], [class*=" text-black"], [class^="text-zinc-1"], [class*=" text-zinc-1"], [class^="text-zinc-2"], [class*=" text-zinc-2"], [class^="text-zinc-3"], [class*=" text-zinc-3"], [class^="text-zinc-9"], [class*=" text-zinc-9"])),
 .website-builder-surface .text-slate-600,
 .website-builder-surface .text-slate-500,
 .website-builder-surface .text-slate-400,
@@ -602,4 +630,22 @@ body {
 
 .admin-dark-surface .border-dashed {
   border-color: #52525b;
+}
+
+/* A wide child, such as a table, must scroll inside its own box instead of pushing the whole page
+   wider than a phone. :where keeps this weaker than any min-w-* class. */
+:where(.admin-dark-surface .grid > *) {
+  min-width: 0;
+}
+
+/* Printed pages are black on white, whatever the screen looks like. */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  @page {
+    margin: 12mm;
+  }
 }

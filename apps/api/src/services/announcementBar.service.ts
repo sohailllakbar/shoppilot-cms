@@ -1,6 +1,11 @@
-import type { FilterQuery } from "mongoose";
+import type { QueryFilter } from "mongoose";
 import { AnnouncementBarSettingsModel, AnnouncementItemModel, type AnnouncementItem } from "../models/announcementBar.model.js";
+import { SettingsModel } from "../models/settings.model.js";
+import { getStoreTimeZone } from "./settings.service.js";
 import { ApiError } from "../utils/api-error.js";
+import { escapeRegex } from "../utils/search.js";
+import { fillFreeDelivery } from "../utils/free-delivery.js";
+import { resolveScheduleBoundary } from "../utils/timezone.js";
 import type {
   CreateAnnouncementItemInput,
   ListAnnouncementItemsQuery,
@@ -25,10 +30,13 @@ const defaultSettings = {
   isFullWidth: true,
   showCloseButton: false,
   rememberClose: false,
-  position: "top"
+  position: "top",
+  barStyle: "marquee",
+  countdownEndDate: null,
+  countdownLabel: "Offer ends in"
 } as const;
 
-const normalizeItemDates = <T extends { alwaysShow?: boolean; startDate?: Date | null; endDate?: Date | null }>(input: T) => {
+const normalizeItemDates = async <T extends { alwaysShow?: boolean; startDate?: Date | null; endDate?: Date | null }>(input: T): Promise<T> => {
   if (input.alwaysShow === true) {
     return {
       ...input,
@@ -37,18 +45,28 @@ const normalizeItemDates = <T extends { alwaysShow?: boolean; startDate?: Date |
     };
   }
 
-  return input;
+  if (!input.startDate && !input.endDate) {
+    return input;
+  }
+
+  const timeZone = await getStoreTimeZone();
+
+  return {
+    ...input,
+    startDate: input.startDate ? resolveScheduleBoundary(input.startDate, "start", timeZone) : input.startDate,
+    endDate: input.endDate ? resolveScheduleBoundary(input.endDate, "end", timeZone) : input.endDate
+  };
 };
 
-const buildAdminItemFilter = (query: ListAnnouncementItemsQuery): FilterQuery<AnnouncementItem> => {
-  const filter: FilterQuery<AnnouncementItem> = {};
+const buildAdminItemFilter = (query: ListAnnouncementItemsQuery): QueryFilter<AnnouncementItem> => {
+  const filter: QueryFilter<AnnouncementItem> = {};
 
   if (typeof query.isActive === "boolean") {
     filter.isActive = query.isActive;
   }
 
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [{ text: searchPattern }, { href: searchPattern }, { icon: searchPattern }];
   }
 
@@ -123,7 +141,7 @@ export const resetAnnouncementBarSettings = async () => {
 
 export const createAnnouncementItem = async (input: CreateAnnouncementItemInput, userId: string) => {
   return AnnouncementItemModel.create({
-    ...normalizeItemDates(input),
+    ...(await normalizeItemDates(input)),
     createdBy: userId,
     updatedBy: userId
   });
@@ -148,7 +166,7 @@ export const updateAnnouncementItem = async (id: string, input: UpdateAnnounceme
   const item = await AnnouncementItemModel.findByIdAndUpdate(
     id,
     {
-      ...normalizeItemDates(input),
+      ...(await normalizeItemDates(input)),
       updatedBy: userId
     },
     {
@@ -207,9 +225,10 @@ export const deleteAnnouncementItem = async (id: string) => {
 };
 
 export const getPublicAnnouncementBar = async () => {
-  const [settings, items] = await Promise.all([
+  const [settings, items, storeSettings] = await Promise.all([
     getAnnouncementBarSettings(),
-    AnnouncementItemModel.find(activeItemFilter()).sort({ sortOrder: 1, createdAt: -1 })
+    AnnouncementItemModel.find(activeItemFilter()).sort({ sortOrder: 1, createdAt: -1 }),
+    SettingsModel.findOne({}).select("freeDeliveryThreshold currencySymbol").lean()
   ]);
 
   return {
@@ -228,8 +247,14 @@ export const getPublicAnnouncementBar = async () => {
       isFullWidth: settings.isFullWidth ?? defaultSettings.isFullWidth,
       showCloseButton: settings.showCloseButton ?? defaultSettings.showCloseButton,
       rememberClose: settings.rememberClose ?? defaultSettings.rememberClose,
-      position: settings.position ?? defaultSettings.position
+      position: settings.position ?? defaultSettings.position,
+      barStyle: settings.barStyle ?? defaultSettings.barStyle,
+      countdownEndDate: settings.countdownEndDate ? settings.countdownEndDate.toISOString() : null,
+      countdownLabel: settings.countdownLabel || defaultSettings.countdownLabel
     },
-    items: items.map(publicItem)
+    items: items.flatMap((item) => {
+      const text = fillFreeDelivery(item.text, storeSettings);
+      return text === null ? [] : [{ ...publicItem(item), text }];
+    })
   };
 };

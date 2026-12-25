@@ -102,6 +102,17 @@ const orderSchema = new Schema(
       required: true,
       index: true
     },
+    /** The account that placed the order. Empty for guests, and for orders older than this field. */
+    customer: {
+      type: Schema.Types.ObjectId,
+      ref: "User",
+      default: null
+    },
+    /** Placed without an account. Nobody proved that the email is theirs, so it never unlocks this order. */
+    isGuest: {
+      type: Boolean,
+      default: false
+    },
     customerName: {
       type: String,
       required: true,
@@ -150,6 +161,17 @@ const orderSchema = new Schema(
       min: 0,
       default: 0
     },
+    /** Taxes and extra charges as the customer saw them. "included" ones were already in the prices. */
+    taxLines: {
+      type: [new Schema({ label: { type: String, required: true }, amount: { type: Number, required: true, min: 0 }, included: { type: Boolean, default: false } }, { _id: false })],
+      default: []
+    },
+    /** The part of taxLines that was added to totalAmount. */
+    taxTotal: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
     totalAmount: {
       type: Number,
       required: true,
@@ -172,6 +194,22 @@ const orderSchema = new Schema(
       default: "pending",
       required: true,
       index: true
+    },
+    /** When each status was set. Missing on orders older than this field. */
+    statusHistory: {
+      type: [new Schema({ status: { type: String, enum: orderStatuses, required: true }, at: { type: Date, required: true } }, { _id: false })],
+      default: []
+    },
+    /** What the customer needs to follow the parcel with the courier. */
+    tracking: {
+      courier: { type: String, default: "", trim: true },
+      number: { type: String, default: "", trim: true },
+      url: { type: String, default: "", trim: true }
+    },
+    /** Set when a cancelled order's items went back on sale, so they are never returned twice. */
+    stockReturned: {
+      type: Boolean,
+      default: false
     },
     source: {
       type: String,

@@ -7,6 +7,7 @@ import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
+import { useMoney } from "../lib/useMoney";
 import type { InventoryDetailResponse, InventoryListResponse, InventoryProduct, StockStatus } from "./types";
 
 type ProductListItem = {
@@ -38,7 +39,6 @@ const statusStyles: Record<string, string> = {
 };
 
 const fallbackBadgeStyle = "border-zinc-600 bg-zinc-800 text-zinc-300";
-const formatMoney = (value?: number | null) => `PKR ${new Intl.NumberFormat("en-PK").format(Number.isFinite(value ?? 0) ? value ?? 0 : 0)}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ");
 const badgeClass = (value: string) => statusStyles[value] ?? fallbackBadgeStyle;
 const productName = (product: string | InventoryProduct | null | undefined) => {
@@ -57,6 +57,7 @@ const readNumber = (value: string, label: string, { integer = false, allowZero =
 };
 
 export default function InventoryPage() {
+  const { formatMoney } = useMoney();
   const toast = useAdminToast();
   const [inventory, setInventory] = useState<InventoryListResponse["inventory"]>([]);
   const [summary, setSummary] = useState<InventoryListResponse["summary"] | null>(null);

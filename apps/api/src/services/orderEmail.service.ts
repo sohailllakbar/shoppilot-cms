@@ -1,0 +1,108 @@
+import type { Types } from "mongoose";
+import { env } from "../config/env.js";
+import { SettingsModel } from "../models/settings.model.js";
+import { StoreModel } from "../models/store.model.js";
+import { UserModel } from "../models/user.model.js";
+import { isEmailedReturnDecision, isEmailedStatus, newOrderAlertEmail, orderConfirmationEmail, orderStatusEmail, returnDecisionEmail, type OrderEmailDetails } from "../utils/email-templates.js";
+import { sendEmail } from "../utils/mailer.js";
+
+export type ConfirmableOrder = Omit<OrderEmailDetails, "orderNumber"> & {
+  _id: Types.ObjectId | string;
+  storeId: Types.ObjectId | string;
+  customerEmail: string;
+  isGuest?: boolean;
+};
+
+// New stores start with an example.com placeholder, which must never be shown or written to.
+export const realAddress = (email?: string | null) => (email && !/@example\.com$/i.test(email) ? email : "");
+
+const loadStore = async (storeId: Types.ObjectId | string) => {
+  const [settings, store] = await Promise.all([
+    SettingsModel.findOne({}).select("storeName currencySymbol supportEmail storeEmail bankTransferDetails").lean(),
+    StoreModel.findById(storeId).select("name slug")
+  ]);
+  if (!store) return null;
+
+  return {
+    shopUrl: env.storefrontUrl.replace("{slug}", store.slug).replace(/\/+$/, ""),
+    storeName: settings?.storeName || store.name,
+    currency: settings?.currencySymbol || "Rs",
+    supportEmail: realAddress(settings?.supportEmail),
+    storeEmail: realAddress(settings?.storeEmail),
+    bankDetails: settings?.bankTransferDetails?.trim() ?? ""
+  };
+};
+
+/** Same short number the storefront and the admin show. */
+const shortNumber = (orderId: unknown) => `ORD-${String(orderId).slice(-6).toUpperCase()}`;
+const trackingLink = (shopUrl: string, orderNumber: string) => ({ label: "Track your order", url: `${shopUrl}/track-order?order=${orderNumber}` });
+
+const loadSender = async (order: ConfirmableOrder) => {
+  const shop = await loadStore(order.storeId);
+  if (!shop) return null;
+  const { shopUrl, ...sender } = shop;
+  const orderNumber = shortNumber(order._id);
+
+  return {
+    ...sender,
+    // A guest has no account page to look at.
+    ordersLink: order.isGuest ? trackingLink(shopUrl, orderNumber) : { label: "View your orders", url: `${shopUrl}/account` },
+    order: { ...order, orderNumber }
+  };
+};
+
+const deliver = (to: string, supportEmail: string, content: { subject: string; html: string; text: string }) =>
+  sendEmail({ to, ...(supportEmail ? { replyTo: supportEmail } : {}), ...content });
+
+/** Emails the shopper a copy of an order that has already been saved. Returns false when it could not be sent. */
+export const sendOrderConfirmation = async (order: ConfirmableOrder) => {
+  const details = await loadSender(order);
+  return details ? deliver(order.customerEmail, details.supportEmail, orderConfirmationEmail(details)) : false;
+};
+
+/** Tells the shopper about a status they care about. "pending" and "processing" are internal steps and send nothing. */
+export const sendOrderStatusUpdate = async (order: ConfirmableOrder & { status: string; source?: string | null }) => {
+  if (order.source === "test" || !isEmailedStatus(order.status)) return false;
+  const details = await loadSender(order);
+  return details ? deliver(order.customerEmail, details.supportEmail, orderStatusEmail({ ...details, status: order.status })) : false;
+};
+
+type DecidedReturn = {
+  storeId: Types.ObjectId | string;
+  orderId?: Types.ObjectId | string | null;
+  customerEmail: string;
+  requestNumber: string;
+  requestType: string;
+  requestStatus: string;
+  rejectionReason?: string;
+  refundedAmount: number;
+  items: Array<{ name: string; quantity: number }>;
+};
+
+/** Tells the shopper that the shop has accepted, rejected or refunded a return. Other steps send nothing. */
+export const sendReturnDecision = async (request: DecidedReturn) => {
+  if (!isEmailedReturnDecision(request.requestStatus)) return false;
+  const shop = await loadStore(request.storeId);
+  if (!shop) return false;
+  // The tracking page shows the request and works with or without an account.
+  const orderLink = request.orderId ? trackingLink(shop.shopUrl, shortNumber(request.orderId)) : null;
+  return deliver(request.customerEmail, shop.supportEmail, returnDecisionEmail({ ...shop, orderLink, request, decision: request.requestStatus }));
+};
+
+/**
+ * Tells the shop that a customer has just ordered. Goes to the store email from Settings, or to the
+ * owner accounts while that is not filled in, so a new shop never misses its first order.
+ */
+export const sendNewOrderAlert = async (order: ConfirmableOrder & { customerName: string; customerPhone: string }) => {
+  const details = await loadSender(order);
+  if (!details) return false;
+
+  const recipients = details.storeEmail
+    ? [details.storeEmail]
+    : (await UserModel.find({ storeId: order.storeId, role: { $in: ["super_admin", "store_admin"] }, staffTier: "owner", isActive: true }).select("email").lean()).map((owner) => owner.email);
+  const content = newOrderAlertEmail({ ...details, order: { ...order, ...details.order }, orderUrl: `${env.adminUrl.replace(/\/+$/, "")}/orders/${order._id}` });
+
+  // Replying goes straight to the shopper. One email each, so owners do not see each other's address.
+  const results = await Promise.all(recipients.map((to) => sendEmail({ to, replyTo: order.customerEmail, ...content })));
+  return results.some(Boolean);
+};

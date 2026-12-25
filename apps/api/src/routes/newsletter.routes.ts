@@ -9,6 +9,7 @@ import {
   updateSubscriberController,
   updateSubscriberStatusController
 } from "../controllers/newsletter.controller.js";
+import { rateLimit } from "../middleware/security.middleware.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
@@ -29,8 +30,8 @@ const canManage = [...adminOnly, requirePermission("marketing", "manage")];
 
 export const newsletterRoutes = Router();
 
-newsletterRoutes.post("/subscribe", validate(subscribeNewsletterSchema), subscribeNewsletterController);
-newsletterRoutes.patch("/unsubscribe", validate(unsubscribeNewsletterSchema), unsubscribeNewsletterController);
+newsletterRoutes.post("/subscribe", rateLimit({ limit: 10, windowMs: 10 * 60 * 1000 }), validate(subscribeNewsletterSchema), subscribeNewsletterController);
+newsletterRoutes.patch("/unsubscribe", rateLimit({ limit: 10, windowMs: 10 * 60 * 1000 }), validate(unsubscribeNewsletterSchema), unsubscribeNewsletterController);
 newsletterRoutes.get("/subscribers/active", ...canView, validate(listActiveSubscribersSchema), listActiveSubscribersController);
 newsletterRoutes.get("/subscribers", ...canView, validate(listSubscribersSchema), listSubscribersController);
 newsletterRoutes.get("/subscribers/:id", ...canView, validate(getSubscriberByIdSchema), getSubscriberByIdController);

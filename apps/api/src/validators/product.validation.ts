@@ -211,6 +211,19 @@ export const getProductByIdSchema = z.object({
   })
 });
 
+export const getProductBySlugSchema = z.object({
+  params: z.object({
+    slug: z.string().trim().min(1).max(300)
+  })
+});
+
+export const productFiltersSchema = z.object({
+  query: z.object({
+    category: objectIdSchema.optional(),
+    collection: z.string().trim().min(1).max(300).optional()
+  })
+});
+
 export const listProductsSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
@@ -223,6 +236,8 @@ export const listProductsSchema = z.object({
     maxPrice: z.coerce.number().min(0).optional(),
     tag: z.string().trim().min(1).max(80).optional(),
     attribute: z.string().trim().min(1).max(200).optional(),
+    size: z.string().trim().min(1).max(300).optional(),
+    color: z.string().trim().min(1).max(300).optional(),
     sort: z.enum(["relevance", "newest", "price-asc", "price-desc", "name-asc", "featured"]).optional().default("relevance")
   })
 }).superRefine((schema, context) => {
@@ -237,5 +252,6 @@ export const listProductsSchema = z.object({
 });
 
 export type CreateProductInput = z.infer<typeof createProductSchema>["body"];
+export type ProductFiltersQuery = z.infer<typeof productFiltersSchema>["query"];
 export type ListProductsQuery = z.infer<typeof listProductsSchema>["query"];
 export type UpdateProductInput = z.infer<typeof updateProductSchema>["body"];

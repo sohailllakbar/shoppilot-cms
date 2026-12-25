@@ -4,17 +4,25 @@ import {
   deleteOrderController,
   getOrderController,
   listOrdersController,
+  markOrderPaidController,
   orderSummaryController,
+  requestReturnController,
+  trackOrderController,
+  undoOrderPaymentController,
   updateOrderStatusController
 } from "../controllers/order.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { requirePermission } from "../middleware/permission.middleware.js";
+import { rateLimit } from "../middleware/security.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
   createOrderSchema,
   getOrderByIdSchema,
   listOrdersSchema,
+  markOrderPaidSchema,
+  requestReturnSchema,
+  trackOrderSchema,
   updateOrderStatusSchema
 } from "../validations/order.validation.js";
 
@@ -28,7 +36,12 @@ const canManage = [...adminOnly, requirePermission("orders", "manage")];
 
 export const orderRoutes = Router();
 
-orderRoutes.post("/", validate(createOrderSchema), createOrderController);
+// Public, so guesses are kept slow.
+orderRoutes.post("/track", rateLimit({ limit: 15, windowMs: 10 * 60 * 1000 }), validate(trackOrderSchema), trackOrderController);
+orderRoutes.post("/track/return", rateLimit({ limit: 10, windowMs: 10 * 60 * 1000 }), validate(requestReturnSchema), requestReturnController);
+// Staff only: this accepts prices and payment status from the caller. Shoppers order
+// through /api/checkout, which works out every amount on the server.
+orderRoutes.post("/", ...canManage, validate(createOrderSchema), createOrderController);
 orderRoutes.get("/", ...canView, validate(listOrdersSchema), listOrdersController);
 orderRoutes.get("/summary", ...canView, orderSummaryController);
 orderRoutes.get("/:id", ...canView, validate(getOrderByIdSchema), getOrderController);
@@ -38,4 +51,7 @@ orderRoutes.patch(
   validate(updateOrderStatusSchema),
   updateOrderStatusController
 );
+// Recording money is for Owner/Manager only, like every other payment action.
+orderRoutes.patch("/:id/mark-paid", ...canManage, validate(markOrderPaidSchema), markOrderPaidController);
+orderRoutes.patch("/:id/undo-payment", ...canManage, validate(getOrderByIdSchema), undoOrderPaymentController);
 orderRoutes.delete("/:id", ...canManage, validate(getOrderByIdSchema), deleteOrderController);

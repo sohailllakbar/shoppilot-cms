@@ -5,8 +5,11 @@ import { ExternalLink, LayoutTemplate, PackageSearch, Palette, Rocket, Type } fr
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { AdminLayout } from "../../../../../components/AdminLayout";
+import { useAdminToast } from "../../../../../components/AdminToast";
 import { AuthGuard } from "../../../../../components/AuthGuard";
-import { apiFetch } from "../../../../../lib/api";
+import { apiFetch, getApiErrorMessage } from "../../../../../lib/api";
+import { storefrontUrl } from "../../../../../lib/storefront";
+import { useMoney } from "../../../../../lib/useMoney";
 import type {
   Category,
   CategoryListResponse,
@@ -19,6 +22,7 @@ import type {
   PageSectionDetailResponse,
   PageSectionListResponse,
 } from "../../../../../page-builder/home/types";
+import { SaveBar, useSectionForm } from "../../../../SaveBar";
 
 type ProductRowSource =
   | "latest_products"
@@ -238,34 +242,26 @@ const payloadFromForm = (form: ProductRowForm) => ({
   },
 });
 
-const demoHoverImages = [
-  "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1483985988355-763728e1935b?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1496747611176-843222e1e57c?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1520975954732-35dd22299614?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=900&q=80",
-  "https://images.unsplash.com/photo-1506629905607-d9e297d39d30?auto=format&fit=crop&w=900&q=80",
-];
-
 export default function ProductRowsBuilderPage() {
+  const toast = useAdminToast();
   const [sections, setSections] = useState<PageSection[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [form, setForm] = useState<ProductRowForm>(emptyForm);
+  const { form, setForm, isDirty, isLoaded, open, markLoaded, markSaved, discard, mayLeave } = useSectionForm<ProductRowForm>(emptyForm);
   const [editorStep, setEditorStep] = useState<EditorStep>("setup");
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
-  const [savedFormSnapshot, setSavedFormSnapshot] = useState(JSON.stringify(emptyForm));
   const [editingId, setEditingId] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [isPreparingImages, setIsPreparingImages] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const hasUnsavedChanges = JSON.stringify(form) !== savedFormSnapshot;
   const firstEditableSection = sections.find((section) => section.isActive) ?? sections[0] ?? null;
   const editorStepIndex = editorSteps.findIndex((step) => step.value === editorStep);
+
+  // Products with no photo at all come first: they need it most.
+  const needSecondPhoto = useMemo(
+    () => products.filter((product) => product.images.length < 2).sort((a, b) => a.images.length - b.images.length),
+    [products],
+  );
 
   const previewProducts = useMemo(() => {
     if (form.dataSource === "manual") {
@@ -309,6 +305,7 @@ export default function ProductRowsBuilderPage() {
       setSections(sectionResponse.data?.sections ?? []);
       setProducts(productResponse.data?.items ?? []);
       setCategories(categoryResponse.data?.items ?? []);
+      markLoaded();
     } catch (loadError) {
       setError(
         loadError instanceof Error ? loadError.message : "Unable to load product row builder",
@@ -337,22 +334,18 @@ export default function ProductRowsBuilderPage() {
   };
 
   const startEdit = (section: PageSection) => {
-    const nextForm = formFromSection(section);
+    if (!mayLeave()) return;
+    open(formFromSection(section));
     setEditingId(section._id);
-    setForm(nextForm);
-    setSavedFormSnapshot(JSON.stringify(nextForm));
     setEditorStep("setup");
-    setMessage("");
     setError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const resetForm = () => {
+    open(emptyForm);
     setEditingId("");
-    setForm(emptyForm);
-    setSavedFormSnapshot(JSON.stringify(emptyForm));
     setEditorStep("setup");
-    setMessage("");
     setError("");
   };
 
@@ -368,96 +361,46 @@ export default function ProductRowsBuilderPage() {
 
   const saveRow = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMessage("");
-    setError("");
-
-    if (!form.title.trim()) {
-      setError("Section title is required.");
-      return;
-    }
-    if (form.dataSource === "category_products" && !form.linkedCategory) {
-      setError("Choose a category for this product row.");
-      return;
-    }
-    if (form.dataSource === "manual" && !form.linkedProducts.length) {
-      setError("Select at least one product for a manual row.");
+    const problem: [EditorStep, string] | null = !form.title.trim()
+      ? ["content", "Please write the title of this row."]
+      : form.dataSource === "category_products" && !form.linkedCategory
+        ? ["products", "Please choose a category for this row."]
+        : form.dataSource === "manual" && !form.linkedProducts.length
+          ? ["products", "Please choose at least one product for this row."]
+          : null;
+    setError(problem?.[1] ?? "");
+    if (problem) {
+      setEditorStep(problem[0]);
       return;
     }
 
     setIsSaving(true);
     try {
-      if (editingId) {
-        const updateResponse = await apiFetch<PageSectionDetailResponse>(
-          `/api/page-sections/${editingId}`,
-          { method: "PATCH", body: JSON.stringify(payloadFromForm(form)) },
-        );
-        const savedForm = updateResponse.data?.section
-          ? formFromSection(updateResponse.data.section)
-          : form;
-        setForm(savedForm);
-        setSavedFormSnapshot(JSON.stringify(savedForm));
-        setMessage("Product row updated.");
-      } else {
-        await apiFetch<PageSectionDetailResponse>("/api/page-sections", {
-          method: "POST",
-          body: JSON.stringify(payloadFromForm(form)),
-        });
-        resetForm();
-        setMessage("Product row created.");
-      }
+      await apiFetch<PageSectionDetailResponse>(editingId ? `/api/page-sections/${editingId}` : "/api/page-sections", {
+        method: editingId ? "PATCH" : "POST",
+        body: JSON.stringify(payloadFromForm(form)),
+      });
+      if (editingId) markSaved(form);
+      else resetForm();
+      toast.success(editingId ? "The product row is saved." : `The row "${form.title.trim()}" is added.`);
       await loadData();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to save product row");
+      setError(getApiErrorMessage(saveError, "This could not be saved. Please try again."));
     } finally {
       setIsSaving(false);
     }
   };
 
-  const addDemoHoverImages = async () => {
-    const productsNeedingImages = products
-      .filter((product) => product.images.length < 2)
-      .slice(0, demoHoverImages.length);
-    setMessage("");
-    setError("");
-
-    if (!productsNeedingImages.length) {
-      setMessage("All loaded products already have hover images.");
-      return;
-    }
-
-    setIsPreparingImages(true);
-    try {
-      await Promise.all(
-        productsNeedingImages.map((product, index) => {
-          const firstImage = product.images[0] || demoHoverImages[index % demoHoverImages.length];
-          const secondImage = demoHoverImages[index % demoHoverImages.length];
-          return apiFetch(`/api/products/${product._id}`, {
-            method: "PATCH",
-            body: JSON.stringify({ images: [firstImage, secondImage] }),
-          });
-        }),
-      );
-      setMessage(`Added demo hover images to ${productsNeedingImages.length} products.`);
-      await loadData();
-    } catch (imageError) {
-      setError(
-        imageError instanceof Error ? imageError.message : "Unable to add demo hover images",
-      );
-    } finally {
-      setIsPreparingImages(false);
-    }
-  };
-
   const deleteRow = async (section: PageSection) => {
     if (!window.confirm(`Delete product row "${section.title}"?`)) return;
-    setMessage("");
-    setError("");
     try {
       await apiFetch(`/api/page-sections/${section._id}`, { method: "DELETE" });
-      setMessage("Product row deleted.");
+      toast.success("The product row is deleted.");
+      // The deleted row must not stay open, or saving it would fail.
+      if (editingId === section._id) resetForm();
       await loadData();
     } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Unable to delete product row");
+      toast.error(getApiErrorMessage(deleteError, "The row could not be deleted. Please try again."));
     }
   };
 
@@ -489,16 +432,8 @@ export default function ProductRowsBuilderPage() {
                     Edit live row
                   </button>
                 ) : null}
-                <button
-                  type="submit"
-                  form="product-row-form"
-                  disabled={isSaving || isLoading}
-                  className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:bg-zinc-700 disabled:text-zinc-400"
-                >
-                  {isSaving ? "Saving..." : editingId ? "Save changes" : "Create row"}
-                </button>
                 <Link
-                  href="http://localhost:3000/"
+                  href={storefrontUrl()}
                   target="_blank"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 sm:col-span-2"
                 >
@@ -508,46 +443,12 @@ export default function ProductRowsBuilderPage() {
             </div>
           </section>
 
-          {message ? (
-            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm font-semibold text-emerald-400">
-              {message}
-            </div>
-          ) : null}
-          {error ? (
-            <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-semibold text-red-400">
-              {error}
-            </div>
-          ) : null}
-          <div
-            className={`rounded-3xl border p-4 sm:p-5 ${hasUnsavedChanges ? "border-amber-500/30 bg-amber-500/10" : "border-zinc-800 bg-zinc-950"}`}
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p
-                  className={`text-sm font-semibold ${hasUnsavedChanges ? "text-amber-300" : "text-white"}`}
-                >
-                  {editingId
-                    ? `Editing: ${form.title || "Product Row"}`
-                    : "Creating a new product row"}
-                </p>
-                <p className="mt-1 text-xs leading-5 text-zinc-500">
-                  {hasUnsavedChanges
-                    ? "You have unsaved changes. Save to apply them on the storefront."
-                    : editingId
-                      ? "All changes are saved for this row."
-                      : "Choose Edit on an existing row if you want to update the live section."}
-                </p>
-              </div>
-              <button
-                type="submit"
-                form="product-row-form"
-                disabled={isSaving || isLoading || !hasUnsavedChanges}
-                className="min-h-11 shrink-0 rounded-2xl bg-emerald-500 px-4 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:bg-zinc-800 disabled:text-zinc-600"
-              >
-                {isSaving ? "Saving..." : editingId ? "Save applied changes" : "Create row"}
-              </button>
-            </div>
-          </div>
+          <p className="rounded-2xl border border-zinc-800 bg-zinc-950 px-5 py-4 text-sm text-zinc-400">
+            <strong className="font-semibold text-white">
+              {editingId ? `You are changing: ${form.title || "Product row"}.` : "You are adding a new row."}
+            </strong>
+            {!editingId && sections.length ? " To change a row you already have, press Edit in the list." : ""}
+          </p>
 
           <nav
             aria-label="Product row builder steps"
@@ -752,24 +653,6 @@ export default function ProductRowsBuilderPage() {
                   title="Homepage Card Presentation"
                   description="Keep homepage rows image-led and calm. Product details such as colors and stock belong on product detail or catalog pages."
                 >
-                  <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-zinc-800 bg-zinc-900 p-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-white">
-                        Apply storefront animation changes
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-zinc-500">
-                        After changing speed, direction, or layout, save this row to update the live
-                        storefront.
-                      </p>
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={isSaving || isLoading || !hasUnsavedChanges}
-                      className="min-h-11 shrink-0 rounded-2xl bg-emerald-500 px-4 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:bg-zinc-800 disabled:text-zinc-600"
-                    >
-                      {isSaving ? "Saving..." : editingId ? "Save changes" : "Create row"}
-                    </button>
-                  </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <SelectInput
                       label="Row layout"
@@ -893,25 +776,37 @@ export default function ProductRowsBuilderPage() {
                       onChange={(value) => updateForm("showWishlist", value)}
                     />
                   </div>
-                  <div className="mt-4 rounded-2xl border border-dashed border-zinc-700 bg-zinc-900 p-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-sm font-semibold text-white">Hover image demo data</p>
-                        <p className="mt-1 text-xs leading-5 text-zinc-500">
-                          Adds a second image to loaded products that only have one image, so the
-                          storefront can show an alternate angle on hover.
+                  {needSecondPhoto.length ? (
+                    <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
+                      <p className="text-sm font-semibold text-white">
+                        {needSecondPhoto.length === 1 ? "1 product needs" : `${needSecondPhoto.length} products need`} a second photo
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-zinc-400">
+                        On a computer, shoppers see the second photo when they point at a product. A back
+                        view or a photo of someone wearing it works well.
+                      </p>
+                      <ul className="mt-3 flex flex-wrap gap-2">
+                        {needSecondPhoto.slice(0, 6).map((product) => (
+                          <li key={product._id} className="min-w-0">
+                            <Link
+                              href={`/products/${product._id}`}
+                              target="_blank"
+                              className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                            >
+                              <span className="truncate">{product.name}</span>
+                              <span className="shrink-0 text-zinc-400">{product.images.length ? "1 photo" : "No photo"}</span>
+                            </Link>
+                          </li>
+                        ))}
+                      </ul>
+                      {needSecondPhoto.length > 6 ? (
+                        <p className="mt-3 text-xs text-zinc-400">
+                          And {needSecondPhoto.length - 6} more on the{" "}
+                          <Link href="/products" target="_blank" className="font-semibold text-emerald-400 underline underline-offset-4">Products page</Link>.
                         </p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => void addDemoHoverImages()}
-                        disabled={isPreparingImages || isLoading}
-                        className="h-10 shrink-0 border border-zinc-700 bg-zinc-950 px-4 text-xs font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800 disabled:text-zinc-600"
-                      >
-                        {isPreparingImages ? "Adding..." : "Add demo hover images"}
-                      </button>
+                      ) : null}
                     </div>
-                  </div>
+                  ) : null}
                 </Panel>
               ) : null}
 
@@ -946,63 +841,36 @@ export default function ProductRowsBuilderPage() {
                 </Panel>
               ) : null}
 
-              <div className="sticky bottom-3 z-20 rounded-3xl border border-zinc-700 bg-zinc-950/95 p-3 sm:p-4 shadow-[0_-16px_40px_rgba(0,0,0,0.28)] backdrop-blur">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-white">
-                      Step {editorStepIndex + 1} of {editorSteps.length}
-                    </p>
-                    <p className="mt-1 text-xs text-zinc-500">
-                      Changes are kept while you move through the builder.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-3">
-                    {editorStep === "setup" ? (
-                      <button
-                        type="button"
-                        onClick={resetForm}
-                        className="min-h-11 rounded-2xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 transition hover:bg-zinc-900 sm:flex-none"
-                      >
-                        New row
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      disabled={editorStepIndex === 0}
-                      onClick={() =>
-                        setEditorStep(editorSteps[Math.max(0, editorStepIndex - 1)]!.value)
-                      }
-                      className="min-h-11 rounded-2xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 transition hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-35 sm:flex-none"
-                    >
-                      Previous
-                    </button>
-                    {editorStepIndex < editorSteps.length - 1 ? (
-                      <button
-                        type="button"
-                        onClick={() => setEditorStep(editorSteps[editorStepIndex + 1]!.value)}
-                        className="min-h-11 rounded-2xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 transition hover:bg-emerald-400 sm:flex-none"
-                      >
-                        Continue
-                      </button>
-                    ) : (
-                      <button
-                        type="submit"
-                        disabled={isSaving || isLoading}
-                        className="min-h-11 rounded-2xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 transition hover:bg-emerald-400 disabled:bg-zinc-700 disabled:text-zinc-400 sm:flex-none"
-                      >
-                        {isSaving
-                          ? "Saving..."
-                          : editingId
-                            ? "Save Product Row"
-                            : "Publish Product Row"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <SaveBar
+                step={editorStepIndex}
+                steps={editorSteps.length}
+                onStep={(index) => setEditorStep(editorSteps[index]!.value)}
+                isLoaded={isLoaded}
+                isDirty={isDirty}
+                isNew={!editingId}
+                isSaving={isSaving}
+                error={error}
+                onDiscard={() => {
+                  discard();
+                  setError("");
+                }}
+                onRetry={() => void loadData()}
+              >
+                {editingId && editorStep === "setup" ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (mayLeave()) resetForm();
+                    }}
+                    className="min-h-11 shrink-0 rounded-2xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
+                  >
+                    New row
+                  </button>
+                ) : null}
+              </SaveBar>
             </form>
 
-            <aside className="min-w-0 space-y-5 xl:sticky xl:top-24 xl:h-fit">
+            <aside className="min-w-0 space-y-5 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7.5rem)] xl:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin] xl:h-fit">
               <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
                 <div className="border-b border-zinc-800 bg-zinc-900 p-5">
                   <div className="flex items-start justify-between gap-4">
@@ -1420,6 +1288,7 @@ function PreviewProductCard({
   form: ProductRowForm;
   isEditorial: boolean;
 }) {
+  const { formatMoney } = useMoney();
   return (
     <div className="overflow-hidden bg-white">
       <div
@@ -1452,7 +1321,7 @@ function PreviewProductCard({
           {product.name}
         </p>
         <p className="mt-1 text-xs font-medium text-slate-600">
-          PKR {product.discountPrice ?? product.price}
+          {formatMoney(product.discountPrice ?? product.price)}
         </p>
       </div>
     </div>

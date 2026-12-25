@@ -136,10 +136,18 @@ const settingsSchema = new Schema(
     language: { type: String, required: true, trim: true },
     deliveryFee: { type: Number, default: 0, min: 0 },
     freeDeliveryThreshold: { type: Number, default: 0, min: 0 },
+    /** Off until the owner turns it on, so rules left over from setup never charge anybody. */
+    taxEnabled: { type: Boolean, default: false },
+    /** Lets customers order without an account. */
+    guestCheckoutEnabled: { type: Boolean, default: true },
+    // Days after delivery in which shoppers may ask for a return. 0: they cannot ask online.
+    returnDays: { type: Number, default: 0, min: 0, max: 90 },
     taxRate: { type: Number, default: 0, min: 0, max: 100 },
     cashOnDeliveryEnabled: { type: Boolean, default: true },
     onlinePaymentEnabled: { type: Boolean, default: false },
     bankTransferEnabled: { type: Boolean, default: false },
+    /** Shown to customers who pay by bank transfer. Bank transfer is not offered while this is empty. */
+    bankTransferDetails: { type: String, default: "", trim: true },
     maintenanceMode: { type: Boolean, default: false },
     maintenanceMessage: { type: String, default: "", trim: true },
     isStoreActive: { type: Boolean, default: true },
@@ -196,8 +204,8 @@ const settingsSchema = new Schema(
     productPageCareInfoTitle: { type: String, default: "Care instructions", trim: true },
     productPageCareInfoText: { type: String, default: "Follow the product label and handle delicate materials with care.", trim: true },
     productPageShowShippingInfo: { type: Boolean, default: true },
-    productPageShippingInfoTitle: { type: String, default: "Delivery and exchange", trim: true },
-    productPageShippingInfoText: { type: String, default: "Orders are prepared with care and delivered through the store delivery setup. Exchange support is available for eligible items.", trim: true },
+    productPageShippingInfoTitle: { type: String, default: "", trim: true },
+    productPageShippingInfoText: { type: String, default: "", trim: true },
     productPageShowAskQuestion: { type: Boolean, default: true },
     productPageTrustBlockLayout: { type: String, enum: ["compact", "cards", "inline"], default: "compact", trim: true },
     productPageTrustBlocks: { type: [productPageTrustBlockSchema], default: [] },

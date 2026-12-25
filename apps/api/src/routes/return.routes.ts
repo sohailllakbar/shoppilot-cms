@@ -41,7 +41,7 @@ const canView = [...adminOnly, requirePermission("orders", "view")];
 const canManage = [...adminOnly, requirePermission("orders", "manage")];
 export const returnRoutes = Router();
 
-returnRoutes.post("/", validate(createReturnRequestSchema), createReturnRequestController);
+returnRoutes.post("/", ...canManage, validate(createReturnRequestSchema), createReturnRequestController);
 returnRoutes.get("/summary", ...canView, validate(returnRequestSummarySchema), getReturnRequestSummaryController);
 returnRoutes.get("/order/:orderId", ...canView, validate(returnRequestOrderSchema), getReturnRequestsByOrderController);
 returnRoutes.get("/customer/:email", ...canView, validate(returnRequestCustomerSchema), getReturnRequestsByCustomerController);

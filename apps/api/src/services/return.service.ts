@@ -1,10 +1,13 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, HydratedDocument, SortOrder } from "mongoose";
 import { InvoiceModel } from "../models/invoice.model.js";
 import { OrderModel } from "../models/order.model.js";
-import { ReturnRequestHistoryModel } from "../models/returnRequestHistory.model.js";
+import { ReturnRequestHistoryModel, type ReturnRequestHistory } from "../models/returnRequestHistory.model.js";
 import { ReturnRequestModel, type ReturnRequest } from "../models/returnRequest.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { nextDocumentNumber } from "../utils/document-number.js";
+import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
+import { sendReturnDecision } from "./orderEmail.service.js";
 import type {
   ApproveReturnRequestInput,
   CreateReturnRequestInput,
@@ -17,17 +20,7 @@ import type {
   UpdateReturnRequestStatusInput
 } from "../validations/return.validation.js";
 
-type ReturnRequestHistorySnapshot = {
-  _id?: unknown;
-  requestNumber?: string;
-  orderId?: unknown;
-  invoiceId?: unknown;
-  requestStatus: string;
-  refundStatus: string;
-  returnStatus: string;
-  approvedRefundAmount: number;
-  refundedAmount: number;
-};
+type ReturnRequestHistorySnapshot = Pick<ReturnRequest, "_id" | "requestNumber" | "orderId" | "invoiceId" | "requestStatus" | "refundStatus" | "returnStatus" | "approvedRefundAmount" | "refundedAmount">;
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -44,12 +37,10 @@ const snapshotReturnRequest = (request: ReturnRequest): ReturnRequestHistorySnap
 });
 
 export const generateReturnRequestNumber = async (prefix = "RET") => {
-  const year = new Date().getFullYear();
-  const count = await ReturnRequestModel.countDocuments({ requestNumber: new RegExp(`^${prefix}-${year}-`) });
-  return `${prefix}-${year}-${String(count + 1).padStart(6, "0")}`;
+  return nextDocumentNumber(prefix, async (pattern) => (await ReturnRequestModel.findOne({ requestNumber: pattern }).sort({ requestNumber: -1 }).select("requestNumber").lean())?.requestNumber);
 };
 
-export const getDefaultStatusesByRequestType = (requestType: string) => {
+export const getDefaultStatusesByRequestType = (requestType: string): Pick<ReturnRequest, "requestStatus" | "refundStatus" | "returnStatus"> => {
   const noReturn = ["refund", "cancellation_refund", "partial_refund"].includes(requestType);
   const noRefund = requestType === "exchange";
   return {
@@ -72,7 +63,7 @@ export const calculateReturnAmounts = (input: CreateReturnRequestInput) => ({
 export const createReturnRequestHistory = async (input: {
   oldRequest?: ReturnRequestHistorySnapshot | null;
   newRequest: ReturnRequestHistorySnapshot;
-  actionType: string;
+  actionType: ReturnRequestHistory["actionType"];
   performedBy?: string | null;
   reason?: string;
   note?: string;
@@ -105,6 +96,14 @@ const getRequestOrThrow = async (id: string) => {
   return request;
 };
 
+/** Not awaited: the decision is saved, and a slow mail server must not hold up the admin. */
+const tellCustomer = (request: HydratedDocument<ReturnRequest>, before: ReturnRequestHistorySnapshot) => {
+  if (request.requestStatus === before.requestStatus) return;
+  void sendReturnDecision(request.toObject()).catch((error: unknown) => {
+    logger.error("Failed to send return decision email", { error: error instanceof Error ? error.message : String(error), requestId: request.id });
+  });
+};
+
 const ensureRequestNumberUnique = async (requestNumber: string) => {
   if (await ReturnRequestModel.exists({ requestNumber })) throw new ApiError(409, "Return/refund request number already exists");
 };
@@ -128,8 +127,8 @@ export const createReturnRequest = async (input: CreateReturnRequestInput, userI
   return request;
 };
 
-const buildFilter = (query: ListReturnRequestsQuery): FilterQuery<ReturnRequest> => {
-  const filter: FilterQuery<ReturnRequest> = {};
+const buildFilter = (query: ListReturnRequestsQuery): QueryFilter<ReturnRequest> => {
+  const filter: QueryFilter<ReturnRequest> = {};
   if (query.requestType) filter.requestType = query.requestType;
   if (query.requestStatus) filter.requestStatus = query.requestStatus;
   if (query.refundStatus) filter.refundStatus = query.refundStatus;
@@ -147,7 +146,7 @@ const buildFilter = (query: ListReturnRequestsQuery): FilterQuery<ReturnRequest>
   return filter;
 };
 
-const getSummary = async (filter: FilterQuery<ReturnRequest> = {}) => {
+const getSummary = async (filter: QueryFilter<ReturnRequest> = {}) => {
   const requests = await ReturnRequestModel.find(filter).select("requestStatus requestedRefundAmount approvedRefundAmount refundedAmount");
   return requests.reduce((summary, request) => {
     summary.total += 1;
@@ -198,6 +197,7 @@ export const updateReturnRequestStatus = async (id: string, input: UpdateReturnR
   request.set({ updatedBy: userId });
   await request.save();
   const history = await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "status_change", performedBy: userId, reason: input.reason, note: input.note });
+  tellCustomer(request, oldRequest);
   return { request, history };
 };
 
@@ -219,6 +219,7 @@ export const approveReturnRequest = async (id: string, input: ApproveReturnReque
   request.set({ updatedBy: userId });
   await request.save();
   const history = await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "approve", performedBy: userId, note: input.note });
+  tellCustomer(request, oldRequest);
   return { request, history };
 };
 
@@ -237,6 +238,7 @@ export const rejectReturnRequest = async (id: string, input: RejectReturnRequest
   request.set({ updatedBy: userId });
   await request.save();
   const history = await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "reject", performedBy: userId, reason: input.rejectionReason, note: input.note });
+  tellCustomer(request, oldRequest);
   return { request, history };
 };
 
@@ -276,11 +278,12 @@ export const markRefundProcessed = async (id: string, input: MarkReturnRefundedI
   request.set({ updatedBy: userId });
   await request.save();
   const history = await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "mark_refunded", performedBy: userId, note: input.note });
+  tellCustomer(request, oldRequest);
   return { request, history };
 };
 
 export const getReturnRequestSummary = async (query: { dateFrom?: Date; dateTo?: Date }) => {
-  const filter: FilterQuery<ReturnRequest> = {};
+  const filter: QueryFilter<ReturnRequest> = {};
   if (query.dateFrom || query.dateTo) filter.requestDate = { ...(query.dateFrom ? { $gte: query.dateFrom } : {}), ...(query.dateTo ? { $lte: query.dateTo } : {}) };
   const [summary, recentRequests] = await Promise.all([getSummary(filter), ReturnRequestModel.find(filter).sort({ createdAt: -1 }).limit(10)]);
   return {

@@ -1,0 +1,80 @@
+/**
+ * What the store tells shoppers about delivery and returns. The facts come from Settings and the
+ * delivery cities, so the product page can never promise something checkout does not do.
+ */
+
+const standardTexts = new Set([
+  "Fast delivery options are shown at checkout.",
+  "Eligible items can be exchanged according to store policy.",
+  "Available payment methods appear during checkout.",
+  "Orders are prepared with care and delivered through the store delivery setup.",
+  "Orders are prepared with care and delivered through the store delivery setup. Exchange support is available for eligible items.",
+  "Exchange and return support is available for eligible items according to store policy.",
+  "Delivery and exchange"
+]);
+
+/** The owner's own words. Empty for the sentences every store was once created with. */
+export const ownWords = (text: string | null | undefined) => {
+  const trimmed = text?.trim() ?? "";
+  return standardTexts.has(trimmed) ? "" : trimmed;
+};
+
+export type PublicDeliveryZone = {
+  cities: string[];
+  baseShippingFee: number;
+  freeShippingThreshold?: number | null;
+  supportsCOD?: boolean | null;
+  estimatedDeliveryDays?: string | null;
+  minDeliveryDays?: number | null;
+  maxDeliveryDays?: number | null;
+};
+
+export type DeliveryRate = { cities: string[]; fee: number; freeFrom: number; days: string; cashOnDelivery: boolean };
+
+const cityName = (city: string) => city.replace(/(^|[\s-])\p{L}/gu, (letter) => letter.toUpperCase());
+
+const zoneDays = (zone: PublicDeliveryZone) => {
+  if (zone.estimatedDeliveryDays?.trim()) return zone.estimatedDeliveryDays.trim();
+  const max = zone.maxDeliveryDays ?? 0;
+  if (max <= 0) return "";
+  const min = zone.minDeliveryDays ?? 0;
+  return min > 0 && min < max ? `${min}-${max} days` : `${max} day${max === 1 ? "" : "s"}`;
+};
+
+/** One rate per group of cities, the rest of the country last (no cities). Follows quoteDelivery in the API. */
+export const deliveryRates = (settings: { deliveryFee?: number | null; freeDeliveryThreshold?: number | null }, zones: PublicDeliveryZone[]): DeliveryRate[] => {
+  const usualFreeFrom = Math.max(0, settings.freeDeliveryThreshold ?? 0);
+  const seen = new Set<string>();
+  const rates = zones.flatMap((zone) => {
+    // A city in two zones pays the first one at checkout.
+    const cities = zone.cities.filter((city) => !seen.has(city) && Boolean(seen.add(city)));
+    if (!cities.length) return [];
+    return [{ cities: cities.map(cityName), fee: Math.max(0, zone.baseShippingFee), freeFrom: zone.freeShippingThreshold || usualFreeFrom, days: zoneDays(zone), cashOnDelivery: zone.supportsCOD ?? true }];
+  });
+  return [...rates, { cities: [], fee: Math.max(0, settings.deliveryFee ?? 0), freeFrom: usualFreeFrom, days: "", cashOnDelivery: true }];
+};
+
+/** One short line for next to the Add to bag button. */
+export const deliverySummary = (rates: DeliveryRate[], money: (amount: number) => string) => {
+  const fees = rates.map((rate) => rate.fee);
+  const lowest = Math.min(...fees);
+  const highest = Math.max(...fees);
+  if (highest === 0) return "Free delivery on every order.";
+  const freeFrom = rates[0]?.freeFrom ?? 0;
+  const isFreeEverywhere = freeFrom > 0 && rates.every((rate) => rate.fee === 0 || rate.freeFrom === freeFrom);
+  const price = lowest === highest ? money(highest) : `${lowest === 0 ? "Free" : money(lowest)} to ${money(highest)}, depending on your city`;
+  return `${price}.${isFreeEverywhere ? ` Free on orders of ${money(freeFrom)} or more.` : ""}`;
+};
+
+/** Empty when the store takes no returns: then nothing about them is said at all. */
+export const returnsSummary = (returnDays: number | null | undefined) =>
+  returnDays && returnDays > 0 ? `Within ${returnDays} day${returnDays === 1 ? "" : "s"} after delivery.` : "";
+
+/**
+ * The ways a customer can really pay, as the API's payment-methods.ts decides them: bank transfer needs
+ * account details, and card is not offered because no payment company is connected.
+ */
+export const paymentOptions = (settings: { cashOnDeliveryEnabled?: boolean; bankTransferEnabled?: boolean; bankTransferDetails?: string } | null) => [
+  ...(settings?.cashOnDeliveryEnabled !== false ? [{ value: "cash_on_delivery", label: "Cash on delivery" }] : []),
+  ...(settings?.bankTransferEnabled === true && settings.bankTransferDetails?.trim() ? [{ value: "bank_transfer", label: "Bank transfer" }] : [])
+];

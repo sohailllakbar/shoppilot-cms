@@ -1,4 +1,4 @@
-import { fetchStorefrontApi } from "../../lib/storefront";
+import { fetchStorefrontApi, loadStorefrontApi } from "../../lib/storefront";
 import type { PublicHero } from "../../components/HeroSection";
 import type { Category, Collection, Product } from "../../lib/storefront";
 
@@ -25,7 +25,8 @@ export type Settings = {
   deliveryFee: number;
   freeDeliveryThreshold: number;
   cashOnDeliveryEnabled: boolean;
-  onlinePaymentEnabled: boolean;
+  bankTransferEnabled?: boolean;
+  bankTransferDetails?: string;
   copyrightText: string;
 };
 
@@ -151,7 +152,6 @@ export const fallbackSettings: Settings = {
   deliveryFee: 0,
   freeDeliveryThreshold: 0,
   cashOnDeliveryEnabled: true,
-  onlinePaymentEnabled: false,
   copyrightText: ""
 };
 
@@ -175,9 +175,9 @@ export async function homeLoader(): Promise<HomeLoaderData> {
     fetchStorefrontApi<{ banners: Banner[] }>("/api/banners/active?position=homepage_hero", { banners: [] }),
     fetchStorefrontApi<{ items: Category[] }>("/api/categories?page=1&limit=8", { items: [] }),
     fetchStorefrontApi<{ collections: Collection[] }>("/api/collections?page=1&limit=8&isActive=true", { collections: [] }),
-    fetchStorefrontApi<{ items: Product[] }>("/api/products?page=1&limit=40&isActive=true", { items: [] }),
+    loadStorefrontApi<{ items: Product[] }>("/api/products?page=1&limit=40&isActive=true", { items: [] }),
     fetchStorefrontApi<{ items: Product[] }>("/api/products?page=1&limit=40&isActive=true&isFeatured=true", { items: [] }),
-    fetchStorefrontApi<{ sections: PageSection[] }>("/api/page-sections/active?pageKey=home", { sections: [] }),
+    loadStorefrontApi<{ sections: PageSection[] }>("/api/page-sections/active?pageKey=home", { sections: [] }),
     fetchStorefrontApi<{ hero: PublicHero | null }>("/api/cms/public/pages/home/sections/hero", { hero: null }),
     fetchStorefrontApi<{ reviews: Testimonial[] }>("/api/reviews/testimonials?limit=6", { reviews: [] })
   ]);

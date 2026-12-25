@@ -28,6 +28,7 @@ import { ReturnRequestHistoryModel } from "../models/returnRequestHistory.model.
 import { ReviewModel } from "../models/review.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ShippingZoneModel } from "../models/shippingZone.model.js";
+import { StockRequestModel } from "../models/stockRequest.model.js";
 import { TaxCalculationLogModel } from "../models/taxCalculationLog.model.js";
 import { TaxRuleModel } from "../models/taxRule.model.js";
 import { UserModel } from "../models/user.model.js";
@@ -75,6 +76,7 @@ export const tenantScopedModels: Model<any>[] = [
   ReviewModel,
   SettingsModel,
   ShippingZoneModel,
+  StockRequestModel,
   TaxCalculationLogModel,
   TaxRuleModel,
   UserModel,

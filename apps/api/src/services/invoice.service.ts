@@ -1,8 +1,9 @@
-import type { FilterQuery, SortOrder } from "mongoose";
-import { InvoiceHistoryModel } from "../models/invoiceHistory.model.js";
+import type { QueryFilter, SortOrder } from "mongoose";
+import { InvoiceHistoryModel, type InvoiceHistory } from "../models/invoiceHistory.model.js";
 import { InvoiceModel, type Invoice } from "../models/invoice.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { nextDocumentNumber } from "../utils/document-number.js";
 import { roundMoney } from "../utils/money.js";
 import type {
   CancelInvoiceInput,
@@ -23,11 +24,7 @@ type InvoiceHistorySnapshot = Pick<
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 export const generateInvoiceNumber = async (prefix = "INV") => {
-  const year = new Date().getFullYear();
-  const count = await InvoiceModel.countDocuments({
-    invoiceNumber: new RegExp(`^${prefix}-${year}-`)
-  });
-  return `${prefix}-${year}-${String(count + 1).padStart(6, "0")}`;
+  return nextDocumentNumber(prefix, async (pattern) => (await InvoiceModel.findOne({ invoiceNumber: pattern }).sort({ invoiceNumber: -1 }).select("invoiceNumber").lean())?.invoiceNumber);
 };
 
 export const calculateInvoiceTotals = (input: CreateInvoiceInput) => {
@@ -44,7 +41,7 @@ export const calculateInvoiceTotals = (input: CreateInvoiceInput) => {
 
 export const createInvoiceHistory = async (input: {
   invoice: Invoice;
-  actionType: string;
+  actionType: InvoiceHistory["actionType"];
   performedBy: string;
   reason?: string;
   note?: string;
@@ -104,8 +101,8 @@ export const createInvoice = async (input: CreateInvoiceInput, userId: string) =
   return invoice;
 };
 
-const buildInvoiceFilter = (query: ListInvoicesQuery): FilterQuery<Invoice> => {
-  const filter: FilterQuery<Invoice> = {};
+const buildInvoiceFilter = (query: ListInvoicesQuery): QueryFilter<Invoice> => {
+  const filter: QueryFilter<Invoice> = {};
   if (query.invoiceStatus) filter.invoiceStatus = query.invoiceStatus;
   if (query.paymentStatus) filter.paymentStatus = query.paymentStatus;
   if (query.paymentMethod) filter.paymentMethod = query.paymentMethod;
@@ -122,7 +119,7 @@ const buildInvoiceFilter = (query: ListInvoicesQuery): FilterQuery<Invoice> => {
 
 const invoiceSort = (query: ListInvoicesQuery): Record<string, SortOrder> => ({ [query.sortBy]: query.sortOrder === "asc" ? 1 : -1 });
 
-const invoiceSummary = async (filter: FilterQuery<Invoice> = {}) => {
+const invoiceSummary = async (filter: QueryFilter<Invoice> = {}) => {
   const invoices = await InvoiceModel.find(filter).select("invoiceStatus paymentStatus grandTotal amountPaid amountDue");
   return invoices.reduce((summary, invoice) => {
     summary.total += 1;
@@ -229,7 +226,7 @@ export const cancelInvoice = async (id: string, input: CancelInvoiceInput, userI
 };
 
 export const getInvoiceSummary = async (query: { dateFrom?: Date; dateTo?: Date }) => {
-  const filter: FilterQuery<Invoice> = {};
+  const filter: QueryFilter<Invoice> = {};
   if (query.dateFrom || query.dateTo) filter.invoiceDate = { ...(query.dateFrom ? { $gte: query.dateFrom } : {}), ...(query.dateTo ? { $lte: query.dateTo } : {}) };
   const [summary, recentInvoices] = await Promise.all([invoiceSummary(filter), InvoiceModel.find(filter).sort({ createdAt: -1 }).limit(10)]);
   return { summary: { totalInvoices: summary.total, draftInvoices: summary.draft, issuedInvoices: summary.issued, paidInvoices: summary.paid, unpaidInvoices: summary.unpaid, cancelledInvoices: summary.cancelled, totalAmount: summary.totalAmount, totalPaid: summary.totalPaid, totalDue: summary.totalDue }, recentInvoices };

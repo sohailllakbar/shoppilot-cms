@@ -1,13 +1,18 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { TaxCalculationLogModel } from "../models/taxCalculationLog.model.js";
 import { TaxRuleModel, type TaxRule } from "../models/taxRule.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { escapeRegex } from "../utils/search.js";
+import { quoteDelivery } from "../utils/delivery.js";
 import { roundMoney } from "../utils/money.js";
+import { calculateTax, type TaxInput } from "../utils/tax.js";
+import { readDeliveryRules } from "./shipping.service.js";
 import type {
   ActiveTaxRulesQuery,
   CalculateTaxInput,
   CreateTaxRuleInput,
   ListTaxRulesQuery,
+  PreviewTaxInput,
   UpdateTaxRuleInput
 } from "../validations/tax.validation.js";
 
@@ -34,8 +39,8 @@ const isCurrentRule = () => {
   return { $and: [{ $or: [{ startsAt: null }, { startsAt: { $lte: now } }] }, { $or: [{ endsAt: null }, { endsAt: { $gte: now } }] }] };
 };
 
-const buildRuleFilter = (query: ListTaxRulesQuery): FilterQuery<TaxRule> => {
-  const filter: FilterQuery<TaxRule> = {};
+const buildRuleFilter = (query: ListTaxRulesQuery): QueryFilter<TaxRule> => {
+  const filter: QueryFilter<TaxRule> = {};
   if (query.ruleType) filter.ruleType = query.ruleType;
   if (query.feeType) filter.feeType = query.feeType;
   if (query.calculationType) filter.calculationType = query.calculationType;
@@ -47,7 +52,7 @@ const buildRuleFilter = (query: ListTaxRulesQuery): FilterQuery<TaxRule> => {
   if (typeof query.isActive === "boolean") filter.isActive = query.isActive;
   if (typeof query.isDefault === "boolean") filter.isDefault = query.isDefault;
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [{ name: searchPattern }, { slug: searchPattern }, { description: searchPattern }, { ruleType: searchPattern }, { label: searchPattern }, { country: searchPattern }, { province: searchPattern }, { city: searchPattern }, { notes: searchPattern }];
   }
   return filter;
@@ -89,13 +94,13 @@ export const listTaxRules = async (query: ListTaxRulesQuery) => {
 };
 
 export const listActiveTaxRules = async (query: ActiveTaxRulesQuery) => {
-  const filter: FilterQuery<TaxRule> = { isActive: true, ...isCurrentRule() };
+  const filter: QueryFilter<TaxRule> = { isActive: true, ...isCurrentRule() };
   if (query.country) filter.country = { $in: ["", normalize(query.country)] };
   if (query.province) filter.province = { $in: ["", normalize(query.province)] };
   if (query.city) filter.city = { $in: ["", normalize(query.city)] };
   if (query.ruleType) filter.ruleType = query.ruleType;
   if (query.appliesTo) filter.appliesTo = query.appliesTo;
-  const rules = await TaxRuleModel.find(filter).sort({ priority: -1, sortOrder: 1, createdAt: -1 });
+  const rules = await TaxRuleModel.find(filter).select(internalFields).sort({ priority: -1, sortOrder: 1, createdAt: -1 });
   return { rules };
 };
 
@@ -127,62 +132,25 @@ export const deleteTaxRule = async (id: string) => {
   if (!rule) throw new ApiError(404, "Tax rule not found");
 };
 
-const ruleMatches = (rule: TaxRule, input: CalculateTaxInput, taxableAmount: number) => {
-  if (rule.country && rule.country !== normalize(input.country)) return false;
-  if (rule.province && rule.province !== normalize(input.province)) return false;
-  if (rule.city && rule.city !== normalize(input.city)) return false;
-  if (taxableAmount < rule.minOrderAmount) return false;
-  if (rule.maxOrderAmount && taxableAmount > rule.maxOrderAmount) return false;
-  if (rule.customerTypes.length && !rule.customerTypes.includes(input.customerType)) return false;
-  if (rule.paymentMethods.length && (!input.paymentMethod || !rule.paymentMethods.includes(input.paymentMethod))) return false;
-  if (rule.shippingMethods.length && (!input.shippingMethod || !rule.shippingMethods.includes(input.shippingMethod))) return false;
-  if (rule.appliesTo === "specific_products" && rule.productIds.length) {
-    return input.items.some((item) => item.taxable && item.productId && rule.productIds.some((id) => id.toString() === item.productId));
-  }
-  if (rule.appliesTo === "categories" && rule.productCategories.length) {
-    return input.items.some((item) => item.taxable && item.categoryId && rule.productCategories.some((id) => id.toString() === item.categoryId));
-  }
-  return true;
-};
+/** What the store keeps to itself; the public tax addresses must not show it. */
+const internalFields = "-notes -createdBy -updatedBy";
 
-const getBaseAmount = (rule: TaxRule, input: CalculateTaxInput, taxableAmount: number) => {
-  if (rule.appliesTo === "shipping") return input.shippingFee;
-  if (rule.appliesTo === "specific_products") {
-    const productIds = rule.productIds.map((id) => id.toString());
-    return input.items.reduce((sum, item) => item.taxable && item.productId && productIds.includes(item.productId) ? sum + (item.price ?? 0) * (item.quantity ?? 1) : sum, 0);
-  }
-  if (rule.appliesTo === "categories") {
-    const categoryIds = rule.productCategories.map((id) => id.toString());
-    return input.items.reduce((sum, item) => item.taxable && item.categoryId && categoryIds.includes(item.categoryId) ? sum + (item.price ?? 0) * (item.quantity ?? 1) : sum, 0);
-  }
-  return taxableAmount;
-};
-
-export const findApplicableTaxRules = async (input: CalculateTaxInput) => {
-  const nowFilter = isCurrentRule();
-  const rules = await TaxRuleModel.find({ isActive: true, ...nowFilter }).sort({ priority: -1, sortOrder: 1, createdAt: -1 });
-  const taxableAmount = Math.max(input.subtotal - input.discountAmount, 0);
-  return rules.filter((rule) => ruleMatches(rule, input, taxableAmount));
-};
+const readCurrentRules = () => TaxRuleModel.find({ isActive: true, ...isCurrentRule() }).select(internalFields).sort({ priority: -1, sortOrder: 1, createdAt: -1 }).lean();
 
 export const calculateTaxAndFees = async (input: CalculateTaxInput, createdBy?: string | null) => {
-  const taxableAmount = roundMoney(Math.max(input.subtotal - input.discountAmount, 0));
-  const rules = await findApplicableTaxRules(input);
-  let runningBase = taxableAmount;
-  let totalTax = 0;
-  let totalFees = 0;
-  const breakdown = rules.map((rule) => {
-    const baseBeforeCompound = getBaseAmount(rule, input, taxableAmount);
-    const baseAmount = rule.isCompound && rule.compoundOn.includes("previous_taxes") ? baseBeforeCompound + totalTax + totalFees : baseBeforeCompound;
-    const amount = roundMoney(rule.calculationType === "percentage"
-      ? rule.priceMode === "inclusive"
-        ? baseAmount - baseAmount / (1 + rule.rate / 100)
-        : (baseAmount * rule.rate) / 100
-      : rule.fixedAmount);
-    if (rule.feeType === "tax") totalTax = roundMoney(totalTax + amount);
-    else totalFees = roundMoney(totalFees + amount);
-    runningBase = roundMoney(runningBase + amount);
-    return {
+  const tax = calculateTax(await readCurrentRules(), input);
+  const result = {
+    subtotal: roundMoney(input.subtotal),
+    shippingFee: roundMoney(input.shippingFee),
+    discountAmount: roundMoney(input.discountAmount),
+    taxableAmount: tax.taxableAmount,
+    totalTax: tax.totalTax,
+    totalFees: tax.totalFees,
+    includedTax: tax.includedTax,
+    grandTotal: roundMoney(tax.taxableAmount + input.shippingFee + tax.added),
+    currency: input.currency,
+    appliedRules: tax.lines.map(({ rule }) => rule),
+    breakdown: tax.lines.map(({ rule, base, amount }) => ({
       ruleId: rule._id,
       name: rule.name,
       label: rule.label,
@@ -192,26 +160,44 @@ export const calculateTaxAndFees = async (input: CalculateTaxInput, createdBy?: 
       priceMode: rule.priceMode,
       rate: rule.rate,
       fixedAmount: rule.fixedAmount,
-      baseAmount: roundMoney(baseAmount),
+      baseAmount: base,
       amount
-    };
-  });
-  const result = {
-    subtotal: roundMoney(input.subtotal),
-    shippingFee: roundMoney(input.shippingFee),
-    discountAmount: roundMoney(input.discountAmount),
-    taxableAmount,
-    totalTax: roundMoney(totalTax),
-    totalFees: roundMoney(totalFees),
-    grandTotal: roundMoney(taxableAmount + input.shippingFee + totalTax + totalFees),
-    currency: input.currency,
-    appliedRules: rules,
-    breakdown
+    }))
   };
-  if (input.saveLog) {
-    await TaxCalculationLogModel.create({ ...input, ...result, country: normalize(input.country), province: normalize(input.province), city: normalize(input.city), createdBy: createdBy ?? null });
+  // Only for signed-in staff: a public address must not let anybody fill the database.
+  if (input.saveLog && createdBy) {
+    await TaxCalculationLogModel.create({ ...input, ...result, country: normalize(input.country), province: normalize(input.province), city: normalize(input.city), createdBy });
   }
   return result;
+};
+
+const taxPaymentNames: Record<string, string> = { cash_on_delivery: "cod" };
+
+type QuoteTaxInput = Pick<TaxInput, "subtotal" | "discountAmount" | "shippingFee" | "city" | "paymentMethod" | "items"> & { isEnabled: boolean };
+
+/** The taxes and charges for one checkout. Customers always see every line: a hidden charge would be a surprise. */
+export const quoteTax = async ({ isEnabled, paymentMethod, ...input }: QuoteTaxInput) => {
+  const rules = isEnabled ? await readCurrentRules() : [];
+  const tax = calculateTax(rules, {
+    ...input,
+    customerType: "registered",
+    shippingMethod: "standard",
+    paymentMethod: paymentMethod && (taxPaymentNames[paymentMethod] ?? paymentMethod)
+  });
+  return {
+    lines: tax.lines.map(({ label, amount, included }) => ({ label, amount, included })),
+    added: tax.added,
+    /** The checkout page asks again when one of these changes. */
+    byCity: rules.some((rule) => Boolean(rule.city)),
+    byPayment: rules.some((rule) => rule.paymentMethods.length > 0)
+  };
+};
+
+/** What a customer would pay, for the tester on the admin's Tax page. Works before tax is switched on. */
+export const previewCheckoutTax = async ({ city, subtotal, paymentMethod }: PreviewTaxInput) => {
+  const delivery = quoteDelivery({ ...(await readDeliveryRules()), city, subtotal });
+  const tax = await quoteTax({ isEnabled: true, subtotal, discountAmount: 0, shippingFee: delivery.fee, city, paymentMethod, items: [] });
+  return { subtotal, deliveryFee: delivery.fee, lines: tax.lines, total: roundMoney(subtotal + delivery.fee + tax.added) };
 };
 
 export const getTaxSummary = async () => {

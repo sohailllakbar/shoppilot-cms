@@ -39,6 +39,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import useSWR from "swr";
 import { apiFetch } from "../lib/api";
+import { MotionProvider } from "./motion";
 import { endImpersonation, getImpersonatorSession, getStoredUser, logout } from "../lib/auth";
 import { storefrontUrl } from "../lib/storefront";
 import type { AdminNotification, NotificationListResponse } from "../notifications/types";
@@ -70,6 +71,7 @@ const sidebarItems: SidebarNode[] = [
       { id: "categories", label: "Categories", href: "/categories", icon: Tags },
       { id: "orders", label: "Orders", href: "/orders", icon: Receipt },
       { id: "customers", label: "Customers", href: "/customers", icon: Users },
+      { id: "waiting-customers", label: "Waiting Customers", href: "/waiting-customers", icon: Bell },
       { id: "inventory", label: "Inventory", href: "/inventory", icon: Boxes },
       { id: "coupons", label: "Coupons", href: "/coupons", icon: Tags },
       { id: "reviews", label: "Reviews", href: "/reviews", icon: Star },
@@ -523,7 +525,7 @@ function GlobalSearchBox() {
           onChange={(event) => setTerm(event.target.value)}
           onFocus={() => setIsOpen(true)}
           placeholder="Search products, orders, customers..."
-          className="w-36 min-w-0 bg-transparent text-sm text-white placeholder:text-zinc-500 focus:outline-none md:w-56"
+          className="w-36 min-w-0 bg-transparent text-sm text-white placeholder:text-zinc-500 focus:outline-none md:w-44 2xl:w-56"
         />
       </div>
 
@@ -613,8 +615,16 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
   const currentUrl = queryString ? `${pathname}?${queryString}` : pathname;
-  const isWebsiteBuilderRoute =
-    pathname.startsWith("/website-builder") || pathname === "/announcement-bar";
+  // Routes deliberately excluded from the legacy light-theme retrofit below:
+  // unlike the rest of the Website Builder section, these were rebuilt fully
+  // dark-native (zinc-900/950 surfaces, emerald accents) rather than relying
+  // on it. Keeping a dark-native page in the retrofit mismatches its broad
+  // ".rounded-2xl.border" dark-background rule against the page's own
+  // intentionally-colored controls (e.g. an emerald "Save" button, or an
+  // active-state tab), forcing their background back to dark zinc while
+  // leaving near-black text untouched — invisible text-on-background.
+  const darkNativeWebsiteBuilderRoutes = ["/website-builder/pages/home/sections/hero"];
+  const isWebsiteBuilderRoute = pathname.startsWith("/website-builder") && !darkNativeWebsiteBuilderRoutes.includes(pathname);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const user = getStoredUser();
   const isPlatformAdmin = user?.role === "platform_admin";
@@ -725,7 +735,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#0D031B] text-zinc-100">
+    <div className="min-h-screen overflow-x-clip bg-[#0D031B] text-zinc-100">
       {sidebar}
 
       {isSidebarOpen ? (
@@ -738,23 +748,29 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       ) : null}
 
       <div className="min-w-0 lg:pl-[304px]">
+        {/* Scrolls away with the page: side panels count on a header of one fixed height. */}
+        {impersonator ? (
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-500 px-4 py-2 text-center text-xs font-bold text-amber-950 sm:text-sm">
+            <span>
+              Viewing as {user?.name ?? "this admin"} ({user?.email}) &mdash; signed in by {impersonator.user.name}
+            </span>
+            <button
+              type="button"
+              onClick={exitImpersonation}
+              className="rounded-full border border-amber-950/30 bg-amber-950/10 px-3 py-1 text-xs font-black uppercase tracking-wide transition hover:bg-amber-950/20"
+            >
+              Exit to platform console
+            </button>
+          </div>
+        ) : null}
         <div className="sticky top-0 z-20">
-          {impersonator ? (
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-500 px-4 py-2 text-center text-xs font-bold text-amber-950 sm:text-sm">
-              <span>
-                Viewing as {user?.name ?? "this admin"} ({user?.email}) &mdash; signed in by {impersonator.user.name}
-              </span>
-              <button
-                type="button"
-                onClick={exitImpersonation}
-                className="rounded-full border border-amber-950/30 bg-amber-950/10 px-3 py-1 text-xs font-black uppercase tracking-wide transition hover:bg-amber-950/20"
-              >
-                Exit to platform console
-              </button>
-            </div>
-          ) : null}
-        <header className="flex min-h-[76px] flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0D031B]/90 px-4 py-3 shadow-2xl shadow-black/20 backdrop-blur-xl sm:flex-nowrap lg:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        {/* Opaque rather than 90% + backdrop-blur-xl: the filter put this whole
+            bar on its own composited layer, which drops subpixel antialiasing
+            for every label in it. At 90% opacity the glass was barely
+            perceptible, so it cost sharpness across the entire chrome for
+            almost no visual gain. */}
+        <header className="flex min-h-[76px] flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0D031B] px-4 py-3 shadow-2xl shadow-black/20 sm:flex-nowrap lg:px-6">
+          <div className="flex shrink-0 items-center gap-3">
             <button
               type="button"
               className="inline-flex min-h-11 items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-zinc-200 transition hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 lg:hidden"
@@ -763,11 +779,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               <Menu className="h-4 w-4" />
               Menu
             </button>
-            <div className="min-w-0">
-              <p className="text-[15px] font-black leading-none tracking-tight text-white">
+            <div className="hidden min-w-0 sm:block">
+              <p className="whitespace-nowrap text-[15px] font-black leading-none tracking-tight text-white">
                 Admin Workspace
               </p>
-              <p className="mt-1 hidden text-xs font-medium text-zinc-400 sm:block">
+              <p className="mt-1 hidden whitespace-nowrap text-xs font-medium text-zinc-400 2xl:block">
                 Manage ecommerce content and operations
               </p>
             </div>
@@ -780,14 +796,14 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 <NotificationBell />
                 <Link
                   href="/website-builder"
-                  className="hidden min-h-10 items-center rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-zinc-200 transition hover:border-emerald-400/40 hover:bg-emerald-400/10 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 md:inline-flex"
+                  className="hidden min-h-10 items-center rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-zinc-200 transition hover:border-emerald-400/40 hover:bg-emerald-400/10 hover:text-emerald-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 xl:inline-flex"
                 >
                   Builder
                 </Link>
                 <Link
                   href={storefrontUrl()}
                   target="_blank"
-                  className="hidden min-h-10 items-center rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-zinc-200 transition hover:border-cyan-400/40 hover:bg-cyan-400/10 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50 md:inline-flex"
+                  className="hidden min-h-10 items-center rounded-2xl border border-white/10 bg-white/[0.04] px-3 text-sm font-bold text-zinc-200 transition hover:border-cyan-400/40 hover:bg-cyan-400/10 hover:text-cyan-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/50 xl:inline-flex"
                 >
                   Storefront
                 </Link>
@@ -797,7 +813,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-400 text-xs font-black text-zinc-950">
                 {(user?.name ?? "A").slice(0, 1)}
               </div>
-              <div className="min-w-0 text-right">
+              <div className="hidden min-w-0 text-right xl:block">
                 <p className="max-w-40 truncate text-sm font-bold leading-none text-white">
                   {user?.name ?? "Admin"}
                 </p>
@@ -817,9 +833,12 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         </header>
         </div>
         <main
-          className={`admin-dark-surface min-w-0 overflow-x-hidden px-3 py-5 sm:px-4 sm:py-6 lg:px-6 xl:px-8 ${isWebsiteBuilderRoute ? "website-builder-surface" : ""}`}
+          className={`admin-dark-surface min-w-0 overflow-x-clip px-3 py-5 sm:px-4 sm:py-6 lg:px-6 xl:px-8 ${isWebsiteBuilderRoute ? "website-builder-surface" : ""}`}
         >
-          {children}
+          {/* Every section renders inside here, so the motion language — and
+              its "reduce motion" handling — is inherited rather than wired up
+              again per page. */}
+          <MotionProvider>{children}</MotionProvider>
         </main>
       </div>
     </div>

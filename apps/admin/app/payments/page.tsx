@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
 import { apiFetch } from "../lib/api";
+import { useMoney } from "../lib/useMoney";
 import type { PaymentListResponse, PaymentSummaryResponse, PaymentStatus } from "./types";
 
 const statusOptions: PaymentStatus[] = ["pending", "authorized", "paid", "verified", "failed", "cancelled", "refunded", "partially_refunded"];
@@ -21,10 +22,10 @@ const statusStyles: Record<string, string> = {
   partially_refunded: "border-fuchsia-500/50 bg-fuchsia-500/10 text-fuchsia-300"
 };
 
-const formatMoney = (value: number, currency = "PKR") => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 const formatStatus = (status: string) => status.replaceAll("_", " ");
 
 export default function PaymentsPage() {
+  const { formatMoney } = useMoney();
   const [payments, setPayments] = useState<PaymentListResponse["payments"]>([]);
   const [summary, setSummary] = useState<PaymentSummaryResponse["summary"] | null>(null);
   const [search, setSearch] = useState("");

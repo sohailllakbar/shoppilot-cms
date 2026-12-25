@@ -1,4 +1,5 @@
 import { SettingsModel } from "../models/settings.model.js";
+import { safeTimeZone } from "../utils/timezone.js";
 import type { UpdateSettingsInput } from "../validations/settings.validation.js";
 
 const defaultProductInfoBlocks = [
@@ -18,8 +19,8 @@ const defaultProductInfoBlocks = [
 const defaultProductInfoSections = [
   { id: "description", enabled: true, order: 0, label: "Description", displayMode: "accordion", defaultOpen: true, content: "", settings: {} },
   { id: "sizeGuide", enabled: true, order: 1, label: "Size guide", displayMode: "accordion", defaultOpen: false, content: "", settings: {} },
-  { id: "shipping", enabled: true, order: 2, label: "Shipping", displayMode: "accordion", defaultOpen: false, content: "Orders are prepared with care and delivered through the store delivery setup.", settings: {} },
-  { id: "returns", enabled: true, order: 3, label: "Returns & exchange", displayMode: "accordion", defaultOpen: false, content: "Exchange and return support is available for eligible items according to store policy.", settings: {} },
+  { id: "shipping", enabled: true, order: 2, label: "Shipping", displayMode: "accordion", defaultOpen: false, content: "", settings: {} },
+  { id: "returns", enabled: true, order: 3, label: "Returns & exchange", displayMode: "accordion", defaultOpen: false, content: "", settings: {} },
   { id: "care", enabled: true, order: 4, label: "Care instructions", displayMode: "accordion", defaultOpen: false, content: "Follow the product label and handle delicate materials with care.", settings: {} },
   { id: "specifications", enabled: true, order: 5, label: "Specifications", displayMode: "spec_table", defaultOpen: false, content: "", settings: {} },
   { id: "faqs", enabled: false, order: 6, label: "FAQs", displayMode: "accordion", defaultOpen: false, content: "", settings: {} },
@@ -28,12 +29,12 @@ const defaultProductInfoSections = [
 ];
 
 const defaultProductPageTrustBlocks = [
-  { id: "delivery", enabled: true, order: 0, title: "Delivery", text: "Fast delivery options are shown at checkout.", icon: "truck", settings: {} },
-  { id: "returns", enabled: true, order: 1, title: "Returns & exchange", text: "Eligible items can be exchanged according to store policy.", icon: "refresh", settings: {} },
+  { id: "delivery", enabled: true, order: 0, title: "Delivery", text: "", icon: "truck", settings: {} },
+  { id: "returns", enabled: true, order: 1, title: "Returns & exchange", text: "", icon: "refresh", settings: {} },
   { id: "secureCheckout", enabled: true, order: 2, title: "Secure checkout", text: "Order details and payment steps are handled safely.", icon: "shield", settings: {} },
   { id: "support", enabled: true, order: 3, title: "Product support", text: "Need help choosing? Contact support before ordering.", icon: "support", settings: {} },
   { id: "guarantee", enabled: false, order: 4, title: "Quality checked", text: "Products are checked before dispatch.", icon: "badge", settings: {} },
-  { id: "payment", enabled: true, order: 5, title: "Payment options", text: "Available payment methods appear during checkout.", icon: "payment", settings: {} }
+  { id: "payment", enabled: true, order: 5, title: "Payment options", text: "", icon: "payment", settings: {} }
 ];
 
 export const defaultSettings = {
@@ -82,10 +83,14 @@ export const defaultSettings = {
   language: "en",
   deliveryFee: 200,
   freeDeliveryThreshold: 5000,
+  taxEnabled: false,
+  guestCheckoutEnabled: true,
+  returnDays: 0,
   taxRate: 0,
   cashOnDeliveryEnabled: true,
   onlinePaymentEnabled: false,
   bankTransferEnabled: false,
+  bankTransferDetails: "",
   maintenanceMode: false,
   maintenanceMessage: "We are currently improving our store. Please check back soon.",
   isStoreActive: true,
@@ -142,8 +147,8 @@ export const defaultSettings = {
   productPageCareInfoTitle: "Care instructions",
   productPageCareInfoText: "Follow the product label and handle delicate materials with care.",
   productPageShowShippingInfo: true,
-  productPageShippingInfoTitle: "Delivery and exchange",
-  productPageShippingInfoText: "Orders are prepared with care and delivered through the store delivery setup. Exchange support is available for eligible items.",
+  productPageShippingInfoTitle: "",
+  productPageShippingInfoText: "",
   productPageShowAskQuestion: true,
   productPageTrustBlockLayout: "compact",
   productPageTrustBlocks: defaultProductPageTrustBlocks,
@@ -157,6 +162,19 @@ export const defaultSettings = {
   productPageInfoBlocks: defaultProductInfoBlocks,
   productPageInfoSections: defaultProductInfoSections,
   updatedBy: null
+};
+
+/**
+ * The store's configured IANA timezone (Settings.timezone), falling back to
+ * UTC if unset/invalid. Every "today" / "this month" / schedule boundary
+ * must be computed in this zone, not the server process's local timezone —
+ * otherwise it silently drifts by hours for any store outside whatever
+ * timezone the server happens to run in. Shared by analytics.service.ts and
+ * announcementBar.service.ts rather than each keeping its own copy.
+ */
+export const getStoreTimeZone = async (): Promise<string> => {
+  const settings = await SettingsModel.findOne().select("timezone");
+  return safeTimeZone(settings?.timezone);
 };
 
 export const getStoreSettings = async () => {

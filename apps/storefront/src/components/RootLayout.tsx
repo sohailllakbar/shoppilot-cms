@@ -1,4 +1,4 @@
-import { Outlet, useNavigation } from "react-router-dom";
+import { Outlet, ScrollRestoration, useNavigation } from "react-router-dom";
 
 /**
  * Thin top-level route wrapper whose only job is showing a progress bar while
@@ -17,7 +17,7 @@ export function RootLayout() {
     <>
       {isLoading ? (
         <div className="fixed inset-x-0 top-0 z-[999] h-1 overflow-hidden bg-transparent" aria-hidden="true">
-          <div className="h-full w-1/3 animate-[route-progress_1.1s_ease-in-out_infinite] bg-slate-950" />
+          <div className="h-full w-1/3 animate-[route-progress_1.1s_ease-in-out_infinite] bg-brand" />
         </div>
       ) : null}
       <style>{`
@@ -28,6 +28,9 @@ export function RootLayout() {
         }
       `}</style>
       <Outlet />
+      {/* New pages open at the top; Back returns to where the shopper was. Every freshly
+          loaded page has the key "default", so those are remembered by path instead. */}
+      <ScrollRestoration getKey={(location) => (location.key === "default" ? location.pathname : location.key)} />
     </>
   );
 }

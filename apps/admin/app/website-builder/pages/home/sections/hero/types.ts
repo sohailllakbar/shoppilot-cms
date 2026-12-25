@@ -6,6 +6,12 @@ export type HeroButtonStyle = "solid" | "outline" | "ghost";
 
 export type HeroSlide = {
   _id?: string;
+  // Stable client-side id for slides that haven't been saved yet (no _id
+  // from the server). Lets the slide list use a real, order-independent
+  // React key instead of falling back to the array index, which collapses
+  // to the same key for every unsaved slide and misattributes in-flight
+  // state (e.g. an upload in progress) across rows when the list reorders.
+  clientId: string;
   title: string;
   subtitle: string;
   eyebrowText: string;
@@ -15,8 +21,10 @@ export type HeroSlide = {
   imageAlt: string;
   primaryButtonText: string;
   primaryButtonLink: string;
+  showPrimaryButton: boolean;
   secondaryButtonText: string;
   secondaryButtonLink: string;
+  showSecondaryButton: boolean;
   sortOrder: number;
   isActive: boolean;
 };
@@ -49,7 +57,7 @@ export type HeroSection = {
   imagePosition: "top" | "center" | "bottom" | "left" | "right";
   imageFit: "cover" | "contain";
   imageRatio: "ecommerce_16_7" | "wide_21_9" | "portrait_4_5" | "square_1_1" | "natural";
-  heroSize: "compact" | "standard" | "tall" | "screen";
+  heroSize: "compact" | "standard" | "tall" | "screen" | "adapt";
   imageCropMode: "cover" | "contain";
   imageFocalPoint: "top" | "center" | "bottom" | "left" | "right";
   designedBannerDisplay: "full_bleed" | "contained" | "fit_width";
@@ -104,6 +112,10 @@ export type HeroSection = {
   deviceVisibility: Array<"desktop" | "tablet" | "mobile">;
   headingTag: "h1" | "h2";
   buttonAriaLabel: string;
+  // Present once loaded from the server; round-tripped back on save as
+  // expectedUpdatedAt so the API can detect and reject a save that would
+  // clobber someone else's more recent edit (see heroSection.service.ts).
+  updatedAt?: string;
 };
 
 export type HeroSectionResponse = {

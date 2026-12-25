@@ -2,6 +2,7 @@ import type { Types } from "mongoose";
 import { CartModel, type Cart } from "../models/cart.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { assertOptionsChosen } from "../utils/product-options.js";
 import type { AddCartItemInput, UpdateCartItemInput } from "../validations/cart.validation.js";
 
 type ProductDocument = Product & {
@@ -28,6 +29,11 @@ const emptyCart = {
   totalItems: 0
 };
 
+const guestCartDays = 30;
+const guestCartExpiry = () => new Date(Date.now() + guestCartDays * 24 * 60 * 60 * 1000);
+
+type CartOptions = { isGuest?: boolean; /** Add as many as there are left, instead of refusing. */ capToStock?: boolean };
+
 const recalculateCart = (cart: Cart) => {
   for (const item of cart.items) {
     item.total = item.price * item.quantity;
@@ -35,6 +41,7 @@ const recalculateCart = (cart: Cart) => {
 
   cart.subtotal = cart.items.reduce((sum, item) => sum + item.total, 0);
   cart.totalItems = cart.items.reduce((sum, item) => sum + item.quantity, 0);
+  if (cart.expiresAt) cart.expiresAt = guestCartExpiry();
 };
 
 const readProduct = async (productId: string) => {
@@ -109,21 +116,6 @@ const resolveSelectedVariant = (
   return variant;
 };
 
-const validateSelectedOptions = (product: ProductDocument, selectedOptions: AddCartItemInput["selectedOptions"] = []) => {
-  const productOptions = Array.isArray(product.options) ? product.options.filter((option) => option.showOnStorefront !== false) : [];
-  const selectedMap = new Map(selectedOptions.map((option) => [option.optionId, option.valueId]));
-
-  for (const option of productOptions) {
-    if (option.required && !selectedMap.has(option.id)) {
-      throw new ApiError(400, `Please select ${option.name}`);
-    }
-    const selectedValue = selectedMap.get(option.id);
-    if (!selectedValue) continue;
-    const validChoice = option.choices.some((choice) => choice.enabled !== false && choice.id === selectedValue);
-    if (!validChoice) throw new ApiError(400, `${option.name} selection is not available`);
-  }
-};
-
 const findCartItemIndex = (cart: Cart, productId: string, signature?: string) => {
   return cart.items.findIndex((item) => {
     if (item.product.toString() !== productId) return false;
@@ -132,7 +124,7 @@ const findCartItemIndex = (cart: Cart, productId: string, signature?: string) =>
   });
 };
 
-const getOrCreateCart = async (userId: string) => {
+const getOrCreateCart = async (userId: string, isGuest = false) => {
   const cart = await CartModel.findOne({ user: userId });
 
   if (cart) {
@@ -141,20 +133,26 @@ const getOrCreateCart = async (userId: string) => {
 
   return CartModel.create({
     user: userId,
+    ...(isGuest ? { expiresAt: guestCartExpiry() } : {}),
     ...emptyCart
   });
 };
 
-export const addProductToCart = async (userId: string, input: AddCartItemInput) => {
+export const addProductToCart = async (userId: string, input: AddCartItemInput, { isGuest = false, capToStock = false }: CartOptions = {}) => {
   const product = await readProduct(input.product);
-  const cart = await getOrCreateCart(userId);
-  validateSelectedOptions(product, input.selectedOptions);
+  assertOptionsChosen(product, input.selectedOptions);
   const selectedVariant = resolveSelectedVariant(product, input.selectedOptions, input.selectedVariantId);
+  // After the checks, so a refused product does not leave an empty bag behind.
+  const cart = await getOrCreateCart(userId, isGuest);
   const signature = optionSignature(input.selectedOptions);
   const existingItem = cart.items.find((item) => item.product.toString() === input.product && item.optionSignature === signature);
-  const nextQuantity = (existingItem?.quantity ?? 0) + input.quantity;
+  const alreadyInCart = existingItem?.quantity ?? 0;
+  const stock = selectedVariant?.stock ?? product.stock;
+  const quantity = capToStock ? Math.min(input.quantity, stock - alreadyInCart) : input.quantity;
+  if (quantity <= 0) return cart;
+  const nextQuantity = alreadyInCart + quantity;
 
-  ensureStockAvailable(selectedVariant?.stock ?? product.stock, nextQuantity, product.name);
+  ensureStockAvailable(stock, nextQuantity, product.name);
 
   if (existingItem) {
     existingItem.quantity = nextQuantity;
@@ -173,8 +171,8 @@ export const addProductToCart = async (userId: string, input: AddCartItemInput) 
       name: product.name,
       image: getSnapshotImage(product, selectedVariant),
       price,
-      quantity: input.quantity,
-      total: price * input.quantity,
+      quantity,
+      total: price * quantity,
       selectedOptions: input.selectedOptions,
       optionSignature: signature,
       variantId: selectedVariant?.id ?? "",
@@ -277,4 +275,25 @@ export const clearCart = async (userId: string) => {
   await cart.save();
 
   return cart;
+};
+
+/** Moves a guest's bag into their account after they sign in. Items that can no longer be bought are left out. */
+export const mergeGuestCart = async (userId: string, guestId: string) => {
+  // Taken away first, so a repeated request cannot add everything twice.
+  const guestCart = await CartModel.findOneAndDelete({ user: guestId, expiresAt: { $exists: true } });
+
+  for (const item of guestCart?.items ?? []) {
+    try {
+      await addProductToCart(userId, {
+        product: item.product.toString(),
+        quantity: item.quantity,
+        selectedOptions: item.selectedOptions.map(({ optionId, optionLabel, valueId, valueLabel }) => ({ optionId, optionLabel, valueId, valueLabel })),
+        selectedVariantId: item.variantId ?? ""
+      }, { capToStock: true });
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw error;
+    }
+  }
+
+  return getCart(userId);
 };

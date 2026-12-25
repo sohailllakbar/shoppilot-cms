@@ -1,5 +1,5 @@
-import type { FilterQuery, SortOrder } from "mongoose";
-import { InventoryHistoryModel } from "../models/inventoryHistory.model.js";
+import type { QueryFilter, SortOrder, Types } from "mongoose";
+import { InventoryHistoryModel, type InventoryHistory } from "../models/inventoryHistory.model.js";
 import { InventoryModel, type Inventory, type stockStatuses } from "../models/inventory.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
@@ -41,7 +41,7 @@ const calculateStockStatus = (
 
 const createHistory = async (input: {
   inventory: Inventory;
-  actionType: string;
+  actionType: InventoryHistory["actionType"];
   quantityBefore: number;
   quantityChanged: number;
   quantityAfter: number;
@@ -50,8 +50,8 @@ const createHistory = async (input: {
   reservedAfter: number;
   reason?: string;
   note?: string;
-  source?: string;
-  referenceType?: string;
+  source?: InventoryHistory["source"];
+  referenceType?: InventoryHistory["referenceType"];
   referenceId?: string | null;
   performedBy: string;
 }) => {
@@ -124,8 +124,8 @@ const syncProductStock = async (inventory: Inventory) => {
   await ProductModel.updateOne({ _id: inventory.product }, { $set: { stock: totalVariantStock } });
 };
 
-const buildInventoryFilter = async (query: ListInventoryQuery): Promise<FilterQuery<Inventory>> => {
-  const filter: FilterQuery<Inventory> = {};
+const buildInventoryFilter = async (query: ListInventoryQuery): Promise<QueryFilter<Inventory>> => {
+  const filter: QueryFilter<Inventory> = {};
 
   if (query.stockStatus) filter.stockStatus = query.stockStatus;
   if (typeof query.isActive === "boolean") filter.isActive = query.isActive;
@@ -140,7 +140,7 @@ const buildInventoryFilter = async (query: ListInventoryQuery): Promise<FilterQu
     })
       .select("_id")
       .limit(100)
-      .lean<{ _id: unknown }[]>();
+      .lean<{ _id: Types.ObjectId }[]>();
     const productIds = matchingProducts.map((product) => product._id);
     filter.$or = [
       { sku: searchPattern },
@@ -266,7 +266,7 @@ export const listInventory = async (query: ListInventoryQuery) => {
 };
 
 export const listLowStockInventory = async (query: ListLowStockInventoryQuery) => {
-  const filter: FilterQuery<Inventory> = { stockStatus: "low_stock", isActive: true };
+  const filter: QueryFilter<Inventory> = { stockStatus: "low_stock", isActive: true };
   if (query.warehouseLocation) filter.warehouseLocation = new RegExp(escapeRegex(query.warehouseLocation), "i");
   if (query.supplierName) filter.supplierName = new RegExp(escapeRegex(query.supplierName), "i");
 
@@ -275,7 +275,7 @@ export const listLowStockInventory = async (query: ListLowStockInventoryQuery) =
 };
 
 export const listOutOfStockInventory = async (query: ListLowStockInventoryQuery) => {
-  const filter: FilterQuery<Inventory> = { stockStatus: "out_of_stock", isActive: true };
+  const filter: QueryFilter<Inventory> = { stockStatus: "out_of_stock", isActive: true };
   if (query.warehouseLocation) filter.warehouseLocation = new RegExp(escapeRegex(query.warehouseLocation), "i");
   if (query.supplierName) filter.supplierName = new RegExp(escapeRegex(query.supplierName), "i");
 
@@ -494,7 +494,7 @@ export const updateInventoryStatus = async (id: string, input: UpdateInventorySt
 
 export const listInventoryHistory = async (inventoryId: string, query: InventoryHistoryQuery) => {
   await getInventoryOrThrow(inventoryId);
-  const filter: FilterQuery<typeof InventoryHistoryModel> = { inventory: inventoryId };
+  const filter: QueryFilter<typeof InventoryHistoryModel> = { inventory: inventoryId };
   if (query.actionType) filter.actionType = query.actionType;
   if (query.source) filter.source = query.source;
   if (query.dateFrom || query.dateTo) {

@@ -7,6 +7,8 @@ import {
   listOrders,
   updateOrderStatus
 } from "../services/order.service.js";
+import { markOrderAsPaid, undoOrderPayment } from "../services/payment.service.js";
+import { requestReturn, trackOrder } from "../services/orderTracking.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
 import type { ListOrdersQuery } from "../validations/order.validation.js";
@@ -71,11 +73,52 @@ export const updateOrderStatusController: RequestHandler = async (req, res, next
   }
 };
 
+const readUserId = (req: Request) => {
+  if (!req.authUser) throw new ApiError(401, "Authentication required");
+  return req.authUser.userId;
+};
+
+export const markOrderPaidController: RequestHandler = async (req, res, next) => {
+  try {
+    const order = await markOrderAsPaid(readIdParam(req), req.body, readUserId(req));
+
+    sendSuccess(res, 200, "Payment recorded", { order });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const undoOrderPaymentController: RequestHandler = async (req, res, next) => {
+  try {
+    const order = await undoOrderPayment(readIdParam(req), readUserId(req));
+
+    sendSuccess(res, 200, "Payment removed from this order", { order });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const deleteOrderController: RequestHandler = async (req, res, next) => {
   try {
     await deleteOrder(readIdParam(req));
 
     sendSuccess(res, 200, "Order deleted successfully");
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const trackOrderController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Order found", { order: await trackOrder(req.body) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const requestReturnController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 201, "Return request sent", await requestReturn(req.body));
   } catch (error) {
     next(error);
   }

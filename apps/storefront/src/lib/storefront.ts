@@ -1,9 +1,12 @@
+import type { SizeChart } from "@shoppilot/shared";
+import { useEffect, useState } from "react";
 import { resolveStoreSlugFromHost, storeSlugHeaderName } from "./store-slug";
 
 export type ApiResponse<TData> = {
   success: boolean;
   message: string;
   data?: TData;
+  errors?: Array<{ field: string; message: string }>;
 };
 
 export type Pagination = {
@@ -20,6 +23,9 @@ export type Category = {
   description?: string;
   image?: string;
   isActive?: boolean;
+  liveProductCount?: number;
+  /** The category's own photo, or one of its products. */
+  coverImage?: string;
 };
 
 export type Product = {
@@ -28,7 +34,8 @@ export type Product = {
   slug: string;
   shortDescription?: string;
   description?: string;
-  category?: string | Pick<Category, "_id" | "name" | "slug"> | null;
+  /** The size chart only comes with a single product, not with lists. */
+  category?: string | (Pick<Category, "_id" | "name" | "slug"> & { sizeChart?: SizeChart | null }) | null;
   price: number;
   discountPrice?: number | null;
   images: string[];
@@ -108,6 +115,12 @@ export type Collection = {
   slug: string;
   description?: string;
   image?: string;
+  /** Used on phones, when the store has added one. */
+  mobileImage?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  /** Shown when a link to this collection is shared. */
+  ogImage?: string;
   sourceType?: string;
   isActive?: boolean;
 };
@@ -120,23 +133,122 @@ export type CollectionDetailResponse = {
 
 export type ProductListResponse = {
   items: Product[];
+  /** Set when nothing answered every searched word, so these answer only some of them. */
+  closestMatches?: boolean;
   pagination: Pagination;
 };
 
 export const apiBaseUrl = import.meta.env.VITE_API_URL ?? "http://localhost:4000";
 export const customerTokenKey = "shoppilot_customer_token";
-export const fallbackImage = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1400&q=80";
-const apiTimeoutMs = 3500;
+/** Shown where a photo is missing. Use it through `StorePhoto`. */
+export const noPhotoImage = "/no-photo.svg";
+// Reads get long enough for a slow phone connection. Writes get longer, because giving up
+// on an order the server is still creating invites the shopper to place it twice.
+const apiTimeoutMs = 15000;
+const apiWriteTimeoutMs = 30000;
 
-export const formatMoney = (value: number, currency = "Rs") => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
+export class StorefrontApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
 
-export const productImage = (product: Product) => product.images?.[0] || fallbackImage;
+export const formatMoney = (value: number, currency: string = storeCurrencySymbol) => `${currency} ${new Intl.NumberFormat("en-PK", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value)}`;
+
+// Store settings the shell needs on every page (currency, SEO defaults, logo), fetched once and shared.
+export type SiteSettings = {
+  storeName?: string;
+  currency?: string;
+  currencySymbol?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  ogImage?: string;
+  logo?: string;
+  favicon?: string;
+  primaryColor?: string;
+  secondaryColor?: string;
+  language?: string;
+  taxEnabled?: boolean;
+  guestCheckoutEnabled?: boolean;
+  returnDays?: number;
+  cashOnDeliveryEnabled?: boolean;
+  bankTransferEnabled?: boolean;
+  bankTransferDetails?: string;
+  storeEmail?: string;
+  supportEmail?: string;
+  storePhone?: string;
+  isStoreActive?: boolean;
+  maintenanceMode?: boolean;
+  maintenanceMessage?: string;
+};
+
+let siteSettingsRequest: Promise<SiteSettings> | null = null;
+export const loadSiteSettings = (): Promise<SiteSettings> => {
+  siteSettingsRequest ??= fetchStorefrontApi<{ settings?: SiteSettings }>("/api/settings", {}, 0)
+    .then((payload) => payload.settings ?? {})
+    .catch(() => {
+      siteSettingsRequest = null;
+      return {};
+    });
+  return siteSettingsRequest;
+};
+
+export { paymentOptions } from "@shoppilot/shared";
+
+export type StoreStatus = { state: "open" | "paused" | "closed"; message: string; settings: SiteSettings };
+
+/** "paused": customers may look around but not order. "closed": they only see the store's message. */
+export function useStoreStatus(): StoreStatus {
+  const [settings, setSettings] = useState<SiteSettings>({});
+  useEffect(() => {
+    let alive = true;
+    void loadSiteSettings().then((loaded) => {
+      if (alive) setSettings(loaded);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return {
+    state: settings.maintenanceMode === true ? "closed" : settings.isStoreActive === false ? "paused" : "open",
+    message: settings.maintenanceMessage?.trim() || "Please check back soon.",
+    settings
+  };
+}
+
+// The store's own currency symbol. Pages that format money without receiving settings (cart,
+// checkout, account) use this so they never show a hard-coded "Rs".
+let storeCurrencySymbol = "Rs";
+const currencyListeners = new Set<(symbol: string) => void>();
+
+const loadStoreCurrency = () =>
+  loadSiteSettings().then((settings) => {
+    const next = settings.currencySymbol?.trim() || settings.currency?.trim();
+    if (next && next !== storeCurrencySymbol) {
+      storeCurrencySymbol = next;
+      currencyListeners.forEach((listener) => listener(next));
+    }
+  });
+
+export function useStoreCurrency() {
+  const [symbol, setSymbol] = useState(storeCurrencySymbol);
+  useEffect(() => {
+    currencyListeners.add(setSymbol);
+    void loadStoreCurrency();
+    return () => {
+      currencyListeners.delete(setSymbol);
+    };
+  }, []);
+  return symbol;
+}
+
+export const productImage = (product: Product) => product.images?.find(Boolean) ?? "";
 
 export const categoryName = (category: Product["category"]) => (typeof category === "string" ? "Catalog" : category?.name ?? "Catalog");
 
-const createTimeoutSignal = () => {
+const createTimeoutSignal = (ms = apiTimeoutMs) => {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), apiTimeoutMs);
+  const timeout = setTimeout(() => controller.abort(), ms);
   return { signal: controller.signal, cleanup: () => clearTimeout(timeout) };
 };
 
@@ -160,46 +272,92 @@ export const withStoreCacheKey = (path: string, storeSlug?: string) => {
   return `${path}${separator}_store=${encodeURIComponent(storeSlug)}`;
 };
 
-// `_revalidate` is kept as a no-op third parameter (rather than removed) so
-// every existing call site — many of which pass a literal 0/60 positionally —
-// keeps working unchanged. It mapped to Next's fetch data-cache revalidation
-// window, which has no equivalent for a plain browser fetch; ordinary HTTP
-// caching (the API's own Cache-Control headers) governs freshness instead.
-export async function fetchStorefrontApi<TData>(path: string, fallback: TData, _revalidate = 60, storeSlug?: string): Promise<TData> {
-  const timeout = createTimeoutSignal();
-  const resolvedSlug = storeSlug ?? resolveCurrentStoreSlug();
-  try {
-    const response = await fetch(`${apiBaseUrl}${withStoreCacheKey(path, resolvedSlug)}`, {
-      signal: timeout.signal,
-      headers: resolvedSlug ? { [storeSlugHeaderName]: resolvedSlug } : undefined
+const recentAnswerMs = 30 * 1000;
+const recentAnswers = new Map<string, { answer: Promise<unknown>; askedAt: number }>();
+
+/**
+ * Public reads are shared for a short time: the header, the footer and the page all need the settings,
+ * and going back to a list should not load it again. Prices and stock are checked again at checkout.
+ */
+const readRecent = async <TData>(path: string, resolvedSlug: string | undefined): Promise<TData | undefined> => {
+  const url = withStoreCacheKey(path, resolvedSlug);
+  let recent = recentAnswers.get(url);
+  if (!recent || Date.now() - recent.askedAt > recentAnswerMs) {
+    if (recentAnswers.size > 100) recentAnswers.clear();
+    recent = { answer: requestStorefrontApi<TData>(url, {}, "", resolvedSlug).then((payload) => payload.data), askedAt: Date.now() };
+    recentAnswers.set(url, recent);
+    const asked = recent;
+    // A failure is never kept, so trying again really tries again.
+    recent.answer.catch(() => {
+      if (recentAnswers.get(url) === asked) recentAnswers.delete(url);
     });
-    const payload = (await response.json()) as ApiResponse<TData>;
-    if (!response.ok || !payload.success || !payload.data) return fallback;
-    return payload.data;
+  }
+  // A copy, because one page sorting its list must not change it for the next page.
+  return structuredClone(await recent.answer) as TData | undefined;
+};
+
+/** For extras a page can leave out: gives `fallback` when anything goes wrong. */
+export async function fetchStorefrontApi<TData>(path: string, fallback: TData, _revalidate = 60, storeSlug?: string): Promise<TData> {
+  try {
+    return (await readRecent<TData>(path, storeSlug ?? resolveCurrentStoreSlug())) || fallback;
   } catch {
     return fallback;
-  } finally {
-    timeout.cleanup();
+  }
+}
+
+const retryDelayMs = 800;
+const quickFailureMs = 3000;
+
+/**
+ * For the data a page cannot do without. `fallback` is only for an answer of "there is none" (a 4xx);
+ * when the store cannot be reached this throws, so an outage never looks like an empty shop.
+ * Use fetchStorefrontApi for extras the page can simply leave out.
+ */
+export async function loadStorefrontApi<TData>(path: string, fallback: TData): Promise<TData> {
+  const startedAt = Date.now();
+  const load = async () => {
+    try {
+      return (await readRecent<TData>(path, resolveCurrentStoreSlug())) ?? fallback;
+    } catch (cause) {
+      if (cause instanceof StorefrontApiError && cause.status >= 400 && cause.status < 500 && cause.status !== 408 && cause.status !== 429) return fallback;
+      throw cause;
+    }
+  };
+
+  try {
+    return await load();
+  } catch (cause) {
+    // One quiet retry covers a brief drop. After a long wait the shopper should hear about it instead.
+    if (Date.now() - startedAt > quickFailureMs) throw cause;
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+    return load();
   }
 }
 
 export async function requestStorefrontApi<TData>(path: string, options: RequestInit = {}, token = "", storeSlug?: string) {
-  const timeout = createTimeoutSignal();
+  const isWrite = Boolean(options.method && options.method !== "GET");
+  const timeout = createTimeoutSignal(isWrite ? apiWriteTimeoutMs : apiTimeoutMs);
   const resolvedSlug = storeSlug ?? resolveCurrentStoreSlug();
   try {
     const response = await fetch(`${apiBaseUrl}${path}`, {
       ...options,
       signal: options.signal ?? timeout.signal,
       headers: {
-        "Content-Type": "application/json",
+        // Only with a body: on a plain read it would cost an extra CORS round trip.
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(resolvedSlug ? { [storeSlugHeaderName]: resolvedSlug } : {}),
         ...options.headers
       }
     });
     const payload = (await response.json().catch(() => ({ success: false, message: "Invalid API response" }))) as ApiResponse<TData>;
-    if (!response.ok || !payload.success) throw new Error(payload.message || "Request failed");
+    // The general message is only "Validation failed"; the first field says what to correct.
+    if (!response.ok || !payload.success) throw new StorefrontApiError(payload.errors?.[0]?.message || payload.message || "Request failed", response.status);
     return payload;
+  } catch (requestError) {
+    if (requestError instanceof StorefrontApiError) throw requestError;
+    // fetch's own failures ("signal is aborted", "Failed to fetch") mean nothing to a shopper.
+    throw new StorefrontApiError("We could not reach the store. Check your connection and try again.", 0);
   } finally {
     timeout.cleanup();
   }

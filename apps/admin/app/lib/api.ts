@@ -50,3 +50,24 @@ export const apiFetch = async <TData>(path: string, options: ApiFetchOptions = {
 
   return payload;
 };
+
+/**
+ * Zod validation failures arrive as a generic top-level message ("Validation
+ * failed") plus a real, specific message per field in `errors` (see the API's
+ * validate.middleware.ts) — but every call site that just does
+ * `error instanceof Error ? error.message : "..."` only ever sees the generic
+ * one, leaving merchants with an unhelpful "Validation failed" instead of e.g.
+ * "Desktop hero image is too small. Use at least 1000px wide." Prefer the
+ * first specific field message when one exists.
+ */
+export const getApiErrorMessage = (error: unknown, fallback: string): string => {
+  if (error instanceof ApiClientError && error.errors?.length) {
+    return error.errors.map((detail) => detail.message).join(" ");
+  }
+
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return fallback;
+};

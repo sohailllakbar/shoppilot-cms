@@ -1,7 +1,8 @@
-import type { FilterQuery } from "mongoose";
+import type { QueryFilter } from "mongoose";
 import { AttributeDefinitionModel, AttributeGroupModel, type AttributeDefinition, type AttributeGroup } from "../models/productAttribute.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { escapeRegex } from "../utils/search.js";
 import type {
   CreateAttributeDefinitionInput,
   CreateAttributeGroupInput,
@@ -34,9 +35,9 @@ const ensureGroupExists = async (groupId?: string | null) => {
 };
 
 export const listAttributeGroups = async (query: ListAttributeGroupsQuery) => {
-  const filter: FilterQuery<AttributeGroup> = {};
+  const filter: QueryFilter<AttributeGroup> = {};
   if (query.search) {
-    const pattern = new RegExp(query.search, "i");
+    const pattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [{ name: pattern }, { slug: pattern }, { description: pattern }];
   }
   const skip = (query.page - 1) * query.limit;
@@ -66,9 +67,9 @@ export const disableAttributeGroup = async (id: string, context: MutationContext
 };
 
 export const listAttributeDefinitions = async (query: ListAttributeDefinitionsQuery) => {
-  const filter: FilterQuery<AttributeDefinition> = {};
+  const filter: QueryFilter<AttributeDefinition> = {};
   if (query.search) {
-    const pattern = new RegExp(query.search, "i");
+    const pattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [{ name: pattern }, { slug: pattern }, { description: pattern }];
   }
   if (query.type) filter.type = query.type;

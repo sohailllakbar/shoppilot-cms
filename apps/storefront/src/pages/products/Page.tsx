@@ -1,19 +1,19 @@
+import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { useLoaderData } from "react-router-dom";
-import { StorefrontShell } from "../../components/StorefrontHeader";
-import { buildCatalogFilterOptions, CatalogPageShell } from "../../components/catalog/CatalogPage";
+import { CatalogPageShell } from "../../components/catalog/CatalogPage";
 import { fallbackSettings, type ProductsLoaderData } from "./loader";
 
 export { productsLoader } from "./loader";
 
 export default function ProductsPage() {
-  const { params, page, settingsData, productsData, categoriesData, filtersProductData } = useLoaderData() as ProductsLoaderData;
+  useDocumentMeta({ title: "All products" });
+  const { params, page, settingsData, productsData, categoriesData, filterOptions } = useLoaderData() as ProductsLoaderData;
 
   const settings = { ...fallbackSettings, ...settingsData.settings };
   const categories = categoriesData.items.filter((category) => category.isActive !== false);
-  const filterOptions = buildCatalogFilterOptions(filtersProductData.items);
 
   return (
-    <StorefrontShell label="Products">
+    <>
       <CatalogPageShell
         context="products"
         label="Catalog"
@@ -31,6 +31,6 @@ export default function ProductsPage() {
         emptyTitle="No products available"
         emptyDescription="No products match this catalog view. Remove filters or browse again after new products are published."
       />
-    </StorefrontShell>
+    </>
   );
 }

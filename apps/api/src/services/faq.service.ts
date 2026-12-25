@@ -1,6 +1,7 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { FAQModel, type FAQ } from "../models/faq.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { escapeRegex } from "../utils/search.js";
 import type {
   CreateFAQInput,
   ListActiveFAQsQuery,
@@ -17,8 +18,8 @@ const createSlug = (value: string) => {
     .replace(/^-+|-+$/g, "");
 };
 
-const buildFAQFilter = (query: ListFAQsQuery): FilterQuery<FAQ> => {
-  const filter: FilterQuery<FAQ> = {};
+const buildFAQFilter = (query: ListFAQsQuery): QueryFilter<FAQ> => {
+  const filter: QueryFilter<FAQ> = {};
 
   if (query.category) {
     filter.category = query.category;
@@ -33,7 +34,7 @@ const buildFAQFilter = (query: ListFAQsQuery): FilterQuery<FAQ> => {
   }
 
   if (query.search) {
-    const searchPattern = new RegExp(query.search, "i");
+    const searchPattern = new RegExp(escapeRegex(query.search), "i");
 
     filter.$or = [
       { question: searchPattern },
@@ -111,7 +112,7 @@ export const listFAQs = async (query: ListFAQsQuery) => {
 };
 
 export const listActiveFAQs = async (query: ListActiveFAQsQuery) => {
-  const filter: FilterQuery<FAQ> = {
+  const filter: QueryFilter<FAQ> = {
     isActive: true
   };
 

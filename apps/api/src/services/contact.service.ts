@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { ContactMessageModel, type ContactMessage } from "../models/contactMessage.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { logger } from "../utils/logger.js";
@@ -53,8 +53,8 @@ const buildSearchFilter = (search?: string) => {
   };
 };
 
-const buildContactMessageFilter = (query: ListContactMessagesQuery): FilterQuery<ContactMessage> => {
-  const filter: FilterQuery<ContactMessage> = {
+const buildContactMessageFilter = (query: ListContactMessagesQuery): QueryFilter<ContactMessage> => {
+  const filter: QueryFilter<ContactMessage> = {
     ...buildSearchFilter(query.search)
   };
 

@@ -1,6 +1,6 @@
-import { fetchStorefrontApi } from "../../lib/storefront";
-import { buildCollectionCatalogQuery, normaliseCatalogPage, type CatalogParams } from "../../components/catalog/CatalogPage";
-import { type Category, type CollectionDetailResponse, type ProductListResponse } from "../../lib/storefront";
+import { fetchStorefrontApi, loadStorefrontApi } from "../../lib/storefront";
+import { buildCollectionCatalogQuery, normaliseCatalogPage, loadCatalogFilters, readCatalogParams, type CatalogFilterOptions, type CatalogParams } from "../../components/catalog/CatalogPage";
+import { type Category, type CollectionDetailResponse } from "../../lib/storefront";
 
 export type SettingsResponse = {
   settings: {
@@ -19,25 +19,24 @@ export type CollectionLoaderData = {
   page: number;
   settingsData: SettingsResponse;
   categories: Category[];
-  filtersProductData: ProductListResponse;
+  filterOptions: CatalogFilterOptions;
 };
 
 export async function collectionDetailLoader({ params, request }: { params: { slug?: string }; request: Request }): Promise<CollectionLoaderData> {
   const slug = params.slug ?? "";
-  const url = new URL(request.url);
-  const queryParams = Object.fromEntries(url.searchParams) as CatalogParams;
+  const queryParams = readCatalogParams(request);
   const page = normaliseCatalogPage(queryParams.page);
   const collectionQuery = buildCollectionCatalogQuery(queryParams, page);
 
-  const [data, settingsData, categoriesData, filtersProductData] = await Promise.all([
-    fetchStorefrontApi<CollectionDetailResponse>(`/api/collections/slug/${slug}?${collectionQuery.toString()}`, {
+  const [data, settingsData, categoriesData, filterOptions] = await Promise.all([
+    loadStorefrontApi<CollectionDetailResponse>(`/api/collections/slug/${slug}?${collectionQuery.toString()}`, {
       collection: { _id: "", name: "", slug: "", description: "", image: "" },
       products: [],
       pagination: { page, limit: 12, total: 0, totalPages: 1 }
     }),
     fetchStorefrontApi<SettingsResponse>("/api/settings", { settings: { currency: "PKR", currencySymbol: "PKR" } }),
     fetchStorefrontApi<CategoryListResponse>("/api/categories?page=1&limit=100", { items: [] }),
-    fetchStorefrontApi<ProductListResponse>("/api/products?page=1&limit=100&isActive=true", { items: [], pagination: { page: 1, limit: 100, total: 0, totalPages: 1 } })
+    loadCatalogFilters({ collection: slug })
   ]);
 
   if (!data.collection._id) {
@@ -46,5 +45,5 @@ export async function collectionDetailLoader({ params, request }: { params: { sl
 
   const categories = categoriesData.items.filter((category) => category.isActive !== false);
 
-  return { data, params: queryParams, page, settingsData, categories, filtersProductData };
+  return { data, params: queryParams, page, settingsData, categories, filterOptions };
 }

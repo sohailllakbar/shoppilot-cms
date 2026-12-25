@@ -1,3 +1,5 @@
+import type { SizeChart } from "@shoppilot/shared";
+
 export type Category = {
   _id: string;
   name: string;
@@ -10,7 +12,8 @@ export type Category = {
   updatedAt: string;
 };
 
-export type ProductCategory = string | Pick<Category, "_id" | "name" | "slug"> | null;
+/** The size chart only comes with a single product, not with lists. */
+export type ProductCategory = string | (Pick<Category, "_id" | "name" | "slug"> & { sizeChart?: SizeChart | null }) | null;
 
 export type ProductAttributeFieldType = "text" | "textarea" | "number" | "boolean" | "select" | "multiSelect" | "color" | "measurement" | "url";
 

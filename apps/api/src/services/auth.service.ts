@@ -10,16 +10,21 @@ type AuthResult = {
   user: SafeUser;
 };
 
-// Dev-only (registerController 403s outside NODE_ENV=development) and
-// customer-only — staff accounts (super_admin/store_admin/platform_admin)
-// have their own controlled creation paths (store.service.ts's
-// createStoreAdmin, the ensure-platform-admin.ts script) that a public
-// registration endpoint must never be able to reach, even in development.
+// Public and customer-only: staff accounts (super_admin/store_admin/platform_admin)
+// have their own controlled creation paths (store.service.ts's createStoreAdmin,
+// the ensure-platform-admin.ts script) that this endpoint must never reach.
 export const registerUser = async (input: RegisterInput): Promise<AuthResult> => {
   const storeId = getTenantContext()?.storeId ?? null;
 
   if (!storeId) {
     throw new ApiError(400, "Store context required");
+  }
+
+  // The DEFAULT_STORE_ID fallback is not filtered by status, so check it here as login does.
+  const store = await StoreModel.findById(storeId).select("status");
+
+  if (!store || store.status !== "active") {
+    throw new ApiError(403, "This store is not currently active");
   }
 
   const existingUser = await UserModel.exists({ email: input.email, role: "customer", storeId }).setOptions({

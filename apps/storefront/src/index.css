@@ -2,8 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Until the store's own colours load (lib/brand.ts). */
 :root {
   color-scheme: light;
+  --brand: 2 6 23;
+  --on-brand: 255 255 255;
+  --brand-hover: 30 41 59;
+  --brand-ink: 2 6 23;
+  --accent: 2 6 23;
+  --on-accent: 255 255 255;
 }
 
 body {
@@ -27,6 +34,18 @@ body {
 
 .announcement-bar-track {
   animation: announcement-marquee var(--announcement-duration, 28s) linear infinite;
+}
+
+@keyframes announcement-fade {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .testimonial-marquee,
@@ -54,6 +73,13 @@ body {
 @media (max-width: 640px) {
   .testimonial-row-offset {
     margin-left: -3rem;
+  }
+
+  /* iOS Safari zooms the whole page when a field under 16px gets focus. */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
   }
 }
 
@@ -305,5 +331,61 @@ body {
   to {
     opacity: 0;
     transform: translateX(34px);
+  }
+}
+
+.mini-cart-panel {
+  animation: mini-cart-in 220ms ease-out;
+}
+
+@keyframes mini-cart-in {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-cart-panel {
+    animation: none;
+  }
+}
+
+.quick-add-panel {
+  animation: quick-add-up 220ms ease-out;
+}
+
+@keyframes quick-add-up {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+@media (min-width: 640px) {
+  .quick-add-panel {
+    animation: quick-add-fade 160ms ease-out;
+  }
+}
+
+@keyframes quick-add-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-add-panel {
+    animation: none;
+  }
+}
+
+.search-panel {
+  animation: search-panel-in 180ms ease-out;
+}
+
+@keyframes search-panel-in {
+  from { opacity: 0; transform: translateY(-16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-panel {
+    animation: none;
   }
 }

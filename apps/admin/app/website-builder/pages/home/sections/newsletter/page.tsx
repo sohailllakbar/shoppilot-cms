@@ -1,17 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { ExternalLink, Mail, Palette, Rocket, Save, Type } from "lucide-react";
+import { ExternalLink, Mail, Palette, Rocket, Type } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminLayout } from "../../../../../components/AdminLayout";
+import { useAdminToast } from "../../../../../components/AdminToast";
 import { AuthGuard } from "../../../../../components/AuthGuard";
-import { apiFetch } from "../../../../../lib/api";
+import { apiFetch, getApiErrorMessage } from "../../../../../lib/api";
+import { storefrontUrl } from "../../../../../lib/storefront";
 import type {
   PageSection,
   PageSectionDetailResponse,
   PageSectionListResponse,
 } from "../../../../../page-builder/home/types";
+import { SaveBar, useSectionForm } from "../../../../SaveBar";
 
 type NewsletterLayout = "editorial" | "split" | "minimal";
 type NewsletterTone = "dark" | "light" | "soft";
@@ -120,18 +123,16 @@ const payloadFromForm = (form: NewsletterForm) => ({
 });
 
 export default function NewsletterSectionBuilderPage() {
+  const toast = useAdminToast();
   const [section, setSection] = useState<PageSection | null>(null);
-  const [form, setForm] = useState<NewsletterForm>(emptyForm);
+  const { form, setForm, isDirty, isLoaded, open, markSaved, discard } = useSectionForm<NewsletterForm>(emptyForm);
   const [editorStep, setEditorStep] = useState<EditorStep>("content");
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
-  const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const editorStepIndex = editorSteps.findIndex((step) => step.value === editorStep);
 
   const loadSection = async () => {
-    setIsLoading(true);
     setError("");
     try {
       const query = new URLSearchParams({
@@ -147,13 +148,11 @@ export default function NewsletterSectionBuilderPage() {
       );
       const currentSection = response.data?.sections?.[0] ?? null;
       setSection(currentSection);
-      setForm(currentSection ? formFromSection(currentSection) : emptyForm);
+      open(currentSection ? formFromSection(currentSection) : emptyForm);
     } catch (loadError) {
       setError(
         loadError instanceof Error ? loadError.message : "Unable to load Newsletter section.",
       );
-    } finally {
-      setIsLoading(false);
     }
   };
 
@@ -167,28 +166,18 @@ export default function NewsletterSectionBuilderPage() {
 
   const saveSection = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setIsSaving(true);
-    setMessage("");
     setError("");
+    setIsSaving(true);
     try {
-      if (section) {
-        await apiFetch<PageSectionDetailResponse>(`/api/page-sections/${section._id}`, {
-          method: "PATCH",
-          body: JSON.stringify(payloadFromForm(form)),
-        });
-        setMessage("Newsletter section updated.");
-      } else {
-        await apiFetch<PageSectionDetailResponse>("/api/page-sections", {
-          method: "POST",
-          body: JSON.stringify(payloadFromForm(form)),
-        });
-        setMessage("Newsletter section created.");
-      }
-      await loadSection();
+      const response = await apiFetch<PageSectionDetailResponse>(section ? `/api/page-sections/${section._id}` : "/api/page-sections", {
+        method: section ? "PATCH" : "POST",
+        body: JSON.stringify(payloadFromForm(form)),
+      });
+      setSection(response.data?.section ?? section);
+      markSaved(form);
+      toast.success("The newsletter section is saved.");
     } catch (saveError) {
-      setError(
-        saveError instanceof Error ? saveError.message : "Unable to save Newsletter section.",
-      );
+      setError(getApiErrorMessage(saveError, "This could not be saved. Please try again."));
     } finally {
       setIsSaving(false);
     }
@@ -214,7 +203,7 @@ export default function NewsletterSectionBuilderPage() {
               </div>
               <div className="grid w-full gap-3 sm:grid-cols-2 xl:w-auto">
                 <Link
-                  href="http://localhost:3000/"
+                  href={storefrontUrl()}
                   target="_blank"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                 >
@@ -236,17 +225,6 @@ export default function NewsletterSectionBuilderPage() {
               <StatusBadge tone="muted">{form.tone} tone</StatusBadge>
             </div>
           </section>
-
-          {message ? (
-            <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-400">
-              {message}
-            </div>
-          ) : null}
-          {error ? (
-            <div className="rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-400">
-              {error}
-            </div>
-          ) : null}
 
           <nav
             aria-label="Newsletter builder steps"
@@ -454,55 +432,24 @@ export default function NewsletterSectionBuilderPage() {
                 </BuilderBlock>
               ) : null}
 
-              <div className="sticky bottom-3 z-20 rounded-3xl border border-zinc-700 bg-zinc-950/95 p-3 shadow-[0_-16px_40px_rgba(0,0,0,0.28)] backdrop-blur sm:p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-white">
-                      Step {editorStepIndex + 1} of {editorSteps.length}
-                    </p>
-                    <p className="mt-1 text-xs text-zinc-500">
-                      Preview updates while you move through the builder.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
-                    <button
-                      type="button"
-                      disabled={editorStepIndex === 0}
-                      onClick={() =>
-                        setEditorStep(editorSteps[Math.max(0, editorStepIndex - 1)]!.value)
-                      }
-                      className="min-h-11 rounded-2xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-35"
-                    >
-                      Previous
-                    </button>
-                    {editorStepIndex < editorSteps.length - 1 ? (
-                      <button
-                        type="button"
-                        onClick={() => setEditorStep(editorSteps[editorStepIndex + 1]!.value)}
-                        className="min-h-11 rounded-2xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                      >
-                        Continue
-                      </button>
-                    ) : (
-                      <button
-                        type="submit"
-                        disabled={isSaving || isLoading}
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:bg-zinc-700 disabled:text-zinc-400"
-                      >
-                        <Save className="h-4 w-4" />{" "}
-                        {isSaving
-                          ? "Saving..."
-                          : section
-                            ? "Save Newsletter"
-                            : "Publish Newsletter"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
+              <SaveBar
+                step={editorStepIndex}
+                steps={editorSteps.length}
+                onStep={(index) => setEditorStep(editorSteps[index]!.value)}
+                isLoaded={isLoaded}
+                isDirty={isDirty}
+                isNew={!section}
+                isSaving={isSaving}
+                error={error}
+                onDiscard={() => {
+                  discard();
+                  setError("");
+                }}
+                onRetry={() => void loadSection()}
+              />
             </form>
 
-            <aside className="min-w-0 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl xl:sticky xl:top-24 xl:h-fit">
+            <aside className="min-w-0 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7.5rem)] xl:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin] xl:h-fit">
               <div className="border-b border-zinc-800 bg-zinc-900 p-5">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <div>

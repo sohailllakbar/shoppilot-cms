@@ -1,4 +1,4 @@
-import type { FilterQuery } from "mongoose";
+import type { QueryFilter } from "mongoose";
 import { CouponModel, type Coupon } from "../models/coupon.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { roundMoney } from "../utils/money.js";
@@ -11,8 +11,8 @@ import type {
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const buildCouponFilter = (query: ListCouponsQuery): FilterQuery<Coupon> => {
-  const filter: FilterQuery<Coupon> = {};
+const buildCouponFilter = (query: ListCouponsQuery): QueryFilter<Coupon> => {
+  const filter: QueryFilter<Coupon> = {};
 
   if (typeof query.isActive === "boolean") {
     filter.isActive = query.isActive;

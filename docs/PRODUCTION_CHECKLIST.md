@@ -1,0 +1,50 @@
+# Production Checklist
+
+Run through this before pointing a real domain at a client store.
+
+## 1. Environment
+
+- [ ] `NODE_ENV=production` on the API (turns on HSTS and production error handling).
+- [ ] `JWT_SECRET` and `COOKIE_SECRET` are long random values, different from development.
+- [ ] `MONGODB_URI` points at the production database (with backups enabled at the host).
+- [ ] `CORS_ORIGIN` lists exactly the storefront and admin origins, nothing else.
+- [ ] `TRUST_PROXY` is set if the API sits behind a proxy or load balancer (hop count or `true`). Without it, rate limiting counts every visitor as the proxy's IP.
+- [ ] Cloudinary keys are set (uploads, image resizing).
+- [ ] `VITE_API_URL` (storefront) and `NEXT_PUBLIC_API_URL` (admin) point at the public API URL, set **at build time**.
+- [ ] The storefront runs with `pnpm --filter @shoppilot/storefront start` after its build (`PORT`, default 3000; `API_URL` if the server reaches the API at another address).
+- [ ] SMTP is configured if you want emailed admin logins and password resets.
+
+## 2. Content the store owner must fill in (Settings)
+
+- [ ] Store name, currency symbol, support email, logo.
+- [ ] SEO title and description, and a social-share image. The storefront reads these for the browser tab, search results and link previews. Without them it falls back to the store name.
+- [ ] Payment methods enabled, delivery fees and free-delivery threshold.
+- [ ] At least one published Home hero, and publish the sections that should show on the home page.
+
+## 3. Before launch
+
+- [ ] Place a real test order end to end (add to bag, apply a coupon, check out). Do it once as a guest and once signed in.
+- [ ] Open the storefront on a real phone: header menu, hero, product page, checkout.
+- [ ] Confirm `/sitemap.xml` lists the store's products, and share a product link to check its preview.
+- [ ] Confirm `/robots.txt` loads. Private pages (cart, checkout, account, wishlist, order confirmation) are marked `noindex`.
+- [ ] A made-up URL such as `/nope` shows the branded "page not available" page.
+
+## 4. Known gaps (decide before or after launch)
+
+- **Rate limiting is per API instance** (in memory). Running several instances means each counts separately; move to a shared store (for example Redis) if you scale out.
+- **Public answers are kept in each API instance for up to one minute.** Saving in the admin clears them at once on the instance that saved. With several instances, or a change made directly in the database, shoppers can see the old version for up to a minute.
+- **Storefront is a client-rendered SPA.** `pnpm --filter @shoppilot/storefront start` adds titles, preview tags and product data to each page, but the page body still needs JavaScript. A static-only host gets none of these tags and no `sitemap.xml`.
+- **One known security report is left open on purpose** (`pnpm audit --prod`, checked 25 December 2026). `zod` 3 can use a lot of memory when it checks a very large request. The fix needs zod 4, which means rewriting every validation file. Until then the risk is small: the API refuses request bodies over 1 MB before zod sees them, and sign-in, checkout and the public forms limit how often one visitor can send them. Move to zod 4 as its own task.
+
+## 5. Checks to run on every release
+
+```powershell
+pnpm --filter @shoppilot/api exec tsc --noEmit
+pnpm --filter @shoppilot/api exec vitest run
+pnpm --filter @shoppilot/storefront exec tsc --noEmit
+pnpm --filter @shoppilot/storefront run build
+pnpm --filter @shoppilot/admin exec tsc --noEmit
+pnpm audit --prod
+```
+
+The `apps/api/src/scripts/verify-*.ts` files test the API against a real database. Each one makes a temporary store and deletes it. Run `verify-tenant-isolation.ts` after any change to the database package or to `tenant-scope.plugin.ts`: it proves that one store cannot read, change or delete another store's data.

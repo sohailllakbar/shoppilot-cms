@@ -8,11 +8,11 @@ import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
 import { useAdminToast } from "../../components/AdminToast";
 import { apiFetch } from "../../lib/api";
+import { useMoney } from "../../lib/useMoney";
 import type { Customer, CustomerDetailResponse } from "../types";
 
 type CustomerCollection<T> = Record<string, T[]>;
 
-const formatMoney = (value?: number | null) => `PKR ${new Intl.NumberFormat("en-PK").format(Number.isFinite(value ?? 0) ? value ?? 0 : 0)}`;
 
 const tagsToText = (tags?: string[]) => (tags?.length ? tags.join(", ") : "");
 
@@ -27,6 +27,7 @@ const customerInitials = (customer: Customer) => {
 };
 
 export default function CustomerDetailPage() {
+  const { formatMoney } = useMoney();
   const toast = useAdminToast();
   const params = useParams<{ id: string }>();
   const customerId = params.id;

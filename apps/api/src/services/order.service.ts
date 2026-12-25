@@ -1,10 +1,11 @@
-import mongoose, { type FilterQuery, type HydratedDocument, type Types } from "mongoose";
+import mongoose, { type ClientSession, type QueryFilter, type HydratedDocument, type Types } from "mongoose";
 import { OrderModel, type Order } from "../models/order.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
-import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD, reserveProductStock } from "../utils/stock.js";
+import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD, releaseProductStock, reserveProductStock } from "../utils/stock.js";
 import { createSystemNotification } from "./notification.service.js";
+import { sendOrderStatusUpdate } from "./orderEmail.service.js";
 import type {
   CreateOrderInput,
   ListOrdersQuery,
@@ -42,8 +43,19 @@ const notifyLowStockCrossing = async (productName: string, stockAfter: number, p
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const buildOrderFilter = (query: ListOrdersQuery): FilterQuery<Order> => {
-  const filter: FilterQuery<Order> = {};
+/** Orders the shop can still expect money for. Nobody pays for a cancelled order, so those never count. */
+export const outstandingOrderFilter = {
+  status: { $ne: "cancelled" },
+  paymentStatus: { $in: ["unpaid", "failed"] },
+  source: { $ne: "test" }
+} satisfies QueryFilter<Order>;
+
+export const buildOrderFilter = (query: Pick<ListOrdersQuery, "status" | "search" | "payment">): QueryFilter<Order> => {
+  const filter: QueryFilter<Order> = {};
+
+  // Inside $and, so it narrows the chosen status instead of being replaced by it.
+  if (query.payment === "outstanding") filter.$and = [outstandingOrderFilter as QueryFilter<Order>];
+  else if (query.payment) filter.paymentStatus = query.payment;
 
   if (query.status) {
     filter.status = query.status;
@@ -53,7 +65,7 @@ const buildOrderFilter = (query: ListOrdersQuery): FilterQuery<Order> => {
     const normalizedSearch = query.search.trim();
     const orderNumberSearch = normalizedSearch.replace(/^ord-/i, "");
     const searchPattern = new RegExp(escapeRegex(normalizedSearch), "i");
-    const searchConditions: FilterQuery<Order>[] = [
+    const searchConditions: QueryFilter<Order>[] = [
       { customerName: searchPattern },
       { customerEmail: searchPattern },
       { customerPhone: searchPattern }
@@ -68,7 +80,7 @@ const buildOrderFilter = (query: ListOrdersQuery): FilterQuery<Order> => {
             options: "i"
           }
         }
-      } as FilterQuery<Order>);
+      } as QueryFilter<Order>);
     }
 
     filter.$or = searchConditions;
@@ -78,7 +90,7 @@ const buildOrderFilter = (query: ListOrdersQuery): FilterQuery<Order> => {
 };
 
 export const getOrderSummary = async () => {
-  const [totalOrders, statusRows, paymentRows, valueRows] = await Promise.all([
+  const [totalOrders, statusRows, paymentRows, valueRows, outstandingRows] = await Promise.all([
     OrderModel.countDocuments(),
     OrderModel.aggregate<{ _id: string; count: number; value: number }>([
       {
@@ -115,6 +127,10 @@ export const getOrderSummary = async () => {
           }
         }
       }
+    ]),
+    OrderModel.aggregate<{ _id: boolean; count: number; value: number }>([
+      { $match: outstandingOrderFilter },
+      { $group: { _id: { $eq: ["$status", "delivered"] }, count: { $sum: 1 }, value: { $sum: "$totalAmount" } } }
     ])
   ]);
 
@@ -127,8 +143,14 @@ export const getOrderSummary = async () => {
     openOrderValue: 0
   };
 
+  const deliveredUnpaid = outstandingRows.find((row) => row._id) ?? { count: 0, value: 0 };
+
   return {
     totalOrders,
+    outstandingOrders: outstandingRows.reduce((sum, row) => sum + row.count, 0),
+    outstandingValue: roundMoney(outstandingRows.reduce((sum, row) => sum + row.value, 0)),
+    deliveredUnpaidOrders: deliveredUnpaid.count,
+    deliveredUnpaidValue: roundMoney(deliveredUnpaid.value),
     pendingOrders: countStatus("pending"),
     confirmedOrders: countStatus("confirmed"),
     processingOrders: countStatus("processing"),
@@ -193,6 +215,8 @@ export const createOrder = async (input: CreateOrderInput) => {
     const lowStockCrossings: Array<{ name: string; productId: Types.ObjectId; stockAfter: number }> = [];
 
     await session.withTransaction(async () => {
+      // The database may run this more than once; only the last run counts.
+      lowStockCrossings.length = 0;
       for (const item of summary.items) {
         const { productName, productObjectId, stockBefore } = await reserveProductStock(
           item.product,
@@ -283,29 +307,84 @@ export const getOrderById = async (id: string) => {
   return order;
 };
 
-export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInput) => {
-  const order = await OrderModel.findByIdAndUpdate(
-    id,
-    {
-      status: input.status
-    },
-    {
-      new: true,
-      runValidators: true
-    }
-  );
-
-  if (!order) {
-    throw new ApiError(404, "Order not found");
-  }
-
-  return order;
+/**
+ * What a status change means for stock. Cancelling returns the items; bringing a cancelled
+ * order back takes them again, but only if they were returned (orders cancelled before this
+ * existed never were).
+ */
+export const stockEffect = (order: { status: string; stockReturned?: boolean | null }, nextStatus: string): "return" | "reserve" | "none" => {
+  if (nextStatus === "cancelled") return order.stockReturned || order.status === "cancelled" ? "none" : "return";
+  return order.status === "cancelled" && order.stockReturned ? "reserve" : "none";
 };
 
-export const deleteOrder = async (id: string) => {
-  const order = await OrderModel.findByIdAndDelete(id);
+const returnOrderStock = async (order: HydratedDocument<Order>, session: ClientSession) => {
+  for (const item of order.items) await releaseProductStock(item.product, item.variantId, item.quantity, session);
+};
 
-  if (!order) {
-    throw new ApiError(404, "Order not found");
+export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInput) => {
+  const session = await mongoose.startSession();
+  let changed: HydratedDocument<Order> | null = null;
+  let current: HydratedDocument<Order> | null = null;
+
+  try {
+    await session.withTransaction(async () => {
+      changed = null;
+      const order = await OrderModel.findById(id).session(session);
+      if (!order) throw new ApiError(404, "Order not found");
+      current = order;
+
+      const sameStatus = order.status === input.status;
+      const newTracking = input.tracking && (["courier", "number", "url"] as const).some((key) => (order.tracking?.[key] ?? "") !== input.tracking![key]);
+      if (newTracking) order.tracking = input.tracking;
+      if (sameStatus) {
+        if (!newTracking) return;
+        await order.save({ session });
+        // The parcel is already on its way, so the customer still needs the number.
+        if (order.status === "shipped" && (order.tracking?.number || order.tracking?.url)) changed = order;
+        return;
+      }
+
+      const effect = stockEffect(order, input.status);
+      if (effect === "return") {
+        await returnOrderStock(order, session);
+        order.stockReturned = true;
+      } else if (effect === "reserve") {
+        for (const item of order.items) await reserveProductStock(item.product.toString(), item.variantId ?? "", item.quantity, session);
+        order.stockReturned = false;
+      }
+      order.status = input.status;
+      order.statusHistory.push({ status: input.status, at: new Date() });
+      await order.save({ session });
+      changed = order;
+    });
+  } finally {
+    await session.endSession();
+  }
+
+  if (changed) {
+    const order = changed as HydratedDocument<Order>;
+    // Not awaited: the status is saved, and a slow mail server must not hold up the admin.
+    void sendOrderStatusUpdate(order.toObject()).catch((error: unknown) => {
+      logger.error("Failed to send order status email", { error: error instanceof Error ? error.message : String(error), orderId: order.id });
+    });
+  }
+
+  return current as unknown as HydratedDocument<Order>;
+};
+
+// Orders that have not left the shop: deleting one means its items are still there to sell.
+const unshippedStatuses = ["pending", "confirmed", "processing"];
+
+export const deleteOrder = async (id: string) => {
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      const order = await OrderModel.findByIdAndDelete(id, { session });
+      if (!order) throw new ApiError(404, "Order not found");
+      if (unshippedStatuses.includes(order.status) && !order.stockReturned) await returnOrderStock(order, session);
+    });
+  } finally {
+    await session.endSession();
   }
 };

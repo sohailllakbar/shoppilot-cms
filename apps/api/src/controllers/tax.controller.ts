@@ -7,6 +7,7 @@ import {
   getTaxSummary,
   listActiveTaxRules,
   listTaxRules,
+  previewCheckoutTax,
   updateTaxRule,
   updateTaxRuleStatus
 } from "../services/tax.service.js";
@@ -45,6 +46,9 @@ export const calculateTaxController: RequestHandler = async (req, res, next) => 
 };
 export const checkoutPreviewController: RequestHandler = async (req, res, next) => {
   try { sendSuccess(res, 200, "Checkout total preview calculated successfully", await calculateTaxAndFees(req.body, req.authUser?.userId)); } catch (error) { next(error); }
+};
+export const previewTaxController: RequestHandler = async (req, res, next) => {
+  try { sendSuccess(res, 200, "Tax preview calculated successfully", { quote: await previewCheckoutTax(req.body) }); } catch (error) { next(error); }
 };
 export const getTaxSummaryController: RequestHandler = async (_req, res, next) => {
   try { sendSuccess(res, 200, "Tax summary fetched successfully", await getTaxSummary()); } catch (error) { next(error); }

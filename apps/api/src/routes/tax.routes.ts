@@ -8,6 +8,7 @@ import {
   getTaxSummaryController,
   listActiveTaxRulesController,
   listTaxRulesController,
+  previewTaxController,
   updateTaxRuleController,
   updateTaxRuleStatusController
 } from "../controllers/tax.controller.js";
@@ -21,6 +22,7 @@ import {
   createTaxRuleSchema,
   getTaxRuleByIdSchema,
   listTaxRulesSchema,
+  previewTaxSchema,
   updateTaxRuleSchema,
   updateTaxRuleStatusSchema
 } from "../validations/tax.validation.js";
@@ -31,8 +33,9 @@ const canManage = [...adminOnly, requirePermission("settings", "manage")];
 export const taxRoutes = Router();
 
 taxRoutes.get("/rules/active", validate(activeTaxRulesSchema), listActiveTaxRulesController);
-taxRoutes.post("/calculate", validate(calculateTaxSchema), calculateTaxController);
+taxRoutes.post("/calculate", ...canView, validate(calculateTaxSchema), calculateTaxController);
 taxRoutes.post("/checkout-preview", validate(calculateTaxSchema), checkoutPreviewController);
+taxRoutes.post("/preview", ...canView, validate(previewTaxSchema), previewTaxController);
 taxRoutes.get("/summary", ...canView, getTaxSummaryController);
 taxRoutes.post("/rules", ...canManage, validate(createTaxRuleSchema), createTaxRuleController);
 taxRoutes.get("/rules", ...canView, validate(listTaxRulesSchema), listTaxRulesController);

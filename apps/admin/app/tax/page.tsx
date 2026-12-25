@@ -1,223 +1,118 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
+import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { apiFetch } from "../lib/api";
-import type { TaxAppliesTo, TaxCalculationResponse, TaxCustomerType, TaxFeeType, TaxListResponse, TaxPaymentMethod, TaxPriceMode, TaxRule, TaxRuleDetailResponse, TaxRulesSummary, TaxRuleType, TaxShippingMethod, TaxValueType } from "./types";
+import type { TaxListResponse, TaxQuote, TaxRule, TaxSettings } from "./types";
 
-const ruleTypes: TaxRuleType[] = ["tax", "vat", "gst", "sales_tax", "service_fee", "platform_fee", "processing_fee", "environmental_fee", "other_fee"];
-const valueTypes: TaxValueType[] = ["percentage", "fixed"];
-const feeTypes: TaxFeeType[] = ["tax", "fee"];
-const priceModes: TaxPriceMode[] = ["exclusive", "inclusive"];
-const appliesToOptions: TaxAppliesTo[] = ["order", "shipping", "products", "specific_products", "categories", "payment_method", "customer_type"];
-const customerTypes: TaxCustomerType[] = ["guest", "registered", "wholesale", "business", "tax_exempt", "other"];
-const paymentMethods: TaxPaymentMethod[] = ["cod", "online", "card", "bank_transfer", "wallet", "other"];
-const shippingMethods: TaxShippingMethod[] = ["standard", "express", "pickup", "other"];
-const sortOptions = ["priority", "sortOrder", "name", "createdAt", "updatedAt"] as const;
-const sortDirections = ["asc", "desc"] as const;
-
-const emptySummary: TaxRulesSummary = { total: 0, active: 0, inactive: 0, taxRules: 0, feeRules: 0, defaultRules: 0 };
 const emptyForm = {
   name: "",
-  slug: "",
-  description: "",
-  ruleType: "gst" as TaxRuleType,
-  feeType: "tax" as TaxFeeType,
-  calculationType: "percentage" as TaxValueType,
-  priceMode: "exclusive" as TaxPriceMode,
-  rate: "0",
-  fixedAmount: "0",
-  country: "",
-  province: "",
+  kind: "percentage" as TaxRule["calculationType"],
+  amount: "",
+  isIncluded: false,
+  appliesTo: "order",
   city: "",
-  postalCodes: "",
-  appliesTo: "order" as TaxAppliesTo,
-  productCategories: "",
-  productIds: "",
-  customerTypes: "",
-  paymentMethods: "",
-  shippingMethods: "",
-  minOrderAmount: "0",
-  maxOrderAmount: "",
-  isCompound: false,
-  compoundOn: "",
-  priority: "0",
-  isDefault: false,
-  startsAt: "",
-  endsAt: "",
-  label: "",
-  displayOnInvoice: true,
-  displayOnCheckout: true,
-  isActive: true,
-  sortOrder: "0",
-  notes: ""
+  payment: "",
+  minOrder: "",
+  notes: "",
+  isActive: true
 };
 
 type TaxForm = typeof emptyForm;
-type SortBy = (typeof sortOptions)[number];
-type SortDirection = (typeof sortDirections)[number];
 
-const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-const splitList = (value: string) => value.split(",").map((item) => item.trim()).filter(Boolean);
-const formatLabel = (value: string) => value.replaceAll("_", " ");
-const formatMoney = (value: number, currency = "PKR") => `${currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
-const toDateInput = (value: string | null) => (value ? new Date(value).toISOString().slice(0, 10) : "");
+const paymentLabels: Record<string, string> = { cod: "Cash on delivery", bank_transfer: "Bank transfer" };
+const titleCase = (value: string) => value.replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
+const ruleName = (rule: TaxRule) => rule.label || rule.name;
+
+/** Rules made on the old page can hold several payment methods, or chosen products. They stay as they are unless changed here. */
+const isSpecialTarget = (appliesTo: string) => appliesTo === "specific_products" || appliesTo === "categories";
+const paymentValue = (rule: TaxRule) => (rule.paymentMethods.length > 1 ? "several" : rule.paymentMethods[0] ?? "");
 
 const formFromRule = (rule: TaxRule): TaxForm => ({
-  name: rule.name,
-  slug: rule.slug,
-  description: rule.description,
-  ruleType: rule.ruleType,
-  feeType: rule.feeType,
-  calculationType: rule.calculationType,
-  priceMode: rule.priceMode,
-  rate: String(rule.rate),
-  fixedAmount: String(rule.fixedAmount),
-  country: rule.country,
-  province: rule.province,
-  city: rule.city,
-  postalCodes: rule.postalCodes.join(", "),
-  appliesTo: rule.appliesTo,
-  productCategories: rule.productCategories.join(", "),
-  productIds: rule.productIds.join(", "),
-  customerTypes: rule.customerTypes.join(", "),
-  paymentMethods: rule.paymentMethods.join(", "),
-  shippingMethods: rule.shippingMethods.join(", "),
-  minOrderAmount: String(rule.minOrderAmount),
-  maxOrderAmount: rule.maxOrderAmount === null ? "" : String(rule.maxOrderAmount),
-  isCompound: rule.isCompound,
-  compoundOn: rule.compoundOn.join(", "),
-  priority: String(rule.priority),
-  isDefault: rule.isDefault,
-  startsAt: toDateInput(rule.startsAt),
-  endsAt: toDateInput(rule.endsAt),
-  label: rule.label,
-  displayOnInvoice: rule.displayOnInvoice,
-  displayOnCheckout: rule.displayOnCheckout,
-  isActive: rule.isActive,
-  sortOrder: String(rule.sortOrder),
-  notes: rule.notes
+  name: ruleName(rule),
+  kind: rule.calculationType,
+  amount: String(rule.calculationType === "percentage" ? rule.rate : rule.fixedAmount),
+  isIncluded: rule.priceMode === "inclusive",
+  appliesTo: rule.appliesTo === "shipping" || isSpecialTarget(rule.appliesTo) ? rule.appliesTo : "order",
+  city: titleCase(rule.city),
+  payment: paymentValue(rule),
+  minOrder: rule.minOrderAmount ? String(rule.minOrderAmount) : "",
+  notes: rule.notes,
+  isActive: rule.isActive
 });
 
 const payloadFromForm = (form: TaxForm) => ({
-  name: form.name,
-  slug: form.slug || slugify(form.name),
-  description: form.description,
-  ruleType: form.ruleType,
-  taxType: form.calculationType,
-  feeType: form.feeType,
-  calculationType: form.calculationType,
-  priceMode: form.priceMode,
-  rate: Number(form.rate),
-  fixedAmount: Number(form.fixedAmount),
-  country: form.country,
-  province: form.province,
-  city: form.city,
-  postalCodes: splitList(form.postalCodes),
-  appliesTo: form.appliesTo,
-  productCategories: splitList(form.productCategories),
-  productIds: splitList(form.productIds),
-  customerTypes: splitList(form.customerTypes) as TaxCustomerType[],
-  paymentMethods: splitList(form.paymentMethods) as TaxPaymentMethod[],
-  shippingMethods: splitList(form.shippingMethods) as TaxShippingMethod[],
-  minOrderAmount: Number(form.minOrderAmount),
-  maxOrderAmount: form.maxOrderAmount ? Number(form.maxOrderAmount) : null,
-  isCompound: form.isCompound,
-  compoundOn: splitList(form.compoundOn),
-  priority: Number(form.priority),
-  isDefault: form.isDefault,
-  startsAt: form.startsAt || null,
-  endsAt: form.endsAt || null,
-  label: form.label,
-  displayOnInvoice: form.displayOnInvoice,
-  displayOnCheckout: form.displayOnCheckout,
-  isActive: form.isActive,
-  sortOrder: Number(form.sortOrder),
-  notes: form.notes
+  name: form.name.trim(),
+  label: form.name.trim(),
+  calculationType: form.kind,
+  feeType: form.kind === "percentage" ? "tax" : "fee",
+  ruleType: form.kind === "percentage" ? "tax" : "other_fee",
+  priceMode: form.isIncluded ? "inclusive" : "exclusive",
+  ...(form.kind === "percentage" ? { rate: Number(form.amount) } : { fixedAmount: Number(form.amount) }),
+  appliesTo: form.kind === "fixed" && form.appliesTo === "shipping" ? "order" : form.appliesTo,
+  city: form.city.trim(),
+  ...(form.payment === "several" ? {} : { paymentMethods: form.payment ? [form.payment] : [] }),
+  minOrderAmount: Number(form.minOrder),
+  notes: form.notes.trim(),
+  isActive: form.isActive
 });
 
-const validateForm = (form: TaxForm) => {
-  const payload = payloadFromForm(form);
-  if (!payload.name.trim()) return "Tax rule name is required.";
-  if (!payload.slug.trim()) return "Tax rule slug is required.";
-  if (payload.calculationType === "percentage" && (!Number.isFinite(payload.rate) || payload.rate < 0 || payload.rate > 100)) return "Percentage rate must be between 0 and 100.";
-  if (payload.calculationType === "fixed" && (!Number.isFinite(payload.fixedAmount) || payload.fixedAmount < 0)) return "Fixed amount must be zero or greater.";
-  if ([payload.minOrderAmount, payload.priority, payload.sortOrder].some((value) => !Number.isFinite(value))) return "Priority, sort order, and minimum order must be valid numbers.";
-  if (payload.maxOrderAmount !== null && payload.maxOrderAmount < payload.minOrderAmount) return "Maximum order amount must be greater than minimum order amount.";
-  if (payload.startsAt && payload.endsAt && new Date(payload.endsAt) < new Date(payload.startsAt)) return "End date must be after start date.";
+const formProblem = (form: TaxForm) => {
+  if (form.name.trim().length < 2) return "Write the name customers will see, for example GST.";
+  const amount = Number(form.amount);
+  if (!form.amount.trim() || !Number.isFinite(amount) || amount <= 0) return form.kind === "percentage" ? "Write the percent, for example 5." : "Write the amount, for example 50.";
+  if (form.kind === "percentage" && amount > 100) return "The percent cannot be more than 100.";
+  if (!Number.isFinite(Number(form.minOrder))) return "The smallest order must be a number.";
+  return "";
+};
+
+/** Why an active rule does nothing at checkout right now. */
+const idleReason = (rule: TaxRule) => {
+  const now = Date.now();
+  if (rule.endsAt && new Date(rule.endsAt).getTime() < now) return "Finished: its end date has passed.";
+  if (rule.startsAt && new Date(rule.startsAt).getTime() > now) return "Not started: its start date is in the future.";
+  if (rule.province && !rule.city) return "Not used: it is for a whole province, but checkout asks only for the city.";
   return "";
 };
 
 export default function TaxPage() {
   const [rules, setRules] = useState<TaxRule[]>([]);
-  const [summary, setSummary] = useState<TaxRulesSummary>(emptySummary);
-  const [selectedRule, setSelectedRule] = useState<TaxRule | null>(null);
+  const [total, setTotal] = useState(0);
+  const [settings, setSettings] = useState<TaxSettings | null>(null);
+  const [editing, setEditing] = useState<TaxRule | null>(null);
   const [form, setForm] = useState<TaxForm>(emptyForm);
-  const [mode, setMode] = useState<"create" | "edit">("create");
-  const [search, setSearch] = useState("");
-  const [ruleType, setRuleType] = useState("");
-  const [feeType, setFeeType] = useState("");
-  const [calculationType, setCalculationType] = useState("");
-  const [priceMode, setPriceMode] = useState("");
-  const [appliesTo, setAppliesTo] = useState("");
-  const [isActive, setIsActive] = useState("");
-  const [isDefault, setIsDefault] = useState("");
-  const [country, setCountry] = useState("");
-  const [city, setCity] = useState("");
-  const [sortBy, setSortBy] = useState<SortBy>("priority");
-  const [sortOrder, setSortOrder] = useState<SortDirection>("desc");
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalRules, setTotalRules] = useState(0);
-  const [calcSubtotal, setCalcSubtotal] = useState("0");
-  const [calcShipping, setCalcShipping] = useState("0");
-  const [calcDiscount, setCalcDiscount] = useState("0");
-  const [calcCity, setCalcCity] = useState("");
-  const [calcPayment, setCalcPayment] = useState("");
-  const [calcShippingMethod, setCalcShippingMethod] = useState("");
-  const [calcResult, setCalcResult] = useState<TaxCalculationResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [isCalculating, setIsCalculating] = useState(false);
-  const [deletingId, setDeletingId] = useState("");
+  const [busyId, setBusyId] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
+  const formRef = useRef<HTMLElement>(null);
 
-  const query = useMemo(() => {
-    const params = new URLSearchParams({ page: String(page), limit: "10", sortBy, sortOrder });
-    if (search.trim()) params.set("search", search.trim());
-    if (ruleType) params.set("ruleType", ruleType);
-    if (feeType) params.set("feeType", feeType);
-    if (calculationType) params.set("calculationType", calculationType);
-    if (priceMode) params.set("priceMode", priceMode);
-    if (appliesTo) params.set("appliesTo", appliesTo);
-    if (isActive) params.set("isActive", isActive);
-    if (isDefault) params.set("isDefault", isDefault);
-    if (country.trim()) params.set("country", country.trim());
-    if (city.trim()) params.set("city", city.trim());
-    return params.toString();
-  }, [page, search, ruleType, feeType, calculationType, priceMode, appliesTo, isActive, isDefault, country, city, sortBy, sortOrder]);
+  const isTaxOn = settings?.taxEnabled === true;
+  const money = (value: number) => `${settings?.currencySymbol || "Rs"} ${new Intl.NumberFormat("en-PK", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value)}`;
+  const update = <Field extends keyof TaxForm>(field: Field, value: TaxForm[Field]) => setForm((current) => ({ ...current, [field]: value }));
+
+  const describe = (rule: TaxRule) => [
+    rule.priceMode === "inclusive" ? "Already in your prices" : "Added to the total",
+    rule.appliesTo === "shipping" ? "On the delivery fee" : isSpecialTarget(rule.appliesTo) ? "Only some products" : "",
+    rule.city ? `Only ${titleCase(rule.city)}` : "All cities",
+    rule.paymentMethods.length ? `Only ${rule.paymentMethods.map((method) => paymentLabels[method] ?? method.replaceAll("_", " ")).join(", ")}` : "",
+    rule.minOrderAmount ? `Orders from ${money(rule.minOrderAmount)}` : "",
+    rule.maxOrderAmount ? `Orders up to ${money(rule.maxOrderAmount)}` : ""
+  ].filter(Boolean).join(" · ");
+  const amountOf = (rule: TaxRule) => (rule.calculationType === "percentage" ? `${rule.rate}%` : money(rule.fixedAmount));
 
   const loadRules = async () => {
-    setIsLoading(true);
-    setError("");
     try {
-      const response = await apiFetch<TaxListResponse>(`/api/tax/rules?${query}`);
-      const loadedRules = response.data?.rules ?? [];
-      setRules(loadedRules);
-      setSummary(response.data?.summary ?? emptySummary);
-      setTotalPages(response.data?.pagination.totalPages || 1);
-      setTotalRules(response.data?.pagination.total ?? 0);
-      if (selectedRule) {
-        const refreshedRule = loadedRules.find((rule) => rule._id === selectedRule._id) ?? null;
-        setSelectedRule(refreshedRule);
-        if (refreshedRule) setForm(formFromRule(refreshedRule));
-      }
+      const response = await apiFetch<TaxListResponse>("/api/tax/rules?limit=100&sortBy=name&sortOrder=asc");
+      setRules(response.data?.rules ?? []);
+      setTotal(response.data?.pagination.total ?? 0);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load tax rules");
+      setError(loadError instanceof Error ? loadError.message : "Unable to load your taxes");
     } finally {
       setIsLoading(false);
     }
@@ -225,334 +120,247 @@ export default function TaxPage() {
 
   useEffect(() => {
     void loadRules();
-  }, [query]);
+    void apiFetch<{ settings: TaxSettings }>("/api/settings")
+      .then((response) => setSettings(response.data?.settings ?? null))
+      .catch(() => setError("We could not read whether tax is on. Reload the page to try again."));
+  }, []);
 
-  const updateForm = (field: keyof TaxForm, value: string | boolean) => {
-    setForm((current) => {
-      const next = { ...current, [field]: value };
-      if (field === "name" && typeof value === "string" && !current.slug) next.slug = slugify(value);
-      if (field === "slug" && typeof value === "string") next.slug = slugify(value);
-      return next;
-    });
+  const switchTax = async () => {
+    const waiting = rules.filter((rule) => rule.isActive && !idleReason(rule));
+    const list = waiting.map((rule) => `• ${ruleName(rule)}: ${amountOf(rule)} (${describe(rule)})`).join("\n");
+    if (!isTaxOn && waiting.length && !window.confirm(`Checkout will use these from now on:\n\n${list}\n\nSwitch on?`)) return;
+    setBusyId("switch");
+    setMessage("");
+    setError("");
+    try {
+      const response = await apiFetch<{ settings: TaxSettings }>("/api/settings", { method: "PATCH", body: JSON.stringify({ taxEnabled: !isTaxOn }) });
+      setSettings(response.data?.settings ?? null);
+      setMessage(isTaxOn ? "Tax is off. Customers pay no tax or extra charges." : "Tax is on. Checkout uses your list now.");
+    } catch (switchError) {
+      setError(switchError instanceof Error ? switchError.message : "Unable to change this");
+    } finally {
+      setBusyId("");
+    }
   };
 
   const startCreate = () => {
-    setMode("create");
-    setSelectedRule(null);
+    setEditing(null);
     setForm(emptyForm);
-    setMessage("");
-    setError("");
+    setFormError("");
   };
 
   const startEdit = (rule: TaxRule) => {
-    setMode("edit");
-    setSelectedRule(rule);
+    setEditing(rule);
     setForm(formFromRule(rule));
+    setFormError("");
     setMessage("");
-    setError("");
+    formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const saveRule = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setIsSaving(true);
     setMessage("");
-    setError("");
-    const validationError = validateForm(form);
-    if (validationError) {
-      setError(validationError);
-      setIsSaving(false);
-      return;
-    }
+    const problem = formProblem(form);
+    setFormError(problem);
+    if (problem) return;
+
+    setIsSaving(true);
     try {
-      if (mode === "edit" && selectedRule) {
-        const response = await apiFetch<TaxRuleDetailResponse>(`/api/tax/rules/${selectedRule._id}`, { method: "PATCH", body: JSON.stringify(payloadFromForm(form)) });
-        setSelectedRule(response.data?.rule ?? null);
-        setMessage("Tax rule updated successfully.");
+      const payload = {
+        ...payloadFromForm(form),
+        // The city is enough to find the place. Only an untouched whole-province rule keeps its province,
+        // so it never starts charging every city by itself.
+        ...(editing?.province && !editing.city && !form.city.trim() ? {} : { province: "" })
+      };
+      if (editing) {
+        await apiFetch(`/api/tax/rules/${editing._id}`, { method: "PATCH", body: JSON.stringify(payload) });
       } else {
-        await apiFetch<TaxRuleDetailResponse>("/api/tax/rules", { method: "POST", body: JSON.stringify(payloadFromForm(form)) });
-        setForm(emptyForm);
-        setMessage("Tax rule created successfully.");
+        // The time keeps two rules with one name apart, such as GST in two cities.
+        const slug = `${payload.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "tax"}-${Date.now()}`;
+        await apiFetch("/api/tax/rules", { method: "POST", body: JSON.stringify({ ...payload, slug }) });
       }
+      setMessage(`${payload.name} saved.${isTaxOn ? "" : " Customers do not pay it yet, because tax is off."}`);
+      startCreate();
       await loadRules();
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to save tax rule");
+      setFormError(saveError instanceof Error ? saveError.message : "Unable to save this");
     } finally {
       setIsSaving(false);
     }
   };
 
-  const toggleStatus = async (rule: TaxRule) => {
+  const changeRule = async (rule: TaxRule, request: () => Promise<unknown>, done: string) => {
+    setBusyId(rule._id);
     setMessage("");
     setError("");
     try {
-      await apiFetch<TaxRuleDetailResponse>(`/api/tax/rules/${rule._id}/status`, { method: "PATCH", body: JSON.stringify({ isActive: !rule.isActive }) });
-      setMessage(`Tax rule ${rule.isActive ? "deactivated" : "activated"}.`);
+      await request();
+      if (editing?._id === rule._id) startCreate();
+      setMessage(done);
       await loadRules();
-    } catch (statusError) {
-      setError(statusError instanceof Error ? statusError.message : "Unable to update tax rule status");
+    } catch (changeError) {
+      setError(changeError instanceof Error ? changeError.message : "Unable to change this");
+    } finally {
+      setBusyId("");
     }
   };
 
-  const deleteRule = async (rule: TaxRule) => {
-    const confirmed = window.confirm(`Delete tax rule "${rule.name}"?`);
-    if (!confirmed) return;
-    setDeletingId(rule._id);
-    setMessage("");
-    setError("");
-    try {
-      await apiFetch(`/api/tax/rules/${rule._id}`, { method: "DELETE" });
-      if (selectedRule?._id === rule._id) startCreate();
-      setMessage("Tax rule deleted successfully.");
-      await loadRules();
-    } catch (deleteError) {
-      setError(deleteError instanceof Error ? deleteError.message : "Unable to delete tax rule");
-    } finally {
-      setDeletingId("");
-    }
-  };
+  const toggleRule = (rule: TaxRule) =>
+    changeRule(
+      rule,
+      () => apiFetch(`/api/tax/rules/${rule._id}/status`, { method: "PATCH", body: JSON.stringify({ isActive: !rule.isActive }) }),
+      `${ruleName(rule)} is ${rule.isActive ? "off" : "on"}.`
+    );
 
-  const calculateTax = async () => {
-    setIsCalculating(true);
-    setError("");
-    setCalcResult(null);
-    try {
-      const response = await apiFetch<TaxCalculationResponse>("/api/tax/calculate", {
-        method: "POST",
-        body: JSON.stringify({
-          subtotal: Number(calcSubtotal),
-          shippingFee: Number(calcShipping),
-          discountAmount: Number(calcDiscount),
-          currency: "PKR",
-          city: calcCity,
-          customerType: "guest",
-          paymentMethod: calcPayment || undefined,
-          shippingMethod: calcShippingMethod || undefined
-        })
-      });
-      setCalcResult(response.data ?? null);
-    } catch (calcError) {
-      setError(calcError instanceof Error ? calcError.message : "Unable to calculate tax");
-    } finally {
-      setIsCalculating(false);
-    }
+  const deleteRule = (rule: TaxRule) => {
+    if (!window.confirm(`Delete "${ruleName(rule)}"? Old orders keep it.`)) return;
+    void changeRule(rule, () => apiFetch(`/api/tax/rules/${rule._id}`, { method: "DELETE" }), `${ruleName(rule)} deleted.`);
   };
 
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
-          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
+        <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+          <header>
+            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Tax and extra charges</h1>
+            <p className="mt-3 max-w-3xl text-base leading-7 text-zinc-400">
+              Add a tax, or a charge such as a cash on delivery fee. Customers see every charge before they order. Ask your accountant which taxes your shop must charge.
+            </p>
+          </header>
+
+          <section className={`flex flex-col gap-4 rounded-3xl border p-5 sm:flex-row sm:items-center sm:justify-between ${isTaxOn ? "border-emerald-800 bg-emerald-950/40" : "border-zinc-800 bg-zinc-950"}`}>
             <div>
-              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Tax</p>
-              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Tax Rules</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Manage tax and fee rules, locations, checkout display, and calculation behavior.</p>
+              <h2 className="text-lg font-semibold text-white">{settings ? (isTaxOn ? "Tax is on" : "Tax is off") : "Checking..."}</h2>
+              <p className="mt-1 text-sm leading-6 text-zinc-300">{isTaxOn ? "Checkout uses the list below." : "Customers pay no tax or extra charges. You can prepare your list first."}</p>
             </div>
-            <Link href="/dashboard" className="inline-flex h-11 w-fit items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800">Back to dashboard</Link>
+            <button type="button" disabled={!settings || busyId === "switch"} onClick={() => void switchTax()} className={`min-h-12 shrink-0 rounded-xl px-6 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${isTaxOn ? "border border-zinc-600 text-white hover:border-white" : "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"}`}>
+              {isTaxOn ? "Switch off" : "Switch on"}
+            </button>
           </section>
 
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
-            <SummaryCard label="Total" value={String(summary.total)} />
-            <SummaryCard label="Active" value={String(summary.active)} />
-            <SummaryCard label="Inactive" value={String(summary.inactive)} />
-            <SummaryCard label="Tax rules" value={String(summary.taxRules)} />
-            <SummaryCard label="Fee rules" value={String(summary.feeRules)} />
-            <SummaryCard label="Defaults" value={String(summary.defaultRules)} />
-          </section>
+          {message ? <p role="status" className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 px-4 py-3 text-sm font-semibold leading-6 text-emerald-400">{message}</p> : null}
+          {error ? <p role="alert" className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}
 
-          {message ? <div className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 px-4 py-3 text-sm font-semibold text-emerald-400">{message}</div> : null}
-          {error ? <div className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold text-red-400">{error}</div> : null}
-
-          <section className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_430px]">
-            <div className="space-y-4">
-              <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-2xl">
-                <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                  <Input label="Search" value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Rule, label, city..." />
-                  <Select value={ruleType} onChange={(value) => { setRuleType(value); setPage(1); }} options={ruleTypes} label="All rule types" />
-                  <Select value={feeType} onChange={(value) => { setFeeType(value); setPage(1); }} options={feeTypes} label="All fee types" />
-                  <Select value={calculationType} onChange={(value) => { setCalculationType(value); setPage(1); }} options={valueTypes} label="Calculation" />
-                  <Select value={priceMode} onChange={(value) => { setPriceMode(value); setPage(1); }} options={priceModes} label="Price mode" />
-                  <Select value={appliesTo} onChange={(value) => { setAppliesTo(value); setPage(1); }} options={appliesToOptions} label="Applies to" />
-                  <Select value={isActive} onChange={(value) => { setIsActive(value); setPage(1); }} options={["true", "false"]} label="Status" />
-                  <Select value={isDefault} onChange={(value) => { setIsDefault(value); setPage(1); }} options={["true", "false"]} label="Default" />
-                  <Input label="Country" value={country} onChange={(value) => { setCountry(value); setPage(1); }} />
-                  <Input label="City" value={city} onChange={(value) => { setCity(value); setPage(1); }} />
-                  <Select value={sortBy} onChange={(value) => setSortBy(value as SortBy)} options={sortOptions} label="Sort by" />
-                  <Select value={sortOrder} onChange={(value) => setSortOrder(value as SortDirection)} options={sortDirections} label="Order" />
-                </div>
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
+            <div className="space-y-6">
+              <section aria-label="Your taxes and charges" className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
+                {isLoading ? <p className="px-5 py-14 text-center text-sm text-zinc-400">Loading your list...</p> : null}
+                {!isLoading && !rules.length ? <p className="px-5 py-14 text-center text-sm leading-6 text-zinc-400">Nothing here yet. Customers pay only for products and delivery.</p> : null}
+                <ul className="divide-y divide-zinc-800">
+                  {rules.map((rule) => (
+                    <li key={rule._id} className="p-5">
+                      <div className="flex items-start justify-between gap-4">
+                        <h2 className="min-w-0 break-words text-lg font-semibold text-white">{ruleName(rule)}</h2>
+                        <p className="shrink-0 text-lg font-semibold text-white">{amountOf(rule)}</p>
+                      </div>
+                      <p className="mt-2 text-sm leading-6 text-zinc-400">{describe(rule)}</p>
+                      {!rule.isActive ? <p className="mt-2 text-sm font-semibold text-amber-300">Switched off</p> : null}
+                      {rule.isActive && idleReason(rule) ? <p className="mt-2 text-sm font-semibold leading-6 text-amber-300">{idleReason(rule)}</p> : null}
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <RowButton onClick={() => startEdit(rule)}>Edit</RowButton>
+                        <RowButton disabled={busyId === rule._id} onClick={() => void toggleRule(rule)}>{rule.isActive ? "Switch off" : "Switch on"}</RowButton>
+                        <RowButton danger disabled={busyId === rule._id} onClick={() => deleteRule(rule)}>Delete</RowButton>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                {total > rules.length ? <p className="border-t border-zinc-800 px-5 py-4 text-sm text-zinc-400">Showing the first {rules.length} of {total}.</p> : null}
               </section>
 
-              <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-                <div className="overflow-x-auto">
-                  <table className="min-w-full text-left text-sm">
-                    <thead className="bg-zinc-900 text-xs uppercase tracking-[0.16em] text-zinc-300">
-                      <tr>
-                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Rule</th>
-                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Calculation</th>
-                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Scope</th>
-                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Visibility</th>
-                        <th className="border-r border-zinc-700 px-4 py-3 font-semibold">Status</th>
-                        <th className="px-4 py-3 font-semibold">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-zinc-800">
-                      {isLoading ? (
-                        <tr><td className="px-4 py-20 text-center text-zinc-400" colSpan={6}>Loading tax rules...</td></tr>
-                      ) : rules.length ? (
-                        rules.map((rule) => (
-                          <tr key={rule._id} className={`align-top transition hover:bg-zinc-900/70 ${selectedRule?._id === rule._id ? "bg-zinc-900/70" : ""}`}>
-                            <td className="min-w-[260px] border-r border-zinc-800 px-4 py-4">
-                              <p className="font-semibold text-white">{rule.name}</p>
-                              <p className="mt-1 text-zinc-500">{rule.slug}</p>
-                              <p className="mt-1 text-xs text-zinc-500">{rule.label || formatLabel(rule.ruleType)}</p>
-                            </td>
-                            <td className="border-r border-zinc-800 px-4 py-4">
-                              <p className="font-semibold text-white">{rule.calculationType === "percentage" ? `${rule.rate}%` : formatMoney(rule.fixedAmount)}</p>
-                              <p className="mt-1 text-xs text-zinc-500 capitalize">{rule.feeType} / {rule.priceMode}</p>
-                            </td>
-                            <td className="border-r border-zinc-800 px-4 py-4">
-                              <p className="font-medium capitalize text-zinc-300">{formatLabel(rule.appliesTo)}</p>
-                              <p className="mt-1 text-xs text-zinc-500">{[rule.city, rule.province, rule.country].filter(Boolean).join(", ") || "Global"}</p>
-                            </td>
-                            <td className="border-r border-zinc-800 px-4 py-4">
-                              <div className="flex flex-wrap gap-1.5">
-                                {rule.displayOnCheckout ? <Badge label="Checkout" tone="blue" /> : null}
-                                {rule.displayOnInvoice ? <Badge label="Invoice" tone="slate" /> : null}
-                                {rule.isDefault ? <Badge label="Default" tone="amber" /> : null}
-                              </div>
-                            </td>
-                            <td className="border-r border-zinc-800 px-4 py-4">
-                              <span className={`rounded-full border px-2.5 py-1 text-xs font-bold ${rule.isActive ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400" : "border-zinc-700 bg-zinc-800 text-zinc-400"}`}>{rule.isActive ? "Active" : "Inactive"}</span>
-                            </td>
-                            <td className="px-4 py-4">
-                              <div className="flex w-36 flex-col gap-2">
-                                <button type="button" onClick={() => startEdit(rule)} className="rounded-xl border border-zinc-600 bg-zinc-900 px-3 py-2 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800">Edit</button>
-                                <button type="button" onClick={() => void toggleStatus(rule)} className="rounded-xl border border-zinc-700 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900">{rule.isActive ? "Deactivate" : "Activate"}</button>
-                                <button type="button" disabled={deletingId === rule._id} onClick={() => void deleteRule(rule)} className="rounded-xl border border-red-900/70 px-3 py-2 text-sm font-semibold text-red-400 transition hover:border-red-600 hover:text-white disabled:opacity-50">{deletingId === rule._id ? "Deleting..." : "Delete"}</button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))
-                      ) : (
-                        <tr><td className="px-4 py-20 text-center text-zinc-400" colSpan={6}>No tax rules found.</td></tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-                <div className="flex flex-col gap-4 border-t border-zinc-800 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm text-zinc-400">Page {page} of {totalPages}. Showing {rules.length} of {totalRules}.</p>
-                  <div className="flex gap-2">
-                    <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50">Previous</button>
-                    <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-xl border border-zinc-700 px-4 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50">Next</button>
-                  </div>
-                </div>
-              </section>
+              <TaxTester money={money} isTaxOn={isTaxOn} />
+            </div>
 
-              <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-2xl">
-                <div className="grid gap-3 lg:grid-cols-[120px_120px_120px_1fr_140px_140px_auto]">
-                  <Input label="Subtotal" value={calcSubtotal} onChange={setCalcSubtotal} type="number" />
-                  <Input label="Shipping" value={calcShipping} onChange={setCalcShipping} type="number" />
-                  <Input label="Discount" value={calcDiscount} onChange={setCalcDiscount} type="number" />
-                  <Input label="City" value={calcCity} onChange={setCalcCity} />
-                  <Select value={calcPayment} onChange={setCalcPayment} options={paymentMethods} label="Payment" />
-                  <Select value={calcShippingMethod} onChange={setCalcShippingMethod} options={shippingMethods} label="Shipping" />
-                  <button type="button" disabled={isCalculating} onClick={() => void calculateTax()} className="mt-7 h-10 rounded-xl bg-emerald-500 px-3 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:bg-zinc-700 disabled:text-zinc-500 disabled:opacity-50">Calculate</button>
-                </div>
-                {calcResult ? (
-                  <div className="mt-4 grid gap-3 text-sm sm:grid-cols-4">
-                    <Result label="Taxable" value={formatMoney(calcResult.taxableAmount, calcResult.currency)} />
-                    <Result label="Tax" value={formatMoney(calcResult.totalTax, calcResult.currency)} />
-                    <Result label="Fees" value={formatMoney(calcResult.totalFees, calcResult.currency)} />
-                    <Result label="Grand total" value={formatMoney(calcResult.grandTotal, calcResult.currency)} />
-                  </div>
+            <section ref={formRef} aria-label={editing ? `Edit ${ruleName(editing)}` : "Add a tax or charge"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin]">
+              <h2 className="text-xl font-semibold text-white">{editing ? `Edit ${ruleName(editing)}` : "Add a tax or charge"}</h2>
+              <form className="mt-5 space-y-5" onSubmit={saveRule} noValidate>
+                <Input label="Name" hint="Customers see this name at checkout." value={form.name} onChange={(value) => update("name", value)} placeholder="GST" />
+                <Select label="Type" value={form.kind} onChange={(value) => update("kind", value as TaxForm["kind"])} options={[["percentage", "Percent of the order"], ["fixed", "Fixed amount per order"]]} />
+                <Input label={form.kind === "percentage" ? "Percent" : "Amount"} value={form.amount} onChange={(value) => update("amount", value)} numeric placeholder={form.kind === "percentage" ? "5" : "50"} />
+                <Select
+                  label="How customers pay it"
+                  value={form.isIncluded ? "included" : "added"}
+                  onChange={(value) => update("isIncluded", value === "included")}
+                  options={[["added", "Added to the total"], ["included", "Already in my prices"]]}
+                  hint={form.isIncluded ? "The total stays the same. Customers see how much of it is tax." : "The customer pays this on top of your prices."}
+                />
+                {form.kind === "percentage" ? (
+                  <Select label="Charged on" value={form.appliesTo} onChange={(value) => update("appliesTo", value)} options={[["order", "Products, after any discount"], ["shipping", "The delivery fee"], ...(editing && isSpecialTarget(editing.appliesTo) ? [[editing.appliesTo, "Only some products"] as [string, string]] : [])]} />
                 ) : null}
-              </section>
-            </div>
-
-            <aside className="h-fit rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl xl:sticky xl:top-24">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.18em] text-zinc-500">{mode === "edit" ? "Edit rule" : "Create rule"}</p>
-                  <h2 className="mt-1 text-xl font-semibold text-white">{mode === "edit" ? selectedRule?.name ?? "Selected rule" : "New tax rule"}</h2>
+                <Select label="Way to pay" value={form.payment} onChange={(value) => update("payment", value)} options={[["", "All"], ["cod", "Only cash on delivery"], ["bank_transfer", "Only bank transfer"], ...(form.payment && !paymentLabels[form.payment] ? [[form.payment, "As set before"] as [string, string]] : [])]} />
+                <Input label="City" hint="Leave empty for all cities." value={form.city} onChange={(value) => update("city", value)} placeholder="All cities" />
+                <Toggle label="Use this one" checked={form.isActive} onChange={(value) => update("isActive", value)} />
+                <details className="group rounded-2xl border border-zinc-800">
+                  <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-zinc-300">Order size and notes</summary>
+                  <div className="space-y-5 border-t border-zinc-800 p-4">
+                    <Input label="Only for orders from" hint="Empty means every order." value={form.minOrder} onChange={(value) => update("minOrder", value)} numeric />
+                    <Area label="Notes for you" value={form.notes} onChange={(value) => update("notes", value)} />
+                  </div>
+                </details>
+                {formError ? <p role="alert" className="text-sm font-semibold leading-6 text-red-400">{formError}</p> : null}
+                <div className="flex gap-3">
+                  <button type="submit" disabled={isSaving} className="min-h-12 flex-1 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400">
+                    {isSaving ? "Saving..." : editing ? "Save changes" : "Add"}
+                  </button>
+                  {editing ? <button type="button" onClick={startCreate} className="min-h-12 rounded-xl border border-zinc-700 px-5 text-sm font-semibold text-zinc-200 transition hover:bg-zinc-900">Cancel</button> : null}
                 </div>
-                <button type="button" onClick={startCreate} className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800">New</button>
-              </div>
-              <form className="mt-5 space-y-4" onSubmit={saveRule}>
-                <Input label="Name" value={form.name} onChange={(value) => updateForm("name", value)} />
-                <Input label="Slug" value={form.slug} onChange={(value) => updateForm("slug", value)} />
-                <Textarea label="Description" value={form.description} onChange={(value) => updateForm("description", value)} rows={3} />
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Select value={form.ruleType} onChange={(value) => updateForm("ruleType", value as TaxRuleType)} options={ruleTypes} label="Rule type" />
-                  <Select value={form.feeType} onChange={(value) => updateForm("feeType", value as TaxFeeType)} options={feeTypes} label="Fee type" />
-                  <Select value={form.calculationType} onChange={(value) => updateForm("calculationType", value as TaxValueType)} options={valueTypes} label="Calculation" />
-                  <Select value={form.priceMode} onChange={(value) => updateForm("priceMode", value as TaxPriceMode)} options={priceModes} label="Price mode" />
-                  <Input label="Rate percent" value={form.rate} onChange={(value) => updateForm("rate", value)} type="number" />
-                  <Input label="Fixed amount" value={form.fixedAmount} onChange={(value) => updateForm("fixedAmount", value)} type="number" />
-                </div>
-                <Select value={form.appliesTo} onChange={(value) => updateForm("appliesTo", value as TaxAppliesTo)} options={appliesToOptions} label="Applies to" />
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Input label="Country" value={form.country} onChange={(value) => updateForm("country", value)} />
-                  <Input label="Province" value={form.province} onChange={(value) => updateForm("province", value)} />
-                  <Input label="City" value={form.city} onChange={(value) => updateForm("city", value)} />
-                  <Input label="Postal codes" value={form.postalCodes} onChange={(value) => updateForm("postalCodes", value)} />
-                </div>
-                <Input label="Product category IDs, comma separated" value={form.productCategories} onChange={(value) => updateForm("productCategories", value)} />
-                <Input label="Product IDs, comma separated" value={form.productIds} onChange={(value) => updateForm("productIds", value)} />
-                <Input label="Customer types" value={form.customerTypes} onChange={(value) => updateForm("customerTypes", value)} placeholder={customerTypes.join(", ")} />
-                <Input label="Payment methods" value={form.paymentMethods} onChange={(value) => updateForm("paymentMethods", value)} placeholder={paymentMethods.join(", ")} />
-                <Input label="Shipping methods" value={form.shippingMethods} onChange={(value) => updateForm("shippingMethods", value)} placeholder={shippingMethods.join(", ")} />
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Input label="Min order" value={form.minOrderAmount} onChange={(value) => updateForm("minOrderAmount", value)} type="number" />
-                  <Input label="Max order" value={form.maxOrderAmount} onChange={(value) => updateForm("maxOrderAmount", value)} type="number" />
-                  <Input label="Priority" value={form.priority} onChange={(value) => updateForm("priority", value)} type="number" />
-                  <Input label="Sort order" value={form.sortOrder} onChange={(value) => updateForm("sortOrder", value)} type="number" />
-                  <Input label="Starts at" value={form.startsAt} onChange={(value) => updateForm("startsAt", value)} type="date" />
-                  <Input label="Ends at" value={form.endsAt} onChange={(value) => updateForm("endsAt", value)} type="date" />
-                </div>
-                <Input label="Invoice/checkout label" value={form.label} onChange={(value) => updateForm("label", value)} />
-                <Input label="Compound on" value={form.compoundOn} onChange={(value) => updateForm("compoundOn", value)} placeholder="previous_taxes" />
-                <Textarea label="Notes" value={form.notes} onChange={(value) => updateForm("notes", value)} rows={3} />
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <Checkbox label="Active" checked={form.isActive} onChange={(value) => updateForm("isActive", value)} />
-                  <Checkbox label="Default" checked={form.isDefault} onChange={(value) => updateForm("isDefault", value)} />
-                  <Checkbox label="Compound" checked={form.isCompound} onChange={(value) => updateForm("isCompound", value)} />
-                  <Checkbox label="Checkout" checked={form.displayOnCheckout} onChange={(value) => updateForm("displayOnCheckout", value)} />
-                  <Checkbox label="Invoice" checked={form.displayOnInvoice} onChange={(value) => updateForm("displayOnInvoice", value)} />
-                </div>
-                <button type="submit" disabled={isSaving} className="h-11 w-full rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:bg-zinc-700 disabled:text-zinc-500">{isSaving ? "Saving..." : mode === "edit" ? "Save tax rule" : "Create tax rule"}</button>
               </form>
-            </aside>
-          </section>
+            </section>
+          </div>
         </div>
       </AdminLayout>
     </AuthGuard>
   );
 }
 
-function SummaryCard({ label, value }: { label: string; value: string }) {
-  return <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 shadow-xl transition hover:border-zinc-700"><p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p><p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p></article>;
-}
+function TaxTester({ money, isTaxOn }: { money: (value: number) => string; isTaxOn: boolean }) {
+  const [city, setCity] = useState("");
+  const [amount, setAmount] = useState("2500");
+  const [payment, setPayment] = useState("cash_on_delivery");
+  const [isChecking, setIsChecking] = useState(false);
+  const [quote, setQuote] = useState<TaxQuote | null>(null);
+  const [error, setError] = useState("");
 
-function Badge({ label, tone }: { label: string; tone: "amber" | "blue" | "slate" }) {
-  const styles = { amber: "border-amber-500/40 bg-amber-500/10 text-amber-300", blue: "border-sky-500/40 bg-sky-500/10 text-sky-300", slate: "border-zinc-700 bg-zinc-800 text-zinc-300" };
-  return <span className={`rounded-full border px-2 py-1 text-xs font-bold ${styles[tone]}`}>{label}</span>;
-}
+  const check = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setIsChecking(true);
+    setError("");
+    try {
+      const response = await apiFetch<{ quote: TaxQuote }>("/api/tax/preview", { method: "POST", body: JSON.stringify({ city: city.trim() || undefined, subtotal: Number(amount) || 0, paymentMethod: payment }) });
+      setQuote(response.data?.quote ?? null);
+    } catch (checkError) {
+      setQuote(null);
+      setError(checkError instanceof Error ? checkError.message : "Unable to check this order.");
+    } finally {
+      setIsChecking(false);
+    }
+  };
 
-function Result({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-3"><p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p><p className="mt-1 font-semibold text-white">{value}</p></div>;
-}
+  const rows: Array<[string, string]> = quote ? [
+    ["Products", money(quote.subtotal)],
+    ["Delivery", quote.deliveryFee ? money(quote.deliveryFee) : "Free"],
+    ...quote.lines.filter((line) => !line.included).map((line): [string, string] => [line.label, money(line.amount)]),
+    ["Total", money(quote.total)],
+    ...quote.lines.filter((line) => line.included).map((line): [string, string] => [`Includes ${line.label}`, money(line.amount)])
+  ] : [];
 
-function Select({ value, onChange, options, label }: { value: string; onChange: (value: string) => void; options: readonly string[]; label: string }) {
-  return <select value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"><option value="">{label}</option>{options.map((option) => <option key={option} value={option}>{formatLabel(option)}</option>)}</select>;
-}
-
-function Input({ label, value, onChange, type = "text", placeholder = "" }: { label: string; value: string; onChange: (value: string) => void; type?: string; placeholder?: string }) {
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" /></label>;
-}
-
-function Textarea({ label, value, onChange, rows }: { label: string; value: string; onChange: (value: string) => void; rows: number }) {
-  return <label className="block"><span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span><textarea value={value} onChange={(event) => onChange(event.target.value)} rows={rows} className="w-full resize-none rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" /></label>;
-}
-
-function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
-  return <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-200"><span className={`relative h-6 w-11 rounded-full p-0.5 transition ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}><input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" /><span className={`block h-5 w-5 rounded-full bg-white shadow-sm transition ${checked ? "translate-x-5" : ""}`} /></span><span>{label}</span></label>;
+  return (
+    <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
+      <h2 className="text-lg font-semibold text-white">Check what a customer pays</h2>
+      {!isTaxOn ? <p className="mt-1 text-sm leading-6 text-zinc-400">This shows the total after you switch tax on.</p> : null}
+      <form onSubmit={check} className="mt-4 grid items-end gap-3 sm:grid-cols-2">
+        <Input label="City" value={city} onChange={setCity} placeholder="Lahore" />
+        <Input label="Order amount" value={amount} onChange={setAmount} numeric />
+        <Select label="Way to pay" value={payment} onChange={setPayment} options={[["cash_on_delivery", "Cash on delivery"], ["bank_transfer", "Bank transfer"]]} />
+        <button type="submit" disabled={isChecking} className="min-h-12 rounded-xl border border-zinc-600 bg-zinc-900 px-6 text-sm font-semibold text-white transition hover:border-white disabled:opacity-50">{isChecking ? "Checking..." : "Check"}</button>
+      </form>
+      {error ? <p role="alert" className="mt-4 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}
+      {quote ? (
+        <dl role="status" className="mt-5 space-y-2 border-t border-zinc-800 pt-4 text-base">
+          {rows.map(([label, value]) => (
+            <div key={label} className={`flex justify-between gap-4 ${label === "Total" ? "font-semibold text-white" : "text-zinc-300"}`}><dt>{label}</dt><dd>{value}</dd></div>
+          ))}
+        </dl>
+      ) : null}
+    </section>
+  );
 }

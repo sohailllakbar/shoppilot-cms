@@ -21,6 +21,7 @@ import { UserModel } from "../models/user.model.js";
 import { completeCheckout } from "../services/checkout.service.js";
 import { createOrder } from "../services/order.service.js";
 import { logger } from "../utils/logger.js";
+import { removeTestStore } from "./removeTestStore.js";
 
 const assert = (condition: boolean, message: string) => {
   if (!condition) throw new Error(`FAILED: ${message}`);
@@ -60,9 +61,7 @@ const run = async () => {
         code: `VERIFYMONEY${Date.now()}`,
         title: "Verify percentage coupon",
         discountType: "percentage",
-        discountValue: 15,
-        createdBy: admin._id,
-        updatedBy: admin._id
+        discountValue: 15
       });
 
       // --- 1. Guest order path (order.service.ts createOrder): fractional
@@ -122,14 +121,7 @@ const run = async () => {
       assert(isCleanCents(persistedCheckoutOrder?.totalAmount ?? NaN), "checkout totalAmount is an exact cent value");
     });
   } finally {
-    await SettingsModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await CartModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await OrderModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await CouponModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await ProductModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await CategoryModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await UserModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await StoreModel.deleteOne({ _id: store._id });
+    await removeTestStore(store);
   }
 };
 

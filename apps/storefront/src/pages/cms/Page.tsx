@@ -1,18 +1,9 @@
 import { Link, useLoaderData } from "react-router-dom";
-import { StorefrontShell } from "../../components/StorefrontHeader";
-import { fallbackImage } from "../../lib/storefront";
+import { PageBanner } from "../../components/PageBanner";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import type { CmsPage } from "./loader";
 
 export { cmsPageLoader } from "./loader";
-
-const formatDate = (value?: string | null) => {
-  if (!value) return "";
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? ""
-    : new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(date);
-};
 
 const sanitizeCmsHtml = (html: string) =>
   html
@@ -27,65 +18,16 @@ const hasHtml = (content: string) => /<\/?[a-z][\s\S]*>/i.test(content);
 
 export default function CmsPageRoute() {
   const { page } = useLoaderData() as { page: CmsPage };
-  const updatedDate = formatDate(page.updatedAt || page.publishedAt);
-  useDocumentMeta({ title: page.metaTitle || page.title, description: page.metaDescription || page.excerpt || `Read ${page.title}.` });
+  useDocumentMeta({ title: page.metaTitle || page.title, description: page.metaDescription || page.excerpt || `Read ${page.title}.`, image: page.ogImage || page.featuredImage });
 
   return (
-    <StorefrontShell label={page.title}>
-      <article className="bg-[#fbfaf8]">
-        <section className="border-b border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,_rgba(244,238,228,0.82),_transparent_34%),white]">
-          <div className="mx-auto max-w-[1500px] px-4 py-12 sm:px-6 sm:py-16 lg:px-10 lg:py-20">
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-slate-500">
-              Store information
-            </p>
-            <div className="mt-5 grid gap-7 lg:grid-cols-[minmax(0,1fr)_240px] lg:items-end lg:gap-10">
-              <div>
-                <h1 className="max-w-5xl text-4xl font-semibold leading-[1.08] tracking-[-0.04em] text-slate-950 sm:text-5xl lg:text-6xl">
-                  {page.title}
-                </h1>
-                {page.excerpt ? (
-                  <p className="mt-5 max-w-3xl text-sm leading-7 text-slate-600 sm:text-base">
-                    {page.excerpt}
-                  </p>
-                ) : null}
-              </div>
-              <div className="rounded-2xl border border-[#ddd3c5] bg-white/80 px-4 py-3.5 text-sm font-semibold text-slate-600 shadow-sm">
-                {updatedDate ? <span>Updated {updatedDate}</span> : <span>Published page</span>}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section className="mx-auto max-w-[1200px] px-4 py-8 sm:px-6 sm:py-12 lg:px-10 lg:py-14">
-          {page.featuredImage ? (
-            <div className="mb-8 overflow-hidden rounded-3xl border border-[#e8dfd2] bg-[#f3f0eb] shadow-[0_24px_60px_-44px_rgba(15,23,42,0.45)] sm:mb-10">
-              <img
-                src={page.featuredImage || fallbackImage}
-                alt={page.title}
-                className="aspect-[16/9] w-full object-cover sm:aspect-[16/7]"
-              />
-            </div>
-          ) : null}
-
-          {page.content?.trim() ? <CmsContent content={page.content} /> : <EmptyContent />}
-
-          <div className="mx-auto mt-10 flex max-w-4xl flex-col gap-3 sm:flex-row">
-            <Link
-              to="/"
-              className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-slate-950 px-6 py-3 text-center text-sm font-bold text-white shadow-lg shadow-slate-950/15 transition hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20"
-            >
-              Back to home
-            </Link>
-            <Link
-              to="/products"
-              className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 bg-white px-6 py-3 text-center text-sm font-bold text-slate-700 transition hover:border-slate-400 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10"
-            >
-              Browse products
-            </Link>
-          </div>
-        </section>
-      </article>
-    </StorefrontShell>
+    <article className="bg-white">
+      <PageBanner title={page.title} description={page.excerpt || undefined} image={page.featuredImage || undefined} />
+      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+        {page.content?.trim() ? <CmsContent content={page.content} /> : <p className="py-6 text-center text-sm text-slate-500">This page has no content yet. Please check back soon.</p>}
+        <Link to="/products" className="mt-8 inline-flex min-h-11 items-center text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-950">Continue shopping</Link>
+      </div>
+    </article>
   );
 }
 
@@ -93,7 +35,7 @@ function CmsContent({ content }: { content: string }) {
   if (hasHtml(content)) {
     return (
       <div
-        className="cms-content mx-auto max-w-4xl overflow-x-auto rounded-3xl border border-[#e8dfd2] bg-white px-5 py-7 text-slate-700 shadow-[0_24px_60px_-44px_rgba(15,23,42,0.42)] sm:px-8 sm:py-10 lg:px-10"
+        className="cms-content overflow-x-auto break-words text-slate-700"
         dangerouslySetInnerHTML={{ __html: sanitizeCmsHtml(content) }}
       />
     );
@@ -104,12 +46,10 @@ function CmsContent({ content }: { content: string }) {
     .map((block) => block.trim())
     .filter(Boolean);
   return (
-    <div className="mx-auto max-w-4xl rounded-3xl border border-[#e8dfd2] bg-white px-5 py-7 shadow-[0_24px_60px_-44px_rgba(15,23,42,0.42)] sm:px-8 sm:py-10 lg:px-10">
-      <div className="space-y-8 text-slate-700">
-        {blocks.map((block, index) => (
-          <PlainTextBlock key={`${block.slice(0, 24)}-${index}`} block={block} />
-        ))}
-      </div>
+    <div className="space-y-6 break-words text-slate-700">
+      {blocks.map((block, index) => (
+        <PlainTextBlock key={`${block.slice(0, 24)}-${index}`} block={block} />
+      ))}
     </div>
   );
 }
@@ -118,7 +58,7 @@ function PlainTextBlock({ block }: { block: string }) {
   if (/^#{1,3}\s/.test(block)) {
     const text = block.replace(/^#{1,3}\s/, "");
     return (
-      <h2 className="text-2xl font-semibold tracking-[-0.025em] text-slate-950 sm:text-3xl">
+      <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">
         {text}
       </h2>
     );
@@ -150,47 +90,11 @@ function PlainTextBlock({ block }: { block: string }) {
 
   if (block.startsWith(">")) {
     return (
-      <blockquote className="rounded-r-2xl border-l-4 border-slate-950 bg-[#fbfaf8] px-5 py-5 text-base font-medium leading-8 text-slate-700">
+      <blockquote className="border-l-4 border-slate-950 bg-slate-50 px-5 py-4 text-base font-medium leading-8 text-slate-700">
         {block.replace(/^>\s?/, "")}
       </blockquote>
     );
   }
 
   return <p className="whitespace-pre-line text-base leading-8 text-slate-600">{block}</p>;
-}
-
-function EmptyContent() {
-  return (
-    <div className="mx-auto max-w-4xl overflow-hidden rounded-[2rem] border border-[#e7ded2] bg-white text-center shadow-[0_24px_70px_-48px_rgba(15,23,42,0.45)]">
-      <div className="bg-gradient-to-br from-[#fbfaf8] via-white to-[#f2e8dc] px-6 py-12 sm:px-10 sm:py-16">
-        <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-3xl bg-[#17120f] text-sm font-black text-white shadow-xl shadow-[#17120f]/15">
-          SP
-        </span>
-        <p className="mt-6 text-xs font-black uppercase tracking-[0.2em] text-[#9a7b55]">
-          Page content is not published yet
-        </p>
-        <h2 className="mx-auto mt-3 max-w-2xl text-2xl font-semibold tracking-[-0.03em] text-slate-950 sm:text-3xl">
-          This page is ready for your store content
-        </h2>
-        <p className="mx-auto mt-4 max-w-xl text-sm leading-7 text-slate-600">
-          The layout is available, but the CMS content for this page has not been added or published
-          yet. You can continue shopping while the store team completes it.
-        </p>
-        <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-          <Link
-            to="/products"
-            className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#17120f] px-6 text-sm font-black text-white shadow-lg shadow-[#17120f]/10 transition hover:bg-[#2a211c] focus:outline-none focus:ring-4 focus:ring-[#17120f]/15"
-          >
-            Browse products
-          </Link>
-          <Link
-            to="/contact"
-            className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#d8cdbf] bg-white px-6 text-sm font-black text-[#17120f] transition hover:border-[#17120f] focus:outline-none focus:ring-4 focus:ring-[#17120f]/10"
-          >
-            Contact store
-          </Link>
-        </div>
-      </div>
-    </div>
-  );
 }

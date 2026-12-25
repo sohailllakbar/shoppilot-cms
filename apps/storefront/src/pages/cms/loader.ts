@@ -1,4 +1,4 @@
-import { fetchStorefrontApi } from "../../lib/storefront";
+import { loadStorefrontApi } from "../../lib/storefront";
 
 export type CmsPage = {
   _id: string;
@@ -7,6 +7,8 @@ export type CmsPage = {
   excerpt: string;
   content: string;
   featuredImage: string;
+  /** Shown when a link to this page is shared. */
+  ogImage?: string;
   metaTitle?: string;
   metaDescription?: string;
   metaKeywords?: string[];
@@ -17,7 +19,7 @@ export type CmsPage = {
 };
 
 const loadCmsPage = async (slug: string) => {
-  const data = await fetchStorefrontApi<{ page: CmsPage | null }>(`/api/pages/slug/${slug}`, {
+  const data = await loadStorefrontApi<{ page: CmsPage | null }>(`/api/pages/slug/${slug}`, {
     page: null
   });
   const page = data.page;

@@ -31,7 +31,7 @@ export const addProductToWishlist = async (userId: string, input: AddWishlistIte
 
 export const getWishlist = async (userId: string) => {
   const wishlist = await WishlistModel.find({ user: userId })
-    .populate("product", "name slug price discountPrice images stock isActive")
+    .populate("product", "name slug price discountPrice images stock isActive sizes colors options variants")
     .sort({ createdAt: -1 });
 
   return {

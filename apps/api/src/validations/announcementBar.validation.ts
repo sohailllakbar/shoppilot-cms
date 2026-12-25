@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   announcementBarHeights,
+  announcementBarStyles,
   announcementDirections,
   announcementFontSizes,
   announcementPositions,
@@ -10,7 +11,7 @@ import {
 
 const objectIdRegex = /^[a-f\d]{24}$/i;
 const hexColorSchema = z.string().trim().regex(/^#(?:[0-9a-fA-F]{3}){1,2}$/, "Color must be a valid hex color");
-const plainTextSchema = (label: string) =>
+const plainTextSchema = (label: string, maxLength: number) =>
   z
     .string({
       required_error: `${label} is required`,
@@ -18,11 +19,13 @@ const plainTextSchema = (label: string) =>
     })
     .trim()
     .min(1, `${label} is required`)
+    .max(maxLength, `${label} must be ${maxLength} characters or fewer`)
     .refine((value) => !/<\/?[a-z][\s\S]*>/i.test(value), `${label} must be plain text`);
-const optionalPlainTextSchema = (label: string) =>
+const optionalPlainTextSchema = (label: string, maxLength: number) =>
   z
     .string()
     .trim()
+    .max(maxLength, `${label} must be ${maxLength} characters or fewer`)
     .refine((value) => !/<\/?[a-z][\s\S]*>/i.test(value), `${label} must be plain text`)
     .optional();
 const linkSchema = z
@@ -46,7 +49,7 @@ export const updateAnnouncementBarSettingsSchema = z.object({
       direction: z.enum(announcementDirections).optional(),
       pauseOnHover: z.boolean().optional(),
       showSeparator: z.boolean().optional(),
-      separator: optionalPlainTextSchema("Separator").default("\u2022"),
+      separator: optionalPlainTextSchema("Separator", 4).default("\u2022"),
       backgroundColor: hexColorSchema.optional(),
       textColor: hexColorSchema.optional(),
       fontSize: z.enum(announcementFontSizes).optional(),
@@ -54,14 +57,17 @@ export const updateAnnouncementBarSettingsSchema = z.object({
       isFullWidth: z.boolean().optional(),
       showCloseButton: z.boolean().optional(),
       rememberClose: z.boolean().optional(),
-      position: z.enum(announcementPositions).optional()
+      position: z.enum(announcementPositions).optional(),
+      barStyle: z.enum(announcementBarStyles).optional(),
+      countdownEndDate: z.coerce.date().nullable().optional(),
+      countdownLabel: optionalPlainTextSchema("Countdown label", 40).default("Offer ends in")
     })
     .refine((body) => Object.keys(body).length > 0, "At least one setting is required")
 });
 
 const announcementItemBodySchema = z.object({
-  text: plainTextSchema("Announcement message"),
-  icon: optionalPlainTextSchema("Icon").default(""),
+  text: plainTextSchema("Announcement message", 120),
+  icon: optionalPlainTextSchema("Icon", 8).default(""),
   href: linkSchema,
   target: z.enum(announcementTargets).optional().default("same_tab"),
   isActive: z.boolean().optional().default(true),
@@ -70,7 +76,7 @@ const announcementItemBodySchema = z.object({
   startDate: z.coerce.date().nullable().optional().default(null),
   endDate: z.coerce.date().nullable().optional().default(null),
   isHighlighted: z.boolean().optional().default(false),
-  badgeText: optionalPlainTextSchema("Message badge").default(""),
+  badgeText: optionalPlainTextSchema("Message badge", 24).default(""),
   badgeBackgroundColor: hexColorSchema.optional().default("#ef4444"),
   badgeTextColor: hexColorSchema.optional().default("#ffffff")
 });

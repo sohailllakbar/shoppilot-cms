@@ -8,6 +8,7 @@ import { AdminLayout } from "../../components/AdminLayout";
 import { useAdminToast } from "../../components/AdminToast";
 import { AuthGuard } from "../../components/AuthGuard";
 import { apiFetch } from "../../lib/api";
+import { useMoney } from "../../lib/useMoney";
 import type { InventoryActionResponse, InventoryDetailResponse, InventoryHistory, InventoryHistoryResponse, InventoryProduct, InventoryRecord, StockStatus } from "../types";
 
 const stockStatusOptions: StockStatus[] = ["in_stock", "low_stock", "out_of_stock", "discontinued"];
@@ -23,7 +24,6 @@ const statusStyles: Record<string, string> = {
 
 const fallbackBadgeStyle = "border-zinc-700 bg-zinc-800 text-zinc-300";
 const safeNumber = (value?: number | null) => (Number.isFinite(value ?? 0) ? value ?? 0 : 0);
-const formatMoney = (value?: number | null) => `PKR ${new Intl.NumberFormat("en-PK").format(safeNumber(value))}`;
 const formatLabel = (value: string) => value.replaceAll("_", " ");
 const badgeClass = (value: string) => statusStyles[value] ?? fallbackBadgeStyle;
 const productName = (product: string | InventoryProduct | null | undefined) => {
@@ -49,6 +49,7 @@ const readNonNegativeNumber = (value: string, label: string) => {
 };
 
 export default function InventoryDetailPage() {
+  const { formatMoney } = useMoney();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const toast = useAdminToast();

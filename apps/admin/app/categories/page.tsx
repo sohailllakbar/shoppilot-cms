@@ -6,6 +6,7 @@ import type { FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
+import { PhotosField } from "../components/PhotosField";
 import { apiFetch } from "../lib/api";
 import type { Category, CategoryDetailResponse, CategoryListResponse, CategorySummaryResponse } from "./types";
 
@@ -41,7 +42,7 @@ const validateCategoryForm = (form: CategoryForm) => {
   const sortOrder = Number(form.sortOrder);
   if (!form.name.trim()) return "Category name is required.";
   if (!Number.isFinite(sortOrder)) return "Sort order must be a valid number.";
-  if (!isValidOptionalUrl(form.image)) return "Image URL must be a valid URL.";
+  if (!isValidOptionalUrl(form.image)) return "The photo link does not work. Please remove it and add the photo again.";
   return "";
 };
 
@@ -340,7 +341,7 @@ export default function CategoriesPage() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto [container-type:inline-size]">
               <table className="min-w-[980px] border-collapse text-sm">
                 <thead className="bg-zinc-900 text-xs uppercase tracking-[0.16em]">
                   <tr className="border-b-2 border-zinc-700">
@@ -382,9 +383,9 @@ export default function CategoriesPage() {
                           >
                             <form
                               onSubmit={saveCategory}
-                              className="space-y-6 rounded-2xl border border-zinc-800 bg-zinc-950 p-5"
+                              className="sticky left-5 w-[calc(100cqw-2.5rem)] space-y-6 rounded-2xl border border-zinc-800 bg-zinc-950 p-4 sm:p-5"
                             >
-                              <div className="grid gap-4 lg:grid-cols-4">
+                              <div className="grid gap-4 lg:grid-cols-3">
                                 <Input
                                   label="Category Name"
                                   value={editForm.name}
@@ -401,12 +402,8 @@ export default function CategoriesPage() {
                                   onChange={(value) => updateEditForm("sortOrder", value)}
                                   type="number"
                                 />
-                                <Input
-                                  label="Image URL"
-                                  value={editForm.image}
-                                  onChange={(value) => updateEditForm("image", value)}
-                                />
                               </div>
+                              <PhotosField single label="Category photo" value={editForm.image ? [editForm.image] : []} onChange={([url = ""]) => updateEditForm("image", url)} />
 
                               <Textarea
                                 label="Description"
@@ -520,6 +517,12 @@ export default function CategoriesPage() {
                                 >
                                   Edit
                                 </button>
+                                <Link
+                                  href={`/categories/${category._id}/size-chart`}
+                                  className="inline-flex h-10 items-center rounded-xl border border-zinc-600 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800"
+                                >
+                                  {category.hasSizeChart ? "Size chart" : "Add size chart"}
+                                </Link>
                                 <button
                                   type="button"
                                   disabled={deletingId === category._id}
@@ -609,12 +612,8 @@ export default function CategoriesPage() {
                     onChange={(value) => updateForm("sortOrder", value)}
                     type="number"
                   />
-                  <Input
-                    label="Image URL"
-                    value={form.image}
-                    onChange={(value) => updateForm("image", value)}
-                  />
                 </div>
+                <div className="mt-6"><PhotosField single label="Category photo" value={form.image ? [form.image] : []} onChange={([url = ""]) => updateForm("image", url)} /></div>
               </div>
 
               {/* Description */}
