@@ -1,6 +1,7 @@
 import { OrderModel } from "../models/order.model.js";
 import { ProductModel } from "../models/product.model.js";
-import { UserModel } from "../models/user.model.js";
+import { UserModel, type StaffTier } from "../models/user.model.js";
+import { tierCan } from "../utils/permissions.js";
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -19,7 +20,8 @@ export type GlobalSearchResult = {
 
 const emptyResult = (query: string): GlobalSearchResult => ({ query, products: [], orders: [], customers: [] });
 
-export const globalSearch = async (rawQuery: string): Promise<GlobalSearchResult> => {
+/** Finds only what this staff member may also open: an order packer sees orders, but no customer list. */
+export const globalSearch = async (rawQuery: string, tier: StaffTier | null): Promise<GlobalSearchResult> => {
   const query = rawQuery.trim();
 
   if (query.length < MIN_QUERY_LENGTH) {
@@ -31,9 +33,11 @@ export const globalSearch = async (rawQuery: string): Promise<GlobalSearchResult
   const looksLikeOrderId = /^[a-f\d]{4,24}$/i.test(orderIdSuffix);
 
   const [products, orders, customers] = await Promise.all([
-    ProductModel.find({ $or: [{ name: pattern }, { sku: pattern }] })
-      .select("name slug images price discountPrice stock")
-      .limit(RESULTS_PER_GROUP),
+    tierCan(tier, "products", "view")
+      ? ProductModel.find({ $or: [{ name: pattern }, { sku: pattern }] })
+          .select("name slug images price discountPrice stock")
+          .limit(RESULTS_PER_GROUP)
+      : [],
     OrderModel.find({
       source: { $ne: "test" },
       $or: [
@@ -53,9 +57,11 @@ export const globalSearch = async (rawQuery: string): Promise<GlobalSearchResult
       .select("customerName customerEmail totalAmount status createdAt")
       .sort({ createdAt: -1 })
       .limit(RESULTS_PER_GROUP),
-    UserModel.find({ role: "customer", $or: [{ name: pattern }, { email: pattern }] })
-      .select("name email")
-      .limit(RESULTS_PER_GROUP)
+    tierCan(tier, "customers", "view")
+      ? UserModel.find({ role: "customer", $or: [{ name: pattern }, { email: pattern }] })
+          .select("name email")
+          .limit(RESULTS_PER_GROUP)
+      : []
   ]);
 
   return {

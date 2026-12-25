@@ -11,7 +11,11 @@ export const authRouter = Router();
 const authLimiter = rateLimit({ limit: 20, windowMs: 15 * 60 * 1000, message: "Too many sign-in attempts. Please wait 15 minutes and try again." });
 
 authRouter.post("/register", authLimiter, validate(registerSchema), registerController);
-authRouter.post("/login", authLimiter, validate(loginSchema), loginController);
+// The limit above counts one visitor. This one counts one account, so many computers together cannot
+// keep guessing its password either. Far above what an owner who mistypes would ever reach.
+const accountLimiter = rateLimit({ limit: 30, windowMs: 15 * 60 * 1000, keyOf: (req) => String(req.body.email), message: "Too many sign-in attempts for this account. Please wait 15 minutes and try again." });
+
+authRouter.post("/login", authLimiter, validate(loginSchema), accountLimiter, loginController);
 const forgotLimiter = rateLimit({ limit: 5, windowMs: 15 * 60 * 1000, message: "Too many reset requests. Please wait 15 minutes and try again." });
 const resetLimiter = rateLimit({ limit: 10, windowMs: 15 * 60 * 1000, message: "Too many attempts. Please wait 15 minutes and try again." });
 

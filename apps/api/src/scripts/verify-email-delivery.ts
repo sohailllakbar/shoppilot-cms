@@ -81,5 +81,7 @@ run().catch(async (error: unknown) => {
   logger.error("Email delivery verification failed", {
     message: error instanceof Error ? error.message : String(error)
   });
-  process.exit(1);
+  // Not process.exit: on Windows that ends the program before the message above is written.
+  process.exitCode = 1;
+  await disconnectDatabase();
 });

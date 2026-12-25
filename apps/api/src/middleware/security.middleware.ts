@@ -12,11 +12,20 @@ export const securityHeaders: RequestHandler = (_req, res, next) => {
   next();
 };
 
+/**
+ * How many proxies in front of the API to believe about the visitor's address. Never "all of them":
+ * the header can be made up, so a visitor could then pretend to be somebody new on every try and no
+ * limit below would ever stop them.
+ */
+export const readTrustProxy = (value: string | undefined): number => (value?.trim() === "true" ? 1 : /^\d+$/.test(value?.trim() ?? "") ? Number(value) : 0);
+
 type RateLimitOptions = {
   /** Requests allowed per client within the window. */
   limit: number;
   windowMs: number;
   message?: string;
+  /** What to count by. The client's IP when left out. */
+  keyOf?: (req: Request) => string;
   /** Injectable for tests. */
   now?: () => number;
 };
@@ -26,12 +35,12 @@ type RateLimitOptions = {
  * (sign-in, contact form, newsletter, reviews). It lives in this process's memory, which is right
  * for a single API instance; run several instances behind a load balancer and each counts alone.
  */
-export const rateLimit = ({ limit, windowMs, message = "Too many requests. Please wait a moment and try again.", now = Date.now }: RateLimitOptions): RequestHandler => {
+export const rateLimit = ({ limit, windowMs, message = "Too many requests. Please wait a moment and try again.", keyOf = (req) => req.ip ?? req.socket.remoteAddress ?? "unknown", now = Date.now }: RateLimitOptions): RequestHandler => {
   const hits = new Map<string, { count: number; resetAt: number }>();
 
   return (req: Request, res: Response, next: NextFunction) => {
     const time = now();
-    const key = req.ip ?? req.socket.remoteAddress ?? "unknown";
+    const key = keyOf(req);
 
     if (hits.size > 5000) {
       for (const [k, v] of hits) if (v.resetAt <= time) hits.delete(k);

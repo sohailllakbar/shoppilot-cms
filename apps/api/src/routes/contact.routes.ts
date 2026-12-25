@@ -27,7 +27,8 @@ import {
 } from "../validations/contact.validation.js";
 
 const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
-const canView = [...adminOnly, requirePermission("customers", "view")];
+// Staff answer these messages, so they can read them too, without the full customer list.
+const canView = [...adminOnly, requirePermission("customerContact", "view")];
 // "Responding" actions (marking read, status, priority, assignment) are the
 // narrower customerContact grant Staff also gets — separate from deleting a
 // message outright, which stays a fuller "customers manage" action.

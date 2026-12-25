@@ -33,16 +33,16 @@ const storeId = "665f1a2b3c4d5e6f7a8b9c0d";
 
 let server: Server;
 let uploadUrl: string;
-let tokenFor: (role: UserRole) => string;
+let tokenFor: (role: UserRole, staffTier?: string) => string;
 
 beforeAll(async () => {
   const { uploadRouter } = await import("./upload.routes.js");
   const { errorMiddleware } = await import("../middleware/error.middleware.js");
   const { signAuthToken } = await import("../utils/jwt.js");
 
-  tokenFor = (role) => {
-    const userId = `user-${role}`;
-    accounts.set(userId, { id: userId, email: `${role}@example.com`, role, staffTier: "owner", isActive: true, storeId });
+  tokenFor = (role, staffTier = "owner") => {
+    const userId = `user-${role}-${staffTier}`;
+    accounts.set(userId, { id: userId, email: `${role}@example.com`, role, staffTier, isActive: true, storeId });
     return signAuthToken({ userId, role, storeId });
   };
 
@@ -68,6 +68,18 @@ const formWithFile = (type: string, name: string) => {
 
 const upload = (body: FormData, token?: string) =>
   fetch(uploadUrl, { method: "POST", headers: token ? { Authorization: `Bearer ${token}` } : undefined, body });
+
+it("knows real photos by their first bytes", async () => {
+  const { isRealImage } = await import("../middleware/upload.middleware.js");
+  const bytes = (...parts: Array<number[] | string>) => Buffer.concat(parts.map((part) => (typeof part === "string" ? Buffer.from(part) : Buffer.from(part))));
+
+  expect(isRealImage(bytes([0xff, 0xd8, 0xff, 0xe0]))).toBe(true);
+  expect(isRealImage(bytes([0x89], "PNG\r\n", [0x1a, 0x0a]))).toBe(true);
+  expect(isRealImage(bytes("RIFF", [1, 2, 3, 4], "WEBPVP8 "))).toBe(true);
+  expect(isRealImage(bytes("<svg xmlns='http://www.w3.org/2000/svg' onload='alert(1)'/>"))).toBe(false);
+  expect(isRealImage(bytes("RIFF", [1, 2, 3, 4], "WAVEfmt "))).toBe(false);
+  expect(isRealImage(Buffer.alloc(0))).toBe(false);
+});
 
 describe("POST /api/uploads/image access", () => {
   it("turns an anonymous upload away", async () => {
@@ -109,6 +121,19 @@ describe("POST /api/uploads/image access", () => {
     const response = await upload(formWithFile("image/png", "tiny.png"), tokenFor("platform_admin"));
 
     expect(response.status).toBe(403);
+  });
+
+  it.each(["viewer", "staff"])("refuses a %s, who may not change products or pages", async (tier) => {
+    const response = await upload(formWithFile("image/png", "tiny.png"), tokenFor("store_admin", tier));
+
+    expect(response.status).toBe(403);
+  });
+
+  it("refuses a file that only says it is a photo", async () => {
+    const response = await upload(formWithFile("image/png", "tiny.png"), tokenFor("store_admin"));
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({ message: "This file is not a real JPG, PNG or WEBP photo" });
   });
 
   it.each<UserRole>(["store_admin", "super_admin"])("lets a %s through to the upload itself", async (role) => {

@@ -32,8 +32,10 @@ describe("tierCan", () => {
     expect(tierCan("staff", "products", "view")).toBe(false);
   });
 
-  it("staff can respond to customers but not manage customer records", () => {
+  it("staff can read and answer messages, but not open or change customer records", () => {
+    expect(tierCan("staff", "customerContact", "view")).toBe(true);
     expect(tierCan("staff", "customerContact", "manage")).toBe(true);
+    expect(tierCan("staff", "customers", "view")).toBe(false);
     expect(tierCan("staff", "customers", "manage")).toBe(false);
   });
 
