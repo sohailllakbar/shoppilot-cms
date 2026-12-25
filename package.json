@@ -13,14 +13,14 @@
     "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
-    "@next/eslint-plugin-next": "^15.5.18",
     "@eslint/js": "^9.27.0",
+    "@next/eslint-plugin-next": "^15.5.18",
     "@types/node": "^22.15.21",
     "autoprefixer": "^10.4.21",
     "eslint": "^9.27.0",
     "eslint-config-prettier": "^10.1.5",
     "eslint-plugin-react-hooks": "^5.1.0",
-    "postcss": "^8.5.3",
+    "postcss": "^8.5.35",
     "prettier": "^3.5.3",
     "tailwindcss": "^3.4.17",
     "turbo": "^2.5.3",
@@ -30,5 +30,13 @@
   "engines": {
     "node": ">=20.0.0",
     "pnpm": ">=9.0.0"
+  },
+  "pnpm": {
+    "overrides": {
+      "next>postcss": "^8.5.23",
+      "next>sharp": "^0.35.6",
+      "mongoose>mongodb": "~6.22.0",
+      "jsonwebtoken>semver": "^7.8.6"
+    }
   }
 }
