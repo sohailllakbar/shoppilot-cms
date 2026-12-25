@@ -24,7 +24,7 @@ export const textareaClass =
   "w-full resize-y rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-2 text-xs leading-5 text-zinc-100 outline-none transition placeholder:text-zinc-600 hover:border-zinc-600 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40";
 
 export const buttonClass =
-  "inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-zinc-700 bg-zinc-900 px-3 text-xs font-medium text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-40";
+  "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-zinc-700 bg-zinc-900 px-3 text-xs font-medium text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-40";
 
 /* -------------------------------------------------------------------------- */
 /* Collapsible group                                                           */
@@ -43,7 +43,8 @@ export function Group({
   defaultOpen?: boolean;
   children: ReactNode;
 }) {
-  const [open, setOpen] = useState(defaultOpen);
+  // On a phone everything starts folded: a short list of what can be changed, not one endless page.
+  const [open, setOpen] = useState(() => defaultOpen && (typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches));
   const id = useId();
 
   return (
@@ -120,7 +121,7 @@ export function ResetIcon({ onClick, label }: { onClick: () => void; label: stri
       onClick={onClick}
       title={label}
       aria-label={label}
-      className="inline-flex h-5 w-5 items-center justify-center rounded text-zinc-500 transition hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+      className="inline-flex h-5 w-5 items-center justify-center rounded text-zinc-500 max-lg:-my-3 max-lg:-mr-3 transition hover:bg-zinc-800 hover:text-zinc-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
     >
       <RotateCcw className="h-3 w-3" />
     </button>
@@ -198,9 +199,9 @@ export function Switch({ checked, onChange, label, id }: { checked: boolean; onC
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}
+      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition before:absolute before:-inset-2 before:content-[''] max-lg:h-7 max-lg:w-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}
     >
-      <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+      <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform max-lg:h-6 max-lg:w-6 ${checked ? "translate-x-[18px] max-lg:translate-x-[22px]" : "translate-x-0.5"}`} />
     </button>
   );
 }
@@ -255,10 +256,10 @@ export function Segmented<T extends string>({
             aria-checked={active}
             title={option.title ?? option.label}
             onClick={() => onChange(option.value)}
-            className={`flex h-7 items-center justify-center gap-1 rounded px-1.5 text-[11px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${active ? "bg-zinc-700 text-white shadow-sm" : "text-zinc-400 hover:text-zinc-100"}`}
+            className={`flex h-7 items-center justify-center gap-1 rounded px-1.5 text-[11px] max-lg:px-0.5 font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${active ? "bg-zinc-700 text-white shadow-sm" : "text-zinc-400 hover:text-zinc-100"}`}
           >
             {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
-            <span className="truncate">{option.label}</span>
+            <span className="truncate max-lg:whitespace-normal max-lg:leading-tight">{option.label}</span>
           </button>
         );
       })}
@@ -320,7 +321,7 @@ export function Slider({
         step={step}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-zinc-700 accent-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-zinc-700 accent-emerald-500 max-lg:h-11 max-lg:appearance-auto max-lg:bg-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
       />
       <span className="relative w-[4.5rem] shrink-0">
         <input
@@ -352,7 +353,7 @@ export function ColorInput({ id, value, onChange, label, allowTransparent }: { i
   const valid = shown === "transparent" ? Boolean(allowTransparent) : /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(shown);
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 max-lg:flex-wrap">
       <input
         type="color"
         aria-label={`${label} (colour picker)`}
@@ -361,7 +362,7 @@ export function ColorInput({ id, value, onChange, label, allowTransparent }: { i
           setDraft(null);
           onChange(event.target.value);
         }}
-        className="h-8 w-9 shrink-0 cursor-pointer rounded-md border border-zinc-700 bg-zinc-900 p-0.5"
+        className="h-8 w-9 shrink-0 cursor-pointer max-lg:h-11 max-lg:w-14 rounded-md border border-zinc-700 bg-zinc-900 p-0.5"
       />
       <input
         id={id}
@@ -381,7 +382,7 @@ export function ColorInput({ id, value, onChange, label, allowTransparent }: { i
         onBlur={() => setDraft(null)}
         className={`${inputClass} w-24 font-mono uppercase ${valid ? "" : "border-red-500/70"}`}
       />
-      <div className="flex gap-1">
+      <div className="flex gap-1 max-lg:gap-2">
         {quickColors.map((color) => (
           <button
             key={color}
@@ -392,7 +393,7 @@ export function ColorInput({ id, value, onChange, label, allowTransparent }: { i
               setDraft(null);
               onChange(color);
             }}
-            className={`h-5 w-5 rounded-full border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${value === color ? "border-emerald-400 ring-1 ring-emerald-400" : "border-zinc-600 hover:border-zinc-300"}`}
+            className={`hero-dot h-5 w-5 rounded-full border max-lg:h-9 max-lg:w-9 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${value === color ? "border-emerald-400 ring-1 ring-emerald-400" : "border-zinc-600 hover:border-zinc-300"}`}
             style={{ backgroundColor: color }}
           />
         ))}
@@ -405,7 +406,7 @@ export function ColorInput({ id, value, onChange, label, allowTransparent }: { i
               setDraft(null);
               onChange("transparent");
             }}
-            className={`h-5 w-5 rounded-full border text-[9px] leading-none text-zinc-400 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${isTransparent ? "border-emerald-400 ring-1 ring-emerald-400" : "border-zinc-600 hover:border-zinc-300"}`}
+            className={`hero-dot h-5 w-5 rounded-full border max-lg:h-9 max-lg:w-9 text-[9px] leading-none text-zinc-400 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${isTransparent ? "border-emerald-400 ring-1 ring-emerald-400" : "border-zinc-600 hover:border-zinc-300"}`}
             style={{ backgroundImage: "repeating-conic-gradient(#52525b 0% 25%, #27272a 0% 50%)", backgroundSize: "8px 8px" }}
           />
         ) : null}
@@ -427,7 +428,7 @@ export function PositionGrid({
   highlight?: "text" | "image";
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="grid aspect-[16/9] w-full max-w-[220px] grid-cols-3 gap-1 rounded-md border border-zinc-700 bg-zinc-900 p-1">
+    <div role="radiogroup" aria-label={label} className="grid aspect-[16/9] w-full max-w-[220px] grid-cols-3 max-lg:max-w-none gap-1 rounded-md border border-zinc-700 bg-zinc-900 p-1">
       {heroPositions.map((position) => {
         const active = position === value;
         return (

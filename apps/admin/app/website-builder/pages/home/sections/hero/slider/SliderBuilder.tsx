@@ -15,7 +15,7 @@ import { SliderEditorProvider, useSliderEditor } from "./useSliderEditor";
 
 type Props = {
   /** The classic flat hero fields, used once to start a slider that has never been edited in this editor. */
-  legacyHero: LegacySliderFields;
+  legacyHero: LegacySliderFields & { heroStyle?: string };
   onDirtyChange?: (dirty: boolean) => void;
   onPublished?: () => void;
 };
@@ -60,7 +60,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
       <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 shadow-xl">
         <BuilderToolbar
           title="Banner Slider"
-          subtitle={seeded ? "Started from your current slides" : "Hero layout"}
+          subtitle={seeded && legacyHero.heroStyle === "slider" ? "Started from your current slides" : "Hero layout"}
           device={device}
           onDeviceChange={editor.setDevice}
           history={editor}
@@ -111,7 +111,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
             )}
           </aside>
 
-          <section aria-label="Live preview" className="order-1 min-w-0 bg-zinc-950 p-4 lg:order-2 lg:p-6">
+          <section aria-label="Live preview" className="order-1 scroll-mt-20 min-w-0 bg-zinc-950 p-4 lg:order-2 lg:p-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-zinc-400">
                 Previewing <strong className="font-semibold text-zinc-200">{device === "desktop" ? "Desktop" : device === "tablet" ? "Tablet" : "Mobile"}</strong> — it plays like the real thing
@@ -135,11 +135,6 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
 
             <div className="mt-3 space-y-2">
               {seeded && hasWords ? <Notice tone="warn">Your slides have words on them. This slider shows pictures only, so the words go away when you publish. Put them into the picture, or use Text over image.</Notice> : null}
-              {seeded && compare === "new" ? (
-                <Notice tone="info">
-                  Started from your current slides. Your website keeps showing the current slider until you press <strong>Publish</strong>.
-                </Notice>
-              ) : null}
               {!server.isLive && server.published ? <Notice tone="warn">Your published Banner Slider isn't showing right now because a different hero layout is live. Publish to switch back to it.</Notice> : null}
             </div>
             <p className="mt-3 text-[11px] text-zinc-500">

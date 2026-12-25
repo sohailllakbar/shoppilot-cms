@@ -39,7 +39,8 @@ export default function HomePageScreen() {
   const [isBusy, setIsBusy] = useState(false);
 
   const sections = useMemo(() => (list.data?.sections ?? []).filter((section) => section.type !== "hero"), [list.data]);
-  const isLoading = !list.data || !categories.data || !products.data || !reviews.data;
+  // The last three only decide which automatic parts are listed, so one of them failing must not hold up the page.
+  const isLoading = !list.data || [categories, products, reviews].some((extra) => !extra.data && !extra.error);
   const rows = useMemo(
     () =>
       homeRows(list.data?.sections ?? [], {

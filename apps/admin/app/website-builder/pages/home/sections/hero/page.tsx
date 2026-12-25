@@ -75,9 +75,9 @@ export default function HeroPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[1800px] space-y-4 px-3 py-5 pb-24 sm:px-4 lg:px-5">
+        <div className="mx-auto w-full max-w-[1800px] space-y-4 pb-24 lg:px-5 lg:pt-5">
           <header>
-            <Link href="/website-builder" className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 transition hover:text-white">← Website builder</Link>
+            <Link href="/website-builder" className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 transition hover:text-white">← Home page</Link>
             <h1 className="font-admin-heading text-2xl font-semibold tracking-tight text-white sm:text-3xl">Hero</h1>
             <p className="mt-1 text-base leading-7 text-zinc-400">The big picture at the top of your home page.</p>
           </header>
@@ -86,10 +86,12 @@ export default function HeroPage() {
           {hero && props ? (
             <>
               <LayoutSwitcherBar options={layouts} value={layout} live={hero.isEnabled === false ? undefined : layoutOf(hero)} onChange={(next) => void choose(next)} />
-              {layout === "background_image" ? <TextOverImageBuilder {...props} /> : null}
-              {layout === "split_layout" ? <SplitBuilder {...props} /> : null}
-              {layout === "designed_banner" ? <BannerBuilder {...props} /> : null}
-              {layout === "slider" ? <SliderBuilder {...props} /> : null}
+              <div className="hero-builder">
+                {layout === "background_image" ? <TextOverImageBuilder {...props} /> : null}
+                {layout === "split_layout" ? <SplitBuilder {...props} /> : null}
+                {layout === "designed_banner" ? <BannerBuilder {...props} /> : null}
+                {layout === "slider" ? <SliderBuilder {...props} /> : null}
+              </div>
             </>
           ) : null}
         </div>

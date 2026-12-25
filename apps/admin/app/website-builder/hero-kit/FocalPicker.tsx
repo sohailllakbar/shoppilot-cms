@@ -65,9 +65,9 @@ export function FocalControls({ image, value, onChange }: { image: HeroImage | n
   return (
     <div className="space-y-2.5">
       <FocalPicker image={image} value={value} onChange={onChange} />
-      <div className="flex items-start gap-3">
+      <div className="flex items-start gap-3 max-lg:flex-col">
         <PositionGrid label="Quick focus positions" highlight="image" value={nearestPosition(value)} onChange={(position) => onChange({ ...heroPositionFocal[position] })} />
-        <div className="min-w-0 flex-1 space-y-2">
+        <div className="min-w-0 flex-1 space-y-2 max-lg:w-full">
           <div>
             <p className="mb-1 text-[11px] text-zinc-500">Left ↔ right</p>
             <Slider label="Focus left to right" value={value.x} min={0} max={100} unit="%" onChange={(x) => onChange({ ...value, x })} />

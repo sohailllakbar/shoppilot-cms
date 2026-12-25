@@ -16,7 +16,7 @@ import { BannerEditorProvider, useBannerEditor } from "./useBannerEditor";
 
 type Props = {
   /** The classic flat hero fields, used once to start a banner that has never been edited in this editor. */
-  legacyHero: LegacyBannerFields;
+  legacyHero: LegacyBannerFields & { heroStyle?: string };
   onDirtyChange?: (dirty: boolean) => void;
   onPublished?: () => void;
 };
@@ -100,7 +100,7 @@ function BuilderEditor({ initialState, sizes, legacyHero, onDirtyChange, onPubli
       <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 shadow-xl">
         <BuilderToolbar
           title="Full Banner"
-          subtitle={seeded ? "Started from your current banner" : "Hero layout"}
+          subtitle={seeded && legacyHero.heroStyle === "designed_banner" ? "Started from your current banner" : "Hero layout"}
           device={device}
           onDeviceChange={editor.setDevice}
           history={editor}
@@ -149,7 +149,7 @@ function BuilderEditor({ initialState, sizes, legacyHero, onDirtyChange, onPubli
             )}
           </aside>
 
-          <section aria-label="Live preview" className="order-1 min-w-0 bg-zinc-950 p-4 lg:order-2 lg:p-6">
+          <section aria-label="Live preview" className="order-1 scroll-mt-20 min-w-0 bg-zinc-950 p-4 lg:order-2 lg:p-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-zinc-400">
                 Previewing <strong className="font-semibold text-zinc-200">{device === "desktop" ? "Desktop" : device === "tablet" ? "Tablet" : "Mobile"}</strong>
@@ -173,11 +173,6 @@ function BuilderEditor({ initialState, sizes, legacyHero, onDirtyChange, onPubli
             {compare === "current" && seeded ? <CurrentWebsitePreview device={device} /> : <BannerPreview config={config} device={device} />}
 
             <div className="mt-3 space-y-2">
-              {seeded && compare === "new" ? (
-                <Notice tone="info">
-                  Started from your current banner and settings. Your website keeps showing the current banner until you press <strong>Publish</strong>.
-                </Notice>
-              ) : null}
               {!server.isLive && server.published ? <Notice tone="warn">Your published Full Banner isn't showing right now because a different hero layout is live. Publish to switch back to it.</Notice> : null}
             </div>
             <p className="mt-3 text-[11px] text-zinc-500">

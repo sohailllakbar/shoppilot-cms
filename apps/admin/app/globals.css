@@ -625,6 +625,34 @@ body {
 }
 
 /* Printed pages are black on white, whatever the screen looks like. */
+/* The hero builders on a phone or tablet: every control is big enough for a thumb, and small print is
+   readable. The preview is left alone, because it shows the store. */
+@media (max-width: 1023px) {
+  .hero-builder :is(button, select, input[type="text"], input[type="number"], input[type="url"], input[type="date"]):not([role="switch"], .hero-dot, .device-preview *) {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .hero-builder button > svg {
+    flex-shrink: 0;
+  }
+
+  /* Below 16 pixels an iPhone zooms the whole page when a field is tapped. */
+  .hero-builder :is(input, select, textarea) {
+    font-size: 16px;
+  }
+
+  .hero-builder .text-xs:not(input, select, textarea, .device-preview *) {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .hero-builder :is(.text-\[10px\], .text-\[11px\]):not(.device-preview *) {
+    font-size: 13px;
+    line-height: 1.5;
+  }
+}
+
 @media print {
   html,
   body {

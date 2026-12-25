@@ -57,7 +57,7 @@ export function DevicePreviewFrame({ device, hidden, overlay, chrome = true, chi
   const scale = available ? Math.min(1, available / viewport.width) : 1;
 
   return (
-    <div ref={slot} className="w-full">
+    <div ref={slot} className="device-preview w-full">
       <div className="mx-auto overflow-hidden rounded-lg border border-zinc-700 bg-white shadow-2xl shadow-black/40" style={{ width: viewport.width * scale, height: contentHeight * scale }}>
         <div ref={content} style={{ width: viewport.width, transform: `scale(${scale})`, transformOrigin: "top left" }} className={hidden ? hidden.className : undefined}>
           {chrome ? (

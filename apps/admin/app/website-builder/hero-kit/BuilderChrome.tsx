@@ -1,25 +1,8 @@
 "use client";
 
 import type { HeroDevice } from "@shoppilot/shared";
-import {
-  AlertCircle,
-  CheckCircle2,
-  ChevronDown,
-  CircleDot,
-  History as HistoryIcon,
-  ExternalLink,
-  Loader2,
-  Monitor,
-  Redo2,
-  RefreshCw,
-  Rocket,
-  RotateCcw,
-  Save,
-  Smartphone,
-  Tablet,
-  Undo2
-} from "lucide-react";
-import { useState } from "react";
+import { AlertCircle, CheckCircle2, ChevronDown, CircleDot, ExternalLink, Eye, History as HistoryIcon, Loader2, Monitor, Redo2, RefreshCw, Rocket, RotateCcw, Save, Smartphone, Tablet, Undo2 } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { buttonClass } from "./controls";
 import { VersionHistory, type HeroVersion } from "./VersionHistory";
 import type { BuilderStatus } from "./useDraftWorkflow";
@@ -149,7 +132,6 @@ export function BuilderToolbar({
         <p className="text-[11px] text-zinc-500">{subtitle}</p>
       </div>
 
-
       <DeviceTabs device={device} onChange={onDeviceChange} />
 
       <div className="inline-flex gap-0.5" role="group" aria-label="History">
@@ -186,7 +168,7 @@ export function BuilderToolbar({
           <RotateCcw className="h-3.5 w-3.5" /> Reset <ChevronDown className="h-3 w-3" />
         </button>
         {resetOpen ? (
-          <div role="menu" className="absolute left-0 top-full z-30 mt-1 w-64 overflow-hidden rounded-md border border-zinc-700 bg-zinc-900 shadow-xl">
+          <div role="menu" className="absolute left-0 top-full z-30 mt-1 w-64 overflow-hidden max-sm:-left-8 rounded-md border border-zinc-700 bg-zinc-900 shadow-xl">
             <button
               role="menuitem"
               type="button"
@@ -222,8 +204,8 @@ export function BuilderToolbar({
         {busy === "saving" ? "Saving draft…" : busy === "publishing" ? "Publishing…" : busy === "discarding" ? "Discarding…" : status.label}
       </span>
 
-      <div className="ml-auto flex flex-wrap items-center gap-2">
-        <a href={websiteUrl} target="_blank" rel="noreferrer" className={buttonClass} title="Opens your live website. Unpublished changes aren't shown there.">
+      <BuilderActions>
+        <a href={websiteUrl} target="_blank" rel="noreferrer" className={`${buttonClass} max-lg:hidden`} title="Opens your live website. Unpublished changes aren't shown there.">
           Preview website <ExternalLink className="h-3.5 w-3.5" />
         </a>
         <button type="button" className={buttonClass} onClick={() => void workflow.saveDraft()} disabled={working || uploading || !isDirty} title="Save draft (Ctrl+S)">
@@ -232,8 +214,39 @@ export function BuilderToolbar({
         <button type="button" onClick={workflow.requestPublish} disabled={working || uploading || (!isDirty && !differsFromPublished && server.isLive)} className={publishButtonClass}>
           {busy === "publishing" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Rocket className="h-3.5 w-3.5" />} Publish
         </button>
-      </div>
+      </BuilderActions>
     </div>
+  );
+}
+
+/** Save and publish: in the toolbar on a computer, under the thumb on a phone. */
+export function BuilderActions({ children }: { children: ReactNode }) {
+  return (
+    <div className="ml-auto flex flex-wrap items-center gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-20 max-lg:flex-nowrap max-lg:border-t max-lg:border-zinc-700 max-lg:bg-zinc-950 max-lg:p-3 max-lg:pb-[max(0.75rem,env(safe-area-inset-bottom))] max-lg:[&>*]:flex-1">
+      <PreviewJump />
+      {children}
+    </div>
+  );
+}
+
+/** On a phone the preview is far from the setting being changed: one tap there, one tap back. */
+function PreviewJump() {
+  const [cameFrom, setCameFrom] = useState<number | null>(null);
+
+  const jump = () => {
+    if (cameFrom === null) {
+      setCameFrom(window.scrollY);
+      document.querySelector('.hero-builder [aria-label="Live preview"]')?.scrollIntoView({ block: "start" });
+    } else {
+      window.scrollTo({ top: cameFrom });
+      setCameFrom(null);
+    }
+  };
+
+  return (
+    <button type="button" className={`${buttonClass} lg:hidden`} onClick={jump}>
+      {cameFrom === null ? <Eye className="h-3.5 w-3.5" /> : <Undo2 className="h-3.5 w-3.5" />} {cameFrom === null ? "Preview" : "Go back"}
+    </button>
   );
 }
 

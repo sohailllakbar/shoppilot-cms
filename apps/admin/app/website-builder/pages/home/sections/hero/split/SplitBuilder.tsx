@@ -32,7 +32,7 @@ import { useSplitEditor } from "./useSplitEditor";
 
 type Props = {
   /** The classic flat hero fields, used once to start a Split that has never been edited in this editor. */
-  legacyHero: LegacySplitFields & { badgeText?: string };
+  legacyHero: LegacySplitFields & { heroStyle?: string; badgeText?: string };
   /** Lets the page warn before the merchant switches layouts with unsaved work. */
   onDirtyChange?: (dirty: boolean) => void;
   /** Called after a publish so the page can refresh what it knows about the live hero. */
@@ -126,7 +126,7 @@ function BuilderEditor({ initialState, legacyHero, legacyPhotoSize, onDirtyChang
       <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 shadow-xl">
         <BuilderToolbar
           title="Split"
-          subtitle={seeded ? "Started from your current Split" : "Hero layout"}
+          subtitle={seeded && legacyHero.heroStyle === "split_layout" ? "Started from your current Split" : "Hero layout"}
           device={device}
           onDeviceChange={editor.setDevice}
           history={editor}
@@ -202,7 +202,7 @@ function BuilderEditor({ initialState, legacyHero, legacyPhotoSize, onDirtyChang
             )}
           </aside>
 
-          <section aria-label="Live preview" className="order-1 min-w-0 bg-zinc-950 p-4 lg:order-2 lg:p-6">
+          <section aria-label="Live preview" className="order-1 scroll-mt-20 min-w-0 bg-zinc-950 p-4 lg:order-2 lg:p-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-zinc-400">
                 Previewing <strong className="font-semibold text-zinc-200">{device === "desktop" ? "Desktop" : device === "tablet" ? "Tablet" : "Mobile"}</strong>
@@ -228,11 +228,6 @@ function BuilderEditor({ initialState, legacyHero, legacyPhotoSize, onDirtyChang
             <div className="mt-3 space-y-2">
               {seeded && compare === "current" ? (
                 <Notice tone="info">This is your website exactly as visitors see it now. Switch back to “New Split” to see what it will look like after you publish.</Notice>
-              ) : null}
-              {seeded && compare === "new" ? (
-                <Notice tone="info">
-                  Started from your current photo, words, buttons and settings. Your website keeps showing the current Split until you press <strong>Publish</strong>.
-                </Notice>
               ) : null}
               {droppedBadge ? <Notice tone="warn">This layout has no badge, so your badge text (“{droppedBadge}”) goes away when you publish.</Notice> : null}
               {!server.isLive && server.published ? <Notice tone="warn">Your published Split isn't showing right now because a different hero layout is live. Publish to switch back to it.</Notice> : null}
