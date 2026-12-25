@@ -1,606 +1,271 @@
 "use client";
 
-import Link from "next/link";
+import { Star } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
+import { ask } from "../components/AskWindow";
 import { AuthGuard } from "../components/AuthGuard";
 import { PhotosField } from "../components/PhotosField";
+import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { apiFetch } from "../lib/api";
 import type { Review, ReviewDetailResponse, ReviewListResponse, ReviewStatus } from "./types";
-import { ask } from "../components/AskWindow";
 
-const statusOptions: ReviewStatus[] = ["pending", "approved", "rejected"];
-
-const statusStyles: Record<ReviewStatus, string> = {
-  pending: "border-amber-500/50 bg-amber-500/10 text-amber-400",
-  approved: "border-emerald-500/50 bg-emerald-500/10 text-emerald-400",
-  rejected: "border-red-500/50 bg-red-500/10 text-red-400",
+const statusWords: Record<ReviewStatus, { text: string; color: string }> = {
+  pending: { text: "Waiting for you", color: "text-amber-300" },
+  approved: { text: "In your store", color: "text-emerald-400" },
+  rejected: { text: "Hidden", color: "text-zinc-400" }
 };
 
-const emptyForm = {
-  product: "",
-  customerName: "",
-  customerEmail: "",
-  rating: "5",
-  title: "",
-  comment: "",
-  images: [] as string[],
-  isFeatured: false,
-};
+const emptyForm = { product: "", customerName: "", customerEmail: "", rating: 5, title: "", comment: "", images: [] as string[], isFeatured: false };
 
 type ReviewForm = typeof emptyForm;
+type ProductOption = { _id: string; name: string };
+type Tab = ReviewStatus | "";
 
-type ProductOption = {
-  _id: string;
-  name: string;
-  slug?: string;
-  images?: string[];
-};
+const pageSize = 20;
 
-const safeText = (value: string | null | undefined, fallback: string) => {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : fallback;
-};
-
-const safeImages = (review: Review) =>
-  Array.isArray(review.images) ? review.images.filter(Boolean) : [];
-
-const safeRating = (value: number) => {
-  if (!Number.isFinite(value)) return 0;
-  return Math.min(5, Math.max(0, value));
-};
-
-const formatDate = (value?: string | null) => {
-  if (!value) return "Date unavailable";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Date unavailable";
-  return new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(date);
-};
-
-const productName = (product: Review["product"]) => {
-  if (!product) return "Linked product missing";
-  if (typeof product === "string") return product || "Linked product missing";
-  return product.name || product.slug || product._id || "Linked product missing";
-};
-
-const productImage = (product: Review["product"]) => {
-  if (!product || typeof product === "string") return "";
-  return product.images?.[0] ?? "";
-};
-
-const reviewInitials = (review: Review) =>
-  safeText(review.customerName || review.title, "RV")
-    .slice(0, 2)
-    .toUpperCase();
-const productInitials = (product: Review["product"]) =>
-  productName(product).slice(0, 2).toUpperCase();
-
-const readRating = (value: string) => {
-  const rating = Number(value);
-  if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
-    throw new Error("Rating must be between 1 and 5.");
-  }
-  return rating;
-};
-
-const validateImageUrls = (images: string[]) => {
-  for (const image of images) {
-    try {
-      const url = new URL(image);
-      if (!["http:", "https:"].includes(url.protocol)) throw new Error("Invalid protocol");
-    } catch {
-      throw new Error("One photo link does not work. Please remove it and add the photo again.");
-    }
-  }
-  return images;
-};
-
-const payloadFromForm = (form: ReviewForm, { requireProduct }: { requireProduct: boolean }) => {
-  const product = form.product.trim();
-  const customerName = form.customerName.trim();
-  const customerEmail = form.customerEmail.trim().toLowerCase();
-  const title = form.title.trim();
-  const comment = form.comment.trim();
-
-  if (requireProduct && !product) throw new Error("Choose the reviewed product.");
-  if (!customerName) throw new Error("Customer name is required.");
-  if (!customerEmail) throw new Error("Customer email is required.");
-  if (!comment) throw new Error("Customer feedback is required.");
-
-  return {
-    ...(requireProduct ? { product } : {}),
-    customerName,
-    customerEmail,
-    rating: readRating(form.rating),
-    title,
-    comment,
-    images: validateImageUrls(form.images),
-    isFeatured: form.isFeatured,
-  };
-};
+const customerOf = (review: Review) => review.customerName?.trim() || "A customer";
+const productOf = (review: Review) => (review.product && typeof review.product === "object" ? review.product : null);
+const day = (value?: string | null) => (value ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(value)) : "");
 
 const formFromReview = (review: Review): ReviewForm => ({
-  product: typeof review.product === "string" ? review.product : (review.product?._id ?? ""),
-  customerName: safeText(review.customerName, ""),
-  customerEmail: safeText(review.customerEmail, ""),
-  rating: String(safeRating(review.rating) || 5),
-  title: safeText(review.title, ""),
-  comment: safeText(review.comment, ""),
-  images: safeImages(review),
-  isFeatured: Boolean(review.isFeatured),
+  product: productOf(review)?._id ?? "",
+  customerName: review.customerName ?? "",
+  customerEmail: review.customerEmail ?? "",
+  rating: Math.min(5, Math.max(1, Math.round(review.rating) || 5)),
+  title: review.title ?? "",
+  comment: review.comment ?? "",
+  images: review.images?.filter(Boolean) ?? [],
+  isFeatured: Boolean(review.isFeatured)
 });
+
+const formProblem = (form: ReviewForm, isNew: boolean) => {
+  if (isNew && !form.product) return "Choose the product this review is about.";
+  if (!form.customerName.trim()) return "Write the customer's name.";
+  if (!/^\S+@\S+\.\S+$/.test(form.customerEmail.trim())) return "Write the customer's email, for example name@example.com.";
+  if (!form.comment.trim()) return "Write what the customer said.";
+  return "";
+};
 
 export default function ReviewsPage() {
   const toast = useAdminToast();
   const [reviews, setReviews] = useState<Review[]>([]);
   const [products, setProducts] = useState<ProductOption[]>([]);
-  const [search, setSearch] = useState("");
-  const [appliedSearch, setAppliedSearch] = useState("");
-  const [status, setStatus] = useState("");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
-  const [totalPages, setTotalPages] = useState(1);
-  const [totalReviews, setTotalReviews] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [deletingId, setDeletingId] = useState("");
-  const [statusUpdatingId, setStatusUpdatingId] = useState("");
-  const [editingId, setEditingId] = useState("");
-  const [showCreate, setShowCreate] = useState(false);
-  const [error, setError] = useState("");
   const [summary, setSummary] = useState<ReviewListResponse["summary"] | null>(null);
-  const [editForm, setEditForm] = useState<ReviewForm>(emptyForm);
-  const [createForm, setCreateForm] = useState<ReviewForm>(emptyForm);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  // Null until the address is read: a notification opens this page on the waiting reviews.
+  const [tab, setTab] = useState<Tab | null>(null);
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [isLoading, setIsLoading] = useState(true);
+  const [busyId, setBusyId] = useState("");
+  const [editingId, setEditingId] = useState("");
+  const [isAdding, setIsAdding] = useState(false);
+  const [error, setError] = useState("");
 
   const query = useMemo(() => {
+    if (tab === null) return "";
     const params = new URLSearchParams({ page: String(page), limit: String(pageSize) });
-    if (appliedSearch.trim()) params.set("search", appliedSearch.trim());
-    if (status) params.set("status", status);
+    if (search.trim()) params.set("search", search.trim());
+    if (tab) params.set("status", tab);
     return params.toString();
-  }, [page, pageSize, appliedSearch, status]);
-
-  const loadReviews = async () => {
-    setIsLoading(true);
-    setError("");
-    try {
-      const response = await apiFetch<ReviewListResponse>(`/api/reviews?${query}`);
-      setReviews(response.data?.reviews ?? []);
-      setTotalPages(Math.max(1, response.data?.pagination.totalPages || 1));
-      setTotalReviews(response.data?.pagination.total ?? 0);
-      setSummary(response.data?.summary ?? null);
-    } catch (loadError) {
-      const message = loadError instanceof Error ? loadError.message : "Unable to load reviews";
-      setError(message);
-      toast.error(message);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const loadProducts = async () => {
-    try {
-      const response = await apiFetch<{ items: ProductOption[] }>(
-        "/api/products?page=1&limit=100&isActive=true",
-      );
-      setProducts(response.data?.items ?? []);
-    } catch {
-      setProducts([]);
-    }
-  };
+  }, [page, search, tab]);
 
   useEffect(() => {
-    void loadReviews();
-  }, [query]);
-
-  useEffect(() => {
-    void loadProducts();
-    if (window.location.hash === "#create-review") setShowCreate(true);
+    const asked = new URLSearchParams(window.location.search).get("status") ?? "";
+    setTab(asked in statusWords ? (asked as Tab) : "");
+    if (window.location.hash === "#create-review") setIsAdding(true);
+    apiFetch<{ items: ProductOption[] }>("/api/products?page=1&limit=100&isActive=true")
+      .then((response) => setProducts(response.data?.items ?? []))
+      .catch(() => setProducts([]));
   }, []);
 
-  const updateEditForm = (field: keyof ReviewForm, value: string | boolean | string[]) => {
-    setEditForm((current) => ({ ...current, [field]: value }));
-  };
-
-  const updateCreateForm = (field: keyof ReviewForm, value: string | boolean) => {
-    setCreateForm((current) => ({ ...current, [field]: value }));
-  };
-
-  const createReview = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setIsSaving(true);
-    setError("");
+  const loadReviews = async (isCurrent = () => true) => {
     try {
-      await apiFetch<ReviewDetailResponse>("/api/reviews/staff", {
-        method: "POST",
-        body: JSON.stringify(payloadFromForm(createForm, { requireProduct: true })),
-      });
-      setCreateForm(emptyForm);
-      setShowCreate(false);
-      toast.success("Review created successfully.");
-      await loadReviews();
-    } catch (createError) {
-      const message =
-        createError instanceof Error ? createError.message : "Unable to create review";
-      setError(message);
-      toast.error(message);
+      const { data } = await apiFetch<ReviewListResponse>(`/api/reviews?${query}`);
+      if (!isCurrent()) return;
+      setReviews(data?.reviews ?? []);
+      setTotal(data?.pagination.total ?? 0);
+      setTotalPages(Math.max(1, data?.pagination.totalPages ?? 1));
+      setSummary(data?.summary ?? null);
+      setError("");
+      // The last review of the last page is gone: go to the page before it.
+      if (!data?.reviews.length && page > 1) setPage(page - 1);
+    } catch (loadError) {
+      if (isCurrent()) setError(loadError instanceof Error ? loadError.message : "Unable to load the reviews");
     } finally {
-      setIsSaving(false);
+      if (isCurrent()) setIsLoading(false);
     }
   };
 
-  const beginEdit = (review: Review) => {
-    setEditingId(review._id);
-    setError("");
-    setEditForm(formFromReview(review));
+  useEffect(() => {
+    if (!query) return;
+    let isLatest = true;
+    const timer = window.setTimeout(() => void loadReviews(() => isLatest), search ? 250 : 0);
+    return () => {
+      isLatest = false;
+      window.clearTimeout(timer);
+    };
+  }, [query]);
+
+  const showTab = (next: Tab) => {
+    setTab(next);
+    setPage(1);
+    setEditingId("");
   };
 
-  const saveReview = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!editingId) return;
-
-    setIsSaving(true);
-    setError("");
+  const change = async (review: Review, request: () => Promise<unknown>, done: string) => {
+    setBusyId(review._id);
     try {
-      await apiFetch<ReviewDetailResponse>(`/api/reviews/${editingId}`, {
-        method: "PATCH",
-        body: JSON.stringify(payloadFromForm(editForm, { requireProduct: false })),
-      });
-      setEditingId("");
-      toast.success("Review updated successfully.");
+      await request();
+      toast.success(done);
       await loadReviews();
-    } catch (saveError) {
-      const message = saveError instanceof Error ? saveError.message : "Unable to update review";
-      setError(message);
-      toast.error(message);
+    } catch (changeError) {
+      toast.error(changeError instanceof Error ? changeError.message : "Unable to change this review");
     } finally {
-      setIsSaving(false);
+      setBusyId("");
     }
   };
 
-  const updateStatus = async (review: Review, nextStatus: ReviewStatus) => {
-    if (review.status === nextStatus || statusUpdatingId) return;
-    setError("");
-    setStatusUpdatingId(review._id);
-    try {
-      await apiFetch<ReviewDetailResponse>(`/api/reviews/${review._id}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ status: nextStatus }),
-      });
-      toast.success(`Review marked as ${nextStatus}.`);
-      await loadReviews();
-    } catch (statusError) {
-      const message =
-        statusError instanceof Error ? statusError.message : "Unable to update review status";
-      setError(message);
-      toast.error(message);
-    } finally {
-      setStatusUpdatingId("");
-    }
-  };
+  const setStatus = (review: Review, status: ReviewStatus) =>
+    change(
+      review,
+      () => apiFetch<ReviewDetailResponse>(`/api/reviews/${review._id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
+      status === "approved" ? "Shoppers can read this review now." : "Hidden. Shoppers do not see this review."
+    );
+
+  const setFeatured = (review: Review, isFeatured: boolean) =>
+    change(
+      review,
+      () => apiFetch<ReviewDetailResponse>(`/api/reviews/${review._id}`, { method: "PATCH", body: JSON.stringify({ isFeatured }) }),
+      isFeatured ? "Added to your home page." : "Taken off your home page."
+    );
 
   const deleteReview = async (review: Review) => {
-    if (!(await ask({ title: `Delete the review of ${safeText(review.customerName, "this customer")}?`, text: "It is gone from your store, and you cannot undo this. To hide it, reject it instead.", yes: "Delete", danger: true }))) return;
-
-    setDeletingId(review._id);
-    setError("");
-    try {
-      await apiFetch(`/api/reviews/${review._id}`, { method: "DELETE" });
-      toast.success("Review deleted successfully.");
-      if (reviews.length === 1 && page > 1) {
-        setPage((value) => Math.max(1, value - 1));
-      } else {
-        await loadReviews();
-      }
-    } catch (deleteError) {
-      const message =
-        deleteError instanceof Error ? deleteError.message : "Unable to delete review";
-      setError(message);
-      toast.error(message);
-    } finally {
-      setDeletingId("");
-    }
+    if (!(await ask({ title: `Delete the review of ${customerOf(review)}?`, text: "It is gone from your store, and you cannot undo this. You can also hide it instead.", yes: "Delete", danger: true }))) return;
+    void change(review, () => apiFetch(`/api/reviews/${review._id}`, { method: "DELETE" }), "Review deleted.");
   };
+
+  const save = async (form: ReviewForm, review?: Review) => {
+    const { product, ...words } = form;
+    const body = { ...words, customerName: form.customerName.trim(), customerEmail: form.customerEmail.trim(), title: form.title.trim(), comment: form.comment.trim() };
+    await apiFetch<ReviewDetailResponse>(review ? `/api/reviews/${review._id}` : "/api/reviews/staff", { method: review ? "PATCH" : "POST", body: JSON.stringify(review ? body : { ...body, product }) });
+    toast.success(review ? "Review saved." : "Review added. Press “Show in store” when it is ready.");
+    setEditingId("");
+    setIsAdding(false);
+    if (!review && tab && tab !== "pending") showTab("pending");
+    else await loadReviews();
+  };
+
+  const tabs: Array<[Tab, string, number | undefined]> = [
+    ["", "All", summary?.total],
+    ["pending", "Waiting", summary?.pending],
+    ["approved", "In store", summary?.approved],
+    ["rejected", "Hidden", summary?.rejected]
+  ];
+  const nothing = search.trim()
+    ? "No review fits this search."
+    : { "": "No reviews yet. They come in from your product pages.", pending: "Nothing is waiting for you.", approved: "No review is in your store yet.", rejected: "You have not hidden any review." }[tab ?? ""];
 
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 pb-24 sm:space-y-8 sm:px-6 sm:py-8">
-          {/* Header */}
-          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
-            <div className="flex flex-col gap-5 p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
-              <div className="min-w-0">
-                <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.28em] text-emerald-400">
-                  Content
-                </p>
-                <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                  Reviews & Testimonials
-                </h1>
-                <p className="mt-3 max-w-4xl text-sm leading-6 text-zinc-400 sm:text-base">
-                  Moderate customer reviews, approve genuine feedback, and feature the best
-                  testimonials.
-                </p>
-              </div>
-              <div className="grid gap-3 sm:flex sm:flex-wrap sm:justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowCreate((v) => !v)}
-                  className="h-11 rounded-xl border border-emerald-500 bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
-                >
-                  {showCreate ? "Close Form" : "+ Create Review"}
-                </button>
-                <Link
-                  href="/dashboard"
-                  className="inline-flex h-11 items-center justify-center rounded-xl border border-zinc-700 bg-zinc-900 px-5 text-sm font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800"
-                >
-                  Back to Dashboard
-                </Link>
-              </div>
-            </div>
-          </section>
-
-          {/* Summary Cards */}
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <SummaryCard label="Total Reviews" value={String(totalReviews)} />
-            <SummaryCard label="Pending Moderation" value={String(summary?.pending ?? 0)} helper={`${summary?.approved ?? 0} approved`} />
-            <SummaryCard label="Average Rating" value={`${summary?.averageRating ?? 0}/5`} helper={`${summary?.rejected ?? 0} rejected`} />
-            <SummaryCard label="Featured Testimonials" value={String(summary?.featured ?? 0)} helper={`${summary?.missingProducts ?? 0} missing product links`} />
-          </section>
-
-          {error && (
-            <div className="rounded-2xl border border-red-900/50 bg-red-950/50 p-4 text-sm font-medium text-red-400">
-              {error}
-            </div>
-          )}
-
-          {/* Create Review Form */}
-          {showCreate && (
-            <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-              <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-5">
-                <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">
-                  Add New Customer Review
-                </h2>
-                <p className="mt-3 text-sm leading-6 text-zinc-400 sm:text-base">
-                  Create a review that can be approved and featured as a testimonial.
-                </p>
-              </div>
-
-              <form className="space-y-6 p-5 sm:p-6" onSubmit={createReview}>
-                <div className="grid gap-6 lg:grid-cols-4">
-                  <div className="lg:col-span-2">
-                    <label className="mb-2 block text-sm font-semibold text-zinc-300">
-                      Reviewed Product
-                    </label>
-                    <select
-                      value={createForm.product}
-                      onChange={(e) => updateCreateForm("product", e.target.value)}
-                      required
-                      className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                    >
-                      <option value="">Select Product</option>
-                      {products.map((p) => (
-                        <option key={p._id} value={p._id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <Input
-                    label="Customer Name"
-                    value={createForm.customerName}
-                    onChange={(v) => updateCreateForm("customerName", v)}
-                  />
-                  <Input
-                    label="Customer Email"
-                    type="email"
-                    value={createForm.customerEmail}
-                    onChange={(v) => updateCreateForm("customerEmail", v)}
-                  />
-                </div>
-
-                <div className="grid gap-6 lg:grid-cols-12">
-                  <div className="lg:col-span-2">
-                    <Input
-                      label="Rating (1-5)"
-                      value={createForm.rating}
-                      onChange={(v) => updateCreateForm("rating", v)}
-                      type="number"
-                      min="1"
-                      max="5"
-                    />
-                  </div>
-                  <div className="lg:col-span-10">
-                    <Input
-                      label="Review Title"
-                      value={createForm.title}
-                      onChange={(v) => updateCreateForm("title", v)}
-                      placeholder="Excellent quality and fast delivery!"
-                    />
-                  </div>
-                </div>
-
-                <Textarea
-                  label="Customer Comment"
-                  value={createForm.comment}
-                  onChange={(v) => updateCreateForm("comment", v)}
-                />
-
-                <PhotosField label="Customer photos (optional)" value={createForm.images} onChange={(images) => setCreateForm((current) => ({ ...current, images }))} />
-
-                <div className="flex flex-col justify-between gap-6 border-t border-zinc-800 pt-6 sm:flex-row sm:items-center">
-                  <Checkbox
-                    label="Feature as testimonial on homepage"
-                    checked={createForm.isFeatured}
-                    onChange={(v) => updateCreateForm("isFeatured", v)}
-                  />
-                  <div className="grid gap-3 sm:flex sm:justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setShowCreate(false)}
-                      className="h-11 rounded-xl border border-zinc-700 bg-zinc-900 px-6 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={isSaving}
-                      className="h-11 rounded-xl border border-emerald-500 bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:border-zinc-700 disabled:bg-zinc-700 disabled:text-zinc-500"
-                    >
-                      {isSaving ? "Creating..." : "Create Review"}
-                    </button>
-                  </div>
-                </div>
-              </form>
-            </section>
-          )}
-
-          {/* Reviews Table */}
-          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-            {/* Filters */}
-            <div className="grid gap-4 border-b border-zinc-800 bg-zinc-900 p-5 xl:grid-cols-[auto_minmax(0,1fr)] xl:items-center">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="text-sm text-zinc-400">Show</span>
-                <select
-                  value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setPage(1);
-                  }}
-                  className="h-11 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none focus:border-emerald-500"
-                >
-                  {[10, 25, 50].map((n) => (
-                    <option key={n} value={n}>
-                      {n}
-                    </option>
-                  ))}
-                </select>
-                <span className="text-sm text-zinc-400">entries</span>
-              </div>
-
-              <div className="grid gap-3 lg:grid-cols-[180px_minmax(0,1fr)] xl:justify-end">
-                <select
-                  value={status}
-                  onChange={(e) => {
-                    setStatus(e.target.value);
-                    setPage(1);
-                  }}
-                  className="h-11 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none focus:border-emerald-500"
-                >
-                  <option value="">All Statuses</option>
-                  {statusOptions.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setAppliedSearch(search.trim());
-                    setPage(1);
-                  }}
-                  className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]"
-                >
-                  <input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Search reviews, customer or product..."
-                    className="h-11 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none focus:border-emerald-500 lg:w-80"
-                  />
-                  <button
-                    type="submit"
-                    className="h-11 rounded-xl border border-emerald-500 bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
-                  >
-                    Search
-                  </button>
-                </form>
-              </div>
-            </div>
-
-            <div className="overflow-x-auto">
-              <table className="min-w-[1060px] border-collapse text-sm">
-                <thead className="bg-zinc-900">
-                  <tr className="border-b border-zinc-700">
-                    <th className="w-[35%] border-r border-zinc-700 px-5 py-4 text-left font-admin-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-300">
-                      Review
-                    </th>
-                    <th className="w-[22%] border-r border-zinc-700 px-5 py-4 text-left font-admin-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-300">
-                      Product
-                    </th>
-                    <th className="w-[9%] border-r border-zinc-700 px-5 py-4 text-center font-admin-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-300">
-                      Rating
-                    </th>
-                    <th className="w-[11%] border-r border-zinc-700 px-5 py-4 text-center font-admin-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-300">
-                      Status
-                    </th>
-                    <th className="w-[10%] border-r border-zinc-700 px-5 py-4 text-center font-admin-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-300">
-                      Featured
-                    </th>
-                    <th className="w-[13%] px-5 py-4 text-right font-admin-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-zinc-300">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-800">
-                  {isLoading ? (
-                    <tr>
-                      <td colSpan={6} className="px-5 py-20 text-center text-zinc-400">
-                        Loading reviews...
-                      </td>
-                    </tr>
-                  ) : reviews.length > 0 ? (
-                    reviews.map((review) => (
-                      <ReviewRow
-                        key={review._id}
-                        review={review}
-                        editingId={editingId}
-                        editForm={editForm}
-                        isSaving={isSaving}
-                        deletingId={deletingId}
-                        statusUpdatingId={statusUpdatingId}
-                        onBeginEdit={beginEdit}
-                        onCancelEdit={() => setEditingId("")}
-                        onDelete={deleteReview}
-                        onSave={saveReview}
-                        onStatusChange={updateStatus}
-                        onEditFormChange={updateEditForm}
-                      />
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={6} className="px-5 py-20 text-center text-zinc-400">
-                        No reviews found
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination */}
-            <div className="flex flex-col gap-4 border-t border-zinc-800 px-5 py-5 text-sm sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-zinc-400">
-                Page {page} of {totalPages} / {totalReviews} total reviews
+        <div className="mx-auto w-full max-w-[1000px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+          <header className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Reviews</h1>
+              <p className="mt-3 max-w-2xl text-base leading-7 text-zinc-400">
+                What customers say about your products. You choose which ones shoppers see.
+                {summary?.total ? ` ${summary.averageRating} out of 5 stars so far.` : ""}
               </p>
-              <div className="flex gap-3">
-                <button
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="h-10 rounded-xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50"
-                >
-                  Previous
-                </button>
-                <button
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="h-10 rounded-xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50"
-                >
-                  Next
-                </button>
-              </div>
             </div>
+            <button type="button" aria-expanded={isAdding} onClick={() => setIsAdding(!isAdding)} className="min-h-12 w-full rounded-xl border border-zinc-600 bg-zinc-900 px-6 text-sm font-semibold text-white transition hover:border-white sm:w-auto">{isAdding ? "Close" : "Add a review"}</button>
+          </header>
+
+          {isAdding ? (
+            <section aria-label="Add a review" className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
+              <h2 className="text-xl font-semibold text-white">Add a review</h2>
+              <p className="mt-2 text-base leading-7 text-zinc-400">For something a real customer told you, for example on WhatsApp. Ask them first if you may show it.</p>
+              <ReviewFields products={products} onSave={(form) => save(form)} onCancel={() => setIsAdding(false)} />
+            </section>
+          ) : null}
+
+          {error ? <p role="alert" className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}
+
+          <section aria-label="Reviews" className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
+            <div className="space-y-4 border-b border-zinc-800 p-4">
+              <div role="group" aria-label="Which reviews" className="grid grid-cols-2 gap-2 sm:flex">
+                {tabs.map(([value, label, count]) => (
+                  <button key={value} type="button" aria-pressed={tab === value} onClick={() => showTab(value)} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition ${tab === value ? "border-emerald-500 bg-emerald-500/10 text-white" : "border-zinc-700 text-zinc-300 hover:border-zinc-500"}`}>
+                    {label}{count ? <span className={`ml-2 ${value === "pending" ? "text-amber-300" : "text-zinc-400"}`}>{count}</span> : null}
+                  </button>
+                ))}
+              </div>
+              {search || (summary?.total ?? 0) > 5 ? <Input label="Search" value={search} onChange={(value) => { setSearch(value); setPage(1); }} placeholder="Customer, product or words" /> : null}
+            </div>
+
+            {isLoading ? <p className="px-5 py-14 text-center text-sm text-zinc-400">Loading the reviews...</p> : null}
+            {!isLoading && !reviews.length && !error ? <p className="px-5 py-14 text-center text-sm leading-6 text-zinc-400">{nothing}</p> : null}
+
+            <ul className="divide-y divide-zinc-800">
+              {reviews.map((review) => {
+                const product = productOf(review);
+                const status = statusWords[review.status];
+                const isBusy = busyId === review._id;
+                if (editingId === review._id) {
+                  return (
+                    <li key={review._id} className="p-5">
+                      <h2 className="text-lg font-semibold text-white">Edit the review of {customerOf(review)}</h2>
+                      <p className="mt-2 text-sm leading-6 text-zinc-400">Fix typing mistakes or take out private details, but keep what the customer meant.</p>
+                      <ReviewFields review={review} onSave={(form) => save(form, review)} onCancel={() => setEditingId("")} />
+                    </li>
+                  );
+                }
+                return (
+                  <li key={review._id} className="p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                      <Stars rating={review.rating} />
+                      <p className={`text-sm font-semibold ${status.color}`}>{status.text}{review.isFeatured && review.status === "approved" ? " and on your home page" : ""}</p>
+                    </div>
+                    {review.title ? <h2 className="mt-3 break-words text-base font-semibold text-white">{review.title}</h2> : null}
+                    {review.comment ? <p className="mt-2 whitespace-pre-line break-words text-base leading-7 text-zinc-300">{review.comment}</p> : null}
+                    {review.images?.length ? (
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {review.images.filter(Boolean).map((image) => (
+                          <a key={image} href={image} target="_blank" rel="noreferrer" className="block h-20 w-16 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={image} alt={`Photo from ${customerOf(review)}`} loading="lazy" className="h-full w-full object-cover" />
+                          </a>
+                        ))}
+                      </div>
+                    ) : null}
+                    <p className="mt-3 break-words text-sm leading-6 text-zinc-400">
+                      {[customerOf(review), product?.name ?? "This product was deleted", day(review.createdAt)].filter(Boolean).join(" · ")}
+                    </p>
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {review.status !== "approved" ? <button type="button" disabled={isBusy} onClick={() => void setStatus(review, "approved")} className="min-h-11 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50">Show in store</button> : null}
+                      {review.status === "approved" ? <RowButton disabled={isBusy} onClick={() => void setFeatured(review, !review.isFeatured)}>{review.isFeatured ? "Take off home page" : "Show on home page"}</RowButton> : null}
+                      {review.status !== "rejected" ? <RowButton disabled={isBusy} onClick={() => void setStatus(review, "rejected")}>Hide</RowButton> : null}
+                      <RowButton onClick={() => setEditingId(review._id)}>Edit</RowButton>
+                      <RowButton danger disabled={isBusy} onClick={() => void deleteReview(review)}>Delete</RowButton>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {totalPages > 1 ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 px-5 py-4 text-sm text-zinc-400">
+                <span>Page {page} of {totalPages}, {total} reviews</span>
+                <div className="flex gap-2">
+                  <RowButton disabled={page <= 1} onClick={() => setPage(page - 1)}>Back</RowButton>
+                  <RowButton disabled={page >= totalPages} onClick={() => setPage(page + 1)}>Next</RowButton>
+                </div>
+              </div>
+            ) : null}
           </section>
         </div>
       </AdminLayout>
@@ -608,335 +273,60 @@ export default function ReviewsPage() {
   );
 }
 
-/* ==================== DARK MODE COMPONENTS ==================== */
-
-function SummaryCard({ label, value, helper }: { label: string; value: string; helper?: string }) {
+function Stars({ rating }: { rating: number }) {
   return (
-    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700">
-      <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">
-        {label}
-      </p>
-      <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
-      {helper ? <p className="mt-2 text-xs font-medium text-zinc-500">{helper}</p> : null}
-    </article>
+    <p role="img" aria-label={`${rating} out of 5 stars`} className="flex gap-0.5">
+      {[1, 2, 3, 4, 5].map((star) => <Star key={star} aria-hidden className={`h-5 w-5 ${star <= Math.round(rating) ? "fill-amber-400 text-amber-400" : "text-zinc-600"}`} />)}
+    </p>
   );
 }
 
-function Input({
-  label,
-  value,
-  onChange,
-  type = "text",
-  helper,
-  placeholder,
-  min,
-  max,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  type?: string;
-  helper?: string;
-  placeholder?: string;
-  min?: string;
-  max?: string;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <input
-        type={type}
-        value={value}
-        placeholder={placeholder}
-        min={min}
-        max={max}
-        onChange={(e) => onChange(e.target.value)}
-        className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-      />
-      {helper && <p className="mt-1.5 text-xs text-zinc-500">{helper}</p>}
-    </label>
-  );
-}
+function ReviewFields({ review, products, onSave, onCancel }: { review?: Review; products?: ProductOption[]; onSave: (form: ReviewForm) => Promise<void>; onCancel: () => void }) {
+  const [form, setForm] = useState<ReviewForm>(() => (review ? formFromReview(review) : emptyForm));
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState("");
+  const update = <Field extends keyof ReviewForm>(field: Field, value: ReviewForm[Field]) => setForm((current) => ({ ...current, [field]: value }));
 
-function Textarea({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <textarea
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        rows={4}
-        className="min-h-28 w-full resize-y rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-      />
-    </label>
-  );
-}
-
-function Checkbox({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-white">
-      <span
-        className={`relative h-6 w-11 rounded-full p-0.5 transition ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}
-      >
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(e) => onChange(e.target.checked)}
-          className="sr-only"
-        />
-        <span
-          className={`block h-5 w-5 rounded-full bg-white shadow-sm transition ${checked ? "translate-x-5" : ""}`}
-        />
-      </span>
-      <span className="text-sm font-medium text-zinc-200">{label}</span>
-    </label>
-  );
-}
-
-/* ReviewRow - Dark Mode Updated */
-function ReviewRow({
-  review,
-  editingId,
-  editForm,
-  isSaving,
-  deletingId,
-  statusUpdatingId,
-  onBeginEdit,
-  onCancelEdit,
-  onDelete,
-  onSave,
-  onStatusChange,
-  onEditFormChange,
-}: {
-  review: Review;
-  editingId: string;
-  editForm: ReviewForm;
-  isSaving: boolean;
-  deletingId: string;
-  statusUpdatingId: string;
-  onBeginEdit: (review: Review) => void;
-  onCancelEdit: () => void;
-  onDelete: (review: Review) => void;
-  onSave: (event: FormEvent<HTMLFormElement>) => void;
-  onStatusChange: (review: Review, nextStatus: ReviewStatus) => void;
-  onEditFormChange: (field: keyof ReviewForm, value: string | boolean | string[]) => void;
-}) {
-  const images = safeImages(review);
-  const rating = safeRating(review.rating);
-  const title = safeText(review.title, "Untitled review");
-  const customerName = safeText(review.customerName, "Unknown customer");
-  const customerEmail = safeText(review.customerEmail, "No email");
-  const comment = safeText(review.comment, "No comment provided.");
-
-  if (editingId === review._id) {
-    return (
-      <tr className="bg-zinc-900/50">
-        <td className="border-b border-zinc-700 px-5 py-6" colSpan={6}>
-          <form
-            className="space-y-5 rounded-2xl border border-zinc-800 bg-zinc-950 p-5"
-            onSubmit={onSave}
-          >
-            <div className="grid gap-4 lg:grid-cols-4">
-              <Input
-                label="Customer Name"
-                value={editForm.customerName}
-                onChange={(v: string) => onEditFormChange("customerName", v)}
-              />
-              <Input
-                label="Customer Email"
-                value={editForm.customerEmail}
-                onChange={(v: string) => onEditFormChange("customerEmail", v)}
-              />
-              <Input
-                label="Rating"
-                value={editForm.rating}
-                onChange={(v: string) => onEditFormChange("rating", v)}
-                type="number"
-                min="1"
-                max="5"
-              />
-              <Input
-                label="Review Title"
-                value={editForm.title}
-                onChange={(v: string) => onEditFormChange("title", v)}
-              />
-            </div>
-            <Textarea
-              label="Customer Comment"
-              value={editForm.comment}
-              onChange={(v: string) => onEditFormChange("comment", v)}
-            />
-            <PhotosField label="Customer photos (optional)" value={editForm.images} onChange={(images) => onEditFormChange("images", images)} />
-
-            <div className="flex flex-wrap gap-4">
-              <Checkbox
-                label="Feature as testimonial"
-                checked={editForm.isFeatured}
-                onChange={(v: boolean) => onEditFormChange("isFeatured", v)}
-              />
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="rounded-xl border border-emerald-500 bg-emerald-500 px-6 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:border-zinc-700 disabled:bg-zinc-700 disabled:text-zinc-500"
-              >
-                {isSaving ? "Saving..." : "Save Review"}
-              </button>
-              <button
-                type="button"
-                onClick={onCancelEdit}
-                className="rounded-xl border border-zinc-700 bg-zinc-900 px-6 py-3 text-sm text-zinc-300 transition hover:bg-zinc-800"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </td>
-      </tr>
-    );
-  }
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const problem = formProblem(form, !review);
+    setError(problem);
+    if (problem) return;
+    setIsSaving(true);
+    try {
+      await onSave(form);
+    } catch (saveError) {
+      setError(saveError instanceof Error ? saveError.message : "Unable to save this review");
+      setIsSaving(false);
+    }
+  };
 
   return (
-    <tr className="hover:bg-zinc-900/70 transition-all duration-200">
-      <td className="border-r border-zinc-800 px-5 py-5 align-top">
-        <div className="flex gap-4">
-          <ImageThumb
-            src={images[0] ?? ""}
-            alt={title}
-            fallback={reviewInitials(review)}
-            size="large"
-          />
-          <div className="min-w-0">
-            <p className="max-w-[300px] truncate font-semibold text-white" title={title}>
-              {title}
-            </p>
-            <p
-              className="mt-1 max-w-[300px] truncate text-sm font-medium text-zinc-300"
-              title={`${customerName} / ${customerEmail}`}
-            >
-              {customerName} / {customerEmail}
-            </p>
-            <p className="mt-2 line-clamp-2 max-w-[340px] text-sm leading-6 text-zinc-400">
-              {comment}
-            </p>
-          </div>
-        </div>
-      </td>
-      <td className="border-r border-zinc-800 px-5 py-5 align-top">
-        <div className="flex items-center gap-3">
-          <ImageThumb
-            src={productImage(review.product)}
-            alt={productName(review.product)}
-            fallback={productInitials(review.product)}
-            size="small"
-          />
-          <div className="min-w-0">
-            <p
-              className="max-w-[190px] truncate font-medium text-white"
-              title={productName(review.product)}
-            >
-              {productName(review.product)}
-            </p>
-            <p className="mt-1 text-xs text-zinc-500">{formatDate(review.createdAt)}</p>
-          </div>
-        </div>
-      </td>
-      <td className="border-r border-zinc-800 px-5 py-5 text-center align-top">
-        <div className="font-admin-mono font-semibold text-white">{rating}/5</div>
-      </td>
-      <td className="border-r border-zinc-800 px-5 py-5 text-center align-top">
-        <span
-          className={`inline-flex rounded-full border px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] ${statusStyles[review.status as ReviewStatus]}`}
-        >
-          {review.status.toUpperCase()}
-        </span>
-      </td>
-      <td className="border-r border-zinc-800 px-5 py-5 text-center align-top">
-        <span
-          className={`inline-flex rounded-full border px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] ${review.isFeatured ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400" : "border-zinc-700 bg-zinc-800 text-zinc-400"}`}
-        >
-          {review.isFeatured ? "FEATURED" : "NO"}
-        </span>
-      </td>
-      <td className="px-5 py-5 text-right align-top">
-        <div className="flex flex-col gap-2">
-          <select
-            value={review.status}
-            disabled={statusUpdatingId === review._id}
-            onChange={(e) => void onStatusChange(review, e.target.value as ReviewStatus)}
-            className="h-10 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none focus:border-emerald-500"
-          >
-            {statusOptions.map((option) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-          <div className="flex gap-2">
-            <button
-              onClick={() => onBeginEdit(review)}
-              className="flex-1 rounded-xl border border-zinc-600 bg-zinc-900 px-3 py-2.5 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800"
-            >
-              Edit
+    <form onSubmit={submit} noValidate className="mt-5 space-y-5">
+      {products ? <Select label="Product" value={form.product} onChange={(value) => update("product", value)} options={[["", "Choose a product"], ...products.map((product): [string, string] => [product._id, product.name])]} /> : null}
+      <fieldset>
+        <legend className="mb-2 text-sm font-semibold text-zinc-300">Stars</legend>
+        <div className="flex gap-1">
+          {[1, 2, 3, 4, 5].map((star) => (
+            <button key={star} type="button" aria-label={`${star} ${star === 1 ? "star" : "stars"}`} aria-pressed={form.rating === star} onClick={() => update("rating", star)} className="grid h-12 w-12 place-items-center rounded-xl transition hover:bg-zinc-900">
+              <Star aria-hidden className={`h-7 w-7 ${star <= form.rating ? "fill-amber-400 text-amber-400" : "text-zinc-600"}`} />
             </button>
-            <button
-              disabled={deletingId === review._id}
-              onClick={() => void onDelete(review)}
-              className="flex-1 rounded-xl border border-red-900 px-3 py-2.5 text-sm font-semibold text-red-400 transition hover:border-red-600 hover:text-white disabled:opacity-50"
-            >
-              {deletingId === review._id ? "Deleting..." : "Delete"}
-            </button>
-          </div>
+          ))}
         </div>
-      </td>
-    </tr>
-  );
-}
-
-function ImageThumb({
-  src,
-  alt,
-  fallback,
-  size,
-}: {
-  src: string;
-  alt: string;
-  fallback: string;
-  size: "small" | "large";
-}) {
-  const [hasError, setHasError] = useState(false);
-  const sizeClass = size === "large" ? "h-16 w-16" : "h-12 w-12";
-
-  return (
-    <div
-      className={`flex ${sizeClass} shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900 text-sm font-bold text-zinc-500`}
-    >
-      {src && !hasError ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={src}
-          alt={alt}
-          onError={() => setHasError(true)}
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        fallback
-      )}
-    </div>
+      </fieldset>
+      <Area label="What the customer said" value={form.comment} onChange={(value) => update("comment", value)} />
+      <Input label="Short title (optional)" value={form.title} onChange={(value) => update("title", value)} placeholder="Beautiful fabric" />
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Input label="Customer's name" value={form.customerName} onChange={(value) => update("customerName", value)} />
+        <Input label="Customer's email" hint="Only you see it." value={form.customerEmail} onChange={(value) => update("customerEmail", value)} />
+      </div>
+      <PhotosField label="Photos from the customer (optional)" value={form.images} onChange={(images) => update("images", images)} />
+      <Toggle label="Also show it on the home page" checked={form.isFeatured} onChange={(value) => update("isFeatured", value)} />
+      {error ? <p role="alert" className="text-sm font-semibold leading-6 text-red-400">{error}</p> : null}
+      <div className="flex gap-3">
+        <button type="submit" disabled={isSaving} className="min-h-12 flex-1 rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400 sm:flex-none">{isSaving ? "Saving..." : review ? "Save changes" : "Add review"}</button>
+        <button type="button" onClick={onCancel} className="min-h-12 rounded-xl border border-zinc-700 px-5 text-sm font-semibold text-zinc-200 transition hover:bg-zinc-900">Cancel</button>
+      </div>
+    </form>
   );
 }
