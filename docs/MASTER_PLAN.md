@@ -31,9 +31,9 @@ Status: `[ ]` to do, `[~]` in progress, `[x]` done.
 | | Task | Done when |
 | --- | --- | --- |
 | [x] | **5. Every hero type, live.** Publish each one (Text Over Image, Split, Full Banner, Slider, Video) in a temporary store. | Each one shows correctly in the store on three screen sizes, and no stock photo appears as a fallback. |
-| [~] | **6. A full shopping trip.** Guest and signed-in orders, coupon, tax, delivery by city, cancel, return, tracking. | Every total is right in the store, the admin and the invoice, and stock goes down and comes back correctly. |
-| [ ] | **7. One command to repeat that trip.** A script that runs task 6 against a temporary store and cleans up. | It passes twice in a row and leaves nothing behind. |
-| [ ] | **8. Security check.** Staff roles, one store reading another's data, file uploads, sign-in limits. | Each rule was tested by trying to break it, and every hole found is closed with a test. |
+| [x] | **6. A full shopping trip.** Guest and signed-in orders, coupon, tax, delivery by city, cancel, return, tracking. | Every total is right in the store, the admin and the invoice, and stock goes down and comes back correctly. |
+| [x] | **7. One command to repeat that trip.** A script that runs task 6 against a temporary store and cleans up. | It passes twice in a row and leaves nothing behind. |
+| [~] | **8. Security check.** Staff roles, one store reading another's data, file uploads, sign-in limits. | Each rule was tested by trying to break it, and every hole found is closed with a test. |
 
 ## Phase 3: Easier and faster
 

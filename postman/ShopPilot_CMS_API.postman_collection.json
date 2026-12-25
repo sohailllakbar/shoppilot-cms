@@ -4102,6 +4102,52 @@
           "response": []
         },
         {
+          "name": "Create Invoice For Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "const savedValue = json.data && (json.data._id || json.data.id || json.data.invoice?._id || json.data.invoices?.[0]?._id || json.data[0]?._id);",
+                  "if (savedValue) pm.environment.set('invoice_id', savedValue);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/invoices/order/{{order_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "invoices",
+                "order",
+                "{{order_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Get Invoices By Order",
           "event": [
             {

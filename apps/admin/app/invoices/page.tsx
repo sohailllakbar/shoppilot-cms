@@ -192,7 +192,7 @@ export default function InvoicesPage() {
                   ) : (
                     <tr>
                       <td className="px-4 py-20 text-center text-zinc-400" colSpan={7}>
-                        No invoices found.
+                        No invoices found. To make one, open an order and choose Print invoice.
                       </td>
                     </tr>
                   )}

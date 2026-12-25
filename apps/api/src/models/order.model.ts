@@ -161,6 +161,12 @@ const orderSchema = new Schema(
       min: 0,
       default: 0
     },
+    /** The coupon behind the discount. Empty without one, and on orders older than this field. */
+    couponCode: {
+      type: String,
+      default: "",
+      trim: true
+    },
     /** Taxes and extra charges as the customer saw them. "included" ones were already in the prices. */
     taxLines: {
       type: [new Schema({ label: { type: String, required: true }, amount: { type: Number, required: true, min: 0 }, included: { type: Boolean, default: false } }, { _id: false })],
@@ -187,6 +193,12 @@ const orderSchema = new Schema(
       enum: paymentStatuses,
       default: "unpaid",
       required: true
+    },
+    /** Money given back so far, added up from the order's payments. */
+    refundedAmount: {
+      type: Number,
+      default: 0,
+      min: 0
     },
     status: {
       type: String,

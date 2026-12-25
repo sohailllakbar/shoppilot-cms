@@ -1,13 +1,16 @@
-import type { QueryFilter, HydratedDocument, SortOrder } from "mongoose";
+import mongoose, { type ClientSession, type HydratedDocument, type QueryFilter, type SortOrder } from "mongoose";
 import { InvoiceModel } from "../models/invoice.model.js";
 import { OrderModel } from "../models/order.model.js";
+import { PaymentTransactionModel } from "../models/paymentTransaction.model.js";
 import { ReturnRequestHistoryModel, type ReturnRequestHistory } from "../models/returnRequestHistory.model.js";
 import { ReturnRequestModel, type ReturnRequest } from "../models/returnRequest.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { nextDocumentNumber } from "../utils/document-number.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
+import { releaseProductStock } from "../utils/stock.js";
 import { sendReturnDecision } from "./orderEmail.service.js";
+import { markPaymentAsRefunded } from "./payment.service.js";
 import type {
   ApproveReturnRequestInput,
   CreateReturnRequestInput,
@@ -90,8 +93,8 @@ export const createReturnRequestHistory = async (input: {
   });
 };
 
-const getRequestOrThrow = async (id: string) => {
-  const request = await ReturnRequestModel.findById(id);
+const getRequestOrThrow = async (id: string, session: ClientSession | null = null) => {
+  const request = await ReturnRequestModel.findById(id).session(session);
   if (!request) throw new ApiError(404, "Return/refund request not found");
   return request;
 };
@@ -242,23 +245,55 @@ export const rejectReturnRequest = async (id: string, input: RejectReturnRequest
   return { request, history };
 };
 
+/** Received items go back on sale once, and never when the order was cancelled, because that returned them already. */
+const putBackOnSale = async (request: HydratedDocument<ReturnRequest>, session: ClientSession) => {
+  if (!request.restockAllowed || request.restockedAt) return;
+  const order = request.orderId ? await OrderModel.findById(request.orderId).select("stockReturned").session(session).lean() : null;
+  if (order?.stockReturned) return;
+  const items = request.items.filter((item) => item.productId);
+  for (const item of items) await releaseProductStock(item.productId!, item.variantId, item.quantity, session);
+  if (items.length) request.restockedAt = new Date();
+};
+
 export const markReturnReceived = async (id: string, input: MarkReturnReceivedInput, userId: string) => {
-  const request = await getRequestOrThrow(id);
-  if (request.requestStatus !== "approved") throw new ApiError(400, "Only approved requests can be marked as received");
-  if (request.returnStatus === "not_required") throw new ApiError(400, "This request does not require item return");
-  const oldRequest = snapshotReturnRequest(request);
-  request.itemReceived = true;
-  request.itemReceivedAt = new Date();
-  request.set({ receivedBy: userId });
-  request.itemCondition = input.itemCondition;
-  request.restockAllowed = input.restockAllowed;
-  request.returnStatus = "item_received";
-  if (request.refundStatus === "approved") request.requestStatus = "refund_processing";
-  request.adminNotes = input.adminNotes || request.adminNotes;
-  request.set({ updatedBy: userId });
-  await request.save();
-  const history = await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "mark_received", performedBy: userId, note: input.note });
-  return { request, history };
+  const session = await mongoose.startSession();
+  try {
+    // The stock and the request change together, or not at all.
+    const { request, oldRequest } = await session.withTransaction(async () => {
+      const request = await getRequestOrThrow(id, session);
+      if (request.requestStatus !== "approved") throw new ApiError(400, "Only approved requests can be marked as received");
+      if (request.returnStatus === "not_required") throw new ApiError(400, "This request does not require item return");
+      const oldRequest = snapshotReturnRequest(request);
+      request.itemReceived = true;
+      request.itemReceivedAt = new Date();
+      request.set({ receivedBy: userId });
+      request.itemCondition = input.itemCondition;
+      request.restockAllowed = input.restockAllowed;
+      request.returnStatus = "item_received";
+      if (request.refundStatus === "approved") request.requestStatus = "refund_processing";
+      request.adminNotes = input.adminNotes || request.adminNotes;
+      request.set({ updatedBy: userId });
+      await putBackOnSale(request, session);
+      await request.save({ session });
+      return { request, oldRequest };
+    });
+    const history = await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "mark_received", performedBy: userId, note: input.note });
+    return { request, history };
+  } finally {
+    await session.endSession();
+  }
+};
+
+/** Records the refund on the payment that brought the money in, so the order, its invoice and the sales figures follow. */
+const refundOnPayment = async (request: HydratedDocument<ReturnRequest>, amount: number, userId: string) => {
+  if (!request.orderId || amount <= 0) return;
+  const payments = await PaymentTransactionModel.find({ orderId: request.orderId, paymentStatus: { $in: ["paid", "verified", "partially_refunded"] } })
+    .sort({ createdAt: -1 })
+    .select("amount refundedAmount")
+    .lean();
+  const payment = payments.find((candidate) => roundMoney(candidate.amount - candidate.refundedAmount) >= amount);
+  if (!payment) return;
+  await markPaymentAsRefunded(String(payment._id), { refundedAmount: amount, refundReference: request.refundReference, note: `Return ${request.requestNumber}` }, userId);
 };
 
 export const markRefundProcessed = async (id: string, input: MarkReturnRefundedInput, userId: string) => {
@@ -266,6 +301,7 @@ export const markRefundProcessed = async (id: string, input: MarkReturnRefundedI
   if (!["approved", "refund_processing"].includes(request.requestStatus)) throw new ApiError(400, "Request must be approved before refund is processed");
   if (input.refundedAmount > request.approvedRefundAmount) throw new ApiError(400, "Refunded amount cannot exceed approved refund amount");
   const oldRequest = snapshotReturnRequest(request);
+  const newlyRefunded = roundMoney(input.refundedAmount - request.refundedAmount);
   request.refundedAmount = roundMoney(input.refundedAmount);
   request.refundStatus = request.refundedAmount === request.approvedRefundAmount ? "refunded" : "partially_refunded";
   request.requestStatus = request.refundStatus === "refunded" ? "refunded" : "refund_processing";
@@ -277,6 +313,7 @@ export const markRefundProcessed = async (id: string, input: MarkReturnRefundedI
   request.adminNotes = input.adminNotes || request.adminNotes;
   request.set({ updatedBy: userId });
   await request.save();
+  await refundOnPayment(request, newlyRefunded, userId);
   const history = await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "mark_refunded", performedBy: userId, note: input.note });
   tellCustomer(request, oldRequest);
   return { request, history };

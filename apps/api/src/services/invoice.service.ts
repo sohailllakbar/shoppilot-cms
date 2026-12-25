@@ -1,7 +1,9 @@
-import type { QueryFilter, SortOrder } from "mongoose";
+import type { ClientSession, QueryFilter, SortOrder, Types } from "mongoose";
 import { InvoiceHistoryModel, type InvoiceHistory } from "../models/invoiceHistory.model.js";
 import { InvoiceModel, type Invoice } from "../models/invoice.model.js";
-import { OrderModel } from "../models/order.model.js";
+import { OrderModel, type Order } from "../models/order.model.js";
+import { PaymentTransactionModel } from "../models/paymentTransaction.model.js";
+import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { nextDocumentNumber } from "../utils/document-number.js";
 import { roundMoney } from "../utils/money.js";
@@ -101,6 +103,97 @@ export const createInvoice = async (input: CreateInvoiceInput, userId: string) =
   return invoice;
 };
 
+const invoicePaymentMethodOf = { cash_on_delivery: "cod", bank_transfer: "bank_transfer", card: "card" } as const;
+
+/** An invoice that says exactly what the order says. */
+export const invoiceInputFromOrder = (order: Order, { currency, received }: { currency: string; received: number }): CreateInvoiceInput => {
+  const amountPaid = roundMoney(Math.min(received, order.totalAmount));
+  const address = {
+    fullName: order.customerName,
+    phone: order.customerPhone,
+    addressLine1: order.shippingAddress,
+    addressLine2: "",
+    city: "",
+    province: "",
+    postalCode: "",
+    country: ""
+  };
+  return {
+    invoicePrefix: "INV",
+    invoiceDate: new Date(),
+    dueDate: null,
+    orderId: String(order._id),
+    customerId: order.customer ? String(order.customer) : null,
+    customerName: order.customerName,
+    customerEmail: order.customerEmail,
+    customerPhone: order.customerPhone,
+    billingAddress: address,
+    shippingAddress: address,
+    items: order.items.map((item) => {
+      const options = (item.selectedOptions ?? []).map((option) => `${option.optionLabel}: ${option.valueLabel}`).join(", ");
+      return {
+        productId: String(item.product),
+        name: options ? `${item.name} (${options})` : item.name,
+        sku: item.sku ?? "",
+        quantity: item.quantity,
+        unitPrice: item.price,
+        discountAmount: 0,
+        taxAmount: 0,
+        total: item.total,
+        snapshot: {}
+      };
+    }),
+    subtotal: order.subtotal,
+    discountAmount: order.discount,
+    shippingFee: order.deliveryFee,
+    taxAmount: order.taxTotal ?? 0,
+    serviceFee: 0,
+    totalFees: 0,
+    amountPaid,
+    currency,
+    taxBreakdown: (order.taxLines ?? []).map(({ label, amount, included }) => ({ label, amount, included })),
+    shippingSnapshot: {},
+    paymentStatus: amountPaid > 0 ? "partially_paid" : "unpaid",
+    paymentMethod: invoicePaymentMethodOf[order.paymentMethod],
+    paymentReference: "",
+    invoiceStatus: amountPaid > 0 ? "partially_paid" : "issued",
+    notes: "",
+    termsAndConditions: "",
+    internalNotes: ""
+  };
+};
+
+/** The invoice of an order: the one it has already, or a new one. */
+export const createInvoiceForOrder = async (orderId: string, userId: string) => {
+  const order = await OrderModel.findById(orderId).lean<Order>();
+  if (!order) throw new ApiError(404, "Order not found");
+
+  const existing = await InvoiceModel.findOne({ orderId, invoiceStatus: { $nin: ["cancelled", "void"] } }).sort({ createdAt: -1 });
+  if (existing) return { invoice: existing, created: false };
+  if (order.status === "cancelled") throw new ApiError(400, "This order is cancelled, so it needs no invoice");
+  if (order.paymentStatus === "refunded") throw new ApiError(400, "The money for this order was given back, so it needs no invoice");
+
+  const [payments, settings] = await Promise.all([
+    PaymentTransactionModel.find({ orderId, paymentStatus: { $in: ["paid", "verified", "partially_refunded"] } }).select("amount invoiceId").lean(),
+    SettingsModel.findOne().select("currency").lean()
+  ]);
+  const received = order.paymentStatus === "paid" ? order.totalAmount : payments.reduce((sum, payment) => sum + payment.amount, 0);
+  const invoice = await createInvoice(invoiceInputFromOrder(order, { currency: settings?.currency || "PKR", received }), userId);
+
+  // So a refund of this money later reaches the invoice too.
+  if (payments.length) await PaymentTransactionModel.updateMany({ _id: { $in: payments.map((payment) => payment._id) }, invoiceId: null }, { invoiceId: invoice._id });
+  return { invoice, created: true };
+};
+
+/** Nobody pays for a cancelled order. An invoice with money on it stays, because that money has to go back first. */
+export const cancelOpenInvoicesOfOrder = async (orderId: Types.ObjectId, session: ClientSession) => {
+  await InvoiceModel.updateMany(
+    { orderId, amountPaid: 0, invoiceStatus: { $in: ["draft", "issued", "sent", "overdue"] } },
+    { invoiceStatus: "cancelled", paymentStatus: "cancelled", isCancelled: true, cancelledAt: new Date(), cancellationReason: "Order cancelled" },
+    { session }
+  );
+};
+
 const buildInvoiceFilter = (query: ListInvoicesQuery): QueryFilter<Invoice> => {
   const filter: QueryFilter<Invoice> = {};
   if (query.invoiceStatus) filter.invoiceStatus = query.invoiceStatus;
@@ -128,6 +221,8 @@ const invoiceSummary = async (filter: QueryFilter<Invoice> = {}) => {
     if (invoice.paymentStatus === "paid") summary.paid += 1;
     if (invoice.paymentStatus === "unpaid") summary.unpaid += 1;
     if (invoice.invoiceStatus === "cancelled") summary.cancelled += 1;
+    // Nobody owes or paid anything on these any more.
+    if (["cancelled", "void", "refunded"].includes(invoice.invoiceStatus)) return summary;
     summary.totalAmount = roundMoney(summary.totalAmount + invoice.grandTotal);
     summary.totalPaid = roundMoney(summary.totalPaid + invoice.amountPaid);
     summary.totalDue = roundMoney(summary.totalDue + invoice.amountDue);

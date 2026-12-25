@@ -1,9 +1,12 @@
 import mongoose, { type ClientSession, type QueryFilter, type HydratedDocument, type Types } from "mongoose";
 import { OrderModel, type Order } from "../models/order.model.js";
+import { ReturnRequestModel } from "../models/returnRequest.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD, releaseProductStock, reserveProductStock } from "../utils/stock.js";
+import { changeCouponUse } from "./coupon.service.js";
+import { cancelOpenInvoicesOfOrder } from "./invoice.service.js";
 import { createSystemNotification } from "./notification.service.js";
 import { sendOrderStatusUpdate } from "./orderEmail.service.js";
 import type {
@@ -317,8 +320,23 @@ export const stockEffect = (order: { status: string; stockReturned?: boolean | n
   return order.status === "cancelled" && order.stockReturned ? "reserve" : "none";
 };
 
+type StockLine = { productId?: unknown; variantId?: string | null; quantity: number };
+
+/** How many of an order line still have to go back: not the pieces a return already put on sale again. */
+export const piecesLeftToReturn = (item: { product: unknown; variantId?: string | null; quantity: number }, alreadyBack: StockLine[]) => {
+  const back = alreadyBack
+    .filter((line) => String(line.productId) === String(item.product) && (line.variantId ?? "") === (item.variantId ?? ""))
+    .reduce((sum, line) => sum + line.quantity, 0);
+  return Math.max(item.quantity - back, 0);
+};
+
 const returnOrderStock = async (order: HydratedDocument<Order>, session: ClientSession) => {
-  for (const item of order.items) await releaseProductStock(item.product, item.variantId, item.quantity, session);
+  const returns = await ReturnRequestModel.find({ orderId: order._id, restockedAt: { $ne: null } }).select("items").session(session).lean();
+  const alreadyBack = returns.flatMap((request) => request.items);
+  for (const item of order.items) {
+    const pieces = piecesLeftToReturn(item, alreadyBack);
+    if (pieces) await releaseProductStock(item.product, item.variantId, pieces, session);
+  }
 };
 
 export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInput) => {
@@ -347,11 +365,14 @@ export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInpu
       const effect = stockEffect(order, input.status);
       if (effect === "return") {
         await returnOrderStock(order, session);
+        await changeCouponUse(order.couponCode, -1, session);
         order.stockReturned = true;
       } else if (effect === "reserve") {
         for (const item of order.items) await reserveProductStock(item.product.toString(), item.variantId ?? "", item.quantity, session);
+        await changeCouponUse(order.couponCode, 1, session);
         order.stockReturned = false;
       }
+      if (input.status === "cancelled") await cancelOpenInvoicesOfOrder(order._id, session);
       order.status = input.status;
       order.statusHistory.push({ status: input.status, at: new Date() });
       await order.save({ session });
@@ -382,7 +403,10 @@ export const deleteOrder = async (id: string) => {
     await session.withTransaction(async () => {
       const order = await OrderModel.findByIdAndDelete(id, { session });
       if (!order) throw new ApiError(404, "Order not found");
-      if (unshippedStatuses.includes(order.status) && !order.stockReturned) await returnOrderStock(order, session);
+      if (unshippedStatuses.includes(order.status) && !order.stockReturned) {
+        await returnOrderStock(order, session);
+        await changeCouponUse(order.couponCode, -1, session);
+      }
     });
   } finally {
     await session.endSession();

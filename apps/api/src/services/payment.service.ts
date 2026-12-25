@@ -91,7 +91,7 @@ const assertStatusTransitionAllowed = (currentStatus: string, nextStatus: string
 
 const syncLinkedPaymentStatus = async (payment: PaymentTransaction, userId: string) => {
   if (payment.orderId) {
-    const order = await OrderModel.findById(payment.orderId).select("totalAmount paymentStatus");
+    const order = await OrderModel.findById(payment.orderId).select("totalAmount paymentStatus refundedAmount");
     const payments = await PaymentTransactionModel.find({ orderId: payment.orderId }).select("paymentStatus amount refundedAmount");
     const netPaid = roundMoney(payments.reduce((sum, item) => {
       if (!["paid", "verified", "partially_refunded", "refunded"].includes(item.paymentStatus)) return sum;
@@ -100,6 +100,9 @@ const syncLinkedPaymentStatus = async (payment: PaymentTransaction, userId: stri
     const hasRefund = payments.some((item) => ["partially_refunded", "refunded"].includes(item.paymentStatus));
     const hasSuccessfulPayment = payments.some((item) => ["paid", "verified", "partially_refunded", "refunded"].includes(item.paymentStatus));
     const hasFailedPayment = payments.some((item) => item.paymentStatus === "failed");
+
+    const refundedAmount = roundMoney(payments.reduce((sum, item) => sum + (["partially_refunded", "refunded"].includes(item.paymentStatus) ? item.refundedAmount : 0), 0));
+    if (order && (order.refundedAmount ?? 0) !== refundedAmount) await OrderModel.updateOne({ _id: order._id }, { refundedAmount });
 
     if (order && netPaid >= order.totalAmount) {
       await OrderModel.findByIdAndUpdate(payment.orderId, { paymentStatus: "paid" });
@@ -119,8 +122,10 @@ const syncLinkedPaymentStatus = async (payment: PaymentTransaction, userId: stri
       if (!["paid", "verified", "partially_refunded", "refunded"].includes(item.paymentStatus)) return sum;
       return sum + Math.max(0, item.amount - item.refundedAmount);
     }, 0));
+    const received = roundMoney(payments.reduce((sum, item) => sum + (["paid", "verified", "partially_refunded", "refunded"].includes(item.paymentStatus) ? item.amount : 0), 0));
     const amountPaid = Math.min(netPaid, invoice.grandTotal);
-    const amountDue = roundMoney(invoice.grandTotal - amountPaid);
+    // Money the shop gave back is not money the customer owes.
+    const amountDue = roundMoney(Math.max(invoice.grandTotal - received, 0));
     const hasRefund = payments.some((item) => ["partially_refunded", "refunded"].includes(item.paymentStatus));
     const hasSuccessfulPayment = payments.some((item) => ["paid", "verified", "partially_refunded", "refunded"].includes(item.paymentStatus));
     const hasFailedPayment = payments.some((item) => item.paymentStatus === "failed");
@@ -128,7 +133,7 @@ const syncLinkedPaymentStatus = async (payment: PaymentTransaction, userId: stri
     if (hasRefund && amountPaid <= 0) {
       await InvoiceModel.findByIdAndUpdate(payment.invoiceId, {
         amountPaid: 0,
-        amountDue: invoice.grandTotal,
+        amountDue: 0,
         paymentStatus: "refunded",
         invoiceStatus: "refunded",
         paymentReference: payment.refundReference || payment.paymentReference,
@@ -142,7 +147,7 @@ const syncLinkedPaymentStatus = async (payment: PaymentTransaction, userId: stri
         invoiceStatus: "paid",
         paymentMethod: payment.paymentMethod,
         paymentReference: payment.paymentReference,
-        paidAt: payment.verifiedAt ?? new Date(),
+        paidAt: invoice.paidAt ?? payment.verifiedAt ?? new Date(),
         updatedBy: userId
       });
     } else if (amountPaid > 0) {
@@ -468,8 +473,11 @@ export const undoOrderPayment = async (orderId: string, userId: string) => {
 
   await updatePaymentStatus(String(payment._id), { paymentStatus: "cancelled", force: true, reason: "Recorded by mistake", note: "" }, userId);
   const metadata = payment.metadata as { orderPaymentStatusBefore?: string; invoiceBefore?: Record<string, unknown> };
-  if (payment.invoiceId && metadata.invoiceBefore) {
-    await InvoiceModel.updateOne({ _id: payment.invoiceId }, { ...metadata.invoiceBefore, paidAt: null, updatedBy: userId });
+  if (payment.invoiceId) {
+    // An invoice made after the payment never had an earlier state, so it opens again in full.
+    const invoice = metadata.invoiceBefore ? null : await InvoiceModel.findById(payment.invoiceId).select("grandTotal").lean();
+    const invoiceBefore = metadata.invoiceBefore ?? (invoice && { invoiceStatus: "issued", paymentStatus: "unpaid", amountPaid: 0, amountDue: invoice.grandTotal });
+    if (invoiceBefore) await InvoiceModel.updateOne({ _id: payment.invoiceId }, { ...invoiceBefore, paidAt: null, updatedBy: userId });
   }
   return OrderModel.findByIdAndUpdate(orderId, { paymentStatus: metadata.orderPaymentStatusBefore ?? "unpaid" }, { new: true });
 };

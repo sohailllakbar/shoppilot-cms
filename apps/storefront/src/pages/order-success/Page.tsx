@@ -11,8 +11,13 @@ type OrderSnapshot = {
   customerPhone: string;
   shippingAddress: string;
   totalAmount: number;
-  /** Missing on orders saved in the browser before taxes were shown. */
+  items: Array<{ name: string; quantity: number; total: number; selectedOptions?: Array<{ optionLabel: string; valueLabel: string }> }>;
+  subtotal: number;
+  deliveryFee: number;
+  discount: number;
+  couponCode?: string;
   isGuest?: boolean;
+  /** Missing on orders saved in the browser before taxes were shown. */
   taxLines?: Array<{ label: string; amount: number; included: boolean }>;
   status: string;
   paymentStatus: string;
@@ -54,8 +59,18 @@ export default function OrderSuccessPage() {
         {order ? (
           <dl className="mt-8 divide-y divide-slate-200 border-y border-slate-200 text-left text-sm">
             <Info label="Order number" value={`ORD-${order._id.slice(-6).toUpperCase()}`} />
-            {order.taxLines?.map((line, index) => <Info key={index} label={line.included ? `Includes ${line.label}` : line.label} value={formatMoney(line.amount)} />)}
-            <Info label="Total" value={formatMoney(order.totalAmount)} />
+            <div className="space-y-2 py-3">
+              {order.items.map((item, index) => {
+                const options = (item.selectedOptions ?? []).map((option) => `${option.optionLabel.replace(/^select\s+/i, "")}: ${option.valueLabel}`).join(" · ");
+                return <Amount key={index} label={`${item.quantity} × ${item.name}`} note={options} value={formatMoney(item.total)} />;
+              })}
+            </div>
+            <div className="space-y-2 py-3">
+              <Amount label="Delivery" value={order.deliveryFee ? formatMoney(order.deliveryFee) : "Free"} />
+              {order.discount > 0 ? <Amount label={order.couponCode ? `Discount (${order.couponCode})` : "Discount"} value={`-${formatMoney(order.discount)}`} /> : null}
+              {order.taxLines?.map((line, index) => <Amount key={index} label={line.included ? `Includes ${line.label}` : line.label} value={formatMoney(line.amount)} />)}
+            </div>
+            <Info label="Total" value={formatMoney(order.totalAmount)} strong />
             <Info label="Payment" value={paymentLabels[order.paymentMethod] ?? order.paymentMethod} />
             <Info label="Deliver to" value={order.shippingAddress} />
             <Info label="Phone" value={order.customerPhone} />
@@ -77,10 +92,22 @@ const paymentLabels: Record<string, string> = {
   card: "Card"
 };
 
-function Info({ label, value }: { label: string; value: string }) {
+function Amount({ label, value, note = "" }: { label: string; value: string; note?: string }) {
   return (
-    <div className="flex justify-between gap-6 py-3">
-      <dt className="shrink-0 text-slate-500">{label}</dt>
+    <div className="flex justify-between gap-6">
+      <dt className="min-w-0 break-words text-slate-600">
+        {label}
+        {note ? <span className="block text-xs capitalize text-slate-500">{note}</span> : null}
+      </dt>
+      <dd className="shrink-0 text-slate-950">{value}</dd>
+    </div>
+  );
+}
+
+function Info({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className={`flex justify-between gap-6 py-3 ${strong ? "text-base" : ""}`}>
+      <dt className={`shrink-0 ${strong ? "font-semibold text-slate-950" : "text-slate-500"}`}>{label}</dt>
       <dd className="min-w-0 break-words text-right font-semibold text-slate-950">{value}</dd>
     </div>
   );

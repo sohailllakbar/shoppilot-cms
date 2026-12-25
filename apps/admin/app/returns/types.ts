@@ -64,6 +64,8 @@ export type ReturnRequest = {
   itemReceivedAt: string | null;
   itemCondition: string;
   restockAllowed: boolean;
+  /** When the items went back on sale. */
+  restockedAt?: string | null;
   refundMethod: string | null;
   refundReference: string;
   refundProcessedAt: string | null;

@@ -102,10 +102,7 @@ const notTestOrderFilter = { source: { $ne: "test" } } satisfies QueryFilter<Ord
 // "Revenue" here is net of refunds: delivered orders whose payment was never
 // refunded. A delivered order that's later refunded must not keep counting
 // as revenue just because delivery already happened — the money didn't
-// actually stay with the store. (Partial refunds aren't modeled yet:
-// paymentStatus is a single "refunded" flag, not an amount — see
-// order.model.ts. Once partial refunds exist, this needs to subtract the
-// refunded amount rather than drop the whole order.)
+// actually stay with the store. A partly refunded order counts for what is left.
 const revenueOrderFilter = {
   ...notTestOrderFilter,
   status: "delivered",
@@ -118,8 +115,12 @@ const revenueOrderFilter = {
 const refundedRevenueFilter = {
   ...notTestOrderFilter,
   status: "delivered",
-  paymentStatus: "refunded"
+  $or: [{ paymentStatus: "refunded" }, { refundedAmount: { $gt: 0 } }]
 };
+
+// Orders marked as refunded before refundedAmount existed were refunded in full.
+const refundedPart = { $cond: [{ $eq: ["$paymentStatus", "refunded"] }, "$totalAmount", { $ifNull: ["$refundedAmount", 0] }] };
+const keptPart = { $subtract: ["$totalAmount", refundedPart] };
 
 
 const startOfToday = (timeZone: string) => startOfDayInTimeZone(new Date(), timeZone);
@@ -127,6 +128,7 @@ const startOfToday = (timeZone: string) => startOfDayInTimeZone(new Date(), time
 const startOfCurrentMonth = (timeZone: string) => startOfMonthInTimeZone(new Date(), timeZone);
 
 const sumRevenue = async (filter: Record<string, unknown>, createdAt?: { $gte: Date; $lt?: Date }) => {
+  const amount = filter === refundedRevenueFilter ? refundedPart : keptPart;
   const [result] = await OrderModel.aggregate<RevenueAggregationResult>([
     {
       $match: {
@@ -137,7 +139,7 @@ const sumRevenue = async (filter: Record<string, unknown>, createdAt?: { $gte: D
     {
       $group: {
         _id: null,
-        totalRevenue: { $sum: "$totalAmount" }
+        totalRevenue: { $sum: amount }
       }
     }
   ]);
@@ -427,7 +429,7 @@ export const getAnalyticsTrend = async (query: AnalyticsTrendQuery) => {
   const [revenueRows, orderRows] = await Promise.all([
     OrderModel.aggregate<TrendBucketRow>([
       { $match: { ...revenueOrderFilter, createdAt: { $gte: current.from, $lt: current.to } } },
-      { $group: { _id: bucketExpression, value: { $sum: "$totalAmount" } } }
+      { $group: { _id: bucketExpression, value: { $sum: keptPart } } }
     ]),
     OrderModel.aggregate<TrendBucketRow>([
       { $match: { ...notTestOrderFilter, createdAt: { $gte: current.from, $lt: current.to } } },
@@ -485,7 +487,7 @@ export const getSalesAnalytics = async (query: SalesAnalyticsQuery) => {
     {
       $group: {
         _id: groupBy,
-        revenue: { $sum: "$totalAmount" },
+        revenue: { $sum: keptPart },
         orders: { $sum: 1 }
       }
     },

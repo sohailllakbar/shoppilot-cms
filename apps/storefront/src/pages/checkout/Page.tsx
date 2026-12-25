@@ -111,9 +111,16 @@ export default function CheckoutPage() {
   const paymentMethod = methods.some((method) => method.value === form.paymentMethod) ? form.paymentMethod : methods[0]?.value ?? "";
 
   const latestRequest = useRef(0);
+  // The code in the total on screen, and the one the shopper asked for last. The city's total may be
+  // asked for while the code is still on its way, so it has to carry the same code.
+  const appliedCoupon = useRef("");
+  const wantedCoupon = useRef("");
+  const refusedCoupon = useRef("");
 
-  const loadSummary = async (authToken: string, coupon = summary.couponCode ?? "", isApplying = false) => {
+  const loadSummary = async (authToken: string, typedCoupon = wantedCoupon.current, isApplying = false) => {
     const request = ++latestRequest.current;
+    const coupon = typedCoupon.trim().toUpperCase();
+    wantedCoupon.current = coupon;
     setIsLoading(true);
     setError("");
     setMessage("");
@@ -121,7 +128,7 @@ export default function CheckoutPage() {
       const response = await requestStorefrontApi<CheckoutSummary>("/api/checkout/summary", {
         method: "POST",
         body: JSON.stringify({
-          couponCode: coupon.trim() || undefined,
+          couponCode: coupon || undefined,
           city: form.city.trim() || undefined,
           paymentMethod: paymentMethod || undefined
         })
@@ -129,13 +136,20 @@ export default function CheckoutPage() {
       // A slow answer for the previous city must not replace the newer one.
       if (request !== latestRequest.current) return;
       setSummary(response.data ?? emptySummary);
-      if (isApplying && coupon.trim()) setMessage("Discount code applied.");
+      if (coupon && (isApplying || coupon !== appliedCoupon.current)) setMessage("Discount code applied.");
+      appliedCoupon.current = coupon;
     } catch (summaryError) {
       if (request !== latestRequest.current) return;
       if (isExpiredShopper(summaryError)) {
         forgetShopper();
         setToken("");
         return;
+      }
+      if (coupon !== appliedCoupon.current) {
+        // The code was refused, not the bag: the city and payment still need their total.
+        if (summaryError instanceof StorefrontApiError && summaryError.status < 500) refusedCoupon.current = coupon;
+        await loadSummary(authToken, appliedCoupon.current);
+        if (request + 1 !== latestRequest.current) return;
       }
       setError(summaryError instanceof Error ? summaryError.message : "Unable to calculate checkout summary");
       // Whatever was already shown stays: a rejected coupon or a dropped connection must not make the bag look empty.
@@ -208,6 +222,9 @@ export default function CheckoutPage() {
     setIsSaving(true);
     setError("");
     setMessage("");
+    // A code the shopper already knows is refused stays in its box, but must not stop the order.
+    const typedCoupon = couponCode.trim().toUpperCase();
+    const coupon = typedCoupon === refusedCoupon.current ? appliedCoupon.current : typedCoupon;
     try {
       const response = await requestStorefrontApi<{ order: CheckoutOrder }>("/api/checkout", {
         method: "POST",
@@ -215,7 +232,7 @@ export default function CheckoutPage() {
           ...form,
           city,
           paymentMethod,
-          couponCode: couponCode.trim() || undefined,
+          couponCode: coupon || undefined,
           // The server refuses the order if this is no longer the total, so nobody pays a price they did not see.
           expectedTotal: summary.totalAmount
         })
@@ -225,7 +242,7 @@ export default function CheckoutPage() {
       notifyCartUpdated();
       navigate(`/order-success${order?._id ? `?order=${order._id}` : ""}`);
     } catch (checkoutError) {
-      if (checkoutError instanceof StorefrontApiError && checkoutError.status === 409) await loadSummary(token, couponCode);
+      if (checkoutError instanceof StorefrontApiError && checkoutError.status === 409) await loadSummary(token, coupon);
       if (isExpiredShopper(checkoutError)) {
         forgetShopper();
         setToken("");
@@ -272,6 +289,17 @@ export default function CheckoutPage() {
   const hasItems = summary.items.length > 0;
   const itemCount = summary.items.reduce((count, item) => count + item.quantity, 0);
 
+  const totals = (
+    <div className="space-y-2 text-sm">
+      <SummaryRow label="Subtotal" value={formatMoney(summary.subtotal)} />
+      <SummaryRow label="Delivery" value={delivery.cityNeeded ? "Enter your city" : summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"} />
+      {summary.discount > 0 ? <SummaryRow label={summary.couponCode ? `Discount (${summary.couponCode})` : "Discount"} value={`-${formatMoney(summary.discount)}`} /> : null}
+      {summary.tax.lines.filter((line) => !line.included).map((line, index) => <SummaryRow key={index} label={line.label} value={formatMoney(line.amount)} />)}
+      <SummaryRow label="Total" value={formatMoney(summary.totalAmount)} strong />
+      {summary.tax.lines.filter((line) => line.included).map((line, index) => <p key={index} className="text-right text-sm text-slate-500">Includes {line.label}: {formatMoney(line.amount)}</p>)}
+    </div>
+  );
+
   const orderSummary = isLoading && !hasItems ? (
     <p className="text-sm font-semibold text-slate-500">Loading summary...</p>
   ) : hasItems ? (
@@ -295,14 +323,7 @@ export default function CheckoutPage() {
           </li>
         ))}
       </ul>
-      <div className="mt-5 space-y-2 border-t border-slate-200 pt-4 text-sm">
-        <SummaryRow label="Subtotal" value={formatMoney(summary.subtotal)} />
-        <SummaryRow label="Delivery" value={delivery.cityNeeded ? "Enter your city" : summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"} />
-        {summary.discount > 0 ? <SummaryRow label={summary.couponCode ? `Discount (${summary.couponCode})` : "Discount"} value={`-${formatMoney(summary.discount)}`} /> : null}
-        {summary.tax.lines.filter((line) => !line.included).map((line, index) => <SummaryRow key={index} label={line.label} value={formatMoney(line.amount)} />)}
-        <SummaryRow label="Total" value={formatMoney(summary.totalAmount)} strong />
-        {summary.tax.lines.filter((line) => line.included).map((line, index) => <p key={index} className="text-right text-sm text-slate-500">Includes {line.label}: {formatMoney(line.amount)}</p>)}
-      </div>
+      <div className="mt-5 border-t border-slate-200 pt-4">{totals}</div>
     </>
   ) : (
     <p className="text-sm text-slate-500">
@@ -375,12 +396,8 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* The phone hides the order summary, so charges added to the prices are also shown next to the button. */}
-          {summary.tax.lines.some((line) => !line.included) ? (
-            <div className="space-y-2 text-sm lg:hidden">
-              {summary.tax.lines.filter((line) => !line.included).map((line, index) => <SummaryRow key={index} label={line.label} value={formatMoney(line.amount)} />)}
-            </div>
-          ) : null}
+          {/* The phone folds the order summary away, so the sum is also shown next to the button. */}
+          {hasItems ? <div className="lg:hidden">{totals}</div> : null}
           {message ? <Status tone="green" text={message} /> : null}
           {error ? <Status tone="red" text={error} /> : null}
 

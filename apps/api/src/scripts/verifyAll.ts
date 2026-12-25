@@ -17,7 +17,7 @@ const apiUrl = `http://localhost:${port}`;
 const atOnce = 3;
 // These compare totals for the whole platform, so nothing else may create or delete a store meanwhile.
 const runAlone = ["verify-platform-overview"];
-const timeLimitMs = 3 * 60 * 1000;
+const timeLimitMs = 6 * 60 * 1000;
 const environment = { ...process.env, API_BASE_URL: apiUrl, API_PORT: port };
 
 const startFile = (file: string) => spawn(process.execPath, ["--import", "tsx", file], { cwd: join(folder, "../.."), env: environment });

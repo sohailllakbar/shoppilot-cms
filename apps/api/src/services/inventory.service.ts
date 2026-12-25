@@ -1,4 +1,4 @@
-import type { QueryFilter, SortOrder, Types } from "mongoose";
+import { Types, type QueryFilter, type SortOrder } from "mongoose";
 import { InventoryHistoryModel, type InventoryHistory } from "../models/inventoryHistory.model.js";
 import { InventoryModel, type Inventory, type stockStatuses } from "../models/inventory.model.js";
 import { ProductModel } from "../models/product.model.js";
@@ -74,12 +74,58 @@ const createHistory = async (input: {
   });
 };
 
+type StockedProduct = { _id: Types.ObjectId; stock?: number; variants?: Array<{ id: string; stock?: number; enabled?: boolean }> };
+type StockNumbers = { variantId: string; quantity: number; reservedQuantity: number; lowStockThreshold: number; stockStatus: StockStatus };
+
+/**
+ * What shoppers can buy right now. The product holds the one true number: orders, cancellations and
+ * edits on the product page all change it there. Null when the product or its variant is gone.
+ */
+export const sellableStock = (product: StockedProduct | null | undefined, variantId: string): number | null => {
+  if (!product) return null;
+  if (variantId) {
+    const variant = product.variants?.find((item) => item.id === variantId);
+    return variant ? Math.max(variant.stock ?? 0, 0) : null;
+  }
+  const variants = product.variants?.filter((variant) => variant.enabled !== false) ?? [];
+  return variants.length ? variants.reduce((sum, variant) => sum + Math.max(variant.stock ?? 0, 0), 0) : Math.max(product.stock ?? 0, 0);
+};
+
+/** The numbers an inventory record should show, or null when they are right already. */
+export const freshStockNumbers = (inventory: StockNumbers, product: StockedProduct | null | undefined) => {
+  const sellable = sellableStock(product, inventory.variantId);
+  if (sellable === null) return null;
+  const quantity = sellable + inventory.reservedQuantity;
+  const stockStatus = calculateStockStatus(quantity, inventory.reservedQuantity, inventory.lowStockThreshold, inventory.stockStatus);
+  return quantity === inventory.quantity && stockStatus === inventory.stockStatus ? null : { quantity, stockStatus };
+};
+
+const findStockedProducts = (ids: Types.ObjectId[]) =>
+  ProductModel.find({ _id: { $in: ids } }).select("stock variants.id variants.stock variants.enabled").lean<StockedProduct[]>();
+
+/** Lists and totals are read from the inventory records, so those catch up with the products first. */
+const refreshInventory = async () => {
+  const records = await InventoryModel.find().select("product variantId quantity reservedQuantity lowStockThreshold stockStatus").lean();
+  if (!records.length) return;
+  const products = new Map((await findStockedProducts(records.map((record) => record.product))).map((product) => [String(product._id), product]));
+  await Promise.all(
+    records.map((record) => {
+      const fresh = freshStockNumbers(record, products.get(String(record.product)));
+      return fresh ? InventoryModel.updateOne({ _id: record._id }, { $set: fresh }, { timestamps: false }) : null;
+    })
+  );
+};
+
 const getInventoryOrThrow = async (id: string) => {
   const inventory = await InventoryModel.findById(id);
 
   if (!inventory) {
     throw new ApiError(404, "Inventory record not found");
   }
+
+  const [product] = await findStockedProducts([inventory.product]);
+  const fresh = freshStockNumbers(inventory, product);
+  if (fresh) inventory.set(fresh);
 
   return inventory;
 };
@@ -104,24 +150,30 @@ const ensureUniqueInventory = async (product: string, variantId: string, invento
   }
 };
 
-const syncProductStock = async (inventory: Inventory) => {
-  const available = availableQuantity(inventory.quantity, inventory.reservedQuantity);
+/**
+ * Adds to (or takes from) what shoppers can buy. Always a change and never a new total, so an order
+ * placed at the same moment is not undone.
+ */
+const moveProductStock = async (inventory: { product: Types.ObjectId; variantId: string }, change: number) => {
+  if (change === 0) return;
+  // Taking stock away only works while there is enough of it.
+  const needed = Math.max(-change, 0);
 
-  if (!inventory.variantId) {
-    await ProductModel.updateOne({ _id: inventory.product }, { $set: { stock: available } });
+  if (inventory.variantId) {
+    const updated = await ProductModel.updateOne(
+      { _id: inventory.product, variants: { $elemMatch: { id: inventory.variantId, stock: { $gte: needed } } } },
+      { $inc: { stock: change, "variants.$.stock": change } }
+    );
+    if (!updated.matchedCount && change < 0) throw new ApiError(400, "There is not enough stock for this change");
     return;
   }
 
-  await ProductModel.updateOne(
-    { _id: inventory.product, "variants.id": inventory.variantId },
-    { $set: { "variants.$.stock": available } }
-  );
-
-  const product = await ProductModel.findById(inventory.product).select("variants").lean<{ variants?: Array<{ stock?: number }> }>();
-  if (!product?.variants?.length) return;
-
-  const totalVariantStock = product.variants.reduce((sum, variant) => sum + Math.max(variant.stock ?? 0, 0), 0);
-  await ProductModel.updateOne({ _id: inventory.product }, { $set: { stock: totalVariantStock } });
+  const product = await ProductModel.findById(inventory.product).select("variants.enabled").lean<StockedProduct>();
+  if (product?.variants?.some((variant) => variant.enabled !== false)) {
+    throw new ApiError(400, "This product is sold in sizes or colours. Change the stock of each one on the product's own page");
+  }
+  const updated = await ProductModel.updateOne({ _id: inventory.product, stock: { $gte: needed } }, { $inc: { stock: change } });
+  if (!updated.matchedCount && change < 0) throw new ApiError(400, "There is not enough stock for this change");
 };
 
 const buildInventoryFilter = async (query: ListInventoryQuery): Promise<QueryFilter<Inventory>> => {
@@ -218,6 +270,11 @@ export const createInventory = async (input: CreateInventoryInput, userId: strin
   await ensureProductExists(input.product);
   await ensureUniqueInventory(input.product, input.variantId);
 
+  const [product] = await findStockedProducts([new Types.ObjectId(input.product)]);
+  const sellable = sellableStock(product, input.variantId);
+  if (sellable === null) throw new ApiError(404, "This size or colour was not found on the product");
+  await moveProductStock({ product: new Types.ObjectId(input.product), variantId: input.variantId }, input.quantity - input.reservedQuantity - sellable);
+
   const stockStatus = calculateStockStatus(input.quantity, input.reservedQuantity, input.lowStockThreshold);
   const inventory = await InventoryModel.create({
     ...input,
@@ -239,12 +296,12 @@ export const createInventory = async (input: CreateInventoryInput, userId: strin
     reason: "inventory_created",
     performedBy: userId
   });
-  await syncProductStock(inventory);
 
   return inventory.populate(populateProduct);
 };
 
 export const listInventory = async (query: ListInventoryQuery) => {
+  await refreshInventory();
   const filter = await buildInventoryFilter(query);
   const skip = (query.page - 1) * query.limit;
   const [inventory, total, summary] = await Promise.all([
@@ -266,6 +323,7 @@ export const listInventory = async (query: ListInventoryQuery) => {
 };
 
 export const listLowStockInventory = async (query: ListLowStockInventoryQuery) => {
+  await refreshInventory();
   const filter: QueryFilter<Inventory> = { stockStatus: "low_stock", isActive: true };
   if (query.warehouseLocation) filter.warehouseLocation = new RegExp(escapeRegex(query.warehouseLocation), "i");
   if (query.supplierName) filter.supplierName = new RegExp(escapeRegex(query.supplierName), "i");
@@ -275,6 +333,7 @@ export const listLowStockInventory = async (query: ListLowStockInventoryQuery) =
 };
 
 export const listOutOfStockInventory = async (query: ListLowStockInventoryQuery) => {
+  await refreshInventory();
   const filter: QueryFilter<Inventory> = { stockStatus: "out_of_stock", isActive: true };
   if (query.warehouseLocation) filter.warehouseLocation = new RegExp(escapeRegex(query.warehouseLocation), "i");
   if (query.supplierName) filter.supplierName = new RegExp(escapeRegex(query.supplierName), "i");
@@ -284,15 +343,14 @@ export const listOutOfStockInventory = async (query: ListLowStockInventoryQuery)
 };
 
 export const getInventoryById = async (id: string) => {
-  const inventory = await InventoryModel.findById(id).populate(populateProduct);
-  if (!inventory) throw new ApiError(404, "Inventory record not found");
-  return inventory;
+  const inventory = await getInventoryOrThrow(id);
+  return inventory.populate(populateProduct);
 };
 
 export const getInventoryByProduct = async (productId: string) => {
-  const inventory = await InventoryModel.findOne({ product: productId }).populate(populateProduct);
-  if (!inventory) throw new ApiError(404, "Inventory record not found");
-  return inventory;
+  const record = await InventoryModel.exists({ product: productId });
+  if (!record) throw new ApiError(404, "Inventory record not found");
+  return getInventoryById(String(record._id));
 };
 
 export const updateInventory = async (id: string, input: UpdateInventoryInput, userId: string) => {
@@ -307,7 +365,6 @@ export const updateInventory = async (id: string, input: UpdateInventoryInput, u
     updatedBy: userId
   });
   await inventory.save();
-  await syncProductStock(inventory);
 
   const history = await createHistory({
     inventory,
@@ -335,6 +392,7 @@ export const adjustStock = async (id: string, input: AdjustStockInput, userId: s
 
   const actionType = input.quantityChanged < 0 && input.reason.toLowerCase().includes("damage") ? "damage" : "adjust";
   const before = { quantity: inventory.quantity, reservedQuantity: inventory.reservedQuantity };
+  await moveProductStock(inventory, input.quantityChanged);
   inventory.quantity = quantityAfter;
   inventory.stockStatus = calculateStockStatus(inventory.quantity, inventory.reservedQuantity, inventory.lowStockThreshold, inventory.stockStatus);
   inventory.set({
@@ -342,7 +400,6 @@ export const adjustStock = async (id: string, input: AdjustStockInput, userId: s
     updatedBy: userId
   });
   await inventory.save();
-  await syncProductStock(inventory);
 
   const history = await createHistory({
     inventory,
@@ -367,6 +424,7 @@ export const adjustStock = async (id: string, input: AdjustStockInput, userId: s
 export const restockInventory = async (id: string, input: RestockInventoryInput, userId: string) => {
   const inventory = await getInventoryOrThrow(id);
   const before = { quantity: inventory.quantity, reservedQuantity: inventory.reservedQuantity };
+  await moveProductStock(inventory, input.quantity);
   inventory.quantity += input.quantity;
   inventory.stockStatus = calculateStockStatus(inventory.quantity, inventory.reservedQuantity, inventory.lowStockThreshold, inventory.stockStatus);
   inventory.set({
@@ -375,7 +433,6 @@ export const restockInventory = async (id: string, input: RestockInventoryInput,
     updatedBy: userId
   });
   await inventory.save();
-  await syncProductStock(inventory);
 
   const history = await createHistory({
     inventory,
@@ -403,6 +460,7 @@ export const reserveStock = async (id: string, input: RestockInventoryInput, use
   }
 
   const before = { quantity: inventory.quantity, reservedQuantity: inventory.reservedQuantity };
+  await moveProductStock(inventory, -input.quantity);
   inventory.reservedQuantity += input.quantity;
   inventory.stockStatus = calculateStockStatus(inventory.quantity, inventory.reservedQuantity, inventory.lowStockThreshold, inventory.stockStatus);
   inventory.set({
@@ -410,7 +468,6 @@ export const reserveStock = async (id: string, input: RestockInventoryInput, use
     updatedBy: userId
   });
   await inventory.save();
-  await syncProductStock(inventory);
 
   const history = await createHistory({
     inventory,
@@ -438,6 +495,7 @@ export const releaseReservedStock = async (id: string, input: RestockInventoryIn
   }
 
   const before = { quantity: inventory.quantity, reservedQuantity: inventory.reservedQuantity };
+  await moveProductStock(inventory, input.quantity);
   inventory.reservedQuantity -= input.quantity;
   inventory.stockStatus = calculateStockStatus(inventory.quantity, inventory.reservedQuantity, inventory.lowStockThreshold, inventory.stockStatus);
   inventory.set({
@@ -445,7 +503,6 @@ export const releaseReservedStock = async (id: string, input: RestockInventoryIn
     updatedBy: userId
   });
   await inventory.save();
-  await syncProductStock(inventory);
 
   const history = await createHistory({
     inventory,
@@ -475,7 +532,6 @@ export const updateInventoryStatus = async (id: string, input: UpdateInventorySt
       : calculateStockStatus(inventory.quantity, inventory.reservedQuantity, inventory.lowStockThreshold);
   inventory.set({ updatedBy: userId });
   await inventory.save();
-  await syncProductStock(inventory);
   const history = await createHistory({
     inventory,
     actionType: "status_change",

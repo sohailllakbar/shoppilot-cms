@@ -1,4 +1,4 @@
-import type { QueryFilter } from "mongoose";
+import type { ClientSession, QueryFilter } from "mongoose";
 import { CouponModel, type Coupon } from "../models/coupon.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { roundMoney } from "../utils/money.js";
@@ -129,6 +129,12 @@ export const applyCouponToAmount = async (code: string, orderAmount: number) => 
     discountAmount: discount.discountAmount,
     finalAmount: discount.finalAmount
   };
+};
+
+/** A cancelled order gives its coupon use back; bringing the order back uses it again. */
+export const changeCouponUse = async (code: string | null | undefined, change: 1 | -1, session: ClientSession) => {
+  if (!code) return;
+  await CouponModel.updateOne({ code, usedCount: { $gte: change < 0 ? 1 : 0 } }, { $inc: { usedCount: change } }, { session });
 };
 
 export const createCoupon = async (input: CreateCouponInput) => {

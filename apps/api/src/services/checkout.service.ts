@@ -292,6 +292,7 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
             subtotal: totals.subtotal,
             deliveryFee: totals.deliveryFee,
             discount: totals.discount,
+            couponCode: totals.couponResult?.code ?? "",
             taxLines: totals.tax.lines,
             taxTotal: totals.tax.added,
             totalAmount: totals.totalAmount,
