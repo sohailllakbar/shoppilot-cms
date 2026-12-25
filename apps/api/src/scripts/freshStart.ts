@@ -92,16 +92,16 @@ const run = async () => {
   await Promise.all([waitFor("API", ports.api, "/health"), waitFor("store", ports.storefront, "/robots.txt"), waitFor("admin", ports.admin, "/login")]);
 
   const platform = await send<{ token: string }>("/api/auth/login", admin);
-  const { store } = await send<{ store: { id: string } }>("/api/stores", { name: "First Store", slug }, platform.token);
-  await send(`/api/stores/${store.id}/admins`, { name: "First Owner", ...owner }, platform.token);
+  const { store } = await send<{ store: { _id: string } }>("/api/stores", { name: "First Store", slug }, platform.token);
+  await send(`/api/stores/${store._id}/admins`, { name: "First Owner", ...owner }, platform.token);
   const { token } = await send<{ token: string }>("/api/auth/login", owner);
   const me = (await (await fetch(`${apiUrl}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } })).json()) as { data: { user: { storeSlug: string } } };
   check(me.data.user.storeSlug === slug, "the platform admin makes a store, and its owner signs in");
 
-  const { category } = await send<{ category: { id?: string; _id?: string } }>("/api/categories", { name: "Dresses", slug: "dresses" }, token);
-  const { product } = await send<{ product: { id?: string; _id?: string } }>(
+  const { category } = await send<{ category: { _id: string } }>("/api/categories", { name: "Dresses", slug: "dresses" }, token);
+  const { product } = await send<{ product: { _id: string } }>(
     "/api/products",
-    { name: "First Lawn Dress", slug: "first-lawn-dress", description: "A light dress for summer.", price: 2500, stock: 3, sku: "FIRST-1", category: category.id ?? category._id },
+    { name: "First Lawn Dress", slug: "first-lawn-dress", description: "A light dress for summer.", price: 2500, stock: 3, sku: "FIRST-1", category: category._id },
     token
   );
 
@@ -113,7 +113,7 @@ const run = async () => {
   check(wrong!.status === 404, "a product that does not exist is a 404");
   check(sitemap!.text.includes("/products/first-lawn-dress"), "search engines find the product");
 
-  const bag = await send<{ guestToken: string }>("/api/cart", { product: product.id ?? product._id, quantity: 1 });
+  const bag = await send<{ guestToken: string }>("/api/cart", { product: product._id, quantity: 1 });
   const { order } = await send<{ order: { totalAmount: number } }>(
     "/api/checkout",
     { customerName: "First Shopper", customerEmail: "shopper@example.com", customerPhone: "03000000000", shippingAddress: "House 1, Street 1", city: "Lahore", paymentMethod: "cash_on_delivery" },
