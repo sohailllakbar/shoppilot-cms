@@ -71,6 +71,7 @@ const sidebarItems: SidebarNode[] = [
       { id: "categories", label: "Categories", href: "/categories", icon: Tags },
       { id: "orders", label: "Orders", href: "/orders", icon: Receipt },
       { id: "customers", label: "Customers", href: "/customers", icon: Users },
+      { id: "waiting-customers", label: "Waiting Customers", href: "/waiting-customers", icon: Bell },
       { id: "inventory", label: "Inventory", href: "/inventory", icon: Boxes },
       { id: "coupons", label: "Coupons", href: "/coupons", icon: Tags },
       { id: "reviews", label: "Reviews", href: "/reviews", icon: Star },

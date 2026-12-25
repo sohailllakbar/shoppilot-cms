@@ -6,7 +6,7 @@ const sharedPaths =
   /^\/api\/(settings|navigation(\/active)?|categories(\/slug\/[^/]+)?|collections(\/slug\/[^/]+)?|products(\/filters|\/slug\/[^/]+)?|banners(\/active)?|page-sections(\/active)?|pages(\/slug\/[^/]+)?|faqs(\/active)?|reviews\/(testimonials|product\/[^/]+)|seo\/(page|sitemap)|cms\/announcement-bar|cms\/public\/.+)\/?$/;
 
 // Sent by shoppers all day, and change nothing that other shoppers see. Not checkout: an order lowers the stock.
-const privateWrites = /^\/api\/(auth|cart|wishlist|newsletter|contact|notifications|orders\/track|coupons\/validate|tax|uploads)(\/|$)/;
+const privateWrites = /^\/api\/(auth|cart|wishlist|newsletter|contact|notifications|orders\/track|stock-requests|coupons\/validate|tax|uploads)(\/|$)/;
 
 const keepMs = 60 * 1000;
 const maxAnswers = 500;

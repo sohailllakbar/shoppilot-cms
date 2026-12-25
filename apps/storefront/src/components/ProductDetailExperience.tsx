@@ -10,6 +10,7 @@ import { notifyCartUpdated } from "./CartActionLink";
 import { notifyCartAdded } from "./miniCartEvents";
 import { ProductCard } from "./ProductCard";
 import { ProductRating, ProductReviews } from "./ProductReviews";
+import { BackInStock } from "./BackInStock";
 import { DeliveryRates } from "./DeliveryRates";
 import { ProductOptionSelector } from "./ProductOptionSelector";
 import { productSizeChart, SizeGuideDialog, SizeTable } from "./SizeGuide";
@@ -658,6 +659,8 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
                 </button>
               ) : null}
             </div>
+
+            <BackInStock key={product._id} product={product} options={productOptions} selected={selectedOptions} />
 
             {askOnWhatsapp ? (
               <a href={askOnWhatsapp} target="_blank" rel="noopener noreferrer" className="mt-3 flex min-h-12 items-center justify-center gap-2 rounded-full border border-slate-300 px-6 text-sm font-semibold text-slate-800 transition hover:border-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">

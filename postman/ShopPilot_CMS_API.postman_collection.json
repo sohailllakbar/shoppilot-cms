@@ -2024,6 +2024,40 @@
               ]
             }
           }
+        },
+        {
+          "name": "Ask When A Sold-out Item Is Back",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product\": \"{{product_id}}\",\n  \"choices\": [\n    \"M\"\n  ],\n  \"name\": \"Test Shopper\",\n  \"phone\": \"0300 1234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/stock-requests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stock-requests"
+              ]
+            }
+          }
         }
       ]
     },

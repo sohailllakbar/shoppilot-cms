@@ -6,6 +6,7 @@ export type ApiResponse<TData> = {
   success: boolean;
   message: string;
   data?: TData;
+  errors?: Array<{ field: string; message: string }>;
 };
 
 export type Pagination = {
@@ -350,7 +351,8 @@ export async function requestStorefrontApi<TData>(path: string, options: Request
       }
     });
     const payload = (await response.json().catch(() => ({ success: false, message: "Invalid API response" }))) as ApiResponse<TData>;
-    if (!response.ok || !payload.success) throw new StorefrontApiError(payload.message || "Request failed", response.status);
+    // The general message is only "Validation failed"; the first field says what to correct.
+    if (!response.ok || !payload.success) throw new StorefrontApiError(payload.errors?.[0]?.message || payload.message || "Request failed", response.status);
     return payload;
   } catch (requestError) {
     if (requestError instanceof StorefrontApiError) throw requestError;
