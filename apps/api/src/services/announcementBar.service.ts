@@ -46,7 +46,6 @@ const normalizeItemDates = async <T extends { alwaysShow?: boolean; startDate?: 
 
   return withStoreDays(input);
 };
-};
 
 const buildAdminItemFilter = (query: ListAnnouncementItemsQuery): QueryFilter<AnnouncementItem> => {
   const filter: QueryFilter<AnnouncementItem> = {};
