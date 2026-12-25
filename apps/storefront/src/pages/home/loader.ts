@@ -155,32 +155,29 @@ export const fallbackSettings: Settings = {
   copyrightText: ""
 };
 
-export const fallbackHeroImage = "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1800&q=80";
-
 export type HomeLoaderData = {
   settingsResponse: SettingsResponse;
-  bannersData: { banners: Banner[] };
   categoriesData: { items: Category[] };
   collectionsData: { collections: Collection[] };
   productsData: { items: Product[] };
   featuredData: { items: Product[] };
-  sectionsData: { sections: PageSection[] };
+  /** savedTypes: every section type saved for the page, hidden ones included. */
+  sectionsData: { sections: PageSection[]; savedTypes?: string[] };
   heroData: { hero: PublicHero | null };
   testimonialsData: { reviews: Testimonial[] };
 };
 
 export async function homeLoader(): Promise<HomeLoaderData> {
-  const [settingsResponse, bannersData, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData] = await Promise.all([
+  const [settingsResponse, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData] = await Promise.all([
     fetchStorefrontApi<SettingsResponse>("/api/settings", { settings: fallbackSettings }),
-    fetchStorefrontApi<{ banners: Banner[] }>("/api/banners/active?position=homepage_hero", { banners: [] }),
     fetchStorefrontApi<{ items: Category[] }>("/api/categories?page=1&limit=8", { items: [] }),
     fetchStorefrontApi<{ collections: Collection[] }>("/api/collections?page=1&limit=8&isActive=true", { collections: [] }),
     loadStorefrontApi<{ items: Product[] }>("/api/products?page=1&limit=40&isActive=true", { items: [] }),
     fetchStorefrontApi<{ items: Product[] }>("/api/products?page=1&limit=40&isActive=true&isFeatured=true", { items: [] }),
-    loadStorefrontApi<{ sections: PageSection[] }>("/api/page-sections/active?pageKey=home", { sections: [] }),
+    loadStorefrontApi<HomeLoaderData["sectionsData"]>("/api/page-sections/active?pageKey=home", { sections: [] }),
     fetchStorefrontApi<{ hero: PublicHero | null }>("/api/cms/public/pages/home/sections/hero", { hero: null }),
     fetchStorefrontApi<{ reviews: Testimonial[] }>("/api/reviews/testimonials?limit=6", { reviews: [] })
   ]);
 
-  return { settingsResponse, bannersData, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData };
+  return { settingsResponse, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData };
 }

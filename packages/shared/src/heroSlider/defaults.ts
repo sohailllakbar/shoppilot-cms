@@ -1,4 +1,6 @@
 import { emptyLink } from "../heroCore/links";
+import type { HeroDevice, HeroImage } from "../heroCore/types";
+import { closestSliderShape } from "./options";
 import { SLIDER_SCHEMA_VERSION, type SliderConfig, type SliderSlide } from "./types";
 
 export const createSliderSlide = (id: string): SliderSlide => ({
@@ -36,4 +38,32 @@ export const nextSlideId = (config: SliderConfig): string => {
   let n = config.slides.length + 1;
   while (config.slides.some((slide) => slide.id === `slide-${n}`)) n += 1;
   return `slide-${n}`;
+};
+
+/**
+ * Puts a picture on a slide (changes the config it is given). The first
+ * picture for a device also picks the shape that fits it, so a finished design
+ * is never cut off by a shape nobody chose. Later pictures leave it alone.
+ */
+export const setSlideImage = (config: SliderConfig, slideId: string, device: HeroDevice, image: HeroImage | null): void => {
+  const slide = config.slides.find((candidate) => candidate.id === slideId);
+  if (!slide) return;
+  const before = slide.images[device];
+  slide.images[device] = image;
+
+  const defaults = createDefaultSliderConfig().sizing;
+  const others = config.slides.some((candidate) => candidate !== slide && candidate.images[device]);
+  const sized = (picture: HeroImage | null) => picture !== null && picture.width > 0 && picture.height > 0;
+  if (others) return;
+
+  if (image && sized(image) && !before && config.sizing[device].shape === defaults[device].shape) {
+    const shape = closestSliderShape(image.width, image.height);
+    config.sizing[device].shape = shape;
+    // A tablet without its own pictures shows the computer ones, so it follows their shape.
+    if (device === "desktop" && config.sizing.tablet.shape === defaults.tablet.shape && !config.slides.some((candidate) => candidate.images.tablet)) {
+      config.sizing.tablet.shape = shape;
+    }
+  } else if (!image && before && sized(before) && config.sizing[device].shape === closestSliderShape(before.width, before.height)) {
+    config.sizing[device].shape = defaults[device].shape;
+  }
 };

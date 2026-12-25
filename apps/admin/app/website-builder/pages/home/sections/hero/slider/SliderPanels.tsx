@@ -5,6 +5,7 @@ import {
   createDefaultSliderConfig,
   createSliderSlide,
   nextSlideId,
+  setSlideImage,
   sliderIndicatorLabels,
   sliderIndicators,
   sliderRecommendedSize,
@@ -49,7 +50,7 @@ export function SlideEditor({ slide, index, onBusyChange }: { slide: SliderSlide
       const target = draft.slides.find((candidate) => candidate.id === slide.id);
       if (target) apply(target);
     });
-  const setImage = (slot: HeroDevice) => (image: HeroImage | null) => change((draft) => void (draft.images[slot] = image));
+  const setImage = (slot: HeroDevice) => (image: HeroImage | null) => update((draft) => setSlideImage(draft, slide.id, slot, image));
 
   return (
     <div className="space-y-3 rounded-md border border-zinc-800 bg-zinc-900/40 p-3">
@@ -256,7 +257,7 @@ export function ShapeGroup() {
           <SelectInput value={config.sizing[slot].shape} options={options} onChange={(value: SliderShape) => set(`sizing.${slot}.shape`, value)} />
         </Field>
       ))}
-      <Notice tone="info">Every slide uses the same shape so the page never jumps. Match it to your design — a banner made at 1920 × 840 fits “Wide”.</Notice>
+      <Notice tone="info">Every slide uses the same shape so the page never jumps. It is chosen for you when you add the first banner; you can change it here.</Notice>
       <Field label="Keep this part in view" help="If a banner doesn't exactly match the shape, this point stays visible.">
         <div className="grid grid-cols-2 gap-3">
           <Slider label="Horizontal" value={config.focal.x} min={0} max={100} unit="%" onChange={(value) => set("focal.x", value)} />

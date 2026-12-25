@@ -1,4 +1,4 @@
-import { responsiveImage } from "@shoppilot/shared";
+import { responsiveImage, standardHomeSections } from "@shoppilot/shared";
 import { PromoBanner, type HeroLinkRenderProps } from "@shoppilot/shared/react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link, useLoaderData } from "react-router-dom";
@@ -7,212 +7,48 @@ import { NewsletterSignup } from "../../components/NewsletterSignup";
 import { ProductCard } from "../../components/ProductCard";
 import { ProductRowCarousel } from "../../components/ProductRowCarousel";
 import { paymentOptions, type Category, type Collection, type Product } from "../../lib/storefront";
-import { fallbackHeroImage, fallbackSettings, type HomeLoaderData, type PageSection, type Settings, type Testimonial } from "./loader";
+import { fallbackSettings, type HomeLoaderData, type PageSection, type Settings, type Testimonial } from "./loader";
+import { standardSections } from "./standardSections";
 
 export { homeLoader } from "./loader";
 
 const formatMoney = (value: number, settings: Settings) => `${settings.currencySymbol || settings.currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 
-const createDefaultTestimonialsSection = (): PageSection => ({
-  _id: "default-home-testimonials",
-  type: "reviews",
-  title: "Style Customers Trust",
-  subtitle: "Verified reviews",
-  description: "Real feedback from shoppers who chose the latest fashion picks.",
-  image: "",
-  buttonText: "",
-  buttonLink: "",
-  dataSource: "reviews",
-  linkedCategory: null,
-  linkedProducts: [],
-  linkedBanner: null,
-  layout: "grid",
-  sortOrder: 999,
-  isActive: true,
-  settings: {
-    testimonialLayout: "editorial",
-    testimonialLimit: 6,
-    testimonialMotion: "showcase",
-    testimonialTone: "light",
-    testimonialSpeed: "normal",
-    headingAlign: "center",
-    showDescription: true
-  }
-});
-
-const createDefaultNewsletterSection = (): PageSection => ({
-  _id: "default-home-newsletter",
-  type: "newsletter",
-  title: "Join the Style List",
-  subtitle: "Members First",
-  description: "Get private drops, styling edits, and early access offers before they reach the storefront.",
-  image: "",
-  buttonText: "Subscribe",
-  buttonLink: "",
-  dataSource: "manual",
-  linkedCategory: null,
-  linkedProducts: [],
-  linkedBanner: null,
-  layout: "split",
-  sortOrder: 1000,
-  isActive: true,
-  settings: {
-    newsletterLayout: "editorial",
-    newsletterTone: "dark",
-    incentiveText: "Early access to new arrivals, limited edits, and seasonal sale previews.",
-    privacyText: "No spam. Just curated fashion notes and store offers.",
-    emailPlaceholder: "Enter your email address",
-    submitButtonText: "Subscribe",
-    showIncentive: true
-  }
-});
-
 export default function HomePage() {
-  const { settingsResponse, bannersData, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData } = useLoaderData() as HomeLoaderData;
+  const { settingsResponse, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData } = useLoaderData() as HomeLoaderData;
 
   const settings = { ...fallbackSettings, ...settingsResponse.settings };
-  const hero = bannersData.banners[0];
-  const products = featuredData.items.length ? featuredData.items : productsData.items;
   const latestProducts = productsData.items;
   const featuredProducts = featuredData.items;
+  const products = featuredProducts.length ? featuredProducts : latestProducts;
   const categories = categoriesData.items.filter((category) => category.isActive !== false);
   const collections = collectionsData.collections.filter((collection) => collection.isActive !== false);
-  const heroImage = hero?.image || hero?.mobileImage || products[0]?.images[0] || fallbackHeroImage;
-  const heroTitle = hero?.title || settings.storeName;
-  const heroSubtitle = hero?.subtitle || settings.storeTagline;
-  const heroDescription = hero?.description || settings.storeDescription;
-  const sections = sectionsData.sections.filter((section) => section.type !== "hero");
-  const cmsHero = heroData.hero;
   const testimonials = testimonialsData.reviews;
-  const displaySections = [
-    ...sections,
-    ...(testimonials.length && !sections.some((section) => section.type === "reviews") ? [createDefaultTestimonialsSection()] : []),
-    ...(!sections.some((section) => section.type === "newsletter") ? [createDefaultNewsletterSection()] : [])
-  ].sort((left, right) => left.sortOrder - right.sortOrder);
+  // The hero has its own builder and its own answer from the API.
+  const savedSections = sectionsData.sections.filter((section) => section.type !== "hero");
+  const automaticSections = standardHomeSections({
+    savedTypes: sectionsData.savedTypes ?? savedSections.map((section) => section.type),
+    categoriesWithPhoto: categories.filter((category) => category.image).length,
+    products: latestProducts.length,
+    reviews: testimonials.length
+  }).map((type) => standardSections[type]);
+  const sections = [...savedSections, ...automaticSections].sort((left, right) => left.sortOrder - right.sortOrder);
 
   return (
     <div className="overflow-x-hidden bg-[#f8f6f2] text-slate-950">
-      {displaySections.length ? (
-        <>
-          <HeroSection hero={cmsHero} />
-          {displaySections.map((section) => (
-            <DynamicSection key={section._id} section={section} settings={settings} categories={categories} collections={collections} products={products} latestProducts={latestProducts} featuredProducts={featuredProducts} testimonials={testimonials} heroImage={heroImage} />
-          ))}
-          <ServiceStrip settings={settings} />
-        </>
-      ) : (
-        <>
-
-      {cmsHero ? (
-        <HeroSection hero={cmsHero} />
-      ) : (
-      <section className="relative isolate overflow-hidden bg-slate-950">
-        <div className="absolute inset-0">
-          <img src={heroImage} alt={heroTitle} className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/55 to-slate-950/20" />
-        </div>
-        <div className="relative mx-auto grid min-h-[540px] max-w-7xl content-end px-4 pb-12 pt-28 sm:min-h-[620px] sm:px-6 sm:pb-16 lg:min-h-[680px] lg:px-8 lg:pb-20">
-          <div className="max-w-3xl text-white">
-            <p className="text-xs font-black uppercase tracking-[0.28em] text-white/75 sm:text-sm">{heroSubtitle}</p>
-            <h1 className="mt-4 max-w-4xl text-[clamp(2.75rem,8vw,5rem)] font-semibold leading-[0.98] tracking-[-0.04em]">{heroTitle}</h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-white/80 sm:mt-6 sm:text-lg sm:leading-8">{heroDescription}</p>
-            <div className="mt-8 grid gap-3 sm:flex sm:flex-wrap">
-              <a href={hero?.buttonLink || "#shop"} className="inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 py-3 text-center text-sm font-bold text-slate-950 shadow-xl shadow-black/20 transition hover:-translate-y-0.5 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">{hero?.buttonText || "Shop featured"}</a>
-              <a href={hero?.secondaryButtonLink || "#categories"} className="inline-flex min-h-12 items-center justify-center rounded-full border border-white/50 bg-black/10 px-6 py-3 text-center text-sm font-bold text-white backdrop-blur-sm transition hover:-translate-y-0.5 hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">{hero?.secondaryButtonText || "Explore categories"}</a>
-            </div>
-          </div>
-        </div>
-      </section>
-      )}
-
-      <section className="border-b border-[#e8dfd2] bg-white">
-        <div className="mx-auto grid max-w-7xl gap-3 px-4 py-6 sm:grid-cols-3 sm:px-6 lg:gap-4 lg:px-8">
-          <TrustItem title="Delivery" text={settings.freeDeliveryThreshold ? `Free delivery above ${formatMoney(settings.freeDeliveryThreshold, settings)}` : "Reliable local delivery options"} />
-          <TrustItem title="Payment" text={paymentOptions(settings).map((method) => method.label).join(" + ") || "Flexible payment setup"} />
-          <TrustItem title="Support" text={settings.storeEmail || settings.supportEmail || "Customer support ready"} />
-        </div>
-      </section>
-
-      <section id="categories" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold uppercase text-slate-500">Catalog</p>
-            <h2 className="mt-1 text-3xl font-semibold text-slate-950">Browse categories</h2>
-          </div>
-        </div>
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {categories.length ? categories.map((category) => (
-            <a key={category._id} href={`/categories/${category.slug}`} className="group overflow-hidden rounded-3xl border border-[#e8dfd2] bg-white shadow-[0_16px_45px_rgba(69,48,27,0.08)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_24px_65px_rgba(69,48,27,0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
-              <div className="aspect-[4/3] bg-slate-100">
-                {category.image ? (
-                  <img src={category.image} alt={category.name} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" />
-                ) : null}
-              </div>
-              <div className="p-4">
-                <h3 className="font-semibold text-slate-950">{category.name}</h3>
-                <p className="mt-1 line-clamp-2 text-sm leading-6 text-slate-500">{category.description || `Explore products from ${category.name}.`}</p>
-              </div>
-            </a>
-          )) : <EmptyBlock text="No categories are active yet." />}
-        </div>
-      </section>
-
-      <section id="shop" className="bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <p className="text-sm font-semibold uppercase text-slate-500">Featured</p>
-              <h2 className="mt-1 text-3xl font-semibold text-slate-950">{products.length ? "Featured products" : "Products"}</h2>
-            </div>
-            <Link to="/products" className="hidden min-h-11 items-center rounded-full border border-slate-300 px-5 py-2 text-sm font-semibold text-slate-700 transition hover:border-brand hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 sm:inline-flex">View all</Link>
-          </div>
-          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {products.length ? products.map((product) => (
-              <ProductCard key={product._id} product={product} currency={settings.currencySymbol || settings.currency} />
-            )) : <EmptyBlock text="No active products are ready yet." />}
-          </div>
-        </div>
-      </section>
-
-      <section id="newsletter" className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
-        <div className="grid gap-8 overflow-hidden rounded-3xl border border-slate-800 bg-[radial-gradient(circle_at_top_left,rgba(255,255,255,0.12),transparent_35%),#0f172a] p-6 text-white shadow-[0_28px_80px_rgba(15,23,42,0.22)] sm:p-8 lg:grid-cols-[1fr_420px] lg:items-center lg:p-10">
-          <div>
-            <p className="text-sm font-semibold uppercase text-white/60">Newsletter</p>
-            <h2 className="mt-2 text-3xl font-semibold">{settings.storeTagline || "Store updates and offers"}</h2>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70">Subscribe for updates, product announcements, and customer offers from {settings.storeName}.</p>
-          </div>
-          <NewsletterSignup />
-        </div>
-      </section>
-
-      </>
-      )}
+      <HeroSection hero={heroData.hero} />
+      {sections.map((section) => (
+        <DynamicSection key={section._id} section={section} settings={settings} categories={categories} collections={collections} products={products} latestProducts={latestProducts} featuredProducts={featuredProducts} testimonials={testimonials} />
+      ))}
+      <ServiceStrip settings={settings} />
     </div>
   );
 }
 
-function DynamicSection({ section, settings, categories, collections, products, latestProducts, featuredProducts, testimonials, heroImage }: { section: PageSection; settings: Settings; categories: Category[]; collections: Collection[]; products: Product[]; latestProducts: Product[]; featuredProducts: Product[]; testimonials: Testimonial[]; heroImage: string }) {
-  if (section.type === "hero") {
-    const image = section.image || section.linkedBanner?.image || heroImage;
-    return (
-      <section className="relative isolate overflow-hidden bg-slate-950">
-        <div className="absolute inset-0">
-          <img src={image} alt={section.title || settings.storeName} className="absolute inset-0 h-full w-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/55 to-slate-950/20" />
-        </div>
-        <div className="relative mx-auto grid min-h-[540px] max-w-7xl content-end px-4 pb-12 pt-28 sm:min-h-[620px] sm:px-6 sm:pb-16 lg:min-h-[680px] lg:px-8 lg:pb-20">
-          <div className="max-w-3xl text-white">
-            {section.subtitle ? <p className="text-xs font-black uppercase tracking-[0.28em] text-white/75 sm:text-sm">{section.subtitle}</p> : null}
-            <h1 className="mt-4 max-w-4xl text-[clamp(2.75rem,8vw,5rem)] font-semibold leading-[0.98] tracking-[-0.04em]">{section.title || settings.storeName}</h1>
-            <p className="mt-5 max-w-2xl text-base leading-7 text-white/80 sm:mt-6 sm:text-lg sm:leading-8">{section.description || settings.storeDescription}</p>
-            {section.buttonText && section.buttonLink ? <a href={section.buttonLink} className="mt-8 inline-flex min-h-12 items-center justify-center rounded-full bg-white px-6 py-3 text-center text-sm font-bold text-slate-950 shadow-xl shadow-black/20 transition hover:-translate-y-0.5 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">{section.buttonText}</a> : null}
-          </div>
-        </div>
-      </section>
-    );
-  }
-
+function DynamicSection({ section, settings, categories, collections, products, latestProducts, featuredProducts, testimonials }: { section: PageSection; settings: Settings; categories: Category[]; collections: Collection[]; products: Product[]; latestProducts: Product[]; featuredProducts: Product[]; testimonials: Testimonial[] }) {
   if (section.type === "category_grid") {
+    // Shoppers should not read about what the store has not added yet.
+    if (!categories.length) return null;
     const settings = section.settings ?? {};
     const selectedDesktopColumns = settings.desktopColumns ?? "3";
     const mobileColumns = settings.mobileColumns ?? "1";
@@ -229,13 +65,14 @@ function DynamicSection({ section, settings, categories, collections, products, 
       <section className="w-full bg-[#f8f6f2] py-12 sm:py-16 lg:py-24">
         <SectionHeading section={section} fallback="Shop by Category" centered={headingCentered} />
         <div className={`mt-8 grid sm:mt-10 ${widthClass} ${gridClass} ${gapClass}`}>
-          {categories.length ? categories.map((category) => <CollectionCard key={category._id} category={category} section={section} />) : <EmptyBlock text="No collections are active yet." />}
+          {categories.map((category) => <CollectionCard key={category._id} category={category} section={section} />)}
         </div>
       </section>
     );
   }
 
   if (section.type === "collection_grid") {
+    if (!collections.length) return null;
     const settings = section.settings ?? {};
     const selectedDesktopColumns = settings.desktopColumns ?? "3";
     const mobileColumns = settings.mobileColumns ?? "1";
@@ -252,7 +89,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
       <section className="w-full bg-white py-12 sm:py-16 lg:py-24">
         <SectionHeading section={section} fallback="Shop by Collection" centered={headingCentered} />
         <div className={`mt-8 grid sm:mt-10 ${widthClass} ${gridClass} ${gapClass}`}>
-          {collections.length ? collections.map((collection) => <ImageLinkCard key={collection._id} item={collection} href={`/collections/${collection.slug}`} section={section} label="collection" />) : <EmptyBlock text="No collections are active yet." />}
+          {collections.map((collection) => <ImageLinkCard key={collection._id} item={collection} href={`/collections/${collection.slug}`} section={section} label="collection" />)}
         </div>
       </section>
     );
@@ -265,9 +102,11 @@ function DynamicSection({ section, settings, categories, collections, products, 
     const carouselRows = Number(sectionSettings.carouselRows ?? "2") || 2;
     const maxProducts = Math.max(1, productsPerRow * carouselRows);
     const sectionProducts = getSectionProducts(section, { products, latestProducts, featuredProducts }).slice(0, maxProducts);
+    if (!sectionProducts.length) return null;
     const desktopColumns = sectionSettings.desktopColumns ?? "4";
     const columnClass = desktopColumns === "3" ? "lg:grid-cols-3" : desktopColumns === "5" ? "lg:grid-cols-5" : "lg:grid-cols-4";
     const compact = sectionSettings.cardDensity === "compact";
+    const headingCentered = sectionSettings.headingAlign !== "left";
     const isEditorial = sectionSettings.cardDensity === "editorial" || !sectionSettings.cardDensity;
     const showDescription = sectionSettings.showDescription === true;
     const animateCards = sectionSettings.animateCards !== false;
@@ -308,10 +147,13 @@ function DynamicSection({ section, settings, categories, collections, products, 
           `}</style>
         ) : null}
         <div className="mx-auto w-full max-w-[1700px] px-3 sm:px-5 lg:px-8 2xl:px-12">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <SectionHeading section={section} fallback="New Arrivals" centered={sectionSettings.headingAlign !== "left"} />
+          {/* Three columns keep a centred heading in the middle of the page, whatever the link beside it says. */}
+          <div className={headingCentered ? "sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-end" : "sm:flex sm:items-end sm:justify-between"}>
+            <div className={headingCentered ? "sm:col-start-2" : ""}>
+              <SectionHeading section={section} fallback="New Arrivals" centered={headingCentered} />
+            </div>
             {section.buttonText && section.buttonLink ? (
-              <SmartLink href={section.buttonLink} className="hidden shrink-0 border-b border-slate-950 pb-1 text-xs font-black uppercase tracking-[0.22em] text-slate-950 transition hover:text-slate-500 sm:inline-flex">
+              <SmartLink href={section.buttonLink} className="hidden shrink-0 justify-self-end border-b border-slate-950 pb-1 text-xs font-black uppercase tracking-[0.22em] text-slate-950 transition hover:text-slate-500 sm:inline-flex">
                 {section.buttonText}
               </SmartLink>
             ) : null}
@@ -335,7 +177,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
             />
           ) : (
             <div className={`mt-9 grid gap-x-3 gap-y-8 sm:grid-cols-2 sm:gap-x-4 lg:gap-y-10 ${columnClass} 2xl:gap-x-5`}>
-              {sectionProducts.length ? sectionProducts.map(productCard) : <EmptyBlock text="No active products are ready yet." />}
+              {sectionProducts.map(productCard)}
             </div>
           )}
           {section.buttonText && section.buttonLink ? (
@@ -681,17 +523,4 @@ function ServiceStrip({ settings }: { settings: Settings }) {
       </ul>
     </section>
   );
-}
-
-function TrustItem({ title, text }: { title: string; text: string }) {
-  return (
-    <div className="rounded-2xl border border-[#e8dfd2] bg-[#fbfaf8] px-4 py-4 shadow-sm">
-      <p className="text-sm font-semibold text-slate-950">{title}</p>
-      <p className="mt-1 text-sm text-slate-500">{text}</p>
-    </div>
-  );
-}
-
-function EmptyBlock({ text }: { text: string }) {
-  return <div className="rounded-3xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm font-medium text-slate-500 shadow-sm sm:col-span-2 lg:col-span-4">{text}</div>;
 }

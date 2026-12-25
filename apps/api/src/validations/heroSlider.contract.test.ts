@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { sliderAdvisories } from "../../../../packages/shared/src/heroSlider/advisories";
 import { buildSliderCss } from "../../../../packages/shared/src/heroSlider/css";
-import { createDefaultSliderConfig, createSliderSlide, nextSlideId } from "../../../../packages/shared/src/heroSlider/defaults";
+import { createDefaultSliderConfig, createSliderSlide, nextSlideId, setSlideImage } from "../../../../packages/shared/src/heroSlider/defaults";
 import { normalizeSliderConfig, shownSlides, sliderPublishProblems } from "../../../../packages/shared/src/heroSlider/normalize";
+import { sliderShapes } from "../../../../packages/shared/src/heroSlider/options";
 import { publishableSliderSchema, sliderConfigSchema } from "./heroSlider.validation";
 
 const image = (url = "https://res.cloudinary.com/demo/image/upload/v1/s.jpg", width = 1920, height = 840) => ({ url, width, height });
@@ -77,6 +78,52 @@ describe("Banner Slider contract (shared model ⇄ API schema)", () => {
     expect(buildSliderCss(config)).toContain(".sld__stack");
     expect(buildSliderCss({ ...config, transition: "slide" })).not.toContain("scale(1.08)");
     expect(sliderAdvisories(config).map((note) => note.id)).toContain("phone-banner");
+  });
+});
+
+describe("Banner Slider shapes", () => {
+  it("the server accepts every shape the builder offers", () => {
+    for (const shape of sliderShapes) {
+      const config = twoSlides();
+      config.sizing.mobile.shape = shape;
+      expect(sliderConfigSchema.safeParse(config).success).toBe(true);
+      expect(normalizeSliderConfig(config).sizing.mobile.shape).toBe(shape);
+    }
+  });
+
+  it("the first picture picks the shape that fits it, later ones and the owner's own choice are left alone", () => {
+    const config = createDefaultSliderConfig();
+    config.slides.push(createSliderSlide("slide-2"));
+    setSlideImage(config, "slide-1", "desktop", image(undefined, 1920, 1080));
+    expect(config.sizing).toEqual({ desktop: { shape: "standard" }, tablet: { shape: "standard" }, mobile: { shape: "classic" } });
+    setSlideImage(config, "slide-1", "mobile", image(undefined, 900, 1125));
+    expect(config.sizing.mobile.shape).toBe("portrait");
+    setSlideImage(config, "slide-2", "desktop", image(undefined, 1500, 500));
+    expect(config.sizing.desktop.shape).toBe("standard");
+    setSlideImage(config, "slide-1", "mobile", null);
+    expect(config.sizing.mobile.shape).toBe("classic");
+    expect(sliderConfigSchema.safeParse(config).success).toBe(true);
+
+    const chosen = createDefaultSliderConfig();
+    chosen.sizing.mobile.shape = "square";
+    setSlideImage(chosen, "slide-1", "mobile", image(undefined, 900, 1125));
+    expect(chosen.sizing.mobile.shape).toBe("square");
+  });
+
+  it("keeps the usual shape for a picture whose size is unknown", () => {
+    const config = createDefaultSliderConfig();
+    setSlideImage(config, "slide-1", "mobile", image(undefined, 0, 0));
+    expect(config.sizing.mobile.shape).toBe("classic");
+  });
+
+  it("says when a banner is cut off, and which shape shows more of it", () => {
+    const config = twoSlides();
+    expect(sliderAdvisories(config).some((note) => note.id === "crop-desktop")).toBe(false);
+    const note = sliderAdvisories(config).find((entry) => entry.id === "crop-mobile");
+    expect(note?.message).toContain("40%");
+    expect(note?.message).toContain("Tall (4 : 5)");
+    config.sizing.mobile.shape = "portrait";
+    expect(sliderAdvisories(config).some((entry) => entry.id === "crop-mobile")).toBe(false);
   });
 });
 

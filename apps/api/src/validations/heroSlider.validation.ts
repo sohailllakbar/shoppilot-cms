@@ -9,7 +9,7 @@ import { advancedSchema, checkScheduleAndVisibility, imageSchema, int, layoutRou
 export const SLIDER_SCHEMA_VERSION = 1;
 export const SLIDER_MAX_SLIDES = 8;
 
-const shape = z.enum(["wide", "ultra_wide", "classic", "portrait", "square"]);
+const shape = z.enum(["standard", "wide", "ultra_wide", "classic", "portrait", "square"]);
 const sizing = z.object({ shape }).strict();
 
 const slideDate = z

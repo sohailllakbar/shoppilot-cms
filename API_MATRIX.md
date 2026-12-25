@@ -414,7 +414,7 @@ Product create/update now accepts structured `attributes`, customer-selectable `
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | GET | `/api/page-sections` | Public; visitors and customers only get live content | `listPageSectionsController` / page section service | Pagination query, optional `pageKey`, `type`, `isActive`, `search` | Page sections and pagination | untested |
-| GET | `/api/page-sections/active` | Public | `listActivePageSectionsController` / page section service | Query: optional `pageKey` | Active page sections | untested |
+| GET | `/api/page-sections/active` | Public | `listActivePageSectionsController` / page section service | Query: optional `pageKey` | Active page sections, and `savedTypes`: every section type saved for the page, hidden ones included | route test |
 | GET | `/api/page-sections/:id` | Staff: `super_admin`, `store_admin` | `getPageSectionByIdController` / page section service | Param: page section ObjectId | Page section detail | untested |
 | POST | `/api/page-sections` | Admin: `super_admin`, `store_admin` | `createPageSectionController` / page section service | Body: page key, type, content, data source, links, layout, sort/status fields | Created page section | untested |
 | PATCH | `/api/page-sections/:id/status` | Admin: `super_admin`, `store_admin` | `updatePageSectionStatusController` / page section service | Param: page section ObjectId; body: `isActive` | Updated page section status | untested |
