@@ -19,8 +19,8 @@ const defaultProductInfoBlocks = [
 const defaultProductInfoSections = [
   { id: "description", enabled: true, order: 0, label: "Description", displayMode: "accordion", defaultOpen: true, content: "", settings: {} },
   { id: "sizeGuide", enabled: true, order: 1, label: "Size guide", displayMode: "accordion", defaultOpen: false, content: "", settings: {} },
-  { id: "shipping", enabled: true, order: 2, label: "Shipping", displayMode: "accordion", defaultOpen: false, content: "Orders are prepared with care and delivered through the store delivery setup.", settings: {} },
-  { id: "returns", enabled: true, order: 3, label: "Returns & exchange", displayMode: "accordion", defaultOpen: false, content: "Exchange and return support is available for eligible items according to store policy.", settings: {} },
+  { id: "shipping", enabled: true, order: 2, label: "Shipping", displayMode: "accordion", defaultOpen: false, content: "", settings: {} },
+  { id: "returns", enabled: true, order: 3, label: "Returns & exchange", displayMode: "accordion", defaultOpen: false, content: "", settings: {} },
   { id: "care", enabled: true, order: 4, label: "Care instructions", displayMode: "accordion", defaultOpen: false, content: "Follow the product label and handle delicate materials with care.", settings: {} },
   { id: "specifications", enabled: true, order: 5, label: "Specifications", displayMode: "spec_table", defaultOpen: false, content: "", settings: {} },
   { id: "faqs", enabled: false, order: 6, label: "FAQs", displayMode: "accordion", defaultOpen: false, content: "", settings: {} },
@@ -29,12 +29,12 @@ const defaultProductInfoSections = [
 ];
 
 const defaultProductPageTrustBlocks = [
-  { id: "delivery", enabled: true, order: 0, title: "Delivery", text: "Fast delivery options are shown at checkout.", icon: "truck", settings: {} },
-  { id: "returns", enabled: true, order: 1, title: "Returns & exchange", text: "Eligible items can be exchanged according to store policy.", icon: "refresh", settings: {} },
+  { id: "delivery", enabled: true, order: 0, title: "Delivery", text: "", icon: "truck", settings: {} },
+  { id: "returns", enabled: true, order: 1, title: "Returns & exchange", text: "", icon: "refresh", settings: {} },
   { id: "secureCheckout", enabled: true, order: 2, title: "Secure checkout", text: "Order details and payment steps are handled safely.", icon: "shield", settings: {} },
   { id: "support", enabled: true, order: 3, title: "Product support", text: "Need help choosing? Contact support before ordering.", icon: "support", settings: {} },
   { id: "guarantee", enabled: false, order: 4, title: "Quality checked", text: "Products are checked before dispatch.", icon: "badge", settings: {} },
-  { id: "payment", enabled: true, order: 5, title: "Payment options", text: "Available payment methods appear during checkout.", icon: "payment", settings: {} }
+  { id: "payment", enabled: true, order: 5, title: "Payment options", text: "", icon: "payment", settings: {} }
 ];
 
 export const defaultSettings = {
@@ -147,8 +147,8 @@ export const defaultSettings = {
   productPageCareInfoTitle: "Care instructions",
   productPageCareInfoText: "Follow the product label and handle delicate materials with care.",
   productPageShowShippingInfo: true,
-  productPageShippingInfoTitle: "Delivery and exchange",
-  productPageShippingInfoText: "Orders are prepared with care and delivered through the store delivery setup. Exchange support is available for eligible items.",
+  productPageShippingInfoTitle: "",
+  productPageShippingInfoText: "",
   productPageShowAskQuestion: true,
   productPageTrustBlockLayout: "compact",
   productPageTrustBlocks: defaultProductPageTrustBlocks,

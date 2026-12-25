@@ -1,5 +1,5 @@
 
-import { whatsappLink } from "@shoppilot/shared";
+import { deliveryRates, deliverySummary, ownWords, returnsSummary, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
 import { Await, Link, useNavigate } from "react-router-dom";
@@ -10,6 +10,7 @@ import { notifyCartUpdated } from "./CartActionLink";
 import { notifyCartAdded } from "./miniCartEvents";
 import { ProductCard } from "./ProductCard";
 import { ProductRating, ProductReviews } from "./ProductReviews";
+import { DeliveryRates } from "./DeliveryRates";
 import { ProductOptionSelector } from "./ProductOptionSelector";
 import { productSizeChart, SizeGuideDialog, SizeTable } from "./SizeGuide";
 import { WishlistHeartButton } from "./WishlistHeartButton";
@@ -19,6 +20,7 @@ import {
   fallbackImage,
   formatMoney,
   getCustomerToken,
+  paymentOptions,
   requestStorefrontApi,
   type Product
 } from "../lib/storefront";
@@ -43,6 +45,9 @@ type DetailSettings = {
   deliveryFee?: number;
   freeDeliveryThreshold?: number;
   cashOnDeliveryEnabled?: boolean;
+  bankTransferEnabled?: boolean;
+  bankTransferDetails?: string;
+  returnDays?: number;
   returnPolicyUrl?: string;
   socialLinks?: { whatsapp?: string };
   productPageTemplate?: "balanced" | "editorial" | "compact";
@@ -201,15 +206,15 @@ const normalizeInfoSections = (sections: ProductPageInfoSection[] | undefined) =
 };
 
 const defaultTrustBlocks: Required<Pick<ProductPageTrustBlock, "id" | "enabled" | "order" | "title" | "text" | "icon">>[] = [
-  { id: "delivery", enabled: true, order: 0, title: "Delivery", text: "Fast delivery options are shown at checkout.", icon: "truck" },
-  { id: "returns", enabled: true, order: 1, title: "Returns & exchange", text: "Eligible items can be exchanged according to store policy.", icon: "refresh" },
+  { id: "delivery", enabled: true, order: 0, title: "Delivery", text: "", icon: "truck" },
+  { id: "returns", enabled: true, order: 1, title: "Returns & exchange", text: "", icon: "refresh" },
   { id: "secureCheckout", enabled: true, order: 2, title: "Secure checkout", text: "Order details and payment steps are handled safely.", icon: "shield" },
   { id: "support", enabled: true, order: 3, title: "Product support", text: "Need help choosing? Contact support before ordering.", icon: "support" },
   { id: "guarantee", enabled: false, order: 4, title: "Quality checked", text: "Products are checked before dispatch.", icon: "badge" },
-  { id: "payment", enabled: true, order: 5, title: "Payment options", text: "Available payment methods appear during checkout.", icon: "payment" }
+  { id: "payment", enabled: true, order: 5, title: "Payment options", text: "", icon: "payment" }
 ];
 
-const normalizeTrustBlocks = (blocks: ProductPageTrustBlock[] | undefined, settings: DetailSettings, currency: string) => {
+const normalizeTrustBlocks = (blocks: ProductPageTrustBlock[] | undefined, settings: DetailSettings, facts: Partial<Record<ProductPageTrustBlockId, string>>) => {
   const saved = new Map<ProductPageTrustBlockId, ProductPageTrustBlock>();
   blocks?.forEach((block) => {
     if (defaultTrustBlocks.some((item) => item.id === block.id)) saved.set(block.id, block);
@@ -219,18 +224,12 @@ const normalizeTrustBlocks = (blocks: ProductPageTrustBlock[] | undefined, setti
   return defaultTrustBlocks
     .map((block) => {
       const savedBlock = saved.get(block.id);
-      const dynamicText =
-        block.id === "delivery" && settings.freeDeliveryThreshold
-          ? `Free over ${formatMoney(settings.freeDeliveryThreshold, currency)}`
-          : block.id === "payment" && settings.cashOnDeliveryEnabled
-            ? "Cash on delivery available"
-            : "";
       const legacyTitle =
-        block.id === "delivery" ? settings.productPageShippingInfoTitle :
+        block.id === "delivery" ? ownWords(settings.productPageShippingInfoTitle) :
         block.id === "support" ? settings.productPageCareInfoTitle :
         undefined;
       const legacyText =
-        block.id === "delivery" ? settings.productPageShippingInfoText :
+        block.id === "delivery" ? ownWords(settings.productPageShippingInfoText) :
         block.id === "support" ? settings.productPageCareInfoText :
         undefined;
       const legacyEnabled =
@@ -244,10 +243,12 @@ const normalizeTrustBlocks = (blocks: ProductPageTrustBlock[] | undefined, setti
         ...savedBlock,
         enabled: savedBlock?.enabled ?? (hasSavedBlocks ? block.enabled : legacyEnabled),
         title: savedBlock?.title || legacyTitle || block.title,
-        text: savedBlock?.text || dynamicText || legacyText || block.text,
+        text: ownWords(savedBlock?.text) || legacyText || facts[block.id] || block.text,
         icon: savedBlock?.icon || block.icon
       };
     })
+    // Without the owner's words and without a fact there is nothing true to say.
+    .filter((block) => block.text)
     .sort((first, second) => (first.order ?? 0) - (second.order ?? 0));
 };
 
@@ -305,6 +306,7 @@ type ProductDetailExperienceProps = {
   product: Product;
   relatedProducts: Promise<Product[]>;
   settings: DetailSettings;
+  zones: PublicDeliveryZone[] | null;
 };
 
 type Notice = {
@@ -314,7 +316,7 @@ type Notice = {
 
 type AttributeDisplayMode = "table" | "stacked" | "accordion";
 
-export function ProductDetailExperience({ product, relatedProducts, settings }: ProductDetailExperienceProps) {
+export function ProductDetailExperience({ product, relatedProducts, settings, zones }: ProductDetailExperienceProps) {
   const navigate = useNavigate();
   const images = useMemo(() => (product.images?.length ? product.images : [fallbackImage]), [product.images]);
   const [activeImage, setActiveImage] = useState(images[0] || fallbackImage);
@@ -372,7 +374,12 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
   const showThumbsLeft = showGalleryThumbnails && mediaLayout === "thumbs_left" && images.length > 1;
   const showThumbsBottom = showGalleryThumbnails && mediaLayout === "thumbs_bottom" && images.length > 1;
   const showTrustNotes = settings.productPageShowTrustNotes !== false;
-  const trustBlocks = normalizeTrustBlocks(settings.productPageTrustBlocks, settings, currency).filter((block) => block.enabled !== false);
+  const rates = zones && settings.deliveryFee !== undefined ? deliveryRates(settings, zones) : [];
+  const trustBlocks = normalizeTrustBlocks(settings.productPageTrustBlocks, settings, {
+    delivery: rates.length ? deliverySummary(rates, (amount) => formatMoney(amount, currency)) : "The price for your city is shown at checkout.",
+    returns: returnsSummary(settings.returnDays),
+    payment: paymentOptions(settings).map((method) => method.label).join(" or ")
+  }).filter((block) => block.enabled !== false);
   const trustBlockLayout = settings.productPageTrustBlockLayout || "compact";
   const showRelatedProducts = settings.productPageShowRelatedProducts !== false;
   const relatedLayout = settings.productPageRelatedLayout || "grid";
@@ -670,6 +677,8 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
             sections={infoSections}
             product={product}
             settings={settings}
+            rates={rates}
+            currency={currency}
             attributes={productAttributes}
             showAttributes={showAttributes}
             attributesTitle={attributesTitle}
@@ -1429,6 +1438,8 @@ function ProductLongFormSections({
   sections,
   product,
   settings,
+  rates,
+  currency,
   attributes,
   showAttributes,
   attributesTitle,
@@ -1440,6 +1451,8 @@ function ProductLongFormSections({
   sections: ProductPageInfoSection[];
   product: Product;
   settings: DetailSettings;
+  rates: DeliveryRate[];
+  currency: string;
   attributes: ReturnType<typeof visibleAttributes>;
   showAttributes: boolean;
   attributesTitle: string;
@@ -1469,13 +1482,29 @@ function ProductLongFormSections({
 
     if (section.id === "shipping") {
       if (!showShippingInfo) return null;
-      return <p className="text-sm leading-7 text-slate-600">{section.content || settings.productPageShippingInfoText || "Orders are prepared with care and delivered through the store delivery setup."}</p>;
+      const words = ownWords(section.content) || ownWords(settings.productPageShippingInfoText);
+      if (!words && !rates.length) return null;
+      return (
+        <div className="space-y-3 text-sm leading-7 text-slate-600">
+          {words ? <p className="whitespace-pre-line">{words}</p> : null}
+          <DeliveryRates rates={rates} currency={currency} />
+        </div>
+      );
     }
 
     if (section.id === "returns") {
+      const words = ownWords(section.content);
+      const takesReturns = (settings.returnDays ?? 0) > 0;
+      if (!words && !takesReturns && !settings.returnPolicyUrl) return null;
       return (
         <div className="space-y-3 text-sm leading-7 text-slate-600">
-          <p>{section.content || "Exchange and return support is available for eligible items according to store policy."}</p>
+          {words ? <p className="whitespace-pre-line">{words}</p> : null}
+          {takesReturns ? (
+            <p>
+              You can ask for a return or an exchange within {settings.returnDays} {settings.returnDays === 1 ? "day" : "days"} after delivery, on the page{" "}
+              <Link to="/track-order" className="font-bold text-slate-950 underline underline-offset-4">Track your order</Link>.
+            </p>
+          ) : null}
           {settings.returnPolicyUrl ? <Link to={settings.returnPolicyUrl} className="font-bold text-slate-950 underline underline-offset-4">View return policy</Link> : null}
         </div>
       );
@@ -1507,7 +1536,7 @@ function ProductLongFormSections({
     .map((section) => ({
       ...section,
       label:
-        section.id === "shipping" ? section.label || settings.productPageShippingInfoTitle || "Shipping" :
+        section.id === "shipping" ? section.label || ownWords(settings.productPageShippingInfoTitle) || "Delivery" :
         section.id === "care" ? section.label || settings.productPageCareInfoTitle || "Care instructions" :
         section.id === "specifications" || section.id === "dynamicAttributes" ? section.label || attributesTitle :
         section.label || "Product information",

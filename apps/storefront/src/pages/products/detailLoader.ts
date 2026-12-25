@@ -1,3 +1,4 @@
+import type { PublicDeliveryZone } from "@shoppilot/shared";
 import { fetchStorefrontApi, type Product, loadStorefrontApi } from "../../lib/storefront";
 
 export type ProductPageTrustBlock = {
@@ -137,8 +138,6 @@ export const fallbackSettings: DetailSettings = {
   logo: "",
   currency: "PKR",
   currencySymbol: "PKR",
-  deliveryFee: 0,
-  freeDeliveryThreshold: 0,
   cashOnDeliveryEnabled: true,
   returnPolicyUrl: "",
   productPageTemplate: "balanced",
@@ -190,17 +189,17 @@ export const fallbackSettings: DetailSettings = {
   productPageCareInfoTitle: "Care instructions",
   productPageCareInfoText: "Follow the product label and handle delicate materials with care.",
   productPageShowShippingInfo: true,
-  productPageShippingInfoTitle: "Delivery and exchange",
-  productPageShippingInfoText: "Orders are prepared with care and delivered through the store delivery setup. Exchange support is available for eligible items.",
+  productPageShippingInfoTitle: "",
+  productPageShippingInfoText: "",
   productPageShowAskQuestion: true,
   productPageTrustBlockLayout: "compact",
   productPageTrustBlocks: [
-    { id: "delivery", enabled: true, order: 0, title: "Delivery", text: "Fast delivery options are shown at checkout.", icon: "truck" },
-    { id: "returns", enabled: true, order: 1, title: "Returns & exchange", text: "Eligible items can be exchanged according to store policy.", icon: "refresh" },
+    { id: "delivery", enabled: true, order: 0, title: "Delivery", text: "", icon: "truck" },
+    { id: "returns", enabled: true, order: 1, title: "Returns & exchange", text: "", icon: "refresh" },
     { id: "secureCheckout", enabled: true, order: 2, title: "Secure checkout", text: "Order details and payment steps are handled safely.", icon: "shield" },
     { id: "support", enabled: true, order: 3, title: "Product support", text: "Need help choosing? Contact support before ordering.", icon: "support" },
     { id: "guarantee", enabled: false, order: 4, title: "Quality checked", text: "Products are checked before dispatch.", icon: "badge" },
-    { id: "payment", enabled: true, order: 5, title: "Payment options", text: "Available payment methods appear during checkout.", icon: "payment" }
+    { id: "payment", enabled: true, order: 5, title: "Payment options", text: "", icon: "payment" }
   ],
   productPageShowAttributes: true,
   productPageAttributesTitle: "Specifications",
@@ -219,12 +218,16 @@ export type ProductDetailLoaderData = {
   /** Arrives later: the product itself must not wait for the suggestions under it. */
   relatedProducts: Promise<Product[]>;
   settings: DetailSettings;
+  /** Null when the delivery cities could not be loaded. */
+  zones: PublicDeliveryZone[] | null;
 };
 
 export async function productDetailLoader({ params }: { params: { slug?: string } }): Promise<ProductDetailLoaderData> {
   const slug = params.slug ?? "";
-  const [settingsData, { product }] = await Promise.all([
+  const [settingsData, { zones }, { product }] = await Promise.all([
     fetchStorefrontApi<SettingsResponse>("/api/settings", { settings: fallbackSettings }),
+    // Null means unknown: then the page names no delivery price at all.
+    fetchStorefrontApi<{ zones: PublicDeliveryZone[] | null }>("/api/shipping/zones/active", { zones: null }),
     loadStorefrontApi<{ product: Product | null }>(`/api/products/slug/${encodeURIComponent(slug)}`, { product: null })
   ]);
   const settings = { ...fallbackSettings, ...settingsData.settings };
@@ -244,5 +247,5 @@ export async function productDetailLoader({ params }: { params: { slug?: string 
     pagination: { page: 1, limit: relatedLimit + 1, total: 0, totalPages: 1 }
   }).then((data) => data.items.filter((item) => item._id !== product._id).slice(0, relatedLimit));
 
-  return { product, relatedProducts, settings };
+  return { product, relatedProducts, settings, zones };
 }

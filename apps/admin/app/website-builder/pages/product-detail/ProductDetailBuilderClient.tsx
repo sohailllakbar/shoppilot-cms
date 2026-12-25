@@ -28,6 +28,7 @@ import {
   Type,
   WandSparkles
 } from "lucide-react";
+import { ownWords } from "@shoppilot/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -203,8 +204,8 @@ const defaultProductInfoBlocks = productInfoBlockDefinitions.map((block, index) 
 const infoSectionDefinitions: Array<{ id: ProductPageInfoSectionId; label: string; description: string; displayMode: InfoSectionDisplayMode }> = [
   { id: "description", label: "Description", description: "Main product description from the product catalog.", displayMode: "accordion" },
   { id: "sizeGuide", label: "Size guide", description: "Size help when the product has sizes or a size-guide URL.", displayMode: "accordion" },
-  { id: "shipping", label: "Shipping", description: "Delivery timing, fees, and fulfillment information.", displayMode: "accordion" },
-  { id: "returns", label: "Returns & exchange", description: "Return, exchange, and policy support copy.", displayMode: "accordion" },
+  { id: "shipping", label: "Shipping", description: "Your real delivery price for each city, from Settings and Shipping. Your own text appears above it.", displayMode: "accordion" },
+  { id: "returns", label: "Returns & exchange", description: "Your return days from Settings, and your own text. Hidden when both are empty.", displayMode: "accordion" },
   { id: "care", label: "Care instructions", description: "Care, material handling, warranty, or support notes.", displayMode: "accordion" },
   { id: "specifications", label: "Specifications", description: "Structured product attributes shown as a table or cards.", displayMode: "spec_table" },
   { id: "faqs", label: "FAQs", description: "Product or store questions when available.", displayMode: "accordion" },
@@ -223,13 +224,20 @@ const defaultInfoSections: ProductPageInfoSection[] = infoSectionDefinitions.map
   settings: {}
 }));
 
+/** These blocks write themselves from the store's settings while their text is empty. */
+const automaticTexts: Partial<Record<ProductPageTrustBlockId, string>> = {
+  delivery: "Empty: your real delivery prices",
+  returns: "Empty: your return days, hidden when you take no returns",
+  payment: "Empty: the ways customers can pay you"
+};
+
 const trustBlockDefinitions: Array<{ id: ProductPageTrustBlockId; title: string; text: string; icon: ProductPageTrustBlockIcon; enabled: boolean }> = [
-  { id: "delivery", title: "Delivery", text: "Fast delivery options are shown at checkout.", icon: "truck", enabled: true },
-  { id: "returns", title: "Returns & exchange", text: "Eligible items can be exchanged according to store policy.", icon: "refresh", enabled: true },
+  { id: "delivery", title: "Delivery", text: "", icon: "truck", enabled: true },
+  { id: "returns", title: "Returns & exchange", text: "", icon: "refresh", enabled: true },
   { id: "secureCheckout", title: "Secure checkout", text: "Order details and payment steps are handled safely.", icon: "shield", enabled: true },
   { id: "support", title: "Product support", text: "Need help choosing? Contact support before ordering.", icon: "support", enabled: true },
   { id: "guarantee", title: "Quality checked", text: "Products are checked before dispatch.", icon: "badge", enabled: false },
-  { id: "payment", title: "Payment options", text: "Available payment methods appear during checkout.", icon: "payment", enabled: true }
+  { id: "payment", title: "Payment options", text: "", icon: "payment", enabled: true }
 ];
 
 const defaultTrustBlocks: ProductPageTrustBlock[] = trustBlockDefinitions.map((block, index) => ({
@@ -245,7 +253,7 @@ const normalizeInfoSections = (sections: ProductPageInfoSection[] | undefined): 
   });
 
   return defaultInfoSections
-    .map((section) => ({ ...section, ...saved.get(section.id) }))
+    .map((section) => ({ ...section, ...saved.get(section.id), content: ownWords(saved.get(section.id)?.content) }))
     .sort((first, second) => first.order - second.order)
     .map((section, index) => ({ ...section, order: index }));
 };
@@ -269,11 +277,11 @@ const normalizeTrustBlocks = (
         block.id === "guarantee" ? false :
         block.enabled;
       const legacyTitle =
-        block.id === "delivery" ? legacy?.productPageShippingInfoTitle :
+        block.id === "delivery" ? ownWords(legacy?.productPageShippingInfoTitle) :
         block.id === "support" ? legacy?.productPageCareInfoTitle :
         undefined;
       const legacyText =
-        block.id === "delivery" ? legacy?.productPageShippingInfoText :
+        block.id === "delivery" ? ownWords(legacy?.productPageShippingInfoText) :
         block.id === "support" ? legacy?.productPageCareInfoText :
         undefined;
 
@@ -282,7 +290,7 @@ const normalizeTrustBlocks = (
         ...savedBlock,
         enabled: savedBlock?.enabled ?? (hasSavedBlocks ? block.enabled : legacyEnabled),
         title: savedBlock?.title || legacyTitle || block.title,
-        text: savedBlock?.text || legacyText || block.text,
+        text: ownWords(savedBlock?.text) || legacyText || block.text,
         icon: savedBlock?.icon || block.icon,
         settings: savedBlock?.settings ?? block.settings ?? {}
       };
@@ -343,8 +351,8 @@ const defaultForm: ProductPageForm = {
   productPageCareInfoTitle: "Care instructions",
   productPageCareInfoText: "Follow the product label and handle delicate materials with care.",
   productPageShowShippingInfo: true,
-  productPageShippingInfoTitle: "Delivery and exchange",
-  productPageShippingInfoText: "Orders are prepared with care and delivered through the store delivery setup. Exchange support is available for eligible items.",
+  productPageShippingInfoTitle: "",
+  productPageShippingInfoText: "",
   productPageShowAskQuestion: true,
   productPageTrustBlockLayout: "compact",
   productPageTrustBlocks: defaultTrustBlocks,
@@ -638,8 +646,8 @@ const toForm = (settings: StoreSettings | null): ProductPageForm => ({
   productPageCareInfoTitle: settings?.productPageCareInfoTitle ?? defaultForm.productPageCareInfoTitle,
   productPageCareInfoText: settings?.productPageCareInfoText ?? defaultForm.productPageCareInfoText,
   productPageShowShippingInfo: settings?.productPageShowShippingInfo ?? defaultForm.productPageShowShippingInfo,
-  productPageShippingInfoTitle: settings?.productPageShippingInfoTitle ?? defaultForm.productPageShippingInfoTitle,
-  productPageShippingInfoText: settings?.productPageShippingInfoText ?? defaultForm.productPageShippingInfoText,
+  productPageShippingInfoTitle: ownWords(settings?.productPageShippingInfoTitle),
+  productPageShippingInfoText: ownWords(settings?.productPageShippingInfoText),
   productPageShowAskQuestion: settings?.productPageShowAskQuestion ?? defaultForm.productPageShowAskQuestion,
   productPageTrustBlockLayout: settings?.productPageTrustBlockLayout ?? defaultForm.productPageTrustBlockLayout,
   productPageTrustBlocks: normalizeTrustBlocks(settings?.productPageTrustBlocks as ProductPageTrustBlock[] | undefined, settings ?? defaultForm),
@@ -1335,9 +1343,9 @@ function TrustBlocksEditor({
               </button>
             </div>
           </div>
-          <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.5fr)_180px]">
+          <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4">
             <TextField label="Block title" value={block.title} onChange={(value) => onUpdate(block.id, { title: value })} />
-            <TextField label="Short support text" value={block.text} onChange={(value) => onUpdate(block.id, { text: value })} />
+            <TextField label="Short support text" value={block.text} placeholder={automaticTexts[block.id]} onChange={(value) => onUpdate(block.id, { text: value })} />
             <SelectField
               label="Icon style"
               value={block.icon}
@@ -1417,7 +1425,7 @@ function InfoSectionsEditor({
                 <p className="mt-1 text-xs leading-5 text-zinc-500">{definition?.description}</p>
                 <div className="mt-3 grid gap-3 md:grid-cols-2">
                   <TextField label="Storefront label" value={section.label} onChange={(value) => onUpdate(section.id, { label: value })} />
-                  <TextareaField label="Fallback/custom text" value={section.content ?? ""} onChange={(value) => onUpdate(section.id, { content: value })} />
+                  <TextareaField label="Your own text (optional)" value={section.content ?? ""} onChange={(value) => onUpdate(section.id, { content: value })} />
                 </div>
               </div>
               <SelectField label="Display" value={section.displayMode} onChange={(value) => onUpdate(section.id, { displayMode: value as InfoSectionDisplayMode })} options={[["accordion", "Accordion"], ["tabs", "Tabs"], ["stacked", "Stacked"], ["cards", "Cards"], ["spec_table", "Spec table"]]} />
@@ -1555,7 +1563,7 @@ function ProductDetailPreview({
                     {normalizeTrustBlocks(form.productPageTrustBlocks, form).filter((block) => block.enabled).slice(0, 4).map((block) => (
                       <div key={block.id} className={`${form.productPageTrustBlockLayout === "cards" ? "rounded-xl border border-slate-200 bg-slate-50 px-2 py-2" : "border-t border-slate-200 pt-2"} text-[9px]`}>
                         <p className="font-black uppercase tracking-[0.12em] text-slate-700">{block.title}</p>
-                        <p className="mt-1 line-clamp-2 font-semibold leading-4 text-slate-500">{block.text}</p>
+                        <p className="mt-1 line-clamp-2 font-semibold leading-4 text-slate-500">{block.text || "From your settings"}</p>
                       </div>
                     ))}
                   </div>
