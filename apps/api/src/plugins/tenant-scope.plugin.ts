@@ -25,41 +25,25 @@ const storeContextRequiredError = () => new ApiError(400, "Store context require
  * field explicitly (this plugin only wires behavior).
  */
 export const tenantScopePlugin = (schema: Schema): void => {
-  schema.pre(scopedQueryMethods, function tenantScopeQuery(this: Query<unknown, unknown>, next) {
-    if (isTenantScopeBypassed() || this.getOptions().skipTenantScope) {
-      next();
-      return;
-    }
+  schema.pre(scopedQueryMethods, function tenantScopeQuery(this: Query<unknown, unknown>) {
+    if (isTenantScopeBypassed() || this.getOptions().skipTenantScope) return;
 
     const context = getTenantContext();
-
-    if (!context?.storeId) {
-      next(storeContextRequiredError());
-      return;
-    }
+    if (!context?.storeId) throw storeContextRequiredError();
 
     this.where({ storeId: context.storeId });
-    next();
   });
 
-  schema.pre("aggregate", function tenantScopeAggregate(this: Aggregate<unknown[]>, next) {
-    if (isTenantScopeBypassed()) {
-      next();
-      return;
-    }
+  schema.pre("aggregate", function tenantScopeAggregate(this: Aggregate<unknown[]>) {
+    if (isTenantScopeBypassed()) return;
 
     const context = getTenantContext();
-
-    if (!context?.storeId) {
-      next(storeContextRequiredError());
-      return;
-    }
+    if (!context?.storeId) throw storeContextRequiredError();
 
     this.pipeline().unshift({ $match: { storeId: new Types.ObjectId(context.storeId) } });
-    next();
   });
 
-  schema.pre("validate", function tenantScopeValidate(next) {
+  schema.pre("validate", function tenantScopeValidate() {
     const document = this as unknown as { isNew: boolean; storeId?: unknown };
 
     // Only auto-stamp when storeId was never set at all. A document that
@@ -72,15 +56,10 @@ export const tenantScopePlugin = (schema: Schema): void => {
         document.storeId = context.storeId;
       }
     }
-
-    next();
   });
 
-  schema.pre("insertMany", function tenantScopeInsertMany(next, docs: Array<{ storeId?: unknown }>) {
-    if (isTenantScopeBypassed()) {
-      next();
-      return;
-    }
+  schema.pre("insertMany", function tenantScopeInsertMany(docs: Array<{ storeId?: unknown }>) {
+    if (isTenantScopeBypassed()) return;
 
     const context = getTenantContext();
 
@@ -91,7 +70,5 @@ export const tenantScopePlugin = (schema: Schema): void => {
         }
       }
     }
-
-    next();
   });
 };

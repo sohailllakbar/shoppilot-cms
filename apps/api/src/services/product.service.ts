@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder, Types } from "mongoose";
+import type { QueryFilter, SortOrder, Types } from "mongoose";
 import { requireStoreId } from "../context/tenant-context.js";
 import { CategoryModel } from "../models/category.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
@@ -38,7 +38,7 @@ type ProductSearch = {
   patterns: string[];
   categories: Map<string, { _id: Types.ObjectId; name: string; slug: string }>;
   /** One filter for each word, so a product must answer every word. */
-  filters: FilterQuery<Product>[];
+  filters: QueryFilter<Product>[];
 };
 
 const searchedFields = [
@@ -61,7 +61,7 @@ const readProductSearch = async (text: string): Promise<ProductSearch> => {
   const patterns = searchPatterns(text);
   const categories = await CategoryModel.find().select("name slug").lean();
   // The office searches for a part of a product code, which is not always the start of a word.
-  const bySku: FilterQuery<Product> = { sku: new RegExp(escapeRegex(text), "i") };
+  const bySku: QueryFilter<Product> = { sku: new RegExp(escapeRegex(text), "i") };
 
   return {
     text,
@@ -83,9 +83,9 @@ const readProductSearch = async (text: string): Promise<ProductSearch> => {
   };
 };
 
-const buildProductFilter = (query: ListProductsQuery, search: ProductSearch | null): FilterQuery<Product> => {
-  const filter: FilterQuery<Product> = {};
-  const andFilters: FilterQuery<Product>[] = [];
+const buildProductFilter = (query: ListProductsQuery, search: ProductSearch | null): QueryFilter<Product> => {
+  const filter: QueryFilter<Product> = {};
+  const andFilters: QueryFilter<Product>[] = [];
 
   if (search) {
     andFilters.push(...search.filters);
@@ -159,7 +159,7 @@ const ensureCategoryExists = async (categoryId: string) => {
 };
 
 const ensureUniqueProductFields = async (input: { slug?: string; sku?: string; variantSkus?: string[] }, productId?: string) => {
-  const duplicateConditions: FilterQuery<Product>[] = [];
+  const duplicateConditions: QueryFilter<Product>[] = [];
   const skuValues = [input.sku, ...(input.variantSkus ?? [])].filter((value): value is string => Boolean(value));
 
   if (input.slug) {

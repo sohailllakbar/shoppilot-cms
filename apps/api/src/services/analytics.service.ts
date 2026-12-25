@@ -1,8 +1,8 @@
-import type { Types } from "mongoose";
+import type { QueryFilter, Types } from "mongoose";
 import { env } from "../config/env.js";
 import { CategoryModel } from "../models/category.model.js";
 import { CouponModel } from "../models/coupon.model.js";
-import { OrderModel, orderStatuses, paymentStatuses } from "../models/order.model.js";
+import { OrderModel, orderStatuses, paymentStatuses, type Order } from "../models/order.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { ReviewModel } from "../models/review.model.js";
 import { SettingsModel } from "../models/settings.model.js";
@@ -97,7 +97,7 @@ type ProductVelocityRow = { _id: Types.ObjectId; unitsSold: number };
 // default — orders created by QA/Postman/verify-*.ts scripts, tagged going
 // forward (see order.model.ts's orderSources comment; nothing retroactively
 // tags existing untagged orders, so those keep showing exactly as before).
-const notTestOrderFilter = { source: { $ne: "test" } };
+const notTestOrderFilter = { source: { $ne: "test" } } satisfies QueryFilter<Order>;
 
 // "Revenue" here is net of refunds: delivered orders whose payment was never
 // refunded. A delivered order that's later refunded must not keep counting
@@ -110,7 +110,7 @@ const revenueOrderFilter = {
   ...notTestOrderFilter,
   status: "delivered",
   paymentStatus: { $ne: "refunded" }
-};
+} satisfies QueryFilter<Order>;
 
 // The gross figure this filter excludes — surfaced separately so revenue
 // numbers stay honest about what was taken out, instead of a bare net total

@@ -82,14 +82,14 @@ const defaultHero = (pageKey: string) => ({
   transitionEffect: "fade",
   showDots: true,
   showArrows: true,
-  slides: [],
+  slides: [] as [],
   alwaysShow: true,
   startDate: null,
   endDate: null,
-  deviceVisibility: ["desktop", "tablet", "mobile"],
+  deviceVisibility: ["desktop", "tablet", "mobile"] as Array<"desktop" | "tablet" | "mobile">,
   headingTag: "h1",
   buttonAriaLabel: ""
-});
+} as const);
 
 const isScheduleValid = (hero: HeroSection) => {
   if (hero.alwaysShow !== false) return true;

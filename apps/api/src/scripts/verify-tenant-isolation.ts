@@ -66,19 +66,46 @@ const run = async () => {
       }
     );
 
-    await tenantContextStorage.run({ storeId: null, role: null, userId: null, isPlatformAdmin: false }, async () => {
-      let threw = false;
-      try {
-        await CategoryModel.find({});
-      } catch {
-        threw = true;
-      }
-      assert(threw, "a query with no storeId in context fails closed instead of returning all stores' data");
+    // Every filter below names a record made by this script, so a broken rule can only ever hit test data.
+    const onlyB = { _id: categoryB._id, slug: categoryB.slug };
+    const attempts: Array<[string, () => PromiseLike<unknown>, (result: unknown) => boolean]> = [
+      ["findOne", () => CategoryModel.findOne(onlyB), (result) => result === null],
+      ["countDocuments", () => CategoryModel.countDocuments(onlyB), (result) => result === 0],
+      ["distinct", () => CategoryModel.distinct("slug", onlyB), (result) => (result as unknown[]).length === 0],
+      ["aggregate", () => CategoryModel.aggregate([{ $match: onlyB }]), (result) => (result as unknown[]).length === 0],
+      ["findOneAndUpdate", () => CategoryModel.findOneAndUpdate(onlyB, { name: "Changed by A" }), (result) => result === null],
+      ["updateOne", () => CategoryModel.updateOne(onlyB, { name: "Changed by A" }), (result) => (result as { matchedCount: number }).matchedCount === 0],
+      ["updateMany", () => CategoryModel.updateMany(onlyB, { name: "Changed by A" }), (result) => (result as { matchedCount: number }).matchedCount === 0],
+      ["findOneAndDelete", () => CategoryModel.findOneAndDelete(onlyB), (result) => result === null],
+      ["deleteOne", () => CategoryModel.deleteOne(onlyB), (result) => (result as { deletedCount: number }).deletedCount === 0],
+      ["deleteMany", () => CategoryModel.deleteMany(onlyB), (result) => (result as { deletedCount: number }).deletedCount === 0]
+    ];
+
+    for (const [name, attempt, isBlocked] of attempts) {
+      await tenantContextStorage.run({ storeId: storeA._id.toString(), role: "store_admin", userId: null, isPlatformAdmin: false }, async () => {
+        assert(isBlocked(await attempt()), `${name} from store A does not reach store B's category`);
+      });
+      await tenantContextStorage.run({ storeId: null, role: null, userId: null, isPlatformAdmin: false }, async () => {
+        const failure = await Promise.resolve(attempt()).then(() => null, (error: unknown) => error);
+        assert(failure instanceof Error && failure.message === "Store context required", `${name} with no store in context is refused`);
+      });
+    }
+
+    await tenantContextStorage.run({ storeId: storeB._id.toString(), role: "store_admin", userId: null, isPlatformAdmin: false }, async () => {
+      const untouched = await CategoryModel.findById(categoryB._id);
+      assert(untouched?.name === "Store B Category", "store B's category is still there and unchanged");
+
+      const [inserted] = await CategoryModel.insertMany([
+        { name: "Store B Bulk", slug: `store-b-bulk-${Date.now()}`, createdBy: storeB._id, updatedBy: storeB._id }
+      ]);
+      if (inserted) createdCategoryIds.push(inserted._id);
+      assert(String(inserted?.storeId) === String(storeB._id), "insertMany stamps the current store");
+      assert(String(categoryB.storeId) === String(storeB._id), "create stamps the current store");
     });
 
     logger.info("All tenant isolation checks passed.");
   } finally {
-    await CategoryModel.deleteMany({ _id: { $in: createdCategoryIds } }).setOptions({ skipTenantScope: true });
+    if (createdCategoryIds.length) await CategoryModel.deleteMany({ _id: { $in: createdCategoryIds } }).setOptions({ skipTenantScope: true });
     await StoreModel.deleteMany({ _id: { $in: [storeA._id, storeB._id] } });
     await disconnectDatabase();
   }

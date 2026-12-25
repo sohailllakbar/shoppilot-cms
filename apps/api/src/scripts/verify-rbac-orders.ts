@@ -14,12 +14,12 @@
 import { connectDatabase, disconnectDatabase } from "../config/database.js";
 import { tenantContextStorage } from "../context/tenant-context.js";
 import { CategoryModel } from "../models/category.model.js";
-import { OrderModel } from "../models/order.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { type StaffTier, UserModel } from "../models/user.model.js";
 import { signAuthToken } from "../utils/jwt.js";
 import { logger } from "../utils/logger.js";
+import { removeTestStore } from "./removeTestStore.js";
 
 const API_BASE_URL = process.env.API_BASE_URL ?? "http://localhost:4000";
 
@@ -77,23 +77,28 @@ const run = async () => {
         assert((await call(tier, "GET", "/api/orders")) === 200, `${tier} can GET /api/orders (200)`);
       }
 
-      // Create one real order (via the guest path, outside any tier check) to
-      // update/delete — x-store-slug routes it into this disposable store
-      // rather than falling back to the process's DEFAULT_STORE_ID.
-      const orderRes = await fetch(`${API_BASE_URL}/api/orders`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-store-slug": store.slug },
-        body: JSON.stringify({
-          customerName: "RBAC Verify Buyer",
-          customerEmail: "rbac-verify-buyer@example.invalid",
-          customerPhone: "0000000000",
-          shippingAddress: "1 Verify Street",
-          items: [{ product: product.id, name: product.name, price: 1000, quantity: 1 }],
-          deliveryFee: 0,
-          discount: 0,
-          paymentMethod: "cash_on_delivery"
-        })
-      });
+      // This route accepts prices and payment status from the caller, so a
+      // stranger, a viewer and a staff member must all be refused.
+      const placeOrder = (token?: string) =>
+        fetch(`${API_BASE_URL}/api/orders`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-store-slug": store.slug, ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+          body: JSON.stringify({
+            customerName: "RBAC Verify Buyer",
+            customerEmail: "rbac-verify-buyer@example.invalid",
+            customerPhone: "0000000000",
+            shippingAddress: "1 Verify Street",
+            items: [{ product: product.id, name: product.name, price: 1000, quantity: 1 }],
+            deliveryFee: 0,
+            discount: 0,
+            paymentMethod: "cash_on_delivery"
+          })
+        });
+      assert((await placeOrder()).status === 401, "a stranger cannot create an order with their own prices (401)");
+      assert((await placeOrder(tokensByTier.get("viewer"))).status === 403, "viewer is denied POST /api/orders (403)");
+      assert((await placeOrder(tokensByTier.get("staff"))).status === 403, "staff is denied POST /api/orders (403)");
+      const orderRes = await placeOrder(tokensByTier.get("manager"));
+      assert(orderRes.status === 201, "manager can create an order (201)");
       const orderBody = (await orderRes.json()) as { data: { order: { _id: string } } };
       const orderId = orderBody.data.order._id;
 
@@ -109,11 +114,7 @@ const run = async () => {
       assert((await call("manager", "DELETE", `/api/orders/${orderId}`)) === 200, "manager CAN delete an order (200)");
     });
   } finally {
-    await OrderModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await ProductModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await CategoryModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await UserModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await StoreModel.deleteOne({ _id: store._id });
+    await removeTestStore(store);
   }
 };
 

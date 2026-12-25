@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import {
   NotificationModel,
   type Notification,
@@ -37,7 +37,7 @@ const activeExpiryFilter = () => {
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const relevantNotificationFilter = (auth: AuthContext): FilterQuery<Notification> => ({
+const relevantNotificationFilter = (auth: AuthContext): QueryFilter<Notification> => ({
   $or: [
     { recipientType: "all_admins" },
     { recipientType: "specific_user", recipient: auth.userId },
@@ -65,14 +65,14 @@ const buildSearchFilter = (search?: string) => {
   };
 };
 
-const buildListFilter = (query: ListNotificationsQuery): FilterQuery<Notification> => {
-  const filters: FilterQuery<Notification>[] = [buildSearchFilter(query.search)];
+const buildListFilter = (query: ListNotificationsQuery): QueryFilter<Notification> => {
+  const filters: QueryFilter<Notification>[] = [buildSearchFilter(query.search)];
 
   if (!query.includeExpired) {
     filters.push(activeExpiryFilter());
   }
 
-  const exactFilter: FilterQuery<Notification> = {};
+  const exactFilter: QueryFilter<Notification> = {};
 
   if (query.type) exactFilter.type = query.type;
   if (query.category) exactFilter.category = query.category;
@@ -100,14 +100,14 @@ const buildMyFilter = (
   query: ListMyNotificationsQuery | ListUnreadNotificationsQuery,
   forceUnread = false,
   includeExpired = false
-): FilterQuery<Notification> => {
-  const filters: FilterQuery<Notification>[] = [relevantNotificationFilter(auth)];
+): QueryFilter<Notification> => {
+  const filters: QueryFilter<Notification>[] = [relevantNotificationFilter(auth)];
 
   if (!includeExpired) {
     filters.push(activeExpiryFilter());
   }
 
-  const exactFilter: FilterQuery<Notification> = {};
+  const exactFilter: QueryFilter<Notification> = {};
 
   if ("isRead" in query && typeof query.isRead === "boolean") exactFilter.isRead = query.isRead;
   if (forceUnread) exactFilter.isRead = false;
@@ -123,7 +123,7 @@ const buildNotificationSort = (query: Pick<ListNotificationsQuery, "sortBy" | "s
   [query.sortBy]: query.sortOrder === "asc" ? 1 : -1
 });
 
-const getSummary = async (filter: FilterQuery<Notification>) => {
+const getSummary = async (filter: QueryFilter<Notification>) => {
   const [total, unread, read, urgent, high] = await Promise.all([
     NotificationModel.countDocuments(filter),
     NotificationModel.countDocuments({ $and: [filter, { isRead: false }] }),
@@ -308,7 +308,7 @@ export const markAllNotificationsRead = async (
   auth: AuthContext,
   query: MarkAllNotificationsReadQuery
 ) => {
-  const filter: FilterQuery<Notification> = {
+  const filter: QueryFilter<Notification> = {
     $and: [
       relevantNotificationFilter(auth),
       { isRead: false },
@@ -362,7 +362,7 @@ export const clearReadNotifications = async (auth: AuthContext, query: ClearRead
     throw new ApiError(403, "Only super admin can clear all read notifications");
   }
 
-  const filter: FilterQuery<Notification> =
+  const filter: QueryFilter<Notification> =
     query.scope === "all"
       ? { isRead: true }
       : {

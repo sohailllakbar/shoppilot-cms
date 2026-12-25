@@ -21,7 +21,7 @@ const run = async () => {
   await connectDatabase();
 
   const filter = {
-    role: { $in: ["store_admin", "super_admin"] },
+    role: { $in: ["store_admin" as const, "super_admin" as const] },
     $or: [{ staffTier: { $exists: false } }, { staffTier: null }]
   };
 
@@ -47,7 +47,7 @@ const run = async () => {
   logger.info(`Backfilled ${result.modifiedCount} account(s) to staffTier: "owner".`);
 
   const remaining = await UserModel.countDocuments({
-    role: { $in: ["store_admin", "super_admin"] },
+    role: { $in: ["store_admin" as const, "super_admin" as const] },
     $or: [{ staffTier: { $exists: false } }, { staffTier: null }]
   }).setOptions({ skipTenantScope: true });
 

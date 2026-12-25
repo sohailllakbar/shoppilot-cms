@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { NavigationItemModel, type NavigationItem } from "../models/navigation.model.js";
 import { ApiError } from "../utils/api-error.js";
 import type {
@@ -11,8 +11,8 @@ import type {
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const buildFilter = (query: ListNavigationItemsQuery): FilterQuery<NavigationItem> => {
-  const filter: FilterQuery<NavigationItem> = {};
+const buildFilter = (query: ListNavigationItemsQuery): QueryFilter<NavigationItem> => {
+  const filter: QueryFilter<NavigationItem> = {};
   if (query.location) filter.location = query.location;
   if (typeof query.isActive === "boolean") filter.isActive = query.isActive;
   if (query.parentId) filter.parentId = query.parentId;

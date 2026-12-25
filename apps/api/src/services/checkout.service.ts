@@ -272,6 +272,8 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
     const lowStockCrossings: Array<{ name: string; productId: Types.ObjectId; stockAfter: number }> = [];
 
     await session.withTransaction(async () => {
+      // The database may run this more than once; only the last run counts.
+      lowStockCrossings.length = 0;
       const cart = await getCartOrFail(userId, session);
       const items = await buildCheckoutItems(cart, session);
       const totals = await calculateCheckoutTotals(items, input);

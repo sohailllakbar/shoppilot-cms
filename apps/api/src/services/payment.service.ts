@@ -1,7 +1,7 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { InvoiceModel } from "../models/invoice.model.js";
 import { OrderModel } from "../models/order.model.js";
-import { PaymentHistoryModel } from "../models/paymentHistory.model.js";
+import { PaymentHistoryModel, type PaymentHistory } from "../models/paymentHistory.model.js";
 import { PaymentTransactionModel, type PaymentTransaction } from "../models/paymentTransaction.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
@@ -21,15 +21,7 @@ import type {
   UpdatePaymentStatusInput
 } from "../validations/payment.validation.js";
 
-type PaymentSnapshot = {
-  _id?: unknown;
-  transactionNumber?: string;
-  orderId?: unknown;
-  invoiceId?: unknown;
-  paymentStatus: string;
-  amount: number;
-  refundedAmount: number;
-};
+type PaymentSnapshot = Pick<PaymentTransaction, "_id" | "transactionNumber" | "orderId" | "invoiceId" | "paymentStatus" | "amount" | "refundedAmount">;
 
 const snapshotPayment = (payment: PaymentTransaction): PaymentSnapshot => ({
   _id: payment._id,
@@ -48,7 +40,7 @@ export const generatePaymentTransactionNumber = async (prefix = "PAY") => {
 const createPaymentHistory = async (input: {
   oldPayment?: PaymentSnapshot | null;
   newPayment: PaymentSnapshot;
-  actionType: string;
+  actionType: PaymentHistory["actionType"];
   reason?: string;
   note?: string;
   performedBy: string;
@@ -206,8 +198,8 @@ export const createPaymentTransaction = async (input: CreatePaymentInput, userId
   return payment;
 };
 
-const buildFilter = (query: ListPaymentsQuery): FilterQuery<PaymentTransaction> => {
-  const filter: FilterQuery<PaymentTransaction> = {};
+const buildFilter = (query: ListPaymentsQuery): QueryFilter<PaymentTransaction> => {
+  const filter: QueryFilter<PaymentTransaction> = {};
   if (query.paymentStatus) filter.paymentStatus = query.paymentStatus;
   if (query.paymentMethod) filter.paymentMethod = query.paymentMethod;
   if (query.paymentProvider) filter.paymentProvider = query.paymentProvider;
@@ -232,7 +224,7 @@ const buildFilter = (query: ListPaymentsQuery): FilterQuery<PaymentTransaction> 
   return filter;
 };
 
-const getListSummary = async (filter: FilterQuery<PaymentTransaction> = {}) => {
+const getListSummary = async (filter: QueryFilter<PaymentTransaction> = {}) => {
   const payments = await PaymentTransactionModel.find(filter).select("paymentStatus amount refundedAmount");
   return payments.reduce(
     (summary, payment) => {
@@ -365,7 +357,7 @@ export const markPaymentAsRefunded = async (id: string, input: MarkPaymentRefund
 };
 
 export const getPaymentSummary = async (query: PaymentSummaryQuery) => {
-  const filter: FilterQuery<PaymentTransaction> = {};
+  const filter: QueryFilter<PaymentTransaction> = {};
   if (query.dateFrom || query.dateTo) filter.transactionDate = { ...(query.dateFrom ? { $gte: query.dateFrom } : {}), ...(query.dateTo ? { $lte: query.dateTo } : {}) };
   const [summary, recentPayments] = await Promise.all([getListSummary(filter), PaymentTransactionModel.find(filter).sort({ createdAt: -1 }).limit(10)]);
   return {
@@ -392,7 +384,7 @@ export const deletePaymentTransaction = async (id: string, query: DeletePaymentQ
   await PaymentTransactionModel.findByIdAndDelete(id);
 };
 
-const receivedStatuses = ["paid", "verified", "partially_refunded", "refunded"];
+const receivedStatuses: PaymentTransaction["paymentStatus"][] = ["paid", "verified", "partially_refunded", "refunded"];
 const orderPageSource = "order_page";
 const paymentDetailsByOrderMethod = {
   cash_on_delivery: { paymentMethod: "cod", paymentProvider: "cod" },

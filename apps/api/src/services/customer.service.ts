@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { CartModel } from "../models/cart.model.js";
 import { ContactMessageModel } from "../models/contactMessage.model.js";
 import { CustomerProfileModel } from "../models/customerProfile.model.js";
@@ -164,7 +164,7 @@ const buildEmailCustomerResponse = async (email: string, adminId?: string | null
 };
 
 export const listCustomers = async (query: ListCustomersQuery, adminId?: string | null) => {
-  const filter: FilterQuery<UserDocument> = { role: "customer" };
+  const filter: QueryFilter<UserDocument> = { role: "customer" };
   if (query.search) {
     const pattern = new RegExp(escapeRegex(query.search), "i");
     filter.$or = [{ name: pattern }, { email: pattern }];
@@ -172,7 +172,7 @@ export const listCustomers = async (query: ListCustomersQuery, adminId?: string 
   if (query.isActive !== undefined) filter.isActive = query.isActive;
 
   if (query.status || query.tag) {
-    const profileFilter: FilterQuery<unknown> = {};
+    const profileFilter: QueryFilter<unknown> = {};
     if (query.status) profileFilter.status = query.status;
     if (query.tag) profileFilter.tags = query.tag;
     const profiles = await CustomerProfileModel.find(profileFilter).select("email");

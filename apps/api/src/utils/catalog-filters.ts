@@ -1,4 +1,4 @@
-import type { FilterQuery } from "mongoose";
+import type { QueryFilter } from "mongoose";
 import type { Product } from "../models/product.model.js";
 import { escapeRegex } from "./search.js";
 
@@ -13,7 +13,7 @@ export const splitChoices = (value?: string): string[] => [...new Set((value ?? 
  * Products a shopper can really get in the chosen size and colour. When each combination has its own
  * stock, one combination must have both, and be in stock: "M in Black", not "M in White, L in Black".
  */
-export const choiceFilters = (query: { size?: string; color?: string }): FilterQuery<Product>[] => {
+export const choiceFilters = (query: { size?: string; color?: string }): QueryFilter<Product>[] => {
   const wanted = (["size", "color"] as const).flatMap((kind) => {
     const labels = splitChoices(query[kind]);
     return labels.length ? [{ kind, name: kindPattern[kind], label: new RegExp(`^(${labels.map(escapeRegex).join("|")})$`, "i") }] : [];

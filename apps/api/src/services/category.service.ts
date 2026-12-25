@@ -1,4 +1,4 @@
-import type { FilterQuery } from "mongoose";
+import type { QueryFilter } from "mongoose";
 import { CategoryModel, type Category } from "../models/category.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
@@ -13,8 +13,8 @@ type MutationContext = {
   userId: string;
 };
 
-const buildCategoryFilter = (query: ListCategoriesQuery): FilterQuery<Category> => {
-  const filter: FilterQuery<Category> = {};
+const buildCategoryFilter = (query: ListCategoriesQuery): QueryFilter<Category> => {
+  const filter: QueryFilter<Category> = {};
 
   if (query.search) {
     const searchPattern = new RegExp(escapeRegex(query.search), "i");

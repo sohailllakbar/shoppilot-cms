@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { TaxCalculationLogModel } from "../models/taxCalculationLog.model.js";
 import { TaxRuleModel, type TaxRule } from "../models/taxRule.model.js";
 import { ApiError } from "../utils/api-error.js";
@@ -39,8 +39,8 @@ const isCurrentRule = () => {
   return { $and: [{ $or: [{ startsAt: null }, { startsAt: { $lte: now } }] }, { $or: [{ endsAt: null }, { endsAt: { $gte: now } }] }] };
 };
 
-const buildRuleFilter = (query: ListTaxRulesQuery): FilterQuery<TaxRule> => {
-  const filter: FilterQuery<TaxRule> = {};
+const buildRuleFilter = (query: ListTaxRulesQuery): QueryFilter<TaxRule> => {
+  const filter: QueryFilter<TaxRule> = {};
   if (query.ruleType) filter.ruleType = query.ruleType;
   if (query.feeType) filter.feeType = query.feeType;
   if (query.calculationType) filter.calculationType = query.calculationType;
@@ -94,7 +94,7 @@ export const listTaxRules = async (query: ListTaxRulesQuery) => {
 };
 
 export const listActiveTaxRules = async (query: ActiveTaxRulesQuery) => {
-  const filter: FilterQuery<TaxRule> = { isActive: true, ...isCurrentRule() };
+  const filter: QueryFilter<TaxRule> = { isActive: true, ...isCurrentRule() };
   if (query.country) filter.country = { $in: ["", normalize(query.country)] };
   if (query.province) filter.province = { $in: ["", normalize(query.province)] };
   if (query.city) filter.city = { $in: ["", normalize(query.city)] };

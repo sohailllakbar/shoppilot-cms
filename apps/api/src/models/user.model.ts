@@ -143,14 +143,10 @@ userSchema.index(
 // of this plugin's automatic query scoping for that one call.
 userSchema.plugin(tenantScopePlugin);
 
-userSchema.pre("save", async function hashPassword(next) {
-  if (!this.isModified("password")) {
-    next();
-    return;
-  }
+userSchema.pre("save", async function hashPassword() {
+  if (!this.isModified("password")) return;
 
   this.password = await bcrypt.hash(this.password, 12);
-  next();
 });
 
 userSchema.methods.comparePassword = function comparePassword(candidatePassword: string) {

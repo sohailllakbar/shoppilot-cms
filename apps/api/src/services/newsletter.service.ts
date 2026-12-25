@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { NewsletterSubscriberModel, type NewsletterSubscriber } from "../models/newsletter.model.js";
 import { ApiError } from "../utils/api-error.js";
 import type {
@@ -37,8 +37,8 @@ const buildSubscriberSearchFilter = (search?: string) => {
   };
 };
 
-const buildSubscriberFilter = (query: ListSubscribersQuery): FilterQuery<NewsletterSubscriber> => {
-  const filter: FilterQuery<NewsletterSubscriber> = {
+const buildSubscriberFilter = (query: ListSubscribersQuery): QueryFilter<NewsletterSubscriber> => {
+  const filter: QueryFilter<NewsletterSubscriber> = {
     ...buildSubscriberSearchFilter(query.search)
   };
 
@@ -127,7 +127,7 @@ export const listSubscribers = async (query: ListSubscribersQuery) => {
 };
 
 export const listActiveSubscribers = async (query: ListActiveSubscribersQuery) => {
-  const filter: FilterQuery<NewsletterSubscriber> = {
+  const filter: QueryFilter<NewsletterSubscriber> = {
     status: "subscribed",
     acceptsMarketing: true,
     ...buildSubscriberSearchFilter(query.search)

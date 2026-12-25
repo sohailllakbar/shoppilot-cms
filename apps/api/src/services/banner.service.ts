@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { BannerModel, type Banner } from "../models/banner.model.js";
 import { CategoryModel } from "../models/category.model.js";
 import { ProductModel } from "../models/product.model.js";
@@ -17,8 +17,8 @@ const populateBannerRelations = [
   { path: "linkedCategory", select: "name slug image isActive" }
 ];
 
-const buildBannerFilter = (query: ListBannersQuery): FilterQuery<Banner> => {
-  const filter: FilterQuery<Banner> = {};
+const buildBannerFilter = (query: ListBannersQuery): QueryFilter<Banner> => {
+  const filter: QueryFilter<Banner> = {};
 
   if (query.type) {
     filter.type = query.type;
@@ -57,9 +57,9 @@ const buildBannerSort = (query: ListBannersQuery): Record<string, SortOrder> => 
   return { sortOrder: 1, [query.sortBy]: direction };
 };
 
-const buildActiveBannerFilter = (query: ListActiveBannersQuery): FilterQuery<Banner> => {
+const buildActiveBannerFilter = (query: ListActiveBannersQuery): QueryFilter<Banner> => {
   const now = new Date();
-  const filter: FilterQuery<Banner> = {
+  const filter: QueryFilter<Banner> = {
     isActive: true,
     $and: [
       { $or: [{ startDate: null }, { startDate: { $lte: now } }] },

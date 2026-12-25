@@ -12,12 +12,12 @@ import { tenantContextStorage } from "../context/tenant-context.js";
 import { CategoryModel } from "../models/category.model.js";
 import { CouponModel } from "../models/coupon.model.js";
 import { ProductModel } from "../models/product.model.js";
-import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 import { getOnboardingStatus } from "../services/analytics.service.js";
 import { dismissOnboarding } from "../services/settings.service.js";
 import { logger } from "../utils/logger.js";
+import { removeTestStore } from "./removeTestStore.js";
 
 const assert = (condition: boolean, message: string) => {
   if (!condition) throw new Error(`FAILED: ${message}`);
@@ -50,7 +50,7 @@ const run = async () => {
       assert(stepDone(afterProduct.steps, "add-product") === true, "creating a product marks that step done");
       assert(afterProduct.completedCount === initial.completedCount + 2, "two more steps are now complete");
 
-      await CouponModel.create({ code: `VERIFYONB${Date.now()}`, title: "Verify Coupon", discountType: "percentage", discountValue: 10, createdBy: admin._id, updatedBy: admin._id });
+      await CouponModel.create({ code: `VERIFYONB${Date.now()}`, title: "Verify Coupon", discountType: "percentage", discountValue: 10 });
       const afterCoupon = await getOnboardingStatus();
       assert(stepDone(afterCoupon.steps, "create-coupon") === true, "creating a coupon marks that step done");
 
@@ -62,12 +62,7 @@ const run = async () => {
       assert(afterDismiss.completedCount === initial.completedCount + 3, "dismissal does not change step completion — the two are independent");
     });
   } finally {
-    await SettingsModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await CouponModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await ProductModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await CategoryModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await UserModel.deleteMany({ storeId: store._id }).setOptions({ skipTenantScope: true });
-    await StoreModel.deleteOne({ _id: store._id });
+    await removeTestStore(store);
   }
 };
 

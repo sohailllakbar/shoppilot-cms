@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { BannerModel } from "../models/banner.model.js";
 import { CategoryModel } from "../models/category.model.js";
 import { PageSectionModel, type PageSection } from "../models/pageSection.model.js";
@@ -20,8 +20,8 @@ const populateSectionRelations = [
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const buildFilter = (query: ListPageSectionsQuery): FilterQuery<PageSection> => {
-  const filter: FilterQuery<PageSection> = {};
+const buildFilter = (query: ListPageSectionsQuery): QueryFilter<PageSection> => {
+  const filter: QueryFilter<PageSection> = {};
   if (query.pageKey) filter.pageKey = query.pageKey.toLowerCase();
   if (query.type) filter.type = query.type;
   if (typeof query.isActive === "boolean") filter.isActive = query.isActive;

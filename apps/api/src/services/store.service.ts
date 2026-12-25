@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import mongoose, { type FilterQuery } from "mongoose";
+import mongoose, { type QueryFilter } from "mongoose";
 import { tenantContextStorage } from "../context/tenant-context.js";
 import { ProductModel } from "../models/product.model.js";
 import { StoreModel, type Store } from "../models/store.model.js";
@@ -69,8 +69,8 @@ export const createStore = async (input: CreateStoreInput, actor: Actor) => {
   return store;
 };
 
-const buildStoreFilter = (query: ListStoresQuery): FilterQuery<Store> => {
-  const filter: FilterQuery<Store> = {};
+const buildStoreFilter = (query: ListStoresQuery): QueryFilter<Store> => {
+  const filter: QueryFilter<Store> = {};
 
   if (query.search) {
     const searchPattern = new RegExp(escapeRegex(query.search), "i");
@@ -232,14 +232,11 @@ export const deleteStore = async (id: string, input: DeleteStoreInput, actor: Ac
 
   try {
     await session.withTransaction(async () => {
-      await Promise.all(
-        tenantScopedModels.map((model) =>
-          model
-            .deleteMany({ storeId: store._id })
-            .session(session)
-            .setOptions({ skipTenantScope: true })
-        )
-      );
+      // One at a time: a transaction cannot run several operations at once, and
+      // doing so makes the delete fail at random.
+      for (const model of tenantScopedModels) {
+        await model.deleteMany({ storeId: store._id }).session(session).setOptions({ skipTenantScope: true });
+      }
 
       await StoreModel.deleteOne({ _id: store._id }).session(session);
     });

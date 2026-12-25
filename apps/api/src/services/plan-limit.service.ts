@@ -24,7 +24,7 @@ export const PLAN_LIMITS: Record<StorePlan, PlanLimits> = {
 
 export const getPlanLimits = (plan: StorePlan): PlanLimits => PLAN_LIMITS[plan];
 
-const staffRoleFilter = { role: { $in: ["super_admin", "store_admin"] } };
+const staffRoleFilter = { role: { $in: ["super_admin" as const, "store_admin" as const] } };
 
 const getStoreOrFail = async (storeId: string) => {
   const store = await StoreModel.findById(storeId);

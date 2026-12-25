@@ -1,4 +1,4 @@
-import type { FilterQuery } from "mongoose";
+import type { QueryFilter, Types } from "mongoose";
 import { ProductModel } from "../models/product.model.js";
 import { ReviewModel, type Review } from "../models/review.model.js";
 import { ApiError } from "../utils/api-error.js";
@@ -42,8 +42,8 @@ const ensureProductExists = async (productId: string) => {
   }
 };
 
-const buildReviewFilter = async (query: ListReviewsQuery): Promise<FilterQuery<Review>> => {
-  const filter: FilterQuery<Review> = {};
+const buildReviewFilter = async (query: ListReviewsQuery): Promise<QueryFilter<Review>> => {
+  const filter: QueryFilter<Review> = {};
 
   if (query.status) {
     filter.status = query.status;
@@ -60,7 +60,7 @@ const buildReviewFilter = async (query: ListReviewsQuery): Promise<FilterQuery<R
     })
       .select("_id")
       .limit(100)
-      .lean<{ _id: unknown }[]>();
+      .lean<{ _id: Types.ObjectId }[]>();
     const productIds = matchingProducts.map((product) => product._id);
 
     filter.$or = [
@@ -227,7 +227,7 @@ export const listReviewsByProduct = async (productId: string, query: ListProduct
   await ensureProductExists(productId);
 
   const skip = (query.page - 1) * query.limit;
-  const filter: FilterQuery<Review> = {
+  const filter: QueryFilter<Review> = {
     product: productId,
     status: "approved"
   };

@@ -1,4 +1,4 @@
-import mongoose, { type ClientSession, type FilterQuery, type HydratedDocument, type Types } from "mongoose";
+import mongoose, { type ClientSession, type QueryFilter, type HydratedDocument, type Types } from "mongoose";
 import { OrderModel, type Order } from "../models/order.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { logger } from "../utils/logger.js";
@@ -48,13 +48,13 @@ export const outstandingOrderFilter = {
   status: { $ne: "cancelled" },
   paymentStatus: { $in: ["unpaid", "failed"] },
   source: { $ne: "test" }
-};
+} satisfies QueryFilter<Order>;
 
-export const buildOrderFilter = (query: Pick<ListOrdersQuery, "status" | "search" | "payment">): FilterQuery<Order> => {
-  const filter: FilterQuery<Order> = {};
+export const buildOrderFilter = (query: Pick<ListOrdersQuery, "status" | "search" | "payment">): QueryFilter<Order> => {
+  const filter: QueryFilter<Order> = {};
 
   // Inside $and, so it narrows the chosen status instead of being replaced by it.
-  if (query.payment === "outstanding") filter.$and = [outstandingOrderFilter as FilterQuery<Order>];
+  if (query.payment === "outstanding") filter.$and = [outstandingOrderFilter as QueryFilter<Order>];
   else if (query.payment) filter.paymentStatus = query.payment;
 
   if (query.status) {
@@ -65,7 +65,7 @@ export const buildOrderFilter = (query: Pick<ListOrdersQuery, "status" | "search
     const normalizedSearch = query.search.trim();
     const orderNumberSearch = normalizedSearch.replace(/^ord-/i, "");
     const searchPattern = new RegExp(escapeRegex(normalizedSearch), "i");
-    const searchConditions: FilterQuery<Order>[] = [
+    const searchConditions: QueryFilter<Order>[] = [
       { customerName: searchPattern },
       { customerEmail: searchPattern },
       { customerPhone: searchPattern }
@@ -80,7 +80,7 @@ export const buildOrderFilter = (query: Pick<ListOrdersQuery, "status" | "search
             options: "i"
           }
         }
-      } as FilterQuery<Order>);
+      } as QueryFilter<Order>);
     }
 
     filter.$or = searchConditions;
@@ -215,6 +215,8 @@ export const createOrder = async (input: CreateOrderInput) => {
     const lowStockCrossings: Array<{ name: string; productId: Types.ObjectId; stockAfter: number }> = [];
 
     await session.withTransaction(async () => {
+      // The database may run this more than once; only the last run counts.
+      lowStockCrossings.length = 0;
       for (const item of summary.items) {
         const { productName, productObjectId, stockBefore } = await reserveProductStock(
           item.product,

@@ -1,4 +1,4 @@
-import type { FilterQuery } from "mongoose";
+import type { QueryFilter } from "mongoose";
 import { AnnouncementBarSettingsModel, AnnouncementItemModel, type AnnouncementItem } from "../models/announcementBar.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { getStoreTimeZone } from "./settings.service.js";
@@ -58,8 +58,8 @@ const normalizeItemDates = async <T extends { alwaysShow?: boolean; startDate?: 
   };
 };
 
-const buildAdminItemFilter = (query: ListAnnouncementItemsQuery): FilterQuery<AnnouncementItem> => {
-  const filter: FilterQuery<AnnouncementItem> = {};
+const buildAdminItemFilter = (query: ListAnnouncementItemsQuery): QueryFilter<AnnouncementItem> => {
+  const filter: QueryFilter<AnnouncementItem> = {};
 
   if (typeof query.isActive === "boolean") {
     filter.isActive = query.isActive;

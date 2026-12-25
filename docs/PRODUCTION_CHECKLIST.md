@@ -34,6 +34,7 @@ Run through this before pointing a real domain at a client store.
 - **Rate limiting is per API instance** (in memory). Running several instances means each counts separately; move to a shared store (for example Redis) if you scale out.
 - **Public answers are kept in each API instance for up to one minute.** Saving in the admin clears them at once on the instance that saved. With several instances, or a change made directly in the database, shoppers can see the old version for up to a minute.
 - **Storefront is a client-rendered SPA.** `pnpm --filter @shoppilot/storefront start` adds titles, preview tags and product data to each page, but the page body still needs JavaScript. A static-only host gets none of these tags and no `sitemap.xml`.
+- **One known security report is left open on purpose** (`pnpm audit --prod`, checked 25 December 2026). `zod` 3 can use a lot of memory when it checks a very large request. The fix needs zod 4, which means rewriting every validation file. Until then the risk is small: the API refuses request bodies over 1 MB before zod sees them, and sign-in, checkout and the public forms limit how often one visitor can send them. Move to zod 4 as its own task.
 
 ## 5. Checks to run on every release
 
@@ -43,4 +44,7 @@ pnpm --filter @shoppilot/api exec vitest run
 pnpm --filter @shoppilot/storefront exec tsc --noEmit
 pnpm --filter @shoppilot/storefront run build
 pnpm --filter @shoppilot/admin exec tsc --noEmit
+pnpm audit --prod
 ```
+
+The `apps/api/src/scripts/verify-*.ts` files test the API against a real database. Each one makes a temporary store and deletes it. Run `verify-tenant-isolation.ts` after any change to the database package or to `tenant-scope.plugin.ts`: it proves that one store cannot read, change or delete another store's data.

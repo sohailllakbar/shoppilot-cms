@@ -1,7 +1,7 @@
-import type { FilterQuery, HydratedDocument, SortOrder } from "mongoose";
+import type { QueryFilter, HydratedDocument, SortOrder } from "mongoose";
 import { InvoiceModel } from "../models/invoice.model.js";
 import { OrderModel } from "../models/order.model.js";
-import { ReturnRequestHistoryModel } from "../models/returnRequestHistory.model.js";
+import { ReturnRequestHistoryModel, type ReturnRequestHistory } from "../models/returnRequestHistory.model.js";
 import { ReturnRequestModel, type ReturnRequest } from "../models/returnRequest.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { nextDocumentNumber } from "../utils/document-number.js";
@@ -20,17 +20,7 @@ import type {
   UpdateReturnRequestStatusInput
 } from "../validations/return.validation.js";
 
-type ReturnRequestHistorySnapshot = {
-  _id?: unknown;
-  requestNumber?: string;
-  orderId?: unknown;
-  invoiceId?: unknown;
-  requestStatus: string;
-  refundStatus: string;
-  returnStatus: string;
-  approvedRefundAmount: number;
-  refundedAmount: number;
-};
+type ReturnRequestHistorySnapshot = Pick<ReturnRequest, "_id" | "requestNumber" | "orderId" | "invoiceId" | "requestStatus" | "refundStatus" | "returnStatus" | "approvedRefundAmount" | "refundedAmount">;
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -50,7 +40,7 @@ export const generateReturnRequestNumber = async (prefix = "RET") => {
   return nextDocumentNumber(prefix, async (pattern) => (await ReturnRequestModel.findOne({ requestNumber: pattern }).sort({ requestNumber: -1 }).select("requestNumber").lean())?.requestNumber);
 };
 
-export const getDefaultStatusesByRequestType = (requestType: string) => {
+export const getDefaultStatusesByRequestType = (requestType: string): Pick<ReturnRequest, "requestStatus" | "refundStatus" | "returnStatus"> => {
   const noReturn = ["refund", "cancellation_refund", "partial_refund"].includes(requestType);
   const noRefund = requestType === "exchange";
   return {
@@ -73,7 +63,7 @@ export const calculateReturnAmounts = (input: CreateReturnRequestInput) => ({
 export const createReturnRequestHistory = async (input: {
   oldRequest?: ReturnRequestHistorySnapshot | null;
   newRequest: ReturnRequestHistorySnapshot;
-  actionType: string;
+  actionType: ReturnRequestHistory["actionType"];
   performedBy?: string | null;
   reason?: string;
   note?: string;
@@ -137,8 +127,8 @@ export const createReturnRequest = async (input: CreateReturnRequestInput, userI
   return request;
 };
 
-const buildFilter = (query: ListReturnRequestsQuery): FilterQuery<ReturnRequest> => {
-  const filter: FilterQuery<ReturnRequest> = {};
+const buildFilter = (query: ListReturnRequestsQuery): QueryFilter<ReturnRequest> => {
+  const filter: QueryFilter<ReturnRequest> = {};
   if (query.requestType) filter.requestType = query.requestType;
   if (query.requestStatus) filter.requestStatus = query.requestStatus;
   if (query.refundStatus) filter.refundStatus = query.refundStatus;
@@ -156,7 +146,7 @@ const buildFilter = (query: ListReturnRequestsQuery): FilterQuery<ReturnRequest>
   return filter;
 };
 
-const getSummary = async (filter: FilterQuery<ReturnRequest> = {}) => {
+const getSummary = async (filter: QueryFilter<ReturnRequest> = {}) => {
   const requests = await ReturnRequestModel.find(filter).select("requestStatus requestedRefundAmount approvedRefundAmount refundedAmount");
   return requests.reduce((summary, request) => {
     summary.total += 1;
@@ -293,7 +283,7 @@ export const markRefundProcessed = async (id: string, input: MarkReturnRefundedI
 };
 
 export const getReturnRequestSummary = async (query: { dateFrom?: Date; dateTo?: Date }) => {
-  const filter: FilterQuery<ReturnRequest> = {};
+  const filter: QueryFilter<ReturnRequest> = {};
   if (query.dateFrom || query.dateTo) filter.requestDate = { ...(query.dateFrom ? { $gte: query.dateFrom } : {}), ...(query.dateTo ? { $lte: query.dateTo } : {}) };
   const [summary, recentRequests] = await Promise.all([getSummary(filter), ReturnRequestModel.find(filter).sort({ createdAt: -1 }).limit(10)]);
   return {

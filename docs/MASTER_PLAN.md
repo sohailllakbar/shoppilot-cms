@@ -22,7 +22,7 @@ Status: `[ ]` to do, `[~]` in progress, `[x]` done.
 | | Task | Done when |
 | --- | --- | --- |
 | [x] | **1. Honest product page preview.** Show the store's own products in the Product Detail builder, not made-up ones. | The preview and the real product page agree on price, stock, sizes and photos, on phone, tablet and computer. |
-| [~] | **2. Security updates.** Update the outside packages with known security problems (74 reports, 6 critical). | No critical or high report is left in the packages that run in production, or each one left has a written reason. |
+| [x] | **2. Security updates.** Update the outside packages with known security problems (74 reports, 6 critical). | No critical or high report is left in the packages that run in production, or each one left has a written reason. |
 | [ ] | **3. Automatic checks on GitHub.** Types, lint, tests and builds run on every pull request. | A pull request shows green checks, and a deliberate mistake would turn them red. |
 | [ ] | **4. Publish the work.** Push the branch, open the pull request, merge. | `main` on GitHub holds all the work and the old pull request 2 is settled. |
 

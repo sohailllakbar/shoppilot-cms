@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { SettingsModel } from "../models/settings.model.js";
 import { ShippingZoneModel, type ShippingZone } from "../models/shippingZone.model.js";
 import { ApiError } from "../utils/api-error.js";
@@ -49,8 +49,8 @@ const preparePayload = (input: CreateShippingZoneInput | UpdateShippingZoneInput
   ...(input.province ? { province: input.province.trim() } : {})
 });
 
-const buildZoneFilter = (query: ListShippingZonesQuery): FilterQuery<ShippingZone> => {
-  const filter: FilterQuery<ShippingZone> = {};
+const buildZoneFilter = (query: ListShippingZonesQuery): QueryFilter<ShippingZone> => {
+  const filter: QueryFilter<ShippingZone> = {};
   if (query.country) filter.country = new RegExp(escapeRegex(query.country), "i");
   if (query.province) filter.province = new RegExp(escapeRegex(query.province), "i");
   if (query.city) filter.cities = normalizeValue(query.city);
@@ -90,7 +90,7 @@ const getSummary = async () => {
 };
 
 export const findZoneByCity = async (city: string, country = "Pakistan", postalCode?: string) => {
-  const filter: FilterQuery<ShippingZone> = {
+  const filter: QueryFilter<ShippingZone> = {
     isActive: true,
     cities: normalizeCity(city),
     country: new RegExp(`^${escapeRegex(country.trim())}$`, "i")
@@ -120,7 +120,7 @@ export const listShippingZones = async (query: ListShippingZonesQuery) => {
 };
 
 export const listActiveShippingZones = async (query: ActiveShippingZonesQuery) => {
-  const filter: FilterQuery<ShippingZone> = { isActive: true };
+  const filter: QueryFilter<ShippingZone> = { isActive: true };
   if (query.city) filter.cities = normalizeValue(query.city);
   if (query.country) filter.country = new RegExp(escapeRegex(query.country), "i");
   if (query.province) filter.province = new RegExp(escapeRegex(query.province), "i");

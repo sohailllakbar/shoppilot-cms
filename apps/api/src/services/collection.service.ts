@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder } from "mongoose";
 import { CategoryModel } from "../models/category.model.js";
 import { CollectionModel, type Collection } from "../models/collection.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
@@ -11,8 +11,8 @@ type MutationContext = {
   userId: string;
 };
 
-const buildCollectionFilter = (query: ListCollectionsQuery): FilterQuery<Collection> => {
-  const filter: FilterQuery<Collection> = {};
+const buildCollectionFilter = (query: ListCollectionsQuery): QueryFilter<Collection> => {
+  const filter: QueryFilter<Collection> = {};
   if (typeof query.isActive === "boolean") filter.isActive = query.isActive;
   if (query.sourceType) filter.sourceType = query.sourceType;
   if (query.search) {
@@ -64,8 +64,8 @@ const ensureFilterCategoriesExist = async (categoryIds?: string[]) => {
   if (categoryCount !== categoryIds.length) throw new ApiError(400, "One or more filter categories do not exist");
 };
 
-const buildProductFilterForCollection = (collection: Collection): FilterQuery<Product> => {
-  const filter: FilterQuery<Product> = { isActive: true };
+const buildProductFilterForCollection = (collection: Collection): QueryFilter<Product> => {
+  const filter: QueryFilter<Product> = { isActive: true };
 
   if (collection.sourceType === "category" && collection.linkedCategory) {
     filter.category = collection.linkedCategory;
@@ -112,8 +112,8 @@ const buildProductFilterForCollection = (collection: Collection): FilterQuery<Pr
   return filter;
 };
 
-const applyRuntimeProductFilters = (filter: FilterQuery<Product>, query: GetCollectionBySlugQuery) => {
-  const andFilters: FilterQuery<Product>[] = [];
+const applyRuntimeProductFilters = (filter: QueryFilter<Product>, query: GetCollectionBySlugQuery) => {
+  const andFilters: QueryFilter<Product>[] = [];
 
   if (query.search) {
     const searchPattern = new RegExp(escapeRegex(query.search), "i");
@@ -210,7 +210,7 @@ export const getCollectionById = async (id: string) => {
 };
 
 /** The products a live collection holds, before a shopper narrows them down. */
-export const getLiveCollectionFilter = async (slug: string): Promise<FilterQuery<Product>> => {
+export const getLiveCollectionFilter = async (slug: string): Promise<QueryFilter<Product>> => {
   const collection = await CollectionModel.findOne({ slug, isActive: true });
   if (!collection) throw new ApiError(404, "Collection not found");
   return buildProductFilterForCollection(collection);
