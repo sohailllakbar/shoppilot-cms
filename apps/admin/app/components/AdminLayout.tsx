@@ -381,8 +381,8 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         <SideMenu menu={menu} pathname={pathname} onNavigate={() => setIsSidebarOpen(false)} />
       </nav>
 
-      {!isPlatformAdmin && (
-        <div className="border-t border-white/10 p-3">
+      <div className="border-t border-white/10 p-3">
+        {!isPlatformAdmin && (
           <a
             href={storefrontUrl()}
             target="_blank"
@@ -391,8 +391,11 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           >
             See your store <ExternalLink className="h-4 w-4" />
           </a>
-        </div>
-      )}
+        )}
+        <Link href="/my-password" onClick={() => setIsSidebarOpen(false)} className="mt-1 flex min-h-11 items-center justify-center rounded-2xl px-3 text-sm font-medium text-zinc-400 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
+          Change my password
+        </Link>
+      </div>
     </aside>
   );
 
@@ -471,7 +474,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 </Link>
               </>
             )}
-            <div className="hidden items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2 shadow-sm sm:flex">
+            <Link href="/my-password" title="Change my password" aria-label={`${user?.name ?? "Admin"}: change my password`} className="hidden items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2 shadow-sm transition hover:border-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 sm:flex">
               <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-400 text-xs font-black text-zinc-950">
                 {(user?.name ?? "A").slice(0, 1)}
               </div>
@@ -483,7 +486,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                   {isPlatformAdmin ? "Platform" : personLevels[user?.staffTier ?? "owner"]}
                 </p>
               </div>
-            </div>
+            </Link>
             <button
               type="button"
               onClick={logout}

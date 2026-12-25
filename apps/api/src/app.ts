@@ -1,5 +1,6 @@
 import express from "express";
 import { env } from "./config/env.js";
+import { isAllowedOrigin } from "./utils/allowed-origin.js";
 import { compressJson } from "./middleware/compress-json.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 import { createPublicCache } from "./middleware/public-cache.middleware.js";
@@ -53,7 +54,7 @@ export const createApp = () => {
   app.use((req, res, next) => {
     const requestOrigin = req.headers.origin;
 
-    if (requestOrigin && env.corsOrigins.includes(requestOrigin)) {
+    if (requestOrigin && isAllowedOrigin(requestOrigin, env.corsOrigins)) {
       res.header("Access-Control-Allow-Origin", requestOrigin);
       res.header("Vary", "Origin");
     }

@@ -180,6 +180,7 @@ function LoginForm() {
             >
               {isSubmitting ? "Signing in..." : "Sign in"}
             </button>
+            <p className="mt-4 text-center text-sm leading-6 text-zinc-400">Forgot your password? The person who set up your store can give you a new one.</p>
           </form>
 
             <p className="mt-6 text-center text-xs leading-5 text-zinc-500">

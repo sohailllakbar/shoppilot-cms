@@ -54,7 +54,8 @@ const readRequiredEnv = (key: RequiredEnvKey) => {
 };
 
 const readApiPort = () => {
-  const rawPort = process.env.API_PORT ?? "4000";
+  // Most hosting companies say in PORT where the API has to listen.
+  const rawPort = process.env.API_PORT || process.env.PORT || "4000";
   const port = Number(rawPort);
 
   if (!Number.isInteger(port) || port < 1 || port > 65535) {

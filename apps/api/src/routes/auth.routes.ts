@@ -1,9 +1,9 @@
 import { Router } from "express";
-import { forgotPasswordController, loginController, meController, registerController, resetPasswordController } from "../controllers/auth.controller.js";
+import { changePasswordController, forgotPasswordController, loginController, meController, registerController, resetPasswordController } from "../controllers/auth.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { rateLimit } from "../middleware/security.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
-import { forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from "../validators/auth.validation.js";
+import { changePasswordSchema, forgotPasswordSchema, loginSchema, registerSchema, resetPasswordSchema } from "../validators/auth.validation.js";
 
 export const authRouter = Router();
 
@@ -22,3 +22,7 @@ const resetLimiter = rateLimit({ limit: 10, windowMs: 15 * 60 * 1000, message: "
 authRouter.post("/forgot-password", forgotLimiter, validate(forgotPasswordSchema), forgotPasswordController);
 authRouter.post("/reset-password", resetLimiter, validate(resetPasswordSchema), resetPasswordController);
 authRouter.get("/me", authenticate, meController);
+// Counts the account, so that a computer left open cannot be used to guess its password.
+const changeLimiter = rateLimit({ limit: 10, windowMs: 15 * 60 * 1000, keyOf: (req) => req.authUser!.userId, message: "Too many attempts. Please wait 15 minutes and try again." });
+
+authRouter.patch("/password", authenticate, changeLimiter, validate(changePasswordSchema), changePasswordController);

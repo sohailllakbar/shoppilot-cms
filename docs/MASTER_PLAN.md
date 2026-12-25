@@ -50,7 +50,7 @@ Status: `[ ]` to do, `[~]` in progress, `[x]` done.
 
 | | Task | Done when |
 | --- | --- | --- |
-| [ ] | **14. Guides.** Going-live steps, an owner's guide in simple words, up-to-date API list and Postman file. | A new person can start the project and a new store by following them. |
+| [x] | **14. Guides.** Going-live steps, an owner's guide in simple words, up-to-date API list and Postman file. | A new person can start the project and a new store by following them. |
 | [ ] | **15. Final check.** All tests, production builds started for real, one last trip through the store. | Everything passes on `main`. |
 
 ## Only the store owner can do these
