@@ -1,5 +1,5 @@
 
-import { deliveryRates, deliverySummary, ownWords, returnsSummary, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
+import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, returnsSummary, shownSections, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
 import { Await, Link, useNavigate } from "react-router-dom";
@@ -27,14 +27,11 @@ import {
 } from "../lib/storefront";
 import {
   buildInitialSelectedOptions,
-  buildSelectedOptionSnapshots,
   firstMissingOption,
   hasVariantMatrix,
   isChoiceUnavailable,
-  isPurchasable,
   normalizeProductOptions,
   optionLabel,
-  resolveVariantForSelection,
   selectOption,
   type SelectedOptionSnapshot
 } from "../lib/productOptions";
@@ -287,23 +284,6 @@ const normalizeProductInfoBlocks = (blocks: ProductInfoBlock[] | undefined, sett
     .map((block, index) => ({ ...block, order: index }));
 };
 
-const visibleAttributes = (product: Product) =>
-  (product.attributes ?? [])
-    .filter((attribute) => attribute.showOnStorefront !== false && formatProductAttributeValue(attribute))
-    .sort((first, second) => (first.order ?? 0) - (second.order ?? 0));
-
-const formatProductAttributeValue = (attribute: NonNullable<Product["attributes"]>[number]) => {
-  if (attribute.type === "measurement") {
-    if (!attribute.measurement || !Number.isFinite(attribute.measurement.value)) return "";
-    return `${attribute.measurement.value} ${attribute.measurement.unit}`.trim();
-  }
-  if (Array.isArray(attribute.value)) return attribute.value.filter(Boolean).join(", ");
-  if (typeof attribute.value === "boolean") return attribute.value ? "Yes" : "No";
-  if (typeof attribute.value === "number") return Number.isFinite(attribute.value) ? `${attribute.value}${attribute.unit ? ` ${attribute.unit}` : ""}` : "";
-  if (typeof attribute.value === "string") return attribute.value.trim();
-  return "";
-};
-
 type ProductDetailExperienceProps = {
   product: Product;
   relatedProducts: Promise<Product[]>;
@@ -334,24 +314,17 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
 
   const currency = settings.currencySymbol || settings.currency || "PKR";
   const productOptions = useMemo(() => normalizeProductOptions(product), [product]);
-  const selectedOptionSnapshots = useMemo(() => buildSelectedOptionSnapshots(productOptions, selectedOptions), [productOptions, selectedOptions]);
-  const selectedVariant = useMemo(() => resolveVariantForSelection(product, selectedOptionSnapshots), [product, selectedOptionSnapshots]);
-  const usesVariantMatrix = hasVariantMatrix(product);
-  const variantPrice = selectedVariant?.price ?? null;
-  const variantDiscountPrice = selectedVariant?.discountPrice ?? null;
-  const effectiveOriginalPrice = variantPrice ?? product.price;
-  const currentPrice = variantPrice !== null ? variantDiscountPrice ?? variantPrice : product.discountPrice ?? product.price;
-  const hasDiscount = variantPrice !== null ? variantDiscountPrice !== null && variantDiscountPrice !== undefined : product.discountPrice !== null && product.discountPrice !== undefined;
-  const effectiveStock = selectedVariant?.stock ?? product.stock;
-  const maxPurchasableQuantity = Math.max(effectiveStock, 1);
-  const canBuy = isPurchasable(product, productOptions, selectedOptions);
+  const { chosen: selectedOptionSnapshots, variant: selectedVariant, canBuy, price: currentPrice, originalPrice, hasDiscount, savingsLabel, sku, stock, stockLabel, lowStockLabel } = useMemo(
+    () => productView(product, productOptions, selectedOptions, settings),
+    [product, productOptions, selectedOptions, settings]
+  );
+  const maxPurchasableQuantity = Math.max(stock, 1);
   const chosenText = selectedOptionSnapshots.map((option) => option.valueLabel).join(", ");
   const askOnWhatsapp = whatsappLink(settings.socialLinks?.whatsapp, {
     currency: settings.currency,
     text: `Hello, I have a question about ${product.name}${chosenText ? ` (${chosenText})` : ""}.\n${window.location.origin}/products/${product.slug}`
   });
   const category = categoryName(product.category);
-  const stockLabel = !canBuy ? "Sold out" : usesVariantMatrix && !selectedVariant ? "In stock" : `${effectiveStock} in stock`;
   const primaryCtaLabel = settings.productPagePrimaryCtaLabel || "Add to bag";
   const buyNowLabel = settings.productPageBuyNowLabel || "Buy it now";
   const wishlistLabel = settings.productPageWishlistLabel || "Wishlist";
@@ -360,21 +333,13 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const showWishlistButton = settings.productPageShowWishlistButton !== false;
   const showQuantitySelector = settings.productPageShowQuantitySelector !== false;
   const cartFeedbackStyle = settings.productPageCartFeedbackStyle || "inline";
-  const showLowStockMessage = settings.productPageShowLowStockMessage !== false;
-  const lowStockThreshold = Math.max(0, settings.productPageLowStockThreshold ?? 5);
   const purchaseButtonLayout = settings.productPagePurchaseButtonLayout || "stacked";
   const purchaseButtonSize = settings.productPagePurchaseButtonSize || "standard";
   const cartButtonLabel = isCartSaving ? "Adding..." : canBuy ? primaryCtaLabel : soldOutLabel;
-  const lowStockLabel = canBuy && (!usesVariantMatrix || selectedVariant) && showLowStockMessage && effectiveStock > 0 && effectiveStock <= lowStockThreshold ? `Only ${effectiveStock} left` : "";
-  const discountPercent = hasDiscount && effectiveOriginalPrice > 0 ? Math.round(((effectiveOriginalPrice - currentPrice) / effectiveOriginalPrice) * 100) : 0;
-  const savingsLabel = discountPercent > 0 ? `${discountPercent}% off` : "";
   const hasVariants = productOptions.length > 0;
   const template = settings.productPageTemplate || "balanced";
-  const mediaLayout = settings.productPageMediaLayout || "thumbs_left";
-  const showGalleryThumbnails = settings.productPageShowThumbnails !== false;
   const infoStyle = settings.productPageInfoStyle || "clean";
-  const showThumbsLeft = showGalleryThumbnails && mediaLayout === "thumbs_left" && images.length > 1;
-  const showThumbsBottom = showGalleryThumbnails && mediaLayout === "thumbs_bottom" && images.length > 1;
+  const strips = galleryStrips(settings, images.length);
   const showTrustNotes = settings.productPageShowTrustNotes !== false;
   const rates = zones && settings.deliveryFee !== undefined ? deliveryRates(settings, zones) : [];
   const trustBlocks = normalizeTrustBlocks(settings.productPageTrustBlocks, settings, {
@@ -406,7 +371,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const showVariantSummary = settings.productPageShowVariantSummary === true;
   const variantSummaryLabel = settings.productPageVariantSummaryLabel?.trim() || "Selected options";
   const mobileAttributesMode = settings.productPageMobileAttributesMode || "accordion";
-  const infoSections = normalizeInfoSections(settings.productPageInfoSections).filter((section) => section.enabled !== false);
+  const infoSections = shownSections(normalizeInfoSections(settings.productPageInfoSections));
   const productGridClass = template === "editorial" ? "lg:grid-cols-[minmax(0,1.08fr)_minmax(380px,0.92fr)]" : template === "compact" ? "lg:grid-cols-[minmax(0,0.92fr)_minmax(380px,1.08fr)]" : "lg:grid-cols-[minmax(0,1fr)_minmax(380px,0.95fr)]";
   // Flat, open layout: the buy box sits directly on the page instead of inside a boxed card.
   const infoPanelClass = infoStyle === "editorial" ? "lg:pt-2" : "lg:pt-2";
@@ -479,7 +444,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
       group?.querySelector<HTMLElement>("button:not([disabled]), select")?.focus({ preventScroll: true });
       return false;
     }
-    if (usesVariantMatrix && !selectedVariant) {
+    if (hasVariantMatrix(product) && !selectedVariant) {
       setNotice({ tone: "error", text: "This option combination is not available." });
       return false;
     }
@@ -538,13 +503,11 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
           saleLabel={product.saleLabel}
           savingsLabel={savingsLabel}
           isFeatured={Boolean(product.isFeatured)}
-          showThumbsLeft={showThumbsLeft}
-          showThumbsBottom={showThumbsBottom}
+          strips={strips}
           imageFit={settings.productPageImageFit || "cover"}
           imageAspectRatio={settings.productPageImageAspectRatio || "portrait"}
           zoomMode={product.images?.length ? settings.productPageZoomMode || "hover" : "disabled"}
           badgePosition={settings.productPageBadgePosition || "top_left"}
-          mobileGalleryMode={settings.productPageMobileGalleryMode || "thumbnails"}
           onSelectImage={setActiveImage}
         />
 
@@ -562,8 +525,8 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
                   currentPrice={currentPrice}
                   currency={currency}
                   hasDiscount={hasDiscount}
-                  originalPrice={effectiveOriginalPrice}
-                  sku={selectedVariant?.sku || product.sku || ""}
+                  originalPrice={originalPrice}
+                  sku={sku}
                   savingsLabel={savingsLabel}
                   wishlistLabel={wishlistLabel}
                   isWishlistSaving={isWishlistSaving}
@@ -934,13 +897,11 @@ function ProductGallery({
   saleLabel,
   savingsLabel,
   isFeatured,
-  showThumbsLeft,
-  showThumbsBottom,
+  strips,
   imageFit,
   imageAspectRatio,
   zoomMode,
   badgePosition,
-  mobileGalleryMode,
   onSelectImage
 }: {
   images: string[];
@@ -950,13 +911,11 @@ function ProductGallery({
   saleLabel?: string;
   savingsLabel: string;
   isFeatured: boolean;
-  showThumbsLeft: boolean;
-  showThumbsBottom: boolean;
+  strips: ReturnType<typeof galleryStrips>;
   imageFit: "cover" | "contain";
   imageAspectRatio: "portrait" | "square" | "landscape" | "natural";
   zoomMode: "hover" | "click" | "disabled";
   badgePosition: "top_left" | "top_right" | "bottom_left" | "bottom_right";
-  mobileGalleryMode: "thumbnails" | "swipe_only";
   onSelectImage: (image: string) => void;
 }) {
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -966,8 +925,7 @@ function ProductGallery({
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const swipedRef = useRef(false);
   const visibleImages = images.slice(0, 12);
-  const shouldRenderBottomThumbs = images.length > 1 && mobileGalleryMode === "thumbnails";
-  const bottomThumbClass = showThumbsLeft && !showThumbsBottom ? "lg:hidden" : "";
+  const bottomThumbClass = !strips.bottom ? "flex lg:hidden" : !strips.phone ? "hidden lg:flex" : "flex";
   const canOpenLightbox = zoomMode !== "disabled";
   const canHoverZoom = zoomMode === "hover";
   const aspectClass = imageAspectRatio === "square" ? "aspect-square" : imageAspectRatio === "landscape" ? "aspect-[4/3]" : imageAspectRatio === "natural" ? "aspect-auto min-h-[420px]" : "aspect-[4/5] md:aspect-[4/3] lg:aspect-[3/4]";
@@ -1063,8 +1021,8 @@ function ProductGallery({
   }, [activeIndex, activeZoomImage]);
 
   return (
-    <div className={`min-w-0 lg:sticky lg:top-24 lg:self-start ${showThumbsLeft ? "lg:grid lg:grid-cols-[92px_minmax(0,1fr)] lg:gap-2" : ""}`}>
-      {showThumbsLeft ? (
+    <div className={`min-w-0 lg:sticky lg:top-24 lg:self-start ${strips.left ? "lg:grid lg:grid-cols-[92px_minmax(0,1fr)] lg:gap-2" : ""}`}>
+      {strips.left ? (
         <div className="order-first hidden max-h-[720px] flex-col gap-2.5 overflow-y-auto pr-0 lg:flex">
           {visibleImages.map((image, index) => (
             <GalleryThumb
@@ -1161,8 +1119,8 @@ function ProductGallery({
           />
         </div>
 
-        {shouldRenderBottomThumbs ? (
-          <div className={`mt-3 flex gap-2 overflow-x-auto pb-1 no-scrollbar ${bottomThumbClass}`}>
+        {strips.bottom || strips.phone ? (
+          <div className={`mt-3 gap-2 overflow-x-auto pb-1 no-scrollbar ${bottomThumbClass}`}>
             {visibleImages.map((image, index) => (
               <GalleryThumb
                 key={`${image}-${index}`}
@@ -1451,7 +1409,7 @@ function ProductLongFormSections({
   settings: DetailSettings;
   rates: DeliveryRate[];
   currency: string;
-  attributes: ReturnType<typeof visibleAttributes>;
+  attributes: NonNullable<Product["attributes"]>;
   showAttributes: boolean;
   attributesTitle: string;
   mobileAttributesMode: "accordion" | "stacked";
@@ -1584,7 +1542,7 @@ function ProductLongFormSections({
   );
 }
 
-function ProductAttributesSection({ attributes, displayMode, showGroups }: { attributes: ReturnType<typeof visibleAttributes>; displayMode: AttributeDisplayMode; showGroups: boolean }) {
+function ProductAttributesSection({ attributes, displayMode, showGroups }: { attributes: NonNullable<Product["attributes"]>; displayMode: AttributeDisplayMode; showGroups: boolean }) {
   const groups = attributes.reduce<Array<{ label: string; attributes: typeof attributes }>>((collection, attribute) => {
     const label = showGroups ? attribute.groupLabel?.trim() || "Product details" : "Product details";
     const existing = collection.find((group) => group.label === label);
@@ -1602,7 +1560,7 @@ function ProductAttributesSection({ attributes, displayMode, showGroups }: { att
           {showGroups ? <h3 className="text-xs font-black uppercase tracking-[0.18em] text-slate-400">{group.label}</h3> : null}
           <dl className={displayMode === "stacked" ? "mt-3 grid gap-3 sm:grid-cols-2" : "mt-3 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200"}>
             {group.attributes.map((attribute) => {
-              const value = formatProductAttributeValue(attribute);
+              const value = attributeText(attribute);
               if (!value) return null;
               return (
                 <div key={attribute.id} className={displayMode === "stacked" ? "rounded-xl border border-slate-200 bg-[#fbfaf8] px-4 py-3" : "grid gap-1 bg-white px-4 py-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4"}>

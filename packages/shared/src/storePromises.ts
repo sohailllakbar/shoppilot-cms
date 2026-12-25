@@ -69,3 +69,12 @@ export const deliverySummary = (rates: DeliveryRate[], money: (amount: number) =
 /** Empty when the store takes no returns: then nothing about them is said at all. */
 export const returnsSummary = (returnDays: number | null | undefined) =>
   returnDays && returnDays > 0 ? `Within ${returnDays} day${returnDays === 1 ? "" : "s"} after delivery.` : "";
+
+/**
+ * The ways a customer can really pay, as the API's payment-methods.ts decides them: bank transfer needs
+ * account details, and card is not offered because no payment company is connected.
+ */
+export const paymentOptions = (settings: { cashOnDeliveryEnabled?: boolean; bankTransferEnabled?: boolean; bankTransferDetails?: string } | null) => [
+  ...(settings?.cashOnDeliveryEnabled !== false ? [{ value: "cash_on_delivery", label: "Cash on delivery" }] : []),
+  ...(settings?.bankTransferEnabled === true && settings.bankTransferDetails?.trim() ? [{ value: "bank_transfer", label: "Bank transfer" }] : [])
+];

@@ -1,18 +1,12 @@
 "use client";
 
 import {
-  BadgeCheck,
   Box,
   ChevronDown,
-  CircleDollarSign,
   GalleryVertical,
-  Hash,
-  Heart,
   Info,
   Layers3,
   LayoutDashboard,
-  MessageCircleQuestion,
-  Monitor,
   PackageCheck,
   PanelRight,
   RotateCcw,
@@ -20,14 +14,9 @@ import {
   ShoppingBag,
   SlidersHorizontal,
   Smartphone,
-  Tag,
-  Tablet,
-  Text,
   Truck,
-  Type,
   WandSparkles
 } from "lucide-react";
-import { ownWords } from "@shoppilot/shared";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -37,339 +26,45 @@ import { AuthGuard } from "../../../components/AuthGuard";
 import { apiFetch, getApiErrorMessage } from "../../../lib/api";
 import { storefrontUrl } from "../../../lib/storefront";
 import { useLeaveWarning } from "../../../lib/useLeaveWarning";
-import type { Product, ProductListResponse } from "../../../products/types";
+import type { Product } from "../../../products/types";
 import type { SettingsResponse, StoreSettings } from "../../../settings/types";
 import { SaveBar } from "../../SaveBar";
-
-type Template = "balanced" | "editorial" | "compact";
-type BreadcrumbStyle = "minimal" | "boutique" | "editorial";
-type MediaLayout = "thumbs_left" | "thumbs_bottom" | "clean";
-type ImageFit = "cover" | "contain";
-type ImageAspectRatio = "portrait" | "square" | "landscape" | "natural";
-type ZoomMode = "hover" | "click" | "disabled";
-type BadgePosition = "top_left" | "top_right" | "bottom_left" | "bottom_right";
-type MobileGalleryMode = "thumbnails" | "swipe_only";
-type InfoStyle = "clean" | "card" | "editorial";
-type ProductType = "general" | "clothing" | "shoes" | "handbag" | "accessories";
-type PreviewDevice = "desktop" | "tablet" | "mobile";
-type SampleProfile = "fashion" | "electronics" | "home" | "simple" | "variants";
-type AttributeDisplayMode = "table" | "stacked" | "accordion";
-type MobileAttributesMode = "accordion" | "stacked";
-type InfoSectionDisplayMode = "accordion" | "tabs" | "stacked" | "cards" | "spec_table";
-type ProductPageInfoSectionId = "description" | "sizeGuide" | "shipping" | "returns" | "care" | "specifications" | "faqs" | "reviews" | "dynamicAttributes";
-type ProductPageTrustBlockId = "delivery" | "returns" | "secureCheckout" | "support" | "guarantee" | "payment";
-type ProductPageTrustBlockIcon = "truck" | "refresh" | "shield" | "support" | "badge" | "payment";
-type ProductPageTrustBlockLayout = "compact" | "cards" | "inline";
-type CartFeedbackStyle = "inline" | "toast" | "redirect";
-type PurchaseButtonLayout = "stacked" | "inline";
-type PurchaseButtonSize = "compact" | "standard" | "large";
-type RelatedSource = "same_category" | "latest" | "featured";
-type RelatedLayout = "grid" | "carousel";
-type ProductInfoBlockId =
-  | "productLabel"
-  | "title"
-  | "shortDescription"
-  | "price"
-  | "discountBadge"
-  | "category"
-  | "sku"
-  | "tags"
-  | "stockStatus"
-  | "wishlist"
-  | "supportLink";
-
-type ProductInfoBlock = {
-  id: ProductInfoBlockId;
-  enabled: boolean;
-  order: number;
-  customLabel: string;
-  settings?: Record<string, unknown>;
-};
-
-type ProductPageInfoSection = {
-  id: ProductPageInfoSectionId;
-  enabled: boolean;
-  order: number;
-  label: string;
-  displayMode: InfoSectionDisplayMode;
-  defaultOpen: boolean;
-  content?: string;
-  settings?: Record<string, unknown>;
-};
-
-type ProductPageTrustBlock = {
-  id: ProductPageTrustBlockId;
-  enabled: boolean;
-  order: number;
-  title: string;
-  text: string;
-  icon: ProductPageTrustBlockIcon;
-  settings?: Record<string, unknown>;
-};
-
-type ProductInfoBlockDefinition = {
-  id: ProductInfoBlockId;
-  title: string;
-  description: string;
-  defaultLabel: string;
-  editableLabel: boolean;
-  required?: boolean;
-  icon: typeof Type;
-};
-
-type ProductPageForm = {
-  productPageTemplate: Template;
-  productPageBreadcrumbStyle: BreadcrumbStyle;
-  productPageMediaLayout: MediaLayout;
-  productPageImageFit: ImageFit;
-  productPageImageAspectRatio: ImageAspectRatio;
-  productPageZoomMode: ZoomMode;
-  productPageShowThumbnails: boolean;
-  productPageBadgePosition: BadgePosition;
-  productPageMobileGalleryMode: MobileGalleryMode;
-  productPageInfoStyle: InfoStyle;
-  productPagePrimaryCtaLabel: string;
-  productPageShowBuyNow: boolean;
-  productPageBuyNowLabel: string;
-  productPageShowWishlistButton: boolean;
-  productPageWishlistLabel: string;
-  productPageShowQuantitySelector: boolean;
-  productPageCartFeedbackStyle: CartFeedbackStyle;
-  productPageSoldOutLabel: string;
-  productPageShowLowStockMessage: boolean;
-  productPageLowStockThreshold: number;
-  productPagePurchaseButtonLayout: PurchaseButtonLayout;
-  productPagePurchaseButtonSize: PurchaseButtonSize;
-  productPageBackLinkLabel: string;
-  productPageProductLabel: string;
-  productPageRelatedTitle: string;
-  productPageRelatedEyebrow: string;
-  productPageRelatedDescription: string;
-  productPageRelatedSource: RelatedSource;
-  productPageRelatedLimit: number;
-  productPageRelatedLayout: RelatedLayout;
-  productPageRelatedDesktopColumns: number;
-  productPageRelatedMobileColumns: number;
-  productPageRelatedShowPrice: boolean;
-  productPageRelatedShowWishlist: boolean;
-  productPageRelatedShowViewAll: boolean;
-  productPageStickyBuyEnabled: boolean;
-  productPageShowTrustNotes: boolean;
-  productPageShowRelatedProducts: boolean;
-  productPageDefaultProductType: ProductType;
-  productPageShowSizeGuide: boolean;
-  productPageSizeGuideLabel: string;
-  productPageSizeGuideUrl: string;
-  productPageShowSku: boolean;
-  productPageShowCategoryMeta: boolean;
-  productPageShowTags: boolean;
-  productPageShowCareInfo: boolean;
-  productPageCareInfoTitle: string;
-  productPageCareInfoText: string;
-  productPageShowShippingInfo: boolean;
-  productPageShippingInfoTitle: string;
-  productPageShippingInfoText: string;
-  productPageShowAskQuestion: boolean;
-  productPageTrustBlockLayout: ProductPageTrustBlockLayout;
-  productPageTrustBlocks: ProductPageTrustBlock[];
-  productPageShowAttributes: boolean;
-  productPageAttributesTitle: string;
-  productPageAttributesDisplayMode: AttributeDisplayMode;
-  productPageShowAttributeGroups: boolean;
-  productPageShowVariantSummary: boolean;
-  productPageVariantSummaryLabel: string;
-  productPageMobileAttributesMode: MobileAttributesMode;
-  productPageInfoBlocks: ProductInfoBlock[];
-  productPageInfoSections: ProductPageInfoSection[];
-};
-
-const productInfoBlockDefinitions: ProductInfoBlockDefinition[] = [
-  { id: "productLabel", title: "Product label", description: "Small eyebrow text above the product name.", defaultLabel: "Product detail", editableLabel: true, icon: Tag },
-  { id: "title", title: "Product title", description: "The product name from the catalog.", defaultLabel: "Product title", editableLabel: false, required: true, icon: Type },
-  { id: "shortDescription", title: "Short description", description: "A compact product summary when available.", defaultLabel: "Short description", editableLabel: false, icon: Text },
-  { id: "price", title: "Price", description: "Current price and compare-at price when discounted.", defaultLabel: "Price", editableLabel: false, required: true, icon: CircleDollarSign },
-  { id: "discountBadge", title: "Discount badge", description: "Sale percentage badge shown only when a discount exists.", defaultLabel: "Save", editableLabel: true, icon: BadgeCheck },
-  { id: "category", title: "Category", description: "Product category or collection context when available.", defaultLabel: "Category", editableLabel: true, icon: Box },
-  { id: "sku", title: "SKU", description: "Catalog SKU when the product has one.", defaultLabel: "SKU", editableLabel: true, icon: Hash },
-  { id: "tags", title: "Tags", description: "Useful product tags from the catalog.", defaultLabel: "Tags", editableLabel: true, icon: Tag },
-  { id: "stockStatus", title: "Stock status", description: "Availability or sold-out state.", defaultLabel: "Availability", editableLabel: true, icon: PackageCheck },
-  { id: "wishlist", title: "Wishlist action", description: "Secondary save-for-later action.", defaultLabel: "Wishlist", editableLabel: true, icon: Heart },
-  { id: "supportLink", title: "Support link", description: "Ask about this product contact action.", defaultLabel: "Ask about this product", editableLabel: true, icon: MessageCircleQuestion }
-];
-
-const defaultProductInfoBlocks = productInfoBlockDefinitions.map((block, index) => ({
-  id: block.id,
-  enabled: true,
-  order: index,
-  customLabel: block.defaultLabel,
-  settings: {}
-}));
-
-const infoSectionDefinitions: Array<{ id: ProductPageInfoSectionId; label: string; description: string; displayMode: InfoSectionDisplayMode }> = [
-  { id: "description", label: "Description", description: "Main product description from the product catalog.", displayMode: "accordion" },
-  { id: "sizeGuide", label: "Size guide", description: "Size help when the product has sizes or a size-guide URL.", displayMode: "accordion" },
-  { id: "shipping", label: "Shipping", description: "Your real delivery price for each city, from Settings and Shipping. Your own text appears above it.", displayMode: "accordion" },
-  { id: "returns", label: "Returns & exchange", description: "Your return days from Settings, and your own text. Hidden when both are empty.", displayMode: "accordion" },
-  { id: "care", label: "Care instructions", description: "Care, material handling, warranty, or support notes.", displayMode: "accordion" },
-  { id: "specifications", label: "Specifications", description: "Structured product attributes shown as a table or cards.", displayMode: "spec_table" },
-  { id: "faqs", label: "FAQs", description: "Product or store questions when available.", displayMode: "accordion" },
-  { id: "reviews", label: "Reviews", description: "Customer review entry point.", displayMode: "stacked" },
-  { id: "dynamicAttributes", label: "Dynamic attributes", description: "Flexible category/product attributes from Product Attributes v2.", displayMode: "spec_table" }
-];
-
-const defaultInfoSections: ProductPageInfoSection[] = infoSectionDefinitions.map((section, index) => ({
-  id: section.id,
-  enabled: ["description", "shipping", "returns", "care", "specifications", "dynamicAttributes"].includes(section.id),
-  order: index,
-  label: section.label,
-  displayMode: section.displayMode,
-  defaultOpen: section.id === "description",
-  content: "",
-  settings: {}
-}));
-
-/** These blocks write themselves from the store's settings while their text is empty. */
-const automaticTexts: Partial<Record<ProductPageTrustBlockId, string>> = {
-  delivery: "Empty: your real delivery prices",
-  returns: "Empty: your return days, hidden when you take no returns",
-  payment: "Empty: the ways customers can pay you"
-};
-
-const trustBlockDefinitions: Array<{ id: ProductPageTrustBlockId; title: string; text: string; icon: ProductPageTrustBlockIcon; enabled: boolean }> = [
-  { id: "delivery", title: "Delivery", text: "", icon: "truck", enabled: true },
-  { id: "returns", title: "Returns & exchange", text: "", icon: "refresh", enabled: true },
-  { id: "secureCheckout", title: "Secure checkout", text: "Order details and payment steps are handled safely.", icon: "shield", enabled: true },
-  { id: "support", title: "Product support", text: "Need help choosing? Contact support before ordering.", icon: "support", enabled: true },
-  { id: "guarantee", title: "Quality checked", text: "Products are checked before dispatch.", icon: "badge", enabled: false },
-  { id: "payment", title: "Payment options", text: "", icon: "payment", enabled: true }
-];
-
-const defaultTrustBlocks: ProductPageTrustBlock[] = trustBlockDefinitions.map((block, index) => ({
-  ...block,
-  order: index,
-  settings: {}
-}));
-
-const normalizeInfoSections = (sections: ProductPageInfoSection[] | undefined): ProductPageInfoSection[] => {
-  const saved = new Map<ProductPageInfoSectionId, ProductPageInfoSection>();
-  sections?.forEach((section) => {
-    if (infoSectionDefinitions.some((definition) => definition.id === section.id)) saved.set(section.id, section);
-  });
-
-  return defaultInfoSections
-    .map((section) => ({ ...section, ...saved.get(section.id), content: ownWords(saved.get(section.id)?.content) }))
-    .sort((first, second) => first.order - second.order)
-    .map((section, index) => ({ ...section, order: index }));
-};
-
-const normalizeTrustBlocks = (
-  blocks: ProductPageTrustBlock[] | undefined,
-  legacy?: Partial<ProductPageForm | StoreSettings>
-): ProductPageTrustBlock[] => {
-  const saved = new Map<ProductPageTrustBlockId, ProductPageTrustBlock>();
-  blocks?.forEach((block) => {
-    if (trustBlockDefinitions.some((definition) => definition.id === block.id)) saved.set(block.id, block);
-  });
-  const hasSavedBlocks = Boolean(blocks?.length);
-
-  return defaultTrustBlocks
-    .map((block) => {
-      const savedBlock = saved.get(block.id);
-      const legacyEnabled =
-        block.id === "delivery" ? legacy?.productPageShowShippingInfo !== false :
-        block.id === "support" ? legacy?.productPageShowAskQuestion !== false :
-        block.id === "guarantee" ? false :
-        block.enabled;
-      const legacyTitle =
-        block.id === "delivery" ? ownWords(legacy?.productPageShippingInfoTitle) :
-        block.id === "support" ? legacy?.productPageCareInfoTitle :
-        undefined;
-      const legacyText =
-        block.id === "delivery" ? ownWords(legacy?.productPageShippingInfoText) :
-        block.id === "support" ? legacy?.productPageCareInfoText :
-        undefined;
-
-      return {
-        ...block,
-        ...savedBlock,
-        enabled: savedBlock?.enabled ?? (hasSavedBlocks ? block.enabled : legacyEnabled),
-        title: savedBlock?.title || legacyTitle || block.title,
-        text: ownWords(savedBlock?.text) || legacyText || block.text,
-        icon: savedBlock?.icon || block.icon,
-        settings: savedBlock?.settings ?? block.settings ?? {}
-      };
-    })
-    .sort((first, second) => first.order - second.order)
-    .map((block, order) => ({ ...block, order }));
-};
-
-const productInfoBlockDefinitionMap = new Map(productInfoBlockDefinitions.map((block) => [block.id, block]));
-
-const defaultForm: ProductPageForm = {
-  productPageTemplate: "balanced",
-  productPageBreadcrumbStyle: "minimal",
-  productPageMediaLayout: "thumbs_left",
-  productPageImageFit: "cover",
-  productPageImageAspectRatio: "portrait",
-  productPageZoomMode: "hover",
-  productPageShowThumbnails: true,
-  productPageBadgePosition: "top_left",
-  productPageMobileGalleryMode: "thumbnails",
-  productPageInfoStyle: "clean",
-  productPagePrimaryCtaLabel: "Add to bag",
-  productPageShowBuyNow: true,
-  productPageBuyNowLabel: "Buy it now",
-  productPageShowWishlistButton: true,
-  productPageWishlistLabel: "Wishlist",
-  productPageShowQuantitySelector: true,
-  productPageCartFeedbackStyle: "inline",
-  productPageSoldOutLabel: "Sold out",
-  productPageShowLowStockMessage: true,
-  productPageLowStockThreshold: 5,
-  productPagePurchaseButtonLayout: "stacked",
-  productPagePurchaseButtonSize: "standard",
-  productPageBackLinkLabel: "Back to products",
-  productPageProductLabel: "Product detail",
-  productPageRelatedTitle: "You may also like",
-  productPageRelatedEyebrow: "Complete the look",
-  productPageRelatedDescription: "Explore pieces selected from the same collection or category.",
-  productPageRelatedSource: "same_category",
-  productPageRelatedLimit: 4,
-  productPageRelatedLayout: "grid",
-  productPageRelatedDesktopColumns: 4,
-  productPageRelatedMobileColumns: 2,
-  productPageRelatedShowPrice: true,
-  productPageRelatedShowWishlist: true,
-  productPageRelatedShowViewAll: true,
-  productPageStickyBuyEnabled: true,
-  productPageShowTrustNotes: true,
-  productPageShowRelatedProducts: true,
-  productPageDefaultProductType: "clothing",
-  productPageShowSizeGuide: true,
-  productPageSizeGuideLabel: "Size guide",
-  productPageSizeGuideUrl: "",
-  productPageShowSku: true,
-  productPageShowCategoryMeta: true,
-  productPageShowTags: true,
-  productPageShowCareInfo: true,
-  productPageCareInfoTitle: "Care instructions",
-  productPageCareInfoText: "Follow the product label and handle delicate materials with care.",
-  productPageShowShippingInfo: true,
-  productPageShippingInfoTitle: "",
-  productPageShippingInfoText: "",
-  productPageShowAskQuestion: true,
-  productPageTrustBlockLayout: "compact",
-  productPageTrustBlocks: defaultTrustBlocks,
-  productPageShowAttributes: true,
-  productPageAttributesTitle: "Specifications",
-  productPageAttributesDisplayMode: "table",
-  productPageShowAttributeGroups: true,
-  productPageShowVariantSummary: true,
-  productPageVariantSummaryLabel: "Selected options",
-  productPageMobileAttributesMode: "accordion",
-  productPageInfoBlocks: defaultProductInfoBlocks,
-  productPageInfoSections: defaultInfoSections
-};
+import {
+  automaticTexts,
+  defaultForm,
+  infoSectionDefinitions,
+  normalizeInfoSections,
+  normalizeProductInfoBlocks,
+  normalizeTrustBlocks,
+  productInfoBlockDefinitionMap,
+  serialize,
+  toForm,
+  type BadgePosition,
+  type BreadcrumbStyle,
+  type CartFeedbackStyle,
+  type ImageAspectRatio,
+  type ImageFit,
+  type InfoSectionDisplayMode,
+  type MobileGalleryMode,
+  type ProductInfoBlock,
+  type ProductInfoBlockId,
+  type ProductPageForm,
+  type ProductPageInfoSection,
+  type ProductPageInfoSectionId,
+  type ProductPageTrustBlock,
+  type ProductPageTrustBlockIcon,
+  type ProductPageTrustBlockId,
+  type ProductPageTrustBlockLayout,
+  type ProductType,
+  type PurchaseButtonLayout,
+  type PurchaseButtonSize,
+  type RelatedLayout,
+  type RelatedSource,
+  type Template,
+  type ZoomMode
+} from "./productPageForm";
+import { ProductPagePreview, type PreviewDevice, type PreviewLink } from "./ProductPagePreview";
+import { usePreviewProduct } from "./usePreviewProduct";
 
 const sectionLinks = [
   { id: "style", label: "Page Style", icon: LayoutDashboard },
@@ -385,14 +80,14 @@ const sectionLinks = [
   { id: "advanced", label: "Advanced Settings", icon: Settings2 }
 ];
 
-type PreviewLink = { href: string; label: string; title: string };
+/** Changing one of these moves the preview to the phone, the only place where it can be seen. */
+const phoneOnlyFields = new Set<keyof ProductPageForm>(["productPageMobileGalleryMode", "productPageRelatedMobileColumns", "productPageStickyBuyEnabled"]);
 
 /** The page is the same for every product, so it is shown with one of the store's own. */
-const previewLinkFor = (products: Product[] | null): PreviewLink => {
-  if (!products) return { href: storefrontUrl("/products"), label: "Open store products", title: "Opens your store. Pick any product to see its page." };
-  const product = products.find((item) => item.images.length > 0) ?? products[0];
-  if (!product) return { href: "/products/new", label: "Add your first product", title: "Add a product to see its page in your store." };
-  return { href: storefrontUrl(`/products/${product.slug}`), label: "Preview in store", title: `Opens ${product.name} in your store. Save first to see your changes.` };
+const previewLinkFor = (product: Product | null, isEmptyStore: boolean): PreviewLink => {
+  if (product) return { href: storefrontUrl(`/products/${product.slug}`), label: "Preview in store", title: `Opens ${product.name} in your store. Save first to see your changes.` };
+  if (isEmptyStore) return { href: "/products/new", label: "Add your first product", title: "Add a product to see its page in your store." };
+  return { href: storefrontUrl("/products"), label: "Open store products", title: "Opens your store. Pick any product to see its page." };
 };
 
 const styleOptions: Array<{ id: Template; title: string; description: string }> = [
@@ -461,219 +156,6 @@ const productTypes: Array<{ id: ProductType; title: string; description: string;
   }
 ];
 
-type SampleAttribute = {
-  group: string;
-  label: string;
-  value: string;
-};
-
-const samples: Record<SampleProfile, { title: string; category: string; price: string; compareAtPrice: string; description: string; sku: string; stockLabel: string; discountLabel: string; sizes: string[]; colors: string[]; tags: string[]; selectedOptions: string[]; attributes: SampleAttribute[] }> = {
-  fashion: {
-    title: "Essential everyday jacket",
-    category: "Outerwear",
-    price: "Rs 6,800",
-    compareAtPrice: "Rs 8,200",
-    description: "A clean sample product used only to preview the global product-page structure.",
-    sku: "FAS-JKT-108",
-    stockLabel: "18 in stock",
-    discountLabel: "17% off",
-    sizes: ["S", "M", "L"],
-    colors: ["Black", "Sand"],
-    tags: ["new", "featured"],
-    selectedOptions: ["Size M", "Black"],
-    attributes: [
-      { group: "Fit", label: "Material", value: "Cotton twill blend" },
-      { group: "Fit", label: "Fit", value: "Relaxed everyday fit" },
-      { group: "Care", label: "Care", value: "Cold wash, line dry" }
-    ]
-  },
-  electronics: {
-    title: "Wireless audio speaker",
-    category: "Electronics",
-    price: "Rs 12,500",
-    compareAtPrice: "",
-    description: "A tech sample to confirm this builder is not locked to fashion-only pages.",
-    sku: "AUD-SPK-220",
-    stockLabel: "7 in stock",
-    discountLabel: "",
-    sizes: [],
-    colors: ["Graphite"],
-    tags: ["portable", "bluetooth"],
-    selectedOptions: ["Graphite"],
-    attributes: [
-      { group: "Technical", label: "Battery", value: "Up to 12 hours" },
-      { group: "Technical", label: "Connectivity", value: "Bluetooth and AUX" },
-      { group: "Box", label: "Included", value: "Speaker and charging cable" }
-    ]
-  },
-  home: {
-    title: "Textured ceramic table lamp",
-    category: "Home decor",
-    price: "Rs 9,200",
-    compareAtPrice: "Rs 10,000",
-    description: "A home product sample with metadata, delivery, and product information blocks.",
-    sku: "HOM-LMP-044",
-    stockLabel: "4 in stock",
-    discountLabel: "8% off",
-    sizes: [],
-    colors: ["Ivory", "Clay"],
-    tags: ["home", "lighting"],
-    selectedOptions: ["Ivory"],
-    attributes: [
-      { group: "Dimensions", label: "Height", value: "42 cm" },
-      { group: "Dimensions", label: "Shade width", value: "28 cm" },
-      { group: "Material", label: "Base", value: "Ceramic" }
-    ]
-  },
-  simple: {
-    title: "Digital styling guide",
-    category: "Digital product",
-    price: "Rs 1,500",
-    compareAtPrice: "",
-    description: "A simple product without physical variants.",
-    sku: "",
-    stockLabel: "Available",
-    discountLabel: "",
-    sizes: [],
-    colors: [],
-    tags: ["digital"],
-    selectedOptions: [],
-    attributes: [
-      { group: "Access", label: "Format", value: "PDF download" },
-      { group: "Access", label: "Delivery", value: "Instant after checkout" }
-    ]
-  },
-  variants: {
-    title: "Custom retail product with variants",
-    category: "General retail",
-    price: "Rs 4,900",
-    compareAtPrice: "Rs 5,800",
-    description: "A variant-heavy sample with size and color controls.",
-    sku: "GEN-VAR-301",
-    stockLabel: "11 in stock",
-    discountLabel: "16% off",
-    sizes: ["One", "Two", "Three"],
-    colors: ["Blue", "Green", "White"],
-    tags: ["configurable", "retail"],
-    selectedOptions: ["Two", "Green"],
-    attributes: [
-      { group: "Product", label: "Package", value: "Standard retail box" },
-      { group: "Product", label: "Warranty", value: "7-day replacement support" },
-      { group: "Shipping", label: "Weight", value: "0.8 kg" }
-    ]
-  }
-};
-
-const normalizeProductInfoBlocks = (
-  blocks?: Array<Partial<ProductInfoBlock>> | null,
-  legacy?: Partial<ProductPageForm | StoreSettings>
-) => {
-  const existing = new Map<ProductInfoBlockId, Partial<ProductInfoBlock>>();
-  blocks?.forEach((block) => {
-    if (block.id && productInfoBlockDefinitionMap.has(block.id)) existing.set(block.id, block);
-  });
-
-  const hasSavedBlocks = existing.size > 0;
-  const normalized = productInfoBlockDefinitions.map((definition, index) => {
-    const saved = existing.get(definition.id);
-    const legacyEnabled =
-      definition.id === "sku" ? legacy?.productPageShowSku !== false :
-      definition.id === "category" ? legacy?.productPageShowCategoryMeta !== false :
-      definition.id === "tags" ? legacy?.productPageShowTags !== false :
-      definition.id === "supportLink" ? legacy?.productPageShowAskQuestion !== false :
-      true;
-    const legacyLabel =
-      definition.id === "productLabel" ? legacy?.productPageProductLabel :
-      definition.id === "wishlist" ? legacy?.productPageWishlistLabel :
-      undefined;
-
-    return {
-      id: definition.id,
-      enabled: definition.required ? true : saved?.enabled ?? (hasSavedBlocks ? true : legacyEnabled),
-      order: typeof saved?.order === "number" ? saved.order : index,
-      customLabel: saved?.customLabel ?? legacyLabel ?? definition.defaultLabel,
-      settings: saved?.settings ?? {}
-    };
-  });
-
-  return normalized
-    .sort((first, second) => first.order - second.order)
-    .map((block, index) => ({ ...block, order: index }));
-};
-
-const toForm = (settings: StoreSettings | null): ProductPageForm => ({
-  ...defaultForm,
-  productPageTemplate: settings?.productPageTemplate ?? defaultForm.productPageTemplate,
-  productPageBreadcrumbStyle: settings?.productPageBreadcrumbStyle ?? defaultForm.productPageBreadcrumbStyle,
-  productPageMediaLayout: settings?.productPageMediaLayout ?? defaultForm.productPageMediaLayout,
-  productPageImageFit: settings?.productPageImageFit ?? defaultForm.productPageImageFit,
-  productPageImageAspectRatio: settings?.productPageImageAspectRatio ?? defaultForm.productPageImageAspectRatio,
-  productPageZoomMode: settings?.productPageZoomMode ?? defaultForm.productPageZoomMode,
-  productPageShowThumbnails: settings?.productPageShowThumbnails ?? defaultForm.productPageShowThumbnails,
-  productPageBadgePosition: settings?.productPageBadgePosition ?? defaultForm.productPageBadgePosition,
-  productPageMobileGalleryMode: settings?.productPageMobileGalleryMode ?? defaultForm.productPageMobileGalleryMode,
-  productPageInfoStyle: settings?.productPageInfoStyle ?? defaultForm.productPageInfoStyle,
-  productPagePrimaryCtaLabel: settings?.productPagePrimaryCtaLabel ?? defaultForm.productPagePrimaryCtaLabel,
-  productPageShowBuyNow: settings?.productPageShowBuyNow ?? defaultForm.productPageShowBuyNow,
-  productPageBuyNowLabel: settings?.productPageBuyNowLabel ?? defaultForm.productPageBuyNowLabel,
-  productPageShowWishlistButton: settings?.productPageShowWishlistButton ?? defaultForm.productPageShowWishlistButton,
-  productPageWishlistLabel: settings?.productPageWishlistLabel ?? defaultForm.productPageWishlistLabel,
-  productPageShowQuantitySelector: settings?.productPageShowQuantitySelector ?? defaultForm.productPageShowQuantitySelector,
-  productPageCartFeedbackStyle: settings?.productPageCartFeedbackStyle ?? defaultForm.productPageCartFeedbackStyle,
-  productPageSoldOutLabel: settings?.productPageSoldOutLabel ?? defaultForm.productPageSoldOutLabel,
-  productPageShowLowStockMessage: settings?.productPageShowLowStockMessage ?? defaultForm.productPageShowLowStockMessage,
-  productPageLowStockThreshold: settings?.productPageLowStockThreshold ?? defaultForm.productPageLowStockThreshold,
-  productPagePurchaseButtonLayout: settings?.productPagePurchaseButtonLayout ?? defaultForm.productPagePurchaseButtonLayout,
-  productPagePurchaseButtonSize: settings?.productPagePurchaseButtonSize ?? defaultForm.productPagePurchaseButtonSize,
-  productPageBackLinkLabel: settings?.productPageBackLinkLabel ?? defaultForm.productPageBackLinkLabel,
-  productPageProductLabel: settings?.productPageProductLabel ?? defaultForm.productPageProductLabel,
-  productPageRelatedTitle: settings?.productPageRelatedTitle ?? defaultForm.productPageRelatedTitle,
-  productPageRelatedEyebrow: settings?.productPageRelatedEyebrow ?? defaultForm.productPageRelatedEyebrow,
-  productPageRelatedDescription: settings?.productPageRelatedDescription ?? defaultForm.productPageRelatedDescription,
-  productPageRelatedSource: settings?.productPageRelatedSource ?? defaultForm.productPageRelatedSource,
-  productPageRelatedLimit: settings?.productPageRelatedLimit ?? defaultForm.productPageRelatedLimit,
-  productPageRelatedLayout: settings?.productPageRelatedLayout ?? defaultForm.productPageRelatedLayout,
-  productPageRelatedDesktopColumns: settings?.productPageRelatedDesktopColumns ?? defaultForm.productPageRelatedDesktopColumns,
-  productPageRelatedMobileColumns: settings?.productPageRelatedMobileColumns ?? defaultForm.productPageRelatedMobileColumns,
-  productPageRelatedShowPrice: settings?.productPageRelatedShowPrice ?? defaultForm.productPageRelatedShowPrice,
-  productPageRelatedShowWishlist: settings?.productPageRelatedShowWishlist ?? defaultForm.productPageRelatedShowWishlist,
-  productPageRelatedShowViewAll: settings?.productPageRelatedShowViewAll ?? defaultForm.productPageRelatedShowViewAll,
-  productPageStickyBuyEnabled: settings?.productPageStickyBuyEnabled ?? defaultForm.productPageStickyBuyEnabled,
-  productPageShowTrustNotes: settings?.productPageShowTrustNotes ?? defaultForm.productPageShowTrustNotes,
-  productPageShowRelatedProducts: settings?.productPageShowRelatedProducts ?? defaultForm.productPageShowRelatedProducts,
-  productPageDefaultProductType: settings?.productPageDefaultProductType ?? defaultForm.productPageDefaultProductType,
-  productPageShowSizeGuide: settings?.productPageShowSizeGuide ?? defaultForm.productPageShowSizeGuide,
-  productPageSizeGuideLabel: settings?.productPageSizeGuideLabel ?? defaultForm.productPageSizeGuideLabel,
-  productPageSizeGuideUrl: settings?.productPageSizeGuideUrl ?? defaultForm.productPageSizeGuideUrl,
-  productPageShowSku: settings?.productPageShowSku ?? defaultForm.productPageShowSku,
-  productPageShowCategoryMeta: settings?.productPageShowCategoryMeta ?? defaultForm.productPageShowCategoryMeta,
-  productPageShowTags: settings?.productPageShowTags ?? defaultForm.productPageShowTags,
-  productPageShowCareInfo: settings?.productPageShowCareInfo ?? defaultForm.productPageShowCareInfo,
-  productPageCareInfoTitle: settings?.productPageCareInfoTitle ?? defaultForm.productPageCareInfoTitle,
-  productPageCareInfoText: settings?.productPageCareInfoText ?? defaultForm.productPageCareInfoText,
-  productPageShowShippingInfo: settings?.productPageShowShippingInfo ?? defaultForm.productPageShowShippingInfo,
-  productPageShippingInfoTitle: ownWords(settings?.productPageShippingInfoTitle),
-  productPageShippingInfoText: ownWords(settings?.productPageShippingInfoText),
-  productPageShowAskQuestion: settings?.productPageShowAskQuestion ?? defaultForm.productPageShowAskQuestion,
-  productPageTrustBlockLayout: settings?.productPageTrustBlockLayout ?? defaultForm.productPageTrustBlockLayout,
-  productPageTrustBlocks: normalizeTrustBlocks(settings?.productPageTrustBlocks as ProductPageTrustBlock[] | undefined, settings ?? defaultForm),
-  productPageShowAttributes: settings?.productPageShowAttributes ?? defaultForm.productPageShowAttributes,
-  productPageAttributesTitle: settings?.productPageAttributesTitle ?? defaultForm.productPageAttributesTitle,
-  productPageAttributesDisplayMode: settings?.productPageAttributesDisplayMode ?? defaultForm.productPageAttributesDisplayMode,
-  productPageShowAttributeGroups: settings?.productPageShowAttributeGroups ?? defaultForm.productPageShowAttributeGroups,
-  productPageShowVariantSummary: settings?.productPageShowVariantSummary ?? defaultForm.productPageShowVariantSummary,
-  productPageVariantSummaryLabel: settings?.productPageVariantSummaryLabel ?? defaultForm.productPageVariantSummaryLabel,
-  productPageMobileAttributesMode: settings?.productPageMobileAttributesMode ?? defaultForm.productPageMobileAttributesMode,
-  productPageInfoBlocks: normalizeProductInfoBlocks(settings?.productPageInfoBlocks, settings ?? defaultForm),
-  productPageInfoSections: normalizeInfoSections(settings?.productPageInfoSections as ProductPageInfoSection[] | undefined)
-});
-
-const serialize = (form: ProductPageForm) => JSON.stringify({
-  ...form,
-  productPageInfoBlocks: normalizeProductInfoBlocks(form.productPageInfoBlocks, form),
-  productPageTrustBlocks: normalizeTrustBlocks(form.productPageTrustBlocks, form)
-});
-
 export function ProductDetailBuilderClient() {
   const toast = useAdminToast();
   const [form, setForm] = useState<ProductPageForm>(defaultForm);
@@ -681,14 +163,13 @@ export function ProductDetailBuilderClient() {
   const [savedForm, setSavedForm] = useState<ProductPageForm | null>(null);
   const [activeSection, setActiveSection] = useState("style");
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
-  const [sampleProfile, setSampleProfile] = useState<SampleProfile>("fashion");
   const [mobileMode, setMobileMode] = useState<"edit" | "preview">("edit");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
-  // Null while loading, or when the list could not be loaded.
-  const [products, setProducts] = useState<Product[] | null>(null);
-  const previewLink = previewLinkFor(products);
+  const [settings, setSettings] = useState<StoreSettings | null>(null);
+  const previewSource = usePreviewProduct();
+  const previewLink = previewLinkFor(previewSource.product, previewSource.products?.length === 0);
 
   const dirty = savedForm !== null && serialize(form) !== serialize(savedForm);
   useLeaveWarning(dirty);
@@ -699,6 +180,7 @@ export function ProductDetailBuilderClient() {
     try {
       const response = await apiFetch<SettingsResponse>("/api/settings");
       const nextForm = toForm(response.data?.settings ?? null);
+      setSettings(response.data?.settings ?? null);
       setForm(nextForm);
       setSavedForm(nextForm);
     } catch (loadError) {
@@ -710,13 +192,11 @@ export function ProductDetailBuilderClient() {
 
   useEffect(() => {
     void load();
-    apiFetch<ProductListResponse>("/api/products?page=1&limit=20&isActive=true")
-      .then((response) => setProducts(response.data?.items ?? null))
-      .catch(() => setProducts(null));
   }, []);
 
   const updateForm = <TKey extends keyof ProductPageForm>(field: TKey, value: ProductPageForm[TKey]) => {
     setError("");
+    if (phoneOnlyFields.has(field)) setPreviewDevice("mobile");
     setForm((current) => ({ ...current, [field]: value }));
   };
 
@@ -836,6 +316,7 @@ export function ProductDetailBuilderClient() {
 
   const scrollToSection = (id: string) => {
     setActiveSection(id);
+    if (id === "mobile") setPreviewDevice("mobile");
   };
 
   const activeStepIndex = Math.max(0, sectionLinks.findIndex((item) => item.id === activeSection));
@@ -895,9 +376,8 @@ export function ProductDetailBuilderClient() {
                         />
                       ))}
                     </div>
-                    <div className="mt-5 grid gap-4 md:grid-cols-3">
+                    <div className="mt-5 grid gap-4 md:grid-cols-2">
                       <SelectField label="Breadcrumb style" value={form.productPageBreadcrumbStyle} onChange={(value) => updateForm("productPageBreadcrumbStyle", value as BreadcrumbStyle)} options={[["minimal", "Minimal clean"], ["boutique", "Boutique panel"], ["editorial", "Editorial panel"]]} />
-                      <SelectField label="Information panel style" value={form.productPageInfoStyle} onChange={(value) => updateForm("productPageInfoStyle", value as InfoStyle)} options={[["clean", "Clean"], ["card", "Soft card"], ["editorial", "Editorial divider"]]} />
                       <TextField label="Product label" value={form.productPageProductLabel} onChange={(value) => updateForm("productPageProductLabel", value)} />
                     </div>
                   </BuilderSection>
@@ -980,10 +460,8 @@ export function ProductDetailBuilderClient() {
                       <ToggleTile title="Show group headings" checked={form.productPageShowAttributeGroups} onChange={(value) => updateForm("productPageShowAttributeGroups", value)} />
                       <ToggleTile title="Show selected options summary" checked={form.productPageShowVariantSummary} onChange={(value) => updateForm("productPageShowVariantSummary", value)} />
                     </div>
-                    <div className="mt-5 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+                    <div className="mt-5 grid gap-4 md:grid-cols-2">
                       <TextField label="Specifications title" value={form.productPageAttributesTitle} onChange={(value) => updateForm("productPageAttributesTitle", value)} />
-                      <SelectField label="Specifications style" value={form.productPageAttributesDisplayMode} onChange={(value) => updateForm("productPageAttributesDisplayMode", value as AttributeDisplayMode)} options={[["table", "Clean table"], ["stacked", "Stacked cards"], ["accordion", "Accordion section"]]} />
-                      <SelectField label="Mobile specifications style" value={form.productPageMobileAttributesMode} onChange={(value) => updateForm("productPageMobileAttributesMode", value as MobileAttributesMode)} options={[["accordion", "Collapsed accordion"], ["stacked", "Stacked on page"]]} />
                       <TextField label="Selected options label" value={form.productPageVariantSummaryLabel} onChange={(value) => updateForm("productPageVariantSummaryLabel", value)} />
                     </div>
                     <SupportNote>Specifications only show when the product has visible attributes. The selected options summary updates from the customer's chosen size, color, material, or any other variant option.</SupportNote>
@@ -1086,12 +564,12 @@ export function ProductDetailBuilderClient() {
               />
             </section>
 
-            <ProductDetailPreview
+            <ProductPagePreview
               form={form}
+              settings={settings}
+              source={previewSource}
               device={previewDevice}
-              sampleProfile={sampleProfile}
               onDeviceChange={setPreviewDevice}
-              onSampleChange={setSampleProfile}
               previewLink={previewLink}
               hiddenOnMobile={mobileMode !== "preview"}
             />
@@ -1414,265 +892,6 @@ function InfoSectionsEditor({
         })}
       </div>
       <SupportNote>Descriptions use product catalog copy. Specifications and dynamic attributes appear only when the product has visible attributes. FAQs and reviews are ready controls for the next storefront data connection pass.</SupportNote>
-    </div>
-  );
-}
-
-function ProductDetailPreview({
-  form,
-  device,
-  sampleProfile,
-  previewLink,
-  onDeviceChange,
-  onSampleChange,
-  hiddenOnMobile
-}: {
-  form: ProductPageForm;
-  device: PreviewDevice;
-  sampleProfile: SampleProfile;
-  previewLink: PreviewLink;
-  onDeviceChange: (device: PreviewDevice) => void;
-  onSampleChange: (profile: SampleProfile) => void;
-  hiddenOnMobile: boolean;
-}) {
-  const sample = samples[sampleProfile];
-  const hasSizes = sample.sizes.length > 0;
-  const hasColors = sample.colors.length > 0;
-  const previewWidth = device === "mobile" ? "max-w-[320px]" : device === "tablet" ? "max-w-[480px]" : "max-w-full";
-  const previewGrid = device === "desktop" ? "2xl:grid-cols-[minmax(0,1fr)_minmax(0,0.86fr)]" : "grid-cols-1";
-  const showThumbs = form.productPageShowThumbnails && form.productPageMediaLayout !== "clean" && (device !== "mobile" || form.productPageMobileGalleryMode === "thumbnails");
-  const imageAspectClass = form.productPageImageAspectRatio === "square" ? "aspect-square" : form.productPageImageAspectRatio === "landscape" ? "aspect-[4/3]" : form.productPageImageAspectRatio === "natural" ? "aspect-[3/4]" : "aspect-[4/5]";
-  const imageFitClass = form.productPageImageFit === "contain" ? "bg-gradient-to-br from-slate-100 to-slate-200 p-6" : "bg-gradient-to-br from-slate-200 via-stone-100 to-slate-300";
-  const badgePositionClass = form.productPageBadgePosition === "top_right" ? "right-3 top-3" : form.productPageBadgePosition === "bottom_left" ? "bottom-3 left-3" : form.productPageBadgePosition === "bottom_right" ? "bottom-3 right-3" : "left-3 top-3";
-  const previewInfoBlocks = normalizeProductInfoBlocks(form.productPageInfoBlocks, form).filter((block) => block.enabled && (form.productPageShowWishlistButton || block.id !== "wishlist"));
-
-  return (
-    <aside className={`${hiddenOnMobile ? "hidden lg:block" : ""} min-w-0 lg:col-start-2 min-[1400px]:col-start-auto min-[1400px]:sticky min-[1400px]:top-24 min-[1400px]:max-h-[calc(100dvh-7.5rem)] min-[1400px]:self-start min-[1400px]:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin] min-[1400px]:rounded-3xl`}>
-      <section className="min-w-0 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl shadow-black/30">
-        <div className="border-b border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-950 p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">Responsive Canvas</p>
-              <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">Storefront Preview</h2>
-            </div>
-            <Link href={previewLink.href} title={previewLink.title} target="_blank" className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-400 hover:text-emerald-400">{previewLink.label}</Link>
-          </div>
-          <div className="mt-4 grid grid-cols-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-1">
-            {(["desktop", "tablet", "mobile"] as const).map((item) => {
-              const Icon = item === "desktop" ? Monitor : item === "tablet" ? Tablet : Smartphone;
-              return (
-                <button key={item} type="button" onClick={() => onDeviceChange(item)} className={`flex min-h-10 items-center justify-center gap-1 rounded-xl text-xs font-semibold capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 ${device === item ? "bg-emerald-500 text-zinc-950 shadow-sm" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"}`}>
-                  <Icon className="h-3.5 w-3.5" />
-                  {item}
-                </button>
-              );
-            })}
-          </div>
-          <div className="mt-4">
-            <SelectField label="Sample product profile" value={sampleProfile} onChange={(value) => onSampleChange(value as SampleProfile)} options={[["fashion", "Fashion item"], ["electronics", "Electronic item"], ["home", "Home product"], ["simple", "Simple product"], ["variants", "Product with variants"]]} />
-          </div>
-        </div>
-
-        <div className="min-w-0 bg-zinc-950 p-3 sm:p-5">
-          <div className={`mx-auto min-w-0 overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl shadow-black/20 ${previewWidth}`}>
-            <div className="border-b border-slate-200 px-4 py-2 text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">
-              Home / Products / {sample.title}
-            </div>
-            <div className={`grid min-w-0 gap-4 p-4 ${previewGrid}`}>
-              <div className={showThumbs && device === "desktop" && form.productPageMediaLayout === "thumbs_left" ? "grid grid-cols-[48px_minmax(0,1fr)] gap-2" : ""}>
-                {showThumbs && device === "desktop" && form.productPageMediaLayout === "thumbs_left" ? (
-                  <div className="space-y-2">
-                    {[1, 2, 3].map((item) => <div key={item} className="aspect-[4/5] rounded-sm bg-slate-200" />)}
-                  </div>
-                ) : null}
-                <div className={`relative rounded-sm ${imageAspectClass} ${imageFitClass}`}>
-                  <span className={`absolute ${badgePositionClass} rounded-full bg-slate-950 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.12em] text-white`}>Sale</span>
-                  {form.productPageImageFit === "contain" ? <div className="h-full w-full rounded bg-white/70 ring-1 ring-white" /> : null}
-                  {form.productPageZoomMode !== "disabled" ? <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white/90 px-3 py-1 text-[9px] font-black uppercase tracking-[0.12em] text-slate-700">{form.productPageZoomMode === "hover" ? "Hover zoom" : "Lightbox"}</span> : null}
-                </div>
-                {showThumbs && form.productPageMediaLayout === "thumbs_bottom" ? (
-                  <div className="mt-2 grid grid-cols-4 gap-2">
-                    {[1, 2, 3, 4].map((item) => <div key={item} className="aspect-square rounded-sm bg-slate-200" />)}
-                  </div>
-                ) : null}
-              </div>
-              <div className={`min-w-0 ${form.productPageInfoStyle === "card" ? "rounded-2xl border border-slate-200 p-4" : ""}`}>
-                <div className="space-y-3">
-                  {previewInfoBlocks.map((block) => <PreviewInfoBlock key={block.id} block={block} sample={sample} />)}
-                </div>
-                <div className="mt-4 space-y-3">
-                  {hasSizes ? <PreviewOptions label={form.productPageDefaultProductType === "shoes" ? "Shoe size" : "Size"} values={sample.sizes} helper={form.productPageShowSizeGuide ? form.productPageSizeGuideLabel : ""} /> : null}
-                  {hasColors ? <PreviewOptions label="Color" values={sample.colors} /> : null}
-                </div>
-                {form.productPageShowVariantSummary && sample.selectedOptions.length ? (
-                  <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-3 py-3">
-                    <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">{form.productPageVariantSummaryLabel || "Selected options"}</p>
-                    <div className="mt-2 flex flex-wrap gap-1.5">
-                      {sample.selectedOptions.map((option) => <span key={option} className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold text-slate-700 ring-1 ring-slate-200">{option}</span>)}
-                    </div>
-                  </div>
-                ) : null}
-                {form.productPageShowLowStockMessage ? <p className="mt-4 rounded-full bg-amber-50 px-3 py-2 text-center text-[10px] font-black uppercase tracking-[0.12em] text-amber-800">Only {Math.max(1, form.productPageLowStockThreshold || 1)} left</p> : null}
-                {form.productPageShowQuantitySelector ? (
-                  <div className="mt-4 flex h-9 w-28 items-center justify-between rounded-full border border-slate-300 px-3 text-xs font-black text-slate-700">
-                    <span>-</span><span>1</span><span>+</span>
-                  </div>
-                ) : null}
-                <div className={`mt-4 grid gap-2 ${form.productPagePurchaseButtonLayout === "inline" ? "sm:grid-cols-2" : ""}`}>
-                  <div className={`${form.productPagePurchaseButtonSize === "large" ? "h-12 leading-[3rem]" : form.productPagePurchaseButtonSize === "compact" ? "h-9 leading-9" : "h-10 leading-10"} rounded-full bg-slate-950 text-center text-xs font-black uppercase tracking-[0.12em] text-white`}>
-                    {form.productPagePrimaryCtaLabel || "Add to bag"}
-                  </div>
-                  {form.productPageShowBuyNow ? (
-                    <div className={`${form.productPagePurchaseButtonSize === "large" ? "h-12 leading-[3rem]" : form.productPagePurchaseButtonSize === "compact" ? "h-9 leading-9" : "h-10 leading-10"} rounded-full border border-slate-950 text-center text-xs font-black uppercase tracking-[0.12em] text-slate-950`}>
-                      {form.productPageBuyNowLabel || "Buy it now"}
-                    </div>
-                  ) : null}
-                </div>
-                {form.productPageShowWishlistButton ? <div className="mt-2 h-9 rounded-full border border-slate-300 text-center text-xs font-black leading-9 text-slate-700">{form.productPageWishlistLabel || "Wishlist"}</div> : null}
-                {form.productPageShowTrustNotes ? (
-                  <div className={`mt-4 grid gap-2 ${form.productPageTrustBlockLayout === "inline" ? "grid-cols-1" : "grid-cols-2"}`}>
-                    {normalizeTrustBlocks(form.productPageTrustBlocks, form).filter((block) => block.enabled).slice(0, 4).map((block) => (
-                      <div key={block.id} className={`${form.productPageTrustBlockLayout === "cards" ? "rounded-xl border border-slate-200 bg-slate-50 px-2 py-2" : "border-t border-slate-200 pt-2"} text-[9px]`}>
-                        <p className="font-black uppercase tracking-[0.12em] text-slate-700">{block.title}</p>
-                        <p className="mt-1 line-clamp-2 font-semibold leading-4 text-slate-500">{block.text || "From your settings"}</p>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-                <div className="mt-4 divide-y divide-slate-200 border-y border-slate-200 text-xs font-semibold text-slate-600">
-                  {form.productPageShowAttributes && form.productPageAttributesDisplayMode === "accordion" && sample.attributes.length ? <p className="py-2">{form.productPageAttributesTitle || "Specifications"}</p> : null}
-                  <p className="py-2">Description</p>
-                  {form.productPageShowShippingInfo ? <p className="py-2">{form.productPageShippingInfoTitle || "Delivery"}</p> : null}
-                  {form.productPageShowCareInfo ? <p className="py-2">{form.productPageCareInfoTitle || "Care"}</p> : null}
-                  {form.productPageShowSku || form.productPageShowCategoryMeta || form.productPageShowTags ? <p className="py-2">Product information</p> : null}
-                </div>
-                {form.productPageShowAttributes && form.productPageAttributesDisplayMode !== "accordion" && sample.attributes.length ? (
-                  <PreviewAttributes
-                    attributes={sample.attributes}
-                    title={form.productPageAttributesTitle || "Specifications"}
-                    displayMode={form.productPageAttributesDisplayMode}
-                    showGroups={form.productPageShowAttributeGroups}
-                  />
-                ) : null}
-              </div>
-            </div>
-            {form.productPageShowRelatedProducts ? (
-              <div className="border-t border-slate-200 p-4">
-                <p className="text-[9px] font-black uppercase tracking-[0.16em] text-slate-400">{form.productPageRelatedEyebrow || "Complete the look"}</p>
-                <p className="mt-1 text-sm font-black text-slate-950">{form.productPageRelatedTitle || "You may also like"}</p>
-                {form.productPageRelatedDescription ? <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-slate-500">{form.productPageRelatedDescription}</p> : null}
-                <div className={`mt-3 ${form.productPageRelatedLayout === "carousel" ? "flex snap-x gap-2 overflow-x-auto pb-1" : "grid gap-2"} ${form.productPageRelatedLayout === "grid" ? (form.productPageRelatedMobileColumns === 1 ? "grid-cols-1" : "grid-cols-2") : ""}`}>
-                  {Array.from({ length: Math.min(6, form.productPageRelatedLimit || 4) }).map((_, item) => (
-                    <div key={item} className={`${form.productPageRelatedLayout === "carousel" ? "w-24 shrink-0 snap-start" : ""}`}>
-                      <div className="aspect-[4/5] rounded-lg bg-slate-200" />
-                      <div className="mt-1 h-2 w-4/5 rounded bg-slate-200" />
-                      {form.productPageRelatedShowPrice ? <div className="mt-1 h-2 w-1/2 rounded bg-slate-100" /> : null}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      </section>
-    </aside>
-  );
-}
-
-function PreviewInfoBlock({
-  block,
-  sample
-}: {
-  block: ProductInfoBlock;
-  sample: (typeof samples)[SampleProfile];
-}) {
-  const definition = productInfoBlockDefinitionMap.get(block.id);
-  const label = block.customLabel || definition?.defaultLabel || "";
-
-  if (block.id === "productLabel" && label) {
-    return <p className="text-[10px] font-black uppercase tracking-[0.2em] text-slate-400">{label}</p>;
-  }
-  if (block.id === "title") {
-    return <h3 className="text-xl font-black leading-tight text-slate-950">{sample.title}</h3>;
-  }
-  if (block.id === "shortDescription" && sample.description) {
-    return <p className="text-xs leading-5 text-slate-500">{sample.description}</p>;
-  }
-  if (block.id === "price") {
-    return (
-      <div className="flex flex-wrap items-end gap-2">
-        <p className="text-2xl font-black text-slate-950">{sample.price}</p>
-        {sample.compareAtPrice ? <p className="pb-0.5 text-xs font-bold text-slate-400 line-through">{sample.compareAtPrice}</p> : null}
-      </div>
-    );
-  }
-  if (block.id === "discountBadge" && sample.discountLabel) {
-    return <span className="inline-flex rounded-full bg-red-50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-red-700">{label ? `${label} ${sample.discountLabel}` : sample.discountLabel}</span>;
-  }
-  if (block.id === "category" && sample.category) {
-    return <p className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500"><span className="text-slate-400">{label}:</span> {sample.category}</p>;
-  }
-  if (block.id === "sku" && sample.sku) {
-    return <p className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-500"><span className="text-slate-400">{label}:</span> {sample.sku}</p>;
-  }
-  if (block.id === "tags" && sample.tags.length) {
-    return <div className="flex flex-wrap gap-1.5">{sample.tags.map((tag) => <span key={tag} className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-500">{tag}</span>)}</div>;
-  }
-  if (block.id === "stockStatus") {
-    return <p className="text-[11px] font-black uppercase tracking-[0.14em] text-emerald-700"><span className="text-slate-400">{label}:</span> {sample.stockLabel}</p>;
-  }
-  if (block.id === "wishlist") {
-    return <div className="h-10 rounded-full border border-slate-300 text-center text-xs font-black leading-10 text-slate-700">{label || "Wishlist"}</div>;
-  }
-  if (block.id === "supportLink") {
-    return <p className="text-xs font-bold text-slate-600 underline decoration-slate-300 underline-offset-4">{label || "Ask about this product"}</p>;
-  }
-  return null;
-}
-
-function PreviewAttributes({ attributes, title, displayMode, showGroups }: { attributes: SampleAttribute[]; title: string; displayMode: AttributeDisplayMode; showGroups: boolean }) {
-  const groups = attributes.reduce<Array<{ label: string; attributes: SampleAttribute[] }>>((collection, attribute) => {
-    const label = showGroups ? attribute.group : title;
-    const existing = collection.find((group) => group.label === label);
-    if (existing) {
-      existing.attributes.push(attribute);
-      return collection;
-    }
-    return [...collection, { label, attributes: [attribute] }];
-  }, []);
-
-  return (
-    <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
-      <p className="text-[10px] font-black uppercase tracking-[0.16em] text-slate-400">{title}</p>
-      <div className={displayMode === "stacked" ? "mt-3 grid gap-2" : "mt-3 space-y-3"}>
-        {groups.map((group) => (
-          <section key={group.label}>
-            {showGroups ? <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">{group.label}</p> : null}
-            <dl className={displayMode === "stacked" ? "mt-2 grid gap-2" : "mt-2 divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-100"}>
-              {group.attributes.map((attribute) => (
-                <div key={`${group.label}-${attribute.label}`} className={displayMode === "stacked" ? "rounded-lg bg-slate-50 px-3 py-2" : "grid grid-cols-[88px_minmax(0,1fr)] gap-2 px-3 py-2"}>
-                  <dt className="text-[10px] font-black uppercase tracking-[0.12em] text-slate-400">{attribute.label}</dt>
-                  <dd className="min-w-0 text-xs font-semibold leading-5 text-slate-700">{attribute.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function PreviewOptions({ label, values, helper = "" }: { label: string; values: string[]; helper?: string }) {
-  return (
-    <div>
-      <div className="flex items-center justify-between gap-2 text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">
-        <span>{label}</span>
-        {helper ? <span className="text-slate-900">{helper}</span> : null}
-      </div>
-      <div className="mt-2 flex flex-wrap gap-1.5">
-        {values.map((value) => <span key={value} className="rounded-full border border-slate-300 px-2.5 py-1 text-[11px] font-bold text-slate-700">{value}</span>)}
-      </div>
     </div>
   );
 }

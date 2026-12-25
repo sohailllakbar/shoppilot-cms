@@ -1,0 +1,103 @@
+import {
+  buildSelectedOptionSnapshots,
+  hasVariantMatrix,
+  isPurchasable,
+  resolveVariantForSelection,
+  type NormalizedProductOption,
+  type OptionedProduct
+} from "./productOptions";
+
+type PricedProduct = OptionedProduct & { price: number; discountPrice?: number | null; sku?: string };
+
+/** What the product page says about price and stock, for the choices made so far. */
+export const productView = (
+  product: PricedProduct,
+  options: NormalizedProductOption[],
+  selected: Record<string, string>,
+  settings: { productPageShowLowStockMessage?: boolean; productPageLowStockThreshold?: number }
+) => {
+  const chosen = buildSelectedOptionSnapshots(options, selected);
+  const variant = resolveVariantForSelection(product, chosen);
+  const canBuy = isPurchasable(product, options, selected);
+  /** Stock is counted per size or colour and none is chosen yet, so there is no exact number to name. */
+  const needsChoice = hasVariantMatrix(product) && !variant;
+
+  // A size with its own price also has its own sale price. The product's sale price is not for it.
+  const priced = variant?.price != null ? { price: variant.price, discountPrice: variant.discountPrice } : product;
+  const hasDiscount = priced.discountPrice != null;
+  const price = priced.discountPrice ?? priced.price;
+  const percent = hasDiscount && priced.price > 0 ? Math.round(((priced.price - price) / priced.price) * 100) : 0;
+
+  const stock = variant?.stock ?? product.stock;
+  const lowStockFrom = settings.productPageShowLowStockMessage === false ? 0 : Math.max(0, settings.productPageLowStockThreshold ?? 5);
+
+  return {
+    chosen,
+    variant,
+    canBuy,
+    needsChoice,
+    price,
+    originalPrice: priced.price,
+    hasDiscount,
+    savingsLabel: percent > 0 ? `${percent}% off` : "",
+    sku: variant?.sku || product.sku || "",
+    stock,
+    stockLabel: !canBuy ? "Sold out" : needsChoice ? "In stock" : `${stock} in stock`,
+    lowStockLabel: canBuy && !needsChoice && stock > 0 && stock <= lowStockFrom ? `Only ${stock} left` : ""
+  };
+};
+
+type AttributeValue = {
+  type: string;
+  value?: string | number | boolean | string[] | null;
+  measurement?: { value: number; unit: string } | null;
+  unit?: string;
+  showOnStorefront?: boolean;
+  order?: number;
+};
+
+/** A product detail, such as its fabric, in words. Empty when it was not filled in. */
+export const attributeText = (attribute: AttributeValue): string => {
+  if (attribute.type === "measurement") {
+    if (!attribute.measurement || !Number.isFinite(attribute.measurement.value)) return "";
+    return `${attribute.measurement.value} ${attribute.measurement.unit}`.trim();
+  }
+  if (Array.isArray(attribute.value)) return attribute.value.filter(Boolean).join(", ");
+  if (typeof attribute.value === "boolean") return attribute.value ? "Yes" : "No";
+  if (typeof attribute.value === "number") return Number.isFinite(attribute.value) ? `${attribute.value}${attribute.unit ? ` ${attribute.unit}` : ""}` : "";
+  if (typeof attribute.value === "string") return attribute.value.trim();
+  return "";
+};
+
+export const visibleAttributes = <Attribute extends AttributeValue>(product: { attributes?: Attribute[] }): Attribute[] =>
+  (product.attributes ?? [])
+    .filter((attribute) => attribute.showOnStorefront !== false && attributeText(attribute))
+    .sort((first, second) => (first.order ?? 0) - (second.order ?? 0));
+
+/** "Specifications" and "Product attributes" hold the same details, so only the first is shown when both are on. */
+export const shownSections = <Section extends { id: string; enabled?: boolean }>(sections: Section[]): Section[] => {
+  const shown = sections.filter((section) => section.enabled !== false);
+  return shown.some((section) => section.id === "specifications") ? shown.filter((section) => section.id !== "dynamicAttributes") : shown;
+};
+
+/**
+ * Where the row of small photos goes. "Clean" has none on a computer, as long as a click still
+ * opens the photos full screen. Otherwise nobody could see the second photo.
+ */
+export const galleryStrips = (
+  settings: {
+    productPageMediaLayout?: "thumbs_left" | "thumbs_bottom" | "clean";
+    productPageShowThumbnails?: boolean;
+    productPageMobileGalleryMode?: "thumbnails" | "swipe_only";
+    productPageZoomMode?: "hover" | "click" | "disabled";
+  },
+  photoCount: number
+) => {
+  if (photoCount < 2) return { left: false, bottom: false, phone: false };
+  const layout = settings.productPageShowThumbnails === false ? "clean" : settings.productPageMediaLayout ?? "thumbs_left";
+  return {
+    left: layout === "thumbs_left",
+    bottom: layout === "thumbs_bottom" || (layout === "clean" && settings.productPageZoomMode === "disabled"),
+    phone: settings.productPageMobileGalleryMode !== "swipe_only"
+  };
+};

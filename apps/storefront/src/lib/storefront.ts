@@ -193,14 +193,7 @@ export const loadSiteSettings = (): Promise<SiteSettings> => {
   return siteSettingsRequest;
 };
 
-/**
- * The ways a customer can really pay, as the API's payment-methods.ts decides them: bank transfer needs
- * account details, and card is not offered because no payment company is connected.
- */
-export const paymentOptions = (settings: Pick<SiteSettings, "cashOnDeliveryEnabled" | "bankTransferEnabled" | "bankTransferDetails"> | null) => [
-  ...(settings?.cashOnDeliveryEnabled !== false ? [{ value: "cash_on_delivery", label: "Cash on delivery" }] : []),
-  ...(settings?.bankTransferEnabled === true && settings.bankTransferDetails?.trim() ? [{ value: "bank_transfer", label: "Bank transfer" }] : [])
-];
+export { paymentOptions } from "@shoppilot/shared";
 
 export type StoreStatus = { state: "open" | "paused" | "closed"; message: string; settings: SiteSettings };
 
