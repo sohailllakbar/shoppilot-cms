@@ -1,8 +1,8 @@
+import { cssColor } from "@shoppilot/shared";
 import { Form, Link, useSubmit } from "react-router-dom";
 import type { ReactNode } from "react";
 import { PageBanner } from "../PageBanner";
 import { ProductCard } from "../ProductCard";
-import { cssColor } from "../../lib/productOptions";
 import { fetchStorefrontApi, type Category, type Product } from "../../lib/storefront";
 import { CatalogFilterDrawer } from "./CatalogFilterDrawer";
 

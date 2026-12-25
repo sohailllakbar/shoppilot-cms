@@ -27,3 +27,5 @@ export * from "./whatsapp";
 export * from "./sizeChart";
 
 export * from "./storePromises";
+
+export * from "./colorNames";

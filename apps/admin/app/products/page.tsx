@@ -2,95 +2,25 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
-import { PhotosField } from "../components/PhotosField";
 import type { ProductAnalytics } from "../analytics/types";
-import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { apiFetch } from "../lib/api";
 import { useMoney } from "../lib/useMoney";
-import { ProductAttributesEditor } from "./ProductAttributesEditor";
 import type {
   Category,
   CategoryListResponse,
   Product,
-  ProductDetailResponse,
   ProductListResponse,
 } from "./types";
-import type { ProductAttributeValue, ProductOption, ProductVariant } from "./types";
 
-const slugify = (value: string) =>
-  value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-const splitList = (value: string) =>
-  value
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
 const categoryName = (category: Product["category"]) => {
   if (!category) return "No category";
   return typeof category === "string" ? category : category.name;
 };
-const productFormDefaults = {
-  name: "",
-  slug: "",
-  category: "",
-  price: "0",
-  discountPrice: "",
-  stock: "0",
-  sku: "",
-  shortDescription: "",
-  description: "",
-  images: [] as string[],
-  sizes: "",
-  colors: "",
-  tags: "",
-  saleLabel: "",
-  metaTitle: "",
-  metaDescription: "",
-  isFeatured: false,
-  isActive: true,
-};
-
-const defaultAttributes: ProductAttributeValue[] = [];
-const defaultOptions: ProductOption[] = [];
-const defaultVariants: ProductVariant[] = [];
-
-const isValidUrl = (value: string) => {
-  try {
-    new URL(value);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-const validateProductForm = (form: typeof productFormDefaults) => {
-  const price = Number(form.price);
-  const discountPrice = form.discountPrice ? Number(form.discountPrice) : null;
-  const stock = Number(form.stock);
-
-  if (!form.name.trim()) return "Product name is required.";
-  if (!form.slug.trim() && !form.name.trim()) return "Product slug is required.";
-  if (!form.category) return "Category is required.";
-  if (!form.sku.trim()) return "SKU is required.";
-  if (!Number.isFinite(price) || price < 0) return "Price must be zero or greater.";
-  if (discountPrice !== null && (!Number.isFinite(discountPrice) || discountPrice < 0))
-    return "Discount price must be zero or greater.";
-  if (discountPrice !== null && discountPrice > price)
-    return "Discount price cannot be greater than price.";
-  if (!Number.isInteger(stock) || stock < 0) return "Stock must be a whole number zero or greater.";
-  if (form.images.some((url) => !isValidUrl(url))) return "One photo link does not work. Please remove it and add the photo again.";
-
-  return "";
-};
-
 export default function ProductsPage() {
-  const { formatMoney, symbol } = useMoney();
+  const { formatMoney } = useMoney();
   const toast = useAdminToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -101,16 +31,10 @@ export default function ProductsPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
-  const [isCreating, setIsCreating] = useState(false);
-  const [isGeneratingCopy, setIsGeneratingCopy] = useState(false);
   const [error, setError] = useState("");
   const [totalProducts, setTotalProducts] = useState(0);
   const [catalogSummary, setCatalogSummary] = useState<ProductAnalytics | null>(null);
   const [deletingProductId, setDeletingProductId] = useState("");
-  const [form, setForm] = useState(productFormDefaults);
-  const [attributes, setAttributes] = useState<ProductAttributeValue[]>(defaultAttributes);
-  const [options, setOptions] = useState<ProductOption[]>(defaultOptions);
-  const [variants, setVariants] = useState<ProductVariant[]>(defaultVariants);
 
   const query = useMemo(() => {
     const params = new URLSearchParams({ page: String(page), limit: "10" });
@@ -162,134 +86,6 @@ export default function ProductsPage() {
     void loadCategories();
     void loadCatalogSummary();
   }, []);
-
-  const hasUnsavedProductDraft = useMemo(
-    () =>
-      JSON.stringify(form) !== JSON.stringify(productFormDefaults) ||
-      attributes.length > 0 ||
-      options.length > 0 ||
-      variants.length > 0,
-    [attributes.length, form, options.length, variants.length]
-  );
-
-  useEffect(() => {
-    if (!hasUnsavedProductDraft) return;
-
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-      event.returnValue = "";
-    };
-
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [hasUnsavedProductDraft]);
-
-  const updateForm = (field: keyof typeof form, value: string | boolean) => {
-    setForm((current) => {
-      const next = { ...current, [field]: value };
-      if (field === "name" && typeof value === "string" && !current.slug)
-        next.slug = slugify(value);
-      return next;
-    });
-  };
-
-  const resetForm = () => {
-    setForm(productFormDefaults);
-    setAttributes(defaultAttributes);
-    setOptions(defaultOptions);
-    setVariants(defaultVariants);
-  };
-
-  const generateAiCopy = async () => {
-    if (!form.name.trim()) {
-      toast.error("Enter a product name before generating AI copy.");
-      return;
-    }
-    setIsGeneratingCopy(true);
-    try {
-      const categoryLabel = categories.find((item) => item._id === form.category)?.name;
-      const keyFeatures = [...splitList(form.tags), ...splitList(form.colors), ...splitList(form.sizes)].slice(0, 20);
-      const response = await apiFetch<{
-        shortDescription: string;
-        description: string;
-        metaTitle: string;
-        metaDescription: string;
-      }>("/api/products/ai/copy", {
-        method: "POST",
-        body: JSON.stringify({
-          productName: form.name,
-          category: categoryLabel,
-          keyFeatures,
-          price: form.price ? Number(form.price) : undefined,
-        }),
-      });
-      const copy = response.data;
-      if (copy) {
-        setForm((current) => ({
-          ...current,
-          shortDescription: copy.shortDescription,
-          description: copy.description,
-          metaTitle: copy.metaTitle,
-          metaDescription: copy.metaDescription,
-        }));
-        toast.success("AI draft generated — review before saving.");
-      }
-    } catch (generateError) {
-      toast.error(getApiErrorMessage(generateError, "Unable to generate AI copy"));
-    } finally {
-      setIsGeneratingCopy(false);
-    }
-  };
-
-  const createProduct = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setIsCreating(true);
-    setError("");
-    const validationError = validateProductForm(form);
-    if (validationError) {
-      toast.error(validationError);
-      setIsCreating(false);
-      return;
-    }
-    try {
-      await apiFetch<ProductDetailResponse>("/api/products", {
-        method: "POST",
-        body: JSON.stringify({
-          name: form.name,
-          slug: form.slug || slugify(form.name),
-          category: form.category,
-          price: Number(form.price),
-          discountPrice: form.discountPrice ? Number(form.discountPrice) : null,
-          stock: Number(form.stock),
-          sku: form.sku,
-          shortDescription: form.shortDescription,
-          description: form.description,
-          images: form.images,
-          sizes: splitList(form.sizes),
-          colors: splitList(form.colors),
-          attributes,
-          options,
-          variants,
-          tags: splitList(form.tags),
-          saleLabel: form.saleLabel,
-          metaTitle: form.metaTitle,
-          metaDescription: form.metaDescription,
-          isFeatured: form.isFeatured,
-          isActive: form.isActive,
-        }),
-      });
-      resetForm();
-      toast.success("Product created successfully.");
-      await loadProducts();
-      await loadCatalogSummary();
-    } catch (createError) {
-      const createMessage =
-        createError instanceof Error ? createError.message : "Unable to create product";
-      toast.error(createMessage);
-    } finally {
-      setIsCreating(false);
-    }
-  };
 
   const deleteProduct = async (product: Product) => {
     const confirmed = window.confirm(
@@ -389,7 +185,7 @@ export default function ProductsPage() {
               </div>
               <div className="grid w-full gap-3 sm:grid-cols-2 lg:w-auto">
                 <Link
-                  href="#create-product"
+                  href="/products/new"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                 >
                   + Add New Product
@@ -681,224 +477,6 @@ export default function ProductsPage() {
             </div>
           </section>
 
-          {/* ==================== PROFESSIONAL CREATE PRODUCT FORM ==================== */}
-          <section
-            id="create-product"
-            className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-2xl sm:p-6 xl:p-8"
-          >
-            <div className="mb-8">
-              <h2 className="font-admin-heading text-2xl font-semibold text-white sm:text-3xl">
-                Create New Product
-              </h2>
-              <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
-                Fill the basic information below. Variants and advanced settings can be added later.
-              </p>
-            </div>
-
-            <form className="space-y-5" onSubmit={createProduct}>
-              {/* Basic Information */}
-              <div className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
-                <p className="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
-                  Basic Information
-                </p>
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <Input
-                    label="Product Name"
-                    value={form.name}
-                    onChange={(value) => updateForm("name", value)}
-                  />
-                  <Input
-                    label="Slug"
-                    value={form.slug}
-                    onChange={(value) => updateForm("slug", slugify(value))}
-                  />
-                </div>
-
-                <div className="mt-4 grid gap-4 lg:grid-cols-3">
-                  <label className="block">
-                    <span className="mb-2 block text-sm font-medium text-zinc-400">Category</span>
-                    <select
-                      value={form.category}
-                      onChange={(event) => updateForm("category", event.target.value)}
-                      className="h-12 w-full rounded-2xl border border-zinc-700 bg-zinc-950 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                    >
-                      <option value="">Select Category</option>
-                      {categories.map((item) => (
-                        <option key={item._id} value={item._id}>
-                          {item.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <Input
-                    label="SKU"
-                    value={form.sku}
-                    onChange={(value) => updateForm("sku", value)}
-                  />
-                  <Input
-                    label="Sale Label"
-                    value={form.saleLabel}
-                    onChange={(value) => updateForm("saleLabel", value)}
-                  />
-                </div>
-              </div>
-
-              {/* Pricing & Stock */}
-              <div className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
-                <p className="uppercase text-xs tracking-widest text-zinc-500 mb-6">
-                  Pricing & Stock
-                </p>
-                <div className="grid gap-4 lg:grid-cols-3">
-                  <Input
-                    label={`Regular Price (${symbol})`}
-                    value={form.price}
-                    onChange={(value) => updateForm("price", value)}
-                    type="number"
-                  />
-                  <Input
-                    label={`Discount Price (${symbol})`}
-                    value={form.discountPrice}
-                    onChange={(value) => updateForm("discountPrice", value)}
-                    type="number"
-                  />
-                  <Input
-                    label="Initial Stock Quantity"
-                    value={form.stock}
-                    onChange={(value) => updateForm("stock", value)}
-                    type="number"
-                  />
-                </div>
-              </div>
-
-              {/* Descriptions */}
-              <div className="grid gap-4 rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5 lg:grid-cols-2">
-                <div className="flex items-center justify-between lg:col-span-2">
-                  <p className="text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
-                    Descriptions
-                  </p>
-                  <button
-                    type="button"
-                    onClick={generateAiCopy}
-                    disabled={isGeneratingCopy}
-                    className="rounded-xl border border-emerald-700/60 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:opacity-50"
-                  >
-                    {isGeneratingCopy ? "Generating..." : "✨ Generate with AI"}
-                  </button>
-                </div>
-                <Textarea
-                  label="Short Description"
-                  value={form.shortDescription}
-                  onChange={(value) => updateForm("shortDescription", value)}
-                />
-                <Textarea
-                  label="Full Description"
-                  value={form.description}
-                  onChange={(value) => updateForm("description", value)}
-                />
-              </div>
-
-              {/* Media & SEO */}
-              <div className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
-                <p className="uppercase text-xs tracking-widest text-zinc-500 mb-6">Media & SEO</p>
-                <PhotosField label="Photos" hint="The first photo is the one shoppers see in lists. You can choose many photos at once." value={form.images} onChange={(images) => setForm((current) => ({ ...current, images }))} />
-                <div className="mt-4 grid gap-4">
-                  <Input
-                    label="Meta Title"
-                    value={form.metaTitle}
-                    onChange={(value) => updateForm("metaTitle", value)}
-                  />
-                </div>
-                <div className="mt-4 grid gap-4 lg:grid-cols-3">
-                  <Input
-                    label="Sizes (comma separated)"
-                    value={form.sizes}
-                    onChange={(value) => updateForm("sizes", value)}
-                  />
-                  <Input
-                    label="Colors (comma separated)"
-                    value={form.colors}
-                    onChange={(value) => updateForm("colors", value)}
-                  />
-                  <Input
-                    label="Tags (comma separated)"
-                    value={form.tags}
-                    onChange={(value) => updateForm("tags", value)}
-                  />
-                </div>
-                <Input
-                  label="Meta Description"
-                  value={form.metaDescription}
-                  onChange={(value) => updateForm("metaDescription", value)}
-                  className="mt-4"
-                />
-              </div>
-
-              {/* Attributes */}
-              <div className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
-                <p className="uppercase text-xs tracking-widest text-zinc-500 mb-6">
-                  Attributes & Variants
-                </p>
-                <ProductAttributesEditor
-                  attributes={attributes}
-                  options={options}
-                  variants={variants}
-                  photos={form.images}
-                  baseSku={form.sku}
-                  baseStock={Number(form.stock || 0)}
-                  onAttributesChange={setAttributes}
-                  onOptionsChange={setOptions}
-                  onVariantsChange={setVariants}
-                />
-              </div>
-
-              {/* Visibility */}
-              <div className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
-                <p className="uppercase text-xs tracking-widest text-zinc-500 mb-6">
-                  Visibility Settings
-                </p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <label className="flex cursor-pointer items-center gap-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-4 transition hover:border-zinc-700">
-                    <input
-                      type="checkbox"
-                      checked={form.isActive}
-                      onChange={(e) => updateForm("isActive", e.target.checked)}
-                      className="h-5 w-5 accent-emerald-500"
-                    />
-                    <div>
-                      <p className="font-medium text-white">Active</p>
-                      <p className="text-sm text-zinc-400">Product is visible in the store</p>
-                    </div>
-                  </label>
-
-                  <label className="flex cursor-pointer items-center gap-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-4 transition hover:border-zinc-700">
-                    <input
-                      type="checkbox"
-                      checked={form.isFeatured}
-                      onChange={(e) => updateForm("isFeatured", e.target.checked)}
-                      className="h-5 w-5 accent-emerald-500"
-                    />
-                    <div>
-                      <p className="font-medium text-white">Featured Product</p>
-                      <p className="text-sm text-zinc-400">
-                        Show on homepage and featured sections
-                      </p>
-                    </div>
-                  </label>
-                </div>
-              </div>
-
-              {/* Submit */}
-              <div className="pt-1">
-                <button
-                  type="submit"
-                  disabled={isCreating}
-                  className="min-h-12 w-full rounded-2xl bg-emerald-500 px-8 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:bg-zinc-700 disabled:text-zinc-400 sm:w-auto"
-                >
-                  {isCreating ? "Creating Product..." : "Create Product"}
-                </button>
-              </div>
-            </form>
-          </section>
         </div>
       </AdminLayout>
     </AuthGuard>
@@ -915,53 +493,5 @@ function SummaryCard({ label, value }: { label: string; value: string }) {
         {value}
       </p>
     </article>
-  );
-}
-
-function Input({
-  label,
-  value,
-  onChange,
-  type = "text",
-  className = "",
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  type?: string;
-  className?: string;
-}) {
-  return (
-    <label className={`block ${className}`}>
-      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <input
-        type={type}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-12 w-full rounded-2xl border border-zinc-700 bg-zinc-950 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-      />
-    </label>
-  );
-}
-
-function Textarea({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-medium text-zinc-400">{label}</span>
-      <textarea
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        rows={4}
-        className="w-full resize-y rounded-2xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm leading-6 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-      />
-    </label>
   );
 }

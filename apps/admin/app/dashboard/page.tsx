@@ -115,7 +115,7 @@ const defaultOverview: Overview = {
 };
 
 const quickActions = [
-  { label: "Add product", href: "/products#create-product", icon: Package, description: "Create a new storefront item" },
+  { label: "Add product", href: "/products/new", icon: Package, description: "Create a new storefront item" },
   { label: "Review orders", href: "/orders", icon: ShoppingCart, description: "Process customer purchases" },
   { label: "Moderate reviews", href: "/reviews", icon: Star, description: "Approve customer feedback" },
   { label: "Edit homepage", href: "/website-builder/pages/home/sections/hero", icon: Award, description: "Polish the storefront entry" }
