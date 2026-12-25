@@ -11,7 +11,8 @@ Run through this before pointing a real domain at a client store.
 - [ ] `TRUST_PROXY` is set if the API sits behind a proxy or load balancer (the number of proxies; `true` counts as 1). Without it, rate limiting counts every visitor as the proxy's IP. With too high a number, a visitor can make up an address and is never stopped.
 - [ ] Cloudinary keys are set (uploads, image resizing).
 - [ ] `VITE_API_URL` (storefront) and `NEXT_PUBLIC_API_URL` (admin) point at the public API URL, set **at build time**.
-- [ ] The storefront runs with `pnpm --filter @shoppilot/storefront start` after its build (`PORT`, default 3000; `API_URL` if the server reaches the API at another address).
+- [ ] The storefront runs with `pnpm --filter @shoppilot/storefront start` after its build (`PORT`, default 3000; `API_URL` if the server reaches the API at another address). This server also draws each page before sending it, which is what makes the store fast.
+- [ ] When you update: **the API first, then the storefront.** A new storefront names its store in a way an old API does not know, and would show the default store's products.
 - [ ] SMTP is configured if you want emailed admin logins and password resets.
 
 ## 2. Content the store owner must fill in (Settings)
@@ -33,7 +34,7 @@ Run through this before pointing a real domain at a client store.
 
 - **Rate limiting is per API instance** (in memory). Running several instances means each counts separately; move to a shared store (for example Redis) if you scale out.
 - **Public answers are kept in each API instance for up to one minute.** Saving in the admin clears them at once on the instance that saved. With several instances, or a change made directly in the database, shoppers can see the old version for up to a minute.
-- **Storefront is a client-rendered SPA.** `pnpm --filter @shoppilot/storefront start` adds titles, preview tags and product data to each page, but the page body still needs JavaScript. A static-only host gets none of these tags and no `sitemap.xml`.
+- **Pages are drawn on the store's own server.** `pnpm --filter @shoppilot/storefront start` draws the home, product list, product, category and collection pages, and the browser takes them over. If the API answers too slowly (over half a second), or on the other pages, the browser draws the page itself. A static-only host still works, but then every page is drawn in the browser, slower, and without titles and link previews per page.
 - **One known security report is left open on purpose** (`pnpm audit --prod`, checked 25 December 2026). `zod` 3 can use a lot of memory when it checks a very large request. The fix needs zod 4, which means rewriting every validation file. Until then the risk is small: the API refuses request bodies over 1 MB before zod sees them, and sign-in, checkout and the public forms limit how often one visitor can send them. Move to zod 4 as its own task.
 
 ## 5. Checks to run on every release

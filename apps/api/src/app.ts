@@ -64,6 +64,8 @@ export const createApp = () => {
     // ran server-side in Next.js Server Components, which never triggered a
     // browser CORS preflight for this custom header).
     res.header("Access-Control-Allow-Headers", "Content-Type,Authorization,x-store-slug");
+    // How long a browser remembers this answer. Without it, it asks again every five seconds.
+    res.header("Access-Control-Max-Age", "7200");
 
     if (req.method === "OPTIONS") {
       res.sendStatus(204);

@@ -1,5 +1,6 @@
 import type { SizeChart } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
+import { readFirstAnswers } from "./firstAnswers";
 import { resolveStoreSlugFromHost, storeSlugHeaderName } from "./store-slug";
 
 export type ApiResponse<TData> = {
@@ -153,7 +154,7 @@ export class StorefrontApiError extends Error {
   }
 }
 
-export const formatMoney = (value: number, currency: string = storeCurrencySymbol) => `${currency} ${new Intl.NumberFormat("en-PK", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value)}`;
+export const formatMoney = (value: number, currency: string = storeCurrency()) => `${currency} ${new Intl.NumberFormat("en-PK", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value)}`;
 
 // Store settings the shell needs on every page (currency, SEO defaults, logo), fetched once and shared.
 export type SiteSettings = {
@@ -199,16 +200,7 @@ export type StoreStatus = { state: "open" | "paused" | "closed"; message: string
 
 /** "paused": customers may look around but not order. "closed": they only see the store's message. */
 export function useStoreStatus(): StoreStatus {
-  const [settings, setSettings] = useState<SiteSettings>({});
-  useEffect(() => {
-    let alive = true;
-    void loadSiteSettings().then((loaded) => {
-      if (alive) setSettings(loaded);
-    });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const settings = useAnswer<{ settings?: SiteSettings }>("/api/settings")?.settings ?? {};
   return {
     state: settings.maintenanceMode === true ? "closed" : settings.isStoreActive === false ? "paused" : "open",
     message: settings.maintenanceMessage?.trim() || "Please check back soon.",
@@ -218,12 +210,15 @@ export function useStoreStatus(): StoreStatus {
 
 // The store's own currency symbol. Pages that format money without receiving settings (cart,
 // checkout, account) use this so they never show a hard-coded "Rs".
-let storeCurrencySymbol = "Rs";
+let storeCurrencySymbol = "";
 const currencyListeners = new Set<(symbol: string) => void>();
+
+const currencyOf = (settings?: SiteSettings) => settings?.currencySymbol?.trim() || settings?.currency?.trim() || "";
+const storeCurrency = () => storeCurrencySymbol || currencyOf(knownAnswer<{ settings?: SiteSettings }>("/api/settings")?.settings) || "Rs";
 
 const loadStoreCurrency = () =>
   loadSiteSettings().then((settings) => {
-    const next = settings.currencySymbol?.trim() || settings.currency?.trim();
+    const next = currencyOf(settings);
     if (next && next !== storeCurrencySymbol) {
       storeCurrencySymbol = next;
       currencyListeners.forEach((listener) => listener(next));
@@ -231,7 +226,7 @@ const loadStoreCurrency = () =>
   });
 
 export function useStoreCurrency() {
-  const [symbol, setSymbol] = useState(storeCurrencySymbol);
+  const [symbol, setSymbol] = useState(storeCurrency);
   useEffect(() => {
     currencyListeners.add(setSymbol);
     void loadStoreCurrency();
@@ -252,9 +247,16 @@ const createTimeoutSignal = (ms = apiTimeoutMs) => {
   return { signal: controller.signal, cleanup: () => clearTimeout(timeout) };
 };
 
-// This is a browser-only SPA now, so every request is a direct browser fetch —
-// there's no server tier left to resolve the tenant from the Host header, so
-// the store slug always comes from the page's own hostname.
+/** What the store's web server draws a page with (server/draw.tsx). In the browser there is none. */
+export type Drawing = { origin: string; answers: Record<string, unknown> };
+let currentDrawing: () => Drawing | undefined = () => undefined;
+export const setDrawing = (read: typeof currentDrawing) => {
+  currentDrawing = read;
+};
+
+export const siteOrigin = () => currentDrawing()?.origin ?? window.location.origin;
+
+/** The store is named by the page's own address. */
 export const resolveCurrentStoreSlug = (): string | undefined => {
   if (typeof window === "undefined") return undefined;
   return resolveStoreSlugFromHost(window.location.host) ?? undefined;
@@ -263,38 +265,71 @@ export const resolveCurrentStoreSlug = (): string | undefined => {
 const scopedStorageKey = (baseKey: string, storeSlug = resolveCurrentStoreSlug()) =>
   storeSlug ? `${baseKey}:${storeSlug}` : baseKey;
 
-// Kept so a store slug can still be folded into the URL (the API ignores the
-// param; the header stays authoritative) — harmless now that there's no
-// server data cache to key by URL, but avoids touching every call site.
-export const withStoreCacheKey = (path: string, storeSlug?: string) => {
-  if (!storeSlug) return path;
-  const separator = path.includes("?") ? "&" : "?";
-  return `${path}${separator}_store=${encodeURIComponent(storeSlug)}`;
-};
+/** A plain read names the store in the address: a header would cost an extra round trip for every new address. */
+const withStore = (path: string, storeSlug?: string) => (storeSlug ? `${path}${path.includes("?") ? "&" : "?"}_store=${encodeURIComponent(storeSlug)}` : path);
 
 const recentAnswerMs = 30 * 1000;
-const recentAnswers = new Map<string, { answer: Promise<unknown>; askedAt: number }>();
+const recentAnswers = new Map<string, { answer: Promise<unknown>; value?: unknown; askedAt: number }>();
+
+for (const [path, value] of Object.entries(readFirstAnswers())) {
+  recentAnswers.set(withStore(path, resolveCurrentStoreSlug()), { answer: Promise.resolve(value), value, askedAt: Date.now() });
+}
 
 /**
  * Public reads are shared for a short time: the header, the footer and the page all need the settings,
  * and going back to a list should not load it again. Prices and stock are checked again at checkout.
  */
-const readRecent = async <TData>(path: string, resolvedSlug: string | undefined): Promise<TData | undefined> => {
-  const url = withStoreCacheKey(path, resolvedSlug);
+const readShared = async (path: string, resolvedSlug: string | undefined): Promise<unknown> => {
+  const drawing = currentDrawing();
+  // The server only draws with what it has. Anything else is asked for by the browser, later.
+  if (drawing) return path in drawing.answers ? drawing.answers[path] : new Promise(() => undefined);
+
+  const url = withStore(path, resolvedSlug);
   let recent = recentAnswers.get(url);
   if (!recent || Date.now() - recent.askedAt > recentAnswerMs) {
     if (recentAnswers.size > 100) recentAnswers.clear();
-    recent = { answer: requestStorefrontApi<TData>(url, {}, "", resolvedSlug).then((payload) => payload.data), askedAt: Date.now() };
-    recentAnswers.set(url, recent);
-    const asked = recent;
-    // A failure is never kept, so trying again really tries again.
-    recent.answer.catch(() => {
-      if (recentAnswers.get(url) === asked) recentAnswers.delete(url);
-    });
+    const asked: typeof recent = { answer: requestStorefrontApi<unknown>(path, {}, "", resolvedSlug).then((payload) => payload.data), value: recent?.value, askedAt: Date.now() };
+    recentAnswers.set(url, asked);
+    asked.answer.then(
+      (value) => {
+        asked.value = value;
+      },
+      // A failure is never kept, so trying again really tries again.
+      () => {
+        if (recentAnswers.get(url) === asked) recentAnswers.delete(url);
+      }
+    );
+    recent = asked;
   }
-  // A copy, because one page sorting its list must not change it for the next page.
-  return structuredClone(await recent.answer) as TData | undefined;
+  return recent.answer;
 };
+
+// A copy, because one page sorting its list must not change it for the next page.
+const readRecent = async <TData>(path: string, resolvedSlug: string | undefined) => structuredClone(await readShared(path, resolvedSlug)) as TData | undefined;
+
+/** An answer that is already here. */
+const knownAnswer = <TData>(path: string) => {
+  const drawing = currentDrawing();
+  return (drawing ? drawing.answers[path] : recentAnswers.get(withStore(path, resolveCurrentStoreSlug()))?.value) as TData | undefined;
+};
+
+/** For what is around every page, such as the header: drawn at once when the answer is already here. Only read it, never change it. */
+export function useAnswer<TData>(path: string): TData | undefined {
+  const [answer, setAnswer] = useState(() => knownAnswer<TData>(path));
+  useEffect(() => {
+    let alive = true;
+    readShared(path, resolveCurrentStoreSlug()).then(
+      (next) => {
+        if (alive && next) setAnswer(next as TData);
+      },
+      () => undefined
+    );
+    return () => {
+      alive = false;
+    };
+  }, [path]);
+  return answer;
+}
 
 /** For extras a page can leave out: gives `fallback` when anything goes wrong. */
 export async function fetchStorefrontApi<TData>(path: string, fallback: TData, _revalidate = 60, storeSlug?: string): Promise<TData> {
@@ -338,15 +373,17 @@ export async function requestStorefrontApi<TData>(path: string, options: Request
   const isWrite = Boolean(options.method && options.method !== "GET");
   const timeout = createTimeoutSignal(isWrite ? apiWriteTimeoutMs : apiTimeoutMs);
   const resolvedSlug = storeSlug ?? resolveCurrentStoreSlug();
+  // With a token the browser asks for permission anyway, so there the header costs nothing.
+  const isPlainRead = !isWrite && !token;
   try {
-    const response = await fetch(`${apiBaseUrl}${path}`, {
+    const response = await fetch(`${apiBaseUrl}${isPlainRead ? withStore(path, resolvedSlug) : path}`, {
       ...options,
       signal: options.signal ?? timeout.signal,
       headers: {
         // Only with a body: on a plain read it would cost an extra CORS round trip.
         ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        ...(resolvedSlug ? { [storeSlugHeaderName]: resolvedSlug } : {}),
+        ...(resolvedSlug && !isPlainRead ? { [storeSlugHeaderName]: resolvedSlug } : {}),
         ...options.headers
       }
     });

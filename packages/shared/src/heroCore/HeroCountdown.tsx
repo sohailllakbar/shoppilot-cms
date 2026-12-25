@@ -21,7 +21,8 @@ const two = (value: number) => String(value).padStart(2, "0");
  * Live countdown shared by every hero layout (`prefix` is the layout's class
  * prefix). It re-renders once a second but is only mounted when the merchant
  * turned it on and picked an end time. `aria-live` stays off: a ticking region
- * would be read out every second.
+ * would be read out every second. The store's server draws it too, a moment
+ * before the browser does, so the two may differ by a second.
  */
 export function HeroCountdown({ countdown, prefix = "toi" }: { countdown: HeroPromoParts["countdown"]; prefix?: string }) {
   const endsAt = countdown.endsAt;
@@ -46,12 +47,12 @@ export function HeroCountdown({ countdown, prefix = "toi" }: { countdown: HeroPr
   const spoken = `${left.days} days ${left.hours} hours ${left.minutes} minutes`;
 
   return (
-    <div className={`${prefix}__countdown ${prefix}__countdown--${countdown.style}`} role="timer" aria-label={`${countdown.label} ${spoken}`}>
+    <div className={`${prefix}__countdown ${prefix}__countdown--${countdown.style}`} role="timer" aria-label={`${countdown.label} ${spoken}`} suppressHydrationWarning>
       {countdown.label.trim() ? <span className={`${prefix}__countdown-label`}>{countdown.label}</span> : null}
       <span className={`${prefix}__countdown-units`} aria-hidden="true">
         {parts.map(([value, unit]) => (
           <span key={unit} className={`${prefix}__countdown-unit`}>
-            <strong>{value}</strong>
+            <strong suppressHydrationWarning>{value}</strong>
             <small>{unit}</small>
           </span>
         ))}

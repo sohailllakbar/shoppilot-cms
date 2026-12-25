@@ -4,8 +4,6 @@ import type { ReactNode } from "react";
 import { PageBanner } from "../../components/PageBanner";
 import type { FaqsLoaderData } from "./loader";
 
-export { faqsLoader } from "./loader";
-
 const categories = ["general", "orders", "shipping", "returns", "payments", "products", "account", "technical", "other"];
 
 export default function FAQsPage() {
@@ -38,14 +36,14 @@ export default function FAQsPage() {
         </aside>
 
         <div className="min-w-0">
-          <p className="mb-2 text-sm text-slate-500">
+          <p className="mb-2 text-sm text-slate-600">
             {faqs.length} {faqs.length === 1 ? "answer" : "answers"}{params.category ? ` in ${params.category}` : ""}{params.q ? ` for "${params.q}"` : ""}
           </p>
           {faqs.length ? faqs.map((faq) => (
             <details key={faq._id} className="group border-b border-slate-200">
               <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-base font-semibold text-slate-950 focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">
                 <span className="leading-7">{faq.question}</span>
-                <span aria-hidden="true" className="shrink-0 text-2xl font-light text-slate-400 transition-transform group-open:rotate-45">+</span>
+                <span aria-hidden="true" className="shrink-0 text-2xl font-light text-slate-500 transition-transform group-open:rotate-45">+</span>
               </summary>
               <p className="whitespace-pre-wrap pb-5 text-sm leading-7 text-slate-600">{faq.answer}</p>
             </details>

@@ -3,8 +3,6 @@ import { useLoaderData } from "react-router-dom";
 import { CatalogPageShell } from "../../components/catalog/CatalogPage";
 import { fallbackSettings, type ProductsLoaderData } from "./loader";
 
-export { productsLoader } from "./loader";
-
 export default function ProductsPage() {
   useDocumentMeta({ title: "All products" });
   const { params, page, settingsData, productsData, categoriesData, filterOptions } = useLoaderData() as ProductsLoaderData;

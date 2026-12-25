@@ -5,8 +5,6 @@ import { CatalogPageShell } from "../../components/catalog/CatalogPage";
 import type { Category, Product } from "../../lib/storefront";
 import type { SearchLoaderData } from "./loader";
 
-export { searchLoader } from "./loader";
-
 export default function SearchPage() {
   useDocumentMeta({ title: "Search" });
   const { params, term, page, shouldShowResults, settingsData, productsData, categoriesData, filterOptions } = useLoaderData() as SearchLoaderData;

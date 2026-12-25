@@ -1,0 +1,90 @@
+import { buildCollectionCatalogQuery, buildProductCatalogQuery, normaliseCatalogPage, readCatalogParams } from "../components/catalog/query";
+
+/** The id of the script in the page that holds the answers. */
+export const firstAnswersId = "first-answers";
+
+/** `at` is when they were read. */
+export type FirstAnswers = { at: number; answers: Record<string, unknown> };
+
+/** The announcement bar a shopper closed for good. */
+export const closedBarCookie = "closed-announcement";
+export const closedBarValue = (items: Array<{ id: string }>) => items.map((item) => item.id).join(":");
+
+type FirstPage = {
+  /** The page's code. */
+  file: string;
+  asks: string[];
+  /** For what can only be asked once those answers are there. */
+  then?: (answers: Record<string, unknown>) => string[];
+  /** Shows the same to every shopper, so the server can draw it. */
+  isSame: boolean;
+};
+
+/** Pages about the shopper's own things: only what is around them can be known before. */
+const ownPages: Record<string, string> = { account: "account/Page", cart: "cart/Page", checkout: "checkout/Page", contact: "contact/Page", "track-order": "track-order/Page", wishlist: "wishlist/Page" };
+
+const everyPage = ["/api/settings", "/api/navigation/active?location=header", "/api/navigation/active?location=footer", "/api/cms/announcement-bar", "/api/categories?page=1&limit=6&isActive=true"];
+
+/** Null for one that would turn into another address at the API, such as "..". */
+const readSlug = (part: string) => {
+  try {
+    const slug = decodeURIComponent(part);
+    return /[/?#\\]|^\.+$/.test(slug) ? null : slug;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * What a page asks the API for first. The store's web server (server/main.ts) asks the same while it sends
+ * the page and puts the answers inside, so a phone does not wait for another trip to the API and back.
+ * These are the addresses the page's own loader uses; a test in the API keeps the two the same.
+ */
+export const firstPageAt = (path: string, search = ""): FirstPage | null => {
+  const [section = "", part, ...rest] = path.split("/").filter(Boolean);
+  const slug = part && readSlug(part);
+  if (rest.length || slug === null) return null;
+  const params = readCatalogParams({ url: `http://store/${search}` });
+  const page = normaliseCatalogPage(params.page);
+  const known = (file: string, asks: string[], then?: FirstPage["then"]): FirstPage => ({ file: `src/pages/${file}.tsx`, asks: [...everyPage, ...asks], then, isSame: true });
+
+  if (!section) {
+    return known("home/Page", [
+      "/api/categories?page=1&limit=8",
+      "/api/collections?page=1&limit=8&isActive=true",
+      "/api/products?page=1&limit=40&isActive=true",
+      "/api/products?page=1&limit=40&isActive=true&isFeatured=true",
+      "/api/page-sections/active?pageKey=home",
+      "/api/cms/public/pages/home/sections/hero",
+      "/api/reviews/testimonials?limit=6"
+    ]);
+  }
+  if (section === "products" && slug) return known("products/DetailPage", ["/api/shipping/zones/active", `/api/products/slug/${encodeURIComponent(slug)}`]);
+  if (section === "products") return known("products/Page", [`/api/products?${buildProductCatalogQuery(params, page)}`, "/api/categories?page=1&limit=100", "/api/products/filters"]);
+  if (section === "collections" && slug) {
+    return known("collections/Page", [`/api/collections/slug/${slug}?${buildCollectionCatalogQuery(params, page)}`, "/api/categories?page=1&limit=100", `/api/products/filters?collection=${slug}`]);
+  }
+  if (section === "categories" && slug) {
+    const list = "/api/categories?page=1&limit=100&isActive=true";
+    return known("categories/DetailPage", [list], (answers) => {
+      const category = (answers[list] as { items?: Array<{ _id: string; slug: string }> } | undefined)?.items?.find((item) => item.slug === slug)?._id;
+      return category ? [`/api/products?${buildProductCatalogQuery({ ...params, category }, page)}`, `/api/products/filters?category=${category}`] : [];
+    });
+  }
+  const ownPage = slug ? undefined : ownPages[section];
+  return ownPage ? { ...known(ownPage, []), isSame: false } : null;
+};
+
+// An old copy of the page, such as one the browser kept, must not bring back old prices.
+const maxAgeMs = 2 * 60 * 1000;
+
+/** The answers that came with this page, or nothing when there are none or they are too old. */
+export const readFirstAnswers = (): Record<string, unknown> => {
+  if (typeof document === "undefined") return {};
+  try {
+    const { at, answers } = JSON.parse(document.getElementById(firstAnswersId)?.textContent ?? "null") as FirstAnswers;
+    return Math.abs(Date.now() - at) < maxAgeMs ? answers : {};
+  } catch {
+    return {};
+  }
+};

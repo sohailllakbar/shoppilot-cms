@@ -43,7 +43,7 @@ Status: `[ ]` to do, `[~]` in progress, `[x]` done.
 | [x] | **10. The busiest admin pages on a phone.** Announcement bar, Navigation, Coupons, Reviews, Dashboard. | Each main job can be done with a thumb on a 375 px screen. |
 | [x] | **11. The old hero editor.** Split the 4,000-line page and remove parts the new builders replaced. | Saved heroes still open and look the same, and no unused editor is left. |
 | [x] | **11b. Home page screen and menu.** One list of the home page (move, hide, change, delete, add), a two-level menu with plain names and no dead ends, and builders that are easy on a phone. | An owner finds every page by its name, and changes the hero with one thumb. |
-| [ ] | **12. Speed and accessibility.** Home, category, product, bag and checkout. | Main photo in under 2.5 s on a simulated phone, no layout jumps, everything works by keyboard and screen reader. |
+| [x] | **12. Speed and accessibility.** Home, category, product, bag and checkout. | Main photo in under 2.5 s on a simulated phone, no layout jumps, everything works by keyboard and screen reader. |
 | [ ] | **13. Compare with the competitor again.** Same pages side by side, phone first. | Every point where they are better is fixed or written down with a reason. |
 
 ## Phase 4: Ready to hand over

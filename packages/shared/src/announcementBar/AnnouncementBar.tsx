@@ -188,6 +188,7 @@ function OneByOne({ settings, items, renderLink, isPaused }: LayoutProps & { isP
   );
 }
 
+// The store's server draws this a moment before the browser does, so the two may differ by a second.
 function Countdown({ settings, items, renderLink }: LayoutProps) {
   const [now, setNow] = useState(() => Date.now());
   const end = settings.countdownEndDate ? new Date(settings.countdownEndDate).getTime() : 0;
@@ -202,9 +203,9 @@ function Countdown({ settings, items, renderLink }: LayoutProps) {
     <div className="sp-bar__row sp-bar__wrap">
       {items[0] ? <Message item={items[0]} renderLink={renderLink} /> : null}
       {left > 0 ? (
-        <div className="sp-bar__timer" role="timer" aria-label={`${settings.countdownLabel ?? ""} ${units.slice(0, 3).map(([value, , word]) => `${value} ${word}`).join(" ")}`.trim()}>
+        <div className="sp-bar__timer" role="timer" aria-label={`${settings.countdownLabel ?? ""} ${units.slice(0, 3).map(([value, , word]) => `${value} ${word}`).join(" ")}`.trim()} suppressHydrationWarning>
           {settings.countdownLabel ? <span>{settings.countdownLabel}</span> : null}
-          {units.map(([value, letter]) => <span key={letter} className="sp-bar__unit">{String(value).padStart(2, "0")}{letter}</span>)}
+          {units.map(([value, letter]) => <span key={letter} className="sp-bar__unit" suppressHydrationWarning>{String(value).padStart(2, "0")}{letter}</span>)}
         </div>
       ) : null}
     </div>

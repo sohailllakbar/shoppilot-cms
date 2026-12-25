@@ -2,16 +2,15 @@ import { responsiveImage, standardHomeSections } from "@shoppilot/shared";
 import { PromoBanner } from "@shoppilot/shared/react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link, useLoaderData } from "react-router-dom";
-import { HeroSection } from "../../components/HeroSection";
+import { HeroSection, hasMainHeading } from "../../components/HeroSection";
 import { NewsletterSignup } from "../../components/NewsletterSignup";
 import { ProductCard } from "../../components/ProductCard";
 import { ProductRowCarousel } from "../../components/ProductRowCarousel";
+import { cardPhoto, WidePhoto } from "../../components/StorePhoto";
 import { paymentOptions, type Category, type Collection, type Product } from "../../lib/storefront";
 import { fallbackSettings, type HomeLoaderData, type PageSection, type Settings, type Testimonial } from "./loader";
 import { standardSections } from "./standardSections";
 import { renderRouterLink } from "../../components/renderRouterLink";
-
-export { homeLoader } from "./loader";
 
 const formatMoney = (value: number, settings: Settings) => `${settings.currencySymbol || settings.currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 
@@ -37,6 +36,7 @@ export default function HomePage() {
 
   return (
     <div className="overflow-x-hidden bg-[#f8f6f2] text-slate-950">
+      {hasMainHeading(heroData.hero) ? null : <h1 className="sr-only">{settings.storeName}</h1>}
       <HeroSection hero={heroData.hero} />
       {sections.map((section) => (
         <DynamicSection key={section._id} section={section} settings={settings} categories={categories} collections={collections} products={products} latestProducts={latestProducts} featuredProducts={featuredProducts} testimonials={testimonials} />
@@ -209,7 +209,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
     <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
       <div className="overflow-hidden rounded-3xl border border-[#e8dfd2] bg-white p-5 shadow-[0_18px_55px_rgba(69,48,27,0.08)] sm:p-8">
         <SectionHeading section={section} fallback={section.type === "faqs" ? "FAQs" : "Content"} />
-        {section.image ? <img src={section.image} alt={section.title} loading="lazy" decoding="async" className="mt-6 aspect-[16/9] w-full rounded-2xl object-cover" /> : null}
+        {section.image ? <WidePhoto src={section.image} sizes="(min-width: 1280px) 1150px, 90vw" alt={section.title} loading="lazy" decoding="async" className="mt-6 aspect-[16/9] w-full rounded-2xl object-cover" /> : null}
         {section.description ? <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-slate-600">{section.description}</p> : null}
         {section.buttonText && section.buttonLink ? <SmartLink href={section.buttonLink} className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-6 py-3 text-sm font-bold text-on-brand transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{section.buttonText}</SmartLink> : null}
       </div>
@@ -238,7 +238,7 @@ function SectionHeading({ section, fallback, centered = false }: { section: Page
 
   return (
     <div className={`${centered ? "mx-auto text-center" : ""} px-4 sm:px-6 lg:px-8`}>
-      {isCollectionSection ? <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-slate-400">{section.subtitle || (section.type === "collection_grid" ? "Curated collections" : "Shop the edit")}</p> : section.subtitle ? <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-slate-400">{section.subtitle}</p> : null}
+      {isCollectionSection ? <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-slate-600">{section.subtitle || (section.type === "collection_grid" ? "Curated collections" : "Shop the edit")}</p> : section.subtitle ? <p className="text-[11px] font-bold uppercase tracking-[0.28em] text-slate-500">{section.subtitle}</p> : null}
       <h2 className={`${isCollectionSection || isProductSection ? "mt-2 font-serif text-3xl font-bold leading-tight tracking-normal text-slate-950 sm:text-4xl lg:text-[44px]" : "mt-2 text-2xl font-semibold tracking-normal text-slate-950 sm:text-3xl lg:text-4xl"}`}>
         {title}
       </h2>
@@ -278,8 +278,8 @@ function ImageLinkCard({ item, href, section, label }: { item: Pick<Category, "_
         <div className={`relative ${aspectClass} overflow-hidden bg-slate-100`}>
           {item.image ? (
             <img
-              {...responsiveImage(item.image, [480, 640, 800, 1000], 800)}
-              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
+              {...responsiveImage(item.image, cardPhoto.widths, cardPhoto.defaultWidth)}
+              sizes={cardPhoto.sizes}
               alt=""
               loading="lazy"
               decoding="async"
@@ -330,7 +330,7 @@ function TestimonialsSection({ section, testimonials }: { section: PageSection; 
     <section className={`overflow-hidden px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-20 ${frameClass}`}>
       <div className="mx-auto max-w-[1500px]">
         <div className={left ? "text-left" : "text-center"}>
-          <p className={`text-[11px] font-black uppercase tracking-[0.36em] ${dark ? "text-white/60" : "text-[#806f5f]"}`}>{section.subtitle?.trim() || "Verified Style Notes"}</p>
+          <p className={`text-[11px] font-black uppercase tracking-[0.36em] ${dark ? "text-white/60" : "text-[#6e5e50]"}`}>{section.subtitle?.trim() || "Verified Style Notes"}</p>
           <h2 className={`mt-3 font-serif text-3xl font-bold leading-tight sm:text-4xl ${dark ? "text-white" : "text-[#17120f]"}`}>
             {section.title?.trim() || "Loved in Real Life"}
           </h2>
@@ -387,7 +387,7 @@ function NewsletterSection({ section, settings }: { section: PageSection; settin
 
   const copy = (
     <div className={align}>
-      {eyebrow ? <p className={`text-[11px] font-black uppercase tracking-[0.3em] ${light ? "text-[#806f5f]" : "text-white/60"}`}>{eyebrow}</p> : null}
+      {eyebrow ? <p className={`text-[11px] font-black uppercase tracking-[0.3em] ${light ? "text-[#6e5e50]" : "text-white/60"}`}>{eyebrow}</p> : null}
       <h2 className={`newsletter-title ${eyebrow ? "mt-2" : ""} ${split ? "md:mx-0" : ""} mx-auto max-w-2xl text-3xl leading-tight sm:text-4xl`}>{title}</h2>
       <p className={`newsletter-copy mt-2 max-w-lg text-sm leading-6 ${split ? "mx-auto md:mx-0" : "mx-auto"} ${light ? "text-[#6f6257]" : "text-white/70"}`}>{description}</p>
       {incentive ? (
@@ -398,7 +398,7 @@ function NewsletterSection({ section, settings }: { section: PageSection; settin
   const form = (
     <div className={split ? "w-full max-w-xl md:mx-0" : "mx-auto mt-5 max-w-xl"}>
       <NewsletterSignup placeholder={placeholder} buttonText={buttonText} source="website_footer" tags={["storefront", "home-newsletter"]} tone={light ? "dark" : "light"} />
-      <p className={`mt-2 text-xs font-semibold ${light ? "text-[#806f5f]" : "text-white/58"}`}>{privacy}</p>
+      <p className={`mt-2 text-xs font-semibold ${light ? "text-[#6e5e50]" : "text-white/58"}`}>{privacy}</p>
     </div>
   );
 
@@ -428,7 +428,7 @@ function TestimonialCard({
   return (
     <article className={`rounded-md border border-slate-200 bg-white px-5 py-5 text-[#15110d] ${marquee ? "w-[300px] sm:w-[360px] lg:w-[390px]" : ""} sm:px-6 sm:py-6`}>
       <div className={compact ? "space-y-4" : "space-y-5"}>
-        <div className="flex gap-0.5 text-[13px] leading-none" aria-label={`${rating} out of 5 stars`}>
+        <div role="img" className="flex gap-0.5 text-[13px] leading-none" aria-label={`${rating} out of 5 stars`}>
           {Array.from({ length: 5 }, (_, index) => (
             <span key={index} className={index < rating ? "text-[#f59e0b]" : "text-slate-200"}>&#9733;</span>
           ))}

@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { Navigate, type RouteObject } from "react-router-dom";
 
 import { RootLayout } from "./components/RootLayout";
 import RouteError from "./components/RouteError";
@@ -9,12 +9,19 @@ import ProductNotFound from "./pages/products/NotFound";
 import CategoryNotFound from "./pages/categories/NotFound";
 import CollectionNotFound from "./pages/collections/NotFound";
 import CmsPageNotFound from "./pages/cms/NotFound";
+import { homeLoader } from "./pages/home/loader";
+import { productsLoader } from "./pages/products/loader";
+import { productDetailLoader } from "./pages/products/detailLoader";
+import { categoriesLoader } from "./pages/categories/loader";
+import { categoryDetailLoader } from "./pages/categories/detailLoader";
+import { collectionDetailLoader } from "./pages/collections/loader";
+import { cmsPageLoader } from "./pages/cms/loader";
+import { searchLoader } from "./pages/search/loader";
+import { faqsLoader } from "./pages/faqs/loader";
 
-// Every route is code-split via the router's `lazy` loading so the initial
-// bundle only ships the app shell — each page's code and data loader arrive
-// together right before that route renders, keyed off the *_lazy naming
-// convention (see main.tsx) rather than a static import here.
-export const router = createBrowserRouter([
+// Each page's code is a file of its own. Its loader is not: it is small, and like this the data is
+// asked for while the page's code is still on its way.
+export const routes: RouteObject[] = [
   {
     element: <RootLayout />,
     errorElement: <RouteError />,
@@ -42,69 +49,51 @@ export const router = createBrowserRouter([
             children: [
               {
                 path: "/",
-                lazy: async () => {
-                  const module = await import("./pages/home/Page");
-                  return { Component: module.default, loader: module.homeLoader };
-                }
+                loader: homeLoader,
+                lazy: async () => ({ Component: (await import("./pages/home/Page")).default })
               },
               {
                 path: "/products",
-                lazy: async () => {
-                  const module = await import("./pages/products/Page");
-                  return { Component: module.default, loader: module.productsLoader };
-                }
+                loader: productsLoader,
+                lazy: async () => ({ Component: (await import("./pages/products/Page")).default })
               },
               {
                 path: "/products/:slug",
                 errorElement: <RouteProblem notFound={<ProductNotFound />} />,
-                lazy: async () => {
-                  const module = await import("./pages/products/DetailPage");
-                  return { Component: module.default, loader: module.productDetailLoader };
-                }
+                loader: productDetailLoader,
+                lazy: async () => ({ Component: (await import("./pages/products/DetailPage")).default })
               },
               {
                 path: "/categories",
-                lazy: async () => {
-                  const module = await import("./pages/categories/Page");
-                  return { Component: module.default, loader: module.categoriesLoader };
-                }
+                loader: categoriesLoader,
+                lazy: async () => ({ Component: (await import("./pages/categories/Page")).default })
               },
               {
                 path: "/categories/:slug",
                 errorElement: <RouteProblem notFound={<CategoryNotFound />} />,
-                lazy: async () => {
-                  const module = await import("./pages/categories/DetailPage");
-                  return { Component: module.default, loader: module.categoryDetailLoader };
-                }
+                loader: categoryDetailLoader,
+                lazy: async () => ({ Component: (await import("./pages/categories/DetailPage")).default })
               },
               {
                 path: "/collections/:slug",
                 errorElement: <RouteProblem notFound={<CollectionNotFound />} />,
-                lazy: async () => {
-                  const module = await import("./pages/collections/Page");
-                  return { Component: module.default, loader: module.collectionDetailLoader };
-                }
+                loader: collectionDetailLoader,
+                lazy: async () => ({ Component: (await import("./pages/collections/Page")).default })
               },
               {
                 path: "/pages/:slug",
-                lazy: async () => {
-                  const module = await import("./pages/cms/Page");
-                  return { Component: module.default, loader: module.cmsPageLoader };
-                }
+                loader: cmsPageLoader,
+                lazy: async () => ({ Component: (await import("./pages/cms/Page")).default })
               },
               {
                 path: "/search",
-                lazy: async () => {
-                  const module = await import("./pages/search/Page");
-                  return { Component: module.default, loader: module.searchLoader };
-                }
+                loader: searchLoader,
+                lazy: async () => ({ Component: (await import("./pages/search/Page")).default })
               },
               {
                 path: "/faqs",
-                lazy: async () => {
-                  const module = await import("./pages/faqs/Page");
-                  return { Component: module.default, loader: module.faqsLoader };
-                }
+                loader: faqsLoader,
+                lazy: async () => ({ Component: (await import("./pages/faqs/Page")).default })
               },
               {
                 path: "/account",
@@ -158,4 +147,4 @@ export const router = createBrowserRouter([
       }
     ]
   }
-]);
+];

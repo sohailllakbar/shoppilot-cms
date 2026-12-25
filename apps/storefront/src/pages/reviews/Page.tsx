@@ -48,6 +48,7 @@ export default function ReviewsPage() {
               </label>
             </div>
             {loadError ? <p role="alert" className="bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{loadError}</p> : null}
+            {selected ? <h2 className="sr-only">Reviews of {selected.name}</h2> : null}
             {productId ? <ProductReviews key={productId} productId={productId} formOpen /> : null}
           </div>
         )}

@@ -116,7 +116,7 @@ export function SearchPanel() {
     <div className="fixed inset-0 z-[60]">
       <div aria-hidden="true" className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Search" className="search-panel absolute inset-x-0 top-0 flex h-dvh flex-col bg-white text-slate-950 md:h-auto md:max-h-[85vh]">
-        <form role="search" onSubmit={submit} className="shrink-0 border-b border-slate-200">
+        <form role="search" onSubmit={submit} className="shrink-0 border-b border-slate-200 transition-colors focus-within:border-slate-950">
           <div className="mx-auto flex max-w-[1200px] items-center gap-2 px-4 py-3 sm:px-6 md:py-5">
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="11" cy="11" r="7" />

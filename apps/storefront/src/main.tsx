@@ -1,8 +1,9 @@
 import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import { RouterProvider } from "react-router-dom";
+import { createRoot, hydrateRoot } from "react-dom/client";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { applyBrandColors } from "./lib/brand";
-import { router } from "./router";
+import { readFirstAnswers } from "./lib/firstAnswers";
+import { routes } from "./router";
 import "./index.css";
 import "@fontsource-variable/playfair-display";
 import "@fontsource-variable/cormorant-garamond";
@@ -23,8 +24,33 @@ if (navigationEntry?.type === "navigate") window.sessionStorage.removeItem("reac
 // Loads the settings right away, so a closed store shows its message instead of flashing the shop first.
 applyBrandColors();
 
-createRoot(rootElement).render(
+const router = createBrowserRouter(routes);
+const app = (
   <StrictMode>
     <RouterProvider router={router} />
   </StrictMode>
 );
+
+/** Server drawing leaves out what comes later, such as related products. That is planned, so no error in the console. */
+const isLeftOut = (error: unknown) => error instanceof Error && /#419|could not finish this Suspense/.test(error.message);
+
+// The store's server already drew this page (server/draw.tsx), with the answers that came along. The app
+// takes that page over once its own code and data are ready, and until then the shopper simply sees it.
+if (rootElement.hasAttribute("data-drawn") && Object.keys(readFirstAnswers()).length) {
+  const takeOver = () =>
+    hydrateRoot(rootElement, app, {
+      onRecoverableError: (error) => {
+        if (!isLeftOut(error)) console.error(error);
+      }
+    });
+  if (router.state.initialized) takeOver();
+  else {
+    const stop = router.subscribe(({ initialized }) => {
+      if (!initialized) return;
+      stop();
+      takeOver();
+    });
+  }
+} else {
+  createRoot(rootElement).render(app);
+}

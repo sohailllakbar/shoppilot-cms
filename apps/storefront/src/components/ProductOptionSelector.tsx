@@ -19,7 +19,7 @@ export function ProductOptionSelector({
   id?: string;
 }) {
   return (
-    <div id={id} role="group" aria-label={optionLabel(option.name)} className="mt-4 scroll-mt-28 first:mt-0">
+    <div id={id} role="group" aria-label={optionLabel(option.name)} className="mt-4 first:mt-0">
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs font-black uppercase tracking-[0.12em] text-slate-950">{optionLabel(option.name)}: <span className="font-semibold normal-case tracking-normal text-slate-600">{option.choices.find((choice) => choice.id === selectedValue)?.label || "Choose one"}</span></p>
         {helper ? <div className="text-xs font-semibold text-slate-500">{helper}</div> : null}
@@ -53,7 +53,7 @@ export function ProductOptionSelector({
                 disabled={disabled}
                 onClick={() => onSelect(choice.id)}
                 className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border px-4 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${
-                  isSelected ? "border-brand bg-brand text-on-brand" : disabled ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 line-through" : "border-slate-300 bg-white text-slate-700 hover:border-slate-950"
+                  isSelected ? "border-brand bg-brand text-on-brand" : disabled ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500 line-through" : "border-slate-300 bg-white text-slate-700 hover:border-slate-950"
                 }`}
               >
                 {swatch ? <span aria-hidden="true" className="h-4 w-4 rounded-full border border-black/10" style={{ backgroundColor: swatch }} /> : null}

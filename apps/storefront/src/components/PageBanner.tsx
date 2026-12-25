@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
+import { WidePhoto } from "./StorePhoto";
 
 /** The slim title band at the top of inner pages: title, breadcrumb, optional photo. */
 export function PageBanner({
@@ -25,10 +26,8 @@ export function PageBanner({
     <header className="relative isolate overflow-hidden bg-[#0b0b0d] text-white">
       {image ? (
         <>
-          <picture>
-            {mobileImage ? <source media="(max-width: 639px)" srcSet={mobileImage} /> : null}
-            <img src={image} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />
-          </picture>
+          {/* It lies under a dark layer, so a phone needs no sharper one. */}
+          <WidePhoto src={image} phoneSrc={mobileImage} sizes="(max-width: 639px) 60vw, 100vw" alt="" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover" />
           <div className="absolute inset-0 -z-10 bg-slate-950/60" />
         </>
       ) : null}

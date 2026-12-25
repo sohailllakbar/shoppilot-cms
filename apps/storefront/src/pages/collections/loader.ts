@@ -1,5 +1,6 @@
 import { fetchStorefrontApi, loadStorefrontApi } from "../../lib/storefront";
-import { buildCollectionCatalogQuery, normaliseCatalogPage, loadCatalogFilters, readCatalogParams, type CatalogFilterOptions, type CatalogParams } from "../../components/catalog/CatalogPage";
+import { loadCatalogFilters, type CatalogFilterOptions } from "../../components/catalog/filters";
+import { buildCollectionCatalogQuery, normaliseCatalogPage, readCatalogParams, type CatalogParams } from "../../components/catalog/query";
 import { type Category, type CollectionDetailResponse } from "../../lib/storefront";
 
 export type SettingsResponse = {

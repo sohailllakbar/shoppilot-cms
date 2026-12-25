@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { fetchStorefrontApi, loadStorefrontApi, requestStorefrontApi } from "../lib/storefront";
 import { AuthField } from "./AuthField";
+import { StorePhoto } from "./StorePhoto";
 
 type Review = { _id: string; customerName: string; rating: number; title?: string; comment: string; images?: string[]; createdAt?: string };
 type ReviewsAnswer = { reviews: Review[]; averageRating: number; totalReviews: number; ratingBreakdown: Record<string, number> };
@@ -127,7 +128,7 @@ export function ProductReviews({ productId, formOpen = false }: { productId: str
                       {review.images.map((image, index) => (
                         <li key={image}>
                           <a href={image} target="_blank" rel="noopener noreferrer" className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
-                            <img src={image} alt={`Photo ${index + 1} from ${review.customerName}`} loading="lazy" className="h-24 w-20 object-cover" />
+                            <StorePhoto src={image} alt={`Photo ${index + 1} from ${review.customerName}`} loading="lazy" className="h-24 w-20 object-cover" />
                           </a>
                         </li>
                       ))}
@@ -194,7 +195,7 @@ function ReviewForm({ productId }: { productId: string }) {
             <label key={rating} className="relative cursor-pointer rounded-md p-1.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-slate-950">
               <input type="radio" name="rating" value={rating} checked={form.rating === rating} onChange={() => setForm({ ...form, rating })} className="sr-only" />
               <span className="sr-only">{rating} star{rating === 1 ? "" : "s"}</span>
-              <svg aria-hidden="true" viewBox="0 0 24 24" className={`h-8 w-8 ${rating <= form.rating ? "fill-amber-400 text-amber-400" : "fill-none text-slate-400"}`} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d={star} /></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className={`h-8 w-8 ${rating <= form.rating ? "fill-amber-400 text-amber-400" : "fill-none text-slate-500"}`} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d={star} /></svg>
             </label>
           ))}
         </div>
