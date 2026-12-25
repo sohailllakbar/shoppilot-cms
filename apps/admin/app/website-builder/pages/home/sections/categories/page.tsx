@@ -17,13 +17,14 @@ import { AdminLayout } from "../../../../../components/AdminLayout";
 import { useAdminToast } from "../../../../../components/AdminToast";
 import { AuthGuard } from "../../../../../components/AuthGuard";
 import { apiFetch, getApiErrorMessage } from "../../../../../lib/api";
+import { keepPlace, rememberSection, sectionToOpen } from "../../../../homeSection";
 import { storefrontUrl } from "../../../../../lib/storefront";
 import type { Category, CategoryListResponse } from "../../../../../categories/types";
 import type {
   PageSection,
   PageSectionDetailResponse,
   PageSectionListResponse,
-} from "../../../../../page-builder/home/types";
+} from "../../../../../website-builder/types";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
 import { StandardSectionNote } from "../../../../StandardSectionNote";
 
@@ -332,7 +333,7 @@ export default function HomeCategoriesSectionPage() {
         apiFetch<PageSectionListResponse>(`/api/page-sections?${sectionQuery.toString()}`),
         apiFetch<CategoryListResponse>("/api/categories?page=1&limit=100"),
       ]);
-      const currentSection = sectionResponse.data?.sections?.[0] ?? null;
+      const currentSection = sectionToOpen(sectionResponse.data?.sections);
       setSection(currentSection);
       setCategories(categoryResponse.data?.items ?? []);
       open(currentSection ? formFromSection(currentSection) : emptyForm);
@@ -370,9 +371,10 @@ export default function HomeCategoriesSectionPage() {
     try {
       const response = await apiFetch<PageSectionDetailResponse>(section ? `/api/page-sections/${section._id}` : "/api/page-sections", {
         method: section ? "PATCH" : "POST",
-        body: JSON.stringify(payloadFromForm(form)),
+        body: JSON.stringify(keepPlace(payloadFromForm(form), !section)),
       });
       setSection(response.data?.section ?? section);
+      rememberSection(response.data?.section._id);
       markSaved(form);
       toast.success("The categories section is saved.");
     } catch (saveError) {
@@ -527,13 +529,6 @@ export default function HomeCategoriesSectionPage() {
                       value={form.title}
                       onChange={(value) => updateForm("title", value)}
                       required
-                    />
-                    <Input
-                      label="Sort order"
-                      type="number"
-                      value={form.sortOrder}
-                      onChange={(value) => updateForm("sortOrder", value)}
-                      helper="Lower shows earlier."
                     />
                   </div>
 

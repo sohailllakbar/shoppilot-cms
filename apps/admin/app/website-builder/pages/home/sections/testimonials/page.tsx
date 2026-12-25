@@ -8,12 +8,13 @@ import { AdminLayout } from "../../../../../components/AdminLayout";
 import { useAdminToast } from "../../../../../components/AdminToast";
 import { AuthGuard } from "../../../../../components/AuthGuard";
 import { apiFetch, getApiErrorMessage } from "../../../../../lib/api";
+import { keepPlace, rememberSection, sectionToOpen } from "../../../../homeSection";
 import { storefrontUrl } from "../../../../../lib/storefront";
 import type {
   PageSection,
   PageSectionDetailResponse,
   PageSectionListResponse,
-} from "../../../../../page-builder/home/types";
+} from "../../../../../website-builder/types";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
 import { StandardSectionNote } from "../../../../StandardSectionNote";
 
@@ -187,7 +188,7 @@ export default function TestimonialsBuilderPage() {
         apiFetch<PageSectionListResponse>(`/api/page-sections?${query.toString()}`),
         apiFetch<TestimonialsResponse>("/api/reviews/testimonials?limit=12", { token: null }),
       ]);
-      const currentSection = sectionResponse.data?.sections?.[0] ?? null;
+      const currentSection = sectionToOpen(sectionResponse.data?.sections);
       setSection(currentSection);
       open(currentSection ? formFromSection(currentSection) : emptyForm);
       setTestimonials(testimonialsResponse.data?.reviews ?? []);
@@ -213,9 +214,10 @@ export default function TestimonialsBuilderPage() {
     try {
       const response = await apiFetch<PageSectionDetailResponse>(section ? `/api/page-sections/${section._id}` : "/api/page-sections", {
         method: section ? "PATCH" : "POST",
-        body: JSON.stringify(payloadFromForm(form)),
+        body: JSON.stringify(keepPlace(payloadFromForm(form), !section)),
       });
       setSection(response.data?.section ?? section);
+      rememberSection(response.data?.section._id);
       markSaved(form);
       toast.success("The reviews section is saved.");
     } catch (saveError) {
@@ -342,12 +344,6 @@ export default function TestimonialsBuilderPage() {
                       value={form.sectionName}
                       onChange={(value) => updateForm("sectionName", value)}
                       helper="Admin-only name for easy management."
-                    />
-                    <Input
-                      label="Sort order"
-                      type="number"
-                      value={form.sortOrder}
-                      onChange={(value) => updateForm("sortOrder", value)}
                     />
                     <Input
                       label="Eyebrow / small label"

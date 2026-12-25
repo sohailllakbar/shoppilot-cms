@@ -3,14 +3,7 @@
 // transpilePackages) where that is the correct form. A `.js` specifier — right
 // for the API's NodeNext setup — makes webpack look for a hero.js that does not
 // exist and fails the admin's production build.
-export {
-  cropReferenceWidth,
-  heroBandMaxAspect,
-  heroBandPixelHeight,
-  heroCropPercent,
-  heroScreenBandHeight,
-  type HeroCropInput
-} from "./hero";
+export { heroBandMaxAspect } from "./hero";
 
 export * from "./heroTextOverImage/index";
 

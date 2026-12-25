@@ -6,6 +6,8 @@ import { SLIDER_MAX_SLIDES, type SliderConfig } from "./types";
 /** The classic flat fields a slider used to live in. */
 export type LegacySliderFields = {
   slides?: Array<{
+    title?: string;
+    subtitle?: string;
     desktopImage?: string;
     mobileImage?: string;
     imageAlt?: string;
@@ -17,6 +19,9 @@ export type LegacySliderFields = {
   slideDuration?: number;
   isEnabled?: boolean;
   deviceVisibility?: Array<"desktop" | "tablet" | "mobile">;
+  alwaysShow?: boolean;
+  startDate?: string | null;
+  endDate?: string | null;
 };
 
 /** Starts the new builder from the classic slides: their images, alt text and link. Words on slides are not carried over (the new slider is picture-only). */
@@ -46,5 +51,10 @@ export const configFromLegacySlider = (legacy: LegacySliderFields): SliderConfig
       mobile: legacy.deviceVisibility.includes("mobile")
     };
   }
+  config.schedule = {
+    alwaysShow: legacy.alwaysShow !== false,
+    startDate: legacy.startDate?.slice(0, 10) || null,
+    endDate: legacy.endDate?.slice(0, 10) || null
+  };
   return normalizeSliderConfig(config);
 };

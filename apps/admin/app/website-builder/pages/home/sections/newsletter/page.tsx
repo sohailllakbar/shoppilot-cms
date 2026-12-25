@@ -8,12 +8,13 @@ import { AdminLayout } from "../../../../../components/AdminLayout";
 import { useAdminToast } from "../../../../../components/AdminToast";
 import { AuthGuard } from "../../../../../components/AuthGuard";
 import { apiFetch, getApiErrorMessage } from "../../../../../lib/api";
+import { keepPlace, rememberSection, sectionToOpen } from "../../../../homeSection";
 import { storefrontUrl } from "../../../../../lib/storefront";
 import type {
   PageSection,
   PageSectionDetailResponse,
   PageSectionListResponse,
-} from "../../../../../page-builder/home/types";
+} from "../../../../../website-builder/types";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
 import { StandardSectionNote } from "../../../../StandardSectionNote";
 
@@ -147,7 +148,7 @@ export default function NewsletterSectionBuilderPage() {
       const response = await apiFetch<PageSectionListResponse>(
         `/api/page-sections?${query.toString()}`,
       );
-      const currentSection = response.data?.sections?.[0] ?? null;
+      const currentSection = sectionToOpen(response.data?.sections);
       setSection(currentSection);
       open(currentSection ? formFromSection(currentSection) : emptyForm);
     } catch (loadError) {
@@ -172,9 +173,10 @@ export default function NewsletterSectionBuilderPage() {
     try {
       const response = await apiFetch<PageSectionDetailResponse>(section ? `/api/page-sections/${section._id}` : "/api/page-sections", {
         method: section ? "PATCH" : "POST",
-        body: JSON.stringify(payloadFromForm(form)),
+        body: JSON.stringify(keepPlace(payloadFromForm(form), !section)),
       });
       setSection(response.data?.section ?? section);
+      rememberSection(response.data?.section._id);
       markSaved(form);
       toast.success("The newsletter section is saved.");
     } catch (saveError) {
@@ -291,12 +293,6 @@ export default function NewsletterSectionBuilderPage() {
                       value={form.sectionName}
                       onChange={(value) => updateForm("sectionName", value)}
                       helper="Admin-only name."
-                    />
-                    <Input
-                      label="Sort order"
-                      type="number"
-                      value={form.sortOrder}
-                      onChange={(value) => updateForm("sortOrder", value)}
                     />
                     <Input
                       label="Eyebrow / small label"

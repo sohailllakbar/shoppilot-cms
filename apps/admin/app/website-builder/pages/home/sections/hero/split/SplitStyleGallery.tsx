@@ -24,7 +24,7 @@ function Thumb({ config, scopeKey }: { config: SplitConfig; scopeKey: string }) 
   }, []);
 
   return (
-    <div ref={box} className="relative w-full overflow-hidden rounded bg-zinc-950" style={{ aspectRatio: `${STAGE_WIDTH} / ${STAGE_HEIGHT}` }} aria-hidden="true">
+    <div ref={box} className="relative w-full overflow-hidden rounded bg-zinc-950" style={{ aspectRatio: `${STAGE_WIDTH} / ${STAGE_HEIGHT}` }} aria-hidden="true" inert>
       <div className="pointer-events-none absolute left-0 top-0 origin-top-left" style={{ width: STAGE_WIDTH, height: STAGE_HEIGHT, transform: `scale(${scale})`, overflow: "hidden" }}>
         <SplitHero config={config} previewDevice="desktop" viewportHeight={STAGE_HEIGHT} headerOffset={0} scopeKey={scopeKey} />
       </div>

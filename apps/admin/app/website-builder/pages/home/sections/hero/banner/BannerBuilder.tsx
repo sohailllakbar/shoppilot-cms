@@ -1,10 +1,9 @@
 "use client";
 
 import { bannerAdvisories, bannerPublishProblems, configFromLegacyBanner, normalizeBannerConfig, type BannerConfig, type LegacyBannerFields } from "@shoppilot/shared";
-import { ArrowLeft } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { BuilderLoadError, BuilderLoading, BuilderToolbar, ConflictBanner, ProblemsBanner, PublishDialog } from "../../../../../hero-kit/BuilderChrome";
-import { Notice, Segmented, buttonClass } from "../../../../../hero-kit/controls";
+import { Notice, Segmented } from "../../../../../hero-kit/controls";
 import { measureImage } from "../../../../../hero-kit/upload";
 import { useDraftWorkflow, useLoadedState } from "../../../../../hero-kit/useDraftWorkflow";
 import { storefrontUrl } from "../../../../../../lib/storefront";
@@ -14,16 +13,12 @@ import { AdvancedGroup, ClickGroup, ImagesGroup, ShapeGroup } from "./BannerPane
 import { BannerPreview } from "./BannerPreview";
 import { discardBannerDraft, fetchBanner, fetchBannerHistory, publishBanner, restoreBannerVersion, saveBannerDraft, type BannerState } from "./api";
 import { BannerEditorProvider, useBannerEditor } from "./useBannerEditor";
-import { ask } from "../../../../../../components/AskWindow";
-import { leaveQuestion } from "../../../../../../lib/useLeaveWarning";
 
 type Props = {
   /** The classic flat hero fields, used once to start a banner that has never been edited in this editor. */
-  legacyHero: LegacyBannerFields;
+  legacyHero: LegacyBannerFields & { heroStyle?: string };
   onDirtyChange?: (dirty: boolean) => void;
   onPublished?: () => void;
-  /** Steps back to the classic editor. Offered only while nothing has been saved in this editor yet. */
-  onExit?: () => void;
 };
 
 type Size = { width: number; height: number };
@@ -65,10 +60,9 @@ export function BannerBuilder(props: Props) {
   return <BuilderEditor key={`${attempt}-${state.revision}-${state.draftSavedAt ?? "new"}`} initialState={state} sizes={sizes} {...props} />;
 }
 
-function BuilderEditor({ initialState, sizes, legacyHero, onDirtyChange, onPublished, onExit }: Props & { initialState: BannerState; sizes: LegacySizes }) {
+function BuilderEditor({ initialState, sizes, legacyHero, onDirtyChange, onPublished }: Props & { initialState: BannerState; sizes: LegacySizes }) {
   // Nothing saved yet: start from the classic fields; the website keeps showing
   // the classic banner until the merchant publishes.
-  const seeded = !initialState.draft && !initialState.published;
   const startingConfig = (state: { draft: BannerConfig | null; published: BannerConfig | null }) =>
     state.draft ?? state.published
       ? normalizeBannerConfig(state.draft ?? state.published)
@@ -95,24 +89,18 @@ function BuilderEditor({ initialState, sizes, legacyHero, onDirtyChange, onPubli
     uploading,
     discardWithoutPublished: true,
     onDirtyChange,
-    onPublished,
-    onDiscarded: (state) => {
-      if (!state.draft && !state.published) onExit?.();
-    }
+    onPublished
   });
   const { server } = workflow;
-
-  const leave = async () => {
-    if (isDirty && !(await ask(leaveQuestion))) return;
-    onExit?.();
-  };
+  // Still showing what the store had when this opened: nothing was published from here yet.
+  const seeded = !initialState.draft && !initialState.published && server.publishedAt === initialState.publishedAt;
 
   return (
     <BannerEditorProvider value={editor}>
       <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 shadow-xl">
         <BuilderToolbar
           title="Full Banner"
-          subtitle={seeded ? "Started from your current banner" : "Hero layout"}
+          subtitle={seeded && legacyHero.heroStyle === "designed_banner" ? "Started from your current banner" : "Hero layout"}
           device={device}
           onDeviceChange={editor.setDevice}
           history={editor}
@@ -127,14 +115,6 @@ function BuilderEditor({ initialState, sizes, legacyHero, onDirtyChange, onPubli
               return { title: parsed.altText, photo: parsed.images.desktop?.url };
             }) as never
           }}
-          discardFallbackHint="Back to the classic banner editor"
-          leading={
-            seeded && onExit ? (
-              <button type="button" className={buttonClass} onClick={leave}>
-                <ArrowLeft className="h-3.5 w-3.5" /> Classic editor
-              </button>
-            ) : null
-          }
         />
 
         {workflow.conflict ? <ConflictBanner /> : null}
@@ -169,7 +149,7 @@ function BuilderEditor({ initialState, sizes, legacyHero, onDirtyChange, onPubli
             )}
           </aside>
 
-          <section aria-label="Live preview" className="order-1 min-w-0 bg-zinc-950 p-4 lg:order-2 lg:p-6">
+          <section aria-label="Live preview" className="order-1 scroll-mt-20 min-w-0 bg-zinc-950 p-4 lg:order-2 lg:p-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-zinc-400">
                 Previewing <strong className="font-semibold text-zinc-200">{device === "desktop" ? "Desktop" : device === "tablet" ? "Tablet" : "Mobile"}</strong>
@@ -193,11 +173,6 @@ function BuilderEditor({ initialState, sizes, legacyHero, onDirtyChange, onPubli
             {compare === "current" && seeded ? <CurrentWebsitePreview device={device} /> : <BannerPreview config={config} device={device} />}
 
             <div className="mt-3 space-y-2">
-              {seeded && compare === "new" ? (
-                <Notice tone="info">
-                  Started from your current banner and settings. Your website keeps showing the current banner until you press <strong>Publish</strong>.
-                </Notice>
-              ) : null}
               {!server.isLive && server.published ? <Notice tone="warn">Your published Full Banner isn't showing right now because a different hero layout is live. Publish to switch back to it.</Notice> : null}
             </div>
             <p className="mt-3 text-[11px] text-zinc-500">

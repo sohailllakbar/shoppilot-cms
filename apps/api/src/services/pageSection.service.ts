@@ -8,6 +8,7 @@ import type {
   CreatePageSectionInput,
   ListActivePageSectionsQuery,
   ListPageSectionsQuery,
+  ReorderPageSectionsInput,
   UpdatePageSectionInput,
   UpdatePageSectionStatusInput
 } from "../validations/pageSection.validation.js";
@@ -106,6 +107,15 @@ export const updatePageSectionStatus = async (id: string, input: UpdatePageSecti
   const section = await PageSectionModel.findByIdAndUpdate(id, { isActive: input.isActive, updatedBy: userId }, { new: true, runValidators: true }).populate(populateSectionRelations);
   if (!section) throw new ApiError(404, "Page section not found");
   return section;
+};
+
+/** Puts the sections of one page in the order given. A section that is not named keeps its place number. */
+export const reorderPageSections = async ({ pageKey, ids }: ReorderPageSectionsInput, userId: string) => {
+  const known = await PageSectionModel.countDocuments({ _id: { $in: ids }, pageKey });
+  if (known !== ids.length) throw new ApiError(404, "One of these sections was not found. Please reload the page.");
+
+  await Promise.all(ids.map((id, index) => PageSectionModel.findByIdAndUpdate(id, { sortOrder: (index + 1) * 10, updatedBy: userId })));
+  return PageSectionModel.find({ pageKey }).sort({ sortOrder: 1, createdAt: -1 });
 };
 
 export const deletePageSection = async (id: string) => {

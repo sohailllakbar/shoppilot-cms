@@ -43,9 +43,6 @@ export const discardSliderDraft = async (expectedRevision: number, pageKey = "ho
   return response.data;
 };
 
-/** True once the store has started using the new Split (a saved draft or a published copy exists). */
-export const isUpgraded = (state: Pick<SliderState, "draft" | "published">) => Boolean(state.draft || state.published);
-
 export const fetchSliderHistory = async (pageKey = "home") => {
   const response = await apiFetch<HeroVersion<SliderConfig>[]>(`${base(pageKey)}/history`);
   return response.data ?? [];

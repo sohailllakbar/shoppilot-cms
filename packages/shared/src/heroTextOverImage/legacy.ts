@@ -10,6 +10,9 @@ import type { HeroButton, HeroHeightPreset, HeroImage, HeroOverlay, HeroPosition
  * onto Text Over Image are listed; everything else is ignored.
  */
 export type LegacyHeroFields = {
+  heroStyle?: string;
+  videoUrl?: string;
+  videoFallbackImage?: string;
   isEnabled?: boolean;
   contentWidth?: string;
   textPosition?: string;
@@ -118,6 +121,7 @@ const legacyOverlay = (hero: LegacyHeroFields): HeroOverlay => {
 export const configFromLegacyHero = (hero: LegacyHeroFields): TextOverImageConfig => {
   const config = cloneConfig(createDefaultConfig());
   const textColor = readColor(hero.textColor, "#ffffff");
+  const isVideo = hero.heroStyle === "video";
 
   config.content.eyebrow = hero.eyebrowText ?? config.content.eyebrow;
   config.content.heading = hero.title ?? config.content.heading;
@@ -129,10 +133,12 @@ export const configFromLegacyHero = (hero: LegacyHeroFields): TextOverImageConfi
   config.typography.eyebrowColor = textColor;
 
   config.background.images = {
-    desktop: readImage(hero.desktopImage, hero.desktopImageWidth, hero.desktopImageHeight),
+    desktop: readImage(hero.desktopImage, hero.desktopImageWidth, hero.desktopImageHeight) ?? (isVideo ? readImage(hero.videoFallbackImage) : null),
     tablet: readImage(hero.tabletImage),
     mobile: readImage(hero.mobileImage, hero.mobileImageWidth, hero.mobileImageHeight)
   };
+  // The old video style played on phones as well.
+  if (isVideo && hero.videoUrl?.trim()) config.background.video = { url: hero.videoUrl.trim(), mobile: "video" };
   config.background.altText = hero.imageAlt ?? "";
   config.background.fit = (hero.imageCropMode ?? hero.imageFit) === "contain" ? "contain" : "cover";
   config.background.fallbackColor = readColor(hero.backgroundColor, config.background.fallbackColor);

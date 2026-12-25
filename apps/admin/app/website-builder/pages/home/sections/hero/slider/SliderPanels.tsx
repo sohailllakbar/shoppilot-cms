@@ -154,7 +154,7 @@ export function SlidesGroup({ onBusyChange, selected, onSelect }: { onBusyChange
               }}
               className={`rounded-lg border ${open ? "border-emerald-500/50" : "border-zinc-800"} ${dragOver === index && dragFrom !== null && dragFrom !== index ? "ring-2 ring-emerald-400/70" : ""} ${dragFrom === index ? "opacity-50" : ""} bg-zinc-950`}
             >
-              <div className="flex items-center gap-2 p-2">
+              <div className="flex items-center gap-2 p-2 max-lg:flex-wrap">
                 <span
                   draggable
                   onDragStart={(event) => {
@@ -172,7 +172,7 @@ export function SlidesGroup({ onBusyChange, selected, onSelect }: { onBusyChange
                 >
                   <GripVertical className="h-4 w-4" />
                 </span>
-                <button type="button" onClick={() => onSelect(open ? "" : slide.id)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 text-left">
+                <button type="button" onClick={() => onSelect(open ? "" : slide.id)} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 text-left max-lg:basis-full">
                   {slide.images.desktop ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={slide.images.desktop.url} alt="" className="h-9 w-16 shrink-0 rounded object-cover" />
@@ -182,17 +182,17 @@ export function SlidesGroup({ onBusyChange, selected, onSelect }: { onBusyChange
                   <span className="min-w-0 truncate text-xs font-medium text-zinc-200">Slide {index + 1}{slide.altText ? ` · ${slide.altText}` : ""}</span>
                   {slide.startDate || slide.endDate ? <span className="shrink-0 rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">Scheduled</span> : null}
                 </button>
-                <div className="flex shrink-0 items-center">
-                  <button type="button" className="rounded p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label={`Move slide ${index + 1} up`} disabled={index === 0} onClick={() => move(index, index - 1)}>
+                <div className="flex shrink-0 items-center max-lg:w-full max-lg:justify-end">
+                  <button type="button" className="inline-flex items-center justify-center rounded p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label={`Move slide ${index + 1} up`} disabled={index === 0} onClick={() => move(index, index - 1)}>
                     <ArrowUp className="h-3.5 w-3.5" />
                   </button>
-                  <button type="button" className="rounded p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label={`Move slide ${index + 1} down`} disabled={index === slides.length - 1} onClick={() => move(index, index + 1)}>
+                  <button type="button" className="inline-flex items-center justify-center rounded p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label={`Move slide ${index + 1} down`} disabled={index === slides.length - 1} onClick={() => move(index, index + 1)}>
                     <ArrowDown className="h-3.5 w-3.5" />
                   </button>
-                  <button type="button" className="rounded p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label={`Duplicate slide ${index + 1}`} disabled={full} onClick={() => duplicate(slide, index)}>
+                  <button type="button" className="inline-flex items-center justify-center rounded p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label={`Duplicate slide ${index + 1}`} disabled={full} onClick={() => duplicate(slide, index)}>
                     <Copy className="h-3.5 w-3.5" />
                   </button>
-                  <button type="button" className="rounded p-1.5 text-zinc-400 hover:text-red-300 disabled:opacity-30" aria-label={`Remove slide ${index + 1}`} disabled={slides.length <= 1} onClick={() => remove(slide)}>
+                  <button type="button" className="inline-flex items-center justify-center rounded p-1.5 text-zinc-400 hover:text-red-300 disabled:opacity-30" aria-label={`Remove slide ${index + 1}`} disabled={slides.length <= 1} onClick={() => remove(slide)}>
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>

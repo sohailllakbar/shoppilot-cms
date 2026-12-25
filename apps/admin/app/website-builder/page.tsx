@@ -1,243 +1,215 @@
 "use client";
 
-import {
-  ArrowRight,
-  Bell,
-  CheckCircle2,
-  Eye,
-  Image,
-  LayoutTemplate,
-  Mail,
-  MessageCircle,
-  Package,
-  ShoppingBag,
-  Tags
-} from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, ExternalLink, Plus } from "lucide-react";
 import Link from "next/link";
+import { useMemo, useState, type ReactNode } from "react";
 import { AdminLayout } from "../components/AdminLayout";
+import { useAdminToast } from "../components/AdminToast";
+import { ask } from "../components/AskWindow";
 import { AuthGuard } from "../components/AuthGuard";
+import { RowButton, Toggle } from "../components/simpleForm";
+import { Panel } from "../dashboard/Panel";
+import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { storefrontUrl } from "../lib/storefront";
+import { useData } from "../lib/useData";
+import { homeRows, moved, sectionKinds, type HomeRow } from "./sections";
+import type { PageSection, PageSectionListResponse } from "./types";
 
-const homeSections = [
-  {
-    title: "Announcement Bar",
-    description: "Storewide message, campaign strip, or service promise.",
-    helper: "Top store message",
-    href: "/announcement-bar",
-    icon: Bell,
-    status: "Ready"
-  },
-  {
-    title: "Hero Section",
-    description: "Homepage first impression with image, headline, CTA, and responsive preview.",
-    helper: "First screen",
-    href: "/website-builder/pages/home/sections/hero",
-    icon: Image,
-    status: "Core"
-  },
-  {
-    title: "Shop by Collection",
-    description: "Curated collection cards for seasonal or editorial shopping journeys.",
-    helper: "Curated groups",
-    href: "/website-builder/pages/home/sections/collections",
-    icon: LayoutTemplate,
-    status: "Ready"
-  },
-  {
-    title: "Shop by Category",
-    description: "Premium category entry cards connected to storefront category data.",
-    helper: "Category entry",
-    href: "/website-builder/pages/home/sections/categories",
-    icon: Tags,
-    status: "Ready"
-  },
-  {
-    title: "Product Rows",
-    description: "New arrivals, trending products, featured rows, sale rows, and custom rows.",
-    helper: "Product shelves",
-    href: "/website-builder/pages/home/sections/product-rows",
-    icon: Package,
-    status: "Flexible"
-  },
-  {
-    title: "Promotional Banner",
-    description: "Campaign, sale, seasonal, shipping, or image-only homepage banner.",
-    helper: "Campaign block",
-    href: "/website-builder/pages/home/sections/promotional-banner",
-    icon: Image,
-    status: "Ready"
-  },
-  {
-    title: "Testimonials",
-    description: "Approved featured reviews displayed as customer proof on the homepage.",
-    helper: "Social proof",
-    href: "/website-builder/pages/home/sections/testimonials",
-    icon: MessageCircle,
-    status: "Ready"
-  },
-  {
-    title: "Newsletter",
-    description: "Subscriber callout section styled for the storefront brand.",
-    helper: "Email capture",
-    href: "/website-builder/pages/home/sections/newsletter",
-    icon: Mail,
-    status: "Ready"
-  }
+const heroPath = "/website-builder/pages/home/sections/hero";
+
+const otherPages: Array<[title: string, text: string, href: string]> = [
+  ["Product page", "Photos, sizes, delivery and what else one product shows", "/website-builder/pages/product-detail"],
+  ["Menu and footer", "The links at the top and at the bottom of every page", "/navigation"],
+  ["About, policies and more", "Your story, delivery and return rules", "/pages"],
+  ["Questions (FAQs)", "Answers customers read before they ask", "/faqs"],
+  ["Name, logo and colours", "Also your phone number, address and email", "/settings#identity"]
 ];
 
-const pageBuilders = [
-  {
-    title: "Product Detail Builder",
-    description: "Control gallery, product info order, buying controls, trust blocks, and product content sections.",
-    helper: "Global product page",
-    href: "/website-builder/pages/product-detail",
-    icon: ShoppingBag,
-    status: "Advanced"
-  }
-];
+const editLink = "inline-flex min-h-11 items-center rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400";
 
-const quickStats = [
-  { label: "Homepage modules", value: `${homeSections.length}`, tone: "emerald" },
-  { label: "Product builder", value: "1", tone: "sky" },
-  { label: "Client workflow", value: "Guided", tone: "amber" }
-];
+/** The home page as a list, in the order customers see it. */
+export default function HomePageScreen() {
+  const toast = useAdminToast();
+  const list = useData<PageSectionListResponse>("/api/page-sections?pageKey=home&page=1&limit=100&sortBy=sortOrder&sortOrder=asc");
+  const bar = useData<{ settings: { isEnabled: boolean } }>("/api/cms/announcement-bar/settings");
+  const hero = useData<{ hero: { isEnabled?: boolean } }>("/api/cms/pages/home/sections/hero");
+  const categories = useData<{ items: Array<{ image?: string }> }>("/api/categories?page=1&limit=8");
+  const products = useData<{ items: unknown[] }>("/api/products?page=1&limit=1&isActive=true");
+  const reviews = useData<{ reviews: unknown[] }>("/api/reviews/testimonials?limit=1");
+  const [isBusy, setIsBusy] = useState(false);
 
-const workflowSteps = [
-  "Pick one storefront area",
-  "Edit settings with live preview",
-  "Save and check storefront"
-];
+  const sections = useMemo(() => (list.data?.sections ?? []).filter((section) => section.type !== "hero"), [list.data]);
+  // The last three only decide which automatic parts are listed, so one of them failing must not hold up the page.
+  const isLoading = !list.data || [categories, products, reviews].some((extra) => !extra.data && !extra.error);
+  const rows = useMemo(
+    () =>
+      homeRows(list.data?.sections ?? [], {
+        categoriesWithPhoto: categories.data?.items.filter((category) => category.image).length ?? 0,
+        products: products.data?.items.length ?? 0,
+        reviews: reviews.data?.reviews.length ?? 0
+      }),
+    [list.data, categories.data, products.data, reviews.data]
+  );
 
-export default function WebsiteBuilderOverviewPage() {
+  /** Shows the change at once. If the store refuses it, the list goes back to what is really saved. */
+  const change = async (next: PageSection[], save: () => Promise<unknown>, done: string) => {
+    const data = list.data;
+    if (!data || isBusy) return;
+    setIsBusy(true);
+    void list.mutate({ ...data, sections: next }, { revalidate: false });
+    try {
+      await save();
+      if (done) toast.success(done);
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, "This could not be saved. Please try again."));
+    } finally {
+      await list.mutate();
+      setIsBusy(false);
+    }
+  };
+
+  const move = (id: string, step: -1 | 1) => {
+    const next = moved(sections, id, step);
+    void change(next, () => apiFetch("/api/page-sections/reorder", { method: "PATCH", body: JSON.stringify({ pageKey: "home", ids: next.map((section) => section._id) }) }), "");
+  };
+
+  const show = (section: PageSection, isActive: boolean) =>
+    change(
+      sections.map((other) => (other._id === section._id ? { ...other, isActive } : other)),
+      () => apiFetch(`/api/page-sections/${section._id}/status`, { method: "PATCH", body: JSON.stringify({ isActive }) }),
+      isActive ? "Customers can see it again." : "Hidden. Only you can see it here."
+    );
+
+  const remove = async (section: PageSection) => {
+    const name = section.title || sectionKinds[section.type as HomeRow["type"]].name;
+    if (!(await ask({ title: `Delete "${name}"?`, text: "It is gone from your home page, and you cannot undo this. Your products and photos stay. To take it away for a while, hide it instead.", yes: "Delete", danger: true }))) return;
+    void change(sections.filter((other) => other._id !== section._id), () => apiFetch(`/api/page-sections/${section._id}`, { method: "DELETE" }), `"${name}" is deleted.`);
+  };
+
+  const canAdd = (Object.keys(sectionKinds) as HomeRow["type"][]).filter((type) => sectionKinds[type].editor && !(sectionKinds[type].single && sections.some((section) => section.type === type)));
+
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 pb-24 sm:px-4 lg:px-5">
-          <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-950 via-zinc-950 to-emerald-950/40 shadow-2xl">
-            <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
-            <div className="relative grid gap-5 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:p-7 xl:grid-cols-[minmax(0,1fr)_420px]">
-              <div className="min-w-0">
-                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300">
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Client-ready builder workspace
-                </div>
-                <p className="font-admin-mono mt-5 text-xs font-semibold uppercase tracking-[0.28em] text-emerald-400">Website Builder</p>
-                <h1 className="font-admin-heading mt-3 max-w-4xl text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
-                  Design the storefront from one clean CMS workspace.
-                </h1>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
-                  Manage homepage sections and product presentation from one guided CMS area. Each builder opens with live preview, clear settings, and safe storefront controls.
-                </p>
-                <div className="mt-5 grid gap-3 sm:grid-cols-3">
-                  {quickStats.map((item) => (
-                    <div key={item.label} className="rounded-2xl border border-white/5 bg-zinc-900/80 px-4 py-3.5 shadow-sm backdrop-blur-sm">
-                      <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-zinc-500">{item.label}</p>
-                      <p className={`mt-2 text-2xl font-semibold ${item.tone === "emerald" ? "text-emerald-300" : item.tone === "sky" ? "text-sky-300" : "text-amber-300"}`}>{item.value}</p>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-6 grid gap-3 sm:flex sm:flex-wrap">
-                  <Link href="/website-builder/pages/home/sections/hero" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-emerald-400 bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-950/30 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
-                    Start editing
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                  <Link href="/website-builder/pages/product-detail" className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-5 text-center text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
-                    Product page builder
-                  </Link>
-                  <Link href={storefrontUrl()} target="_blank" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-5 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">
-                    <Eye className="h-4 w-4" />
-                    Preview storefront
-                  </Link>
-                </div>
-              </div>
-              <aside className="rounded-3xl border border-white/5 bg-zinc-900/75 p-4 shadow-xl backdrop-blur-sm sm:p-5">
-                <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-zinc-500">Simple workflow</p>
-                <div className="mt-4 space-y-3">
-                  {workflowSteps.map((step, index) => (
-                    <div key={step} className="flex gap-3 rounded-2xl border border-zinc-800/80 bg-zinc-950/80 px-4 py-3.5">
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-emerald-500 text-sm font-black text-zinc-950">{index + 1}</span>
-                      <div>
-                        <p className="text-sm font-semibold text-white">{step}</p>
-                        <p className="mt-1 text-xs leading-5 text-zinc-500">{index === 0 ? "No need to search across settings." : index === 1 ? "Every major page has a focused editor." : "Use the storefront preview when ready."}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </aside>
-            </div>
-          </section>
-
-          <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-xl sm:p-6">
-            <div className="flex flex-col gap-3 xl:flex-row xl:items-end xl:justify-between">
-              <div>
-                <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Home page</p>
-                <h2 className="font-admin-heading mt-2 text-2xl font-semibold text-white sm:text-3xl">Storefront homepage sections</h2>
-              </div>
-              <p className="max-w-xl text-sm leading-6 text-zinc-400">
-                Open a section, make changes, then use the live preview before checking the storefront.
-              </p>
-            </div>
-            <div className="mt-5 grid gap-4 md:grid-cols-2 2xl:grid-cols-4">
-              {homeSections.map((section) => (
-                <BuilderCard key={section.href} {...section} />
-              ))}
-            </div>
-          </section>
-
-          <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-xl sm:p-6">
+        <div className="mx-auto max-w-4xl space-y-5 pb-16">
+          <header className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Product pages</p>
-              <h2 className="font-admin-heading mt-2 text-2xl font-semibold text-white sm:text-3xl">Global product detail controls</h2>
+              <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white">Home page</h1>
+              <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">From top to bottom, as your customers see it. Move a part, hide it, or open it to change it.</p>
             </div>
-            <div className="mt-5 grid gap-4 lg:grid-cols-2">
-              {pageBuilders.map((section) => (
-                <BuilderCard key={section.href} {...section} featured />
+            <a href={storefrontUrl()} target="_blank" rel="noreferrer" className={`${editLink} gap-2`}>See your store <ExternalLink className="h-4 w-4" /></a>
+          </header>
+
+          <Panel title="Parts of the page" error={list.error} onRetry={() => void list.mutate()} isLoading={isLoading}>
+            <ol className="divide-y divide-zinc-800">
+              <FixedRow name="Announcement bar" text="The thin line above everything" isShown={bar.data?.settings.isEnabled} href="/announcement-bar" />
+              <FixedRow name="Hero" text="The big picture at the top" isShown={hero.data ? hero.data.hero.isEnabled !== false : undefined} href={heroPath} />
+              {rows.map((row) => {
+                const { section } = row;
+                const kind = sectionKinds[row.type];
+                if (!section) {
+                  return (
+                    <Row key={row.key} name={row.title || kind.name} text={`${row.title ? `${kind.name} · ` : ""}Your store shows this by itself. Save your own to change it.`} badge="Automatic">
+                      {kind.editor ? <Link href={kind.editor} className={editLink}>Make it yours</Link> : null}
+                    </Row>
+                  );
+                }
+                const place = sections.indexOf(section);
+                const name = row.title || kind.name;
+                return (
+                  <Row
+                    key={row.key}
+                    name={name}
+                    text={[row.title && row.title.toLowerCase() !== kind.name.toLowerCase() ? kind.name : "", row.about].filter(Boolean).join(" · ")}
+                    warning={row.isDouble ? "Customers see the same products twice. Hide or delete one of them." : ""}
+                    isHidden={!section.isActive}
+                    arrows={
+                      <>
+                        <MoveButton label={`Move ${name} up`} isOff={isBusy || place === 0} onClick={() => move(section._id, -1)}><ArrowUp className="h-5 w-5" /></MoveButton>
+                        <MoveButton label={`Move ${name} down`} isOff={isBusy || place === sections.length - 1} onClick={() => move(section._id, 1)}><ArrowDown className="h-5 w-5" /></MoveButton>
+                      </>
+                    }
+                  >
+                    {kind.editor ? <Link href={`${kind.editor}?id=${section._id}`} aria-label={`Change ${name}`} className={editLink}>Change</Link> : null}
+                    <RowButton danger disabled={isBusy} onClick={() => void remove(section)}>Delete</RowButton>
+                    <span className="ml-auto lg:w-28"><Toggle label={section.isActive ? "Shown" : "Hidden"} checked={section.isActive} onChange={(isActive) => void show(section, isActive)} /></span>
+                  </Row>
+                );
+              })}
+            </ol>
+          </Panel>
+
+          <Panel title="Add a part" hint="It appears on your home page after you save it. You can move it here afterwards.">
+            <ul className="grid sm:grid-cols-2">
+              {canAdd.map((type) => (
+                <li key={type} className="border-b border-zinc-800 sm:odd:border-r">
+                  <Link href={`${sectionKinds[type].editor}?id=new`} className="flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-zinc-900 focus-visible:bg-zinc-900 focus-visible:outline-none sm:px-5">
+                    <Plus className="h-5 w-5 shrink-0 text-emerald-400" />
+                    <span className="min-w-0">
+                      <span className="block font-semibold leading-6 text-white">{sectionKinds[type].name}</span>
+                      <span className="block text-sm leading-6 text-zinc-400">{sectionKinds[type].about}</span>
+                    </span>
+                  </Link>
+                </li>
               ))}
-            </div>
-          </section>
+            </ul>
+          </Panel>
+
+          <Panel title="Other parts of your website">
+            <ul className="divide-y divide-zinc-800">
+              {otherPages.map(([title, text, href]) => (
+                <li key={href}>
+                  <Link href={href} className="flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-zinc-900 focus-visible:bg-zinc-900 focus-visible:outline-none sm:px-5">
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold leading-6 text-white">{title}</span>
+                      <span className="block text-sm leading-6 text-zinc-400">{text}</span>
+                    </span>
+                    <ChevronRight className="h-5 w-5 shrink-0 text-zinc-500" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </Panel>
         </div>
       </AdminLayout>
     </AuthGuard>
   );
 }
 
-function BuilderCard({
-  title,
-  description,
-  helper,
-  href,
-  icon: Icon,
-  status,
-  featured = false
-}: {
-  title: string;
-  description: string;
-  helper: string;
-  href: string;
-  icon: typeof LayoutTemplate;
-  status: string;
-  featured?: boolean;
-}) {
+/** The bar and the hero always stand at the top. */
+function FixedRow({ name, text, isShown, href }: { name: string; text: string; isShown?: boolean; href: string }) {
   return (
-    <Link
-      href={href}
-      className={`group flex min-h-[210px] flex-col rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-950 to-zinc-900/60 p-4 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-500/50 hover:shadow-2xl hover:shadow-emerald-950/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 sm:p-5 ${featured ? "lg:min-h-[190px] lg:p-6" : ""}`}
-    >
-      <div className="flex items-start justify-between gap-4">
-        <span className="grid h-12 w-12 place-items-center rounded-2xl border border-zinc-800 bg-zinc-900 text-zinc-400 transition group-hover:border-emerald-500/40 group-hover:bg-emerald-500/10 group-hover:text-emerald-300">
-          <Icon className="h-5 w-5" />
-        </span>
-        <span className="rounded-full border border-zinc-800 px-2.5 py-1 font-admin-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-zinc-400 group-hover:border-emerald-500/40 group-hover:text-emerald-300">
-          {status}
-        </span>
+    <Row name={name} text={text} isHidden={isShown === false} badge={isShown === undefined ? "" : isShown ? "Shown" : "Hidden"}>
+      <Link href={href} aria-label={`Change ${name}`} className={editLink}>Change</Link>
+    </Row>
+  );
+}
+
+function Row({ name, text, badge = "", warning = "", isHidden = false, arrows, children }: { name: string; text: string; badge?: string; warning?: string; isHidden?: boolean; arrows?: ReactNode; children: ReactNode }) {
+  return (
+    <li className="p-4 sm:px-5 lg:flex lg:items-center lg:gap-4">
+      <div className="flex min-w-0 items-start gap-3 lg:flex-1 lg:items-center">
+        <div className="min-w-0 flex-1">
+          <div className={isHidden ? "opacity-60" : ""}>
+            <p className="break-words text-base font-semibold leading-6 text-white">
+              {name}
+              {badge ? <span className="ml-2 inline-block rounded-full border border-zinc-700 px-2 align-middle text-xs font-semibold leading-5 text-zinc-300">{badge}</span> : null}
+            </p>
+            <p className="mt-0.5 text-sm leading-6 text-zinc-400">{text}</p>
+          </div>
+          {warning ? <p className="mt-1 text-sm leading-6 text-amber-300">{warning}</p> : null}
+        </div>
+        {arrows ? <div className="flex shrink-0 gap-2">{arrows}</div> : null}
       </div>
-      <p className="mt-5 font-admin-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-emerald-400">{helper}</p>
-      <h3 className="font-admin-heading mt-2 text-lg font-semibold text-white sm:text-xl">{title}</h3>
-      <p className="mt-2 text-sm leading-6 text-zinc-400">{description}</p>
-      <span className="mt-auto inline-flex items-center gap-2 pt-5 text-sm font-semibold text-emerald-300 transition group-hover:text-emerald-200">
-        Open builder
-        <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
-      </span>
-    </Link>
+      <div className="mt-3 flex flex-wrap items-center gap-2 lg:mt-0 lg:shrink-0 lg:flex-nowrap">{children}</div>
+    </li>
+  );
+}
+
+function MoveButton({ label, isOff, onClick, children }: { label: string; isOff: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-label={label} disabled={isOff} onClick={onClick} className="grid h-11 w-11 place-items-center rounded-xl border border-zinc-700 text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-30">
+      {children}
+    </button>
   );
 }

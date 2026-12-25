@@ -95,7 +95,7 @@ export function DesignPanel() {
                 className={`group overflow-hidden rounded-md border text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${active ? "border-emerald-500 ring-1 ring-emerald-500" : "border-zinc-700 hover:border-zinc-500"}`}
               >
                 <span className="block h-12 w-full" style={{ backgroundImage: [background, samplePhoto].filter(Boolean).join(",") }} />
-                <span className={`block truncate px-1.5 py-1 text-[11px] font-medium ${active ? "text-emerald-300" : "text-zinc-300"}`}>{overlayPresetLabels[preset]}</span>
+                <span className={`block truncate px-1.5 py-1 text-[11px] max-lg:whitespace-normal font-medium ${active ? "text-emerald-300" : "text-zinc-300"}`}>{overlayPresetLabels[preset]}</span>
               </button>
             );
           })}

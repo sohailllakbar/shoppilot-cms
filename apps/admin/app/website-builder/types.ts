@@ -2,6 +2,9 @@ export type PageSectionType = "hero" | "collection_grid" | "category_grid" | "pr
 export type PageSectionDataSource = "manual" | "featured_products" | "latest_products" | "sale_products" | "category_products" | "collections" | "categories" | "reviews" | "faqs";
 export type PageSectionLayout = "grid" | "carousel" | "split" | "full_bleed" | "compact";
 
+/** A banner saved long ago, whose picture and words an older section can still show. */
+type BorrowedBanner = Partial<Record<"title" | "subtitle" | "description" | "image" | "mobileImage" | "buttonText" | "buttonLink" | "secondaryButtonText" | "secondaryButtonLink", string>>;
+
 export type PageSection = {
   _id: string;
   pageKey: string;
@@ -15,7 +18,7 @@ export type PageSection = {
   dataSource: PageSectionDataSource;
   linkedCategory: string | null;
   linkedProducts: string[];
-  linkedBanner: string | null;
+  linkedBanner: string | BorrowedBanner | null;
   layout: PageSectionLayout;
   sortOrder: number;
   isActive: boolean;

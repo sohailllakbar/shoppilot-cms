@@ -43,9 +43,6 @@ export const discardSplitDraft = async (expectedRevision: number, pageKey = "hom
   return response.data;
 };
 
-/** True once the store has started using the new Split (a saved draft or a published copy exists). */
-export const isUpgraded = (state: Pick<SplitState, "draft" | "published">) => Boolean(state.draft || state.published);
-
 export const fetchSplitHistory = async (pageKey = "home") => {
   const response = await apiFetch<HeroVersion<SplitConfig>[]>(`${base(pageKey)}/history`);
   return response.data ?? [];

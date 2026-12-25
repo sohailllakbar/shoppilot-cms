@@ -5,6 +5,7 @@ import {
   getPageSectionById,
   listActivePageSections,
   listPageSections,
+  reorderPageSections,
   updatePageSection,
   updatePageSectionStatus
 } from "../services/pageSection.service.js";
@@ -45,6 +46,15 @@ export const listActivePageSectionsController: RequestHandler = async (req, res,
   try {
     const result = await listActivePageSections(req.query as unknown as ListActivePageSectionsQuery);
     sendSuccess(res, 200, "Active page sections fetched successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const reorderPageSectionsController: RequestHandler = async (req, res, next) => {
+  try {
+    const sections = await reorderPageSections(req.body, readAuthUserId(req));
+    sendSuccess(res, 200, "Page sections reordered successfully", { sections });
   } catch (error) {
     next(error);
   }

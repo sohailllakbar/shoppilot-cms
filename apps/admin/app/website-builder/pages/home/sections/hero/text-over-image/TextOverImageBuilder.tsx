@@ -57,6 +57,7 @@ import { ResponsivePanel } from "./ResponsivePanel";
 import { GuidedMode } from "./GuidedMode";
 import { analyzeImageUrl } from "../../../../../hero-kit/analyzeImage";
 import { PublishDialog } from "../../../../../hero-kit/BuilderChrome";
+import { BuilderActions } from "../../../../../hero-kit/BuilderChrome";
 import { VersionHistory, type HeroVersion } from "../../../../../hero-kit/VersionHistory";
 import { EditorProvider, Notice, buttonClass } from "./ui";
 import { stableStringify, useHeroEditor } from "./useHeroEditor";
@@ -128,9 +129,11 @@ type Status = { tone: "amber" | "blue" | "green" | "zinc"; label: string };
 
 function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }: Props & { initialState: TextOverImageState }) {
   const toast = useAdminToast();
-  const seeded = !initialState.draft && !initialState.published;
+  // An old video hero is what the store shows, whatever was published here before it.
+  const published = legacyHero.heroStyle === "video" ? null : initialState.published;
+  const seeded = !initialState.draft && !published;
   const initial = useMemo(
-    () => normalizeConfig(initialState.draft ?? initialState.published ?? configFromLegacyHero(legacyHero)),
+    () => normalizeConfig(initialState.draft ?? published ?? configFromLegacyHero(legacyHero)),
     // The editor is keyed on the loaded state, so this only ever runs once per load.
     []
   );
@@ -280,7 +283,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
     setResetOpen(false);
     if (!isDirty) return;
     if (!(await ask(discardQuestion))) return;
-    editor.load(normalizeConfig(server.draft ?? server.published ?? configFromLegacyHero(legacyHero)));
+    editor.load(normalizeConfig(server.draft ?? (legacyHero.heroStyle === "video" ? null : server.published) ?? configFromLegacyHero(legacyHero)));
   };
 
   const discardDraft = async () => {
@@ -343,7 +346,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-800 bg-zinc-900 px-3 py-2.5">
           <div className="mr-1 min-w-0">
             <h2 className="text-sm font-semibold text-white">Text Over Image</h2>
-            <p className="text-[11px] text-zinc-500">{seeded ? "Started from your current hero" : "Hero layout"}</p>
+            <p className="text-[11px] text-zinc-500">{seeded && server.publishedAt === initialState.publishedAt ? "Started from your current hero" : "Hero layout"}</p>
           </div>
 
           <div role="group" aria-label="Editing mode" className="inline-flex gap-0.5 rounded-md border border-zinc-700 bg-zinc-950 p-0.5">
@@ -393,7 +396,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
               <RotateCcw className="h-3.5 w-3.5" /> Reset <ChevronDown className="h-3 w-3" />
             </button>
             {resetOpen ? (
-              <div role="menu" className="absolute left-0 top-full z-30 mt-1 w-64 overflow-hidden rounded-md border border-zinc-700 bg-zinc-900 shadow-xl">
+              <div role="menu" className="absolute left-0 top-full z-30 mt-1 w-64 overflow-hidden max-sm:-left-8 rounded-md border border-zinc-700 bg-zinc-900 shadow-xl">
                 <button role="menuitem" type="button" disabled={!isDirty} onClick={discardLocal} className="block w-full px-3 py-2 text-left text-xs text-zinc-200 transition hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40">
                   Undo all unsaved changes
                   <span className="block text-[11px] text-zinc-500">Back to your last saved draft</span>
@@ -418,8 +421,8 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
             {busy === "saving" ? "Saving draft…" : busy === "publishing" ? "Publishing…" : busy === "discarding" ? "Discarding…" : status.label}
           </span>
 
-          <div className="ml-auto flex flex-wrap items-center gap-2">
-            <a href={storefrontUrl()} target="_blank" rel="noreferrer" className={buttonClass} title="Opens your live website. Unpublished changes aren't shown there.">
+          <BuilderActions>
+            <a href={storefrontUrl()} target="_blank" rel="noreferrer" className={`${buttonClass} max-lg:hidden`} title="Opens your live website. Unpublished changes aren't shown there.">
               Preview website <ExternalLink className="h-3.5 w-3.5" />
             </a>
             <button type="button" className={buttonClass} onClick={() => void saveDraft()} disabled={working || uploading || !isDirty} title="Save draft (Ctrl+S)">
@@ -433,7 +436,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
             >
               {busy === "publishing" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Rocket className="h-3.5 w-3.5" />} Publish
             </button>
-          </div>
+          </BuilderActions>
         </div>
 
         {conflict ? (
@@ -521,7 +524,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
             )}
           </aside>
 
-          <section aria-label="Live preview" className="order-1 min-w-0 bg-zinc-950 p-4 lg:order-2 lg:p-6">
+          <section aria-label="Live preview" className="order-1 scroll-mt-20 min-w-0 bg-zinc-950 p-4 lg:order-2 lg:p-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-zinc-400">
                 Previewing <strong className="font-semibold text-zinc-200">{device === "desktop" ? "Desktop" : device === "tablet" ? "Tablet" : "Mobile"}</strong>

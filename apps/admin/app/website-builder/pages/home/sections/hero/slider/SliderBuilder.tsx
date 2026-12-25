@@ -1,10 +1,9 @@
 "use client";
 
 import { configFromLegacySlider, normalizeSliderConfig, sliderAdvisories, sliderPublishProblems, type LegacySliderFields, type SliderConfig } from "@shoppilot/shared";
-import { ArrowLeft } from "lucide-react";
 import { useMemo, useState } from "react";
 import { BuilderLoadError, BuilderLoading, BuilderToolbar, ConflictBanner, ProblemsBanner, PublishDialog } from "../../../../../hero-kit/BuilderChrome";
-import { Notice, Segmented, buttonClass } from "../../../../../hero-kit/controls";
+import { Notice, Segmented } from "../../../../../hero-kit/controls";
 import { useDraftWorkflow, useLoadedState } from "../../../../../hero-kit/useDraftWorkflow";
 import { storefrontUrl } from "../../../../../../lib/storefront";
 import { CurrentWebsitePreview } from "../split/SplitPreview";
@@ -13,15 +12,12 @@ import { AdvancedGroup, MotionGroup, ShapeGroup, SlidesGroup } from "./SliderPan
 import { SliderGuided } from "./SliderGuided";
 import { SliderPreview } from "./SliderPreview";
 import { SliderEditorProvider, useSliderEditor } from "./useSliderEditor";
-import { ask } from "../../../../../../components/AskWindow";
-import { leaveQuestion } from "../../../../../../lib/useLeaveWarning";
 
 type Props = {
   /** The classic flat hero fields, used once to start a slider that has never been edited in this editor. */
-  legacyHero: LegacySliderFields;
+  legacyHero: LegacySliderFields & { heroStyle?: string };
   onDirtyChange?: (dirty: boolean) => void;
   onPublished?: () => void;
-  onExit?: () => void;
 };
 
 export function SliderBuilder(props: Props) {
@@ -31,8 +27,7 @@ export function SliderBuilder(props: Props) {
   return <BuilderEditor key={`${attempt}-${state.revision}-${state.draftSavedAt ?? "new"}`} initialState={state} {...props} />;
 }
 
-function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished, onExit }: Props & { initialState: SliderState }) {
-  const seeded = !initialState.draft && !initialState.published;
+function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }: Props & { initialState: SliderState }) {
   const startingConfig = (state: { draft: SliderConfig | null; published: SliderConfig | null }) =>
     state.draft ?? state.published ? normalizeSliderConfig(state.draft ?? state.published) : configFromLegacySlider(legacyHero);
 
@@ -53,24 +48,19 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished, o
     uploading,
     discardWithoutPublished: true,
     onDirtyChange,
-    onPublished,
-    onDiscarded: (state) => {
-      if (!state.draft && !state.published) onExit?.();
-    }
+    onPublished
   });
   const { server } = workflow;
-
-  const leave = async () => {
-    if (isDirty && !(await ask(leaveQuestion))) return;
-    onExit?.();
-  };
+  // Still showing what the store had when this opened: nothing was published from here yet.
+  const seeded = !initialState.draft && !initialState.published && server.publishedAt === initialState.publishedAt;
+  const hasWords = legacyHero.slides?.some((slide) => slide.isActive !== false && (slide.title?.trim() || slide.subtitle?.trim()));
 
   return (
     <SliderEditorProvider value={editor}>
       <div className="overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 shadow-xl">
         <BuilderToolbar
           title="Banner Slider"
-          subtitle={seeded ? "Started from your current slides" : "Hero layout"}
+          subtitle={seeded && legacyHero.heroStyle === "slider" ? "Started from your current slides" : "Hero layout"}
           device={device}
           onDeviceChange={editor.setDevice}
           history={editor}
@@ -85,14 +75,6 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished, o
               return { title: `${parsed.slides.length} slides`, photo: parsed.slides[0]?.images.desktop?.url };
             }) as never
           }}
-          discardFallbackHint="Back to the classic slider editor"
-          leading={
-            seeded && onExit ? (
-              <button type="button" className={buttonClass} onClick={leave}>
-                <ArrowLeft className="h-3.5 w-3.5" /> Classic editor
-              </button>
-            ) : null
-          }
         />
 
         {workflow.conflict ? <ConflictBanner /> : null}
@@ -129,7 +111,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished, o
             )}
           </aside>
 
-          <section aria-label="Live preview" className="order-1 min-w-0 bg-zinc-950 p-4 lg:order-2 lg:p-6">
+          <section aria-label="Live preview" className="order-1 scroll-mt-20 min-w-0 bg-zinc-950 p-4 lg:order-2 lg:p-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs text-zinc-400">
                 Previewing <strong className="font-semibold text-zinc-200">{device === "desktop" ? "Desktop" : device === "tablet" ? "Tablet" : "Mobile"}</strong> — it plays like the real thing
@@ -152,11 +134,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished, o
             {compare === "current" && seeded ? <CurrentWebsitePreview device={device} /> : <SliderPreview config={config} device={device} />}
 
             <div className="mt-3 space-y-2">
-              {seeded && compare === "new" ? (
-                <Notice tone="info">
-                  Started from your current slides. Your website keeps showing the current slider until you press <strong>Publish</strong>.
-                </Notice>
-              ) : null}
+              {seeded && hasWords ? <Notice tone="warn">Your slides have words on them. This slider shows pictures only, so the words go away when you publish. Put them into the picture, or use Text over image.</Notice> : null}
               {!server.isLive && server.published ? <Notice tone="warn">Your published Banner Slider isn't showing right now because a different hero layout is live. Publish to switch back to it.</Notice> : null}
             </div>
             <p className="mt-3 text-[11px] text-zinc-500">

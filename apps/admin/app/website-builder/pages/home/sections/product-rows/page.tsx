@@ -8,6 +8,7 @@ import { AdminLayout } from "../../../../../components/AdminLayout";
 import { useAdminToast } from "../../../../../components/AdminToast";
 import { AuthGuard } from "../../../../../components/AuthGuard";
 import { apiFetch, getApiErrorMessage } from "../../../../../lib/api";
+import { keepPlace, rememberSection, sectionToOpen } from "../../../../homeSection";
 import { storefrontUrl } from "../../../../../lib/storefront";
 import { useMoney } from "../../../../../lib/useMoney";
 import type {
@@ -21,7 +22,7 @@ import type {
   PageSectionDataSource,
   PageSectionDetailResponse,
   PageSectionListResponse,
-} from "../../../../../page-builder/home/types";
+} from "../../../../../website-builder/types";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
 import { StandardSectionNote } from "../../../../StandardSectionNote";
 import { ask } from "../../../../../components/AskWindow";
@@ -308,6 +309,7 @@ export default function ProductRowsBuilderPage() {
       setProducts(productResponse.data?.items ?? []);
       setCategories(categoryResponse.data?.items ?? []);
       markLoaded();
+      return sectionResponse.data?.sections ?? [];
     } catch (loadError) {
       setError(
         loadError instanceof Error ? loadError.message : "Unable to load product row builder",
@@ -318,7 +320,11 @@ export default function ProductRowsBuilderPage() {
   };
 
   useEffect(() => {
-    void loadData();
+    void loadData().then((rows) => {
+      // The Home page screen opens one row by name.
+      const chosen = window.location.search.includes("id=") ? sectionToOpen(rows) : null;
+      if (chosen) void startEdit(chosen);
+    });
   }, []);
 
   const updateForm = (field: keyof ProductRowForm, value: string | boolean | string[]) => {
@@ -378,12 +384,14 @@ export default function ProductRowsBuilderPage() {
 
     setIsSaving(true);
     try {
-      await apiFetch<PageSectionDetailResponse>(editingId ? `/api/page-sections/${editingId}` : "/api/page-sections", {
+      const response = await apiFetch<PageSectionDetailResponse>(editingId ? `/api/page-sections/${editingId}` : "/api/page-sections", {
         method: editingId ? "PATCH" : "POST",
-        body: JSON.stringify(payloadFromForm(form)),
+        body: JSON.stringify(keepPlace(payloadFromForm(form), !editingId)),
       });
-      if (editingId) markSaved(form);
-      else resetForm();
+      // The new row stays open: a second press on Save changes it instead of adding it again.
+      markSaved(form);
+      setEditingId(response.data?.section._id ?? editingId);
+      rememberSection(response.data?.section._id);
       toast.success(editingId ? "The product row is saved." : `The row "${form.title.trim()}" is added.`);
       await loadData();
     } catch (saveError) {
@@ -540,13 +548,6 @@ export default function ProductRowsBuilderPage() {
                       value={form.title}
                       onChange={(value) => updateForm("title", value)}
                       required
-                    />
-                    <Input
-                      label="Sort order"
-                      type="number"
-                      value={form.sortOrder}
-                      onChange={(value) => updateForm("sortOrder", value)}
-                      helper="Lower shows earlier."
                     />
                   </div>
                   <div className="mt-4 grid gap-4 lg:grid-cols-2">
@@ -910,8 +911,7 @@ export default function ProductRowsBuilderPage() {
                             {String(section.settings?.rowLayout ?? section.layout).replaceAll(
                               "_",
                               " ",
-                            )}{" "}
-                            | Sort {section.sortOrder}
+                            )}
                           </p>
                         </div>
                         <span
