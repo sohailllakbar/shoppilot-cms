@@ -14,6 +14,7 @@ import { request } from "node:http";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { connectDatabase, disconnectDatabase } from "../config/database.js";
+import { publicLogin } from "../config/public-login.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 
@@ -83,6 +84,7 @@ const run = async () => {
   const [stores, people] = await Promise.all([StoreModel.estimatedDocumentCount(), UserModel.estimatedDocumentCount()]);
   if (stores || people) throw new Error("This check needs an empty database, and this one is in use. Nothing was changed.");
 
+  await UserModel.create({ name: "Old Admin", ...publicLogin, role: "platform_admin", storeId: null });
   check((await makeAdmin("short")) === 1, "a short password is refused");
   check((await makeAdmin(admin.password)) === 0, "create-admin makes the platform admin");
 
@@ -90,6 +92,9 @@ const run = async () => {
   start("storefront", { API_URL: apiUrl });
   start("admin");
   await Promise.all([waitFor("API", ports.api, "/health"), waitFor("store", ports.storefront, "/robots.txt"), waitFor("admin", ports.admin, "/login")]);
+
+  const [oldAdmin, oldLogin] = await Promise.all([UserModel.findOne({ email: publicLogin.email }).setOptions({ skipTenantScope: true }), send("/api/auth/login", publicLogin).then(() => true, () => false)]);
+  check(oldAdmin?.isActive === false && !oldLogin, "the old admin with the public password is switched off");
 
   const platform = await send<{ token: string }>("/api/auth/login", admin);
   const { store } = await send<{ store: { _id: string } }>("/api/stores", { name: "First Store", slug }, platform.token);

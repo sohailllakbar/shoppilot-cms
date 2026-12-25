@@ -15,16 +15,18 @@ import { UserModel } from "../models/user.model.js";
 
 const ask = async (question: string, isSecret = false) => {
   if (!stdin.isTTY) throw new Error("Set PLATFORM_ADMIN_EMAIL and PLATFORM_ADMIN_PASSWORD, or run this in a terminal");
-  stdout.write(question);
   // What is typed goes through here, so a password can stay off the screen.
+  let isHidden = false;
   const screen = new Writable({
     write: (text, _encoding, done) => {
-      if (!isSecret) stdout.write(text);
+      if (!isHidden) stdout.write(text);
       done();
     }
   });
   const reader = createInterface({ input: stdin, output: screen, terminal: true });
-  const answer = await reader.question("");
+  const answering = reader.question(question);
+  isHidden = isSecret;
+  const answer = await answering;
   reader.close();
   if (isSecret) stdout.write("\n");
   return answer;
@@ -57,7 +59,9 @@ const switchOffPublicLogin = async () => {
 const run = async () => {
   const email = await readEmail();
   const password = await readPassword();
-  await connectDatabase();
+  await connectDatabase().catch((error: unknown) => {
+    throw new Error(`The database cannot be reached. Check MONGODB_URI and the Network Access of the database. (${error instanceof Error ? error.message : String(error)})`);
+  });
 
   const existing = await UserModel.findOne({ email, role: { $ne: "customer" } }).setOptions({ skipTenantScope: true });
   if (existing && existing.role !== "platform_admin") throw new Error("This email already belongs to somebody who works in a store. Please use another one.");

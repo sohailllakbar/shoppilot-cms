@@ -8,10 +8,12 @@ import { ApiError } from "../utils/api-error.js";
 import { escapeRegex } from "../utils/search.js";
 import { passwordResetEmail, storeAdminWelcomeEmail } from "../utils/email-templates.js";
 import { signAuthToken } from "../utils/jwt.js";
+import { logger } from "../utils/logger.js";
 import { sendEmail } from "../utils/mailer.js";
 import { recordAuditLog } from "./audit-log.service.js";
 import { getOrderSummary } from "./order.service.js";
 import { assertStaffLimitNotReached, getPlanUsage } from "./plan-limit.service.js";
+import { getStoreSettings } from "./settings.service.js";
 import { tenantScopedModels } from "./tenant-data.registry.js";
 import type {
   CreateStoreAdminInput,
@@ -65,6 +67,11 @@ export const createStore = async (input: CreateStoreInput, actor: Actor) => {
     storeSlug: store.slug,
     metadata: { plan: store.plan, status: store.status }
   });
+
+  // So that the shop has its own name from the first visitor on. Without this it is made on the first visit.
+  await tenantContextStorage
+    .run({ storeId: store.id, role: null, userId: null, isPlatformAdmin: false }, getStoreSettings)
+    .catch((error: unknown) => logger.warn("Could not prepare the settings of a new store", { storeId: store.id, error: error instanceof Error ? error.message : String(error) }));
 
   return store;
 };
