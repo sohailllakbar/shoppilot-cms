@@ -1,3 +1,4 @@
+import type { SizeChart } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { resolveStoreSlugFromHost, storeSlugHeaderName } from "./store-slug";
 
@@ -32,7 +33,8 @@ export type Product = {
   slug: string;
   shortDescription?: string;
   description?: string;
-  category?: string | Pick<Category, "_id" | "name" | "slug"> | null;
+  /** The size chart only comes with a single product, not with lists. */
+  category?: string | (Pick<Category, "_id" | "name" | "slug"> & { sizeChart?: SizeChart | null }) | null;
   price: number;
   discountPrice?: number | null;
   images: string[];

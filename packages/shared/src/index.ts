@@ -23,3 +23,5 @@ export * from "./heroSlider/index";
 export * from "./brand";
 
 export * from "./whatsapp";
+
+export * from "./sizeChart";

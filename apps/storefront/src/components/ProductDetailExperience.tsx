@@ -11,6 +11,7 @@ import { notifyCartAdded } from "./miniCartEvents";
 import { ProductCard } from "./ProductCard";
 import { ProductRating, ProductReviews } from "./ProductReviews";
 import { ProductOptionSelector } from "./ProductOptionSelector";
+import { productSizeChart, SizeGuideDialog, SizeTable } from "./SizeGuide";
 import { WishlistHeartButton } from "./WishlistHeartButton";
 import { notifyWishlistUpdated } from "./WishlistActionLink";
 import {
@@ -323,6 +324,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
   const [isWishlistSaving, setIsWishlistSaving] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [optionError, setOptionError] = useState({ id: "", text: "" });
+  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
   const [showStickyBuy, setShowStickyBuy] = useState(false);
   const purchaseButtonsRef = useRef<HTMLDivElement | null>(null);
 
@@ -381,7 +383,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
     relatedDesktopColumns === 2 ? "lg:grid-cols-2" : relatedDesktopColumns === 3 ? "lg:grid-cols-3" : relatedDesktopColumns === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"
   ].join(" ");
   const stickyBuyEnabled = settings.productPageStickyBuyEnabled !== false;
-  const showSizeGuide = settings.productPageShowSizeGuide !== false && Boolean(product.sizes?.length);
+  const sizeOption = productOptions.find((option) => option.key === "size");
+  const sizeChart = settings.productPageShowSizeGuide !== false && sizeOption ? productSizeChart(product) : null;
+  const sizeGuideLabel = settings.productPageSizeGuideLabel?.trim() || "Size guide";
+  const sizeGuideUrl = settings.productPageShowSizeGuide !== false ? settings.productPageSizeGuideUrl : "";
   const showCareInfo = settings.productPageShowCareInfo !== false;
   const showShippingInfo = settings.productPageShowShippingInfo !== false;
   const productInfoBlocks = normalizeProductInfoBlocks(settings.productPageInfoBlocks, settings).filter((block) => block.enabled && (showWishlistButton || block.id !== "wishlist"));
@@ -512,6 +517,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
 
   return (
     <div className="bg-[#fbfaf8] pb-28 md:pb-0">
+      {isSizeGuideOpen && sizeChart ? <SizeGuideDialog chart={sizeChart} title={sizeGuideLabel} selectedSize={sizeOption?.choices.find((choice) => choice.id === selectedOptions[sizeOption.id])?.label ?? ""} onClose={() => setIsSizeGuideOpen(false)} /> : null}
       <ProductBreadcrumb productName={product.name} settings={settings} />
 
       <section className={`mx-auto grid max-w-[1400px] items-start gap-8 px-4 py-6 sm:px-6 md:py-10 ${productGridClass} lg:gap-10 lg:px-8 lg:py-12`}>
@@ -571,14 +577,14 @@ export function ProductDetailExperience({ product, relatedProducts, settings }: 
                       setSelectedOptions((current) => selectOption(product, productOptions, current, option.id, value));
                     }}
                     isChoiceDisabled={(value) => isChoiceUnavailable(product, productOptions, selectedOptions, option.id, value)}
-                    helper={option.key === "size" && showSizeGuide ? (
-                      settings.productPageSizeGuideUrl ? (
-                        <Link to={settings.productPageSizeGuideUrl} className="font-bold text-slate-950 underline-offset-4 hover:underline">
-                          {settings.productPageSizeGuideLabel || "Size guide"}
-                        </Link>
-                      ) : (
-                        <span>{settings.productPageSizeGuideLabel || "Size guide"}</span>
-                      )
+                    helper={option.key === "size" && sizeChart ? (
+                      <button type="button" aria-haspopup="dialog" onClick={() => setIsSizeGuideOpen(true)} className="-my-3 inline-flex min-h-11 items-center font-bold text-slate-950 underline underline-offset-4">
+                        {sizeGuideLabel}
+                      </button>
+                    ) : option.key === "size" && sizeGuideUrl ? (
+                      <Link to={sizeGuideUrl} className="-my-3 inline-flex min-h-11 items-center font-bold text-slate-950 underline underline-offset-4">
+                        {sizeGuideLabel}
+                      </Link>
                     ) : option.supportUrl && option.supportLabel ? (
                       <Link to={option.supportUrl} className="font-bold text-slate-950 underline-offset-4 hover:underline">
                         {option.supportLabel}
@@ -1449,11 +1455,14 @@ function ProductLongFormSections({
     }
 
     if (section.id === "sizeGuide") {
-      if (!settings.productPageShowSizeGuide || !product.sizes?.length) return null;
+      if (settings.productPageShowSizeGuide === false || !normalizeProductOptions(product).some((option) => option.key === "size")) return null;
+      const chart = productSizeChart(product);
+      if (!chart && !section.content && !settings.productPageSizeGuideUrl) return null;
       return (
         <div className="space-y-3 text-sm leading-6 text-slate-600">
-          <p>{section.content || "Use the available size options as a guide before ordering. If unsure, contact support before checkout."}</p>
-          {settings.productPageSizeGuideUrl ? <Link to={settings.productPageSizeGuideUrl} className="font-bold text-slate-950 underline underline-offset-4">{settings.productPageSizeGuideLabel || "Open size guide"}</Link> : null}
+          {section.content ? <p className="whitespace-pre-line">{section.content}</p> : null}
+          {chart ? <SizeTable chart={chart} /> : null}
+          {!chart && settings.productPageSizeGuideUrl ? <Link to={settings.productPageSizeGuideUrl} className="font-bold text-slate-950 underline underline-offset-4">{settings.productPageSizeGuideLabel || "Open size guide"}</Link> : null}
         </div>
       );
     }

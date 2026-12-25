@@ -136,11 +136,11 @@ Tenant context is seeded for every request by `tenantContextMiddleware`. Public 
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
-| GET | `/api/categories` | Public; visitors and customers only get live content | `listCategoriesController` / `listCategories` | Pagination query, optional `search`, `isActive` | Category `items` with `productCount` (all products), `liveProductCount`, `coverImage` and `pagination` | working |
+| GET | `/api/categories` | Public; visitors and customers only get live content | `listCategoriesController` / `listCategories` | Pagination query, optional `search`, `isActive` | Category `items` with `productCount` (all products), `liveProductCount`, `coverImage`, `hasSizeChart` and `pagination` | working |
 | GET | `/api/categories/summary` | Admin: `super_admin`, `store_admin` | `categorySummaryController` / `getCategorySummary` | None | Total, active, and inactive category counts for CMS summary cards | working |
 | GET | `/api/categories/:id` | Staff: `super_admin`, `store_admin` | `getCategoryController` / `getCategoryById` | Param: category ObjectId | `category` | working |
-| POST | `/api/categories` | Admin: `super_admin`, `store_admin` | `createCategoryController` / `createCategory` | Body: category fields | Created `category` | working |
-| PATCH | `/api/categories/:id` | Admin: `super_admin`, `store_admin` | `updateCategoryController` / `updateCategory` | Param: category ObjectId; body: category fields | Updated `category` | working |
+| POST | `/api/categories` | Admin: `super_admin`, `store_admin` | `createCategoryController` / `createCategory` | Body: category fields, optional `sizeChart` (`unit` "in", "cm" or "", `note`, `columns`, `rows` of `size` + `values`) | Created `category` | working |
+| PATCH | `/api/categories/:id` | Admin: `super_admin`, `store_admin` | `updateCategoryController` / `updateCategory` | Param: category ObjectId; body: category fields; `sizeChart` as on create, or `null` to remove it | Updated `category` | working |
 | DELETE | `/api/categories/:id` | Admin: `super_admin`, `store_admin` | `deleteCategoryController` / `deleteCategory` | Param: category ObjectId | Deleted `category`; returns 409 when products still reference the category | working |
 
 ## P0: Products

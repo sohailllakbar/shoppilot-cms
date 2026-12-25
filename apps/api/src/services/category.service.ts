@@ -69,10 +69,12 @@ export const listCategories = async (query: ListCategoriesQuery) => {
   const countsByCategory = new Map(productCounts.map((item) => [String(item._id), item]));
 
   return {
-    items: items.map((item) => {
+    items: items.map(({ sizeChart, ...item }) => {
       const counts = countsByCategory.get(String(item._id));
       return {
         ...item,
+        // The chart itself comes with a single category or product: lists stay small.
+        hasSizeChart: Boolean(sizeChart),
         // Every product, for the admin. Shoppers see how many are on sale, and a photo of one of them.
         productCount: counts?.count ?? 0,
         liveProductCount: counts?.liveCount ?? 0,

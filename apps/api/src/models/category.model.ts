@@ -1,6 +1,16 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
 import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 
+const sizeChartSchema = new Schema(
+  {
+    unit: { type: String, enum: ["", "in", "cm"], default: "" },
+    note: { type: String, default: "", trim: true },
+    columns: { type: [String], default: [] },
+    rows: { type: [new Schema({ size: { type: String, required: true, trim: true }, values: { type: [String], default: [] } }, { _id: false })], default: [] }
+  },
+  { _id: false }
+);
+
 const categorySchema = new Schema(
   {
     storeId: {
@@ -39,6 +49,10 @@ const categorySchema = new Schema(
       type: Number,
       default: 0,
       min: 0
+    },
+    sizeChart: {
+      type: sizeChartSchema,
+      default: null
     },
     createdBy: {
       type: Schema.Types.ObjectId,

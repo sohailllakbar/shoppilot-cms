@@ -1,6 +1,38 @@
 import { z } from "zod";
 import { booleanQuerySchema, paginationQuerySchema } from "./common.validation.js";
 
+// The same rule as isMeasurement in packages/shared, which turns inches into centimetres.
+const measurementPattern = /^\d+(\.\d+)?(\s*-\s*\d+(\.\d+)?)?$/;
+
+const sizeChartSchema = z
+  .object({
+    unit: z.enum(["", "in", "cm"]).optional().default(""),
+    note: z.string().trim().max(500, "The note can have at most 500 letters").optional().default(""),
+    columns: z.array(z.string().trim().min(1, "Give every column a name").max(40, "A column name can have at most 40 letters")).min(1, "Add at least one measurement").max(8, "A size chart can have at most 8 measurements"),
+    rows: z
+      .array(
+        z.object({
+          size: z.string().trim().min(1, "Give every row a size").max(30, "A size can have at most 30 letters"),
+          values: z.array(z.string().trim().max(20, "A measurement can have at most 20 letters"))
+        })
+      )
+      .min(1, "Add at least one size")
+      .max(40, "A size chart can have at most 40 sizes")
+  })
+  .superRefine((chart, context) => {
+    chart.rows.forEach((row, index) => {
+      if (row.values.length !== chart.columns.length) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: ["rows", index, "values"], message: "Every size needs one value for each measurement" });
+      }
+      const wrong = chart.unit ? row.values.find((value) => value && !measurementPattern.test(value)) : undefined;
+      if (wrong) {
+        context.addIssue({ code: z.ZodIssueCode.custom, path: ["rows", index, "values"], message: `Size ${row.size}: write "${wrong}" as a number, such as 36, 36.5 or 34-36` });
+      }
+    });
+    const sizes = chart.rows.map((row) => row.size.toLowerCase());
+    if (new Set(sizes).size !== sizes.length) context.addIssue({ code: z.ZodIssueCode.custom, path: ["rows"], message: "Each size can be in the chart only once" });
+  });
+
 const categoryBodySchema = z.object({
   name: z
     .string({
@@ -22,7 +54,8 @@ const categoryBodySchema = z.object({
   description: z.string().trim().max(1000).optional().default(""),
   image: z.string().trim().url().or(z.literal("")).optional().default(""),
   isActive: z.boolean().optional().default(true),
-  sortOrder: z.number().int().min(0).optional().default(0)
+  sortOrder: z.number().int().min(0).optional().default(0),
+  sizeChart: sizeChartSchema.nullable().optional()
 });
 
 export const createCategorySchema = z.object({

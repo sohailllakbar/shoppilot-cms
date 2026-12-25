@@ -520,6 +520,12 @@ export default function CategoriesPage() {
                                 >
                                   Edit
                                 </button>
+                                <Link
+                                  href={`/categories/${category._id}/size-chart`}
+                                  className="inline-flex h-10 items-center rounded-xl border border-zinc-600 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800"
+                                >
+                                  {category.hasSizeChart ? "Size chart" : "Add size chart"}
+                                </Link>
                                 <button
                                   type="button"
                                   disabled={deletingId === category._id}

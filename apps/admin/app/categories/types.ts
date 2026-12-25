@@ -1,3 +1,5 @@
+import type { SizeChart } from "@shoppilot/shared";
+
 export type Category = {
   _id: string;
   name: string;
@@ -7,6 +9,9 @@ export type Category = {
   isActive: boolean;
   sortOrder: number;
   productCount?: number;
+  /** Lists only say whether there is a chart; a single category brings the chart itself. */
+  hasSizeChart?: boolean;
+  sizeChart?: SizeChart | null;
   createdAt: string;
   updatedAt: string;
 };
