@@ -15,6 +15,8 @@ const folder = dirname(fileURLToPath(import.meta.url));
 const port = process.env.VERIFY_API_PORT ?? "4199";
 const apiUrl = `http://localhost:${port}`;
 const atOnce = 3;
+// These compare totals for the whole platform, so nothing else may create or delete a store meanwhile.
+const runAlone = ["verify-platform-overview"];
 const timeLimitMs = 3 * 60 * 1000;
 const environment = { ...process.env, API_BASE_URL: apiUrl, API_PORT: port };
 
@@ -52,13 +54,13 @@ const runCheck = (name: string) =>
 
 const run = async () => {
   const words = process.argv.slice(2);
-  const waiting = readdirSync(folder)
+  const names = readdirSync(folder)
     .filter((file) => file.startsWith("verify-") && file.endsWith(".ts"))
     .map((file) => file.replace(".ts", ""))
     .filter((name) => words.length === 0 || words.some((word) => name.includes(word)));
-  if (waiting.length === 0) throw new Error("No check has that name");
+  if (names.length === 0) throw new Error("No check has that name");
 
-  const total = waiting.length;
+  const together = names.filter((name) => !runAlone.includes(name));
   const api = startFile(join(folder, "../server.ts"));
   let failures = 0;
 
@@ -66,14 +68,15 @@ const run = async () => {
     await waitForApi();
     await Promise.all(
       Array.from({ length: atOnce }, async () => {
-        for (let name = waiting.shift(); name; name = waiting.shift()) if (!(await runCheck(name))) failures += 1;
+        for (let name = together.shift(); name; name = together.shift()) if (!(await runCheck(name))) failures += 1;
       })
     );
+    for (const name of names.filter((name) => runAlone.includes(name))) if (!(await runCheck(name))) failures += 1;
   } finally {
     api.kill();
   }
 
-  console.log(failures ? `\n${failures} of ${total} failed` : `\nAll ${total} passed`);
+  console.log(failures ? `\n${failures} of ${names.length} failed` : `\nAll ${names.length} passed`);
   process.exitCode = failures ? 1 : 0;
 };
 
