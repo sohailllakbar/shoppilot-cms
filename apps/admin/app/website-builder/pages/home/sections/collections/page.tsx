@@ -5,14 +5,17 @@ import { ExternalLink, FolderHeart, Palette, Rocket, Type } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { AdminLayout } from "../../../../../components/AdminLayout";
+import { useAdminToast } from "../../../../../components/AdminToast";
 import { AuthGuard } from "../../../../../components/AuthGuard";
-import { apiFetch } from "../../../../../lib/api";
+import { apiFetch, getApiErrorMessage } from "../../../../../lib/api";
+import { storefrontUrl } from "../../../../../lib/storefront";
 import type { Collection, CollectionListResponse } from "../../../../../collections/types";
 import type {
   PageSection,
   PageSectionDetailResponse,
   PageSectionListResponse,
 } from "../../../../../page-builder/home/types";
+import { SaveBar, useSectionForm } from "../../../../SaveBar";
 
 type TitleDisplayMode = "hidden" | "always" | "hover";
 type DesktopColumns = "2" | "3" | "4";
@@ -343,14 +346,14 @@ const payloadFromForm = (form: CollectionSectionForm) => ({
 });
 
 export default function HomeCollectionsSectionPage() {
+  const toast = useAdminToast();
   const [section, setSection] = useState<PageSection | null>(null);
   const [collections, setCollections] = useState<Collection[]>([]);
-  const [form, setForm] = useState<CollectionSectionForm>(emptyForm);
+  const { form, setForm, isDirty, isLoaded, open, markSaved, discard } = useSectionForm<CollectionSectionForm>(emptyForm);
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
   const [editorStep, setEditorStep] = useState<EditorStep>("collections");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   const activeCollections = useMemo(
@@ -384,7 +387,7 @@ export default function HomeCollectionsSectionPage() {
       const currentSection = sectionResponse.data?.sections?.[0] ?? null;
       setSection(currentSection);
       setCollections(collectionResponse.data?.collections ?? []);
-      setForm(currentSection ? formFromSection(currentSection) : emptyForm);
+      open(currentSection ? formFromSection(currentSection) : emptyForm);
     } catch (loadError) {
       setError(
         loadError instanceof Error
@@ -410,36 +413,24 @@ export default function HomeCollectionsSectionPage() {
 
   const saveSection = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMessage("");
     setError("");
-
     if (!form.title.trim()) {
-      setError("Section title is required.");
+      setError("Please write the section title.");
+      setEditorStep("content");
       return;
     }
 
     setIsSaving(true);
     try {
-      if (section) {
-        await apiFetch<PageSectionDetailResponse>(`/api/page-sections/${section._id}`, {
-          method: "PATCH",
-          body: JSON.stringify(payloadFromForm(form)),
-        });
-        setMessage("Shop by Collection section saved.");
-      } else {
-        await apiFetch<PageSectionDetailResponse>("/api/page-sections", {
-          method: "POST",
-          body: JSON.stringify(payloadFromForm(form)),
-        });
-        setMessage("Shop by Collection section created.");
-      }
-      await loadSection();
+      const response = await apiFetch<PageSectionDetailResponse>(section ? `/api/page-sections/${section._id}` : "/api/page-sections", {
+        method: section ? "PATCH" : "POST",
+        body: JSON.stringify(payloadFromForm(form)),
+      });
+      setSection(response.data?.section ?? section);
+      markSaved(form);
+      toast.success("The collections section is saved.");
     } catch (saveError) {
-      setError(
-        saveError instanceof Error
-          ? saveError.message
-          : "Unable to save Shop by Collection section",
-      );
+      setError(getApiErrorMessage(saveError, "This could not be saved. Please try again."));
     } finally {
       setIsSaving(false);
     }
@@ -472,7 +463,7 @@ export default function HomeCollectionsSectionPage() {
                   Manage Collections
                 </Link>
                 <Link
-                  href="http://localhost:3000/"
+                  href={storefrontUrl()}
                   target="_blank"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                 >
@@ -481,9 +472,6 @@ export default function HomeCollectionsSectionPage() {
               </div>
             </div>
           </section>
-
-          {message ? <StatusMessage tone="success">{message}</StatusMessage> : null}
-          {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
 
           <nav
             aria-label="Featured collections builder steps"
@@ -813,50 +801,24 @@ export default function HomeCollectionsSectionPage() {
                 </BuilderStep>
               ) : null}
 
-              <section className="sticky bottom-3 z-20 rounded-3xl border border-zinc-700 bg-zinc-950/95 p-3 shadow-[0_-16px_40px_rgba(0,0,0,0.28)] backdrop-blur sm:p-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="text-sm font-semibold text-white">
-                      Step {editorStepIndex + 1} of {editorSteps.length}
-                    </p>
-                    <p className="text-xs leading-5 text-zinc-500">
-                      Changes are kept while you move through the builder.
-                    </p>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 sm:flex sm:gap-3">
-                    <button
-                      type="button"
-                      disabled={editorStepIndex === 0}
-                      onClick={() =>
-                        setEditorStep(editorSteps[Math.max(0, editorStepIndex - 1)]!.value)
-                      }
-                      className="min-h-11 rounded-2xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-35"
-                    >
-                      Previous
-                    </button>
-                    {editorStepIndex < editorSteps.length - 1 ? (
-                      <button
-                        type="button"
-                        onClick={() => setEditorStep(editorSteps[editorStepIndex + 1]!.value)}
-                        className="min-h-11 rounded-2xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                      >
-                        Continue
-                      </button>
-                    ) : (
-                      <button
-                        type="submit"
-                        disabled={isSaving || isLoading}
-                        className="min-h-11 rounded-2xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:bg-zinc-700 disabled:text-zinc-400"
-                      >
-                        {isSaving ? "Saving..." : section ? "Save Changes" : "Publish Section"}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </section>
+              <SaveBar
+                step={editorStepIndex}
+                steps={editorSteps.length}
+                onStep={(index) => setEditorStep(editorSteps[index]!.value)}
+                isLoaded={isLoaded}
+                isDirty={isDirty}
+                isNew={!section}
+                isSaving={isSaving}
+                error={error}
+                onDiscard={() => {
+                  discard();
+                  setError("");
+                }}
+                onRetry={() => void loadSection()}
+              />
             </form>
 
-            <aside className="min-w-0 space-y-5 xl:sticky xl:top-24 xl:h-fit">
+            <aside className="min-w-0 space-y-5 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7.5rem)] xl:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin] xl:h-fit">
               <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
                 <div className="flex flex-col gap-4 border-b border-zinc-800 bg-zinc-900 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
@@ -1108,15 +1070,6 @@ function ToggleCard({
   );
 }
 
-function StatusMessage({ tone, children }: { tone: "success" | "error"; children: ReactNode }) {
-  const className =
-    tone === "success"
-      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
-      : "border-red-500/30 bg-red-500/10 text-red-400";
-  return (
-    <div className={`rounded-2xl border p-4 text-sm font-semibold ${className}`}>{children}</div>
-  );
-}
 
 function ReadinessItem({ label, value, ready }: { label: string; value: string; ready: boolean }) {
   return (

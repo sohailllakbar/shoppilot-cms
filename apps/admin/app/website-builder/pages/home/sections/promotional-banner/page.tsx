@@ -8,7 +8,6 @@ import {
   Palette,
   RefreshCw,
   Rocket,
-  Save,
   Smartphone,
   Sparkles,
   Tablet,
@@ -17,9 +16,11 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { AdminLayout } from "../../../../../components/AdminLayout";
+import { useAdminToast } from "../../../../../components/AdminToast";
 import { AuthGuard } from "../../../../../components/AuthGuard";
 import { ImageUploadField } from "../../../../../components/ImageUploadField";
-import { apiFetch } from "../../../../../lib/api";
+import { apiFetch, getApiErrorMessage } from "../../../../../lib/api";
+import { storefrontUrl } from "../../../../../lib/storefront";
 import { DevicePreviewFrame } from "../../../../hero-kit/DevicePreviewFrame";
 import { PromoBanner } from "@shoppilot/shared/react";
 import type {
@@ -27,6 +28,7 @@ import type {
   PageSectionDetailResponse,
   PageSectionListResponse,
 } from "../../../../../page-builder/home/types";
+import { SaveBar, useSectionForm } from "../../../../SaveBar";
 
 type BannerPresetId = "sale" | "collection" | "seasonal" | "shipping" | "image_only";
 type BannerLayout = "overlay" | "split" | "centered" | "minimal";
@@ -307,14 +309,14 @@ const payloadFromForm = (form: PromotionalBannerForm) => ({
 });
 
 export default function PromotionalBannerPage() {
+  const toast = useAdminToast();
   const [section, setSection] = useState<PageSection | null>(null);
-  const [form, setForm] = useState<PromotionalBannerForm>(emptyForm);
+  const { form, setForm, isDirty, isLoaded, open, markSaved, discard } = useSectionForm<PromotionalBannerForm>(emptyForm);
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
   const [editorStep, setEditorStep] = useState<EditorStep>("setup");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   const editorStepIndex = editorSteps.findIndex((step) => step.value === editorStep);
@@ -328,19 +330,18 @@ export default function PromotionalBannerPage() {
     return "Missing";
   }, [form.desktopImage, form.mobileImage, form.preset]);
 
-  const validationMessage = useMemo(() => {
-    if (isUploading) return "Please wait for image upload to finish before saving.";
-    if (!form.internalName.trim()) return "Internal section name is required.";
-    if (!isImageOnly && !form.headline.trim()) return "Headline is required for this banner type.";
-    if (!form.desktopImage.trim() && form.preset !== "shipping")
-      return "Add a desktop banner image for a professional storefront result.";
+  const problem = useMemo<{ step: EditorStep; message: string } | null>(() => {
+    if (!form.internalName.trim()) return { step: "setup", message: "Please write a name for this banner." };
+    if (!Number.isFinite(Number(form.sortOrder))) return { step: "setup", message: "The sort order must be a number." };
+    if (!isImageOnly && !form.headline.trim()) return { step: "content", message: "Please write the headline." };
     if (form.primaryButtonText.trim() && !form.primaryButtonLink.trim())
-      return "Primary button link is required when primary button text is added.";
+      return { step: "content", message: "Please add a link for the first button." };
     if (form.secondaryButtonText.trim() && !form.secondaryButtonLink.trim())
-      return "Secondary button link is required when secondary button text is added.";
-    if (!Number.isFinite(Number(form.sortOrder))) return "Sort order must be a valid number.";
-    return "";
-  }, [form, isUploading, isImageOnly]);
+      return { step: "content", message: "Please add a link for the second button." };
+    if (!form.desktopImage.trim() && form.preset !== "shipping")
+      return { step: "media", message: "Please add a banner photo." };
+    return null;
+  }, [form, isImageOnly]);
 
   const loadSection = async () => {
     setIsLoading(true);
@@ -359,7 +360,7 @@ export default function PromotionalBannerPage() {
       );
       const currentSection = response.data?.sections?.[0] ?? null;
       setSection(currentSection);
-      setForm(currentSection ? formFromSection(currentSection) : emptyForm);
+      open(currentSection ? formFromSection(currentSection) : emptyForm);
     } catch (loadError) {
       setError(
         loadError instanceof Error
@@ -381,7 +382,6 @@ export default function PromotionalBannerPage() {
 
   const applyPreset = (preset: BannerPreset) => {
     setForm((current) => ({ ...current, ...preset.values }));
-    setMessage(`${preset.title} preset applied.`);
     setError("");
   };
 
@@ -395,34 +395,24 @@ export default function PromotionalBannerPage() {
 
   const saveSection = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMessage("");
     setError("");
-
-    if (validationMessage) {
-      setError(validationMessage);
+    if (problem) {
+      setError(problem.message);
+      setEditorStep(problem.step);
       return;
     }
 
     setIsSaving(true);
     try {
-      if (section) {
-        await apiFetch<PageSectionDetailResponse>(`/api/page-sections/${section._id}`, {
-          method: "PATCH",
-          body: JSON.stringify(payloadFromForm(form)),
-        });
-        setMessage("Promotional Banner saved.");
-      } else {
-        await apiFetch<PageSectionDetailResponse>("/api/page-sections", {
-          method: "POST",
-          body: JSON.stringify(payloadFromForm(form)),
-        });
-        setMessage("Promotional Banner created.");
-      }
-      await loadSection();
+      const response = await apiFetch<PageSectionDetailResponse>(section ? `/api/page-sections/${section._id}` : "/api/page-sections", {
+        method: section ? "PATCH" : "POST",
+        body: JSON.stringify(payloadFromForm(form)),
+      });
+      setSection(response.data?.section ?? section);
+      markSaved(form);
+      toast.success("The banner is saved.");
     } catch (saveError) {
-      setError(
-        saveError instanceof Error ? saveError.message : "Unable to save Promotional Banner.",
-      );
+      setError(getApiErrorMessage(saveError, "This could not be saved. Please try again."));
     } finally {
       setIsSaving(false);
     }
@@ -452,7 +442,7 @@ export default function PromotionalBannerPage() {
 
               <div className="grid w-full gap-3 sm:grid-cols-2 xl:w-auto">
                 <Link
-                  href="http://localhost:3000/"
+                  href={storefrontUrl()}
                   target="_blank"
                   className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
                 >
@@ -471,13 +461,6 @@ export default function PromotionalBannerPage() {
                 >
                   <RefreshCw className="h-4 w-4" /> Reload
                 </button>
-                <button
-                  disabled={isSaving || isLoading || isUploading}
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400 sm:col-span-2"
-                >
-                  <Save className="h-4 w-4" />
-                  {isUploading ? "Uploading..." : isSaving ? "Saving..." : "Save Banner"}
-                </button>
               </div>
             </div>
 
@@ -491,14 +474,12 @@ export default function PromotionalBannerPage() {
               >
                 {imageStatus}
               </StatusBadge>
-              <StatusBadge tone={validationMessage ? "warning" : "success"}>
-                {validationMessage ? "Needs Review" : "Ready"}
+              <StatusBadge tone={problem ? "warning" : "success"}>
+                {problem ? "Needs Review" : "Ready"}
               </StatusBadge>
             </div>
           </section>
 
-          {message ? <StatusMessage tone="success">{message}</StatusMessage> : null}
-          {error ? <StatusMessage tone="error">{error}</StatusMessage> : null}
           {isLoading ? (
             <div className="rounded-3xl border border-zinc-800 bg-zinc-950 px-4 py-12 text-center text-sm font-semibold text-zinc-400">
               Loading promotional banner builder...
@@ -929,80 +910,33 @@ export default function PromotionalBannerPage() {
                         />
                       </div>
 
-                      {validationMessage ? (
-                        <StatusMessage tone="error">{validationMessage}</StatusMessage>
+                      {problem ? (
+                        <StatusMessage tone="error">{problem.message}</StatusMessage>
                       ) : (
                         <StatusMessage tone="success">Banner is ready to save.</StatusMessage>
                       )}
-
-                      <div className="mt-5 flex flex-col gap-3 rounded-2xl rounded-2xl border border-zinc-800 bg-zinc-900 p-4 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                          <p className="text-sm font-semibold text-white">
-                            {section ? "Save Promotional Banner" : "Create Promotional Banner"}
-                          </p>
-                          <p className="mt-1 text-xs leading-5 text-zinc-500">
-                            This saves content, media, layout, CTA, and visibility settings.
-                          </p>
-                        </div>
-                        <button
-                          disabled={isSaving || isLoading || isUploading}
-                          className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400"
-                        >
-                          <Save className="h-4 w-4" />
-                          {isUploading
-                            ? "Uploading..."
-                            : isSaving
-                              ? "Saving..."
-                              : "Save Promotional Banner"}
-                        </button>
-                      </div>
                     </BuilderStep>
                   ) : null}
 
-                  <section className="sticky bottom-3 z-20 overflow-hidden rounded-3xl border border-zinc-700 bg-zinc-950/95 p-3 shadow-2xl backdrop-blur sm:bottom-4 sm:p-4">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <p className="text-sm font-semibold text-white">
-                          Step {editorStepIndex + 1} of {editorSteps.length}
-                        </p>
-                        <p className="mt-1 text-xs text-zinc-500">
-                          Preview updates instantly. Save when everything looks correct.
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap gap-2">
-                        {editorStepIndex > 0 ? (
-                          <button
-                            type="button"
-                            onClick={() => setEditorStep(editorSteps[editorStepIndex - 1]!.value)}
-                            className="min-h-11 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                          >
-                            Previous
-                          </button>
-                        ) : null}
-
-                        {editorStepIndex < editorSteps.length - 1 ? (
-                          <button
-                            type="button"
-                            onClick={() => setEditorStep(editorSteps[editorStepIndex + 1]!.value)}
-                            className="min-h-11 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                          >
-                            Continue
-                          </button>
-                        ) : (
-                          <button
-                            disabled={isSaving || isLoading || isUploading}
-                            className="min-h-11 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400"
-                          >
-                            {isSaving ? "Saving..." : "Save"}
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </section>
+                  <SaveBar
+                    step={editorStepIndex}
+                    steps={editorSteps.length}
+                    onStep={(index) => setEditorStep(editorSteps[index]!.value)}
+                    isLoaded={isLoaded}
+                    isDirty={isDirty}
+                    isNew={!section}
+                    isSaving={isSaving}
+                    waitingFor={isUploading ? "Photo uploading…" : undefined}
+                    error={error}
+                    onDiscard={() => {
+                  discard();
+                  setError("");
+                }}
+                    onRetry={() => void loadSection()}
+                  />
                 </div>
 
-                <aside className="min-w-0 space-y-5 xl:sticky xl:top-24 xl:h-fit">
+                <aside className="min-w-0 space-y-5 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7.5rem)] xl:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin] xl:h-fit">
                   <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
                     <div className="flex flex-col gap-4 border-b border-zinc-800 bg-zinc-900 px-5 py-4 lg:flex-row lg:items-center lg:justify-between">
                       <div>

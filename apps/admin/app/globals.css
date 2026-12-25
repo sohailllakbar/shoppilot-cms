@@ -72,7 +72,9 @@ body {
   color: #f8fafc;
 }
 
-.admin-dark-surface p,
+/* Colours that mean something (an error, a warning, the chosen option) are left out of these two rules.
+   Without that, every error reads as plain grey text and a chosen card looks like all others. */
+.admin-dark-surface p:not(:where([class^="text-emerald-"], [class*=" text-emerald-"], [class^="text-cyan-"], [class*=" text-cyan-"], [class^="text-sky-"], [class*=" text-sky-"], [class^="text-blue-"], [class*=" text-blue-"], [class^="text-violet-"], [class*=" text-violet-"], [class^="text-amber-"], [class*=" text-amber-"], [class^="text-yellow-"], [class*=" text-yellow-"], [class^="text-orange-"], [class*=" text-orange-"], [class^="text-red-"], [class*=" text-red-"], [class^="text-rose-"], [class*=" text-rose-"], [class^="text-white"], [class*=" text-white"], [class^="text-black"], [class*=" text-black"], [class^="text-zinc-1"], [class*=" text-zinc-1"], [class^="text-zinc-2"], [class*=" text-zinc-2"], [class^="text-zinc-3"], [class*=" text-zinc-3"], [class^="text-zinc-9"], [class*=" text-zinc-9"])),
 .admin-dark-surface .text-slate-700,
 .admin-dark-surface .text-slate-600,
 .admin-dark-surface .text-slate-500,
@@ -94,12 +96,12 @@ body {
   border-color: #3f3f46;
 }
 
-.admin-dark-surface section,
-.admin-dark-surface article,
-.admin-dark-surface aside > section,
-.admin-dark-surface .rounded-xl.border,
-.admin-dark-surface .rounded-2xl.border,
-.admin-dark-surface .rounded-lg.border {
+.admin-dark-surface section:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.admin-dark-surface article:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.admin-dark-surface aside > section:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.admin-dark-surface .rounded-xl.border:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.admin-dark-surface .rounded-2xl.border:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.admin-dark-surface .rounded-lg.border:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])) {
   border-color: rgba(63, 63, 70, 0.9);
 }
 
@@ -252,12 +254,12 @@ body {
   color: #e5e7eb;
 }
 
-.website-builder-surface > div > section,
-.website-builder-surface form > section,
-.website-builder-surface aside > section,
-.website-builder-surface details,
-.website-builder-surface .rounded-xl.border,
-.website-builder-surface .rounded-2xl.border {
+.website-builder-surface > div > section:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.website-builder-surface form > section:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.website-builder-surface aside > section:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.website-builder-surface details:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.website-builder-surface .rounded-xl.border:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])),
+.website-builder-surface .rounded-2xl.border:not(:where([class^="border-emerald-"], [class*=" border-emerald-"], [class^="border-cyan-"], [class*=" border-cyan-"], [class^="border-sky-"], [class*=" border-sky-"], [class^="border-blue-"], [class*=" border-blue-"], [class^="border-violet-"], [class*=" border-violet-"], [class^="border-amber-"], [class*=" border-amber-"], [class^="border-yellow-"], [class*=" border-yellow-"], [class^="border-orange-"], [class*=" border-orange-"], [class^="border-red-"], [class*=" border-red-"], [class^="border-rose-"], [class*=" border-rose-"])) {
   border-color: rgba(63, 63, 70, 0.9);
   background-color: rgba(24, 24, 27, 0.9);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
@@ -276,7 +278,7 @@ body {
   color: #f8fafc;
 }
 
-.website-builder-surface p,
+.website-builder-surface p:not(:where([class^="text-emerald-"], [class*=" text-emerald-"], [class^="text-cyan-"], [class*=" text-cyan-"], [class^="text-sky-"], [class*=" text-sky-"], [class^="text-blue-"], [class*=" text-blue-"], [class^="text-violet-"], [class*=" text-violet-"], [class^="text-amber-"], [class*=" text-amber-"], [class^="text-yellow-"], [class*=" text-yellow-"], [class^="text-orange-"], [class*=" text-orange-"], [class^="text-red-"], [class*=" text-red-"], [class^="text-rose-"], [class*=" text-rose-"], [class^="text-white"], [class*=" text-white"], [class^="text-black"], [class*=" text-black"], [class^="text-zinc-1"], [class*=" text-zinc-1"], [class^="text-zinc-2"], [class*=" text-zinc-2"], [class^="text-zinc-3"], [class*=" text-zinc-3"], [class^="text-zinc-9"], [class*=" text-zinc-9"])),
 .website-builder-surface .text-slate-600,
 .website-builder-surface .text-slate-500,
 .website-builder-surface .text-slate-400,

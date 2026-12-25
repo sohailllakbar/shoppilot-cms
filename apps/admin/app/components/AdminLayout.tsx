@@ -735,7 +735,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#0D031B] text-zinc-100">
+    <div className="min-h-screen overflow-x-clip bg-[#0D031B] text-zinc-100">
       {sidebar}
 
       {isSidebarOpen ? (
@@ -748,21 +748,22 @@ export function AdminLayout({ children }: { children: ReactNode }) {
       ) : null}
 
       <div className="min-w-0 lg:pl-[304px]">
+        {/* Scrolls away with the page: side panels count on a header of one fixed height. */}
+        {impersonator ? (
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-500 px-4 py-2 text-center text-xs font-bold text-amber-950 sm:text-sm">
+            <span>
+              Viewing as {user?.name ?? "this admin"} ({user?.email}) &mdash; signed in by {impersonator.user.name}
+            </span>
+            <button
+              type="button"
+              onClick={exitImpersonation}
+              className="rounded-full border border-amber-950/30 bg-amber-950/10 px-3 py-1 text-xs font-black uppercase tracking-wide transition hover:bg-amber-950/20"
+            >
+              Exit to platform console
+            </button>
+          </div>
+        ) : null}
         <div className="sticky top-0 z-20">
-          {impersonator ? (
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-amber-500 px-4 py-2 text-center text-xs font-bold text-amber-950 sm:text-sm">
-              <span>
-                Viewing as {user?.name ?? "this admin"} ({user?.email}) &mdash; signed in by {impersonator.user.name}
-              </span>
-              <button
-                type="button"
-                onClick={exitImpersonation}
-                className="rounded-full border border-amber-950/30 bg-amber-950/10 px-3 py-1 text-xs font-black uppercase tracking-wide transition hover:bg-amber-950/20"
-              >
-                Exit to platform console
-              </button>
-            </div>
-          ) : null}
         {/* Opaque rather than 90% + backdrop-blur-xl: the filter put this whole
             bar on its own composited layer, which drops subpixel antialiasing
             for every label in it. At 90% opacity the glass was barely
@@ -778,7 +779,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
               <Menu className="h-4 w-4" />
               Menu
             </button>
-            <div className="min-w-0">
+            <div className="hidden min-w-0 sm:block">
               <p className="whitespace-nowrap text-[15px] font-black leading-none tracking-tight text-white">
                 Admin Workspace
               </p>
@@ -832,7 +833,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
         </header>
         </div>
         <main
-          className={`admin-dark-surface min-w-0 overflow-x-hidden px-3 py-5 sm:px-4 sm:py-6 lg:px-6 xl:px-8 ${isWebsiteBuilderRoute ? "website-builder-surface" : ""}`}
+          className={`admin-dark-surface min-w-0 overflow-x-clip px-3 py-5 sm:px-4 sm:py-6 lg:px-6 xl:px-8 ${isWebsiteBuilderRoute ? "website-builder-surface" : ""}`}
         >
           {/* Every section renders inside here, so the motion language — and
               its "reduce motion" handling — is inherited rather than wired up

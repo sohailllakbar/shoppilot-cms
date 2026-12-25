@@ -6,6 +6,7 @@ import { useAdminToast } from "../components/AdminToast";
 import { PhotosField } from "../components/PhotosField";
 import { Area, Input, RowButton, Toggle } from "../components/simpleForm";
 import { ApiClientError, apiFetch, getApiErrorMessage } from "../lib/api";
+import { useLeaveWarning } from "../lib/useLeaveWarning";
 import { useMoney } from "../lib/useMoney";
 import { DetailsSection } from "./DetailsSection";
 import { OptionsSection, inputClass } from "./OptionsSection";
@@ -40,12 +41,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
       });
   }, []);
 
-  useEffect(() => {
-    if (!isDirty) return;
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener("beforeunload", ask);
-    return () => window.removeEventListener("beforeunload", ask);
-  }, [isDirty]);
+  useLeaveWarning(isDirty);
 
   const send = async () => {
     const payload = product ? changesPayload(form, product) : productPayload(form);

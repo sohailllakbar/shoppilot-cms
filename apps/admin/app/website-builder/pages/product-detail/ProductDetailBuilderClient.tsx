@@ -16,7 +16,6 @@ import {
   PackageCheck,
   PanelRight,
   RotateCcw,
-  Save,
   Settings2,
   ShoppingBag,
   SlidersHorizontal,
@@ -33,9 +32,12 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { AdminLayout } from "../../../components/AdminLayout";
+import { useAdminToast } from "../../../components/AdminToast";
 import { AuthGuard } from "../../../components/AuthGuard";
-import { apiFetch } from "../../../lib/api";
+import { apiFetch, getApiErrorMessage } from "../../../lib/api";
+import { useLeaveWarning } from "../../../lib/useLeaveWarning";
 import type { SettingsResponse, StoreSettings } from "../../../settings/types";
+import { SaveBar } from "../../SaveBar";
 
 type Template = "balanced" | "editorial" | "compact";
 type BreadcrumbStyle = "minimal" | "boutique" | "editorial";
@@ -669,63 +671,51 @@ const serialize = (form: ProductPageForm) => JSON.stringify({
 });
 
 export function ProductDetailBuilderClient() {
+  const toast = useAdminToast();
   const [form, setForm] = useState<ProductPageForm>(defaultForm);
-  const [savedSnapshot, setSavedSnapshot] = useState(serialize(defaultForm));
+  // Null until the settings have loaded. Saving before that would replace them all with the defaults.
+  const [savedForm, setSavedForm] = useState<ProductPageForm | null>(null);
   const [activeSection, setActiveSection] = useState("style");
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
   const [sampleProfile, setSampleProfile] = useState<SampleProfile>("fashion");
   const [mobileMode, setMobileMode] = useState<"edit" | "preview">("edit");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const dirty = serialize(form) !== savedSnapshot;
-  const saveState = isSaving ? "Saving" : error ? "Save failed" : dirty ? "Unsaved changes" : "Saved";
+  const dirty = savedForm !== null && serialize(form) !== serialize(savedForm);
+  useLeaveWarning(dirty);
+
+  const load = async () => {
+    setIsLoading(true);
+    setError("");
+    try {
+      const response = await apiFetch<SettingsResponse>("/api/settings");
+      const nextForm = toForm(response.data?.settings ?? null);
+      setForm(nextForm);
+      setSavedForm(nextForm);
+    } catch (loadError) {
+      setError(getApiErrorMessage(loadError, "The settings could not be loaded. Please try again."));
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const load = async () => {
-      setIsLoading(true);
-      setError("");
-      try {
-        const response = await apiFetch<SettingsResponse>("/api/settings");
-        const nextForm = toForm(response.data?.settings ?? null);
-        setForm(nextForm);
-        setSavedSnapshot(serialize(nextForm));
-      } catch (loadError) {
-        setError(loadError instanceof Error ? loadError.message : "Unable to load product page settings");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
     void load();
   }, []);
 
-  useEffect(() => {
-    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!dirty) return;
-      event.preventDefault();
-      event.returnValue = "";
-    };
-    window.addEventListener("beforeunload", handleBeforeUnload);
-    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
-  }, [dirty]);
-
   const updateForm = <TKey extends keyof ProductPageForm>(field: TKey, value: ProductPageForm[TKey]) => {
-    setMessage("");
     setError("");
     setForm((current) => ({ ...current, [field]: value }));
   };
 
   const mergeForm = (fields: Partial<ProductPageForm>) => {
-    setMessage("");
     setError("");
     setForm((current) => ({ ...current, ...fields }));
   };
 
   const updateInfoSection = (id: ProductPageInfoSectionId, patch: Partial<ProductPageInfoSection>) => {
-    setMessage("");
     setError("");
     setForm((current) => ({
       ...current,
@@ -736,7 +726,6 @@ export function ProductDetailBuilderClient() {
   };
 
   const moveInfoSection = (id: ProductPageInfoSectionId, direction: -1 | 1) => {
-    setMessage("");
     setError("");
     setForm((current) => {
       const sections = normalizeInfoSections(current.productPageInfoSections);
@@ -754,7 +743,6 @@ export function ProductDetailBuilderClient() {
   };
 
   const updateTrustBlock = (id: ProductPageTrustBlockId, patch: Partial<ProductPageTrustBlock>) => {
-    setMessage("");
     setError("");
     setForm((current) => ({
       ...current,
@@ -765,7 +753,6 @@ export function ProductDetailBuilderClient() {
   };
 
   const moveTrustBlock = (id: ProductPageTrustBlockId, direction: -1 | 1) => {
-    setMessage("");
     setError("");
     setForm((current) => {
       const blocks = normalizeTrustBlocks(current.productPageTrustBlocks, current);
@@ -783,7 +770,6 @@ export function ProductDetailBuilderClient() {
   };
 
   const updateInfoBlocks = (updater: (blocks: ProductInfoBlock[]) => ProductInfoBlock[]) => {
-    setMessage("");
     setError("");
     setForm((current) => ({
       ...current,
@@ -819,19 +805,16 @@ export function ProductDetailBuilderClient() {
   const save = async () => {
     if (isSaving || !dirty) return;
     setIsSaving(true);
-    setMessage("");
     setError("");
     try {
-      const response = await apiFetch<SettingsResponse>("/api/settings", {
+      await apiFetch<SettingsResponse>("/api/settings", {
         method: "PATCH",
         body: JSON.stringify({ ...form, productPageInfoBlocks: normalizeProductInfoBlocks(form.productPageInfoBlocks, form) })
       });
-      const nextForm = toForm(response.data?.settings ?? null);
-      setForm(nextForm);
-      setSavedSnapshot(serialize(nextForm));
-      setMessage("Product page settings saved. Storefront product pages now use this configuration.");
+      setSavedForm(form);
+      toast.success("The product page is saved.");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to save product page settings");
+      setError(getApiErrorMessage(saveError, "This could not be saved. Please try again."));
     } finally {
       setIsSaving(false);
     }
@@ -847,21 +830,15 @@ export function ProductDetailBuilderClient() {
 
   const activeStepIndex = Math.max(0, sectionLinks.findIndex((item) => item.id === activeSection));
   const activeStep = sectionLinks[activeStepIndex] ?? sectionLinks[0]!;
-  const previousStep = sectionLinks[Math.max(0, activeStepIndex - 1)] ?? activeStep;
-  const nextStep = sectionLinks[Math.min(sectionLinks.length - 1, activeStepIndex + 1)] ?? activeStep;
 
   return (
     <AuthGuard>
       <AdminLayout>
-        <main className="min-w-0 overflow-x-hidden rounded-3xl bg-zinc-950">
+        <main className="min-w-0 overflow-x-clip rounded-3xl bg-zinc-950">
           <BuilderHeader
-            dirty={dirty}
-            isLoading={isLoading}
-            isSaving={isSaving}
-            saveState={saveState}
+            isBusy={isLoading || isSaving}
             previewUrl={storefrontPreviewUrl}
             onReset={reset}
-            onSave={() => void save()}
           />
 
           <div className="border-b border-zinc-800 bg-zinc-950 px-3 py-3 lg:hidden">
@@ -879,9 +856,6 @@ export function ProductDetailBuilderClient() {
             </div>
           </div>
 
-          {message ? <StatusBanner tone="success">{message}</StatusBanner> : null}
-          {error ? <StatusBanner tone="error">{error}</StatusBanner> : null}
-
           <div className="mx-auto grid w-full max-w-[1800px] min-w-0 gap-5 px-3 py-5 sm:gap-6 sm:px-4 lg:grid-cols-[220px_minmax(0,1fr)] lg:px-5 min-[1400px]:grid-cols-[220px_minmax(0,1fr)_400px] 2xl:grid-cols-[230px_minmax(0,1fr)_440px]">
             <BuilderNavigation activeSection={activeSection} onSelect={scrollToSection} hiddenOnMobile={mobileMode !== "edit"} />
 
@@ -894,10 +868,6 @@ export function ProductDetailBuilderClient() {
                         <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">Step {activeStepIndex + 1} of {sectionLinks.length}</p>
                         <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">{activeStep.label}</h2>
                         <p className="mt-1 text-sm leading-6 text-zinc-400">Make one clear change at a time. The live preview stays beside you on desktop and moves into Preview mode on mobile.</p>
-                      </div>
-                      <div className="grid shrink-0 grid-cols-2 gap-2 sm:flex">
-                        <button type="button" onClick={() => setActiveSection(previousStep.id)} disabled={activeStepIndex === 0} className="min-h-11 rounded-2xl border border-zinc-700 px-4 text-xs font-black uppercase tracking-[0.12em] text-zinc-300 transition hover:border-emerald-500 hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-40">Previous</button>
-                        <button type="button" onClick={() => setActiveSection(nextStep.id)} disabled={activeStepIndex === sectionLinks.length - 1} className="min-h-11 rounded-2xl bg-emerald-500 px-4 text-xs font-black uppercase tracking-[0.12em] text-zinc-950 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-600 disabled:shadow-none">Next</button>
                       </div>
                     </div>
                   </div>
@@ -1087,6 +1057,23 @@ export function ProductDetailBuilderClient() {
                   </BuilderSection>
                 </>
               )}
+              <SaveBar
+                step={activeStepIndex}
+                steps={sectionLinks.length}
+                onStep={(index) => setActiveSection(sectionLinks[index]!.id)}
+                isLoaded={savedForm !== null}
+                isDirty={dirty}
+                isNew={false}
+                isSaving={isSaving}
+                error={error}
+                onSave={() => void save()}
+                onDiscard={() => {
+                  if (!savedForm || !window.confirm("Remove your changes and go back to what was saved?")) return;
+                  setForm(savedForm);
+                  setError("");
+                }}
+                onRetry={() => void load()}
+              />
             </section>
 
             <ProductDetailPreview
@@ -1105,25 +1092,9 @@ export function ProductDetailBuilderClient() {
   );
 }
 
-function BuilderHeader({
-  dirty,
-  isLoading,
-  isSaving,
-  saveState,
-  previewUrl,
-  onReset,
-  onSave
-}: {
-  dirty: boolean;
-  isLoading: boolean;
-  isSaving: boolean;
-  saveState: string;
-  previewUrl: string;
-  onReset: () => void;
-  onSave: () => void;
-}) {
+function BuilderHeader({ isBusy, previewUrl, onReset }: { isBusy: boolean; previewUrl: string; onReset: () => void }) {
   return (
-    <header className="sticky top-[76px] z-20 border-b border-zinc-800 bg-zinc-950/90 px-3 py-4 shadow-2xl shadow-black/20 backdrop-blur-xl sm:px-4 lg:px-5">
+    <header className="border-b border-zinc-800 px-3 py-4 sm:px-4 lg:px-5">
       <div className="mx-auto flex max-w-[1800px] min-w-0 flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 flex-1">
           <p className="font-admin-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-400">Website Builder</p>
@@ -1133,17 +1104,12 @@ function BuilderHeader({
           </p>
         </div>
         <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center xl:w-auto xl:justify-end">
-          <SaveStatus state={saveState} />
           <Link href={previewUrl} target="_blank" className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-center text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 sm:px-4">
             Preview storefront
           </Link>
-          <button type="button" onClick={onReset} disabled={isLoading || isSaving} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4">
+          <button type="button" onClick={onReset} disabled={isBusy} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 disabled:cursor-not-allowed disabled:opacity-40 sm:px-4">
             <RotateCcw className="h-4 w-4" />
             Restore defaults
-          </button>
-          <button type="button" onClick={onSave} disabled={isLoading || isSaving || !dirty} className="col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 shadow-lg shadow-emerald-950/20 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-600 disabled:shadow-none sm:col-span-1 sm:px-5">
-            <Save className="h-4 w-4" />
-            {isSaving ? "Saving..." : "Save changes"}
           </button>
         </div>
       </div>
@@ -1151,14 +1117,9 @@ function BuilderHeader({
   );
 }
 
-function SaveStatus({ state }: { state: string }) {
-  const style = state === "Saved" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : state === "Save failed" ? "border-red-500/30 bg-red-500/10 text-red-400" : state === "Saving" ? "border-sky-500/30 bg-sky-500/10 text-sky-400" : "border-amber-500/30 bg-amber-500/10 text-amber-300";
-  return <span className={`col-span-2 inline-flex min-h-10 shrink-0 items-center justify-center rounded-2xl border px-3 text-xs font-semibold uppercase tracking-[0.12em] sm:col-span-1 ${style}`}>{state}</span>;
-}
-
 function BuilderNavigation({ activeSection, onSelect, hiddenOnMobile }: { activeSection: string; onSelect: (id: string) => void; hiddenOnMobile: boolean }) {
   return (
-    <aside className={`${hiddenOnMobile ? "hidden lg:block" : ""} min-w-0 lg:sticky lg:top-[172px] lg:self-start`}>
+    <aside className={`${hiddenOnMobile ? "hidden lg:block" : ""} min-w-0 lg:sticky lg:top-24 lg:self-start`}>
       <nav className="flex max-w-full gap-2 overflow-x-auto rounded-3xl border border-zinc-800 bg-zinc-950 p-2 shadow-xl shadow-black/20 [scrollbar-width:none] lg:block lg:overflow-visible" aria-label="Product page builder sections">
         {sectionLinks.map((item) => {
           const Icon = item.icon;
@@ -1476,7 +1437,7 @@ function ProductDetailPreview({
   const previewInfoBlocks = normalizeProductInfoBlocks(form.productPageInfoBlocks, form).filter((block) => block.enabled && (form.productPageShowWishlistButton || block.id !== "wishlist"));
 
   return (
-    <aside className={`${hiddenOnMobile ? "hidden lg:block" : ""} min-w-0 lg:col-start-2 min-[1400px]:col-start-auto min-[1400px]:sticky min-[1400px]:top-[172px] min-[1400px]:self-start`}>
+    <aside className={`${hiddenOnMobile ? "hidden lg:block" : ""} min-w-0 lg:col-start-2 min-[1400px]:col-start-auto min-[1400px]:sticky min-[1400px]:top-24 min-[1400px]:max-h-[calc(100dvh-7.5rem)] min-[1400px]:self-start min-[1400px]:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin] min-[1400px]:rounded-3xl`}>
       <section className="min-w-0 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl shadow-black/30">
         <div className="border-b border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-950 p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
@@ -1712,11 +1673,6 @@ function SupportNote({ children }: { children: ReactNode }) {
       {children}
     </div>
   );
-}
-
-function StatusBanner({ tone, children }: { tone: "success" | "error"; children: ReactNode }) {
-  const style = tone === "success" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-red-500/30 bg-red-500/10 text-red-300";
-  return <div className={`mx-3 mt-4 max-w-[1500px] rounded-2xl border px-4 py-3 text-sm font-bold sm:mx-4 lg:mx-auto ${style}`}>{children}</div>;
 }
 
 function LoadingSkeleton() {

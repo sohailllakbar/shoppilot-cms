@@ -270,7 +270,7 @@ export default function TaxPage() {
               <TaxTester money={money} isTaxOn={isTaxOn} />
             </div>
 
-            <section ref={formRef} aria-label={editing ? `Edit ${ruleName(editing)}` : "Add a tax or charge"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24">
+            <section ref={formRef} aria-label={editing ? `Edit ${ruleName(editing)}` : "Add a tax or charge"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin]">
               <h2 className="text-xl font-semibold text-white">{editing ? `Edit ${ruleName(editing)}` : "Add a tax or charge"}</h2>
               <form className="mt-5 space-y-5" onSubmit={saveRule} noValidate>
                 <Input label="Name" hint="Customers see this name at checkout." value={form.name} onChange={(value) => update("name", value)} placeholder="GST" />
