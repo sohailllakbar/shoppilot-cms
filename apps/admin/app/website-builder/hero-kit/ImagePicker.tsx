@@ -3,8 +3,9 @@
 import type { HeroImage } from "@shoppilot/shared";
 import { ImagePlus, Images, Loader2, Replace, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { preparePhoto } from "../../lib/photoFile";
 import { Notice, buttonClass } from "./controls";
-import { fetchSiteImages, imageFileProblem, measureImage, uploadHeroImage, type SiteImage } from "./upload";
+import { fetchSiteImages, measureImage, uploadHeroImage, type SiteImage } from "./upload";
 
 type ImagePickerProps = {
   label: string;
@@ -43,15 +44,9 @@ export function ImagePicker({ label, value, onChange, onBusyChange, helper, reco
   const upload = async (file: File | undefined) => {
     if (!file) return;
     setError("");
-    const problem = imageFileProblem(file);
-    if (problem) {
-      setError(problem);
-      return;
-    }
-
     setProgress(0);
     try {
-      const uploaded = await uploadHeroImage(file, setProgress);
+      const uploaded = await uploadHeroImage(await preparePhoto(file), setProgress);
       onChange(uploaded);
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : "The upload failed. Try again.");

@@ -20,16 +20,6 @@ export const measureImage = (url: string) =>
     image.src = url;
   });
 
-export const allowedImageTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-export const maxImageBytes = 5 * 1024 * 1024;
-
-/** Why a file can't be used, in plain words — or null when it's fine. */
-export const imageFileProblem = (file: File): string | null => {
-  if (!allowedImageTypes.includes(file.type)) return "Use a JPG, PNG or WebP image.";
-  if (file.size > maxImageBytes) return `That file is ${(file.size / 1024 / 1024).toFixed(1)} MB. Images must be 5 MB or smaller.`;
-  return null;
-};
-
 /**
  * Uploads through the existing image endpoint. `fetch` can't report upload
  * progress, so this one call uses XMLHttpRequest to drive the progress bar.

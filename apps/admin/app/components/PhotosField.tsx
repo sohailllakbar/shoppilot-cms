@@ -20,7 +20,7 @@ const isWebAddress = (value: string) => {
 };
 
 /** Photos from the phone or computer. With `single` there is one photo, and a new one takes its place. */
-export function PhotosField({ label, hint, value, onChange, single = false, wholeImage = false }: { label: string; hint?: string; value: string[]; onChange: (urls: string[]) => void; single?: boolean; /** Shows all of the image on white, for a logo. */ wholeImage?: boolean }) {
+export function PhotosField({ label, hint, value, onChange, single = false, look = "portrait", onUploadingChange }: { label: string; hint?: string; value: string[]; onChange: (urls: string[]) => void; single?: boolean; /** "wide" and "logo" show the whole image, a logo on white. */ look?: "portrait" | "wide" | "logo"; /** Called once when an upload starts and once when it ends. */ onUploadingChange?: (isUploading: boolean) => void }) {
   const [uploads, setUploads] = useState<Upload[]>([]);
   const [problems, setProblems] = useState<string[]>([]);
   const [isDragging, setIsDragging] = useState(false);
@@ -51,6 +51,7 @@ export function PhotosField({ label, hint, value, onChange, single = false, whol
     setProblems([]);
     const waiting = chosen.map((file, index) => ({ id: `${index}-${file.name}`, name: file.name, preview: URL.createObjectURL(file), percent: 0 }));
     setUploads(waiting);
+    onUploadingChange?.(true);
     const urls: string[] = [];
     const failed: string[] = [];
     let next = 0;
@@ -71,6 +72,7 @@ export function PhotosField({ label, hint, value, onChange, single = false, whol
     add(urls.filter(Boolean));
     setProblems(failed);
     setUploads([]);
+    onUploadingChange?.(false);
     waiting.forEach((item) => URL.revokeObjectURL(item.preview));
   };
 
@@ -91,9 +93,10 @@ export function PhotosField({ label, hint, value, onChange, single = false, whol
     setLink(null);
   };
 
-  const fit = wholeImage ? "object-contain p-2" : "object-cover";
+  const fit = look === "portrait" ? "object-cover" : look === "wide" ? "object-contain" : "object-contain p-2";
+  const shape = look === "portrait" ? "aspect-[4/5]" : "aspect-video";
   // Not a class: the dark theme turns white backgrounds dark, and a dark logo would vanish.
-  const background = wholeImage ? { backgroundColor: "#fff" } : undefined;
+  const background = look === "logo" ? { backgroundColor: "#fff" } : undefined;
 
   return (
     <div role="group" aria-label={label} className="relative">
@@ -113,10 +116,10 @@ export function PhotosField({ label, hint, value, onChange, single = false, whol
         className={`rounded-2xl border border-dashed p-3 transition sm:p-4 ${isDragging ? "border-emerald-500 bg-emerald-500/10" : "border-zinc-700 bg-zinc-950"}`}
       >
         {value.length || isBusy ? (
-          <ul className={`mb-4 grid gap-3 ${single ? "max-w-44" : "grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]"}`}>
+          <ul className={`mb-4 grid gap-3 ${single ? (look === "wide" ? "max-w-md" : look === "logo" ? "max-w-56" : "max-w-44") : "grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]"}`}>
             {single && isBusy ? null : value.map((url, index) => (
               <li key={url} className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
-                <div className="relative aspect-[4/5]">
+                <div className={`relative ${shape}`}>
                   {broken.includes(url) ? (
                     <p className="grid h-full place-items-center px-3 text-center text-sm text-amber-300">This photo cannot be shown</p>
                   ) : (
@@ -141,7 +144,7 @@ export function PhotosField({ label, hint, value, onChange, single = false, whol
               </li>
             ))}
             {uploads.map((item) => (
-              <li key={item.id} className="relative aspect-[4/5] overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900">
+              <li key={item.id} className={`relative ${shape} overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={item.preview} alt="" style={background} className={`h-full w-full opacity-40 ${fit}`} />
                 <span className="absolute inset-0 grid place-items-center text-sm font-semibold text-white">{item.percent >= 100 ? <Loader2 className="h-6 w-6 animate-spin" /> : `${item.percent}%`}</span>

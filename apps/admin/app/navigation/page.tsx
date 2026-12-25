@@ -3,19 +3,16 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
-import { apiBaseUrl, apiFetch, type ApiResponse } from "../lib/api";
-import { getToken } from "../lib/auth";
+import { PhotosField } from "../components/PhotosField";
+import { apiFetch } from "../lib/api";
 import type { Category, CategoryListResponse } from "../categories/types";
 import type { Collection, CollectionListResponse } from "../collections/types";
 import type { PageListResponse, CmsPage } from "../pages/types";
 import type { Product, ProductListResponse } from "../products/types";
 import type { SettingsResponse, StoreSettings } from "../settings/types";
-import type { UploadImageResponse } from "../uploads/types";
 import type { NavigationDetailResponse, NavigationItem, NavigationLinkType, NavigationListResponse, NavigationLocation } from "./types";
 
 const locations: NavigationLocation[] = ["header", "footer", "mobile"];
-const allowedLogoTypes = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
-const maxLogoSize = 5 * 1024 * 1024;
 const destinationChoices = ["dropdown", "system", "collection", "category", "product", "page", "custom"] as const;
 type DestinationChoice = (typeof destinationChoices)[number];
 
@@ -169,8 +166,6 @@ export default function NavigationPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [pages, setPages] = useState<CmsPage[]>([]);
   const [headerForm, setHeaderForm] = useState<HeaderSettingsForm>(defaultHeaderSettings);
-  const [selectedLogo, setSelectedLogo] = useState<File | null>(null);
-  const [logoPreview, setLogoPreview] = useState("");
   const [form, setForm] = useState<NavigationForm>(emptyForm);
   const [editForm, setEditForm] = useState<NavigationForm>(emptyForm);
   const [editingId, setEditingId] = useState("");
@@ -190,7 +185,7 @@ export default function NavigationPage() {
 
   const parentOptions = items.filter((item) => item._id !== editingId);
   const activeHeaderCount = items.filter((item) => item.location === "header" && item.isActive).length;
-  const logoSource = logoPreview || headerForm.logo;
+  const logoSource = headerForm.logo;
 
   const loadItems = async () => {
     setIsLoading(true);
@@ -211,8 +206,6 @@ export default function NavigationPage() {
       setPages(pageResponse.data?.pages ?? []);
       const loadedSettings = settingsResponse.data?.settings ?? null;
       setHeaderForm(headerFormFromSettings(loadedSettings));
-      setLogoPreview("");
-      setSelectedLogo(null);
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Unable to load navigation");
     } finally {
@@ -223,12 +216,6 @@ export default function NavigationPage() {
   useEffect(() => {
     void loadItems();
   }, [query]);
-
-  useEffect(() => {
-    return () => {
-      if (logoPreview.startsWith("blob:")) URL.revokeObjectURL(logoPreview);
-    };
-  }, [logoPreview]);
 
   const createItem = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -290,71 +277,22 @@ export default function NavigationPage() {
     }
   };
 
-  const chooseLogoFile = (file: File | null) => {
-    setMessage("");
-    setError("");
-    if (!file) {
-      setSelectedLogo(null);
-      setLogoPreview("");
-      return;
-    }
-    if (!allowedLogoTypes.includes(file.type)) {
-      setSelectedLogo(null);
-      setLogoPreview("");
-      setError("Logo must be JPG, PNG, or WEBP.");
-      return;
-    }
-    if (file.size > maxLogoSize) {
-      setSelectedLogo(null);
-      setLogoPreview("");
-      setError("Logo must be 5MB or smaller.");
-      return;
-    }
-    setSelectedLogo(file);
-    setLogoPreview(URL.createObjectURL(file));
-  };
-
-  const uploadSelectedLogo = async () => {
-    if (!selectedLogo) return null;
-
-    const formData = new FormData();
-    formData.append("image", selectedLogo);
-    const token = getToken();
-    const response = await fetch(`${apiBaseUrl}/api/uploads/image`, {
-      method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      body: formData
-    });
-    const payload = (await response.json().catch(() => ({ success: false, message: "Invalid API response" }))) as ApiResponse<UploadImageResponse>;
-    const uploadedImage = payload.data;
-
-    if (!response.ok || !payload.success || !uploadedImage?.url || !uploadedImage.publicId) {
-      throw new Error(payload.message || "Logo upload failed");
-    }
-
-    return uploadedImage;
-  };
-
   const saveHeaderSettings = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSaving(true);
     setMessage("");
     setError("");
     try {
-      const uploadedLogo = await uploadSelectedLogo();
       const { storeName, ...headerSettingsPayload } = headerForm;
       const response = await apiFetch<SettingsResponse>("/api/settings", {
         method: "PATCH",
         body: JSON.stringify({
           ...headerSettingsPayload,
-          ...(storeName.trim() ? { storeName: storeName.trim() } : {}),
-          ...(uploadedLogo ? { logo: uploadedLogo.url, logoPublicId: uploadedLogo.publicId } : {})
+          ...(storeName.trim() ? { storeName: storeName.trim() } : {})
         })
       });
       const updatedSettings = response.data?.settings ?? null;
       setHeaderForm(headerFormFromSettings(updatedSettings));
-      setSelectedLogo(null);
-      setLogoPreview("");
       setMessage("Header settings updated.");
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "Unable to update header settings");
@@ -406,15 +344,11 @@ export default function NavigationPage() {
                         {headerForm.headerStoreNameEnabled && logoSource && headerForm.headerLogoEnabled ? <span className="truncate text-sm font-semibold text-white">{headerForm.storeName || "Store name"}</span> : null}
                       </div>
                     </div>
-                    <p className="mt-2 text-xs text-zinc-500">{selectedLogo ? selectedLogo.name : "Preview keeps the full logo visible without cropping."}</p>
+                    <p className="mt-2 text-xs text-zinc-500">The whole logo is shown, nothing is cut off.</p>
                   </div>
                   <div className="mt-3 space-y-3">
                     <Input label="Store name (optional)" helper="Use only if the client wants text beside the logo. Logo-only headers are fully supported." value={headerForm.storeName} onChange={(value) => setHeaderForm((current) => ({ ...current, storeName: value }))} />
-                    <label className="block">
-                      <span className="mb-2 block text-sm font-semibold text-zinc-300">Select logo from computer</span>
-                      <input type="file" accept="image/png,image/jpeg,image/jpg,image/webp" onChange={(event) => chooseLogoFile(event.target.files?.[0] ?? null)} className="block w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-zinc-300 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-500 file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-zinc-950" />
-                      <span className="mt-1 block text-xs leading-5 text-zinc-500">JPG, PNG, or WEBP. The image uploads when you save.</span>
-                    </label>
+                    <PhotosField single look="logo" label="Logo" hint="A PNG with a see-through background looks best." value={headerForm.logo ? [headerForm.logo] : []} onChange={([logo = ""]) => setHeaderForm((current) => ({ ...current, logo, logoPublicId: "" }))} />
                   </div>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Checkbox label="Show logo" checked={headerForm.headerLogoEnabled} onChange={(value) => setHeaderForm((current) => ({ ...current, headerLogoEnabled: value }))} />

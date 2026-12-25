@@ -310,8 +310,8 @@ export default function SettingsPage() {
 
               <SettingsSection id="branding" title="Branding" description="Logo, favicon, colors, and social sharing media.">
                 <div className="grid gap-4 lg:grid-cols-2">
-                  <PhotosField single wholeImage label="Logo" hint="A PNG with a see-through background looks best." value={form.logo ? [form.logo] : []} onChange={([url = ""]) => updateForm("logo", url)} />
-                  <PhotosField single wholeImage label="Browser tab icon" hint="A small square picture. When this is empty, your logo is used." value={form.favicon ? [form.favicon] : []} onChange={([url = ""]) => updateForm("favicon", url)} />
+                  <PhotosField single look="logo" label="Logo" hint="A PNG with a see-through background looks best." value={form.logo ? [form.logo] : []} onChange={([url = ""]) => updateForm("logo", url)} />
+                  <PhotosField single look="logo" label="Browser tab icon" hint="A small square picture. When this is empty, your logo is used." value={form.favicon ? [form.favicon] : []} onChange={([url = ""]) => updateForm("favicon", url)} />
                   <ColorInput label="Button color" value={form.primaryColor} onChange={(value) => updateForm("primaryColor", value)} />
                   <ColorInput label="Highlight color" value={form.secondaryColor} onChange={(value) => updateForm("secondaryColor", value)} />
                   <PhotosField single label="Photo for shared links" hint="Shown when somebody shares a link to your store on WhatsApp or Facebook. A wide photo works best." value={form.ogImage ? [form.ogImage] : []} onChange={([url = ""]) => updateForm("ogImage", url)} />

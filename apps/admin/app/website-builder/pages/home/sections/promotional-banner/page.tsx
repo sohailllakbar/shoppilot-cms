@@ -748,15 +748,6 @@ export default function PromotionalBannerPage() {
                             onUploadingChange={setIsUploading}
                             helperText="Optional. Upload vertical mobile crop around 900 x 1200."
                           />
-                          {form.mobileImage ? (
-                            <button
-                              type="button"
-                              onClick={() => updateForm("mobileImage", "")}
-                              className="rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-xs font-semibold text-zinc-300 transition hover:border-red-500/50 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
-                            >
-                              Clear mobile image
-                            </button>
-                          ) : null}
                         </div>
                       </div>
 
