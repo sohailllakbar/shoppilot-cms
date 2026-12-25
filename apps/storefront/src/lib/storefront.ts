@@ -115,6 +115,12 @@ export type Collection = {
   slug: string;
   description?: string;
   image?: string;
+  /** Used on phones, when the store has added one. */
+  mobileImage?: string;
+  metaTitle?: string;
+  metaDescription?: string;
+  /** Shown when a link to this collection is shared. */
+  ogImage?: string;
   sourceType?: string;
   isActive?: boolean;
 };

@@ -18,7 +18,7 @@ const hasHtml = (content: string) => /<\/?[a-z][\s\S]*>/i.test(content);
 
 export default function CmsPageRoute() {
   const { page } = useLoaderData() as { page: CmsPage };
-  useDocumentMeta({ title: page.metaTitle || page.title, description: page.metaDescription || page.excerpt || `Read ${page.title}.` });
+  useDocumentMeta({ title: page.metaTitle || page.title, description: page.metaDescription || page.excerpt || `Read ${page.title}.`, image: page.ogImage || page.featuredImage });
 
   return (
     <article className="bg-white">

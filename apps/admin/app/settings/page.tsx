@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
-import { apiFetch } from "../lib/api";
+import { PhotosField } from "../components/PhotosField";
+import { apiFetch, getApiErrorMessage } from "../lib/api";
 import type { SettingsResponse, StoreSettings } from "./types";
 
 const emptySettingsForm = {
@@ -220,7 +221,7 @@ export default function SettingsPage() {
       syncSettings(response.data?.settings ?? null);
       setMessage("Store settings updated successfully.");
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to update store settings");
+      setError(getApiErrorMessage(saveError, "Unable to update store settings"));
     } finally {
       setIsSaving(false);
     }
@@ -309,11 +310,11 @@ export default function SettingsPage() {
 
               <SettingsSection id="branding" title="Branding" description="Logo, favicon, colors, and social sharing media.">
                 <div className="grid gap-4 lg:grid-cols-2">
-                  <Input label="Logo URL" value={form.logo} onChange={(value) => updateForm("logo", value)} />
-                  <Input label="Favicon URL" value={form.favicon} onChange={(value) => updateForm("favicon", value)} />
+                  <PhotosField single wholeImage label="Logo" hint="A PNG with a see-through background looks best." value={form.logo ? [form.logo] : []} onChange={([url = ""]) => updateForm("logo", url)} />
+                  <PhotosField single wholeImage label="Browser tab icon" hint="A small square picture. When this is empty, your logo is used." value={form.favicon ? [form.favicon] : []} onChange={([url = ""]) => updateForm("favicon", url)} />
                   <ColorInput label="Button color" value={form.primaryColor} onChange={(value) => updateForm("primaryColor", value)} />
                   <ColorInput label="Highlight color" value={form.secondaryColor} onChange={(value) => updateForm("secondaryColor", value)} />
-                  <Input label="Open Graph image URL" value={form.ogImage} onChange={(value) => updateForm("ogImage", value)} />
+                  <PhotosField single label="Photo for shared links" hint="Shown when somebody shares a link to your store on WhatsApp or Facebook. A wide photo works best." value={form.ogImage ? [form.ogImage] : []} onChange={([url = ""]) => updateForm("ogImage", url)} />
                 </div>
                 <BrandPreview primaryColor={form.primaryColor} secondaryColor={form.secondaryColor} />
               </SettingsSection>

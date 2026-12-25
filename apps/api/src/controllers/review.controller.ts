@@ -47,6 +47,14 @@ export const createReviewController: RequestHandler = async (req, res, next) => 
   }
 };
 
+export const createStaffReviewController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 201, "Review added successfully", { review: await createReview(req.body, { byStaff: true }) });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const listReviewsController: RequestHandler = async (req, res, next) => {
   try {
     const result = await listReviews(req.query as unknown as ListReviewsQuery);

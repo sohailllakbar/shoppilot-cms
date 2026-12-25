@@ -322,6 +322,7 @@ Product create/update now accepts structured `attributes`, customer-selectable `
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | POST | `/api/reviews` | Public | `createReviewController` / `createReview` | Body: product, customer, rating, comment/testimonial fields (`status` and `isFeatured` are ignored) | Created review pending moderation | working |
+| POST | `/api/reviews/staff` | Staff with marketing manage | `createStaffReviewController` / `createReview` | Same as `POST /api/reviews`; `isFeatured` is kept | Pending review in the store of the staff member | working |
 | GET | `/api/reviews/testimonials` | Public | `listPublicTestimonialsController` / `listPublicTestimonials` | Optional query: `limit` up to 12 | Approved and featured reviews for storefront testimonial sections; no reviewer emails | untested |
 | GET | `/api/reviews/product/:productId` | Public | `listProductReviewsController` / `listProductReviews` | Param: product ObjectId; `page`, `limit` | Approved reviews only, with rating summary; no reviewer emails | working |
 | GET | `/api/reviews` | Admin: `super_admin`, `store_admin` | `listReviewsController` / `listReviews` | Pagination query, optional `product`, `status` | Review list and pagination for admin moderation | working |

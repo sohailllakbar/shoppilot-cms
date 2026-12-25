@@ -8,6 +8,7 @@ export function PageBanner({
   parent,
   description,
   image,
+  mobileImage,
   children
 }: {
   title: ReactNode;
@@ -16,13 +17,18 @@ export function PageBanner({
   parent?: { label: string; to: string } | null;
   description?: string;
   image?: string;
+  /** Used on phones in place of `image`. */
+  mobileImage?: string;
   children?: ReactNode;
 }) {
   return (
     <header className="relative isolate overflow-hidden bg-[#0b0b0d] text-white">
       {image ? (
         <>
-          <img src={image} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+          <picture>
+            {mobileImage ? <source media="(max-width: 639px)" srcSet={mobileImage} /> : null}
+            <img src={image} alt="" className="absolute inset-0 -z-20 h-full w-full object-cover" />
+          </picture>
           <div className="absolute inset-0 -z-10 bg-slate-950/60" />
         </>
       ) : null}

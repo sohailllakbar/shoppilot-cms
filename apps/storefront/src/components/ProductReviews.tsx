@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { fetchStorefrontApi, loadStorefrontApi, requestStorefrontApi } from "../lib/storefront";
 import { AuthField } from "./AuthField";
 
-type Review = { _id: string; customerName: string; rating: number; title?: string; comment: string; createdAt?: string };
+type Review = { _id: string; customerName: string; rating: number; title?: string; comment: string; images?: string[]; createdAt?: string };
 type ReviewsAnswer = { reviews: Review[]; averageRating: number; totalReviews: number; ratingBreakdown: Record<string, number> };
 
 const pageSize = 10;
@@ -122,6 +122,17 @@ export function ProductReviews({ productId, formOpen = false }: { productId: str
                   <Stars rating={review.rating} />
                   {review.title ? <h3 className="mt-2 text-sm font-semibold text-slate-950">{review.title}</h3> : null}
                   <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-7 text-slate-600">{review.comment}</p>
+                  {review.images?.length ? (
+                    <ul className="mt-3 flex flex-wrap gap-2">
+                      {review.images.map((image, index) => (
+                        <li key={image}>
+                          <a href={image} target="_blank" rel="noopener noreferrer" className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+                            <img src={image} alt={`Photo ${index + 1} from ${review.customerName}`} loading="lazy" className="h-24 w-20 object-cover" />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                   <p className="mt-2 text-xs text-slate-500">{[review.customerName, formatDate(review.createdAt)].filter(Boolean).join(" · ")}</p>
                 </li>
               ))}

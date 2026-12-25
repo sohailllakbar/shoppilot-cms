@@ -6,6 +6,7 @@ import type { FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
+import { PhotosField } from "../components/PhotosField";
 import type { ProductAnalytics } from "../analytics/types";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { useMoney } from "../lib/useMoney";
@@ -44,7 +45,7 @@ const productFormDefaults = {
   sku: "",
   shortDescription: "",
   description: "",
-  images: "",
+  images: [] as string[],
   sizes: "",
   colors: "",
   tags: "",
@@ -72,7 +73,6 @@ const validateProductForm = (form: typeof productFormDefaults) => {
   const price = Number(form.price);
   const discountPrice = form.discountPrice ? Number(form.discountPrice) : null;
   const stock = Number(form.stock);
-  const imageUrls = splitList(form.images);
 
   if (!form.name.trim()) return "Product name is required.";
   if (!form.slug.trim() && !form.name.trim()) return "Product slug is required.";
@@ -84,7 +84,7 @@ const validateProductForm = (form: typeof productFormDefaults) => {
   if (discountPrice !== null && discountPrice > price)
     return "Discount price cannot be greater than price.";
   if (!Number.isInteger(stock) || stock < 0) return "Stock must be a whole number zero or greater.";
-  if (imageUrls.some((url) => !isValidUrl(url))) return "Every image URL must be a valid URL.";
+  if (form.images.some((url) => !isValidUrl(url))) return "One photo link does not work. Please remove it and add the photo again.";
 
   return "";
 };
@@ -264,7 +264,7 @@ export default function ProductsPage() {
           sku: form.sku,
           shortDescription: form.shortDescription,
           description: form.description,
-          images: splitList(form.images),
+          images: form.images,
           sizes: splitList(form.sizes),
           colors: splitList(form.colors),
           attributes,
@@ -800,12 +800,8 @@ export default function ProductsPage() {
               {/* Media & SEO */}
               <div className="rounded-3xl border border-zinc-800 bg-zinc-900/40 p-4 sm:p-5">
                 <p className="uppercase text-xs tracking-widest text-zinc-500 mb-6">Media & SEO</p>
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <Input
-                    label="Image URLs (comma separated)"
-                    value={form.images}
-                    onChange={(value) => updateForm("images", value)}
-                  />
+                <PhotosField label="Photos" hint="The first photo is the one shoppers see in lists. You can choose many photos at once." value={form.images} onChange={(images) => setForm((current) => ({ ...current, images }))} />
+                <div className="mt-4 grid gap-4">
                   <Input
                     label="Meta Title"
                     value={form.metaTitle}
@@ -846,6 +842,7 @@ export default function ProductsPage() {
                   attributes={attributes}
                   options={options}
                   variants={variants}
+                  photos={form.images}
                   baseSku={form.sku}
                   baseStock={Number(form.stock || 0)}
                   onAttributesChange={setAttributes}

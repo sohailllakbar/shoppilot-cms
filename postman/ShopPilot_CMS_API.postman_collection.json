@@ -6036,6 +6036,49 @@
           "response": []
         },
         {
+          "name": "Add Review As Staff",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product\": \"{{product_id}}\",\n  \"customerName\": \"Postman Customer\",\n  \"customerEmail\": \"{{customer_email}}\",\n  \"rating\": 5,\n  \"title\": \"Postman Review\",\n  \"comment\": \"Created from Postman review module test.\",\n  \"images\": [],\n  \"status\": \"pending\",\n  \"isFeatured\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/reviews/staff",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "reviews",
+                "staff"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Product Reviews",
           "event": [
             {

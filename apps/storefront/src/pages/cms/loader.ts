@@ -7,6 +7,8 @@ export type CmsPage = {
   excerpt: string;
   content: string;
   featuredImage: string;
+  /** Shown when a link to this page is shared. */
+  ogImage?: string;
   metaTitle?: string;
   metaDescription?: string;
   metaKeywords?: string[];

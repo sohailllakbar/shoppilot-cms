@@ -6,6 +6,7 @@ import type { FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
+import { PhotosField } from "../components/PhotosField";
 import { apiFetch } from "../lib/api";
 import type { Review, ReviewDetailResponse, ReviewListResponse, ReviewStatus } from "./types";
 
@@ -24,7 +25,7 @@ const emptyForm = {
   rating: "5",
   title: "",
   comment: "",
-  images: "",
+  images: [] as string[],
   isFeatured: false,
 };
 
@@ -75,12 +76,6 @@ const reviewInitials = (review: Review) =>
 const productInitials = (product: Review["product"]) =>
   productName(product).slice(0, 2).toUpperCase();
 
-const splitImages = (value: string) =>
-  value
-    .split(",")
-    .map((item) => item.trim())
-    .filter(Boolean);
-
 const readRating = (value: string) => {
   const rating = Number(value);
   if (!Number.isFinite(rating) || rating < 1 || rating > 5) {
@@ -89,14 +84,13 @@ const readRating = (value: string) => {
   return rating;
 };
 
-const validateImageUrls = (value: string) => {
-  const images = splitImages(value);
+const validateImageUrls = (images: string[]) => {
   for (const image of images) {
     try {
       const url = new URL(image);
       if (!["http:", "https:"].includes(url.protocol)) throw new Error("Invalid protocol");
     } catch {
-      throw new Error("Image URLs must be valid http or https links.");
+      throw new Error("One photo link does not work. Please remove it and add the photo again.");
     }
   }
   return images;
@@ -133,7 +127,7 @@ const formFromReview = (review: Review): ReviewForm => ({
   rating: String(safeRating(review.rating) || 5),
   title: safeText(review.title, ""),
   comment: safeText(review.comment, ""),
-  images: safeImages(review).join(", "),
+  images: safeImages(review),
   isFeatured: Boolean(review.isFeatured),
 });
 
@@ -204,7 +198,7 @@ export default function ReviewsPage() {
     if (window.location.hash === "#create-review") setShowCreate(true);
   }, []);
 
-  const updateEditForm = (field: keyof ReviewForm, value: string | boolean) => {
+  const updateEditForm = (field: keyof ReviewForm, value: string | boolean | string[]) => {
     setEditForm((current) => ({ ...current, [field]: value }));
   };
 
@@ -217,7 +211,7 @@ export default function ReviewsPage() {
     setIsSaving(true);
     setError("");
     try {
-      await apiFetch<ReviewDetailResponse>("/api/reviews", {
+      await apiFetch<ReviewDetailResponse>("/api/reviews/staff", {
         method: "POST",
         body: JSON.stringify(payloadFromForm(createForm, { requireProduct: true })),
       });
@@ -434,12 +428,7 @@ export default function ReviewsPage() {
                   onChange={(v) => updateCreateForm("comment", v)}
                 />
 
-                <Input
-                  label="Image URLs (comma separated)"
-                  value={createForm.images}
-                  onChange={(v) => updateCreateForm("images", v)}
-                  helper="Optional - Add product or customer photos"
-                />
+                <PhotosField label="Customer photos (optional)" value={createForm.images} onChange={(images) => setCreateForm((current) => ({ ...current, images }))} />
 
                 <div className="flex flex-col justify-between gap-6 border-t border-zinc-800 pt-6 sm:flex-row sm:items-center">
                   <Checkbox
@@ -748,7 +737,7 @@ function ReviewRow({
   onDelete: (review: Review) => void;
   onSave: (event: FormEvent<HTMLFormElement>) => void;
   onStatusChange: (review: Review, nextStatus: ReviewStatus) => void;
-  onEditFormChange: (field: keyof ReviewForm, value: string | boolean) => void;
+  onEditFormChange: (field: keyof ReviewForm, value: string | boolean | string[]) => void;
 }) {
   const images = safeImages(review);
   const rating = safeRating(review.rating);
@@ -795,11 +784,7 @@ function ReviewRow({
               value={editForm.comment}
               onChange={(v: string) => onEditFormChange("comment", v)}
             />
-            <Input
-              label="Image URLs (comma separated)"
-              value={editForm.images}
-              onChange={(v: string) => onEditFormChange("images", v)}
-            />
+            <PhotosField label="Customer photos (optional)" value={editForm.images} onChange={(images) => onEditFormChange("images", images)} />
 
             <div className="flex flex-wrap gap-4">
               <Checkbox

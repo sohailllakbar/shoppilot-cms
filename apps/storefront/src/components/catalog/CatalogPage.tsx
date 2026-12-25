@@ -172,6 +172,7 @@ export function CatalogPageShell({
   emptyTitle,
   emptyDescription,
   heroImage,
+  mobileHeroImage,
   startState,
   note
 }: {
@@ -191,6 +192,7 @@ export function CatalogPageShell({
   emptyTitle: string;
   emptyDescription: string;
   heroImage?: string;
+  mobileHeroImage?: string;
   startState?: ReactNode;
   /** A short message above the products. */
   note?: string;
@@ -209,6 +211,7 @@ export function CatalogPageShell({
         parent={parentCrumb}
         description={context === "category" || context === "collection" ? description : undefined}
         image={heroImage}
+        mobileImage={mobileHeroImage}
       >
         {context === "search" ? (
           <Form action="/search" className="mt-4 flex w-full max-w-xl gap-2">

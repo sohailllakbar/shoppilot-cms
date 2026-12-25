@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
+import { PhotosField } from "../components/PhotosField";
 import { apiFetch } from "../lib/api";
 import type { CmsPage, PageDetailResponse, PageListResponse, PageStatus } from "./types";
 
@@ -539,8 +540,8 @@ function PageFields({ form, onChange }: { form: PageForm; onChange: (field: keyo
 
       <FieldGroup eyebrow="Media" title="Page and share images">
         <div className="grid gap-4 lg:grid-cols-2">
-          <Input label="Featured image URL" value={form.featuredImage} onChange={(value) => onChange("featuredImage", value)} />
-          <Input label="Open Graph image URL" value={form.ogImage} onChange={(value) => onChange("ogImage", value)} />
+          <PhotosField single label="Page photo" value={form.featuredImage ? [form.featuredImage] : []} onChange={([url = ""]) => onChange("featuredImage", url)} />
+          <PhotosField single label="Photo for shared links" hint="Shown when somebody shares a link to this page on WhatsApp or Facebook. A wide photo works best." value={form.ogImage ? [form.ogImage] : []} onChange={([url = ""]) => onChange("ogImage", url)} />
         </div>
       </FieldGroup>
 

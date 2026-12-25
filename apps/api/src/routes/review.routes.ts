@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   createReviewController,
+  createStaffReviewController,
   deleteReviewController,
   getReviewController,
   listPublicTestimonialsController,
@@ -31,6 +32,8 @@ const canManage = [...adminOnly, requirePermission("marketing", "manage")];
 export const reviewRoutes = Router();
 
 reviewRoutes.post("/", rateLimit({ limit: 10, windowMs: 10 * 60 * 1000 }), validate(createReviewSchema), createReviewController);
+// Signed in, so the review goes to the store of the staff member. The public address above only knows the store of the website.
+reviewRoutes.post("/staff", ...canManage, validate(createReviewSchema), createStaffReviewController);
 reviewRoutes.get("/testimonials", validate(listPublicTestimonialsSchema), listPublicTestimonialsController);
 reviewRoutes.get("/product/:productId", validate(listProductReviewsSchema), listProductReviewsController);
 reviewRoutes.get("/", ...canView, validate(listReviewsSchema), listReviewsController);

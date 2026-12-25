@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
+import { PhotosField } from "../components/PhotosField";
 import { apiFetch } from "../lib/api";
 import type { Category, CategoryListResponse } from "../categories/types";
 import type { Collection, CollectionBannerPosition, CollectionDetailResponse, CollectionLayout, CollectionListResponse, CollectionSourceType } from "./types";
@@ -389,8 +390,8 @@ function CollectionFields({ form, categories, onChange }: { form: CollectionForm
             <h3 className="text-sm font-semibold text-white">Images and display</h3>
             <p className="mt-1 text-sm text-zinc-500">Control how this collection page appears on the storefront.</p>
             <div className="mt-4 grid gap-4 lg:grid-cols-2">
-              <Input label="Desktop image URL" value={form.image} onChange={(value) => onChange("image", value)} />
-              <Input label="Mobile image URL" value={form.mobileImage} onChange={(value) => onChange("mobileImage", value)} />
+              <PhotosField single label="Photo" value={form.image ? [form.image] : []} onChange={([url = ""]) => onChange("image", url)} />
+              <PhotosField single label="Photo for phones (optional)" hint="When this is empty, phones show the other photo." value={form.mobileImage ? [form.mobileImage] : []} onChange={([url = ""]) => onChange("mobileImage", url)} />
             </div>
             <div className="mt-3 grid gap-4 lg:grid-cols-4">
               <SelectInput label="Layout" value={form.layout} options={layouts} labels={{ grid: "Grid", editorial: "Editorial", compact: "Compact" }} onChange={(value) => onChange("layout", value)} />
@@ -415,7 +416,7 @@ function CollectionFields({ form, categories, onChange }: { form: CollectionForm
               <Input label="SEO title" value={form.metaTitle} onChange={(value) => onChange("metaTitle", value)} />
               <Input label="SEO description" value={form.metaDescription} onChange={(value) => onChange("metaDescription", value)} />
               <Input label="SEO keywords" helper="Comma separated keywords" value={form.metaKeywords} onChange={(value) => onChange("metaKeywords", value)} />
-              <Input label="Social share image URL" value={form.ogImage} onChange={(value) => onChange("ogImage", value)} />
+              <PhotosField single label="Photo for shared links" hint="Shown when somebody shares a link to this collection on WhatsApp or Facebook. A wide photo works best." value={form.ogImage ? [form.ogImage] : []} onChange={([url = ""]) => onChange("ogImage", url)} />
             </div>
             <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-950 px-4 py-3">
               <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">After saving</p>

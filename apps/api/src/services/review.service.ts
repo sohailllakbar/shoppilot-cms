@@ -153,15 +153,17 @@ const calculateProductReviewStats = async (productId: string) => {
   };
 };
 
-export const createReview = async (input: CreateReviewInput) => {
+export const createReview = async (input: CreateReviewInput, { byStaff = false } = {}) => {
   await ensureProductExists(input.product);
 
   const review = await ReviewModel.create({
     ...input,
     status: "pending",
     // Only staff choose which reviews are featured on the home page.
-    isFeatured: false
+    isFeatured: byStaff ? input.isFeatured : false
   });
+  // Staff do not need to be told about a review they just added.
+  if (byStaff) return review;
 
   // Side effect of a committed review, not a precondition for one.
   try {

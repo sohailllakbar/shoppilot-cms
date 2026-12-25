@@ -173,7 +173,7 @@ export function ImagePicker({ label, value, onChange, onBusyChange, helper, reco
   );
 }
 
-function SiteImageLibrary({ onClose, onPick }: { onClose: () => void; onPick: (image: SiteImage) => void }) {
+export function SiteImageLibrary({ onClose, onPick }: { onClose: () => void; onPick: (image: SiteImage) => void }) {
   const [images, setImages] = useState<SiteImage[] | null>(null);
   const [error, setError] = useState("");
   const dialog = useRef<HTMLDivElement>(null);
@@ -208,7 +208,7 @@ function SiteImageLibrary({ onClose, onPick }: { onClose: () => void; onPick: (i
         <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
           <div>
             <h2 className="text-sm font-semibold text-white">Photos already on your site</h2>
-            <p className="text-[11px] text-zinc-500">Products, collections, banners and earlier heroes. Upload new photos with the Upload button.</p>
+            <p className="text-[11px] text-zinc-500">Products, collections and banners. Choose one to use it again.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
             <X className="h-4 w-4" />

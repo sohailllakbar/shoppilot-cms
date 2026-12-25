@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoChoice } from "../components/PhotosField";
 import type {
   ProductAttributeFieldType,
   ProductAttributeValue,
@@ -143,6 +144,7 @@ export function ProductAttributesEditor({
   attributes,
   options,
   variants,
+  photos,
   baseSku,
   baseStock,
   onAttributesChange,
@@ -152,6 +154,8 @@ export function ProductAttributesEditor({
   attributes: ProductAttributeValue[];
   options: ProductOption[];
   variants: ProductVariant[];
+  /** The photos of the product, to choose from for each variant. */
+  photos: string[];
   baseSku: string;
   baseStock: number;
   onAttributesChange: (attributes: ProductAttributeValue[]) => void;
@@ -551,7 +555,7 @@ export function ProductAttributesEditor({
               <span>Price</span>
               <span>Discount</span>
               <span>Stock</span>
-              <span>Image URL</span>
+              <span>Photo</span>
               <span>Status</span>
             </div>
             <div className="divide-y divide-zinc-800">
@@ -601,12 +605,10 @@ export function ProductAttributesEditor({
                     }
                     compact
                   />
-                  <Input
-                    label="Image URL"
-                    value={variant.image}
-                    onChange={(value) => updateVariant(index, { image: value })}
-                    compact
-                  />
+                  <div className="min-w-0">
+                    <p className="mb-2 text-sm font-medium text-zinc-400 xl:hidden">Photo</p>
+                    <PhotoChoice label={`Photo for ${variant.title}`} photos={photos} value={variant.image} onChange={(image) => updateVariant(index, { image })} />
+                  </div>
 
                   <label className="flex h-11 items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 text-sm font-semibold text-zinc-300">
                     <input

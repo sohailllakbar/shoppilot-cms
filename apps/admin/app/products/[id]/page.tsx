@@ -7,6 +7,7 @@ import type { FormEvent } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { useAdminToast } from "../../components/AdminToast";
 import { AuthGuard } from "../../components/AuthGuard";
+import { PhotosField } from "../../components/PhotosField";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { useMoney } from "../../lib/useMoney";
 import { ProductAttributesEditor } from "../ProductAttributesEditor";
@@ -59,7 +60,7 @@ export default function ProductDetailPage() {
     sku: "",
     shortDescription: "",
     description: "",
-    images: "",
+    images: [] as string[],
     sizes: "",
     colors: "",
     tags: "",
@@ -96,7 +97,7 @@ export default function ProductDetailPage() {
       sku: loadedProduct?.sku ?? "",
       shortDescription: loadedProduct?.shortDescription ?? "",
       description: loadedProduct?.description ?? "",
-      images: loadedProduct?.images.join(", ") ?? "",
+      images: loadedProduct?.images ?? [],
       sizes: loadedProduct?.sizes.join(", ") ?? "",
       colors: loadedProduct?.colors.join(", ") ?? "",
       tags: loadedProduct?.tags.join(", ") ?? "",
@@ -188,7 +189,6 @@ export default function ProductDetailPage() {
     const price = Number(form.price);
     const discountPrice = form.discountPrice ? Number(form.discountPrice) : null;
     const stock = Number(form.stock);
-    const imageUrls = splitList(form.images);
 
     if (!form.name.trim()) {
       setError("Product name is required.");
@@ -232,9 +232,9 @@ export default function ProductDetailPage() {
       setIsSaving(false);
       return;
     }
-    if (imageUrls.some((url) => !isValidUrl(url))) {
-      setError("Every image URL must be a valid URL.");
-      toast.error("Every image URL must be a valid URL.");
+    if (form.images.some((url) => !isValidUrl(url))) {
+      setError("One photo link does not work. Please remove it and add the photo again.");
+      toast.error("One photo link does not work. Please remove it and add the photo again.");
       setIsSaving(false);
       return;
     }
@@ -252,7 +252,7 @@ export default function ProductDetailPage() {
           sku: form.sku,
           shortDescription: form.shortDescription,
           description: form.description,
-          images: imageUrls,
+          images: form.images,
           sizes: splitList(form.sizes),
           colors: splitList(form.colors),
           attributes,
@@ -298,7 +298,7 @@ export default function ProductDetailPage() {
     }
   };
 
-  const previewImage = splitList(form.images)[0] ?? product?.images[0] ?? "";
+  const previewImage = form.images[0] ?? "";
 
   return (
     <AuthGuard>
@@ -475,12 +475,10 @@ export default function ProductDetailPage() {
                     />
                   </div>
 
+                  <div className="mt-6">
+                    <PhotosField label="Photos" hint="The first photo is the one shoppers see in lists. You can choose many photos at once." value={form.images} onChange={(images) => setForm((current) => ({ ...current, images }))} />
+                  </div>
                   <div className="mt-6 grid gap-4 md:grid-cols-2">
-                    <Input
-                      label="Image URLs (comma separated)"
-                      value={form.images}
-                      onChange={(value) => updateForm("images", value)}
-                    />
                     <Input
                       label="Sizes (comma separated)"
                       value={form.sizes}
@@ -513,6 +511,7 @@ export default function ProductDetailPage() {
                       attributes={attributes}
                       options={options}
                       variants={variants}
+                      photos={form.images}
                       baseSku={form.sku}
                       baseStock={Number(form.stock || 0)}
                       onAttributesChange={setAttributes}

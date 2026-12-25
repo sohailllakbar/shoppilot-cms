@@ -7,8 +7,8 @@ export { collectionDetailLoader } from "./loader";
 
 export default function CollectionPage() {
   const { data, params, page, settingsData, categories, filterOptions } = useLoaderData() as CollectionLoaderData;
-  useDocumentMeta({ title: data.collection.name, description: data.collection.description || `Browse ${data.collection.name}`, image: data.collection.image });
-  const collectionImage = data.collection.image;
+  const { collection } = data;
+  useDocumentMeta({ title: collection.metaTitle || collection.name, description: collection.metaDescription || collection.description || `Browse ${collection.name}`, image: collection.ogImage || collection.image });
 
   return (
     <>
@@ -28,7 +28,8 @@ export default function CollectionPage() {
         currency={settingsData.settings.currencySymbol || settingsData.settings.currency}
         emptyTitle="No products found in this collection"
         emptyDescription="Try removing filters, adjusting the price range, or browsing all products in the catalog."
-        heroImage={collectionImage}
+        heroImage={collection.image || collection.mobileImage}
+        mobileHeroImage={collection.mobileImage}
       />
     </>
   );
