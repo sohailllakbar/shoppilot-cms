@@ -9,6 +9,8 @@ export type CatalogFilterOptions = {
   sizes: string[];
   colors: { label: string; hex: string }[];
   price: { min: number; max: number } | null;
+  /** Something has a lower price than usual. */
+  hasSale?: boolean;
   tags: CatalogFilterOption[];
   attributes: CatalogFilterOption[];
 };

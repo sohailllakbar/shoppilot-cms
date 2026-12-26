@@ -9,7 +9,7 @@ import { ask } from "../components/AskWindow";
 import { AuthGuard } from "../components/AuthGuard";
 import { RowButton, Toggle } from "../components/simpleForm";
 import { apiFetch } from "../lib/api";
-import { hrefOf, loadDestinations, type DestinationGroup } from "../lib/destinations";
+import { hrefOf, loadDestinations, useDeadAddresses, type DestinationGroup } from "../lib/destinations";
 import { toStoreDay } from "../lib/storeDay";
 import { useStoreSettings } from "../lib/useMoney";
 import { fillFreeDelivery, formatFreeDelivery, freeDeliveryToken, usesFreeDelivery, withSettingsAmount, wrongFreeDeliveryAmount, type FreeDeliverySettings } from "./freeDelivery";
@@ -56,6 +56,7 @@ export default function AnnouncementBarPage() {
   const [draft, setDraft] = useState<MessageDraft>(emptyMessage);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState("");
+  const deadAddresses = useDeadAddresses(items.map((item) => item.href));
 
   const delivery = useMemo<FreeDeliverySettings | null>(() => (store ? { freeDeliveryThreshold: store.freeDeliveryThreshold ?? 0, currencySymbol: store.currencySymbol ?? "" } : null), [store]);
   const isDeliveryOff = delivery !== null && delivery.freeDeliveryThreshold <= 0;
@@ -230,6 +231,12 @@ export default function AnnouncementBarPage() {
                             <RowButton disabled={!groups.length} onClick={() => openForm(item)}>Edit</RowButton>
                           </div>
                         </div>
+                        {deadAddresses.has(item.href) ? (
+                          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-100">
+                            <p className="min-w-0 flex-1 basis-48 break-words">Your store has no page {item.href}, so shoppers who tap this see “This page is not available”.</p>
+                            <RowButton disabled={!groups.length} onClick={() => openForm(item)}>Choose a page</RowButton>
+                          </div>
+                        ) : null}
                         {wrongAmount && delivery ? (
                           <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-100">
                             <p className="min-w-0 flex-1 basis-48">This says {wrongAmount}, but {isDeliveryOff ? "free delivery is switched off in Settings" : `checkout gives free delivery from ${formatFreeDelivery(delivery)}`}.</p>

@@ -11,10 +11,13 @@ type Option = { value: string; label: string };
 const builtInPages: Option[] = [
   { value: "/", label: "Home" },
   { value: "/products", label: "All products" },
+  { value: "/products?sale=true", label: "Sale: everything with a lower price" },
+  { value: "/products?sort=newest", label: "Newest products first" },
   { value: "/categories", label: "All categories" },
   { value: "/reviews", label: "Customer reviews" },
   { value: "/faqs", label: "FAQs" },
   { value: "/contact", label: "Contact" },
+  { value: "/delivery", label: "Delivery: prices and how to pay" },
   { value: "/track-order", label: "Track your order" },
   { value: "/cart", label: "Cart" },
   { value: "/wishlist", label: "Wishlist" },

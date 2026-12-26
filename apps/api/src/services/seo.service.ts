@@ -8,6 +8,8 @@ import { SettingsModel } from "../models/settings.model.js";
 export type SeoPage = {
   /** False when the shop has no such page, so the web server can answer 404. */
   found: boolean;
+  /** For a short address such as /sale: the page it leads to. Empty for every other address. */
+  movedTo: string;
   storeName: string;
   language: string;
   title: string;
@@ -27,7 +29,7 @@ export type SeoPage = {
 };
 
 // Same titles as the storefront pages themselves.
-const publicPages: Record<string, string> = { "/products": "All products", "/categories": "Categories", "/contact": "Contact us", "/faqs": "FAQs", "/reviews": "Customer reviews" };
+const publicPages: Record<string, string> = { "/products": "All products", "/categories": "Categories", "/delivery": "Delivery", "/contact": "Contact us", "/faqs": "FAQs", "/reviews": "Customer reviews" };
 const privatePages: Record<string, string> = {
   "/search": "Search",
   "/cart": "Cart",
@@ -96,6 +98,26 @@ const readContent = async (path: string): Promise<Content | null> => {
   return null;
 };
 
+// What owners write in banners and menus, for a store that has no collection or page of that name.
+const usualWords = new Map([
+  ...["sale", "on-sale", "clearance", "offers", "discounts"].map((word) => [word, "/products?sale=true"] as const),
+  ...["new-arrivals", "new-in", "new", "latest"].map((word) => [word, "/products?sort=newest"] as const),
+  ...["shipping", "shipping-policy", "delivery-information"].map((word) => [word, "/delivery"] as const)
+]);
+
+/** Where an address such as "/sale" leads: the collection, category or page of that name, or else what the word means. */
+const readShortAddress = async (path: string): Promise<string> => {
+  const slug = path.slice(1).toLowerCase();
+  if (!slug || slug.includes("/")) return "";
+  const [collection, category, page] = await Promise.all([
+    CollectionModel.exists({ slug, isActive: true }),
+    CategoryModel.exists({ slug, isActive: true }),
+    PageModel.exists({ slug, status: "published" })
+  ]);
+  const section = collection ? "collections" : category ? "categories" : page ? "pages" : "";
+  return section ? `/${section}/${encodeURIComponent(slug)}` : usualWords.get(slug) ?? "";
+};
+
 /** What search engines and link previews should know about one storefront address. */
 export const getSeoPage = async (requestedPath: string): Promise<SeoPage> => {
   const path = requestedPath.replace(/\/+$/, "") || "/";
@@ -104,9 +126,11 @@ export const getSeoPage = async (requestedPath: string): Promise<SeoPage> => {
     readContent(path)
   ]);
   const storeName = settings?.storeName?.trim() || "Store";
+  const movedTo = content ? "" : await readShortAddress(path);
 
   return {
-    found: content !== null,
+    found: content !== null || movedTo !== "",
+    movedTo,
     storeName,
     language: settings?.language || "en",
     title: content?.title ? `${content.title} | ${storeName}` : content ? settings?.metaTitle?.trim() || storeName : `Page not found | ${storeName}`,

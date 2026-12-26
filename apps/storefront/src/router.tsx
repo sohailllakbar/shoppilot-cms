@@ -18,6 +18,8 @@ import { collectionDetailLoader } from "./pages/collections/loader";
 import { cmsPageLoader } from "./pages/cms/loader";
 import { searchLoader } from "./pages/search/loader";
 import { faqsLoader } from "./pages/faqs/loader";
+import { deliveryLoader } from "./pages/delivery/loader";
+import { shortAddressLoader } from "./lib/shortAddress";
 
 // Each page's code is a file of its own. Its loader is not: it is small, and like this the data is
 // asked for while the page's code is still on its way.
@@ -96,6 +98,11 @@ export const routes: RouteObject[] = [
                 lazy: async () => ({ Component: (await import("./pages/faqs/Page")).default })
               },
               {
+                path: "/delivery",
+                loader: deliveryLoader,
+                lazy: async () => ({ Component: (await import("./pages/delivery/Page")).default })
+              },
+              {
                 path: "/account",
                 lazy: async () => ({ Component: (await import("./pages/account/Page")).default })
               },
@@ -138,6 +145,9 @@ export const routes: RouteObject[] = [
               // There is no collections index page, only /collections/:slug, so a bare /collections
               // (a very common thing to type or link) goes to the full catalogue.
               { path: "/collections", element: <Navigate to="/products" replace /> },
+              // "/sale" or "/eid", as people write in a banner: leads to the collection, category or page of
+              // that name, and is a 404 when there is none.
+              { path: "/:word", loader: shortAddressLoader, element: null },
               // Anything else is a branded 404 inside the normal header/footer, never the router's
               // developer error screen.
               { path: "*", element: <CmsPageNotFound /> }

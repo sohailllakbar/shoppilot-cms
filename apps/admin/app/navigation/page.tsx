@@ -11,7 +11,7 @@ import { AuthGuard } from "../components/AuthGuard";
 import { Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { DestinationSelect, otherAddress } from "../components/DestinationSelect";
 import { apiFetch } from "../lib/api";
-import { destinationKey, loadDestinations, sameDestination, tidyAddress, type DestinationGroup } from "../lib/destinations";
+import { destinationKey, loadDestinations, sameDestination, tidyAddress, useDeadAddresses, type DestinationGroup } from "../lib/destinations";
 import type { SettingsResponse, StoreSettings } from "../settings/types";
 import type { NavigationItem, NavigationLinkType, NavigationListResponse, NavigationLocation } from "./types";
 
@@ -46,6 +46,7 @@ export default function NavigationPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState("");
+  const deadAddresses = useDeadAddresses(items.flatMap((item) => (item.linkType === "custom" ? [item.linkValue] : [])));
 
   const loadItems = async () => {
     const { data } = await apiFetch<NavigationListResponse>("/api/navigation?page=1&limit=100&sortBy=sortOrder&sortOrder=asc");
@@ -133,7 +134,7 @@ export default function NavigationPage() {
           <div className="min-w-0 flex-1 basis-32">
             <p className={`break-words text-base font-semibold ${item.isActive ? "text-white" : "text-zinc-400"}`}>{item.label}</p>
             <p className="mt-0.5 break-words text-sm leading-6 text-zinc-400">{text}{item.isActive ? "" : " · Hidden"}</p>
-            {isMissing ? <p className="mt-0.5 text-sm font-semibold leading-6 text-amber-300">This page is not in your store any more. Choose another one.</p> : null}
+            {isMissing || (item.linkType === "custom" && deadAddresses.has(item.linkValue)) ? <p className="mt-0.5 text-sm font-semibold leading-6 text-amber-300">This page is not in your store{isMissing ? " any more" : ""}. Choose another one.</p> : null}
           </div>
           <div className="ml-auto flex items-center gap-2">
             <MoveButton label={`Move ${item.label} up`} disabled={isBusy || index === 0} onClick={() => move(list, index, index - 1)}><ArrowUp aria-hidden className="h-5 w-5" /></MoveButton>

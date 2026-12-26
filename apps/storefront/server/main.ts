@@ -5,6 +5,7 @@ import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 import { closedBarCookie, closedBarValue, firstPageAt } from "../src/lib/firstAnswers";
 import { resolveStoreSlugFromHost, storeSlugHeaderName } from "../src/lib/store-slug";
 import { drawPage, fillPage, loadPages } from "./draw";
+import { withQuery } from "../src/lib/shortAddress";
 import { describePage, sitemapXml, type SeoPage } from "./html";
 
 // The storefront's production web server: `pnpm build`, then `pnpm start`. It serves the built app, draws
@@ -226,6 +227,11 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
   // Always checked again, so a new version of the shop is seen at once.
   const cacheControl = "no-cache";
   if (!seo) return send(req, res, 200, contentTypes[".html"]!, page, cacheControl);
+  // Not for good: the owner may make a real page with this address tomorrow.
+  if (seo.page.movedTo) {
+    res.writeHead(302, { Location: withQuery(seo.page.movedTo, query), "Cache-Control": cacheControl });
+    return res.end();
+  }
   return send(req, res, seo.page.found ? 200 : 404, contentTypes[".html"]!, describePage(page, seo.page, site.origin, path), cacheControl);
 };
 

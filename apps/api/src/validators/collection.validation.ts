@@ -99,6 +99,7 @@ export const getCollectionBySlugSchema = z.object({
     color: z.string().trim().min(1).max(300).optional(),
     category: objectIdSchema.optional(),
     inStockOnly: booleanQuerySchema,
+    onSale: booleanQuerySchema,
     tag: z.string().trim().min(1).max(80).optional(),
     attribute: z.string().trim().min(1).max(200).optional()
   })

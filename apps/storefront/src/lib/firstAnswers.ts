@@ -71,6 +71,7 @@ export const firstPageAt = (path: string, search = ""): FirstPage | null => {
       return category ? [`/api/products?${buildProductCatalogQuery({ ...params, category }, page)}`, `/api/products/filters?category=${category}`] : [];
     });
   }
+  if (section === "delivery" && !slug) return known("delivery/Page", ["/api/shipping/zones/active"]);
   const ownPage = slug ? undefined : ownPages[section];
   return ownPage ? { ...known(ownPage, []), isSame: false } : null;
 };

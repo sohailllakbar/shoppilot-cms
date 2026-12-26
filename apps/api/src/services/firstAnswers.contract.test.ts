@@ -3,6 +3,7 @@ import { drawPage, fillPage, loadPages } from "../../../storefront/server/draw";
 import { firstPageAt } from "../../../storefront/src/lib/firstAnswers";
 import { categoryDetailLoader } from "../../../storefront/src/pages/categories/detailLoader";
 import { collectionDetailLoader } from "../../../storefront/src/pages/collections/loader";
+import { deliveryLoader } from "../../../storefront/src/pages/delivery/loader";
 import { homeLoader } from "../../../storefront/src/pages/home/loader";
 import { productDetailLoader } from "../../../storefront/src/pages/products/detailLoader";
 import { productsLoader } from "../../../storefront/src/pages/products/loader";
@@ -46,6 +47,8 @@ describe("the answers that come with the first page", () => {
     ["/", "", () => homeLoader()],
     ["/products", "", () => productsLoader({ request: request() })],
     ["/products", filters, () => productsLoader({ request: request(filters) })],
+    ["/products", "?sale=true", () => productsLoader({ request: request("?sale=true") })],
+    ["/delivery", "", () => deliveryLoader()],
     ["/products/lawn-suit", "", () => productDetailLoader({ params: { slug: "lawn-suit" } })],
     ["/categories/lawn", "?color=Red&minPrice=100", () => categoryDetailLoader({ params: { slug: "lawn" }, request: request("?color=Red&minPrice=100") })],
     ["/collections/eid", "?tag=new", () => collectionDetailLoader({ params: { slug: "eid" }, request: request("?tag=new") })]
@@ -89,8 +92,15 @@ describe("the first page as the store's server draws it", () => {
     expect(second).not.toMatch(/Noor|Rs 4,500/);
   });
 
-  it.each(["/", "/products/lawn-suit", "/categories/lawn", "/collections/eid"])("draws %s", async (path) => {
+  it.each(["/", "/products/lawn-suit", "/categories/lawn", "/collections/eid", "/delivery"])("draws %s", async (path) => {
     expect(await draw(path)).toMatch(/<main[\s\S]*<footer/);
+  });
+
+  it("tells the delivery price that Settings has, and nothing about returns the store does not take", async () => {
+    const html = await draw("/delivery", { deliveryFee: 200, freeDeliveryThreshold: 5000, returnDays: 0 });
+    expect(html).toContain("Rs 200, free on orders of Rs 5,000 or more");
+    expect(html).not.toMatch(/return/i);
+    expect(await draw("/delivery", { deliveryFee: 200, returnDays: 7 })).toContain("Returns and exchanges");
   });
 
   it("draws the store's message, and no products, while the store is closed", async () => {

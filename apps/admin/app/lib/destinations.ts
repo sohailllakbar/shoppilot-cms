@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { NavigationLinkType } from "../navigation/types";
 import { apiFetch } from "./api";
 
@@ -8,10 +9,13 @@ export type DestinationGroup = { title: string; linkType: NavigationLinkType; ch
 const storePages: Array<[linkValue: string, label: string]> = [
   ["/", "Home"],
   ["/products", "All products"],
+  ["/products?sale=true", "Sale: everything with a lower price"],
+  ["/products?sort=newest", "Newest products first"],
   ["/categories", "All categories"],
   ["/reviews", "Customer reviews"],
   ["/faqs", "Questions and answers"],
   ["/contact", "Contact"],
+  ["/delivery", "Delivery: prices and how to pay"],
   ["/track-order", "Track your order"],
   ["/account", "Account"],
   ["/wishlist", "Wishlist"],
@@ -60,3 +64,25 @@ const folders: Partial<Record<NavigationLinkType, string>> = { category: "/categ
 /** The address in the store, for places that keep an address and not a kind and a name. */
 export const hrefOf = ({ linkType, linkValue }: Pick<Destination, "linkType" | "linkValue">) => `${folders[linkType] ?? ""}${linkValue}`;
 export const destinationKey = ({ linkType, linkValue }: Pick<Destination, "linkType" | "linkValue">) => `${linkType}:${linkValue}`;
+
+/** The addresses of this store that open "This page is not available". The store decides, so short ones such as /sale count too. */
+export const useDeadAddresses = (addresses: string[]) => {
+  const [dead, setDead] = useState<Set<string>>(new Set());
+  const wanted = [...new Set(addresses.filter((address) => /^\/(?!\/)/.test(address)))].sort().join("\n");
+
+  useEffect(() => {
+    let alive = true;
+    const check = async (address: string) => {
+      const path = address.split(/[?#]/)[0] || "/";
+      const { data } = await apiFetch<{ page: { found: boolean } }>(`/api/seo/page?path=${encodeURIComponent(path)}`);
+      return data?.page.found === false;
+    };
+    // Without an answer there is no warning: a wrong one would make an owner change a good link.
+    void Promise.all((wanted ? wanted.split("\n") : []).map(async (address) => ((await check(address).catch(() => false)) ? [address] : []))).then((found) => alive && setDead(new Set(found.flat())));
+    return () => {
+      alive = false;
+    };
+  }, [wanted]);
+
+  return dead;
+};
