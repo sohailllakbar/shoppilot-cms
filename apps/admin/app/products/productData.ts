@@ -172,7 +172,15 @@ export const emptyProductForm = (): ProductForm => ({
   isActive: true
 });
 
-export const formFromProduct = (product: Product): ProductForm => {
+/** The product with the prices its owner typed, which are the ones to edit. A running sale is left out of it. */
+export const withOwnPrices = (product: Product): Product => {
+  if (!product.sale) return product;
+  const own = new Map(product.sale.variants.map((variant) => [variant.id, variant.discountPrice]));
+  return { ...product, sale: null, discountPrice: product.sale.discountPrice, variants: product.variants?.map((variant) => ({ ...variant, discountPrice: own.get(variant.id) ?? null })) };
+};
+
+export const formFromProduct = (shown: Product): ProductForm => {
+  const product = withOwnPrices(shown);
   const saved = [...(product.options ?? [])].sort((first, second) => first.order - second.order);
   // Older products have only names of sizes and colours. They become the same kind of choices.
   if (product.sizes.length && !saved.some(isSizeOption)) saved.unshift(withChoices(newOption("size"), product.sizes));

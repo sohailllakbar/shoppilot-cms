@@ -1,5 +1,6 @@
 import {
   BarChart3,
+  BadgePercent,
   Bell,
   Boxes,
   Building2,
@@ -61,6 +62,7 @@ const storeMenu: MenuEntry[] = [
       { label: "Categories", href: "/categories", icon: FolderTree },
       { label: "Collections", href: "/collections", icon: Images },
       { label: "Stock", href: "/inventory", icon: Boxes },
+      { label: "Sales", href: "/sales", icon: BadgePercent },
       { label: "Coupons", href: "/coupons", icon: Tag }
     ]
   },

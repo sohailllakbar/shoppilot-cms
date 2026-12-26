@@ -53,6 +53,29 @@ Status: `[ ]` to do, `[~]` in progress, `[x]` done.
 | [x] | **14. Guides.** Going-live steps, an owner's guide in simple words, up-to-date API list and Postman file. | A new person can start the project and a new store by following them. |
 | [x] | **15. Final check.** All tests, production builds started for real, one last trip through the store. | Everything passes on `main`. |
 
+# Plan 2: sell more, with less work
+
+Started on 26 December 2026. The same rules as above. The first plan made the store good; this one helps an
+owner sell with it, and helps you show it to new clients.
+
+## Phase 5: Sell more
+
+| | Task | Done when |
+| --- | --- | --- |
+| [x] | **16. A sale on many products at once.** Choose a percentage, what it is for (everything, a category, a collection) and the days. | An owner starts "20% off until Sunday" in under a minute on a phone. The store, the bag and checkout have the same price, and the old prices come back by themselves. |
+| [ ] | **17. Ads that know what was sold.** Meta (Facebook, Instagram), TikTok and Google Analytics, by typing an id in Settings. | Looking at a product, adding it to the bag and ordering are each reported once. Without an id, nothing is loaded from those companies. |
+| [ ] | **18. The product list for Instagram, Facebook and Google.** One address per shop with all live products. | The list follows Google's and Meta's rules, and price and stock are the same as in the store. |
+| [ ] | **19. Offers that are true.** The admin warns when a message promises a bigger discount than the store has. | "Up to 40% off" gets a warning when the biggest discount is 20%. |
+
+## Phase 6: A team, and new clients
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **20. A team page for owners.** Add a helper, choose what they may do, give a new password, switch them off. | An owner does all of it without asking the platform admin, and never above the plan's limit. |
+| [ ] | **21. A demo shop with one command.** Products, collections, hero, reviews and orders, to show a new client. | One command makes a full shop and one removes it. No other shop is touched. |
+| [ ] | **22. Small things found on the way.** Staff may mark a waiting customer as told, page titles say what the menu says, the red label is easy to read. | Each one is checked by hand. |
+| [ ] | **23. Final check.** All tests, the guides, and one trip through the store with a sale on. | Everything passes on `main`. |
+
 ## Only the store owner can do these
 
 They need a decision, a real fact or a password, so they are never guessed. They do not stop the work above.

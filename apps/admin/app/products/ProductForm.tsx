@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { useAdminToast } from "../components/AdminToast";
@@ -133,9 +134,16 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
         <Field name="category" problem={messageFor("category")}><CategoryField categories={categories} value={form.category} onChange={(category) => change({ category })} onCreated={(category) => { setCategories((current) => [...(current ?? []), category]); change({ category: category._id }); }} /></Field>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field name="price" problem={messageFor("price")}><Input numeric label={`Price (${symbol})`} value={form.price} onChange={(value) => change({ price: value })} /></Field>
-          <Field name="discountPrice" problem={messageFor("discountPrice")}><Input numeric label={`Sale price (${symbol}, optional)`} hint={saving ? `Shoppers pay ${formatMoney(salePrice)} and save ${saving}%.` : "Leave this empty when there is no sale."} value={form.discountPrice} onChange={(value) => change({ discountPrice: value })} /></Field>
+          <Field name="discountPrice" problem={messageFor("discountPrice")}><Input numeric label={product?.sale ? `Its own sale price (${symbol}, optional)` : `Sale price (${symbol}, optional)`} hint={product?.sale ? (form.discountPrice ? "It has this price again when the sale is over." : "Empty: after the sale it has its normal price again.") : saving ? `Shoppers pay ${formatMoney(salePrice)} and save ${saving}%.` : "Leave this empty when there is no sale."} value={form.discountPrice} onChange={(value) => change({ discountPrice: value })} /></Field>
         </div>
       </Section>
+
+      {product?.sale ? (
+        <p className="rounded-2xl border border-sky-900/60 bg-sky-950/40 px-4 py-3 text-sm leading-6 text-sky-200">
+          This product is in your sale <b>{product.sale.name}</b> ({product.sale.percent}% off), so shoppers pay {formatMoney(product.discountPrice ?? product.price)} now.{" "}
+          <Link href="/sales" className="font-semibold underline underline-offset-4">See your sales</Link>
+        </p>
+      ) : null}
 
       <Section title="Sizes, colours and stock" text="Tap what you sell. Leave this empty if there is only one kind, like a bag.">
         <Field name="options" problem={messageFor("options")}><OptionsSection form={form} onChange={change} /></Field>

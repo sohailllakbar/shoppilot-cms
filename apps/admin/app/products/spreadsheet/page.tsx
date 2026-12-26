@@ -6,6 +6,7 @@ import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
 import { RowButton, Toggle } from "../../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
+import { withOwnPrices } from "../productData";
 import type { Category, CategoryListResponse, Product, ProductListResponse } from "../types";
 import { decodeFile, exampleCsv, productsToCsv, readProductFile, type FileRow } from "./productFile";
 
@@ -29,7 +30,8 @@ const loadCatalog = async () => {
     readAll<Product>("/api/products", async (path) => (await apiFetch<ProductListResponse>(path)).data),
     readAll<Category>("/api/categories", async (path) => (await apiFetch<CategoryListResponse>(path)).data)
   ]);
-  return { products, categories };
+  // The file holds the owner's own prices, so saving it back after a sale does not make the sale permanent.
+  return { products: products.map(withOwnPrices), categories };
 };
 
 const download = (name: string, text: string) => {

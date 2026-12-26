@@ -87,7 +87,11 @@ export type Product = {
   shortDescription: string;
   category: ProductCategory;
   price: number;
+  /** What shoppers pay now. While a sale runs, that is the sale's price. */
   discountPrice: number | null;
+  /** The sale this product is in, with the prices it goes back to. */
+  sale?: { name: string; percent: number; discountPrice: number | null; variants: Array<{ id: string; discountPrice: number | null }> } | null;
+  saleEndsAt?: string | null;
   images: string[];
   sizes: string[];
   colors: string[];

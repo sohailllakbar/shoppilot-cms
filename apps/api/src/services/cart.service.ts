@@ -2,7 +2,9 @@ import type { Types } from "mongoose";
 import { CartModel, type Cart } from "../models/cart.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { roundMoney } from "../utils/money.js";
 import { assertOptionsChosen } from "../utils/product-options.js";
+import { currentPrice } from "../utils/salePrices.js";
 import type { AddCartItemInput, UpdateCartItemInput } from "../validations/cart.validation.js";
 
 type ProductDocument = Product & {
@@ -36,10 +38,10 @@ type CartOptions = { isGuest?: boolean; /** Add as many as there are left, inste
 
 const recalculateCart = (cart: Cart) => {
   for (const item of cart.items) {
-    item.total = item.price * item.quantity;
+    item.total = roundMoney(item.price * item.quantity);
   }
 
-  cart.subtotal = cart.items.reduce((sum, item) => sum + item.total, 0);
+  cart.subtotal = roundMoney(cart.items.reduce((sum, item) => sum + item.total, 0));
   cart.totalItems = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   if (cart.expiresAt) cart.expiresAt = guestCartExpiry();
 };
@@ -62,14 +64,6 @@ const ensureStockAvailable = (availableStock: number, quantity: number, productN
   if (quantity > availableStock) {
     throw new ApiError(400, `Only ${availableStock} items available in stock for ${productName}`);
   }
-};
-
-const getSnapshotPrice = (product: ProductDocument, variant?: ProductVariantSnapshot | null) => {
-  if (variant && variant.price !== null && variant.price !== undefined) {
-    return variant.discountPrice ?? variant.price;
-  }
-
-  return product.discountPrice ?? product.price;
 };
 
 const getSnapshotImage = (product: ProductDocument, variant?: ProductVariantSnapshot | null) => {
@@ -156,7 +150,7 @@ export const addProductToCart = async (userId: string, input: AddCartItemInput, 
 
   if (existingItem) {
     existingItem.quantity = nextQuantity;
-    existingItem.price = getSnapshotPrice(product, selectedVariant);
+    existingItem.price = currentPrice(product, selectedVariant);
     existingItem.name = product.name;
     existingItem.image = getSnapshotImage(product, selectedVariant);
     (existingItem as unknown as { selectedOptions: AddCartItemInput["selectedOptions"] }).selectedOptions = input.selectedOptions;
@@ -165,7 +159,7 @@ export const addProductToCart = async (userId: string, input: AddCartItemInput, 
     existingItem.variantTitle = selectedVariant?.title ?? "";
     existingItem.sku = selectedVariant?.sku || product.sku;
   } else {
-    const price = getSnapshotPrice(product, selectedVariant);
+    const price = currentPrice(product, selectedVariant);
     cart.items.push({
       product: product._id,
       name: product.name,
@@ -187,17 +181,39 @@ export const addProductToCart = async (userId: string, input: AddCartItemInput, 
   return cart;
 };
 
+type PricedCartProduct = Pick<ProductDocument, "price" | "discountPrice"> & { variants?: Array<Pick<ProductVariantSnapshot, "id" | "optionSignature" | "price" | "discountPrice">> };
+
+/** A product may have become cheaper or dearer since it was put in the bag. Checkout asks today's price, so the bag shows it too. */
+const refreshPrices = (cart: Cart) => {
+  let hasChanged = false;
+  for (const item of cart.items) {
+    const product = item.product as unknown as PricedCartProduct | null;
+    if (!product) continue;
+    const variants = product.variants ?? [];
+    const variant = variants.find(({ id, optionSignature }) => (item.variantId && id === item.variantId) || optionSignature === (item.optionSignature ?? ""));
+    // This size is gone: checkout says so.
+    if (variants.length && !variant) continue;
+    const price = currentPrice(product, variant);
+    if (price === item.price) continue;
+    item.price = price;
+    hasChanged = true;
+  }
+  if (hasChanged) recalculateCart(cart);
+  return hasChanged;
+};
+
 export const getCart = async (userId: string) => {
   const cart = await CartModel.findOne({ user: userId }).populate(
     "items.product",
-    "name slug price discountPrice images stock isActive"
+    "name slug price discountPrice images stock isActive variants.id variants.optionSignature variants.price variants.discountPrice"
   );
+  if (!cart) return { ...emptyCart };
 
-  return (
-    cart ?? {
-      ...emptyCart
-    }
-  );
+  if (refreshPrices(cart)) await cart.save();
+  const answer = cart.toObject();
+  // Only needed for the price, and there can be hundreds of them.
+  for (const { product } of answer.items) if (product) delete (product as unknown as PricedCartProduct).variants;
+  return answer;
 };
 
 export const updateCartItemQuantity = async (
@@ -230,7 +246,7 @@ export const updateCartItemQuantity = async (
     ensureStockAvailable(selectedVariant?.stock ?? product.stock, input.quantity, product.name);
 
     item.quantity = input.quantity;
-    item.price = getSnapshotPrice(product, selectedVariant);
+    item.price = currentPrice(product, selectedVariant);
     item.name = product.name;
     item.image = getSnapshotImage(product, selectedVariant);
     item.variantId = selectedVariant?.id ?? "";

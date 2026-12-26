@@ -494,6 +494,18 @@ Prices, stock, coupon, tax and delivery are always worked out by the API. `deliv
 | PATCH | `/api/coupons/:id` | Store team: manager, owner | `updateCouponController` / `updateCoupon` | Address: `id`. Body: optional `code`, `title`, `description`, `discountType` (percentage / fixed), `discountValue`, `minimumOrderAmount`, `maximumDiscountAmount`, `usageLimit`, `startDate`, `endDate`, `isActive` (yes/no) | `coupon` | access test |
 | DELETE | `/api/coupons/:id` | Store team: manager, owner | `deleteCouponController` / `deleteCoupon` | Address: `id` | Message only | access test |
 
+## P1: Sales
+
+One sale on many products. While it runs, `discountPrice` of a product (and of its sizes) is what shoppers pay, so the store, the bag and checkout need no special rule. The prices the owner typed are kept in `sale` on the product, which only the store team gets. In `POST` and `PATCH /api/products`, `discountPrice` always means the owner's own price. A clock in the API starts and ends sales by their dates, once a minute.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/sales` | Store team: viewer, manager, owner | `listSalesController` / `listSales` | None | `sales` (newest 50) with `status` (running / scheduled / ended / off), `targetName`, `productCount` | access test, `verify sales` |
+| POST | `/api/sales/preview` | Store team: viewer, manager, owner | `previewSaleController` / `previewSale` | Body: `percent`; optional `scope`, `target` | `productCount`, `cheaperAlready`, `examples`. Changes nothing | access test, `verify sales` |
+| POST | `/api/sales` | Store team: manager, owner | `createSaleController` / `createSale` | Body: `name`, `percent` (1 to 90); optional `scope` (all / category / collection), `target`, `startDate`, `endDate`, `isActive` (yes/no) | `sale` (201) | access test, `verify sales` |
+| PATCH | `/api/sales/:id` | Store team: manager, owner | `updateSaleController` / `updateSale` | Address: `id`. Body: optional `name`, `percent` (1 to 90), `scope` (all / category / collection), `target` (the category or collection), `startDate`, `endDate`, `isActive` (yes/no) | `sale` | access test, `verify sales` |
+| DELETE | `/api/sales/:id` | Store team: manager, owner | `deleteSaleController` / `deleteSale` | Address: `id` | Message only. The old prices come back first | access test, `verify sales` |
+
 ## P1: Wishlist
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |

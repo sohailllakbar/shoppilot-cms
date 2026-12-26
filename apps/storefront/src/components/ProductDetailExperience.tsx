@@ -1,5 +1,5 @@
 
-import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, responsiveImage, returnsSummary, shownSections, splitInfoBlocks, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
+import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, responsiveImage, returnsSummary, saleEndText, shownSections, splitInfoBlocks, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
 import { Await, Link, useNavigate } from "react-router-dom";
@@ -45,6 +45,7 @@ type DetailSettings = {
   storeName: string;
   currency: string;
   currencySymbol: string;
+  timezone?: string;
   deliveryFee?: number;
   freeDeliveryThreshold?: number;
   cashOnDeliveryEnabled?: boolean;
@@ -504,6 +505,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
       canBuy={canBuy}
       currentPrice={currentPrice}
       currency={currency}
+      saleEnds={hasDiscount ? saleEndText(product.saleEndsAt, settings.timezone) : ""}
       hasDiscount={hasDiscount}
       originalPrice={originalPrice}
       sku={sku}
@@ -716,6 +718,7 @@ function ProductInfoBlockRenderer({
   canBuy,
   currentPrice,
   currency,
+  saleEnds,
   hasDiscount,
   originalPrice,
   sku,
@@ -731,6 +734,7 @@ function ProductInfoBlockRenderer({
   canBuy: boolean;
   currentPrice: number;
   currency: string;
+  saleEnds: string;
   hasDiscount: boolean;
   originalPrice: number;
   sku: string;
@@ -765,6 +769,7 @@ function ProductInfoBlockRenderer({
       <div className="flex flex-wrap items-end gap-3 border-t border-slate-200 pt-5">
         <p className="text-3xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-4xl">{formatMoney(currentPrice, currency)}</p>
         {hasDiscount ? <p className="pb-1 text-sm font-semibold text-slate-500 line-through">{formatMoney(originalPrice, currency)}</p> : null}
+        {saleEnds ? <p className="w-full text-sm font-semibold text-red-700">{saleEnds}</p> : null}
       </div>
     );
   }

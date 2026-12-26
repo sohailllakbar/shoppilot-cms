@@ -26,6 +26,7 @@ import { AttributeGroupModel, AttributeDefinitionModel } from "../models/product
 import { ReturnRequestModel } from "../models/returnRequest.model.js";
 import { ReturnRequestHistoryModel } from "../models/returnRequestHistory.model.js";
 import { ReviewModel } from "../models/review.model.js";
+import { SaleModel } from "../models/sale.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ShippingZoneModel } from "../models/shippingZone.model.js";
 import { StockRequestModel } from "../models/stockRequest.model.js";
@@ -74,6 +75,7 @@ export const tenantScopedModels: Model<any>[] = [
   ReturnRequestModel,
   ReturnRequestHistoryModel,
   ReviewModel,
+  SaleModel,
   SettingsModel,
   ShippingZoneModel,
   StockRequestModel,

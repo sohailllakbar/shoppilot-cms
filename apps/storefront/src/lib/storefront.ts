@@ -39,6 +39,8 @@ export type Product = {
   category?: string | (Pick<Category, "_id" | "name" | "slug"> & { sizeChart?: SizeChart | null }) | null;
   price: number;
   discountPrice?: number | null;
+  /** The last moment of the sale this price belongs to. */
+  saleEndsAt?: string | null;
   images: string[];
   sizes?: string[];
   colors?: string[];
@@ -161,6 +163,7 @@ export type SiteSettings = {
   storeName?: string;
   currency?: string;
   currencySymbol?: string;
+  timezone?: string;
   metaTitle?: string;
   metaDescription?: string;
   ogImage?: string;

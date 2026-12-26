@@ -83,6 +83,7 @@ The hero has a draft. What you change is only for you until you publish it. The 
 
 ## Sell more
 
+- **Sales** (**Products → Sales**): make everything, one category or one collection cheaper, for example 20% until Sunday. You see the new prices before you start. When it is over, the old prices come back by themselves. Shoppers see "20% off" on the photo and the last day next to the price.
 - **Coupons** (**Products → Coupons**): for example EID10. Always set a last day.
 - **Announcement bar** (**Your website → Announcement bar**): the thin line at the very top. One short message is best. If a message opens a page that your store does not have, you see a yellow note there. Press **Choose a page** to fix it.
 - **Waiting for stock** (**Customers → Waiting for stock**): people who want something that was sold out. When it is back, one press writes to them on WhatsApp. These people want to buy, so do this first.

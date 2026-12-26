@@ -12,6 +12,14 @@ const keepMs = 60 * 1000;
 const maxAnswers = 500;
 const maxCharacters = 300_000;
 
+// One for each cache, so changes that do not come from a request can clear them too.
+const forgetters = new Set<(storeId: string | null) => void>();
+
+/** For changes made by the server itself, such as a sale that starts at midnight. */
+export const forgetPublicAnswers = (storeId: string) => {
+  for (const forget of forgetters) forget(storeId);
+};
+
 type Answer = { body: unknown; storeId: string | null; readAt: number };
 
 /**
@@ -29,6 +37,8 @@ export const createPublicCache = (now: () => number = Date.now): RequestHandler 
       if (!storeId || !answer.storeId || answer.storeId === storeId) answers.delete(key);
     }
   };
+
+  forgetters.add(forget);
 
   // A signed-in request may see more than a shopper does. Searches are too varied to be worth keeping.
   const canShare = (req: Request) => req.method === "GET" && !req.headers.authorization && !("search" in req.query) && sharedPaths.test(req.path);
