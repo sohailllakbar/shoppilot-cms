@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { getSeoPageController, getSitemapController } from "../controllers/seo.controller.js";
+import { optionalAuthenticate } from "../middleware/auth.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 
 const seoPageSchema = z.object({ query: z.object({ path: z.string().startsWith("/", "Path must start with /").max(300) }) });
@@ -9,5 +10,6 @@ const seoPageSchema = z.object({ query: z.object({ path: z.string().startsWith("
 // previews. They hold only what the page itself shows.
 export const seoRoutes = Router();
 
-seoRoutes.get("/page", validate(seoPageSchema), getSeoPageController);
+// The admin asks it whether a link of the signed-in owner leads anywhere, so it has to be their own store.
+seoRoutes.get("/page", optionalAuthenticate, validate(seoPageSchema), getSeoPageController);
 seoRoutes.get("/sitemap", getSitemapController);

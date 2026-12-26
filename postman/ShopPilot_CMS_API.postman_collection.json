@@ -837,6 +837,55 @@
           "response": []
         },
         {
+          "name": "List Products On Sale",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Every product costs less than usual', function () {",
+                  "  pm.response.json().data.items.forEach(function (product) { pm.expect(product.discountPrice).to.be.below(product.price); });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/products?page=1&limit=20&onSale=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "onSale",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Get Product Filters",
           "event": [
             {
@@ -15200,6 +15249,50 @@
                 {
                   "key": "path",
                   "value": "/"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Short Address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('A short address leads to a real page', function () {",
+                  "  const page = pm.response.json().data.page;",
+                  "  pm.expect(page.found).to.equal(true);",
+                  "  pm.expect(page.movedTo).to.match(/^\\/(collections|categories|pages|products)/);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/seo/page?path=/sale",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "seo",
+                "page"
+              ],
+              "query": [
+                {
+                  "key": "path",
+                  "value": "/sale"
                 }
               ]
             }

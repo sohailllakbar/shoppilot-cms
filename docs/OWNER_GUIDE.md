@@ -20,7 +20,7 @@ On a phone, press **Menu** at the top to open the menu.
 | --- | --- | --- |
 | Name, logo, email, phone, WhatsApp | **Settings → Store settings** | Customers trust a shop they can call. |
 | How people pay | **Settings → Store settings** | **Cash on delivery** and **Bank transfer**. For a bank transfer, write where the money goes. |
-| What delivery costs | **Settings → Delivery** | You can set a different price for some cities. |
+| What delivery costs | **Settings → Delivery** | You can set a different price for some cities. Your store's **Delivery** page shows these prices by itself. |
 | Free delivery | **Settings → Store settings**, **Free delivery from** | Say the same amount here and on your announcement bar. |
 | How many days for a return | **Settings → Store settings**, **Days to return an item** | 0 means: no returns. |
 | Your policies | **Your website → About, policies and more** | Delivery, returns, privacy. |
@@ -84,7 +84,7 @@ The hero has a draft. What you change is only for you until you publish it. The 
 ## Sell more
 
 - **Coupons** (**Products → Coupons**): for example EID10. Always set a last day.
-- **Announcement bar** (**Your website → Announcement bar**): the thin line at the very top. One short message is best.
+- **Announcement bar** (**Your website → Announcement bar**): the thin line at the very top. One short message is best. If a message opens a page that your store does not have, you see a yellow note there. Press **Choose a page** to fix it.
 - **Waiting for stock** (**Customers → Waiting for stock**): people who want something that was sold out. When it is back, one press writes to them on WhatsApp. These people want to buy, so do this first.
 - **Reviews** (**Customers → Reviews**): read them and press **Show in store**. A few honest ones with a photo sell more than ten perfect ones.
 - **Messages** (**Customers → Messages**): answer on the same day.

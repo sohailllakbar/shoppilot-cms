@@ -162,8 +162,8 @@ Core product CRUD was previously tested and working. Since then, product create/
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
-| GET | `/api/products` | Public; visitors and customers only get live content | `listProductsController` / `listProducts` | Pagination query, optional `category`, `isActive`, `isFeatured`, `search`, `minPrice`, `maxPrice`, `inStockOnly`, `soldOutOnly`, `tag`, `attribute`, `size`, `color` (several with commas), `sort` | Product `items` with populated category and `pagination`; `search` with `sort=relevance` (default) needs every word, in any order, best match first; `closestMatches: true` when only some words matched; supports storefront search/filter/sort UX | working |
-| GET | `/api/products/filters` | Public; live products only | `getProductFiltersController` / `getProductFilters` | Optional query: `category` (ObjectId), `collection` (slug) | `filters`: sizes, colors (label, hex), tags, attributes, price range | working |
+| GET | `/api/products` | Public; visitors and customers only get live content | `listProductsController` / `listProducts` | Pagination query, optional `category`, `isActive`, `isFeatured`, `search`, `minPrice`, `maxPrice`, `inStockOnly`, `soldOutOnly`, `onSale`, `tag`, `attribute`, `size`, `color` (several with commas), `sort` | Product `items` with populated category and `pagination`; `search` with `sort=relevance` (default) needs every word, in any order, best match first; `closestMatches: true` when only some words matched; supports storefront search/filter/sort UX | working |
+| GET | `/api/products/filters` | Public; live products only | `getProductFiltersController` / `getProductFilters` | Optional query: `category` (ObjectId), `collection` (slug) | `filters`: sizes, colors (label, hex), tags, attributes, price range, `hasSale` | working |
 | GET | `/api/products/slug/:slug` | Public; live products only. A signed-in owner gets their own store | `getProductBySlugController` / `getLiveProductBySlug` | Param: product slug (or ObjectId, for older links) | `product` with populated category; 404 when missing or hidden | working |
 | GET | `/api/products/:id` | Staff: `super_admin`, `store_admin` | `getProductController` / `getProductById` | Param: product ObjectId | `product` with populated category | working |
 | POST | `/api/products` | Admin: `super_admin`, `store_admin` | `createProductController` / `createProduct` | Body: product catalog fields, including newer optional structured `attributes`, customer-selectable `options`, and embedded `variants` | Created `product` | partial |
@@ -444,7 +444,7 @@ Product create/update now accepts structured `attributes`, customer-selectable `
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | GET | `/api/collections` | Public; visitors and customers only get live content | `listCollectionsController` / collection service | Pagination query, optional `search`, `isActive`, `sourceType` | Collections and pagination | untested |
-| GET | `/api/collections/slug/:slug` | Public | `getCollectionBySlugController` / collection service | Param: collection slug; pagination query; optional `sort`, `search`, `minPrice`, `maxPrice`, `size`, `color`, `category`, `inStockOnly`, `tag`, `attribute` | Collection with filtered/sorted products and pagination | working |
+| GET | `/api/collections/slug/:slug` | Public | `getCollectionBySlugController` / collection service | Param: collection slug; pagination query; optional `sort`, `search`, `minPrice`, `maxPrice`, `size`, `color`, `category`, `inStockOnly`, `onSale`, `tag`, `attribute` | Collection with filtered/sorted products and pagination | working |
 | GET | `/api/collections/:id` | Staff: `super_admin`, `store_admin` | `getCollectionController` / collection service | Param: collection ObjectId | Collection detail | untested |
 | POST | `/api/collections` | Admin: `super_admin`, `store_admin` | `createCollectionController` / collection service | Body: collection page fields, source type, linked category/products/tags, filter rules, SEO fields, display settings | Created collection | untested |
 | PATCH | `/api/collections/:id` | Admin: `super_admin`, `store_admin` | `updateCollectionController` / collection service | Param: collection ObjectId; body: editable collection page/source/filter/SEO/display fields | Updated collection | untested |
@@ -458,7 +458,7 @@ Read by the storefront web server (`apps/storefront/server`) to build page title
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
-| GET | `/api/seo/page` | Public | `getSeoPageController` / SEO service | Query: `path` (required, starts with `/`, max 300) | `page`: found, storeName, language, title, description, image, noindex, product | untested |
+| GET | `/api/seo/page` | Public. A signed-in owner gets their own store | `getSeoPageController` / SEO service | Query: `path` (required, starts with `/`, max 300) | `page`: found, movedTo, storeName, language, title, description, image, noindex, product. `movedTo` is where a short address such as `/sale` leads: the live collection, category or page of that name, else what the word means (`/products?sale=true`, `/products?sort=newest`, `/delivery`) | untested |
 | GET | `/api/seo/sitemap` | Public | `getSitemapController` / SEO service | None | `entries`: path and updatedAt for public pages | untested |
 
 ## P1: Cart

@@ -233,6 +233,7 @@ export const listProductsSchema = z.object({
     isFeatured: booleanQuerySchema,
     inStockOnly: booleanQuerySchema,
     soldOutOnly: booleanQuerySchema,
+    onSale: booleanQuerySchema,
     minPrice: z.coerce.number().min(0).optional(),
     maxPrice: z.coerce.number().min(0).optional(),
     tag: z.string().trim().min(1).max(80).optional(),

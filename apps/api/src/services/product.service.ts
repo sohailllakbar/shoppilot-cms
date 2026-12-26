@@ -3,7 +3,7 @@ import { requireStoreId } from "../context/tenant-context.js";
 import { CategoryModel } from "../models/category.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
-import { buildCatalogFilters, choiceFilters } from "../utils/catalog-filters.js";
+import { buildCatalogFilters, choiceFilters, onSaleFilter } from "../utils/catalog-filters.js";
 import { escapeRegex, rankProducts, searchPatterns } from "../utils/search.js";
 import { getLiveCollectionFilter } from "./collection.service.js";
 import { assertProductLimitNotReached } from "./plan-limit.service.js";
@@ -111,6 +111,10 @@ const buildProductFilter = (query: ListProductsQuery, search: ProductSearch | nu
 
   if (query.soldOutOnly) {
     andFilters.push({ stock: { $lte: 0 } });
+  }
+
+  if (query.onSale) {
+    andFilters.push(onSaleFilter());
   }
 
   if (query.tag) {

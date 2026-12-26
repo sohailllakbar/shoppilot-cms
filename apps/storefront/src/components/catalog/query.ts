@@ -5,6 +5,7 @@ export type CatalogParams = {
   minPrice?: string;
   maxPrice?: string;
   stock?: string;
+  sale?: string;
   size?: string;
   color?: string;
   tag?: string;
@@ -20,7 +21,7 @@ export const normaliseCatalogPage = (value?: string) => {
 };
 
 export const hasCatalogFilters = (params: CatalogParams) =>
-  Boolean(params.category || params.minPrice || params.maxPrice || params.stock || params.size || params.color || params.tag || params.attribute || (params.sort && params.sort !== "relevance" && params.sort !== "featured"));
+  Boolean(params.category || params.minPrice || params.maxPrice || params.stock || params.sale || params.size || params.color || params.tag || params.attribute || (params.sort && params.sort !== "relevance" && params.sort !== "featured"));
 
 /** The choices in the page address. Ticking several sizes sends "size" several times; they are kept as "M,L". */
 export const readCatalogParams = (request: Pick<Request, "url">): CatalogParams => {
@@ -41,6 +42,7 @@ export const buildProductCatalogQuery = (params: CatalogParams, page: number, li
   if (params.minPrice) query.set("minPrice", params.minPrice);
   if (params.maxPrice) query.set("maxPrice", params.maxPrice);
   if (params.stock === "in") query.set("inStockOnly", "true");
+  if (params.sale === "true") query.set("onSale", "true");
   if (params.size) query.set("size", params.size);
   if (params.color) query.set("color", params.color);
   if (params.tag) query.set("tag", params.tag);
@@ -57,6 +59,7 @@ export const buildCollectionCatalogQuery = (params: CatalogParams, page: number,
   if (params.minPrice) query.set("minPrice", params.minPrice);
   if (params.maxPrice) query.set("maxPrice", params.maxPrice);
   if (params.stock === "in") query.set("inStockOnly", "true");
+  if (params.sale === "true") query.set("onSale", "true");
   if (params.size) query.set("size", params.size);
   if (params.color) query.set("color", params.color);
   if (params.tag) query.set("tag", params.tag);

@@ -4,8 +4,9 @@ import { CatalogPageShell } from "../../components/catalog/CatalogPage";
 import { fallbackSettings, type ProductsLoaderData } from "./loader";
 
 export default function ProductsPage() {
-  useDocumentMeta({ title: "All products" });
   const { params, page, settingsData, productsData, categoriesData, filterOptions } = useLoaderData() as ProductsLoaderData;
+  const isSale = params.sale === "true";
+  useDocumentMeta({ title: isSale ? "Sale" : "All products" });
 
   const settings = { ...fallbackSettings, ...settingsData.settings };
   const categories = categoriesData.items.filter((category) => category.isActive !== false);
@@ -15,7 +16,7 @@ export default function ProductsPage() {
       <CatalogPageShell
         context="products"
         label="Catalog"
-        title="All Products"
+        title={isSale ? "Sale" : "All Products"}
         description={`Explore active products from ${settings.storeName}. Filter by category, price, availability, tags, and product attributes.`}
         basePath="/products"
         params={params}

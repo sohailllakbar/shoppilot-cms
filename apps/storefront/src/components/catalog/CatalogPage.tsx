@@ -62,6 +62,7 @@ function buildActiveFilters(params: CatalogParams, context: CatalogContext, acti
     chosen.forEach((value) => filters.push({ key, label: `${key === "size" ? "Size" : "Colour"}: ${value}`, value, rest: chosen.filter((item) => item !== value).join(",") }));
   });
   if (params.stock === "in") filters.push({ key: "stock", label: "In stock", value: "in" });
+  if (params.sale === "true") filters.push({ key: "sale", label: "On sale", value: "true" });
   if (params.tag) filters.push({ key: "tag", label: `Tag: ${params.tag}`, value: params.tag });
   if (params.attribute) filters.push({ key: "attribute", label: humanizeAttribute(params.attribute), value: params.attribute });
   if (params.sort && params.sort !== "relevance" && params.sort !== "featured") filters.push({ key: "sort", label: sortOptions.find((option) => option.value === params.sort)?.label ?? params.sort, value: params.sort });
@@ -157,7 +158,7 @@ export function CatalogPageShell({
                   {totalPages > 1 ? <CatalogPagination basePath={basePath} params={params} page={page} totalPages={totalPages} /> : null}
                 </>
               ) : (
-                <CatalogEmptyState term={context === "search" ? params.q : undefined} hasFilters={filterCount > 0} isPastTheEnd={total > 0} isWholeShop={context === "products"} clearHref={context === "search" && params.q ? `/search?q=${encodeURIComponent(params.q)}` : basePath} />
+                <CatalogEmptyState term={context === "search" ? params.q : undefined} hasFilters={filterCount > 0} isOnlySale={params.sale === "true" && filterCount === 1} isPastTheEnd={total > 0} isWholeShop={context === "products"} clearHref={context === "search" && params.q ? `/search?q=${encodeURIComponent(params.q)}` : basePath} />
               )}
             </div>
           </>
@@ -226,11 +227,17 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
         </div>
       </FilterSection>
 
-      <FilterSection title="Availability">
+      <FilterSection title="Show">
         <label className="flex min-h-12 items-center gap-3 rounded-2xl border border-slate-200 bg-[#fbfaf8] px-4 py-3 text-sm font-semibold text-slate-700">
           <input name="stock" type="checkbox" value="in" defaultChecked={params.stock === "in"} className="h-4 w-4 accent-brand-ink" />
           In stock only
         </label>
+        {filterOptions.hasSale || params.sale === "true" ? (
+          <label className="mt-2 flex min-h-12 items-center gap-3 rounded-2xl border border-slate-200 bg-[#fbfaf8] px-4 py-3 text-sm font-semibold text-slate-700">
+            <input name="sale" type="checkbox" value="true" defaultChecked={params.sale === "true"} className="h-4 w-4 accent-brand-ink" />
+            On sale only
+          </label>
+        ) : null}
       </FilterSection>
 
       {filterOptions.tags.length ? (
@@ -261,7 +268,7 @@ function CatalogSortDropdown({ context, basePath, params }: { context: CatalogCo
   const defaultSort = context === "search" ? "relevance" : "featured";
   return (
     <Form action={basePath} className="min-w-0">
-      {(["q", "category", "minPrice", "maxPrice", "stock", "size", "color", "tag", "attribute"] as (keyof CatalogParams)[]).map((key) => (
+      {(["q", "category", "minPrice", "maxPrice", "stock", "sale", "size", "color", "tag", "attribute"] as (keyof CatalogParams)[]).map((key) => (
         params[key] ? <input key={key} type="hidden" name={key} value={params[key]} /> : null
       ))}
       <label className="sr-only" htmlFor="catalog-sort">Sort products</label>
@@ -310,14 +317,16 @@ function CatalogPagination({ basePath, params, page, totalPages }: { basePath: s
 }
 
 /** Says why nothing is shown, and offers only the ways out that help. */
-function CatalogEmptyState({ term, hasFilters, isPastTheEnd, isWholeShop, clearHref }: { term?: string; hasFilters: boolean; isPastTheEnd: boolean; isWholeShop: boolean; clearHref: string }) {
+function CatalogEmptyState({ term, hasFilters, isOnlySale, isPastTheEnd, isWholeShop, clearHref }: { term?: string; hasFilters: boolean; isOnlySale: boolean; isPastTheEnd: boolean; isWholeShop: boolean; clearHref: string }) {
   const [title, description] = isPastTheEnd
     ? ["There are no more products", "You have reached the end of this list."]
-    : hasFilters
-      ? ["Nothing matches these filters", "Remove a filter, or look at all products."]
-      : term
-        ? [`No results for "${term}"`, "Try another word, or look at all products."]
-        : ["New pieces are on their way", "There is nothing here yet. Please look again soon."];
+    : isOnlySale
+      ? ["Nothing is on sale right now", "Please look again soon, or clear the filter to see everything."]
+      : hasFilters
+        ? ["Nothing matches these filters", "Remove a filter, or look at all products."]
+        : term
+          ? [`No results for "${term}"`, "Try another word, or look at all products."]
+          : ["New pieces are on their way", "There is nothing here yet. Please look again soon."];
   const isEmptyShop = isWholeShop && !hasFilters && !isPastTheEnd;
 
   return (

@@ -48,6 +48,9 @@ export const choiceFilters = (query: { size?: string; color?: string }): QueryFi
   ];
 };
 
+/** Products a shopper pays less for than the usual price. */
+export const onSaleFilter = (): QueryFilter<Product> => ({ discountPrice: { $gte: 0 }, $expr: { $lt: ["$discountPrice", "$price"] } });
+
 type FilterableProduct = {
   price: number;
   discountPrice?: number | null;
@@ -128,6 +131,7 @@ export const buildCatalogFilters = (products: FilterableProduct[]) => {
     colors: collect("color").sort((left, right) => right.count - left.count || left.label.localeCompare(right.label)).slice(0, 24).map(({ label, hex }) => ({ label, hex })),
     tags: [...tags.values()].sort((left, right) => left.localeCompare(right)).slice(0, 16).map((tag) => ({ label: tag, value: tag })),
     attributes: [...attributes.values()].slice(0, 16),
-    price: prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null
+    price: prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null,
+    hasSale: products.some((product) => product.discountPrice != null && product.discountPrice < product.price)
   };
 };

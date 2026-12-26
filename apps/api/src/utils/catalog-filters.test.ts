@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCatalogFilters, choiceFilters, splitChoices } from "./catalog-filters.js";
+import { buildCatalogFilters, choiceFilters, onSaleFilter, splitChoices } from "./catalog-filters.js";
 
 const variant = (size: string, stock: number) => ({ enabled: true, stock, optionValues: [{ optionLabel: "Size", valueLabel: size }] });
 
@@ -19,6 +19,14 @@ describe("catalog filters", () => {
     expect(filters.colors).toEqual([{ label: "Black", hex: "#111111" }, { label: "Red", hex: "" }]);
     expect(filters.price).toEqual({ min: 50, max: 200 });
     expect(buildCatalogFilters([]).price).toBeNull();
+  });
+
+  it("offers \"on sale\" only when a shopper really pays less", () => {
+    const hasSale = (...prices: Array<[price: number, discountPrice?: number | null]>) => buildCatalogFilters(prices.map(([price, discountPrice]) => ({ price, discountPrice }))).hasSale;
+    expect(hasSale([100], [100, null], [100, 100])).toBe(false);
+    expect(hasSale([100], [100, 90])).toBe(true);
+    // null is less than every number for the database, so it has to be left out by name.
+    expect(onSaleFilter()).toEqual({ discountPrice: { $gte: 0 }, $expr: { $lt: ["$discountPrice", "$price"] } });
   });
 
   it("reads the chosen sizes and colours", () => {

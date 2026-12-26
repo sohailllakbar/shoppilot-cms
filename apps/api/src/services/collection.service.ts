@@ -3,7 +3,7 @@ import { CategoryModel } from "../models/category.model.js";
 import { CollectionModel, type Collection } from "../models/collection.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
-import { choiceFilters } from "../utils/catalog-filters.js";
+import { choiceFilters, onSaleFilter } from "../utils/catalog-filters.js";
 import { escapeRegex } from "../utils/search.js";
 import type { CreateCollectionInput, GetCollectionBySlugQuery, ListCollectionsQuery, UpdateCollectionInput } from "../validators/collection.validation.js";
 
@@ -138,6 +138,7 @@ const applyRuntimeProductFilters = (filter: QueryFilter<Product>, query: GetColl
   if (query.category) andFilters.push({ category: query.category });
   andFilters.push(...choiceFilters(query));
   if (query.inStockOnly) andFilters.push({ stock: { $gt: 0 } });
+  if (query.onSale) andFilters.push(onSaleFilter());
   if (query.tag) andFilters.push({ tags: new RegExp(escapeRegex(query.tag), "i") });
 
   const attributeFilter = parseAttributeFilter(query.attribute);

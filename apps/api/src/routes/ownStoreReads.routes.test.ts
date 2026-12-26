@@ -4,7 +4,7 @@ import express from "express";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
 /**
- * Two public answers that the admin preview shows too. The admin sends only its sign-in and no store
+ * Public answers that the admin uses too. The admin sends only its sign-in and no store
  * name, so without reading it these routes would answer with the default store's data.
  */
 vi.stubEnv("CLIENT_URL", "http://localhost:3000");
@@ -33,6 +33,11 @@ vi.mock("../services/shipping.service.js", async (original) => ({
   listActiveShippingZones: async () => ({ store: await askedStore() })
 }));
 
+vi.mock("../services/seo.service.js", async (original) => ({
+  ...(await original<object>()),
+  getSeoPage: async () => ({ store: await askedStore() })
+}));
+
 let server: Server;
 let base = "";
 let token = "";
@@ -41,19 +46,21 @@ beforeAll(async () => {
   const { tenantContextMiddleware } = await import("../middleware/tenant-context.middleware.js");
   const { productRouter } = await import("./product.routes.js");
   const { shippingRoutes } = await import("./shipping.routes.js");
+  const { seoRoutes } = await import("./seo.routes.js");
   token = (await import("../utils/jwt.js")).signAuthToken({ userId: owner.id, role: owner.role, storeId: ownStoreId });
 
   const app = express();
   app.use(tenantContextMiddleware);
   app.use("/api/products", productRouter);
   app.use("/api/shipping", shippingRoutes);
+  app.use("/api/seo", seoRoutes);
   server = app.listen(0);
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 }, 60_000);
 
 afterAll(() => new Promise((done) => server.close(done)));
 
-it.each(["/api/products/slug/lawn-dress", "/api/shipping/zones/active"])("%s answers an owner with their own store", async (path) => {
+it.each(["/api/products/slug/lawn-dress", "/api/shipping/zones/active", "/api/seo/page?path=/sale"])("%s answers an owner with their own store", async (path) => {
   const read = async (headers: Record<string, string>) => JSON.stringify(await (await fetch(base + path, { headers })).json());
 
   expect(await read({ authorization: `Bearer ${token}` })).toContain(ownStoreId);

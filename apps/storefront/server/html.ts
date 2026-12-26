@@ -3,6 +3,8 @@ import { responsiveImage } from "@shoppilot/shared";
 /** The answer of GET /api/seo/page. */
 export type SeoPage = {
   found: boolean;
+  /** A short address such as /sale leads to this page. Not there when the API is an older version. */
+  movedTo?: string;
   storeName: string;
   language: string;
   title: string;
