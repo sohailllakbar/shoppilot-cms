@@ -9,6 +9,12 @@ import {
 
 type PricedProduct = OptionedProduct & { price: number; discountPrice?: number | null; sku?: string };
 
+/** "20% off", or nothing when the price is the usual one. */
+export const savingsText = (price: number, discountPrice?: number | null) => {
+  const percent = discountPrice != null && price > 0 ? Math.round(((price - discountPrice) / price) * 100) : 0;
+  return percent > 0 ? `${percent}% off` : "";
+};
+
 /** What the product page says about price and stock, for the choices made so far. */
 export const productView = (
   product: PricedProduct,
@@ -26,7 +32,6 @@ export const productView = (
   const priced = variant?.price != null ? { price: variant.price, discountPrice: variant.discountPrice } : product;
   const hasDiscount = priced.discountPrice != null;
   const price = priced.discountPrice ?? priced.price;
-  const percent = hasDiscount && priced.price > 0 ? Math.round(((priced.price - price) / priced.price) * 100) : 0;
 
   const stock = variant?.stock ?? product.stock;
   const lowStockFrom = settings.productPageShowLowStockMessage === false ? 0 : Math.max(0, settings.productPageLowStockThreshold ?? 5);
@@ -39,7 +44,7 @@ export const productView = (
     price,
     originalPrice: priced.price,
     hasDiscount,
-    savingsLabel: percent > 0 ? `${percent}% off` : "",
+    savingsLabel: savingsText(priced.price, priced.discountPrice),
     sku: variant?.sku || product.sku || "",
     stock,
     stockLabel: !canBuy ? "Sold out" : needsChoice ? "In stock" : `${stock} in stock`,

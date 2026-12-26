@@ -19,12 +19,14 @@ export type SeoPage = {
     currency: string;
     inStock: boolean;
     rating: null | { average: number; count: number };
+    /** Every size and colour. Not there when the API is an older version. */
+    variants?: Array<{ id: string; price: number; inStock: boolean }>;
   };
 };
 
-const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-const absolute = (url: string, origin: string) => {
+export const absolute = (url: string, origin: string) => {
   try {
     const resolved = new URL(url, origin);
     return /^https?:$/.test(resolved.protocol) ? resolved.toString() : "";
@@ -36,14 +38,14 @@ const absolute = (url: string, origin: string) => {
 // WhatsApp leaves the photo out of a preview when the file is too heavy.
 const previewImageWidth = 800;
 
-const productData = (product: NonNullable<SeoPage["product"]>, page: SeoPage, origin: string, url: string) => ({
+const productData = (product: NonNullable<SeoPage["product"]>, page: SeoPage, origin: string, url: string, variant?: { id: string; price: number; inStock: boolean }) => ({
   "@context": "https://schema.org",
   "@type": "Product",
   name: product.name,
   ...(page.description ? { description: page.description } : {}),
   ...(product.sku ? { sku: product.sku } : {}),
   image: product.images.map((image) => absolute(image, origin)).filter(Boolean),
-  offers: { "@type": "Offer", url, price: product.price, priceCurrency: product.currency, availability: `https://schema.org/${product.inStock ? "InStock" : "OutOfStock"}` },
+  offers: { "@type": "Offer", url: variant ? `${url}?variant=${encodeURIComponent(variant.id)}` : url, price: (variant ?? product).price, priceCurrency: product.currency, availability: `https://schema.org/${(variant ?? product).inStock ? "InStock" : "OutOfStock"}` },
   ...(product.rating ? { aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating.average, reviewCount: product.rating.count } } : {})
 });
 
@@ -52,7 +54,7 @@ const productData = (product: NonNullable<SeoPage["product"]>, page: SeoPage, or
  * link previews of WhatsApp and Facebook, which do not run the app. The app then updates the very
  * same tags as the shopper moves around (see src/lib/useDocumentMeta.ts).
  */
-export const describePage = (indexHtml: string, page: SeoPage, origin: string, path: string) => {
+export const describePage = (indexHtml: string, page: SeoPage, origin: string, path: string, variantId?: string | null) => {
   const url = `${origin}${path}`;
   const image = page.image ? absolute(responsiveImage(page.image, [previewImageWidth], previewImageWidth).src, origin) : "";
   const meta = (kind: "name" | "property", key: string, value: string) => (value ? `<meta ${kind}="${key}" content="${escapeHtml(value)}" />` : "");
@@ -69,7 +71,7 @@ export const describePage = (indexHtml: string, page: SeoPage, origin: string, p
     page.noindex ? meta("name", "robots", "noindex, nofollow") : "",
     `<link rel="canonical" href="${escapeHtml(url)}" />`,
     // "<" is escaped so that a product name can never close the script.
-    page.product && !page.noindex ? `<script type="application/ld+json">${JSON.stringify(productData(page.product, page, origin, url)).replace(/</g, "\\u003c")}</script>` : ""
+    page.product && !page.noindex ? `<script type="application/ld+json">${JSON.stringify(productData(page.product, page, origin, url, page.product.variants?.find((variant) => variant.id === variantId))).replace(/</g, "\\u003c")}</script>` : ""
   ].filter(Boolean);
   const language = /^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(page.language) ? page.language : "en";
 

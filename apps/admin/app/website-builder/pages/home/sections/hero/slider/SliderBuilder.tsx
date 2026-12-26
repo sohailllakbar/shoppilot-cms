@@ -2,6 +2,7 @@
 
 import { configFromLegacySlider, normalizeSliderConfig, sliderAdvisories, sliderPublishProblems, type LegacySliderFields, type SliderConfig } from "@shoppilot/shared";
 import { useMemo, useState } from "react";
+import { OfferWarning } from "../../../../../../components/OfferWarning";
 import { BuilderLoadError, BuilderLoading, BuilderToolbar, ConflictBanner, ProblemsBanner, PublishDialog } from "../../../../../hero-kit/BuilderChrome";
 import { Notice, Segmented } from "../../../../../hero-kit/controls";
 import { useDraftWorkflow, useLoadedState } from "../../../../../hero-kit/useDraftWorkflow";
@@ -78,6 +79,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
         />
 
         {workflow.conflict ? <ConflictBanner /> : null}
+        <OfferWarning content={config} className="border-b px-4 py-2.5 text-xs leading-5" />
         {workflow.problems.length ? <ProblemsBanner problems={workflow.problems} /> : null}
 
         <div className="grid min-w-0 lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)]">

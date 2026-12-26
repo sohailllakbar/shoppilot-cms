@@ -107,6 +107,10 @@ export type StoreSettings = {
   cashOnDeliveryEnabled: boolean;
   onlinePaymentEnabled: boolean;
   bankTransferEnabled: boolean;
+  metaPixelId?: string;
+  tiktokPixelId?: string;
+  googleAnalyticsId?: string;
+  askBeforeTracking?: boolean;
   bankTransferDetails?: string;
   maintenanceMode: boolean;
   maintenanceMessage: string;

@@ -56,6 +56,7 @@ import { PreviewCanvas } from "./PreviewCanvas";
 import { ResponsivePanel } from "./ResponsivePanel";
 import { GuidedMode } from "./GuidedMode";
 import { analyzeImageUrl } from "../../../../../hero-kit/analyzeImage";
+import { OfferWarning } from "../../../../../../components/OfferWarning";
 import { PublishDialog } from "../../../../../hero-kit/BuilderChrome";
 import { BuilderActions } from "../../../../../hero-kit/BuilderChrome";
 import { VersionHistory, type HeroVersion } from "../../../../../hero-kit/VersionHistory";
@@ -448,6 +449,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
           </div>
         ) : null}
 
+        <OfferWarning content={config} className="border-b px-4 py-2.5 text-xs leading-5" />
         {problems.length ? (
           <div className="border-b border-red-500/30 bg-red-500/10 px-4 py-2.5" role="alert">
             <p className="text-xs font-semibold text-red-200">Before you can publish:</p>

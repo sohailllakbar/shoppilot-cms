@@ -59,7 +59,7 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
     }
     setIsSaving(true);
     try {
-      await addToBag({ product: product._id, quantity: 1, selectedOptions: snapshots, selectedVariantId: variant?.id ?? "" });
+      await addToBag({ product: product._id, quantity: 1, selectedOptions: snapshots, selectedVariantId: variant?.id ?? "" }, { name: product.name, price });
       onClose();
       notifyCartUpdated();
       notifyCartAdded();

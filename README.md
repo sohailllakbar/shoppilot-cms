@@ -70,6 +70,20 @@ You need [Node.js](https://nodejs.org) 20.19 or newer, and a MongoDB database.
 6. Open http://localhost:3001, sign in and make a store under **Client stores**. With the short name `noor`, the store opens at http://noor.localhost:3000.
    To open it at http://localhost:3000 as well, put its id in `DEFAULT_STORE_ID` in `apps/api/.env` and start again. The id is the last part of the address of the store's page in the admin.
 
+## A demo shop to show
+
+This makes a full shop with products, a sale, a designed home page, reviews, customers and two months of orders. It prints the addresses and a password, which you see only once:
+
+```powershell
+pnpm --filter @shoppilot/api run demo-shop --name "Name of the client"
+```
+
+- Run it again before every meeting: you get a fresh shop, with new dates and a new password.
+- Take it away with `pnpm --filter @shoppilot/api run demo-shop:remove`. Add `--slug other-name` to both commands to have more than one.
+- It works in the database of `apps/api/.env`. It only changes shops that it made itself; for the name of a real shop it stops and changes nothing.
+- Nothing is sent to the made-up customers, and search engines are asked to leave the demo out.
+- The photos come from [Unsplash](https://unsplash.com/license) and are there to show the design. A real shop needs photos of its own products.
+
 ## Check your work
 
 ```powershell

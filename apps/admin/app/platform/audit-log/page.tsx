@@ -18,6 +18,7 @@ const actionFilters: Array<{ value: "" | AuditLogAction; label: string }> = [
   { value: "store.reactivated", label: "Store reactivated" },
   { value: "store.deleted", label: "Store deleted" },
   { value: "store.admin_created", label: "Admin created" },
+  { value: "store.admin_updated", label: "Admin changed" },
   { value: "store.admin_password_reset", label: "Password reset" },
   { value: "store.impersonation_started", label: "Impersonation started" }
 ];

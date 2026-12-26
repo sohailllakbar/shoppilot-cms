@@ -34,6 +34,8 @@ const storeSchema = new Schema(
       default: "free",
       required: true
     },
+    /** Made by the demo-shop command, which only ever changes or removes shops with this mark. */
+    isDemo: { type: Boolean, default: false },
     owner: {
       type: Schema.Types.ObjectId,
       ref: "User",

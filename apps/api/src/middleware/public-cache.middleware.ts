@@ -3,7 +3,7 @@ import { getTenantContext } from "../context/tenant-context.js";
 
 // What every shopper sees the same. Carts, orders, delivery, tax and staff pages are never kept.
 const sharedPaths =
-  /^\/api\/(settings|navigation(\/active)?|categories(\/slug\/[^/]+)?|collections(\/slug\/[^/]+)?|products(\/filters|\/slug\/[^/]+)?|banners(\/active)?|page-sections(\/active)?|pages(\/slug\/[^/]+)?|faqs(\/active)?|reviews\/(testimonials|product\/[^/]+)|seo\/(page|sitemap)|cms\/announcement-bar|cms\/public\/.+)\/?$/;
+  /^\/api\/(settings|navigation(\/active)?|categories(\/slug\/[^/]+)?|collections(\/slug\/[^/]+)?|products(\/filters|\/slug\/[^/]+)?|banners(\/active)?|page-sections(\/active)?|pages(\/slug\/[^/]+)?|faqs(\/active)?|reviews\/(testimonials|product\/[^/]+)|seo\/(page|product-feed|sitemap)|cms\/announcement-bar|cms\/public\/.+)\/?$/;
 
 // Sent by shoppers all day, and change nothing that other shoppers see. Not checkout: an order lowers the stock.
 const privateWrites = /^\/api\/(auth|cart|wishlist|newsletter|contact|notifications|orders\/track|stock-requests|coupons\/validate|tax|uploads)(\/|$)/;
@@ -11,6 +11,14 @@ const privateWrites = /^\/api\/(auth|cart|wishlist|newsletter|contact|notificati
 const keepMs = 60 * 1000;
 const maxAnswers = 500;
 const maxCharacters = 300_000;
+
+// One for each cache, so changes that do not come from a request can clear them too.
+const forgetters = new Set<(storeId: string | null) => void>();
+
+/** For changes made by the server itself, such as a sale that starts at midnight. */
+export const forgetPublicAnswers = (storeId: string) => {
+  for (const forget of forgetters) forget(storeId);
+};
 
 type Answer = { body: unknown; storeId: string | null; readAt: number };
 
@@ -29,6 +37,8 @@ export const createPublicCache = (now: () => number = Date.now): RequestHandler 
       if (!storeId || !answer.storeId || answer.storeId === storeId) answers.delete(key);
     }
   };
+
+  forgetters.add(forget);
 
   // A signed-in request may see more than a shopper does. Searches are too varied to be worth keeping.
   const canShare = (req: Request) => req.method === "GET" && !req.headers.authorization && !("search" in req.query) && sharedPaths.test(req.path);

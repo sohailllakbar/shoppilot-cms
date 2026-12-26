@@ -1,4 +1,4 @@
-import type { SizeChart } from "@shoppilot/shared";
+import type { SizeChart, TrackingSettings } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { readFirstAnswers } from "./firstAnswers";
 import { resolveStoreSlugFromHost, storeSlugHeaderName } from "./store-slug";
@@ -39,6 +39,8 @@ export type Product = {
   category?: string | (Pick<Category, "_id" | "name" | "slug"> & { sizeChart?: SizeChart | null }) | null;
   price: number;
   discountPrice?: number | null;
+  /** The last moment of the sale this price belongs to. */
+  saleEndsAt?: string | null;
   images: string[];
   sizes?: string[];
   colors?: string[];
@@ -161,6 +163,7 @@ export type SiteSettings = {
   storeName?: string;
   currency?: string;
   currencySymbol?: string;
+  timezone?: string;
   metaTitle?: string;
   metaDescription?: string;
   ogImage?: string;
@@ -181,7 +184,8 @@ export type SiteSettings = {
   isStoreActive?: boolean;
   maintenanceMode?: boolean;
   maintenanceMessage?: string;
-};
+  privacyPolicyUrl?: string;
+} & TrackingSettings;
 
 /** The address shoppers can write to. A new shop still has a sample one, which must never be shown. */
 export const shopEmail = (settings: Pick<SiteSettings, "supportEmail" | "storeEmail">) =>

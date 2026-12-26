@@ -1,4 +1,5 @@
 import { clearCustomerToken, getCustomerToken, getStorefrontStorageItem, removeStorefrontStorageItem, requestStorefrontApi, saveCustomerToken, setStorefrontStorageItem, StorefrontApiError } from "./storefront";
+import { trackMoment } from "./tracking";
 
 const guestBagKey = "shoppilot_guest_bag";
 
@@ -35,10 +36,14 @@ const sendItem = async (item: BagItem) => {
 
 let lastAdd: Promise<unknown> = Promise.resolve();
 
-/** Works with or without an account. One at a time, so two quick taps cannot start two guest bags. */
-export const addToBag = (item: BagItem) => {
+/**
+ * Works with or without an account. One at a time, so two quick taps cannot start two guest bags.
+ * With the name and price, the owner's ads learn that it was added.
+ */
+export const addToBag = (item: BagItem, about?: { name: string; price: number }) => {
   const add = lastAdd.then(() => sendItem(item));
   lastAdd = add.catch(() => undefined);
+  if (about) void add.then(() => trackMoment({ kind: "add", lines: [{ id: item.product, quantity: item.quantity, ...about }] }), () => undefined);
   return add;
 };
 

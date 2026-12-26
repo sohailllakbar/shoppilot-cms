@@ -242,8 +242,15 @@ PATCH  /api/reviews/:id/status                                    manager owner
 GET    /api/reviews/product/:productId                            everybody
 POST   /api/reviews/staff                                         manager owner
 GET    /api/reviews/testimonials                                  everybody
+POST   /api/sales                                                 manager owner
+GET    /api/sales                                                 viewer manager owner
+DELETE /api/sales/:id                                             manager owner
+PATCH  /api/sales/:id                                             manager owner
+GET    /api/sales/offers                                          viewer manager owner
+POST   /api/sales/preview                                         viewer manager owner
 GET    /api/search                                                viewer staff manager owner
 GET    /api/seo/page                                              everybody
+GET    /api/seo/product-feed                                      everybody
 GET    /api/seo/sitemap                                           everybody
 GET    /api/settings                                              everybody
 PATCH  /api/settings                                              manager owner
@@ -287,6 +294,10 @@ PATCH  /api/tax/rules/:id                                         manager owner
 PATCH  /api/tax/rules/:id/status                                  manager owner
 GET    /api/tax/rules/active                                      everybody
 GET    /api/tax/summary                                           manager owner
+GET    /api/team                                                  owner
+POST   /api/team                                                  owner
+PATCH  /api/team/:id                                              owner
+POST   /api/team/:id/new-password                                 owner
 POST   /api/uploads/image                                         manager owner
 DELETE /api/wishlist                                              customer viewer staff manager owner platform
 GET    /api/wishlist                                              customer viewer staff manager owner platform

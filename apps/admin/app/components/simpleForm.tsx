@@ -12,7 +12,7 @@ export function RowButton({ children, onClick, disabled = false, danger = false 
 
 const controlClass = "w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm";
 
-type InputProps = { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string; numeric?: boolean; type?: "text" | "password"; autoComplete?: string };
+type InputProps = { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string; numeric?: boolean; type?: "text" | "password" | "email"; autoComplete?: string };
 
 export function Input({ label, hint, value, onChange, placeholder, numeric = false, type, autoComplete }: InputProps) {
   return (

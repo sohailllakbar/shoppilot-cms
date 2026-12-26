@@ -157,6 +157,12 @@ export const resolveVariantForSelection = (product: OptionedProduct, optionSnaps
   return variants.find((variant) => variant.optionSignature === signature) ?? null;
 };
 
+/** What to choose for one exact size and colour, for a link that leads to it. Empty when it is not sold. */
+export const selectionOfVariant = (product: OptionedProduct, options: NormalizedProductOption[], variantId: string | null | undefined): Record<string, string> => {
+  const variant = variantId ? product.variants?.find((item) => item.id === variantId && item.enabled !== false) : undefined;
+  return Object.fromEntries((variant?.optionValues ?? []).filter(({ optionId, valueId }) => options.some((option) => option.id === optionId && option.choices.some((choice) => choice.id === valueId && choice.enabled))).map(({ optionId, valueId }) => [optionId, valueId]));
+};
+
 export const hasVariantMatrix = (product: OptionedProduct) => Boolean(product.variants?.some((variant) => variant.enabled !== false));
 
 /** Only a choice with no alternative is filled in, so nobody orders a size they did not pick. */

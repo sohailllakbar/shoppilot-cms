@@ -7,6 +7,7 @@ import { forgetShopper, getShopperToken, isExpiredShopper } from "../../lib/bag"
 import { getCustomerToken, paymentOptions, requestStorefrontApi, StorefrontApiError, formatMoney as formatStoreMoney, setStorefrontStorageItem, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
 import { CheckoutPaused } from "../../components/StoreClosed";
 import { StorePhoto } from "../../components/StorePhoto";
+import { trackMoment } from "../../lib/tracking";
 
 type CheckoutItem = {
   product: string;
@@ -59,6 +60,10 @@ type CheckoutOrder = {
   customerEmail: string;
   customerPhone: string;
   shippingAddress: string;
+  items: CheckoutItem[];
+  deliveryFee: number;
+  taxTotal?: number;
+  couponCode?: string | null;
   totalAmount: number;
   status: string;
   paymentStatus: string;
@@ -82,6 +87,8 @@ const emptySummary: CheckoutSummary = {
   tax: { lines: [], byCity: false, byPayment: false },
   delivery: { cityNeeded: false, cashOnDelivery: true, estimatedDays: "", problem: "", cities: [] }
 };
+
+const trackedLines = (items: Array<{ product: string; name: string; price: number; quantity: number }>) => items.map(({ product, name, price, quantity }) => ({ id: product, name, price, quantity }));
 
 export default function CheckoutPage() {
   useDocumentMeta({ title: "Checkout", noindex: true });
@@ -111,6 +118,7 @@ export default function CheckoutPage() {
   const paymentMethod = methods.some((method) => method.value === form.paymentMethod) ? form.paymentMethod : methods[0]?.value ?? "";
 
   const latestRequest = useRef(0);
+  const hasReportedStart = useRef(false);
   // The code in the total on screen, and the one the shopper asked for last. The city's total may be
   // asked for while the code is still on its way, so it has to carry the same code.
   const appliedCoupon = useRef("");
@@ -136,6 +144,10 @@ export default function CheckoutPage() {
       // A slow answer for the previous city must not replace the newer one.
       if (request !== latestRequest.current) return;
       setSummary(response.data ?? emptySummary);
+      if (response.data && !hasReportedStart.current) {
+        hasReportedStart.current = true;
+        trackMoment({ kind: "checkout", lines: trackedLines(response.data.items) });
+      }
       if (coupon && (isApplying || coupon !== appliedCoupon.current)) setMessage("Discount code applied.");
       appliedCoupon.current = coupon;
     } catch (summaryError) {
@@ -238,7 +250,11 @@ export default function CheckoutPage() {
         })
       }, token);
       const order = response.data?.order;
-      if (order) setStorefrontStorageItem("shoppilot_last_order", JSON.stringify(order));
+      if (order) {
+        setStorefrontStorageItem("shoppilot_last_order", JSON.stringify(order));
+        // Here and not on the thank-you page, which people open again.
+        trackMoment({ kind: "order", lines: trackedLines(order.items), orderId: order._id, total: order.totalAmount, delivery: order.deliveryFee, tax: order.taxTotal ?? 0, coupon: order.couponCode });
+      }
       notifyCartUpdated();
       navigate(`/order-success${order?._id ? `?order=${order._id}` : ""}`);
     } catch (checkoutError) {

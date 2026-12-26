@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { promisedPercent } from "@shoppilot/shared";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { useAdminToast } from "../components/AdminToast";
@@ -118,6 +120,9 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
   const price = Number(form.price);
   const salePrice = Number(form.discountPrice);
   const saving = form.discountPrice && salePrice > 0 && salePrice < price ? Math.round(((price - salePrice) / price) * 100) : 0;
+  // Shoppers see this label on the photo, right next to the real discount.
+  const labelPercent = promisedPercent(form.saleLabel);
+  const isLabelTrue = labelPercent <= Math.max(saving, product?.sale?.percent ?? 0);
   const messageFor = (field: Problem["field"]) => (problem?.field === field ? problem.message : "");
 
   return (
@@ -133,9 +138,16 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
         <Field name="category" problem={messageFor("category")}><CategoryField categories={categories} value={form.category} onChange={(category) => change({ category })} onCreated={(category) => { setCategories((current) => [...(current ?? []), category]); change({ category: category._id }); }} /></Field>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field name="price" problem={messageFor("price")}><Input numeric label={`Price (${symbol})`} value={form.price} onChange={(value) => change({ price: value })} /></Field>
-          <Field name="discountPrice" problem={messageFor("discountPrice")}><Input numeric label={`Sale price (${symbol}, optional)`} hint={saving ? `Shoppers pay ${formatMoney(salePrice)} and save ${saving}%.` : "Leave this empty when there is no sale."} value={form.discountPrice} onChange={(value) => change({ discountPrice: value })} /></Field>
+          <Field name="discountPrice" problem={messageFor("discountPrice")}><Input numeric label={product?.sale ? `Its own sale price (${symbol}, optional)` : `Sale price (${symbol}, optional)`} hint={product?.sale ? (form.discountPrice ? "It has this price again when the sale is over." : "Empty: after the sale it has its normal price again.") : saving ? `Shoppers pay ${formatMoney(salePrice)} and save ${saving}%.` : "Leave this empty when there is no sale."} value={form.discountPrice} onChange={(value) => change({ discountPrice: value })} /></Field>
         </div>
       </Section>
+
+      {product?.sale ? (
+        <p className="rounded-2xl border border-sky-900/60 bg-sky-950/40 px-4 py-3 text-sm leading-6 text-sky-200">
+          This product is in your sale <b>{product.sale.name}</b> ({product.sale.percent}% off), so shoppers pay {formatMoney(product.discountPrice ?? product.price)} now.{" "}
+          <Link href="/sales" className="font-semibold underline underline-offset-4">See your sales</Link>
+        </p>
+      ) : null}
 
       <Section title="Sizes, colours and stock" text="Tap what you sell. Leave this empty if there is only one kind, like a bag.">
         <Field name="options" problem={messageFor("options")}><OptionsSection form={form} onChange={change} /></Field>
@@ -152,7 +164,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
       <details className="group rounded-3xl border border-zinc-800 bg-zinc-950">
         <summary className="flex min-h-14 cursor-pointer items-center px-4 text-lg font-semibold text-white sm:px-6">More settings<span className="ml-3 text-sm font-normal text-zinc-400">You can leave these alone</span></summary>
         <div className="grid gap-5 px-4 pb-6 sm:px-6 md:grid-cols-2">
-          <Input label="Label on the photo" placeholder="For example: New" value={form.saleLabel} onChange={(saleLabel) => change({ saleLabel })} />
+          <Input label="Label on the photo" hint={isLabelTrue ? undefined : `This says ${labelPercent}%, but this product is ${saving ? `only ${saving}% cheaper` : "not reduced"}. The real discount shows on the photo by itself, so you can leave this empty.`} placeholder="For example: New" value={form.saleLabel} onChange={(saleLabel) => change({ saleLabel })} />
           <Input label="Search words" hint="Words shoppers may search for, with commas between them." placeholder="eid, wedding, summer" value={form.tags} onChange={(tags) => change({ tags })} />
           <Input label="Product code (SKU)" hint={product ? undefined : "Leave this empty and a code is made for you."} value={form.sku} onChange={(sku) => change({ sku })} />
           <Input label="Web address" hint={product ? "If you change this, links you shared before stop working." : `Leave this empty for: /products/${form.name.trim() ? newSlug(form.name) : "name-of-the-product"}`} value={form.slug} onChange={(slug) => change({ slug: slug.endsWith("-") ? `${slugify(slug)}-` : slugify(slug) })} />

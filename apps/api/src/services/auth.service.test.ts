@@ -14,8 +14,12 @@ const person = (role: string, password: string) => ({
 });
 
 const signIn = (user: ReturnType<typeof person>, password: string) => {
-  vi.spyOn(UserModel, "findOne").mockReturnValue({ select: () => ({ setOptions: async () => user }) } as never);
-  return loginUser({ email: "admin@example.com", password });
+  return signInAs([user], password);
+};
+
+const signInAs = (found: Array<ReturnType<typeof person>>, password: string, fromStore = false) => {
+  vi.spyOn(UserModel, "find").mockReturnValue({ select: () => ({ setOptions: async () => found }) } as never);
+  return loginUser({ email: "admin@example.com", password }, fromStore);
 };
 
 describe("the password that was in the public code", () => {
@@ -29,6 +33,23 @@ describe("the password that was in the public code", () => {
 
   it("is an ordinary wrong password for everybody else", async () => {
     await expect(signIn(person("platform_admin", "a password of my own"), publicLogin.password)).rejects.toMatchObject({ statusCode: 401 });
+  });
+});
+
+describe("a helper who is also a customer of the store", () => {
+  const both = () => [person("customer", "password for shopping"), person("store_admin", "password for work")];
+
+  it("is let in to the account whose password it is", async () => {
+    await expect(signInAs(both(), "password for work")).resolves.toMatchObject({ user: { role: "store_admin" } });
+    await expect(signInAs(both(), "password for shopping")).resolves.toMatchObject({ user: { role: "customer" } });
+    await expect(signInAs(both(), "neither of them")).rejects.toMatchObject({ statusCode: 401 });
+    await expect(signInAs([], "nobody at all")).rejects.toMatchObject({ statusCode: 401 });
+  });
+
+  it("gets the account of the place they are at when both passwords are the same", async () => {
+    const same = [person("customer", "one password"), person("store_admin", "one password")];
+    await expect(signInAs(same, "one password")).resolves.toMatchObject({ user: { role: "store_admin" } });
+    await expect(signInAs(same, "one password", true)).resolves.toMatchObject({ user: { role: "customer" } });
   });
 });
 

@@ -23,12 +23,16 @@ import type {
   UpdateStoreInput
 } from "../validators/store.validation.js";
 
-/** Identifies the platform_admin performing an action, for audit logging. */
+/** Who does it, for the activity log: the platform admin, or the owner of the store. */
 export type Actor = {
   userId: string;
+  /** The platform admin who looks at the store as this person. */
+  impersonatedBy?: { userId: string; email: string } | null;
 };
 
-const generateTemporaryPassword = () => randomBytes(9).toString("base64url");
+export const viaPlatform = (actor: Actor) => (actor.impersonatedBy ? { impersonatedBy: actor.impersonatedBy.email } : {});
+
+export const generateTemporaryPassword = () => randomBytes(9).toString("base64url");
 
 const runAsStore = <TResult>(storeId: string, task: () => Promise<TResult>) =>
   tenantContextStorage.run(
@@ -39,7 +43,7 @@ const runAsStore = <TResult>(storeId: string, task: () => Promise<TResult>) =>
 // Every audit entry snapshots the actor's email (see auditLog.model.ts), so
 // every logging call site needs it — resolved once here rather than trusting
 // a value passed in from the token (which only carries userId/role/storeId).
-const resolveActorEmail = async (actor: Actor) => {
+export const resolveActorEmail = async (actor: Actor) => {
   const user = await UserModel.findById(actor.userId).select("email").setOptions({ skipTenantScope: true });
   return user?.email ?? "unknown";
 };
@@ -133,10 +137,11 @@ export const createStoreAdmin = async (storeId: string, input: CreateStoreAdminI
 
   // Staff email is globally unique (see the partial unique index on User), so
   // this check intentionally runs outside any store's tenant scope.
-  const existingUser = await UserModel.findOne({ email: input.email }).setOptions({ skipTenantScope: true });
+  // A shopper with the same email is no problem: customers have accounts of their own.
+  const existingUser = await UserModel.exists({ email: input.email, role: { $ne: "customer" } }).setOptions({ skipTenantScope: true });
 
   if (existingUser) {
-    throw new ApiError(409, "Email is already registered");
+    throw new ApiError(409, "Somebody already signs in to an admin with this email. Please use another email.");
   }
 
   const user = await UserModel.create({
@@ -168,7 +173,7 @@ export const createStoreAdmin = async (storeId: string, input: CreateStoreAdminI
     actorEmail,
     storeId: store.id,
     storeSlug: store.slug,
-    metadata: { newAdminEmail: user.email, staffTier: user.staffTier, emailed }
+    metadata: { newAdminEmail: user.email, staffTier: user.staffTier, emailed, ...viaPlatform(actor) }
   });
 
   return { admin: user.toSafeUser(), emailed };
@@ -304,6 +309,8 @@ export const resetStoreAdminPassword = async (storeId: string, adminUserId: stri
       }
 
       found.password = newPassword;
+      // Whoever was signed in with the old password has to sign in again.
+      found.passwordChangedAt = new Date();
       await found.save();
       return found;
     })
@@ -325,7 +332,7 @@ export const resetStoreAdminPassword = async (storeId: string, adminUserId: stri
     actorEmail,
     storeId: store.id,
     storeSlug: store.slug,
-    metadata: { targetAdminEmail: admin.email, emailed }
+    metadata: { targetAdminEmail: admin.email, emailed, ...viaPlatform(actor) }
   });
 
   return { admin: admin.toSafeUser(), newPassword, emailed };

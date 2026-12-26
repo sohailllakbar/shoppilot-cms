@@ -7,6 +7,7 @@ import { buildCatalogFilters, choiceFilters, onSaleFilter } from "../utils/catal
 import { escapeRegex, rankProducts, searchPatterns } from "../utils/search.js";
 import { getLiveCollectionFilter } from "./collection.service.js";
 import { assertProductLimitNotReached } from "./plan-limit.service.js";
+import { applySales, takeOffSale } from "./sale.service.js";
 import type {
   CreateProductInput,
   ListProductsQuery,
@@ -208,14 +209,20 @@ export const createProduct = async (input: CreateProductInput, context: Mutation
     variantSkus: input.variants.map((variant) => variant.sku).filter(Boolean)
   });
 
-  return ProductModel.create({
+  const product = await ProductModel.create({
     ...input,
     createdBy: context.userId,
     updatedBy: context.userId
   });
+  await applySales(product.id);
+  return getProductById(product.id);
 };
 
-const listBestMatches = async (query: ListProductsQuery, search: ProductSearch) => {
+/** The store team also gets the prices that come back after a sale. */
+type ReadOptions = { forTeam?: boolean };
+const teamFields = ({ forTeam }: ReadOptions) => (forTeam ? "+sale" : "");
+
+const listBestMatches = async (query: ListProductsQuery, search: ProductSearch, options: ReadOptions) => {
   const readMatches = (wanted: ProductSearch) =>
     ProductModel.find(buildProductFilter(query, wanted)).select("name category tags sku isFeatured createdAt").lean();
 
@@ -233,7 +240,7 @@ const listBestMatches = async (query: ListProductsQuery, search: ProductSearch) 
     search.text
   );
   const pageIds = ranked.slice((query.page - 1) * query.limit, query.page * query.limit).map((product) => String(product._id));
-  const products = pageIds.length ? await ProductModel.find({ _id: { $in: pageIds } }) : [];
+  const products = pageIds.length ? await ProductModel.find({ _id: { $in: pageIds } }).select(teamFields(options)) : [];
 
   return {
     // The categories are already here, so they are added instead of read again.
@@ -251,9 +258,9 @@ const listBestMatches = async (query: ListProductsQuery, search: ProductSearch) 
   };
 };
 
-export const listProducts = async (query: ListProductsQuery) => {
+export const listProducts = async (query: ListProductsQuery, options: ReadOptions = {}) => {
   const search = query.search ? await readProductSearch(query.search) : null;
-  if (search && query.sort === "relevance") return listBestMatches(query, search);
+  if (search && query.sort === "relevance") return listBestMatches(query, search, options);
 
   const filter = buildProductFilter(query, search);
   const skip = (query.page - 1) * query.limit;
@@ -261,6 +268,7 @@ export const listProducts = async (query: ListProductsQuery) => {
 
   const [items, total] = await Promise.all([
     ProductModel.find(filter)
+      .select(teamFields(options))
       .populate("category", "name slug")
       .sort(sort)
       .skip(skip)
@@ -292,7 +300,7 @@ export const getProductFilters = async (query: ProductFiltersQuery) => {
 };
 
 export const getProductById = async (id: string) => {
-  const product = await ProductModel.findById(id).populate("category", "name slug");
+  const product = await ProductModel.findById(id).select("+sale").populate("category", "name slug");
 
   if (!product) {
     throw new ApiError(404, "Product not found");
@@ -329,23 +337,29 @@ export const updateProduct = async (id: string, input: UpdateProductInput, conte
     id
   );
 
-  const product = await ProductModel.findByIdAndUpdate(
-    id,
-    {
-      ...input,
-      updatedBy: context.userId
-    },
-    {
-      new: true,
-      runValidators: true
-    }
-  ).populate("category", "name slug");
+  // What is saved here are the product's own prices, so a running sale steps aside for a moment.
+  await takeOffSale(id);
+  try {
+    const product = await ProductModel.findByIdAndUpdate(
+      id,
+      {
+        ...input,
+        updatedBy: context.userId
+      },
+      {
+        new: true,
+        runValidators: true
+      }
+    );
 
-  if (!product) {
-    throw new ApiError(404, "Product not found");
+    if (!product) {
+      throw new ApiError(404, "Product not found");
+    }
+  } finally {
+    await applySales(id);
   }
 
-  return product;
+  return getProductById(id);
 };
 
 export const deleteProduct = async (id: string) => {

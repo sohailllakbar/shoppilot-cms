@@ -1,8 +1,8 @@
 
-import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, responsiveImage, returnsSummary, shownSections, splitInfoBlocks, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
+import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, responsiveImage, returnsSummary, saleEndText, selectionOfVariant, shownSections, splitInfoBlocks, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
-import { Await, Link, useNavigate } from "react-router-dom";
+import { Await, Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { MouseEvent, PointerEvent } from "react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -40,11 +40,13 @@ import {
 import { ShareButton } from "./ShareButton";
 import { StorePhoto } from "./StorePhoto";
 import { useDialogFocus } from "../lib/useDialogFocus";
+import { trackMoment } from "../lib/tracking";
 
 type DetailSettings = {
   storeName: string;
   currency: string;
   currencySymbol: string;
+  timezone?: string;
   deliveryFee?: number;
   freeDeliveryThreshold?: number;
   cashOnDeliveryEnabled?: boolean;
@@ -306,7 +308,11 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const navigate = useNavigate();
   const images = useMemo(() => (product.images?.length ? product.images : [noPhotoImage]), [product.images]);
   const [activeImage, setActiveImage] = useState(images[0] || noPhotoImage);
-  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
+  const productOptions = useMemo(() => normalizeProductOptions(product), [product]);
+  // An ad for one size leads to that size, with its price.
+  const linkedVariant = useSearchParams()[0].get("variant");
+  const firstChoices = useMemo(() => ({ ...buildInitialSelectedOptions(productOptions), ...selectionOfVariant(product, productOptions, linkedVariant) }), [product, productOptions, linkedVariant]);
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(firstChoices);
   const [quantity, setQuantity] = useState(1);
   const [isCartSaving, setIsCartSaving] = useState(false);
   const [isWishlistSaving, setIsWishlistSaving] = useState(false);
@@ -317,12 +323,19 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const purchaseButtonsRef = useRef<HTMLDivElement | null>(null);
 
   const currency = settings.currencySymbol || settings.currency || "PKR";
-  const productOptions = useMemo(() => normalizeProductOptions(product), [product]);
   const { chosen: selectedOptionSnapshots, variant: selectedVariant, canBuy, price: currentPrice, originalPrice, hasDiscount, savingsLabel, sku, stock, stockLabel, lowStockLabel } = useMemo(
     () => productView(product, productOptions, selectedOptions, settings),
     [product, productOptions, selectedOptions, settings]
   );
   const maxPurchasableQuantity = Math.max(stock, 1);
+
+  const viewedProduct = useRef("");
+  useEffect(() => {
+    // Once for each product, however often the page is drawn again.
+    if (viewedProduct.current === product._id) return;
+    viewedProduct.current = product._id;
+    trackMoment({ kind: "view", lines: [{ id: product._id, name: product.name, price: currentPrice, quantity: 1 }] });
+  }, [product, currentPrice]);
   const chosenText = selectedOptionSnapshots.map((option) => option.valueLabel).join(", ");
   const askOnWhatsapp = whatsappLink(settings.socialLinks?.whatsapp, {
     currency: settings.currency,
@@ -393,9 +406,9 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   }, [selectedVariant?.image]);
 
   useEffect(() => {
-    setSelectedOptions(buildInitialSelectedOptions(productOptions));
+    setSelectedOptions(firstChoices);
     setOptionError({ id: "", text: "" });
-  }, [product, productOptions]);
+  }, [firstChoices]);
 
   useEffect(() => {
     setQuantity((value) => Math.min(Math.max(1, value || 1), maxPurchasableQuantity));
@@ -456,7 +469,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
 
     setIsCartSaving(true);
     try {
-      await addToBag({ product: product._id, quantity, selectedOptions: selectedOptionSnapshots, selectedVariantId: selectedVariant?.id ?? "" });
+      await addToBag({ product: product._id, quantity, selectedOptions: selectedOptionSnapshots, selectedVariantId: selectedVariant?.id ?? "" }, { name: product.name, price: currentPrice });
       notifyCartUpdated();
       setNotice({ tone: "success", text: "Added to your bag." });
       if (redirectTo) navigate(redirectTo);
@@ -504,6 +517,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
       canBuy={canBuy}
       currentPrice={currentPrice}
       currency={currency}
+      saleEnds={hasDiscount ? saleEndText(product.saleEndsAt, settings.timezone) : ""}
       hasDiscount={hasDiscount}
       originalPrice={originalPrice}
       sku={sku}
@@ -716,6 +730,7 @@ function ProductInfoBlockRenderer({
   canBuy,
   currentPrice,
   currency,
+  saleEnds,
   hasDiscount,
   originalPrice,
   sku,
@@ -731,6 +746,7 @@ function ProductInfoBlockRenderer({
   canBuy: boolean;
   currentPrice: number;
   currency: string;
+  saleEnds: string;
   hasDiscount: boolean;
   originalPrice: number;
   sku: string;
@@ -765,6 +781,7 @@ function ProductInfoBlockRenderer({
       <div className="flex flex-wrap items-end gap-3 border-t border-slate-200 pt-5">
         <p className="text-3xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-4xl">{formatMoney(currentPrice, currency)}</p>
         {hasDiscount ? <p className="pb-1 text-sm font-semibold text-slate-500 line-through">{formatMoney(originalPrice, currency)}</p> : null}
+        {saleEnds ? <p className="w-full text-sm font-semibold text-red-700">{saleEnds}</p> : null}
       </div>
     );
   }

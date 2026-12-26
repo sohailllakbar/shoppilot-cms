@@ -6,7 +6,7 @@ import { ApiError } from "../utils/api-error.js";
 export type PlanLimits = {
   /** `null` means unlimited. */
   maxProducts: number | null;
-  /** `null` means unlimited. Counts `super_admin` + `store_admin` users for the store. */
+  /** `null` means unlimited. Counts the people who can sign in to the store's admin now. */
   maxStaffAccounts: number | null;
 };
 
@@ -38,8 +38,9 @@ const getStoreOrFail = async (storeId: string) => {
 
 const countProducts = (storeId: string) => ProductModel.countDocuments({ storeId }).setOptions({ skipTenantScope: true });
 
+// Somebody who is switched off leaves their place to a new helper. Switching them on again needs a free place.
 const countStaffAccounts = (storeId: string) =>
-  UserModel.countDocuments({ storeId, ...staffRoleFilter }).setOptions({ skipTenantScope: true });
+  UserModel.countDocuments({ storeId, ...staffRoleFilter, isActive: { $ne: false } }).setOptions({ skipTenantScope: true });
 
 /**
  * Throws a 403 if this store's plan has hit its product limit. Call before
@@ -63,7 +64,7 @@ export const assertProductLimitNotReached = async (storeId: string) => {
 
 /**
  * Throws a 403 if this store's plan has hit its staff-account limit. Call
- * before creating a store_admin/super_admin login. A no-op for plans with no
+ * before creating a store_admin/super_admin login, or switching one on again. A no-op for plans with no
  * staff cap.
  */
 export const assertStaffLimitNotReached = async (storeId: string) => {
