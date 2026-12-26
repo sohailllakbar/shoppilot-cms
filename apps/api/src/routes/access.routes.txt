@@ -249,6 +249,7 @@ PATCH  /api/sales/:id                                             manager owner
 POST   /api/sales/preview                                         viewer manager owner
 GET    /api/search                                                viewer staff manager owner
 GET    /api/seo/page                                              everybody
+GET    /api/seo/product-feed                                      everybody
 GET    /api/seo/sitemap                                           everybody
 GET    /api/settings                                              everybody
 PATCH  /api/settings                                              manager owner

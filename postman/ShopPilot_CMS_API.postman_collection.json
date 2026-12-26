@@ -15561,6 +15561,40 @@
           "response": []
         },
         {
+          "name": "Get Product List for Ads",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Every product has a price', function () { pm.expect(pm.response.json().data.products.every((product) => product.price >= 0)).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/seo/product-feed",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "seo",
+                "product-feed"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Get Sitemap",
           "event": [
             {

@@ -459,6 +459,7 @@ Read by the storefront web server (`apps/storefront/server`) to build page title
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | GET | `/api/seo/page` | Public. A signed-in owner gets their own store | `getSeoPageController` / SEO service | Query: `path` (required, starts with `/`, max 300) | `page`: found, movedTo, storeName, language, title, description, image, noindex, product. `movedTo` is where a short address such as `/sale` leads: the live collection, category or page of that name, else what the word means (`/products?sale=true`, `/products?sort=newest`, `/delivery`) | untested |
+| GET | `/api/seo/product-feed` | Public | `getProductFeedController` / SEO service | None | `storeName`, `currency`, `isOpen` and every live product with its sizes, prices and stock. The storefront web server turns it into `/products-google.xml` and `/products-meta.xml` | working |
 | GET | `/api/seo/sitemap` | Public | `getSitemapController` / SEO service | None | `entries`: path and updatedAt for public pages | untested |
 
 ## P1: Cart

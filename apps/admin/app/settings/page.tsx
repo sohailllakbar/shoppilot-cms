@@ -10,6 +10,7 @@ import { PhotosField } from "../components/PhotosField";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import type { SettingsResponse, StoreSettings } from "./types";
 import { ask } from "../components/AskWindow";
+import { storefrontUrl } from "../lib/storefront";
 
 const emptySettingsForm = {
   storeName: "",
@@ -403,6 +404,7 @@ export default function SettingsPage() {
                     : "Turn this on when you sell to people in Europe or the UK. The law there asks for it."}{" "}
                   Names, emails, phone numbers and addresses are never sent. Mention these companies in your privacy policy.
                 </p>
+                <ProductLists />
               </SettingsSection>
 
               <SettingsSection id="operations" title="Open or closed" description="Pause orders or close the website, for example during holidays.">
@@ -490,6 +492,44 @@ function TrackingInput({ kind, label, where, value, onChange }: { kind: keyof Tr
   const isWrong = value.trim() !== "" && !readTrackingId(kind, value);
   // Owners often copy the whole piece of code. The id is taken out of it.
   return <Input label={label} value={value} onChange={(typed) => onChange(readTrackingId(kind, typed) || typed)} hint={isWrong ? `This does not look like the right id. Find it in ${where}` : `Find it in ${where} You can also paste the whole code.`} />;
+}
+
+/** The addresses only work on the store's own web server, so the owner gets a hint while it is not online yet. */
+function ProductLists() {
+  const [copied, setCopied] = useState("");
+  const lists = [
+    { name: "Facebook and Instagram", address: storefrontUrl("/products-meta.xml"), where: "Meta Commerce Manager: Catalog, Data sources, Data feed." },
+    { name: "Google", address: storefrontUrl("/products-google.xml"), where: "Google Merchant Center: Products, Add products from a file." }
+  ];
+  const isLocal = /^https?:\/\/([^/]*\.)?(localhost|127\.0\.0\.1)(:|\/|$)/.test(lists[0]!.address);
+  const copy = (address: string) => {
+    void navigator.clipboard.writeText(address).then(() => setCopied(address), () => setCopied(""));
+  };
+
+  return (
+    <div className="space-y-4 border-t border-zinc-800 pt-5">
+      <div>
+        <h3 className="text-base font-semibold text-white">Your product list</h3>
+        <p className="mt-1 text-sm leading-6 text-zinc-400">Give these companies the address once. They read it again by themselves, always with your prices, sales and stock of that moment. Hidden products and products without a photo are left out.</p>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {lists.map(({ name, address, where }) => (
+          <div key={name}>
+            <label className="mb-2 block text-sm font-semibold text-zinc-300" htmlFor={address}>{name}</label>
+            <div className="flex gap-2">
+              <input id={address} readOnly value={address} onFocus={(event) => event.target.select()} className="h-11 min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-300 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15" />
+              <button type="button" onClick={() => copy(address)} aria-label={`Copy the address for ${name}`} className="h-11 shrink-0 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 hover:bg-zinc-900">
+                {copied === address ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <p className="mt-2 text-sm leading-6 text-zinc-400">{where}</p>
+          </div>
+        ))}
+      </div>
+      <p role="status" className="sr-only">{copied ? "The address is copied." : ""}</p>
+      {isLocal ? <p className="text-sm leading-6 text-amber-200">Your store is only on this computer now. The addresses work when it is online.</p> : null}
+    </div>
+  );
 }
 
 function BrandPreview({ primaryColor, secondaryColor }: { primaryColor: string; secondaryColor: string }) {

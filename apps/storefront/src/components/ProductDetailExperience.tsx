@@ -1,8 +1,8 @@
 
-import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, responsiveImage, returnsSummary, saleEndText, shownSections, splitInfoBlocks, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
+import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, responsiveImage, returnsSummary, saleEndText, selectionOfVariant, shownSections, splitInfoBlocks, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
-import { Await, Link, useNavigate } from "react-router-dom";
+import { Await, Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { MouseEvent, PointerEvent } from "react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -308,7 +308,11 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const navigate = useNavigate();
   const images = useMemo(() => (product.images?.length ? product.images : [noPhotoImage]), [product.images]);
   const [activeImage, setActiveImage] = useState(images[0] || noPhotoImage);
-  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
+  const productOptions = useMemo(() => normalizeProductOptions(product), [product]);
+  // An ad for one size leads to that size, with its price.
+  const linkedVariant = useSearchParams()[0].get("variant");
+  const firstChoices = useMemo(() => ({ ...buildInitialSelectedOptions(productOptions), ...selectionOfVariant(product, productOptions, linkedVariant) }), [product, productOptions, linkedVariant]);
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(firstChoices);
   const [quantity, setQuantity] = useState(1);
   const [isCartSaving, setIsCartSaving] = useState(false);
   const [isWishlistSaving, setIsWishlistSaving] = useState(false);
@@ -319,7 +323,6 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const purchaseButtonsRef = useRef<HTMLDivElement | null>(null);
 
   const currency = settings.currencySymbol || settings.currency || "PKR";
-  const productOptions = useMemo(() => normalizeProductOptions(product), [product]);
   const { chosen: selectedOptionSnapshots, variant: selectedVariant, canBuy, price: currentPrice, originalPrice, hasDiscount, savingsLabel, sku, stock, stockLabel, lowStockLabel } = useMemo(
     () => productView(product, productOptions, selectedOptions, settings),
     [product, productOptions, selectedOptions, settings]
@@ -403,9 +406,9 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   }, [selectedVariant?.image]);
 
   useEffect(() => {
-    setSelectedOptions(buildInitialSelectedOptions(productOptions));
+    setSelectedOptions(firstChoices);
     setOptionError({ id: "", text: "" });
-  }, [product, productOptions]);
+  }, [firstChoices]);
 
   useEffect(() => {
     setQuantity((value) => Math.min(Math.max(1, value || 1), maxPurchasableQuantity));

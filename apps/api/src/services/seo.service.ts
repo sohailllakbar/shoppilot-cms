@@ -4,6 +4,7 @@ import { PageModel } from "../models/page.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { ReviewModel } from "../models/review.model.js";
 import { SettingsModel } from "../models/settings.model.js";
+import { currentPrice } from "../utils/salePrices.js";
 
 export type SeoPage = {
   /** False when the shop has no such page, so the web server can answer 404. */
@@ -25,6 +26,8 @@ export type SeoPage = {
     currency: string;
     inStock: boolean;
     rating: null | { average: number; count: number };
+    /** Every size and colour, for a link that leads to one of them. */
+    variants: Array<{ id: string; price: number; inStock: boolean }>;
   };
 };
 
@@ -53,7 +56,7 @@ export const plainText = (value: string | null | undefined, limit = 200) => {
 type Content = Partial<Pick<SeoPage, "title" | "description" | "image" | "noindex">> & { product?: Omit<NonNullable<SeoPage["product"]>, "currency"> };
 
 const readProduct = async (slug: string): Promise<Content | null> => {
-  const product = await ProductModel.findOne({ ...(/^[a-f\d]{24}$/i.test(slug) ? { $or: [{ slug }, { _id: slug }] } : { slug }), isActive: true }).select("name sku images price discountPrice stock shortDescription description").lean();
+  const product = await ProductModel.findOne({ ...(/^[a-f\d]{24}$/i.test(slug) ? { $or: [{ slug }, { _id: slug }] } : { slug }), isActive: true }).select("name sku images price discountPrice stock shortDescription description variants").lean();
   if (!product) return null;
   const [rating] = await ReviewModel.aggregate<{ average: number; count: number }>([
     { $match: { product: product._id, status: "approved" } },
@@ -70,7 +73,8 @@ const readProduct = async (slug: string): Promise<Content | null> => {
       images: product.images.slice(0, 5),
       price: product.discountPrice ?? product.price,
       inStock: product.stock > 0,
-      rating: rating ? { average: Math.round(rating.average * 10) / 10, count: rating.count } : null
+      rating: rating ? { average: Math.round(rating.average * 10) / 10, count: rating.count } : null,
+      variants: product.variants.filter((variant) => variant.enabled !== false).map((variant) => ({ id: variant.id, price: currentPrice(product, variant), inStock: variant.stock > 0 }))
     }
   };
 };
@@ -143,6 +147,30 @@ export const getSeoPage = async (requestedPath: string): Promise<SeoPage> => {
 };
 
 const sitemapLimit = 45000;
+const feedLimit = 20000;
+
+/**
+ * Every product in the shop, for the lists that Google and Meta read for ads. Only what the shop itself
+ * shows. The storefront's web server writes the list, with the same rules for prices and sizes as the shop.
+ */
+export const getProductFeed = async () => {
+  const [settings, products] = await Promise.all([
+    SettingsModel.findOne({}).select("storeName currency maintenanceMode isStoreActive").lean(),
+    ProductModel.find({ isActive: true })
+      .select("name slug shortDescription description category images price discountPrice saleEndsAt sku stock sizes colors options variants attributes.key attributes.label attributes.type attributes.value attributes.showOnStorefront")
+      .sort({ _id: -1 })
+      .limit(feedLimit)
+      .populate<{ category: { name: string } | null }>("category", "name")
+      .lean()
+  ]);
+
+  return {
+    storeName: settings?.storeName?.trim() || "Store",
+    currency: settings?.currency || "PKR",
+    isOpen: settings?.maintenanceMode !== true && settings?.isStoreActive !== false,
+    products: products.map(({ shortDescription, description, category, ...product }) => ({ ...product, category: category?.name ?? "", description: plainText(description || shortDescription, 5000) }))
+  };
+};
 
 /** Every address that customers can open and search engines should know. */
 export const getSitemapEntries = async () => {

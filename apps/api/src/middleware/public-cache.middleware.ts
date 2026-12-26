@@ -3,7 +3,7 @@ import { getTenantContext } from "../context/tenant-context.js";
 
 // What every shopper sees the same. Carts, orders, delivery, tax and staff pages are never kept.
 const sharedPaths =
-  /^\/api\/(settings|navigation(\/active)?|categories(\/slug\/[^/]+)?|collections(\/slug\/[^/]+)?|products(\/filters|\/slug\/[^/]+)?|banners(\/active)?|page-sections(\/active)?|pages(\/slug\/[^/]+)?|faqs(\/active)?|reviews\/(testimonials|product\/[^/]+)|seo\/(page|sitemap)|cms\/announcement-bar|cms\/public\/.+)\/?$/;
+  /^\/api\/(settings|navigation(\/active)?|categories(\/slug\/[^/]+)?|collections(\/slug\/[^/]+)?|products(\/filters|\/slug\/[^/]+)?|banners(\/active)?|page-sections(\/active)?|pages(\/slug\/[^/]+)?|faqs(\/active)?|reviews\/(testimonials|product\/[^/]+)|seo\/(page|product-feed|sitemap)|cms\/announcement-bar|cms\/public\/.+)\/?$/;
 
 // Sent by shoppers all day, and change nothing that other shoppers see. Not checkout: an order lowers the stock.
 const privateWrites = /^\/api\/(auth|cart|wishlist|newsletter|contact|notifications|orders\/track|stock-requests|coupons\/validate|tax|uploads)(\/|$)/;
