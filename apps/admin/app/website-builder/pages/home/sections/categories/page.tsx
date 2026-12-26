@@ -766,6 +766,7 @@ export default function HomeCategoriesSectionPage() {
               ) : null}
 
               <SaveBar
+                words={form}
                 step={editorStepIndex}
                 steps={editorSteps.length}
                 onStep={(index) => setEditorStep(editorSteps[index]!.value)}

@@ -3,11 +3,14 @@ import { env } from "../config/env.js";
 import { CategoryModel } from "../models/category.model.js";
 import { CouponModel } from "../models/coupon.model.js";
 import { OrderModel, orderStatuses, paymentStatuses, type Order } from "../models/order.model.js";
+import { PageSectionModel } from "../models/pageSection.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { ReviewModel } from "../models/review.model.js";
 import { UserModel } from "../models/user.model.js";
 import { getPublicAnnouncementBar } from "./announcementBar.service.js";
+import { getPublicHeroSection } from "./heroSection.service.js";
 import { outstandingOrderFilter } from "./order.service.js";
+import { getRealOffers } from "./sale.service.js";
 import { realAddress } from "./orderEmail.service.js";
 import { defaultSettings, getStoreSettings, getStoreTimeZone } from "./settings.service.js";
 import { DAY_MS, resolveAnalyticsRange, type DateRange } from "../utils/date-ranges.js";
@@ -15,6 +18,7 @@ import { promisesWrongDelivery } from "../utils/free-delivery.js";
 import { logger } from "../utils/logger.js";
 import { isEmailConfigured } from "../utils/mailer.js";
 import { roundMoney } from "../utils/money.js";
+import { findTooBigPromise } from "../utils/offers.js";
 import { availablePaymentMethods } from "../utils/payment-methods.js";
 import { buildSetupSteps, isLocalAddress, type SetupStep } from "../utils/setup-steps.js";
 import { orderingClosedReason } from "../utils/store-open.js";
@@ -735,18 +739,25 @@ export type OnboardingStatus = {
  * user preference with no underlying data to derive it from.
  */
 export const getOnboardingStatus = async (): Promise<OnboardingStatus> => {
-  const [sellableProduct, category, coupon, order, settings, announcementBar] = await Promise.all([
+  const [sellableProduct, category, coupon, order, settings, announcementBar, hero, sections, offers] = await Promise.all([
     ProductModel.exists({ isActive: true, stock: { $gt: 0 } }),
     CategoryModel.exists({}),
     CouponModel.exists({}),
     OrderModel.exists(notTestOrderFilter),
     // The same settings shoppers see, made on the spot when the shop has none yet.
     getStoreSettings(),
-    getPublicAnnouncementBar()
+    getPublicAnnouncementBar(),
+    getPublicHeroSection("home"),
+    PageSectionModel.find({ isActive: true, type: { $nin: ["hero", "reviews"] } }).lean(),
+    getRealOffers()
   ]);
+  const most = Math.max(offers.products, offers.codes);
+  // Only what shoppers see: the fields of an older hero stay saved after a new one is published.
+  const shownHero = hero.hero && (hero.hero.textOverImage ?? hero.hero.split ?? hero.hero.banner ?? hero.hero.bannerSlider ?? [hero.hero.content, hero.hero.buttons, hero.hero.mobileContent, hero.hero.heroStyle === "slider" && hero.hero.slider]);
 
   const isOwn = (key: "storeName" | "storeDescription" | "metaDescription") => Boolean(settings?.[key]) && settings?.[key] !== defaultSettings[key];
   const messages = announcementBar.settings.isEnabled ? announcementBar.items.map((item) => item.text) : [];
+  const tooBigMessage = findTooBigPromise(messages, most);
   const emails = settings ? [settings.storeEmail, settings.supportEmail] : [defaultSettings.storeEmail];
 
   const steps = buildSetupSteps({
@@ -763,7 +774,11 @@ export const getOnboardingStatus = async (): Promise<OnboardingStatus> => {
     hasPaymentMethod: availablePaymentMethods(settings).length > 0,
     canSendEmail: isEmailConfigured(),
     emailLinksWork: !isLocalAddress(env.storefrontUrl),
-    wrongDeliveryMessage: messages.find((text) => promisesWrongDelivery(text, settings?.freeDeliveryThreshold ?? 0)) ?? ""
+    wrongDeliveryMessage: messages.find((text) => promisesWrongDelivery(text, settings?.freeDeliveryThreshold ?? 0)) ?? "",
+    tooBigOffer: tooBigMessage
+      ? { text: tooBigMessage, href: "/announcement-bar" }
+      : { text: findTooBigPromise(JSON.parse(JSON.stringify([shownHero, sections])), most), href: "/website-builder" },
+    biggestDiscount: most
   });
 
   return {

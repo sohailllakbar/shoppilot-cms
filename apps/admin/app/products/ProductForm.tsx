@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { promisedPercent } from "@shoppilot/shared";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { useAdminToast } from "../components/AdminToast";
@@ -119,6 +120,9 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
   const price = Number(form.price);
   const salePrice = Number(form.discountPrice);
   const saving = form.discountPrice && salePrice > 0 && salePrice < price ? Math.round(((price - salePrice) / price) * 100) : 0;
+  // Shoppers see this label on the photo, right next to the real discount.
+  const labelPercent = promisedPercent(form.saleLabel);
+  const isLabelTrue = labelPercent <= Math.max(saving, product?.sale?.percent ?? 0);
   const messageFor = (field: Problem["field"]) => (problem?.field === field ? problem.message : "");
 
   return (
@@ -160,7 +164,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
       <details className="group rounded-3xl border border-zinc-800 bg-zinc-950">
         <summary className="flex min-h-14 cursor-pointer items-center px-4 text-lg font-semibold text-white sm:px-6">More settings<span className="ml-3 text-sm font-normal text-zinc-400">You can leave these alone</span></summary>
         <div className="grid gap-5 px-4 pb-6 sm:px-6 md:grid-cols-2">
-          <Input label="Label on the photo" placeholder="For example: New" value={form.saleLabel} onChange={(saleLabel) => change({ saleLabel })} />
+          <Input label="Label on the photo" hint={isLabelTrue ? undefined : `This says ${labelPercent}%, but this product is ${saving ? `only ${saving}% cheaper` : "not reduced"}. The real discount shows on the photo by itself, so you can leave this empty.`} placeholder="For example: New" value={form.saleLabel} onChange={(saleLabel) => change({ saleLabel })} />
           <Input label="Search words" hint="Words shoppers may search for, with commas between them." placeholder="eid, wedding, summer" value={form.tags} onChange={(tags) => change({ tags })} />
           <Input label="Product code (SKU)" hint={product ? undefined : "Leave this empty and a code is made for you."} value={form.sku} onChange={(sku) => change({ sku })} />
           <Input label="Web address" hint={product ? "If you change this, links you shared before stop working." : `Leave this empty for: /products/${form.name.trim() ? newSlug(form.name) : "name-of-the-product"}`} value={form.slug} onChange={(slug) => change({ slug: slug.endsWith("-") ? `${slugify(slug)}-` : slugify(slug) })} />

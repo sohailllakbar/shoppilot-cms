@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { ask } from "../components/AskWindow";
+import { OfferWarning } from "../components/OfferWarning";
 import { AuthGuard } from "../components/AuthGuard";
 import { RowButton, Toggle } from "../components/simpleForm";
 import { apiFetch } from "../lib/api";
@@ -237,6 +238,7 @@ export default function AnnouncementBarPage() {
                             <RowButton disabled={!groups.length} onClick={() => openForm(item)}>Choose a page</RowButton>
                           </div>
                         ) : null}
+                        {isShownNow(item) ? <OfferWarning content={[item.text, item.badgeText]} className="mt-3 rounded-xl border px-4 py-3 text-sm leading-6" /> : null}
                         {wrongAmount && delivery ? (
                           <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm leading-6 text-amber-100">
                             <p className="min-w-0 flex-1 basis-48">This says {wrongAmount}, but {isDeliveryOff ? "free delivery is switched off in Settings" : `checkout gives free delivery from ${formatFreeDelivery(delivery)}`}.</p>

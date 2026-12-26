@@ -15,7 +15,9 @@ const ready: SetupFacts = {
   hasPaymentMethod: true,
   canSendEmail: true,
   emailLinksWork: true,
-  wrongDeliveryMessage: ""
+  wrongDeliveryMessage: "",
+  tooBigOffer: { text: "", href: "" },
+  biggestDiscount: 20
 };
 const open = (facts: Partial<SetupFacts>) => buildSetupSteps({ ...ready, ...facts }).filter((step) => !step.done);
 
@@ -25,8 +27,8 @@ describe("buildSetupSteps", () => {
   });
 
   it("requires what would mislead customers or lose orders, and only suggests the rest", () => {
-    const required = open({ isTakingOrders: false, hasSellableProduct: false, hasOwnName: false, placeholderEmails: ["support@example.com"], hasPaymentMethod: false, canSendEmail: false, wrongDeliveryMessage: "Free delivery over Rs. 3000" });
-    expect(required).toHaveLength(7);
+    const required = open({ isTakingOrders: false, hasSellableProduct: false, hasOwnName: false, placeholderEmails: ["support@example.com"], hasPaymentMethod: false, canSendEmail: false, wrongDeliveryMessage: "Free delivery over Rs. 3000", tooBigOffer: { text: "Up to 40% off", href: "/announcement-bar" } });
+    expect(required).toHaveLength(8);
     expect(required.every((step) => step.required)).toBe(true);
     const optional = open({ hasLogo: false, hasPhone: false, hasOwnDescription: false, hasCategory: false, hasCoupon: false, hasOrder: false });
     expect(optional).toHaveLength(6);
@@ -36,6 +38,7 @@ describe("buildSetupSteps", () => {
   it("names the exact problem", () => {
     expect(open({ placeholderEmails: ["support@example.com"] })[0]?.description).toContain("support@example.com");
     expect(open({ wrongDeliveryMessage: "Free delivery over Rs. 3000" })[0]?.description).toContain("Free delivery over Rs. 3000");
+    expect(open({ tooBigOffer: { text: "Up to 40% off", href: "/announcement-bar" } })[0]).toMatchObject({ href: "/announcement-bar", description: 'Your store says "Up to 40% off", but the biggest discount is 20%.' });
     expect(open({ canSendEmail: false, emailLinksWork: false })[0]?.label).toBe("Set up order emails");
     expect(open({ emailLinksWork: false })[0]?.label).toBe("Fix the links in your emails");
   });

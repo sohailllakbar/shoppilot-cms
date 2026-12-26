@@ -2658,6 +2658,47 @@
           "response": []
         },
         {
+          "name": "Biggest Discounts Now",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Both discounts are percents', function () { const { products, codes } = pm.response.json().data.offers; pm.expect(products).to.be.within(0, 100); pm.expect(codes).to.be.at.least(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/sales/offers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sales",
+                "offers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Preview Sale",
           "event": [
             {

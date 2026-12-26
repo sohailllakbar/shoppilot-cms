@@ -2,6 +2,7 @@
 
 import { bannerAdvisories, bannerPublishProblems, configFromLegacyBanner, normalizeBannerConfig, type BannerConfig, type LegacyBannerFields } from "@shoppilot/shared";
 import { useEffect, useMemo, useState } from "react";
+import { OfferWarning } from "../../../../../../components/OfferWarning";
 import { BuilderLoadError, BuilderLoading, BuilderToolbar, ConflictBanner, ProblemsBanner, PublishDialog } from "../../../../../hero-kit/BuilderChrome";
 import { Notice, Segmented } from "../../../../../hero-kit/controls";
 import { measureImage } from "../../../../../hero-kit/upload";
@@ -118,6 +119,7 @@ function BuilderEditor({ initialState, sizes, legacyHero, onDirtyChange, onPubli
         />
 
         {workflow.conflict ? <ConflictBanner /> : null}
+        <OfferWarning content={config} className="border-b px-4 py-2.5 text-xs leading-5" />
         {workflow.problems.length ? <ProblemsBanner problems={workflow.problems} /> : null}
 
         <div className="grid min-w-0 lg:grid-cols-[minmax(340px,400px)_minmax(0,1fr)]">

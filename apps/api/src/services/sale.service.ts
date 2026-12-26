@@ -3,10 +3,12 @@ import { requireStoreId, tenantContextStorage } from "../context/tenant-context.
 import { forgetPublicAnswers } from "../middleware/public-cache.middleware.js";
 import { CategoryModel } from "../models/category.model.js";
 import { CollectionModel } from "../models/collection.model.js";
+import { CouponModel } from "../models/coupon.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { SaleModel, type Sale } from "../models/sale.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { logger } from "../utils/logger.js";
+import { biggestDiscount } from "../utils/offers.js";
 import { ownPrices, reducedPrice, salePriceChanges, type PricedProduct, type RunningSale } from "../utils/salePrices.js";
 import type { CreateSaleInput, SalePreviewInput, UpdateSaleInput } from "../validations/sale.validation.js";
 import { buildProductFilterForCollection } from "./collection.service.js";
@@ -153,6 +155,16 @@ const readTargetNames = async (sales: Sale[]) => {
     CollectionModel.find({ _id: { $in: idsOf("collection") } }).select("name").lean()
   ]);
   return new Map([...categories, ...collections].map(({ _id, name }) => [String(_id), name]));
+};
+
+/** The biggest discounts shoppers can get now, in percent, to compare with what banners and messages promise. */
+export const getRealOffers = async () => {
+  const now = new Date();
+  const [products, coupons] = await Promise.all([
+    ProductModel.find({ isActive: true, $or: [{ discountPrice: { $ne: null } }, { "variants.discountPrice": { $gte: 0 } }] }).select("price discountPrice variants.price variants.discountPrice variants.enabled").lean(),
+    CouponModel.find({ isActive: true, discountType: "percentage", $and: [{ $or: [{ startDate: null }, { startDate: { $lte: now } }] }, { $or: [{ endDate: null }, { endDate: { $gte: now } }] }] }).select("discountValue").lean()
+  ]);
+  return { products: biggestDiscount(products), codes: Math.max(0, ...coupons.map((coupon) => coupon.discountValue)) };
 };
 
 export const listSales = async () => {

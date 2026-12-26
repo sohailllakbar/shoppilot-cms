@@ -27,6 +27,9 @@ export type SetupFacts = {
   emailLinksWork: boolean;
   /** A live banner message that promises a free-delivery amount checkout does not use. */
   wrongDeliveryMessage: string;
+  /** Words on the live store that promise a bigger discount than it has. No text when everything is true. */
+  tooBigOffer: { text: string; href: string };
+  biggestDiscount: number;
 };
 
 /** Every step is worked out from real data, so it reopens by itself when something breaks later. */
@@ -82,6 +85,16 @@ export const buildSetupSteps = (facts: SetupFacts): SetupStep[] => [
     href: "/announcement-bar",
     required: true,
     done: !facts.wrongDeliveryMessage
+  },
+  {
+    id: "true-offers",
+    label: "Correct an offer that is not true",
+    description: facts.tooBigOffer.text
+      ? `Your store says "${facts.tooBigOffer.text.slice(0, 80)}", but ${facts.biggestDiscount ? `the biggest discount is ${facts.biggestDiscount}%` : "nothing is reduced now"}.`
+      : "Your store has the discounts it talks about.",
+    href: facts.tooBigOffer.text ? facts.tooBigOffer.href : "/sales",
+    required: true,
+    done: !facts.tooBigOffer.text
   },
   {
     id: "order-emails",

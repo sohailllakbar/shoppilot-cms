@@ -119,6 +119,7 @@ export function ShopBlockPage<Own extends object>({ type, standardTitle, place, 
           ) : null}
 
           <SaveBar
+            words={form}
             step={0}
             steps={1}
             onStep={() => undefined}

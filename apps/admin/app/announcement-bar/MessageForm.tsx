@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { DestinationSelect, otherAddress } from "../components/DestinationSelect";
 import { Area, ColorInput, DateInput, Input, Select, Toggle } from "../components/simpleForm";
 import { destinationKey, hrefOf, tidyAddress, type DestinationGroup } from "../lib/destinations";
+import { OfferWarning } from "../components/OfferWarning";
 import { formatFreeDelivery, freeDeliveryToken, usesFreeDelivery, withSettingsAmount, wrongFreeDeliveryAmount, type FreeDeliverySettings } from "./freeDelivery";
 
 export const messageLimit = 120;
@@ -82,6 +83,7 @@ export function MessageForm({ draft, onChange, groups, delivery, ideas = [], isS
             {wrongAmount && !isDeliveryOff ? <button type="button" onClick={() => update("text", withSettingsAmount(draft.text))} className="mt-1 block min-h-11 text-left font-semibold underline underline-offset-4">Always use the amount from Settings</button> : null}
           </div>
         ) : null}
+        <OfferWarning content={[draft.text, draft.badgeText]} className="mt-3 rounded-xl border px-4 py-3 text-sm leading-6" />
       </div>
       <fieldset>
         <legend className="mb-2 text-sm font-semibold text-zinc-300">Small picture</legend>

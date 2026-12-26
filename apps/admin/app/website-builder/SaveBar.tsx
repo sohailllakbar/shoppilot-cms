@@ -3,6 +3,7 @@
 import { ArrowLeft, Save } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { ask } from "../components/AskWindow";
+import { OfferWarning } from "../components/OfferWarning";
 import { discardQuestion, leaveQuestion, useLeaveWarning } from "../lib/useLeaveWarning";
 
 /** The form of one website section, and whether it still matches what is saved. */
@@ -51,6 +52,8 @@ type SaveBarProps = {
   error: string;
   onDiscard: () => void;
   onRetry: () => void;
+  /** The section's words, to check that the discounts in them are true. */
+  words?: unknown;
   children?: ReactNode;
 };
 
@@ -58,7 +61,7 @@ const secondaryClass = "min-h-11 rounded-2xl border border-zinc-700 px-4 text-sm
 const primaryClass = "bg-emerald-500 text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400";
 
 /** Stays at the bottom of the screen while the owner works. Place it last inside the form. */
-export function SaveBar({ step, steps, onStep, onSave, isLoaded, isDirty, isNew, isSaving, waitingFor, saveLabel = "Save", error, onDiscard, onRetry, children }: SaveBarProps) {
+export function SaveBar({ step, steps, onStep, onSave, isLoaded, isDirty, isNew, isSaving, waitingFor, saveLabel = "Save", error, onDiscard, onRetry, words, children }: SaveBarProps) {
   const barRef = useRef<HTMLElement>(null);
   const isLast = step === steps - 1;
   const showSave = isLoaded && (isDirty || (isNew && isLast));
@@ -82,6 +85,7 @@ export function SaveBar({ step, steps, onStep, onSave, isLoaded, isDirty, isNew,
 
   return (
     <section ref={barRef} aria-label="Save" className={`sticky bottom-3 z-20 flex flex-col gap-2 rounded-3xl border p-3 shadow-[0_-16px_40px_rgba(0,0,0,0.28)] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:p-4 ${error ? "border-red-500/60" : isDirty ? "border-amber-500/50" : "border-zinc-700"} bg-zinc-950`}>
+      {words ? <div className="sm:w-full"><OfferWarning content={words} className="rounded-xl border px-3 py-2 text-xs leading-5" /></div> : null}
       <div className="flex min-w-0 items-center justify-between gap-3 px-1 sm:block sm:flex-[1_1_10rem] sm:px-0">
         <div role="status" className="min-w-0">
           <p className={`text-sm font-semibold ${error ? "text-red-300" : isDirty ? "text-amber-200" : "text-white"}`}>{title}</p>

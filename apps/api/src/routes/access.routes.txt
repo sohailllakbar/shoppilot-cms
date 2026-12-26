@@ -246,6 +246,7 @@ POST   /api/sales                                                 manager owner
 GET    /api/sales                                                 viewer manager owner
 DELETE /api/sales/:id                                             manager owner
 PATCH  /api/sales/:id                                             manager owner
+GET    /api/sales/offers                                          viewer manager owner
 POST   /api/sales/preview                                         viewer manager owner
 GET    /api/search                                                viewer staff manager owner
 GET    /api/seo/page                                              everybody

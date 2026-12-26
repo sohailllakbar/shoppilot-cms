@@ -1,5 +1,5 @@
 import type { Request, RequestHandler } from "express";
-import { createSale, deleteSale, listSales, previewSale, updateSale } from "../services/sale.service.js";
+import { createSale, deleteSale, getRealOffers, listSales, previewSale, updateSale } from "../services/sale.service.js";
 import { sendSuccess } from "../utils/api-response.js";
 
 // The address was checked before it comes here.
@@ -8,6 +8,14 @@ const readId = (req: Request) => req.params.id ?? "";
 export const listSalesController: RequestHandler = async (_req, res, next) => {
   try {
     sendSuccess(res, 200, "Sales fetched successfully", { sales: await listSales() });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getRealOffersController: RequestHandler = async (_req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Offers fetched successfully", { offers: await getRealOffers() });
   } catch (error) {
     next(error);
   }
