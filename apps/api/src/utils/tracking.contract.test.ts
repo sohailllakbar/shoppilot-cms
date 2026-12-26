@@ -9,12 +9,16 @@ const google = "G-ABC123DEF4";
 const dress = { id: "p1", name: "Dress", price: 1600, quantity: 2 };
 const order: TrackedMoment = { kind: "order", lines: [dress, { id: "p2", name: "Bag", price: 99.5, quantity: 1 }], orderId: "o1", total: 3499.5, delivery: 200, tax: 0, coupon: "EID" };
 
+// What the scripts of the ad companies leave on the page; each has its own shape.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Page = Record<string, any>;
+
 const open = () => {
-  const page: Record<string, any> = {};
+  const page: Page = {};
   const loaded: string[] = [];
   return { page, loaded, tools: { page: page as never, load: (address: string) => void loaded.push(address), currency: "PKR" } };
 };
-const googleCalls = (page: Record<string, any>) => page.dataLayer.map((call: ArrayLike<unknown>) => Array.from(call)).filter((call: unknown[]) => call[0] === "event");
+const googleCalls = (page: Page) => (page.dataLayer as ArrayLike<unknown>[]).map((call) => Array.from(call)).filter((call) => call[0] === "event");
 
 describe("the id an owner types", () => {
   it("is found in the code each company gives", () => {

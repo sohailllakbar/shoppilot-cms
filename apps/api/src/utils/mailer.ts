@@ -34,6 +34,10 @@ export type SendEmailInput = {
   replyTo?: string;
 };
 
+// These names never belong to anybody (RFC 2606). The demo shop and the checks use them, and mail that
+// always comes back would make the real mail of the shops look like spam.
+const nobodysAddress = /[@.](example|invalid|test|localhost|example\.(com|net|org))$/i;
+
 /**
  * Best-effort email send. If SMTP isn't configured (SMTP_HOST/SMTP_PORT
  * empty — the default until someone fills in .env), this logs and returns
@@ -43,6 +47,7 @@ export type SendEmailInput = {
  * fail to land (spam filters, typos) even when this returns `true`.
  */
 export const sendEmail = async (input: SendEmailInput): Promise<boolean> => {
+  if (nobodysAddress.test(input.to)) return false;
   const client = getTransporter();
 
   if (!client) {

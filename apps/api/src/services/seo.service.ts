@@ -1,9 +1,11 @@
+import { getTenantContext } from "../context/tenant-context.js";
 import { CategoryModel } from "../models/category.model.js";
 import { CollectionModel } from "../models/collection.model.js";
 import { PageModel } from "../models/page.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { ReviewModel } from "../models/review.model.js";
 import { SettingsModel } from "../models/settings.model.js";
+import { StoreModel } from "../models/store.model.js";
 import { currentPrice } from "../utils/salePrices.js";
 
 export type SeoPage = {
@@ -125,9 +127,11 @@ const readShortAddress = async (path: string): Promise<string> => {
 /** What search engines and link previews should know about one storefront address. */
 export const getSeoPage = async (requestedPath: string): Promise<SeoPage> => {
   const path = requestedPath.replace(/\/+$/, "") || "/";
-  const [settings, content] = await Promise.all([
+  const storeId = getTenantContext()?.storeId;
+  const [settings, content, demo] = await Promise.all([
     SettingsModel.findOne({}).select("storeName metaTitle metaDescription ogImage logo language currency maintenanceMode").lean(),
-    readContent(path)
+    readContent(path),
+    storeId ? StoreModel.exists({ _id: storeId, isDemo: true }) : null
   ]);
   const storeName = settings?.storeName?.trim() || "Store";
   const movedTo = content ? "" : await readShortAddress(path);
@@ -140,8 +144,8 @@ export const getSeoPage = async (requestedPath: string): Promise<SeoPage> => {
     title: content?.title ? `${content.title} | ${storeName}` : content ? settings?.metaTitle?.trim() || storeName : `Page not found | ${storeName}`,
     description: plainText(content?.description || settings?.metaDescription),
     image: content?.image || settings?.ogImage || settings?.logo || "",
-    // A closed shop shows only a message, which should not replace its pages in search results.
-    noindex: content === null || content.noindex === true || settings?.maintenanceMode === true,
+    // A closed shop shows only a message, which should not replace its pages in search results. A demo shop sells nothing.
+    noindex: Boolean(demo) || content === null || content.noindex === true || settings?.maintenanceMode === true,
     product: content?.product ? { ...content.product, currency: settings?.currency || "PKR" } : null
   };
 };

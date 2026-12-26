@@ -6,6 +6,16 @@ Use this walkthrough to present ShopPilot CMS as a client-ready fashion ecommerc
 
 The demo should feel calm, confident, and business-focused. Show the client that they can manage products, collections, homepage content, navigation, customers, and orders without needing a developer for everyday store updates.
 
+## Before the meeting
+
+Make a fresh demo shop with the client's own name on it. The [README](../README.md#a-demo-shop-to-show) explains the command:
+
+```powershell
+pnpm --filter @shoppilot/api run demo-shop --name "Name of the client"
+```
+
+Open the shop on your phone too. Show the client that first: most of their customers will come on a phone.
+
 ## 5-Minute Demo Flow
 
 1. Open the storefront home page.

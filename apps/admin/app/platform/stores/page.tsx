@@ -344,7 +344,7 @@ export default function PlatformStoresPage() {
                       <tr key={store._id} className="transition hover:bg-zinc-900/70">
                         <td className="border-r border-zinc-800 px-5 py-5">
                           <Link href={`/platform/stores/${store._id}`} className="group">
-                            <p className="font-semibold text-white group-hover:text-emerald-300">{store.name}</p>
+                            <p className="font-semibold text-white group-hover:text-emerald-300">{store.name}{store.isDemo ? <span className="ml-2 rounded-full bg-sky-400/15 px-2 py-0.5 text-xs font-semibold text-sky-300">Demo</span> : null}</p>
                             <p className="mt-1 font-admin-mono text-xs text-zinc-500">{store.slug}</p>
                           </Link>
                         </td>

@@ -8,6 +8,8 @@ export type Store = {
   status: StoreStatus;
   plan: StorePlan;
   owner: string | null;
+  /** Made by the demo-shop command. */
+  isDemo?: boolean;
   createdAt: string;
   updatedAt: string;
 };

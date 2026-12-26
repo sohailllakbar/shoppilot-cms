@@ -72,7 +72,7 @@ owner sell with it, and helps you show it to new clients.
 | | Task | Done when |
 | --- | --- | --- |
 | [x] | **20. A team page for owners.** Add a helper, choose what they may do, give a new password, switch them off. | An owner does all of it without asking the platform admin, and never above the plan's limit. |
-| [ ] | **21. A demo shop with one command.** Products, collections, hero, reviews and orders, to show a new client. | One command makes a full shop and one removes it. No other shop is touched. |
+| [x] | **21. A demo shop with one command.** Products, collections, hero, reviews and orders, to show a new client. | One command makes a full shop and one removes it. No other shop is touched. |
 | [ ] | **22. Small things found on the way.** Staff may mark a waiting customer as told, page titles say what the menu says, the red label is easy to read. | Each one is checked by hand. |
 | [ ] | **23. Final check.** All tests, the guides, and one trip through the store with a sale on. | Everything passes on `main`. |
 

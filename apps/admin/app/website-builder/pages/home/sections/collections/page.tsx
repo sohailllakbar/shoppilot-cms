@@ -1173,7 +1173,7 @@ function PreviewCard({
       ? "from-black/85 via-black/25"
       : form.overlayStrength === "light"
         ? "from-black/45 via-black/5"
-        : "from-black/68 via-black/12";
+        : "from-black/70 via-black/10";
   const showTitle = form.cardStyle === "boutique" || form.titleDisplayMode !== "hidden";
   const isMinimal = form.cardStyle === "minimal";
   const isEditorial = form.cardStyle === "editorial";
@@ -1202,7 +1202,7 @@ function PreviewCard({
           }}
         />
         <div
-          className={`absolute inset-0 bg-gradient-to-b from-black/0 via-black/0 ${isMinimal ? "to-black/10" : "to-black/24"}`}
+          className={`absolute inset-0 bg-gradient-to-b from-black/0 via-black/0 ${isMinimal ? "to-black/10" : "to-black/25"}`}
         />
         <div
           className={`absolute inset-x-0 bottom-0 h-[76%] bg-gradient-to-t ${isMinimal ? "from-black/35 via-black/5" : overlayClass} to-transparent`}
