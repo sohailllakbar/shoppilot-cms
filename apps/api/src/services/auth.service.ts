@@ -55,15 +55,17 @@ export const registerUser = async (input: RegisterInput): Promise<AuthResult> =>
 const nobodysPassword = "$2b$12$rA439J4tMuc8sy1s5tGtIe86ymN40MLWKsi8e.I3QhWfAyHQlRPL.";
 const comparePasswordOf = (user: UserDocument | null, password: string) => (user ? user.comparePassword(password) : bcrypt.compare(password, nobodysPassword));
 
-export const loginUser = async (input: LoginInput): Promise<AuthResult> => {
+/** `fromStore`: the request came from a store's website, not from the admin. */
+export const loginUser = async (input: LoginInput, fromStore = false): Promise<AuthResult> => {
   const contextStoreId = getTenantContext()?.storeId ?? null;
 
   // Staff email is globally unique, so a bypassed lookup is unambiguous for
   // admins. Customer email is intentionally unique per store; when a storefront
   // sends X-Store-Slug (or single-store deployments set DEFAULT_STORE_ID), keep
   // the lookup inside that store so the same shopper email can safely exist at
-  // multiple client stores.
-  const user = await UserModel.findOne(
+  // multiple client stores. A helper can also be a customer of the store: then
+  // both accounts are found, and the password tells which one is meant.
+  const found = await UserModel.find(
     contextStoreId
       ? { email: input.email, $or: [{ role: { $ne: "customer" } }, { storeId: contextStoreId }] }
       : { email: input.email, role: { $ne: "customer" } }
@@ -71,8 +73,18 @@ export const loginUser = async (input: LoginInput): Promise<AuthResult> => {
     .select("+password")
     .setOptions({ skipTenantScope: true });
 
+  const isFirst = (candidate: UserDocument) => (candidate.role === "customer") === fromStore;
+  const candidates = [...found.filter(isFirst), ...found.filter((candidate) => !isFirst(candidate))];
+  let user: UserDocument | null = null;
   // Also compares when there is no such account: a faster "no" would tell which emails exist.
-  if (!(await comparePasswordOf(user, input.password)) || !user) {
+  for (const candidate of candidates.length ? candidates : [null]) {
+    if ((await comparePasswordOf(candidate, input.password)) && candidate) {
+      user = candidate;
+      break;
+    }
+  }
+
+  if (!user) {
     throw new ApiError(401, "Invalid email or password");
   }
 
@@ -81,7 +93,7 @@ export const loginUser = async (input: LoginInput): Promise<AuthResult> => {
   }
 
   if (!user.isActive) {
-    throw new ApiError(403, "User account is inactive");
+    throw new ApiError(403, "This account is switched off. Please ask the owner of the store.");
   }
 
   if (user.storeId) {

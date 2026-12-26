@@ -41,6 +41,7 @@ import { seoRoutes } from "./routes/seo.routes.js";
 import { settingsRoutes } from "./routes/settings.routes.js";
 import { shippingRoutes } from "./routes/shipping.routes.js";
 import { storeRoutes } from "./routes/store.routes.js";
+import { teamRoutes } from "./routes/team.routes.js";
 import { taxRoutes } from "./routes/tax.routes.js";
 import { uploadRouter } from "./routes/upload.routes.js";
 import { wishlistRoutes } from "./routes/wishlist.routes.js";
@@ -116,6 +117,7 @@ export const createApp = () => {
   app.use("/api/settings", settingsRoutes);
   app.use("/api/shipping", shippingRoutes);
   app.use("/api/stores", storeRoutes);
+  app.use("/api/team", teamRoutes);
   app.use("/api/tax", taxRoutes);
   app.use("/api/uploads", uploadRouter);
   app.use("/api/wishlist", wishlistRoutes);

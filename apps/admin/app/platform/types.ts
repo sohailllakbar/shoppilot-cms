@@ -128,6 +128,7 @@ export type AuditLogAction =
   | "store.reactivated"
   | "store.deleted"
   | "store.admin_created"
+  | "store.admin_updated"
   | "store.admin_password_reset"
   | "store.impersonation_started";
 

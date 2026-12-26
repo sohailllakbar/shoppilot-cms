@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import { getTenantContext } from "../context/tenant-context.js";
+import { requestedStoreSlug } from "../middleware/tenant-context.middleware.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 import { changePassword, registerUser, loginUser } from "../services/auth.service.js";
@@ -20,7 +21,7 @@ export const registerController: RequestHandler = async (req, res, next) => {
 
 export const loginController: RequestHandler = async (req, res, next) => {
   try {
-    const result = await loginUser(req.body);
+    const result = await loginUser(req.body, Boolean(requestedStoreSlug(req)));
 
     sendSuccess(res, 200, "Login successful", result);
   } catch (error) {

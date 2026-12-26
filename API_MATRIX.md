@@ -624,6 +624,17 @@ The checkout works out delivery itself. `quote` is the admin's "try a city" box 
 | PATCH | `/api/tax/rules/:id` | Store team: manager, owner | `updateTaxRuleController` / `updateTaxRule` | Address: `id`. Body: optional `name`, `slug`, `description`, `ruleType` (tax / vat / gst / sales_tax / service_fee / platform_fee / processing_fee / environmental_fee / other_fee), `taxType` (percentage / fixed), `feeType` (tax / fee), `rate`, `fixedAmount`, `calculationType` (percentage / fixed), `priceMode` (exclusive / inclusive), `country`, `province`, `city`, `postalCodes` (list), `appliesTo` (order / shipping / products / specific_products / categories / payment_method / customer_type), `productCategories` (list), `productIds` (list), `customerTypes` (list), `paymentMethods` (list), `shippingMethods` (list), `minOrderAmount`, `maxOrderAmount`, `isCompound` (yes/no), `compoundOn` (list), `priority`, `isDefault` (yes/no), `startsAt`, `endsAt`, `label`, `displayOnInvoice` (yes/no), `displayOnCheckout` (yes/no), `isActive` (yes/no), `sortOrder`, `notes` | `rule` | access test |
 | DELETE | `/api/tax/rules/:id` | Store team: manager, owner | `deleteTaxRuleController` / `deleteTaxRule` | Address: `id` | Message only | access test |
 
+## P1: Team
+
+The people who sign in to one store's admin. Only its owner, and only their own store: the store comes from the session. A person who is switched off does not count for the plan's limit; switching them on again needs a free place. Nobody changes their own level or switches themself off, so a store always keeps an owner.
+
+| Method | Path | Access | Controller / Service | Request | Response | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| GET | `/api/team` | Store team: owner | `listTeamController` / `listTeam` | None | `members` (safe users), `places` (`used`, `limit`) | working |
+| POST | `/api/team` | Store team: owner | `addTeamMemberController` / `addTeamMember` | Body: `name`, `email`, `staffTier` | `member`, `password` (made by the API, shown once), `emailed` | working |
+| PATCH | `/api/team/:id` | Store team: owner | `updateTeamMemberController` / `updateTeamMember` | Body: `staffTier` and/or `isActive` | `member`. Works at once, also for somebody who is signed in | working |
+| POST | `/api/team/:id/new-password` | Store team: owner | `giveNewPasswordController` / `giveNewPassword` | None | `member`, `password` (shown once), `emailed`. Ends their other sessions | working |
+
 ## P2: Notifications
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |

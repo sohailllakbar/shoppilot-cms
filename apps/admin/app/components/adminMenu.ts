@@ -32,13 +32,13 @@ import {
 import type { ComponentType } from "react";
 import type { AuthUser } from "../lib/auth";
 
-export type MenuLink = { label: string; href: string; icon: ComponentType<{ className?: string }>; staff?: true };
+export type MenuLink = { label: string; href: string; icon: ComponentType<{ className?: string }>; staff?: true; owner?: true };
 export type MenuGroup = { id: string; label: string; icon: ComponentType<{ className?: string }>; links: MenuLink[] };
 export type MenuEntry = MenuLink | MenuGroup;
 
 /**
  * The shop owner's menu. Every name is what the page really does, and every page is here once.
- * `staff` marks what a helper with the Staff level may open; the API refuses them the rest.
+ * `staff` marks what a helper with the Staff level may open, `owner` what only an owner may open. The API refuses them the rest.
  */
 const storeMenu: MenuEntry[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, staff: true },
@@ -102,6 +102,7 @@ const storeMenu: MenuEntry[] = [
       { label: "Store settings", href: "/settings", icon: Settings },
       { label: "Delivery", href: "/shipping", icon: Truck },
       { label: "Tax and charges", href: "/tax", icon: Percent },
+      { label: "Your team", href: "/team", icon: Users, owner: true },
       { label: "Notifications", href: "/notifications", icon: Bell, staff: true }
     ]
   }
@@ -115,10 +116,12 @@ const platformMenu: MenuEntry[] = [
 /** The menu for this person. A helper only gets the pages they may open. */
 export const menuFor = (user: AuthUser | null): MenuEntry[] => {
   if (user?.role === "platform_admin") return platformMenu;
-  if (user?.staffTier !== "staff") return storeMenu;
+  const tier = user?.staffTier ?? "owner";
+  if (tier === "owner") return storeMenu;
+  const mayOpen = (link: MenuLink) => (tier === "staff" ? link.staff : !link.owner);
   return storeMenu.flatMap((entry): MenuEntry[] => {
-    if (!("links" in entry)) return entry.staff ? [entry] : [];
-    const links = entry.links.filter((link) => link.staff);
+    if (!("links" in entry)) return mayOpen(entry) ? [entry] : [];
+    const links = entry.links.filter(mayOpen);
     return links.length ? [{ ...entry, links }] : [];
   });
 };

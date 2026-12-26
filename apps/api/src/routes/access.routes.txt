@@ -294,6 +294,10 @@ PATCH  /api/tax/rules/:id                                         manager owner
 PATCH  /api/tax/rules/:id/status                                  manager owner
 GET    /api/tax/rules/active                                      everybody
 GET    /api/tax/summary                                           manager owner
+GET    /api/team                                                  owner
+POST   /api/team                                                  owner
+PATCH  /api/team/:id                                              owner
+POST   /api/team/:id/new-password                                 owner
 POST   /api/uploads/image                                         manager owner
 DELETE /api/wishlist                                              customer viewer staff manager owner platform
 GET    /api/wishlist                                              customer viewer staff manager owner platform

@@ -100,14 +100,18 @@ Open **Settings → Store settings**, **Open or closed**.
 
 ## People who help you
 
-The person who set up your shop can add your helpers. Each one gets a level:
+Open **Settings → Your team** and press **Add a helper**. You write a name and an email, and choose a level. Then you see a password for them, only once. Press **Copy as a message** and send it to them.
 
 | Level | May do |
 | --- | --- |
 | **Owner** | Everything |
 | **Manager** | Everything in the daily work, the website and the settings |
 | **Staff** | See orders and move them on, answer messages |
-| **Viewer** | Look, but change nothing |
+| **Can only look** | Look, but change nothing |
+
+On the same page you can change the level, make a new password when somebody forgot theirs, and switch a person off. A person who is switched off is signed out at once. Do this on the day somebody stops working for you.
+
+Your plan has a number of places, and you see on the page how many are used.
 
 Never share your own password. Give every helper their own.
 
