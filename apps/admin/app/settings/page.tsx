@@ -1,6 +1,6 @@
 "use client";
 
-import { brandPalette, isHexColor, isTooLightForButtons, whatsappLink } from "@shoppilot/shared";
+import { brandPalette, isHexColor, isTooLightForButtons, readTrackingId, whatsappLink, type TrackingIds } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -48,6 +48,10 @@ const emptySettingsForm = {
   isStoreActive: true,
   guestCheckoutEnabled: true,
   returnDays: "0",
+  metaPixelId: "",
+  tiktokPixelId: "",
+  googleAnalyticsId: "",
+  askBeforeTracking: false,
   copyrightText: "",
   privacyPolicyUrl: "",
   termsAndConditionsUrl: "",
@@ -116,6 +120,10 @@ const toForm = (settings: StoreSettings | null): SettingsForm => ({
   isStoreActive: settings?.isStoreActive ?? true,
   guestCheckoutEnabled: settings?.guestCheckoutEnabled ?? true,
   returnDays: String(settings?.returnDays ?? 0),
+  metaPixelId: settings?.metaPixelId ?? "",
+  tiktokPixelId: settings?.tiktokPixelId ?? "",
+  googleAnalyticsId: settings?.googleAnalyticsId ?? "",
+  askBeforeTracking: settings?.askBeforeTracking ?? false,
   copyrightText: settings?.copyrightText ?? "",
   privacyPolicyUrl: settings?.privacyPolicyUrl ?? "",
   termsAndConditionsUrl: settings?.termsAndConditionsUrl ?? "",
@@ -162,6 +170,10 @@ const toSettingsPayload = (form: SettingsForm) => ({
   isStoreActive: form.isStoreActive,
   guestCheckoutEnabled: form.guestCheckoutEnabled,
   returnDays: toNumber(form.returnDays),
+  metaPixelId: form.metaPixelId.trim(),
+  tiktokPixelId: form.tiktokPixelId.trim(),
+  googleAnalyticsId: form.googleAnalyticsId.trim(),
+  askBeforeTracking: form.askBeforeTracking,
   copyrightText: form.copyrightText.trim(),
   privacyPolicyUrl: form.privacyPolicyUrl.trim(),
   termsAndConditionsUrl: form.termsAndConditionsUrl.trim(),
@@ -376,6 +388,23 @@ export default function SettingsPage() {
                 </div>
               </SettingsSection>
 
+              <SettingsSection id="ads" title="Ads and visitor numbers" description="Only if you advertise. Each company then learns which products people look at, put in the bag and buy, so your ads reach people who shop.">
+                <div className="grid gap-4 lg:grid-cols-3">
+                  <TrackingInput kind="metaPixelId" label="Facebook and Instagram" where="Meta Events Manager, in Data sources. It is a long number." value={form.metaPixelId} onChange={(value) => updateForm("metaPixelId", value)} />
+                  <TrackingInput kind="tiktokPixelId" label="TikTok" where="TikTok Ads Manager, in Events. It has about 20 letters and digits." value={form.tiktokPixelId} onChange={(value) => updateForm("tiktokPixelId", value)} />
+                  <TrackingInput kind="googleAnalyticsId" label="Google Analytics" where="Google Analytics, in Admin, Data streams. It starts with G-." value={form.googleAnalyticsId} onChange={(value) => updateForm("googleAnalyticsId", value)} />
+                </div>
+                <div className="grid gap-3 sm:flex sm:flex-wrap">
+                  <Checkbox label="Ask visitors first" checked={form.askBeforeTracking} onChange={(value) => updateForm("askBeforeTracking", value)} />
+                </div>
+                <p className="text-sm leading-6 text-zinc-400">
+                  {form.askBeforeTracking
+                    ? "Visitors see a small question first. Nothing is sent before they say yes."
+                    : "Turn this on when you sell to people in Europe or the UK. The law there asks for it."}{" "}
+                  Names, emails, phone numbers and addresses are never sent. Mention these companies in your privacy policy.
+                </p>
+              </SettingsSection>
+
               <SettingsSection id="operations" title="Open or closed" description="Pause orders or close the website, for example during holidays.">
                 <div className="grid gap-3 sm:flex sm:flex-wrap">
                   <Checkbox label="Take orders" checked={form.isStoreActive} onChange={(value) => updateForm("isStoreActive", value)} />
@@ -455,6 +484,12 @@ function Input({ label, value, onChange, type = "text", hint }: { label: string;
       {hint ? <span className="mt-2 block text-sm leading-6 text-zinc-400">{hint}</span> : null}
     </label>
   );
+}
+
+function TrackingInput({ kind, label, where, value, onChange }: { kind: keyof TrackingIds; label: string; where: string; value: string; onChange: (value: string) => void }) {
+  const isWrong = value.trim() !== "" && !readTrackingId(kind, value);
+  // Owners often copy the whole piece of code. The id is taken out of it.
+  return <Input label={label} value={value} onChange={(typed) => onChange(readTrackingId(kind, typed) || typed)} hint={isWrong ? `This does not look like the right id. Find it in ${where}` : `Find it in ${where} You can also paste the whole code.`} />;
 }
 
 function BrandPreview({ primaryColor, secondaryColor }: { primaryColor: string; secondaryColor: string }) {

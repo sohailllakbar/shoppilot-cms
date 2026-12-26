@@ -68,7 +68,7 @@ export function ProductCard({
 
     setQuickAddState("saving");
     try {
-      await addToBag({ product: product._id, quantity: 1 });
+      await addToBag({ product: product._id, quantity: 1 }, { name: product.name, price: currentPrice });
       setQuickAddState("added");
       notifyCartUpdated();
       notifyCartAdded();

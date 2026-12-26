@@ -151,6 +151,11 @@ const settingsSchema = new Schema(
     maintenanceMode: { type: Boolean, default: false },
     maintenanceMessage: { type: String, default: "", trim: true },
     isStoreActive: { type: Boolean, default: true },
+    // For owners who advertise. Empty: nothing is loaded from these companies.
+    metaPixelId: { type: String, default: "", trim: true },
+    tiktokPixelId: { type: String, default: "", trim: true },
+    googleAnalyticsId: { type: String, default: "", trim: true },
+    askBeforeTracking: { type: Boolean, default: false },
     copyrightText: { type: String, default: "", trim: true },
     privacyPolicyUrl: { type: String, default: "", trim: true },
     termsAndConditionsUrl: { type: String, default: "", trim: true },

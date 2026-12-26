@@ -40,6 +40,7 @@ import {
 import { ShareButton } from "./ShareButton";
 import { StorePhoto } from "./StorePhoto";
 import { useDialogFocus } from "../lib/useDialogFocus";
+import { trackMoment } from "../lib/tracking";
 
 type DetailSettings = {
   storeName: string;
@@ -324,6 +325,14 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
     [product, productOptions, selectedOptions, settings]
   );
   const maxPurchasableQuantity = Math.max(stock, 1);
+
+  const viewedProduct = useRef("");
+  useEffect(() => {
+    // Once for each product, however often the page is drawn again.
+    if (viewedProduct.current === product._id) return;
+    viewedProduct.current = product._id;
+    trackMoment({ kind: "view", lines: [{ id: product._id, name: product.name, price: currentPrice, quantity: 1 }] });
+  }, [product, currentPrice]);
   const chosenText = selectedOptionSnapshots.map((option) => option.valueLabel).join(", ");
   const askOnWhatsapp = whatsappLink(settings.socialLinks?.whatsapp, {
     currency: settings.currency,
@@ -457,7 +466,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
 
     setIsCartSaving(true);
     try {
-      await addToBag({ product: product._id, quantity, selectedOptions: selectedOptionSnapshots, selectedVariantId: selectedVariant?.id ?? "" });
+      await addToBag({ product: product._id, quantity, selectedOptions: selectedOptionSnapshots, selectedVariantId: selectedVariant?.id ?? "" }, { name: product.name, price: currentPrice });
       notifyCartUpdated();
       setNotice({ tone: "success", text: "Added to your bag." });
       if (redirectTo) navigate(redirectTo);

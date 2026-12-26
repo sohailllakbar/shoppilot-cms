@@ -126,6 +126,11 @@ export const updateSettingsSchema = z.object({
       maintenanceMode: z.boolean().optional(),
       maintenanceMessage: optionalString,
       isStoreActive: z.boolean().optional(),
+      // These end up in the address of a script, so only the exact form of an id is let in.
+      metaPixelId: z.string().trim().regex(/^(\d{10,20})?$/, "The Meta pixel id is a number of about 16 digits").optional(),
+      tiktokPixelId: z.string().trim().regex(/^([A-Z0-9]{15,30})?$/, "The TikTok pixel id has about 20 capital letters and digits").optional(),
+      googleAnalyticsId: z.string().trim().regex(/^(G-[A-Z0-9]{6,14})?$/, "The Google Analytics id starts with G-").optional(),
+      askBeforeTracking: z.boolean().optional(),
       copyrightText: optionalString,
       privacyPolicyUrl: optionalUrlPathOrEmpty("Privacy policy URL must be a valid URL or storefront path"),
       termsAndConditionsUrl: optionalUrlPathOrEmpty("Terms and conditions URL must be a valid URL or storefront path"),

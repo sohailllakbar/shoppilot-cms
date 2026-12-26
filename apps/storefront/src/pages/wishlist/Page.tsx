@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { notifyCartUpdated } from "../../components/CartActionLink";
 import { notifyCartAdded } from "../../components/miniCartEvents";
+import { trackMoment } from "../../lib/tracking";
 import { openQuickAdd } from "../../components/quickAddEvents";
 import { PageBanner } from "../../components/PageBanner";
 import { notifyWishlistUpdated } from "../../components/WishlistActionLink";
@@ -76,10 +77,11 @@ export default function WishlistPage() {
       notifyWishlistUpdated();
     });
 
-  const addToBag = (productId: string) =>
+  const addToBag = ({ _id: productId, name, price, discountPrice }: Product) =>
     run(productId, "Unable to add this item to your bag", async () => {
       await requestStorefrontApi("/api/cart", { method: "POST", body: JSON.stringify({ product: productId, quantity: 1 }) }, token);
       setAdded((current) => [...current, productId]);
+      trackMoment({ kind: "add", lines: [{ id: productId, name, price: discountPrice ?? price, quantity: 1 }] });
       notifyCartUpdated();
       notifyCartAdded();
     });
@@ -133,7 +135,7 @@ export default function WishlistPage() {
   );
 }
 
-function WishlistCard({ product, currency, busy, added, onRemove, onAdd }: { product: Product; currency: string; busy: boolean; added: boolean; onRemove: (id: string) => void; onAdd: (id: string) => void }) {
+function WishlistCard({ product, currency, busy, added, onRemove, onAdd }: { product: Product; currency: string; busy: boolean; added: boolean; onRemove: (id: string) => void; onAdd: (product: Product) => void }) {
   const soldOut = product.stock <= 0;
   const needsChoice = needsOptionChoice(product);
   const onSale = product.discountPrice !== null && product.discountPrice !== undefined;
@@ -160,7 +162,7 @@ function WishlistCard({ product, currency, busy, added, onRemove, onAdd }: { pro
         ) : needsChoice ? (
           <button type="button" onClick={() => openQuickAdd(product)} className={`${button} text-brand-ink hover:bg-brand hover:text-on-brand`}>Choose options</button>
         ) : (
-          <button type="button" disabled={busy || added} onClick={() => onAdd(product._id)} className={`${button} ${added ? "bg-brand text-on-brand" : "text-brand-ink hover:bg-brand hover:text-on-brand"}`}>{added ? "Added to bag" : "Add to bag"}</button>
+          <button type="button" disabled={busy || added} onClick={() => onAdd(product)} className={`${button} ${added ? "bg-brand text-on-brand" : "text-brand-ink hover:bg-brand hover:text-on-brand"}`}>{added ? "Added to bag" : "Add to bag"}</button>
         )}
       </div>
     </li>

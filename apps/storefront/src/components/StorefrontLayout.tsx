@@ -7,6 +7,7 @@ import { SearchPanel } from "./SearchPanel";
 import { OrdersPausedBar, StoreClosed } from "./StoreClosed";
 import { StorefrontFooter } from "./StorefrontFooter";
 import { StorefrontHeader } from "./StorefrontHeader";
+import { Tracking } from "./Tracking";
 
 /**
  * Persistent chrome for every storefront route except /health (a bare
@@ -36,6 +37,8 @@ export function StorefrontLayout() {
         Skip to main content
       </a>
       {status.state === "paused" ? <OrdersPausedBar message={status.message} /> : null}
+      {/* Before the page itself, so a page is reported before the product on it. */}
+      <Tracking settings={status.settings} />
       <StorefrontHeader />
       <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#f6f7f9] text-slate-950 outline-none">
         <Outlet />

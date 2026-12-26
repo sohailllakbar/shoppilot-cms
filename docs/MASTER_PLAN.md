@@ -63,7 +63,7 @@ owner sell with it, and helps you show it to new clients.
 | | Task | Done when |
 | --- | --- | --- |
 | [x] | **16. A sale on many products at once.** Choose a percentage, what it is for (everything, a category, a collection) and the days. | An owner starts "20% off until Sunday" in under a minute on a phone. The store, the bag and checkout have the same price, and the old prices come back by themselves. |
-| [ ] | **17. Ads that know what was sold.** Meta (Facebook, Instagram), TikTok and Google Analytics, by typing an id in Settings. | Looking at a product, adding it to the bag and ordering are each reported once. Without an id, nothing is loaded from those companies. |
+| [x] | **17. Ads that know what was sold.** Meta (Facebook, Instagram), TikTok and Google Analytics, by typing an id in Settings. | Looking at a product, adding it to the bag and ordering are each reported once. Without an id, nothing is loaded from those companies. |
 | [ ] | **18. The product list for Instagram, Facebook and Google.** One address per shop with all live products. | The list follows Google's and Meta's rules, and price and stock are the same as in the store. |
 | [ ] | **19. Offers that are true.** The admin warns when a message promises a bigger discount than the store has. | "Up to 40% off" gets a warning when the biggest discount is 20%. |
 

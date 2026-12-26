@@ -1,4 +1,4 @@
-import type { SizeChart } from "@shoppilot/shared";
+import type { SizeChart, TrackingSettings } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { readFirstAnswers } from "./firstAnswers";
 import { resolveStoreSlugFromHost, storeSlugHeaderName } from "./store-slug";
@@ -184,7 +184,8 @@ export type SiteSettings = {
   isStoreActive?: boolean;
   maintenanceMode?: boolean;
   maintenanceMessage?: string;
-};
+  privacyPolicyUrl?: string;
+} & TrackingSettings;
 
 /** The address shoppers can write to. A new shop still has a sample one, which must never be shown. */
 export const shopEmail = (settings: Pick<SiteSettings, "supportEmail" | "storeEmail">) =>
