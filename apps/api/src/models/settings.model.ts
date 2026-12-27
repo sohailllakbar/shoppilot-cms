@@ -94,6 +94,7 @@ export type StoreTypeId = (typeof storeTypeIds)[number];
 
 /** The looks a store can wear. What each one is, stands in packages/shared/src/storeLook.ts. */
 export const storeLookIds = ["clean", "magazine", "fine", "soft", "bold", "warm"] as const;
+export type StoreLookId = (typeof storeLookIds)[number];
 
 const settingsSchema = new Schema(
   {

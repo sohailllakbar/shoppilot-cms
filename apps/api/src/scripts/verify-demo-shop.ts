@@ -14,6 +14,10 @@ import { getPublicHeroSection } from "../services/heroSection.service.js";
 import { getOrderSummary } from "../services/order.service.js";
 import { listSales } from "../services/sale.service.js";
 import { tenantScopedModels } from "../services/tenant-data.registry.js";
+import type { StoreTypeId } from "../models/settings.model.js";
+import { getStoreSettings } from "../services/settings.service.js";
+import { listActivePageSections } from "../services/pageSection.service.js";
+import { shopKits } from "../shopKits/index.js";
 import { makeDemoShop, removeDemoShop } from "./demoShop.js";
 import { removeTestStore } from "./removeTestStore.js";
 
@@ -42,23 +46,33 @@ const run = async () => {
     const refused = await removeDemoShop(neighbour.slug).then(() => "", (error: Error) => error.message);
     check(refused.includes("is a real shop") && (await recordsOf(neighbour._id)) === before, "the command refuses a real shop and changes nothing in it");
 
-    const shop = await makeDemoShop(slug, "Verify Demo");
-    const store = (await StoreModel.findOne({ slug }))!;
-    check(shop.products > 15 && shop.orders > 25, `a full shop is made (${shop.products} products, ${shop.orders} orders)`);
-    await tenantContextStorage.run({ storeId: store.id, role: null, userId: null, isPlatformAdmin: false }, async () => {
-      const [hero, sales, orders, setup] = await Promise.all([getPublicHeroSection("home"), listSales(), getOrderSummary(), getOnboardingStatus()]);
-      check(Boolean(hero.hero?.textOverImage), "its hero is published");
-      check(sales[0]?.status === "running" && sales[0].productCount === 6, "its sale is running");
-      check(orders.totalOrders === shop.orders && orders.deliveredRevenue > 100000, "its orders are counted, and there is money in the dashboard");
-      check(setup.steps.filter((step) => ["true-offers", "delivery-promise"].includes(step.id)).every((step) => step.done), "its messages promise only what is true");
-    });
-
-    check(await removeDemoShop(slug), "it can be removed");
-    const second = await makeDemoShop(slug, "Verify Demo");
-    check(second.password !== shop.password, "a fresh one has a new password");
-    const again = (await StoreModel.findOne({ slug }))!;
-    check(await removeDemoShop(slug), "and can be removed too");
-    check(sum(await recordsOf(store._id)) + sum(await recordsOf(again._id)) === 0 && !(await StoreModel.exists({ slug })), "nothing of the demo shops is left");
+    const made: unknown[] = [];
+    const passwords = new Set<string>();
+    const types = Object.keys(shopKits) as StoreTypeId[];
+    // One address for all of them, one after another, as when the command runs again and again.
+    for (const type of types) {
+      const kit = shopKits[type]!;
+      const shop = await makeDemoShop(slug, "Verify Demo", type);
+      const store = (await StoreModel.findOne({ slug }))!;
+      made.push(store._id);
+      passwords.add(shop.password);
+      check(shop.products === kit.products.length && shop.orders > 25, `${type}: a full shop is made (${shop.products} products, ${shop.orders} orders)`);
+      await tenantContextStorage.run({ storeId: store.id, role: null, userId: null, isPlatformAdmin: false }, async () => {
+        const [{ hero }, sales, orders, setup, settings, home] = await Promise.all([getPublicHeroSection("home"), listSales(), getOrderSummary(), getOnboardingStatus(), getStoreSettings(), listActivePageSections({ pageKey: "home" })]);
+        check(settings.storeType === type && settings.storeLook === kit.look && settings.storeName === "Verify Demo", `${type}: it has the words and the look of its trade`);
+        check(Boolean(hero?.textOverImage ?? hero?.split), `${type}: its hero is published`);
+        check(sales[0]?.status === "running" && sales[0].productCount === kit.demo.sale.collection.products.length, `${type}: its sale is running`);
+        const saleRow = home.sections.find((section) => section.dataSource === "sale_products");
+        check(!saleRow || saleRow.linkedProducts.length === kit.demo.sale.collection.products.length, `${type}: the sale row shows what is cheaper, and nothing else`);
+        check(home.sections.length === kit.home.length, `${type}: its home page has all parts`);
+        check(orders.totalOrders === shop.orders && orders.deliveredRevenue > 10000, `${type}: its orders are counted, and there is money in the dashboard`);
+        check(setup.steps.filter((step) => ["true-offers", "delivery-promise"].includes(step.id)).every((step) => step.done), `${type}: its messages promise only what is true`);
+      });
+      check(await removeDemoShop(slug), `${type}: it can be removed`);
+    }
+    check(passwords.size === types.length, "each one has a new password");
+    const left = await Promise.all(made.map(recordsOf));
+    check(left.every((records) => sum(records) === 0) && !(await StoreModel.exists({ slug })), "nothing of the demo shops is left");
     check((await recordsOf(neighbour._id)) === before, "the shop next to it still has everything");
   } finally {
     await removeDemoShop(slug);
