@@ -414,8 +414,8 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
     setQuantity((value) => Math.min(Math.max(1, value || 1), maxPurchasableQuantity));
   }, [maxPurchasableQuantity]);
 
-  // The phone buy bar appears once the main buttons have scrolled up out of view,
-  // and steps aside again at the footer so it never covers it.
+  // The phone buy bar is there whenever the main buttons are not on the screen, also before the shopper
+  // reaches them, and steps aside at the footer so it never covers it.
   useEffect(() => {
     let frame = 0;
     const update = () => {
@@ -423,9 +423,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
       const buttons = purchaseButtonsRef.current;
       if (!buttons) return;
       const footer = document.querySelector("footer");
-      const pastButtons = buttons.getBoundingClientRect().bottom < 0;
+      const place = buttons.getBoundingClientRect();
+      const buttonsSeen = place.top < window.innerHeight && place.bottom > 0;
       const atFooter = footer ? footer.getBoundingClientRect().top < window.innerHeight : false;
-      setShowStickyBuy(pastButtons && !atFooter);
+      setShowStickyBuy(!buttonsSeen && !atFooter);
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
