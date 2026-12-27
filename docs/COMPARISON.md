@@ -15,6 +15,10 @@ Looked at again on 27 December 2026: home, one collection and one product on a p
 | Shop the look | Missing | Home page block: one photo, a dot on each product |
 | Product tabs | Missing | Home page block: newest, sale, featured or a category, up to 6 tabs |
 | Shoppable videos | Missing | Home page block "Watch and shop": YouTube, TikTok, Instagram or a video file |
+| Moving line of promises | Missing | Home page block "Line of promises", with a button that stops it |
+| Shopping by need | Missing | Home page block "Shop by need": round photos, tall photos or only words |
+| Before and after photos | Missing | Home page block with a line to pull, by finger, mouse or arrow keys |
+| Photo beside the brand's own words | Missing | Home page block "Your story", with up to three short facts |
 | Category tiles on a phone | One under the other, 2,050 px for four | Two beside each other, about 650 px, with the name on each tile |
 | Help in the phone menu | Missing | Track your order, Contact us, and WhatsApp and phone when the owner filled them in |
 | Buy button on a phone, first screen | The bar with "Add to bag" came only after the shopper had scrolled past the buttons | The bar is there from the start. Without a size, it leads to the sizes |

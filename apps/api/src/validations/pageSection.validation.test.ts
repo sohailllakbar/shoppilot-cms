@@ -21,6 +21,14 @@ describe("the settings of the home page blocks", () => {
     expect(problems("shop_look", { points: [{ product: "x", x: 120, y: 0 }] })).toHaveLength(2);
   });
 
+  it("says what is missing in the newer blocks", () => {
+    const nowhere = { type: "none", value: "", label: "" };
+    expect(problems("promise_line", { items: [] })).toEqual(["Please write a promise"]);
+    expect(problems("need_links", { items: [{ label: "Oily skin", image: "", link: nowhere }] })).toEqual(["Please choose where every choice goes"]);
+    expect(problems("before_after", { before: "https://a.test/1.jpg", after: "" })).toEqual(["Please choose the photo again"]);
+    expect(problems("need_links", { items: [{ label: "Oily skin", image: "", link: { type: "custom", value: "javascript:alert(1)", label: "" } }] })).toHaveLength(1);
+  });
+
   it("does not accept a script as a video", () => {
     expect(problems("shop_videos", { videos: [{ url: "javascript:alert(1)", product: id }] })).not.toEqual([]);
   });

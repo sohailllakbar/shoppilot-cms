@@ -90,7 +90,7 @@ Where a big platform stays ahead (card payments in many countries, thousands of 
 
 | | Task | Done when |
 | --- | --- | --- |
-| [ ] | **24. Real fonts and one text style.** Today the store asks for a font it never loads, and shouts in very heavy capital letters. | Every page uses a font that is really loaded, from a few fixed sizes and weights. No layout jump while it loads. |
+| [x] | **24. Real fonts and one text style.** Today the store asks for a font it never loads, and shouts in very heavy capital letters. | Every page uses a font that is really loaded, from a few fixed sizes and weights. No layout jump while it loads. |
 | [x] | **25. Product photos without cut corners.** Clean, straight small photos beside the big one, the chosen one clear, the others calm. | No dark or cut corner at any size, with 1, 2, 6 and 12 photos, on phone, tablet and computer. |
 | [x] | **26. The right side of the product page.** Name, price, choices, button, promises and details, in a calm order with air between them. | Beside the benchmark store, ours reads at least as well. The button stays on the first screen. |
 | [x] | **27. Checkout.** Two clear halves, three short parts, easy fields, the bag always in sight, and a reason to trust. | A guest orders on a phone in under a minute with no field unclear, and it looks like the shop, not like a form. |
@@ -107,7 +107,7 @@ Added the same day, after a walk through nine very good stores, from the home pa
 | [x] | **54. Gentle movement.** Photos and titles come up softly while scrolling; a photo grows a little under the mouse. | It never delays reading, stops for people who want less motion, and needs no extra package. |
 | [x] | **55. The list of products.** A photo as heading, category buttons, colour dots that change the photo, a heart that is always there. (The fact that counts, such as the metal or the size, comes with task 32.) | A shopper on a phone gets from one category to the next with one tap. |
 | [x] | **56. A wishlist without an account.** Kept on the device, and moved into the account at sign-in. | The heart works for everybody at the first tap, and nothing is lost at sign-in. |
-| [ ] | **57. New blocks for the home page.** A running line of promises, "shop by need", before and after with a slider, a story with photo and text side by side. | An owner adds each one in the admin and sees it before saving. |
+| [x] | **57. New blocks for the home page.** A running line of promises, "shop by need", before and after with a slider, a story with photo and text side by side. | An owner adds each one in the admin and sees it before saving. |
 
 ## Phase 8: A finished shop for every trade
 

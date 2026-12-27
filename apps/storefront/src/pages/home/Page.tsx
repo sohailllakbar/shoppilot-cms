@@ -1,5 +1,5 @@
-import { standardHomeSections } from "@shoppilot/shared";
-import { NewsletterBand, PhotoLinks, PromoBanner, ReviewWall, SectionHeading } from "@shoppilot/shared/react";
+import { readBeforeAfter, readNeedLinks, readPromiseLine, readStory, standardHomeSections } from "@shoppilot/shared";
+import { BeforeAfter, NeedLinks, NewsletterBand, PhotoLinks, PromiseLine, PromoBanner, ReviewWall, SectionHeading, Story } from "@shoppilot/shared/react";
 import type { ReactNode } from "react";
 import { Link, useLoaderData } from "react-router-dom";
 import { HeroSection, hasMainHeading } from "../../components/HeroSection";
@@ -57,6 +57,14 @@ const shopBlocks = {
 } as const;
 
 function DynamicSection({ section, settings, categories, collections, products, latestProducts, featuredProducts, testimonials }: { section: PageSection; settings: Settings; categories: Category[]; collections: Collection[]; products: Product[]; latestProducts: Product[]; featuredProducts: Product[]; testimonials: Testimonial[] }) {
+  if (section.type === "promise_line") return <PromiseLine {...readPromiseLine(section.settings)} />;
+  if (section.type === "need_links") return <NeedLinks {...readNeedLinks(section.settings)} heading={wordsOf(section, "What are you looking for?")} renderLink={renderRouterLink} />;
+  if (section.type === "before_after") return <BeforeAfter {...readBeforeAfter(section.settings)} heading={wordsOf(section, "See the difference")} />;
+  if (section.type === "story") {
+    const { eyebrow, title } = wordsOf(section, "Our story");
+    return <Story {...readStory(section.settings)} eyebrow={eyebrow} title={title} text={section.description ?? ""} image={section.image} buttonText={section.buttonText} renderLink={renderRouterLink} />;
+  }
+
   if (section.type === "category_grid" || section.type === "collection_grid") {
     const isCollections = section.type === "collection_grid";
     const items = isCollections ? collections : categories;
@@ -225,6 +233,8 @@ function getSectionProducts(section: PageSection, sources: { products: Product[]
   if (section.dataSource === "sale_products" || section.dataSource === "category_products") return [];
   return sources.latestProducts;
 }
+
+const wordsOf = (section: PageSection, fallback: string) => ({ eyebrow: section.subtitle?.trim(), title: section.title?.trim() || fallback, description: section.description?.trim() });
 
 /** The words above a section. The owner decides about the longer text. */
 function headingOf(section: PageSection, fallback: string) {

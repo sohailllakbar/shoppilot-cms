@@ -63,7 +63,7 @@ export type Testimonial = {
 
 export type PageSection = {
   _id: string;
-  type: "hero" | "collection_grid" | "category_grid" | "product_grid" | "banner" | "content" | "reviews" | "faqs" | "newsletter" | "shop_look" | "product_tabs" | "shop_videos";
+  type: "hero" | "collection_grid" | "category_grid" | "product_grid" | "banner" | "content" | "reviews" | "faqs" | "newsletter" | "shop_look" | "product_tabs" | "shop_videos" | "promise_line" | "need_links" | "before_after" | "story";
   title: string;
   subtitle: string;
   description: string;

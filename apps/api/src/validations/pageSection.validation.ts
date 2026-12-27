@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { pageSectionDataSources, pageSectionLayouts, pageSectionTypes } from "../models/pageSection.model.js";
 import { booleanQuerySchema, paginationQuerySchema } from "../validators/common.validation.js";
+import { linkSchema } from "./heroCore.validation.js";
 
 const objectIdRegex = /^[a-f\d]{24}$/i;
 const optionalString = z.string().trim().optional();
@@ -34,6 +35,10 @@ export const productTabsSettingsSchema = z.object({
     .max(6, "You can have 6 tabs")
 });
 
+const photoAddress = z.string().trim().max(2000).regex(/^https?:\/\/\S+$/i, "Please choose the photo again");
+const words = (most: number, name: string) => z.string().trim().max(most, `${name} can have ${most} letters`);
+const blockTone = z.enum(["light", "soft", "dark"]).optional();
+
 /** The blocks whose own settings must have the right shape. The settings of the others are free. */
 const settingsSchemas: Partial<Record<(typeof pageSectionTypes)[number], z.ZodTypeAny>> = {
   // Where each product is on the photo, in percent from the left and from the top.
@@ -44,6 +49,36 @@ const settingsSchemas: Partial<Record<(typeof pageSectionTypes)[number], z.ZodTy
       .array(z.object({ url: z.string().trim().url("A video link is not complete").startsWith("https://", "A video link must start with https://").max(500), product: settingsId }))
       .min(1, "Please add a video")
       .max(12, "You can have 12 videos")
+  }),
+  // The names of the icons are the ones of packages/shared/src/homeBlocks/blockSettings.ts.
+  promise_line: z.object({
+    items: z
+      .array(z.object({ text: words(70, "A promise").min(1, "Please write something in every line, or remove it"), icon: z.enum(["none", "truck", "returns", "cash", "shield", "gift", "leaf", "heart", "star", "chat"]).optional() }))
+      .min(1, "Please write a promise")
+      .max(8, "You can have 8 promises"),
+    tone: blockTone,
+    speed: z.enum(["slow", "normal", "fast"]).optional()
+  }),
+  need_links: z.object({
+    items: z
+      .array(z.object({ label: words(40, "A name").min(1, "Please give every choice a name"), image: photoAddress.or(z.literal("")).optional(), link: linkSchema.refine((link) => link.type !== "none" && link.value.trim(), { message: "Please choose where every choice goes" }) }))
+      .min(1, "Please add a choice")
+      .max(12, "You can have 12 choices"),
+    shape: z.enum(["round", "tall", "words"]).optional()
+  }),
+  before_after: z.object({
+    before: photoAddress,
+    after: photoAddress,
+    beforeLabel: words(24, "The word on the first photo").optional(),
+    afterLabel: words(24, "The word on the second photo").optional(),
+    note: words(200, "The small line").optional(),
+    ratio: z.number().min(0.4).max(3).optional()
+  }),
+  story: z.object({
+    side: z.enum(["left", "right"]).optional(),
+    tone: blockTone,
+    link: linkSchema.optional(),
+    facts: z.array(z.object({ big: words(16, "A fact").min(1, "Please fill in every fact, or remove it"), small: words(60, "The line under a fact") })).max(3, "You can have 3 facts").optional()
   })
 };
 

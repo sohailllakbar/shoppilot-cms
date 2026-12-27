@@ -12,3 +12,7 @@ export { SectionHeading, type SectionHeadingProps } from "./homeBlocks/SectionHe
 export { PhotoLinks, type PhotoLinksItem, type PhotoLinksLook } from "./homeBlocks/PhotoLinks";
 export { ReviewWall, type ReviewWallItem, type ReviewWallLook } from "./homeBlocks/ReviewWall";
 export { NewsletterBand, type NewsletterBandProps } from "./homeBlocks/NewsletterBand";
+export { PromiseLine } from "./homeBlocks/PromiseLine";
+export { NeedLinks } from "./homeBlocks/NeedLinks";
+export { BeforeAfter } from "./homeBlocks/BeforeAfter";
+export { Story } from "./homeBlocks/Story";
