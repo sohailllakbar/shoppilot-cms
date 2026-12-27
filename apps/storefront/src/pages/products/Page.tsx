@@ -1,10 +1,11 @@
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { useLoaderData } from "react-router-dom";
+import { shopLinks } from "../../components/catalog/CatalogLinks";
 import { CatalogPageShell } from "../../components/catalog/CatalogPage";
 import { fallbackSettings, type ProductsLoaderData } from "./loader";
 
 export default function ProductsPage() {
-  const { params, page, settingsData, productsData, categoriesData, filterOptions } = useLoaderData() as ProductsLoaderData;
+  const { params, settingsData, productsData, categoriesData, filterOptions } = useLoaderData() as ProductsLoaderData;
   const isSale = params.sale === "true";
   useDocumentMeta({ title: isSale ? "Sale" : "All products" });
 
@@ -16,14 +17,14 @@ export default function ProductsPage() {
       <CatalogPageShell
         context="products"
         label="Catalog"
-        title={isSale ? "Sale" : "All Products"}
+        title={isSale ? "Sale" : "All products"}
         description={`Explore active products from ${settings.storeName}. Filter by category, price, availability, tags, and product attributes.`}
         basePath="/products"
         params={params}
         products={productsData.items}
         total={productsData.pagination.total}
-        page={page}
-        totalPages={productsData.pagination.totalPages || 1}
+        links={shopLinks(categories, { hasSale: Boolean(filterOptions.hasSale) || isSale })}
+        currentLink={isSale ? "/products?sale=true" : "/products"}
         categories={categories}
         filterOptions={filterOptions}
         currency={settings.currencySymbol || settings.currency}

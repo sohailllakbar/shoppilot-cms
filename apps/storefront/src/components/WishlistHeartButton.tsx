@@ -1,57 +1,43 @@
-import { useState } from "react";
-import { getCustomerToken, requestStorefrontApi } from "../lib/storefront";
-import { notifyWishlistUpdated } from "./WishlistActionLink";
+import { useEffect, useState } from "react";
+import { saveProduct, useIsSaved } from "../lib/wishlist";
 
-export function WishlistHeartButton({ productId }: { productId: string }) {
-  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+/** Saves a product with one tap, with or without an account. */
+export function WishlistHeartButton({ productId, name, onTap }: { productId: string; name: string; /** Instead of saving here: the wishlist page offers a way back. */ onTap?: () => void }) {
+  const isSaved = useIsSaved(productId);
+  const [hasFailed, setHasFailed] = useState(false);
+  const [wasTapped, setWasTapped] = useState(false);
 
-  const addToWishlist = async () => {
-    const token = getCustomerToken();
-    if (!token) {
-      setState("error");
-      window.setTimeout(() => setState("idle"), 1800);
-      return;
-    }
-
-    setState("saving");
-    try {
-      await requestStorefrontApi("/api/wishlist", {
-        method: "POST",
-        body: JSON.stringify({ product: productId })
-      }, token);
-      setState("saved");
-      notifyWishlistUpdated();
-    } catch {
-      setState("error");
-      window.setTimeout(() => setState("idle"), 1800);
-    }
-  };
-
-  const label = state === "saving" ? "Saving wishlist item" : state === "saved" ? "Saved to wishlist" : state === "error" ? "Sign in to save" : "Add to wishlist";
+  useEffect(() => {
+    if (!hasFailed) return;
+    const timer = window.setTimeout(() => setHasFailed(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [hasFailed]);
 
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      disabled={state === "saving"}
-      onClick={(event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        void addToWishlist();
-      }}
-      className={`absolute right-3 top-3 z-10 flex h-11 w-11 items-center justify-center rounded-full border border-white/80 bg-white/95 text-slate-950 shadow-[0_14px_35px_rgba(15,23,42,0.14)] backdrop-blur transition hover:scale-105 hover:bg-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10 active:scale-95 disabled:cursor-wait sm:h-10 sm:w-10 group-hover:opacity-100 focus-visible:opacity-100 ${
-        state === "saved" ? "border-red-100 bg-red-50 text-red-600" : ""
-      } ${state === "error" ? "border-amber-100 bg-amber-50 text-amber-700" : ""} ${state === "saved" || state === "error" ? "" : "[@media(hover:hover)_and_(min-width:640px)]:opacity-0"}`}
-    >
-      {state === "saving" ? (
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" aria-hidden="true" />
-      ) : (
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 sm:h-4 sm:w-4" fill={state === "saved" ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />
-        </svg>
-      )}
-      <span className="sr-only">{label}</span>
-    </button>
+    <div className="absolute right-1 top-1 z-10 flex flex-row-reverse items-center gap-1 sm:right-2 sm:top-2">
+      <button
+        type="button"
+        aria-pressed={isSaved}
+        aria-label={`Save ${name} to your wishlist`}
+        title={isSaved ? "Saved" : "Save"}
+        onClick={() => {
+          if (onTap) {
+            onTap();
+            return;
+          }
+          setHasFailed(false);
+          setWasTapped(true);
+          saveProduct(productId, !isSaved).catch(() => setHasFailed(true));
+        }}
+        className="group/heart grid h-11 w-11 place-items-center focus-visible:outline-none"
+      >
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-white/90 text-slate-950 transition-colors group-hover/heart:bg-white group-focus-visible/heart:ring-2 group-focus-visible/heart:ring-slate-950">
+          <svg key={String(isSaved)} aria-hidden="true" viewBox="0 0 24 24" className={`h-[18px] w-[18px] ${isSaved ? "text-red-600" : ""} ${isSaved && wasTapped ? "heart-pop" : ""}`} fill={isSaved ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />
+          </svg>
+        </span>
+      </button>
+      <span role="status" className={hasFailed ? "rounded-control bg-white px-2 py-1 text-xs font-medium text-red-700" : "sr-only"}>{hasFailed ? "Not saved. Try again." : ""}</span>
+    </div>
   );
 }

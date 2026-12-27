@@ -40,8 +40,8 @@ export const createPublicCache = (now: () => number = Date.now): RequestHandler 
 
   forgetters.add(forget);
 
-  // A signed-in request may see more than a shopper does. Searches are too varied to be worth keeping.
-  const canShare = (req: Request) => req.method === "GET" && !req.headers.authorization && !("search" in req.query) && sharedPaths.test(req.path);
+  // A signed-in request may see more than a shopper does. Searches and wishlists are too varied to be worth keeping.
+  const canShare = (req: Request) => req.method === "GET" && !req.headers.authorization && !("search" in req.query) && !("ids" in req.query) && sharedPaths.test(req.path);
 
   return (req, res, next) => {
     const sendJson = res.json.bind(res);

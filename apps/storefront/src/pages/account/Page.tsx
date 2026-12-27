@@ -6,7 +6,7 @@ import { AuthField } from "../../components/AuthField";
 import { BankTransferDetails } from "../../components/BankTransferDetails";
 import { PageBanner } from "../../components/PageBanner";
 import { notifyCartUpdated } from "../../components/CartActionLink";
-import { notifyWishlistUpdated } from "../../components/WishlistActionLink";
+import { refreshWishlist } from "../../lib/wishlist";
 import { clearCustomerToken, formatMoney, useStoreCurrency, getCustomerToken, requestStorefrontApi, StorefrontApiError, useStoreStatus } from "../../lib/storefront";
 import { startCustomerSession } from "../../lib/bag";
 import { OrderProgress, type OrderProgressData } from "../../components/OrderProgress";
@@ -132,7 +132,7 @@ export default function AccountPage() {
       setAccount(null);
       setOrders([]);
       notifyCartUpdated();
-      notifyWishlistUpdated();
+      void refreshWishlist();
     } finally {
       setIsLoading(false);
     }
@@ -168,7 +168,7 @@ export default function AccountPage() {
       setUser(response.data?.user ?? null);
       setMessage(mode === "login" ? "Welcome back. Your account is ready." : "Your customer account is ready.");
       notifyCartUpdated();
-      notifyWishlistUpdated();
+      void refreshWishlist();
       // Send the shopper back to where they were. Only these two pages are accepted.
       const next = searchParams.get("next");
       if (next && /^\/(cart|checkout|wishlist|products\/[a-z0-9-]+)$/i.test(next)) {
@@ -191,7 +191,7 @@ export default function AccountPage() {
     setOrders([]);
     setMessage("Signed out.");
     notifyCartUpdated();
-    notifyWishlistUpdated();
+    void refreshWishlist();
   };
 
   return (

@@ -94,6 +94,10 @@ const buildProductFilter = (query: ListProductsQuery, search: ProductSearch | nu
 
   andFilters.push(...choiceFilters(query));
 
+  if (query.ids) {
+    filter._id = { $in: query.ids.split(",") };
+  }
+
   if (query.category) {
     filter.category = query.category;
   }

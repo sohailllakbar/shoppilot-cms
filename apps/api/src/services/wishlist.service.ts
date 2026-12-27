@@ -29,15 +29,42 @@ export const addProductToWishlist = async (userId: string, input: AddWishlistIte
   });
 };
 
+/** Only what a shopper can still open: a product that was deleted or hidden waits quietly. */
 export const getWishlist = async (userId: string) => {
-  const wishlist = await WishlistModel.find({ user: userId })
-    .populate("product", "name slug price discountPrice images stock isActive sizes colors options variants")
+  const saved = await WishlistModel.find({ user: userId })
+    .populate({
+      path: "product",
+      match: { isActive: true },
+      select: "name slug price discountPrice images stock isActive sizes colors options variants saleLabel category"
+    })
     .sort({ createdAt: -1 });
+  const wishlist = saved.filter((item) => item.product);
 
   return {
     wishlist,
     total: wishlist.length
   };
+};
+
+/** What somebody saved before signing in. Products that are gone or already saved are passed over. */
+export const mergeIntoWishlist = async (userId: string, productIds: string[]) => {
+  const wanted = [...new Set(productIds.map((id) => id.toLowerCase()))];
+  const [known, saved] = await Promise.all([
+    ProductModel.find({ _id: { $in: wanted } }).select("_id").lean(),
+    WishlistModel.find({ user: userId, product: { $in: wanted } }).select("product").lean()
+  ]);
+  const exists = new Set(known.map(({ _id }) => String(_id)));
+  const has = new Set(saved.map(({ product }) => String(product)));
+
+  // The newest comes first in the list, so the oldest is saved first.
+  for (const product of wanted.filter((id) => exists.has(id) && !has.has(id)).reverse()) {
+    await WishlistModel.create({ product, user: userId }).catch((error: { code?: number }) => {
+      // Saved by another tab a moment ago.
+      if (error.code !== 11000) throw error;
+    });
+  }
+
+  return getWishlist(userId);
 };
 
 export const removeProductFromWishlist = async (userId: string, productId: string) => {

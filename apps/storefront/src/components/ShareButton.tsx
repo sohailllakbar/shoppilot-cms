@@ -1,12 +1,12 @@
 import { useState } from "react";
 
 /** Opens the phone's own share window (WhatsApp, messages, …). Without one, it copies the address. */
-export function ShareButton({ name }: { name: string }) {
+export function ShareButton({ name, path, label = "Share" }: { name: string; /** Another page than this one. */ path?: string; label?: string }) {
   const [answer, setAnswer] = useState("");
 
   const share = async () => {
     setAnswer("");
-    const url = `${window.location.origin}${window.location.pathname}`;
+    const url = `${window.location.origin}${path ?? window.location.pathname}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: name, url });
@@ -27,7 +27,7 @@ export function ShareButton({ name }: { name: string }) {
           <path d="M12 15V4m0 0L8 8m4-4 4 4" />
           <path d="M6 12H5v8h14v-8h-1" />
         </svg>
-        Share
+        {label}
       </button>
       <span role="status" className="text-sm text-slate-600">{answer}</span>
     </span>

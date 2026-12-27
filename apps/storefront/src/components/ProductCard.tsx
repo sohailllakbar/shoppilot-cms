@@ -18,6 +18,8 @@ type ProductCardProps = {
   showStock?: boolean;
   showQuickAdd?: boolean;
   showWishlist?: boolean;
+  /** Instead of saving or removing it here. */
+  onHeart?: () => void;
   showCategory?: boolean;
   showSwatches?: boolean;
   showPrice?: boolean;
@@ -37,6 +39,7 @@ export function ProductCard({
   showStock = false,
   showQuickAdd = true,
   showWishlist = true,
+  onHeart,
   showCategory = false,
   showSwatches = true,
   showPrice = true,
@@ -95,7 +98,7 @@ export function ProductCard({
           {product.saleLabel ? <span className="rounded-control bg-accent px-2 py-1 text-on-accent">{product.saleLabel}</span> : null}
           {savings && showPrice ? <span className="rounded-control bg-white px-2 py-1 text-red-700">{savings}</span> : null}
         </div>
-        {showWishlist ? <WishlistHeartButton productId={product._id} /> : null}
+        {showWishlist ? <WishlistHeartButton productId={product._id} name={product.name} onTap={onHeart} /> : null}
         {showQuickAdd && canQuickAdd ? (
           <button
             type="button"

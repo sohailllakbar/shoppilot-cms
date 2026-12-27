@@ -1,6 +1,7 @@
 import { fetchStorefrontApi, loadStorefrontApi } from "../../lib/storefront";
 import { loadCatalogFilters, type CatalogFilterOptions } from "../../components/catalog/filters";
-import { buildProductCatalogQuery, normaliseCatalogPage, readCatalogParams, type CatalogParams } from "../../components/catalog/query";
+import { loadProductList } from "../../components/catalog/lists";
+import { readCatalogParams, type CatalogParams } from "../../components/catalog/query";
 import type { Category, ProductListResponse } from "../../lib/storefront";
 
 export type SettingsResponse = {
@@ -22,8 +23,8 @@ const loadCategory = async (slug: string) => {
 
 export type CategoryDetailLoaderData = {
   category: Category;
+  categories: Category[];
   params: CatalogParams;
-  page: number;
   settingsData: SettingsResponse;
   productsData: ProductListResponse;
   filterOptions: CatalogFilterOptions;
@@ -33,19 +34,16 @@ export async function categoryDetailLoader({ params, request }: { params: { slug
   const slug = params.slug ?? "";
   const queryParams = readCatalogParams(request);
 
-  const { category } = await loadCategory(slug);
+  const { category, categories } = await loadCategory(slug);
   if (!category) {
     throw new Response("Not Found", { status: 404 });
   }
 
-  const page = normaliseCatalogPage(queryParams.page);
-  const productQuery = buildProductCatalogQuery({ ...queryParams, category: category._id }, page);
-
   const [settingsData, productsData, filterOptions] = await Promise.all([
     fetchStorefrontApi<SettingsResponse>("/api/settings", { settings: { currency: "PKR", currencySymbol: "PKR" } }),
-    loadStorefrontApi<ProductListResponse>(`/api/products?${productQuery.toString()}`, { items: [], pagination: { page, limit: 12, total: 0, totalPages: 1 } }),
+    loadProductList({ ...queryParams, category: category._id }),
     loadCatalogFilters({ category: category._id })
   ]);
 
-  return { category, params: queryParams, page, settingsData, productsData, filterOptions };
+  return { category, categories, params: queryParams, settingsData, productsData, filterOptions };
 }

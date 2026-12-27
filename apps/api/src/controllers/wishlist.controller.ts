@@ -3,6 +3,7 @@ import {
   addProductToWishlist,
   clearWishlist,
   getWishlist,
+  mergeIntoWishlist,
   removeProductFromWishlist
 } from "../services/wishlist.service.js";
 import { ApiError } from "../utils/api-error.js";
@@ -41,6 +42,16 @@ export const getWishlistController: RequestHandler = async (req, res, next) => {
     const result = await getWishlist(readAuthUserId(req));
 
     sendSuccess(res, 200, "Wishlist fetched successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const mergeWishlistController: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await mergeIntoWishlist(readAuthUserId(req), req.body.products);
+
+    sendSuccess(res, 200, "Wishlist updated successfully", result);
   } catch (error) {
     next(error);
   }

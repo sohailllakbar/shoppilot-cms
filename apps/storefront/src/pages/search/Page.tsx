@@ -7,7 +7,7 @@ import type { SearchLoaderData } from "./loader";
 
 export default function SearchPage() {
   useDocumentMeta({ title: "Search" });
-  const { params, term, page, shouldShowResults, settingsData, productsData, categoriesData, filterOptions } = useLoaderData() as SearchLoaderData;
+  const { params, term, shouldShowResults, settingsData, productsData, categoriesData, filterOptions } = useLoaderData() as SearchLoaderData;
 
   const settings = settingsData.settings;
   const products = productsData.items;
@@ -26,8 +26,6 @@ export default function SearchPage() {
         products={products}
         total={productsData.pagination.total}
         note={productsData.closestMatches ? `Nothing matches all of "${term}". These are the closest products.` : undefined}
-        page={page}
-        totalPages={productsData.pagination.totalPages || 1}
         categories={categories}
         filterOptions={filterOptions}
         currency={currency}

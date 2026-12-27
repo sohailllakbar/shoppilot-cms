@@ -42,11 +42,12 @@ const aroundThePage = Object.keys(answersFor("/cart"));
 
 describe("the answers that come with the first page", () => {
   const request = (search = "") => new Request(`https://store.test/${search}`);
-  const filters = "?category=c1&size=M&size=L&sort=price_asc&page=2";
+  const filters = "?category=c1&size=M&size=L&sort=price_asc&show=48";
   const pages: Array<[string, string, () => Promise<unknown>]> = [
     ["/", "", () => homeLoader()],
     ["/products", "", () => productsLoader({ request: request() })],
     ["/products", filters, () => productsLoader({ request: request(filters) })],
+    ["/products", "?show=200", () => productsLoader({ request: request("?show=200") })],
     ["/products", "?sale=true", () => productsLoader({ request: request("?sale=true") })],
     ["/delivery", "", () => deliveryLoader()],
     ["/products/lawn-suit", "", () => productDetailLoader({ params: { slug: "lawn-suit" } })],

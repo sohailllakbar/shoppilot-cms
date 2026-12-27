@@ -4,7 +4,7 @@ import { Link, useLocation } from "react-router-dom";
 import { AuthField } from "../../components/AuthField";
 import { notifyCartUpdated } from "../../components/CartActionLink";
 import { PageBanner } from "../../components/PageBanner";
-import { notifyWishlistUpdated } from "../../components/WishlistActionLink";
+import { refreshWishlist } from "../../lib/wishlist";
 import { clearCustomerToken, requestStorefrontApi } from "../../lib/storefront";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 
@@ -26,7 +26,7 @@ export default function ResetPasswordPage() {
       // The reset ends every earlier session, including one saved in this browser.
       clearCustomerToken();
       notifyCartUpdated();
-      notifyWishlistUpdated();
+      void refreshWishlist();
       setDone(true);
     } catch (resetError) {
       setError(resetError instanceof Error ? resetError.message : "Unable to update the password");

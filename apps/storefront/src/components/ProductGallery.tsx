@@ -149,7 +149,7 @@ export function ProductGallery({ images, activeImage, productName, productId, sa
           >
             {photos.map((photo, index) => frame(photo, index, "w-full shrink-0 snap-center", index === 0 && !strips.all))}
           </div>
-          <WishlistHeartButton productId={productId} />
+          <WishlistHeartButton productId={productId} name={productName} />
           {photos.length > 1 ? (
             <>
               <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 rounded-control bg-white/90 px-2.5 py-1 text-xs font-medium tabular-nums text-slate-900 md:hidden">{activeIndex + 1} / {photos.length}</span>

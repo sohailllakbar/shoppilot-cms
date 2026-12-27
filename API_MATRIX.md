@@ -162,7 +162,7 @@ Core product CRUD was previously tested and working. Since then, product create/
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
-| GET | `/api/products` | Public; visitors and customers only get live content | `listProductsController` / `listProducts` | Pagination query, optional `category`, `isActive`, `isFeatured`, `search`, `minPrice`, `maxPrice`, `inStockOnly`, `soldOutOnly`, `onSale`, `tag`, `attribute`, `size`, `color` (several with commas), `sort` | Product `items` with populated category and `pagination`; `search` with `sort=relevance` (default) needs every word, in any order, best match first; `closestMatches: true` when only some words matched; supports storefront search/filter/sort UX | working |
+| GET | `/api/products` | Public; visitors and customers only get live content | `listProductsController` / `listProducts` | Pagination query, optional `ids` (up to 100 with commas), `category`, `isActive`, `isFeatured`, `search`, `minPrice`, `maxPrice`, `inStockOnly`, `soldOutOnly`, `onSale`, `tag`, `attribute`, `size`, `color` (several with commas), `sort` | Product `items` with populated category and `pagination`; `search` with `sort=relevance` (default) needs every word, in any order, best match first; `closestMatches: true` when only some words matched; supports storefront search/filter/sort UX | working |
 | GET | `/api/products/filters` | Public; live products only | `getProductFiltersController` / `getProductFilters` | Optional query: `category` (ObjectId), `collection` (slug) | `filters`: sizes, colors (label, hex), tags, attributes, price range, `hasSale` | working |
 | GET | `/api/products/slug/:slug` | Public; live products only. A signed-in owner gets their own store | `getProductBySlugController` / `getLiveProductBySlug` | Param: product slug (or ObjectId, for older links) | `product` with populated category; 404 when missing or hidden | working |
 | GET | `/api/products/:id` | Staff: `super_admin`, `store_admin` | `getProductController` / `getProductById` | Param: product ObjectId | `product` with populated category | working |
@@ -513,7 +513,8 @@ One sale on many products. While it runs, `discountPrice` of a product (and of i
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | POST | `/api/wishlist` | Signed in, any role | `addProductToWishlistController` / `addProductToWishlist` | Body: `product` | `wishlistItem` (201) | access test |
-| GET | `/api/wishlist` | Signed in, any role | `getWishlistController` / `getWishlist` | None | `wishlist`, `total` | access test |
+| POST | `/api/wishlist/merge` | Signed in, any role | `mergeWishlistController` / `mergeIntoWishlist` | Body: `products` (up to 100 ids) | `wishlist`, `total`. Joins what was saved before signing in; products that are gone or already saved are passed over | tested |
+| GET | `/api/wishlist` | Signed in, any role | `getWishlistController` / `getWishlist` | None | `wishlist`, `total`. Only products that are live today | tested |
 | DELETE | `/api/wishlist` | Signed in, any role | `clearWishlistController` / `clearWishlist` | None | Message only | access test |
 | DELETE | `/api/wishlist/:productId` | Signed in, any role | `removeProductFromWishlistController` / `removeProductFromWishlist` | Address: `productId` | Message only | access test |
 

@@ -13,14 +13,12 @@ import { BackInStock } from "./BackInStock";
 import { DeliveryRates } from "./DeliveryRates";
 import { ProductOptionSelector } from "./ProductOptionSelector";
 import { productSizeChart, SizeGuideDialog, SizeTable } from "./SizeGuide";
-import { notifyWishlistUpdated } from "./WishlistActionLink";
+import { saveProduct, useIsSaved } from "../lib/wishlist";
 import {
   categoryName,
   noPhotoImage,
   formatMoney,
-  getCustomerToken,
   paymentOptions,
-  requestStorefrontApi,
   type Product,
   siteOrigin
 } from "../lib/storefront";
@@ -316,7 +314,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(firstChoices);
   const [quantity, setQuantity] = useState(1);
   const [isCartSaving, setIsCartSaving] = useState(false);
-  const [isWishlistSaving, setIsWishlistSaving] = useState(false);
+  const isSaved = useIsSaved(product._id);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [optionError, setOptionError] = useState({ id: "", text: "" });
   const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
@@ -482,27 +480,12 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
     }
   };
 
-  const addToWishlist = async () => {
-    const token = getCustomerToken();
+  const changeWishlist = async () => {
     setNotice(null);
-
-    if (!token) {
-      setNotice({ tone: "warning", text: "Sign in or create an account to save this product." });
-      return;
-    }
-
-    setIsWishlistSaving(true);
     try {
-      await requestStorefrontApi("/api/wishlist", {
-        method: "POST",
-        body: JSON.stringify({ product: product._id })
-      }, token);
-      notifyWishlistUpdated();
-      setNotice({ tone: "success", text: "Saved to wishlist." });
+      await saveProduct(product._id, !isSaved);
     } catch (error) {
       setNotice({ tone: "error", text: error instanceof Error ? error.message : "Unable to save this product." });
-    } finally {
-      setIsWishlistSaving(false);
     }
   };
 
@@ -525,8 +508,8 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
       sku={sku}
       savingsLabel={savingsText}
       wishlistLabel={wishlistLabel}
-      isWishlistSaving={isWishlistSaving}
-      onWishlist={() => void addToWishlist()}
+      isSaved={isSaved}
+      onWishlist={() => void changeWishlist()}
     />
   );
 
@@ -758,7 +741,7 @@ function ProductInfoBlockRenderer({
   sku,
   savingsLabel,
   wishlistLabel,
-  isWishlistSaving,
+  isSaved,
   onWishlist
 }: {
   block: Required<Pick<ProductInfoBlock, "id" | "enabled" | "order" | "customLabel">> & { settings?: Record<string, unknown> };
@@ -774,7 +757,7 @@ function ProductInfoBlockRenderer({
   sku: string;
   savingsLabel: string;
   wishlistLabel: string;
-  isWishlistSaving: boolean;
+  isSaved: boolean;
   onWishlist: () => void;
 }) {
   const definition = productInfoBlockDefinitionMap.get(block.id);
@@ -839,12 +822,12 @@ function ProductInfoBlockRenderer({
     return (
       <button
         type="button"
-        disabled={isWishlistSaving}
+        aria-pressed={isSaved}
         onClick={onWishlist}
-        className="link-quiet disabled:cursor-wait"
+        className="link-quiet"
       >
-        <HeartIcon />
-        {isWishlistSaving ? "Saving..." : label || wishlistLabel}
+        <HeartIcon isFull={isSaved} />
+        {label || wishlistLabel}
       </button>
     );
   }
@@ -935,9 +918,9 @@ function BackArrowIcon() {
   );
 }
 
-function HeartIcon() {
+function HeartIcon({ isFull }: { isFull: boolean }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 24 24" className={`h-5 w-5 ${isFull ? "text-red-600" : ""}`} fill={isFull ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" />
     </svg>
   );

@@ -9,7 +9,7 @@ import { openSearchPanel } from "./searchPanelEvents";
 import { AnnouncementBar, type AnnouncementBarItem, type AnnouncementBarSettings } from "@shoppilot/shared/react";
 import { renderRouterLink } from "./renderRouterLink";
 import { useCartCount } from "./CartActionLink";
-import { useWishlistCount } from "./WishlistActionLink";
+import { useSavedIds } from "../lib/wishlist";
 import { logoSource } from "./StorePhoto";
 
 const isSale = (label: string) => /\bsale\b/i.test(label);
@@ -51,8 +51,19 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
   const announcementBar = barSettings && barItems ? { settings: barSettings, items: barItems } : null;
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+
+  // Bars that stay on the screen stand right under the header, with or without the announcement.
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+    const watcher = new ResizeObserver(() => document.documentElement.style.setProperty("--header-height", `${header.offsetHeight}px`));
+    watcher.observe(header);
+    return () => watcher.disconnect();
+  }, []);
+
   const cartCount = useCartCount();
-  const wishlistCount = useWishlistCount();
+  const wishlistCount = useSavedIds().length;
 
   const announcementDismissKey = announcementBar?.items.length ? `shoppilot_announcement_dismissed:${closedBarValue(announcementBar.items)}` : "";
 
@@ -101,7 +112,7 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-[0_1px_0_rgba(15,23,42,0.02)] backdrop-blur">
+      <header ref={headerRef} className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 shadow-[0_1px_0_rgba(15,23,42,0.02)] backdrop-blur">
         {visibleAnnouncementBar && visibleAnnouncementBar.settings.position !== "below_header" ? (
           <AnnouncementBar
             settings={visibleAnnouncementBar.settings}
