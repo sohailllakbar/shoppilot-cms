@@ -9,7 +9,7 @@ import { heroConfigSchema } from "../validations/heroTextOverImage.validation.js
 import { buttonCorners } from "./heroes.js";
 import { shopKits } from "./index.js";
 import { slugify } from "./parts.js";
-import { categoryFields, heroOf, homeSections, menuLinks, productFields } from "./records.js";
+import { categoryFields, forDemo, heroOf, homeSections, menuLinks, productFields } from "./records.js";
 import type { KitHero } from "./types.js";
 import { kitWords } from "./words.js";
 
@@ -17,6 +17,11 @@ const anId = "64b000000000000000000001";
 const kits = Object.values(shopKits);
 /** The words of a hero. The rest are settings that are switched off. */
 const contentOf = (hero: KitHero) => (hero.style === "split" ? hero.config.panels.map((panel) => (panel.kind === "words" ? panel.content : panel.altText)) : [hero.config.content, hero.config.background.altText]);
+
+it("knows every trade that an owner can choose", () => {
+  expect(Object.keys(shopKits).sort()).toEqual(storeTypes.map(({ id }) => id).sort());
+  for (const [id, kit] of Object.entries(shopKits)) expect(kit.type).toBe(id);
+});
 
 it("uses the same words as the admin for sizes, colours and questions", () => {
   for (const type of storeTypes) {
@@ -61,7 +66,7 @@ describe.each(kits.map((kit) => [kit.type, kit] as const))("the %s shop", (type,
 
   it("answers the first questions of its trade, and only questions that exist", () => {
     const { facts, points } = storeType(type);
-    for (const product of kit.products) {
+    for (const product of [...kit.products, ...forDemo(kit).products]) {
       const answered = Object.keys(product.answers ?? {});
       expect(answered.filter((key) => !facts.some((fact) => fact.key === key)), product.name).toEqual([]);
       for (const [key, answer] of Object.entries(product.answers ?? {})) expect(Array.isArray(answer), `${product.name}: ${key}`).toBe(facts.find((fact) => fact.key === key)!.kind === "choices");

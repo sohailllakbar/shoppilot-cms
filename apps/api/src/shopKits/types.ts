@@ -72,6 +72,8 @@ export type ShopKit = {
     newReview: [product: string, rating: number, title: string, comment: string];
     messages: Array<[subject: string, message: string]>;
     faqs: ShopKit["faqs"];
+    /** Answers that only a demo may give for all products, such as a warranty. */
+    answers?: Record<string, KitAnswer>;
     /** Sold out, with two people waiting for it. */
     soldOut: string;
   };

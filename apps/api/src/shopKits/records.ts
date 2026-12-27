@@ -65,6 +65,9 @@ export const productFields = (kit: ShopKit, product: KitProduct, index: number, 
   };
 };
 
+/** The same kit with the answers that only a demo may give, such as twelve months of warranty. */
+export const forDemo = (kit: ShopKit): ShopKit => ({ ...kit, products: kit.products.map((product) => ({ ...product, answers: { ...kit.demo.answers, ...product.answers } })) });
+
 export const categoryFields = ({ key: _, sizeChart, ...category }: ShopKit["categories"][number], sortOrder: number) => ({
   ...category,
   slug: slugify(category.name),

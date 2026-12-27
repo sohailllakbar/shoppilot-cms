@@ -19,6 +19,7 @@ import { fillShop } from "../services/shopKit.service.js";
 import { tenantScopedModels } from "../services/tenant-data.registry.js";
 import { shopKits, type ShopKit } from "../shopKits/index.js";
 import { slugify } from "../shopKits/parts.js";
+import { forDemo } from "../shopKits/records.js";
 import { phoneKey } from "../utils/stock-request.js";
 import { createSaleSchema } from "../validations/sale.validation.js";
 
@@ -144,8 +145,8 @@ const makeOrders = async (ownerId: string, products: Array<InstanceType<typeof P
 };
 
 export const makeDemoShop = async (slug: string, name: string, type: StoreTypeId = "clothes") => {
-  const kit = shopKits[type];
-  if (!kit) throw new Error(`There is no demo for "${type}". Choose one of: ${Object.keys(shopKits).join(", ")}`);
+  if (!(type in shopKits)) throw new Error(`There is no demo for "${type}". Choose one of: ${Object.keys(shopKits).join(", ")}`);
+  const kit = forDemo(shopKits[type]);
   const { sale, reviews, newReview, messages, faqs, soldOut } = kit.demo;
   const store = await StoreModel.create({ slug, name, plan: "pro", status: "active", isDemo: true });
   const password = randomBytes(9).toString("base64url");
