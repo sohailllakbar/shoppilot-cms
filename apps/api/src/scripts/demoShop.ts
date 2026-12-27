@@ -8,7 +8,9 @@ import { CollectionModel } from "../models/collection.model.js";
 import { ContactMessageModel } from "../models/contactMessage.model.js";
 import { CouponModel } from "../models/coupon.model.js";
 import { FAQModel } from "../models/faq.model.js";
+import { NavigationItemModel } from "../models/navigation.model.js";
 import { OrderModel, type orderStatuses } from "../models/order.model.js";
+import { PageModel } from "../models/page.model.js";
 import { PageSectionModel } from "../models/pageSection.model.js";
 import { PaymentTransactionModel } from "../models/paymentTransaction.model.js";
 import { ProductModel } from "../models/product.model.js";
@@ -130,9 +132,19 @@ export const barMessages = [
   { text: `Up to ${content.sale.percent}% off this week`, href: `/collections/${content.sale.collection.slug}` }
 ];
 
+/** The menu leads straight to what people look for. */
+export const menuLinks = [
+  { label: "New in", linkType: "custom" as const, linkValue: "/products?sort=newest" },
+  ...content.categories.map(({ name }) => ({ label: name, linkType: "category" as const, linkValue: slugify(name) })),
+  { label: "Sale", linkType: "collection" as const, linkValue: content.sale.collection.slug },
+  { label: content.about.title, linkType: "page" as const, linkValue: content.about.slug, location: "footer" as const }
+].map((link, sortOrder) => ({ location: "header" as const, ...link, sortOrder }));
+
 const makeHome = async (by: By, ownerId: string, idOf: (name: string) => string) => {
   await publishTextOverImage("home", await heroConfig(), ownerId);
   await PageSectionModel.create(homeSections(idOf).map((section) => ({ ...section, ...by })));
+  await PageModel.create({ ...content.about, status: "published", ...by });
+  await NavigationItemModel.create(menuLinks.map((link) => ({ ...link, ...by })));
   await AnnouncementItemModel.create(barMessages.map((item, sortOrder) => ({ ...item, sortOrder, ...by })));
   await AnnouncementBarSettingsModel.findOneAndUpdate({}, { barStyle: "fade_rotator", backgroundColor: "#2a1720" }, { upsert: true, setDefaultsOnInsert: true });
 };

@@ -3,6 +3,8 @@
 Checked on 25 December 2026, on a phone (375 px) first, then on a laptop (1440 px): home, category, search, product, menu and bag.
 Shop owners do not need this page. It says why the store looks the way it does.
 
+Looked at again on 27 December 2026: the benchmark is the same, and nothing below has changed. New on our side: on a tablet, the photo and the "Add to bag" button of a product are on one screen, beside each other.
+
 ## Where the benchmark was better, and what we did
 
 | Point | Before | Now |

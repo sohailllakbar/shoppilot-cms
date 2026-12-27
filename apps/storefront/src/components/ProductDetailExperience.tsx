@@ -533,7 +533,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
       {isSizeGuideOpen && sizeChart ? <SizeGuideDialog chart={sizeChart} title={sizeGuideLabel} selectedSize={sizeOption?.choices.find((choice) => choice.id === selectedOptions[sizeOption.id])?.label ?? ""} onClose={() => setIsSizeGuideOpen(false)} /> : null}
       <ProductBreadcrumb productName={product.name} settings={settings} />
 
-      <section className={`mx-auto grid max-w-[1400px] items-start gap-8 px-4 py-6 sm:px-6 md:py-10 ${productGridClass} lg:gap-10 lg:px-8 lg:py-12`}>
+      <section className={`mx-auto grid max-w-[1400px] items-start gap-8 px-4 py-6 sm:px-6 md:grid-cols-2 md:gap-7 md:py-8 ${productGridClass} lg:gap-10 lg:px-8 lg:py-12`}>
         <ProductGallery
           activeImage={activeImage}
           images={images}
@@ -942,7 +942,7 @@ function ProductGallery({
   const bottomThumbClass = !strips.bottom ? "flex lg:hidden" : !strips.phone ? "hidden lg:flex" : "flex";
   const canOpenLightbox = zoomMode !== "disabled";
   const canHoverZoom = zoomMode === "hover";
-  const aspectClass = imageAspectRatio === "square" ? "aspect-square" : imageAspectRatio === "landscape" ? "aspect-[4/3]" : imageAspectRatio === "natural" ? "aspect-auto min-h-[420px]" : "aspect-[4/5] md:aspect-[4/3] lg:aspect-[3/4]";
+  const aspectClass = imageAspectRatio === "square" ? "aspect-square" : imageAspectRatio === "landscape" ? "aspect-[4/3]" : imageAspectRatio === "natural" ? "aspect-auto min-h-[420px]" : "aspect-[4/5] md:aspect-[3/4]";
   const fitClass = imageFit === "contain" ? "object-contain" : "object-cover";
   const badgePositionClass = badgePosition === "top_right" ? "right-3 top-3 sm:right-4 sm:top-4" : badgePosition === "bottom_left" ? "bottom-3 left-3 sm:bottom-4 sm:left-4" : badgePosition === "bottom_right" ? "bottom-3 right-3 sm:bottom-4 sm:right-4" : "left-3 top-3 sm:left-4 sm:top-4";
   const activeIndex = Math.max(visibleImages.findIndex((image) => image === activeImage), 0);
@@ -1029,7 +1029,7 @@ function ProductGallery({
   }, [activeIndex, activeImage]);
 
   return (
-    <div className={`min-w-0 lg:sticky lg:top-24 lg:self-start ${strips.left ? "lg:grid lg:grid-cols-[92px_minmax(0,1fr)] lg:gap-2" : ""}`}>
+    <div className={`min-w-0 md:sticky md:top-24 md:self-start ${strips.left ? "lg:grid lg:grid-cols-[92px_minmax(0,1fr)] lg:gap-2" : ""}`}>
       {strips.left ? (
         <div className="order-first hidden max-h-[720px] flex-col gap-2.5 overflow-y-auto pr-0 lg:flex">
           {visibleImages.map((image, index) => (
@@ -1300,7 +1300,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 // On a phone 80vw is still about two dots per pixel, and half the file of the full width. Zoom loads the large one.
-const productPhoto = { widths: [480, 640, 828, 1080, 1600], sizes: "(min-width: 1024px) 45vw, (min-width: 640px) 100vw, 80vw", defaultWidth: 1080 };
+const productPhoto = { widths: [480, 640, 828, 1080, 1600], sizes: "(min-width: 768px) 45vw, (min-width: 640px) 100vw, 80vw", defaultWidth: 1080 };
 
 function getHighResolutionImageUrl(image: string) {
   if (!image) return noPhotoImage;

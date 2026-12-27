@@ -105,6 +105,13 @@ export const faqs: Array<[question: string, answer: string, category: "orders" |
   ["What if it does not fit?", "Ask for an exchange within seven days. The piece must be unworn, with its label.", "returns"]
 ];
 
+export const about = {
+  title: "About us",
+  slug: "about-us",
+  excerpt: "A small house for clothes that you keep.",
+  content: "We choose every piece by hand: festive sets for the big evenings, and simple clothes for all the other days.\n\nBefore a piece comes into the shop, we wash it, wear it and look at every seam. What we would not wear ourselves, we do not sell.\n\nDo you have a question about a size or a colour? Write to us. A person answers, not a machine."
+};
+
 /** In centimetres. */
 export const womenChart = { unit: "cm" as const, note: "Measured flat on a table, all around.", columns: ["Bust", "Waist", "Hip"], rows: [["S", "88", "72", "94"], ["M", "93", "77", "99"], ["L", "99", "83", "105"], ["XL", "106", "90", "112"]] };
 export const menChart = { unit: "cm" as const, note: "Measured flat on a table, all around.", columns: ["Chest", "Waist", "Length"], rows: [["S", "100", "92", "72"], ["M", "106", "98", "74"], ["L", "112", "104", "76"], ["XL", "118", "110", "78"]] };

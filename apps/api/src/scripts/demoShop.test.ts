@@ -1,8 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { StoreModel } from "../models/store.model.js";
 import { tenantScopedModels } from "../services/tenant-data.registry.js";
-import { productFields, removeDemoShop } from "./demoShop.js";
-import { products } from "./demoShopContent.js";
+import { barMessages, homeSections, menuLinks, productFields, removeDemoShop } from "./demoShop.js";
+import { about, collections, look, products, sale } from "./demoShopContent.js";
 
 afterEach(() => void vi.restoreAllMocks());
 
@@ -42,4 +42,13 @@ it("has products that can be bought: every size once, and the stock adds up", ()
   }
   expect(made.find((product) => product.name === "Formal Cotton Shirt")?.variants).toHaveLength(12);
   expect(made.filter((product) => product.stock === 0).map((product) => product.name)).toEqual(["Woven Leather Handbag"]);
+});
+
+it("has no link or name that leads nowhere", () => {
+  const names = products.map((product) => product.name);
+  const slugs = { category: ["eastern-wear", "women", "men", "shoes-and-bags"], collection: [...collections, sale.collection].map((collection) => collection.slug), page: [about.slug], custom: ["/products?sort=newest"] };
+  for (const link of menuLinks) expect(slugs[link.linkType]).toContain(link.linkValue);
+  const addresses = [...barMessages.map((message) => message.href), ...homeSections((name) => name).map((section) => ("buttonLink" in section ? section.buttonLink : undefined))];
+  for (const address of addresses) if (address && address !== "/products") expect(slugs.collection.map((slug) => `/collections/${slug}`)).toContain(address);
+  for (const name of [...collections, sale.collection].flatMap((collection) => collection.products).concat(look.points.map((point) => point.product))) expect(names).toContain(name);
 });
