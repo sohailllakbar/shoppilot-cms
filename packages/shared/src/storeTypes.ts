@@ -336,8 +336,10 @@ type Fact = { key: string; type: string; value?: unknown; showOnStorefront?: boo
 export const cardFact = (type: StoreType, attributes: Fact[] | undefined): string => {
   for (const key of type.cardFacts) {
     const found = attributes?.find((attribute) => attribute.key === key && attribute.showOnStorefront !== false);
-    const text = Array.isArray(found?.value) ? found.value.slice(0, 2).join(", ") : typeof found?.value === "string" ? found.value.trim() : "";
-    if (text) return text;
+    const many = Array.isArray(found?.value) ? found.value.slice(0, 2).map(String) : [];
+    const text = many.length ? many.join(", ") : typeof found?.value === "string" ? found.value.trim() : "";
+    // "Dryness" alone below a cream would say that it makes the skin dry.
+    if (text) return key === "helps-with" && many.length ? `For ${many.join(" and ").toLowerCase()}` : text;
   }
   return "";
 };

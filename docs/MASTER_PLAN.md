@@ -118,7 +118,7 @@ Added the same day, after a walk through nine very good stores, from the home pa
 | [x] | **33. Product page parts for each trade.** Metal choice, ring sizes, engraving, ingredients, how to use, skin type, before and after, "goes well with". | Each part shows only when it is filled in, and works by thumb and by keyboard. |
 | [x] | **34. Clothes, finished.** Home page, menu, categories, size charts, pages and sample products. | A new clothes shop is ready to show one minute after it is made. |
 | [x] | **35. Jewellery, finished.** The same, thought through for jewellery. | The same, and it does not look like the clothes shop in other colours. |
-| [ ] | **36. Skin care, finished.** The same, thought through for creams and serums. | The same. |
+| [x] | **36. Skin care, finished.** The same, thought through for creams and serums. | The same. |
 | [ ] | **37. Shoes and bags, perfume, home and gifts, anything else.** | Each one opens as a good shop. "Anything else" asks what is sold and has no fashion words. |
 | [ ] | **58. Hair care and electronics, finished.** Hair type and routine; specifications, what is in the box and warranty. | The same as for the other trades. |
 | [ ] | **38. "Open a new shop" in four steps.** What do you sell, which look, name and contact, done. | The platform owner makes a client's shop in under two minutes. Sample products leave with one button and never touch real ones. |

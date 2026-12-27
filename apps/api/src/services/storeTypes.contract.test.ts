@@ -78,7 +78,7 @@ describe("the kinds of stores", () => {
     const jewellery = storeType("jewellery");
     expect(cardFact(jewellery, [{ key: "material", type: "select", value: " Sterling silver " }])).toBe("Sterling silver");
     expect(cardFact(jewellery, [{ key: "material", type: "select", value: "Gold", showOnStorefront: false }, { key: "stone", type: "select", value: "Pearl" }])).toBe("Pearl");
-    expect(cardFact(storeType("skincare"), [{ key: "helps-with", type: "multiSelect", value: ["Dryness", "Shine", "Dull skin"] }])).toBe("Dryness, Shine");
+    expect(cardFact(storeType("skincare"), [{ key: "helps-with", type: "multiSelect", value: ["Dryness", "Shine", "Dull skin"] }])).toBe("For dryness and shine");
     expect(cardFact(storeType("clothes"), [{ key: "fabric", type: "select", value: "Cotton" }])).toBe("");
     expect(cardFact(jewellery, undefined)).toBe("");
   });
