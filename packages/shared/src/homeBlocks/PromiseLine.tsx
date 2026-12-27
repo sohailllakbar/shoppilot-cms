@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from "react";
 import { promiseIcons, type PromiseLineSettings } from "./blockSettings";
-import { textFont } from "./SectionHeading";
+import { lineColour, pageColour, softColour, textFont } from "./blockLook";
 
 const seconds = { slow: 0.55, normal: 0.36, fast: 0.22 } as const;
 
@@ -8,7 +8,7 @@ const css =
   ".hb-host{container-type:inline-size;container-name:hb;display:block}" +
   ".hb-host *{box-sizing:border-box}" +
   `.hb-line{position:relative;overflow:hidden;padding-block:17px;font-family:${textFont};font-size:14px;line-height:22px}` +
-  ".hb-line--light{--hb-back:#fff;color:#111827;border-block:1px solid #e5e7eb}.hb-line--soft{--hb-back:#f5f3ef;color:#17181c}.hb-line--dark{--hb-back:#17181c;color:#fff}.hb-line{background:var(--hb-back)}" +
+  `.hb-line--light{--hb-back:${pageColour};color:#111827;border-block:1px solid ${lineColour}}.hb-line--soft{--hb-back:${softColour};color:#17181c}.hb-line--dark{--hb-back:#17181c;color:#fff}.hb-line{background:var(--hb-back)}` +
   ".hb-line__track{display:flex;width:max-content;animation:hb-line var(--hb-time) linear infinite}" +
   ".hb-line .hb-line__group{display:flex;flex-shrink:0;min-width:100cqi;justify-content:space-around;margin:0;padding:0;list-style:none}" +
   ".hb-line .hb-line__item{display:flex;align-items:center;gap:10px;margin:0;padding-inline:26px;white-space:nowrap;color:inherit}" +

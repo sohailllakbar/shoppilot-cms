@@ -1,12 +1,10 @@
 import { ask } from "@shoppilot/shared/ask";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { notifyCartAdded, notifyCartUpdated } from "../../lib/bagEvents";
-import { openQuickAdd } from "../../components/quickAddEvents";
 import { PageBanner } from "../../components/PageBanner";
 import { ProductCard } from "../../components/ProductCard";
 import { ShareButton } from "../../components/ShareButton";
-import { addToBag } from "../../lib/bag";
+import { useQuickAdd } from "../../lib/useQuickAdd";
 import { getCustomerToken, useStoreCurrency, type Product } from "../../lib/storefront";
 import { needsOptionChoice } from "../../lib/productOptions";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
@@ -75,7 +73,7 @@ function MyWishlist() {
   return (
     <>
       <PageBanner title="Wishlist" />
-      <div className="bg-white">
+      <div className="bg-page">
         <section className="mx-auto max-w-[1500px] px-4 pb-16 sm:px-6 sm:pb-24 lg:px-10">
           {error ? <p role="alert" className="mb-5 rounded-control bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p> : null}
           {hasFailed ? (
@@ -98,7 +96,7 @@ function MyWishlist() {
                 </div>
               </div>
               {isGuest ? (
-                <p className="mt-4 rounded-control bg-[#f5f3ef] px-4 py-3 text-sm leading-6 text-slate-800">
+                <p className="mt-4 rounded-control bg-soft px-4 py-3 text-sm leading-6 text-slate-800">
                   Saved on this device. <Link to="/account?next=/wishlist" className="font-medium underline underline-offset-4">Sign in</Link> to find it on your other devices too.
                 </p>
               ) : null}
@@ -147,7 +145,7 @@ function SharedWishlist({ list }: { list: string }) {
   return (
     <>
       <PageBanner title="A wishlist for you" current="Wishlist" description={products?.length ? "Somebody would love these. Tap a photo to see more, or save your own favourites." : undefined} />
-      <div className="bg-white">
+      <div className="bg-page">
         <section className="mx-auto max-w-[1500px] px-4 pb-16 sm:px-6 sm:pb-24 lg:px-10">
           {hasFailed ? (
             <Message title="The list did not load" text="We could not reach the shop.">
@@ -176,25 +174,9 @@ function SharedWishlist({ list }: { list: string }) {
 }
 
 function AddButton({ product }: { product: Product }) {
-  const [state, setState] = useState<"idle" | "saving" | "added" | "error">("idle");
+  const { state, add } = useQuickAdd(product);
   const className = "btn btn-outline mt-auto min-h-11 w-full px-3 tracking-[0.08em]";
   if (product.stock <= 0) return <div className="mt-auto pt-3"><button type="button" disabled className={className}>Sold out</button></div>;
-
-  const add = async () => {
-    if (needsOptionChoice(product)) {
-      openQuickAdd(product);
-      return;
-    }
-    setState("saving");
-    try {
-      await addToBag({ product: product._id, quantity: 1 }, { name: product.name, price: product.discountPrice ?? product.price });
-      setState("added");
-      notifyCartUpdated();
-      notifyCartAdded();
-    } catch {
-      setState("error");
-    }
-  };
 
   return (
     <div className="mt-auto pt-3">

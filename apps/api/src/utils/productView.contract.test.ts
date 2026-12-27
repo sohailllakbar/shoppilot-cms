@@ -116,7 +116,7 @@ describe("the preview in the Product Detail builder", () => {
   it("explains a switch that is on but shows nothing", () => {
     const on = { ...defaultForm, productPageShowSizeGuide: true, productPageShowAttributes: true, productPageShowRelatedProducts: true };
     const notes = previewNotes(input({ form: on, product: { ...dress, images: ["a"] }, hasSizeHelp: false, attributeCount: 0, relatedCount: 0, returnsAreHidden: true })).join("\n");
-    for (const words of ["This one has 1", 'category "Women"', "no details", "Returns are not mentioned", "no other products"]) expect(notes).toContain(words);
+    for (const words of ["This one has 1", 'category "Women"', "Nothing is answered yet", "Returns are not mentioned", "no other products"]) expect(notes).toContain(words);
   });
 
   it("does not claim there are no other products while they load", () => {

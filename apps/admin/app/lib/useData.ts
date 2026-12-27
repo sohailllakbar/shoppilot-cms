@@ -1,8 +1,11 @@
 "use client";
 
-import useSWR from "swr";
+import useSWR, { mutate } from "swr";
 import { apiFetch } from "./api";
 import { getToken } from "./auth";
+
+/** After a change: every part of the admin that shows this address reads it again. */
+export const refreshData = (path: string) => mutate([path, getToken()]);
 
 /** Reads one address and keeps it fresh. `null` reads nothing, for things this person may not see. */
 export function useData<Data>(path: string | null, refreshSeconds = 0) {

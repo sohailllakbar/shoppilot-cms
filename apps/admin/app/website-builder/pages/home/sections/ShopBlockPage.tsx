@@ -18,7 +18,7 @@ import { sectionKinds } from "../../../sections";
 import type { PageSection, PageSectionDetailResponse, PageSectionListResponse } from "../../../types";
 
 type Words = { title: string; subtitle: string; description: string; isActive: boolean };
-type ShopBlockType = "shop_look" | "product_tabs" | "shop_videos" | "promise_line" | "need_links" | "before_after" | "story";
+type ShopBlockType = "shop_look" | "product_tabs" | "shop_videos" | "promise_line" | "need_links" | "before_after" | "story" | "faqs";
 type Device = "mobile" | "tablet" | "desktop";
 type Change<Form> = (change: Partial<Form> | ((form: Form) => Partial<Form>)) => void;
 
@@ -175,7 +175,7 @@ function Preview({ children }: { children: ReactNode }) {
       }
     >
       <div className="max-h-[75vh] overflow-y-auto p-4 sm:p-5">
-        <DevicePreviewFrame device={device} chrome={false}>{() => <div style={{ background: "#fff", color: "#111827" }}>{children}</div>}</DevicePreviewFrame>
+        <DevicePreviewFrame device={device} chrome={false}>{() => <div style={{ background: "rgb(var(--page))", color: "rgb(var(--grey-900))" }}>{children}</div>}</DevicePreviewFrame>
       </div>
     </Panel>
   );

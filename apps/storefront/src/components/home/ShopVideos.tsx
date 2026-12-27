@@ -24,7 +24,7 @@ export function ShopVideos({ section, heading, currency }: { section: PageSectio
   if (!clips.length) return null;
 
   return (
-    <section className="bg-[#f8f6f2] py-10 sm:py-16 lg:py-24">
+    <section className="bg-soft py-10 sm:py-16 lg:py-24">
       {heading}
       <ul className={`no-scrollbar mx-auto mt-7 flex max-w-[1500px] snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-3 px-3 sm:mt-10 sm:scroll-px-5 sm:gap-4 sm:px-5 lg:scroll-px-8 lg:px-8 ${clips.length < 5 ? "lg:justify-center" : ""}`}>
         {clips.map(({ product }, index) => (

@@ -11,7 +11,7 @@ export function StoreClosed({ settings, message }: { settings: SiteSettings; mes
   const phone = settings.storePhone?.trim();
 
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center bg-white px-6 py-16 text-center text-slate-950">
+    <main className="flex min-h-dvh flex-col items-center justify-center bg-page px-6 py-16 text-center text-slate-950">
       {settings.logo ? (
         <img src={logoSource(settings.logo)} alt={settings.storeName ?? ""} className="h-16 w-auto max-w-[220px] object-contain" />
       ) : (

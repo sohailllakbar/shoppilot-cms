@@ -99,6 +99,36 @@ const productSaleSchema = new Schema(
   { _id: false }
 );
 
+// Parts of the product page that most products do not have.
+const photoStorySchema = new Schema(
+  {
+    image: { type: String, default: "", trim: true },
+    title: { type: String, default: "", trim: true },
+    text: { type: String, default: "", trim: true }
+  },
+  { _id: false }
+);
+
+const beforeAfterSchema = new Schema(
+  {
+    before: { type: String, required: true, trim: true },
+    after: { type: String, required: true, trim: true },
+    note: { type: String, default: "", trim: true }
+  },
+  { _id: false }
+);
+
+/** Something the buyer writes, such as a name to engrave. */
+const personalTextSchema = new Schema(
+  {
+    label: { type: String, required: true, trim: true },
+    hint: { type: String, default: "", trim: true },
+    maxLength: { type: Number, required: true, min: 1, max: 200 },
+    isRequired: { type: Boolean, default: false }
+  },
+  { _id: false }
+);
+
 const productSchema = new Schema(
   {
     storeId: {
@@ -172,12 +202,31 @@ const productSchema = new Schema(
       type: [productVariantSchema],
       default: []
     },
+    /** Other products to show right below the buy button. */
+    goesWith: {
+      type: [{ type: Schema.Types.ObjectId, ref: "Product" }],
+      default: []
+    },
+    photoStory: {
+      type: [photoStorySchema],
+      default: []
+    },
+    beforeAfter: {
+      type: beforeAfterSchema,
+      default: null
+    },
+    personalText: {
+      type: personalTextSchema,
+      default: null
+    },
     stock: {
       type: Number,
       required: true,
       min: 0,
       default: 0
     },
+    /** Came with a new shop. A shop with samples takes no orders, and they leave with one button. */
+    isSample: { type: Boolean, select: false },
     sku: {
       type: String,
       required: true,

@@ -7,7 +7,7 @@ import type { UpdateHeroSectionInput } from "../validations/heroSection.validati
 
 const sectionKey = "hero";
 
-const defaultHero = (pageKey: string) => ({
+export const defaultHero = (pageKey: string) => ({
   pageKey,
   sectionKey,
   sectionName: pageKey === "home" ? "Homepage Hero" : `${pageKey} Hero`,
@@ -18,9 +18,9 @@ const defaultHero = (pageKey: string) => ({
   textPosition: "center_left",
   textAlign: "left",
   eyebrowText: "New Collection",
-  title: "Discover Elegant Fashion for Every Occasion",
+  title: "Good things, well chosen",
   highlightedText: "",
-  subtitle: "Everyday styles, occasion wear and new collections, all in one place.",
+  subtitle: "Have a look around, and find something for yourself or for somebody you like.",
   badgeText: "",
   badgeColor: "#111827",
   badgeTextColor: "#ffffff",
@@ -30,7 +30,7 @@ const defaultHero = (pageKey: string) => ({
   desktopImage: "",
   mobileImage: "",
   tabletImage: "",
-  imageAlt: "Fashion collection hero image",
+  imageAlt: "The main picture of our shop",
   imagePosition: "center",
   imageFit: "cover",
   imageRatio: "ecommerce_16_7",

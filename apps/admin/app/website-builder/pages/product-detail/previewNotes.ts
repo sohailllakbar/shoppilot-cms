@@ -60,7 +60,7 @@ export const previewNotes = ({ form, product, view, hasOptions, hasSizes, hasSiz
   if (form.productPageShowSizeGuide && hasSizes && !hasSizeHelp) {
     notes.push(`The size guide needs a size chart. You can add one to the category${categoryName ? ` "${categoryName}"` : ""}.`);
   }
-  if (form.productPageShowAttributes && !attributeCount) notes.push("This product has no details, such as fabric or fit, so that part is hidden.");
+  if (form.productPageShowAttributes && !attributeCount) notes.push("Nothing is answered yet under \"What shoppers ask\" for this product, so that part is hidden.");
   if (returnsAreHidden) notes.push("Returns are not mentioned, because the return days in Settings are 0.");
   if (form.productPageShowRelatedProducts && relatedCount === 0) notes.push("There are no other products to suggest yet, so that part is hidden.");
 

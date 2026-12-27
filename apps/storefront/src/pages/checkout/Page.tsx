@@ -299,7 +299,7 @@ export default function CheckoutPage() {
 
   return (
     <div className="lg:grid lg:min-h-[calc(100vh-4.75rem)] lg:grid-cols-2">
-      <details className="group border-b border-slate-200 bg-[#f5f3ef] lg:hidden">
+      <details className="group border-b border-slate-200 bg-soft lg:hidden">
         <summary className="mx-auto flex min-h-[3.75rem] max-w-[560px] cursor-pointer list-none items-center justify-between gap-4 px-4 text-[15px] sm:px-6 [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-2">
             <span className="group-open:hidden">Show your order</span>
@@ -346,7 +346,7 @@ export default function CheckoutPage() {
               {delivery.problem ? (
                 <Notice tone="bad">{delivery.problem}</Notice>
               ) : feeDependsOnCity && city && !delivery.cityNeeded ? (
-                <p role="status" className={`flex items-center gap-3 rounded-box bg-[#f5f3ef] px-4 py-3 text-sm leading-6 text-slate-700 transition-opacity ${isLoading ? "opacity-60" : ""}`}>
+                <p role="status" className={`flex items-center gap-3 rounded-box bg-soft px-4 py-3 text-sm leading-6 text-slate-700 transition-opacity ${isLoading ? "opacity-60" : ""}`}>
                   <LineIcon name="truck" className="h-5 w-5 shrink-0" />
                   <span>Delivery to {city}: <span className="font-medium text-slate-950">{summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"}</span>{delivery.estimatedDays ? `, ${delivery.estimatedDays}` : ""}</span>
                 </p>
@@ -370,7 +370,7 @@ export default function CheckoutPage() {
                 const about = aboutPayment[method.value];
                 const isChosen = paymentMethod === method.value;
                 return (
-                  <label key={method.value} className="flex cursor-pointer gap-3 px-4 py-4 transition-colors has-[:checked]:bg-[#f5f3ef] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-slate-950">
+                  <label key={method.value} className="flex cursor-pointer gap-3 px-4 py-4 transition-colors has-[:checked]:bg-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-slate-950">
                     <input type="radio" name="paymentMethod" value={method.value} checked={isChosen} onChange={() => setForm((current) => ({ ...current, paymentMethod: method.value }))} className="mt-0.5 h-5 w-5 shrink-0 accent-brand-ink outline-none" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-base leading-6 text-slate-950">{method.label}</span>
@@ -403,7 +403,7 @@ export default function CheckoutPage() {
         </form>
       </div>
 
-      <aside aria-label="Your order" className="hidden border-l border-slate-200 bg-[#f5f3ef] lg:block">
+      <aside aria-label="Your order" className="hidden border-l border-slate-200 bg-soft lg:block">
         <div className="sticky top-0 max-h-screen max-w-[560px] overflow-y-auto pb-12 pl-14 pr-6 pt-12">
           <div className="mb-5 flex items-center justify-between gap-4">
             <h2 className="heading text-xl">Your order{itemCount ? ` (${itemCount})` : ""}</h2>

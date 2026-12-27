@@ -31,7 +31,7 @@ export default function ReviewsPage() {
   return (
     <>
       <PageBanner title="Customer reviews" current="Reviews" />
-      <div className="bg-white">
+      <div className="bg-page">
         {products && !products.length ? (
           <EmptyNote icon="chat" title="No reviews yet" text="There are no products to review yet." />
         ) : (

@@ -19,7 +19,8 @@ const selectedOptionSchema = z.object({
   optionId: z.string().trim().min(1).max(80),
   optionLabel: z.string().trim().min(1).max(80),
   valueId: z.string().trim().min(1).max(80),
-  valueLabel: z.string().trim().min(1).max(80)
+  // Longer than the name of a size: it may be the words the buyer writes, see utils/personal-text.ts.
+  valueLabel: z.string().trim().min(1).max(400)
 });
 
 const optionSignatureSchema = z.string().trim().max(1000).optional();

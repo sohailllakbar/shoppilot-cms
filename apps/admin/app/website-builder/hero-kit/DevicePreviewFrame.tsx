@@ -3,6 +3,7 @@
 import { heroPreviewViewport, type HeroDevice } from "@shoppilot/shared";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { useStoreDress } from "../../lib/storeDress";
 
 /** The height of the stand-in site header, so "Full screen" is judged against the space the hero really gets. */
 export const previewHeaderHeight = 88;
@@ -32,6 +33,7 @@ type Props = {
  */
 export function DevicePreviewFrame({ device, hidden, overlay, chrome = true, children }: Props) {
   const viewport = heroPreviewViewport[device];
+  const dress = useStoreDress();
   const slot = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(0);
@@ -59,7 +61,7 @@ export function DevicePreviewFrame({ device, hidden, overlay, chrome = true, chi
   return (
     <div ref={slot} className="device-preview w-full">
       <div className="mx-auto overflow-hidden rounded-lg border border-zinc-700 bg-white shadow-2xl shadow-black/40" style={{ width: viewport.width * scale, height: contentHeight * scale }}>
-        <div ref={content} style={{ width: viewport.width, transform: `scale(${scale})`, transformOrigin: "top left" }} className={hidden ? hidden.className : undefined}>
+        <div ref={content} style={{ ...dress, width: viewport.width, transform: `scale(${scale})`, transformOrigin: "top left" }} className={hidden ? hidden.className : undefined}>
           {chrome ? (
             <div className="flex items-center justify-between border-b border-zinc-200 bg-white px-8 text-zinc-400" style={{ height: previewHeaderHeight }}>
               <span className="text-sm font-semibold tracking-wide text-zinc-700">Your store</span>

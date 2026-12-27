@@ -23,7 +23,7 @@ export function ProductTabs({ section, heading, currency }: { section: PageSecti
   };
 
   return (
-    <section className="bg-white py-12 sm:py-16 lg:py-20">
+    <section className="bg-page py-12 sm:py-16 lg:py-20">
       {heading}
       {tabs.length > 1 ? (
         <div ref={listRef} role="tablist" aria-label={section.title || "Products"} onKeyDown={onKeyDown} className="no-scrollbar mt-6 flex gap-2 overflow-x-auto px-3 py-1 sm:justify-center sm:px-5">

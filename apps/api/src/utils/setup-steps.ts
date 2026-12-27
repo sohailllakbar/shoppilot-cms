@@ -10,6 +10,10 @@ export type SetupStep = {
 };
 
 export type SetupFacts = {
+  /** Products that came with the shop and are not the owner's. */
+  sampleProducts: number;
+  /** Categories and collections that shoppers can open and find nothing in. */
+  emptyShelves: { names: string[]; href: string };
   hasSellableProduct: boolean;
   isTakingOrders: boolean;
   hasCategory: boolean;
@@ -32,23 +36,31 @@ export type SetupFacts = {
   biggestDiscount: number;
 };
 
+/** "Rings, Earrings and 3 more" */
+const listOf = (names: string[]) => {
+  const shown = names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names;
+  return shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : shown.join("");
+};
+
 /** Every step is worked out from real data, so it reopens by itself when something breaks later. */
 export const buildSetupSteps = (facts: SetupFacts): SetupStep[] => [
   {
-    id: "store-open",
-    label: "Open your store",
-    description: facts.isTakingOrders ? "Customers can place orders." : "Ordering is switched off in Settings, so nobody can buy.",
-    href: "/settings#operations",
-    required: true,
-    done: facts.isTakingOrders
-  },
-  {
     id: "add-product",
     label: "Add a product customers can buy",
-    description: "At least one product must be active and in stock.",
-    href: "/products",
+    description: facts.sampleProducts ? "Samples do not count. Open one and make it yours, or add a new one." : "At least one product must be active and in stock.",
+    href: facts.sampleProducts ? "/products" : "/products/new",
     required: true,
     done: facts.hasSellableProduct
+  },
+  {
+    id: "sample-products",
+    label: "Take the sample products away",
+    description: facts.sampleProducts
+      ? `${facts.sampleProducts} ${facts.sampleProducts === 1 ? "sample shows" : "samples show"} you how a full store looks. They leave with one button, and your own products stay.`
+      : "Your store shows only your own products.",
+    href: "/products",
+    required: true,
+    done: facts.sampleProducts === 0
   },
   {
     id: "store-name",
@@ -105,6 +117,28 @@ export const buildSetupSteps = (facts: SetupFacts): SetupStep[] => [
     href: "",
     required: true,
     done: facts.canSendEmail && facts.emailLinksWork
+  },
+  {
+    id: "store-open",
+    label: "Open your store",
+    description: facts.isTakingOrders
+      ? "Customers can place orders."
+      : facts.sampleProducts
+        ? "People can look around, but not order. When the samples are gone, switch ordering on in Settings."
+        : "Ordering is switched off in Settings, so nobody can buy.",
+    href: "/settings#operations",
+    required: true,
+    done: facts.isTakingOrders
+  },
+  {
+    id: "empty-shelves",
+    label: "Fill the empty places in your store",
+    description: facts.emptyShelves.names.length
+      ? `Shoppers find nothing in ${listOf(facts.emptyShelves.names)}. Put products in, or hide ${facts.emptyShelves.names.length === 1 ? "it" : "them"}.`
+      : "Every category and collection has something in it.",
+    href: facts.emptyShelves.href,
+    required: false,
+    done: facts.emptyShelves.names.length === 0
   },
   {
     id: "upload-logo",

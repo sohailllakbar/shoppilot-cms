@@ -44,7 +44,7 @@ export const metadata: Metadata = {
     template: "%s · ShopPilot Admin",
   },
   description:
-    "A polished fashion commerce CMS for managing products, orders, content, storefront sections, and client-ready settings.",
+    "Products, orders and the website of your shop in one place.",
   applicationName: "ShopPilot CMS",
   appleWebApp: {
     capable: true,

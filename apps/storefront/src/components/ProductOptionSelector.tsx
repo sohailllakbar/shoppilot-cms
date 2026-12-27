@@ -8,6 +8,7 @@ export function ProductOptionSelector({
   onSelect,
   isChoiceDisabled,
   helper = null,
+  note = "",
   error = "",
   photoOf,
   id
@@ -17,6 +18,8 @@ export function ProductOptionSelector({
   onSelect: (value: string) => void;
   isChoiceDisabled: (value: string) => boolean;
   helper?: ReactNode;
+  /** One sentence below the choices, such as "Runs small, take one size up". */
+  note?: string;
   error?: string;
   /** A photo for each choice, when there is one. */
   photoOf?: Map<string, string>;
@@ -77,6 +80,7 @@ export function ProductOptionSelector({
           })}
         </div>
       )}
+      {note ? <p className="mt-2.5 text-sm text-slate-600">{note}</p> : null}
     </div>
   );
 }

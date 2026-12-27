@@ -5,7 +5,7 @@ const button = "min-h-12 px-6 text-sm font-semibold transition focus-visible:out
 
 /** A bottom sheet on phones, a small window on larger screens, like the other windows of the store. */
 const classes = {
-  window: "m-0 mt-auto max-h-[85dvh] w-full max-w-full overflow-y-auto bg-white p-0 text-slate-950 backdrop:bg-black/50 sm:m-auto sm:max-w-md",
+  window: "m-0 mt-auto max-h-[85dvh] w-full max-w-full overflow-y-auto bg-page p-0 text-slate-950 backdrop:bg-black/50 sm:m-auto sm:max-w-md",
   content: "p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-7",
   title: "text-lg font-semibold leading-snug",
   text: "mt-2 text-sm leading-6 text-slate-600",

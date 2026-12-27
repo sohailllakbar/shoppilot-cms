@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { promiseIcons, readBeforeAfter, readNeedLinks, readPromiseLine, readStory } from "../../../../packages/shared/src/homeBlocks/blockSettings";
+import { promiseIcons, questionsOf, readBeforeAfter, readNeedLinks, readPromiseLine, readQuestions, readStory } from "../../../../packages/shared/src/homeBlocks/blockSettings";
 import { createPageSectionSchema } from "./pageSection.validation";
 
 const problems = (type: string, settings: unknown) => {
@@ -14,7 +14,8 @@ describe("the newer blocks of the home page", () => {
       promise_line: { items: [...Object.keys(promiseIcons), "none"].slice(0, 8).map((icon) => ({ text: "Free delivery", icon })), tone: "dark", speed: "slow" },
       need_links: { items: [{ label: "For a wedding", image: "https://res.cloudinary.com/a/b.jpg", link }, { label: "Dry skin", image: "", link }], shape: "round" },
       before_after: { before: "https://a.test/1.jpg", after: "https://a.test/2.jpg", beforeLabel: "Day 1", afterLabel: "Day 28", note: "Real photos", ratio: 0.8 },
-      story: { side: "right", tone: "light", link, facts: [{ big: "12", small: "years" }] }
+      story: { side: "right", tone: "light", link, facts: [{ big: "12", small: "years" }] },
+      faqs: { most: 4, topic: "shipping" }
     };
     for (const [type, settings] of Object.entries(saved)) expect(problems(type, settings), type).toEqual([]);
     expect(problems("promise_line", { items: [{ text: "One", icon: Object.keys(promiseIcons).at(-1) }] })).toEqual([]);
@@ -22,6 +23,7 @@ describe("the newer blocks of the home page", () => {
     expect(readNeedLinks(saved.need_links)).toEqual(saved.need_links);
     expect(readBeforeAfter(saved.before_after)).toEqual(saved.before_after);
     expect(readStory(saved.story)).toEqual(saved.story);
+    expect(readQuestions(saved.faqs)).toEqual(saved.faqs);
   });
 
   it("reads broken settings without failing", () => {
@@ -30,6 +32,13 @@ describe("the newer blocks of the home page", () => {
       expect(readNeedLinks(broken).items).toEqual([]);
       expect(readBeforeAfter(broken).before).toBe("");
       expect(readStory(broken).link.type).toBe("none");
+      expect(readQuestions(broken)).toEqual({ most: 6, topic: "" });
     }
+  });
+
+  it("shows the questions of one topic, and says when there are more", () => {
+    const faqs = ["shipping", "returns", "shipping", "shipping"].map((category, id) => ({ id, category }));
+    expect(questionsOf(faqs, { most: 2, topic: "shipping" })).toEqual({ shown: [faqs[0], faqs[2]], hasMore: true });
+    expect(questionsOf(faqs, { most: 6, topic: "" })).toEqual({ shown: faqs, hasMore: false });
   });
 });

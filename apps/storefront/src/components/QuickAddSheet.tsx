@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { buildInitialSelectedOptions, buildSelectedOptionSnapshots, firstMissingOption, hasVariantMatrix, isChoiceUnavailable, isPurchasable, normalizeProductOptions, optionLabel, resolveVariantForSelection, selectOption } from "../lib/productOptions";
+import { buildInitialSelectedOptions, buildSelectedOptionSnapshots, firstMissingOption, hasVariantMatrix, isChoiceUnavailable, isPurchasable, normalizeProductOptions, optionLabel, personalTextChoice, resolveVariantForSelection, selectOption } from "../lib/productOptions";
 import { addToBag } from "../lib/bag";
 import { formatMoney, productImage, useStoreCurrency, type Product } from "../lib/storefront";
 import { useDialogFocus } from "../lib/useDialogFocus";
 import { notifyCartAdded, notifyCartUpdated } from "../lib/bagEvents";
+import { PersonalTextField } from "./PersonalTextField";
 import { ProductOptionSelector } from "./ProductOptionSelector";
 import { quickAddEvent } from "./quickAddEvents";
 import { LineIcon } from "./LineIcon";
@@ -35,6 +36,9 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
   const [selected, setSelected] = useState(() => buildInitialSelectedOptions(options));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  const offer = product.personalText;
+  const [ownText, setOwnText] = useState("");
+  const [textProblem, setTextProblem] = useState("");
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   useDialogFocus(true, panelRef, closeRef, onClose);
@@ -58,9 +62,13 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
       setError("This combination is not available. Please try another.");
       return;
     }
+    if (offer?.isRequired && !ownText.trim()) {
+      setTextProblem("Please write it here first.");
+      return;
+    }
     setIsSaving(true);
     try {
-      await addToBag({ product: product._id, quantity: 1, selectedOptions: snapshots, selectedVariantId: variant?.id ?? "" }, { name: product.name, price });
+      await addToBag({ product: product._id, quantity: 1, selectedOptions: [...snapshots, ...personalTextChoice(offer, ownText)], selectedVariantId: variant?.id ?? "" }, { name: product.name, price });
       onClose();
       notifyCartUpdated();
       notifyCartAdded();
@@ -73,7 +81,7 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6">
       <div aria-hidden="true" className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="quick-add-title" className="quick-add-panel relative flex max-h-[88dvh] w-full flex-col bg-white text-slate-950 sm:max-w-[760px] sm:flex-row">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="quick-add-title" className="quick-add-panel relative flex max-h-[88dvh] w-full flex-col bg-page text-slate-950 sm:max-w-[760px] sm:flex-row">
         <button ref={closeRef} type="button" aria-label="Close" onClick={onClose} className="absolute right-2 top-2 z-10 grid h-11 w-11 place-items-center rounded-full bg-white transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
           <LineIcon name="close" />
         </button>
@@ -106,6 +114,7 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
                   isChoiceDisabled={(value) => isChoiceUnavailable(product, options, selected, option.id, value)}
                 />
               ))}
+              {offer?.label ? <PersonalTextField offer={offer} value={ownText} onChange={(text) => { setOwnText(text); setTextProblem(""); }} problem={textProblem} /> : null}
             </div>
           </div>
 

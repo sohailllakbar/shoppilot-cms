@@ -43,7 +43,7 @@ export function OrderProgress({ order }: { order: OrderProgressData }) {
             return (
               <li key={step.label} aria-current={index === reached ? "step" : undefined} className="relative text-center">
                 {index > 0 ? <span aria-hidden="true" className={`absolute right-[calc(50%+12px)] top-[11px] h-0.5 w-[calc(100%-24px)] ${isDone ? "bg-brand-ink" : "bg-slate-200"}`} /> : null}
-                <span aria-hidden="true" className={`relative mx-auto grid h-6 w-6 place-items-center rounded-full ${isDone ? "bg-brand text-on-brand ring-1 ring-brand-ink" : "border-2 border-slate-200 bg-white"}`}>
+                <span aria-hidden="true" className={`relative mx-auto grid h-6 w-6 place-items-center rounded-full ${isDone ? "bg-brand text-on-brand ring-1 ring-brand-ink" : "border-2 border-slate-200 bg-page"}`}>
                   {isDone ? <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 13 4 4 10-10" /></svg> : null}
                 </span>
                 <span className={`mt-2 block text-xs ${isDone ? "font-medium text-slate-950" : "text-slate-600"}`}>{step.label}<span className="sr-only">{isDone ? ", done" : ", not yet"}</span></span>
@@ -55,7 +55,7 @@ export function OrderProgress({ order }: { order: OrderProgressData }) {
       ) : null}
 
       {order.status !== "cancelled" && (courier || number || url) ? (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-box bg-[#f5f3ef] px-4 py-3 text-sm">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-box bg-soft px-4 py-3 text-sm">
           <p className="min-w-0 text-slate-600">
             {courier || "Tracking number"}
             {number ? <strong className="block select-all break-all font-medium text-slate-950">{number}</strong> : null}

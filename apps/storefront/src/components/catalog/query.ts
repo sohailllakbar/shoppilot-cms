@@ -10,6 +10,7 @@ export type CatalogParams = {
   size?: string;
   color?: string;
   tag?: string;
+  /** "metal:Gold|stone:Pearl" */
   attribute?: string;
   sort?: string;
 };
@@ -30,16 +31,18 @@ export const listParts = (show?: string): Array<{ page: number; limit: number }>
 export const hasCatalogFilters = (params: CatalogParams) =>
   Boolean(params.category || params.minPrice || params.maxPrice || params.stock || params.sale || params.size || params.color || params.tag || params.attribute || (params.sort && params.sort !== "relevance" && params.sort !== "featured"));
 
+const joinedBy: Record<string, string> = { size: ",", color: ",", attribute: "|" };
+
 /** The choices in the page address. Ticking several sizes sends "size" several times; they are kept as "M,L". */
 export const readCatalogParams = (request: Pick<Request, "url">): CatalogParams => {
   const params: Record<string, string> = {};
   new URL(request.url).searchParams.forEach((value, key) => {
-    params[key] = params[key] && (key === "size" || key === "color") ? `${params[key]},${value}` : value;
+    params[key] = params[key] && joinedBy[key] ? `${params[key]}${joinedBy[key]}${value}` : value;
   });
   return params as CatalogParams;
 };
 
-export const splitChoices = (value?: string) => (value ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+export const splitChoices = (value?: string, by = ",") => (value ?? "").split(by).map((item) => item.trim()).filter(Boolean);
 
 export const buildProductCatalogQuery = (params: CatalogParams, page: number, limit: number) => {
   const query = new URLSearchParams({ page: String(page), limit: String(limit), isActive: "true" });

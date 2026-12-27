@@ -14,28 +14,66 @@ Open the admin address you got, for example `admin.example.com`, and sign in wit
 
 On a phone, press **Menu** at the top to open the menu.
 
+## Your shop is already full. Why?
+
+A new shop starts with **sample products**, so you see how a finished shop looks. Nobody can order them, and your shop says **Ordering is paused** at the top.
+
+1. Open **Products → Products** and open a sample. Put your own photo, name and price in, and save. Now it is your product. Or add new ones.
+2. Do you have your own products? Press **Take the samples away**. Only the samples leave. Your products, pages and look stay.
+3. Open **Settings → Store settings**, tick **Take orders** and save. Now you sell.
+
 ## What your shop needs before you open
 
 | What | Where | Tip |
 | --- | --- | --- |
 | Name, logo, email, phone, WhatsApp | **Settings → Store settings** | Customers trust a shop they can call. |
+| How your shop looks | **Your website → Look and colours** | Six looks to choose from. See below. |
 | How people pay | **Settings → Store settings** | **Cash on delivery** and **Bank transfer**. For a bank transfer, write where the money goes. |
 | What delivery costs | **Settings → Delivery** | You can set a different price for some cities. Your store's **Delivery** page shows these prices by itself. |
 | Free delivery | **Settings → Store settings**, **Free delivery from** | Say the same amount here and on your announcement bar. |
 | Your ads on Facebook, Instagram, TikTok or Google | **Settings → Store settings**, **Ads and visitor numbers** | Paste the id each company gives you. Leave it empty if you do not advertise. The same place has the address of your product list, for a shop on Instagram or for Google. |
 | How many days for a return | **Settings → Store settings**, **Days to return an item** | 0 means: no returns. |
 | Your policies | **Your website → About, policies and more** | Delivery, returns, privacy. |
-| Products | **Products → Products** | See the next part. |
+| Products | **Products → Products** | See **Add a product** below. |
+
+## Say what you sell
+
+Open **Settings** and answer **What do you sell?**: clothes, jewellery, skin care and beauty, hair care, shoes and bags, perfume, home and gifts, electronics, or something else. Then press Save.
+
+Now the page **Add a product** asks what your customers want to know. A jeweller sees ring sizes, metals and stones. A skin care shop sees skin type, ingredients and how to use it. Your customers can filter by most of your answers.
+
+You can change it at any time. Nothing you wrote is lost.
+
+## Choose how your shop looks
+
+Open **Your website → Look and colours**. You see six looks, each with your own name and photos: **Clean**, **Magazine**, **Fine**, **Soft**, **Bold** and **Warm**.
+
+1. Press a look. The window beside it (on a phone: below it) shows your real shop in this look. You can scroll and tap in it.
+2. Press **Home**, **List** and **Product** to see more pages, and **Phone** or **Computer** for the size.
+3. Choose colours under **Colours**, or type your own.
+4. Press **Save**. Now your customers see it.
+
+Not what you wanted? Press **Go back to …** at the top. Your products, photos and words never change with a look.
 
 ## Add a product
 
 1. First make your categories, for example "Women" and "Shoes": **Products → Categories**.
 2. Open **Products → Products** and add a product.
 3. Fill in four things: **photos**, **name**, **price** and **how many you have**. The page finds the rest for you.
-4. Does it have sizes or colours? Add them, and say how many you have of each. Customers can only buy what is there.
-5. Press **Add product**, or **Add and start another** for the next one.
+4. Does it come in sizes, colours or other choices? Add them, and say how many you have of each. Customers can only buy what is there.
+5. Under **What shoppers ask**, tap the answers that fit. Skip the rest: your customers never see an empty line.
+6. Press **Add product**, or **Add and start another** for the next one.
 
-**Good photos sell.** Use daylight and a plain wall. Take the front, the back and one close photo of the fabric. Tall photos look best. Large photos are made smaller for you.
+**A special product?** Under **More for its page** you can add four things. Most products do not need them.
+
+- **Products that go with it:** up to 8 of your products. They stand below the buy button, and shoppers can add them at once.
+- **The buyer writes something:** a name for a ring, a greeting card, a number on a shirt. You say how many letters fit. The text is in the order, in the emails and on the packing slip.
+- **Photos with a text beside them:** how it is made, or what makes it special.
+- **Before and after:** two of your own photos that shoppers can compare. Show only what is true, and never promise to heal something.
+
+**Shoppers find their size by themselves.** With a size chart they can type their own measure and see which size fits. A jewellery shop helps with ring sizes, and a skin care shop helps to find the skin type.
+
+**Good photos sell.** Use daylight and a plain wall. Take the front, the back and one from very close. Tall photos look best. Large photos are made smaller for you.
 
 **Many products at once?** On the products page, press **Import or export**. Download the example, fill it in like a table, and send it back.
 
@@ -80,6 +118,7 @@ Under **Add a part** you find more:
 | **Shop by category**, **Shop by collection** | Photo tiles that lead people to the right place |
 | **Promotional banner** | A sale or a new season |
 | **Customer reviews** | What happy customers wrote |
+| **Questions and answers** | The first questions of your list. A shopper who knows is a shopper who buys. |
 | **Newsletter sign-up** | Customers leave their email |
 
 **Less is more.** A hero, new arrivals, categories and one more part are enough for a start.

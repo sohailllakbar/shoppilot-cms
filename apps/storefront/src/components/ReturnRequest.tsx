@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { requestStorefrontApi } from "../lib/storefront";
+import { useStoreType } from "../lib/storeKind";
 import { Notice, SelectField, TextField } from "./TextField";
 
 type ReturnItem = { name: string; quantity: number; selectedOptions?: Array<{ optionLabel: string; valueLabel: string }> };
@@ -48,6 +49,9 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
   const [justSent, setJustSent] = useState(false);
   const statusRef = useRef<HTMLDivElement>(null);
   const { request } = returns;
+  // Nobody sends back a cream because it is too small.
+  const { size, hasSizeChart } = useStoreType();
+  const shownReasons = size && hasSizeChart ? reasons : reasons.filter(([reason]) => reason !== "size_issue");
 
   // The long form is gone after sending, which would leave the shopper looking at the footer.
   useEffect(() => {
@@ -57,7 +61,7 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!Object.keys(chosen).length) return setError("Please choose the item you want to send back.");
-    if (!requestType) return setError("Please choose a different size or your money back.");
+    if (!requestType) return setError("Please choose an exchange or your money back.");
     setIsSending(true);
     setError("");
     try {
@@ -76,7 +80,7 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
   };
 
   const status = request ? (
-    <div ref={statusRef} role="status" className="rounded-box bg-[#f5f3ef] px-4 py-3 text-sm leading-6 text-slate-700">
+    <div ref={statusRef} role="status" className="rounded-box bg-soft px-4 py-3 text-sm leading-6 text-slate-700">
       <p className="font-medium text-slate-950">{request.type === "exchange" ? "Exchange" : "Return"} {request.number}</p>
       <p>{progress[request.status] ?? "The store is working on your request."}</p>
       {request.rejectionReason ? <p className="mt-1 break-words">{request.rejectionReason}</p> : null}
@@ -139,8 +143,8 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
         </div>
       </fieldset>
 
-      <SelectField label="Why?" value={reason} onChange={setReason} options={reasons} placeholder="Choose a reason" required />
-      <TextField label={requestType === "exchange" ? "Which size or colour instead?" : "Anything else? (optional)"} value={details} onChange={setDetails} rows={3} maxLength={1000} missing="Please tell us which size or colour you would like." required={requestType === "exchange"} />
+      <SelectField label="Why?" value={reason} onChange={setReason} options={shownReasons} placeholder="Choose a reason" required />
+      <TextField label={requestType === "exchange" ? "What would you like instead?" : "Anything else? (optional)"} value={details} onChange={setDetails} rows={3} maxLength={1000} missing="Please tell us what you would like instead." required={requestType === "exchange"} />
 
       {error ? <Notice tone="bad">{error}</Notice> : null}
       <div className="space-y-2">

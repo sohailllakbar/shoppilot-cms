@@ -3,7 +3,7 @@ import { requireStoreId } from "../context/tenant-context.js";
 import { CategoryModel } from "../models/category.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
-import { buildCatalogFilters, choiceFilters, onSaleFilter } from "../utils/catalog-filters.js";
+import { buildCatalogFilters, choiceFilters, factFilters, onSaleFilter } from "../utils/catalog-filters.js";
 import { escapeRegex, rankProducts, searchPatterns } from "../utils/search.js";
 import { getLiveCollectionFilter } from "./collection.service.js";
 import { assertProductLimitNotReached } from "./plan-limit.service.js";
@@ -21,17 +21,6 @@ type MutationContext = {
 
 const effectivePriceExpression = {
   $ifNull: ["$discountPrice", "$price"]
-};
-
-const parseAttributeFilter = (value?: string) => {
-  if (!value) return null;
-  const [key, ...rest] = value.split(":");
-  const attributeValue = rest.join(":").trim();
-  if (!key?.trim() || !attributeValue) return null;
-  return {
-    key: key.trim(),
-    value: attributeValue
-  };
 };
 
 type ProductSearch = {
@@ -126,15 +115,7 @@ const buildProductFilter = (query: ListProductsQuery, search: ProductSearch | nu
     filter.tags = new RegExp(escapeRegex(query.tag), "i");
   }
 
-  const attributeFilter = parseAttributeFilter(query.attribute);
-  if (attributeFilter) {
-    filter.attributes = {
-      $elemMatch: {
-        key: attributeFilter.key,
-        value: new RegExp(escapeRegex(attributeFilter.value), "i")
-      }
-    };
-  }
+  andFilters.push(...factFilters(query.attribute));
 
   if (query.minPrice !== undefined || query.maxPrice !== undefined) {
     andFilters.push({
@@ -204,6 +185,14 @@ const ensureUniqueProductFields = async (input: { slug?: string; sku?: string; v
   throw new ApiError(409, "Product SKU already exists");
 };
 
+/** Only products of this shop, each once, and never the product itself. */
+const readGoesWith = async (ids: string[], productId?: string) => {
+  const wanted = [...new Set(ids.map((id) => id.toLowerCase()))].filter((id) => id !== productId);
+  if (!wanted.length) return [];
+  const known = new Set((await ProductModel.find({ _id: { $in: wanted } }).select("_id").lean()).map(({ _id }) => String(_id)));
+  return wanted.filter((id) => known.has(id));
+};
+
 export const createProduct = async (input: CreateProductInput, context: MutationContext) => {
   await assertProductLimitNotReached(requireStoreId());
   await ensureCategoryExists(input.category);
@@ -215,6 +204,7 @@ export const createProduct = async (input: CreateProductInput, context: Mutation
 
   const product = await ProductModel.create({
     ...input,
+    goesWith: await readGoesWith(input.goesWith),
     createdBy: context.userId,
     updatedBy: context.userId
   });
@@ -224,7 +214,7 @@ export const createProduct = async (input: CreateProductInput, context: Mutation
 
 /** The store team also gets the prices that come back after a sale. */
 type ReadOptions = { forTeam?: boolean };
-const teamFields = ({ forTeam }: ReadOptions) => (forTeam ? "+sale" : "");
+const teamFields = ({ forTeam }: ReadOptions) => (forTeam ? "+sale +isSample" : "");
 
 const listBestMatches = async (query: ListProductsQuery, search: ProductSearch, options: ReadOptions) => {
   const readMatches = (wanted: ProductSearch) =>
@@ -298,13 +288,16 @@ export const getProductFilters = async (query: ProductFiltersQuery) => {
     ...(query.category ? { category: query.category } : {}),
     isActive: true
   })
-    .select("price discountPrice sizes colors tags attributes.key attributes.label attributes.value attributes.showOnStorefront options.name options.showOnStorefront options.choices.label options.choices.colorHex options.choices.enabled variants.enabled variants.stock variants.optionValues")
+    .select("price discountPrice sizes colors tags attributes.key attributes.label attributes.type attributes.value attributes.showOnStorefront options.name options.showOnStorefront options.choices.label options.choices.colorHex options.choices.enabled variants.enabled variants.stock variants.optionValues")
     .lean();
   return buildCatalogFilters(products);
 };
 
 export const getProductById = async (id: string) => {
-  const product = await ProductModel.findById(id).select("+sale").populate("category", "name slug");
+  const product = await ProductModel.findById(id)
+    .select("+sale +isSample")
+    .populate("category", "name slug")
+    .populate({ path: "goesWith", select: "name images isActive" });
 
   if (!product) {
     throw new ApiError(404, "Product not found");
@@ -318,7 +311,10 @@ export const getLiveProductBySlug = async (slug: string) => {
   const product = await ProductModel.findOne({
     ...(/^[a-f\d]{24}$/i.test(slug) ? { $or: [{ slug }, { _id: slug }] } : { slug }),
     isActive: true
-  }).populate("category", "name slug sizeChart");
+  })
+    .populate("category", "name slug sizeChart")
+    // What a card needs, and what the sheet with sizes and colours needs.
+    .populate({ path: "goesWith", match: { isActive: true }, select: "name slug price discountPrice saleEndsAt images sizes colors options variants stock personalText saleLabel" });
 
   if (!product) {
     throw new ApiError(404, "Product not found");
@@ -341,6 +337,8 @@ export const updateProduct = async (id: string, input: UpdateProductInput, conte
     id
   );
 
+  const goesWith = input.goesWith && (await readGoesWith(input.goesWith, id));
+
   // What is saved here are the product's own prices, so a running sale steps aside for a moment.
   await takeOffSale(id);
   try {
@@ -348,6 +346,9 @@ export const updateProduct = async (id: string, input: UpdateProductInput, conte
       id,
       {
         ...input,
+        ...(goesWith ? { goesWith } : {}),
+        // A sample that the owner has worked on is their own product from now on.
+        ...(input.name ? { isSample: false } : {}),
         updatedBy: context.userId
       },
       {

@@ -101,7 +101,7 @@ export const getCollectionBySlugSchema = z.object({
     inStockOnly: booleanQuerySchema,
     onSale: booleanQuerySchema,
     tag: z.string().trim().min(1).max(80).optional(),
-    attribute: z.string().trim().min(1).max(200).optional()
+    attribute: z.string().trim().min(1).max(600).optional()
   })
 });
 

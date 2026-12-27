@@ -219,6 +219,7 @@ PATCH  /api/products/:id                                          manager owner
 GET    /api/products/:id                                          viewer staff manager owner
 POST   /api/products/ai/copy                                      manager owner
 GET    /api/products/filters                                      everybody
+DELETE /api/products/samples                                      manager owner
 GET    /api/products/slug/:slug                                   everybody
 POST   /api/returns                                               manager owner
 GET    /api/returns                                               viewer staff manager owner
@@ -281,6 +282,8 @@ POST   /api/stores/:id/admins                                     platform
 PATCH  /api/stores/:id/admins/:adminId/reset-password             platform
 POST   /api/stores/:id/impersonate                                platform
 GET    /api/stores/audit-log                                      platform
+GET    /api/stores/kits                                           platform
+POST   /api/stores/open                                           platform
 GET    /api/stores/overview                                       platform
 GET    /api/stores/slug/:slug                                     platform
 POST   /api/tax/calculate                                         manager owner

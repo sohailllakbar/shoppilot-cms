@@ -1,12 +1,10 @@
-import { responsiveImage, savingsText } from "@shoppilot/shared";
+import { cardFact, responsiveImage, savingsText } from "@shoppilot/shared";
 import { Link } from "react-router-dom";
 import { useState, useSyncExternalStore } from "react";
-import { addToBag } from "../lib/bag";
 import { colourDots } from "../lib/colourDots";
+import { useStoreType } from "../lib/storeKind";
 import { categoryName, formatMoney, productImage, type Product } from "../lib/storefront";
-import { notifyCartAdded, notifyCartUpdated } from "../lib/bagEvents";
-import { openQuickAdd } from "./quickAddEvents";
-import { needsOptionChoice } from "../lib/productOptions";
+import { useQuickAdd } from "../lib/useQuickAdd";
 import { WishlistHeartButton } from "./WishlistHeartButton";
 import { cardPhoto, StorePhoto } from "./StorePhoto";
 
@@ -45,9 +43,10 @@ export function ProductCard({
   compact = false,
   isFirst = false
 }: ProductCardProps) {
-  const [quickAddState, setQuickAddState] = useState<"idle" | "saving" | "added" | "error">("idle");
+  const { state: quickAddState, add: quickAdd } = useQuickAdd(product);
   const currentPrice = product.discountPrice ?? product.price;
   const hasDiscount = product.discountPrice !== null && product.discountPrice !== undefined;
+  const fact = cardFact(useStoreType(), product.attributes);
   const savings = savingsText(product.price, product.discountPrice);
   const [chosenColour, setChosenColour] = useState("");
   const { dots, more } = showSwatches ? colourDots(product) : { dots: [], more: 0 };
@@ -58,34 +57,12 @@ export function ProductCard({
   const hoverImage = (canHover && !chosenColour && product.images?.find((image) => image && image !== mainImage && image !== brokenHoverImage)) || "";
   const canQuickAdd = product.stock > 0;
 
-  const quickAdd = async () => {
-    if (!canQuickAdd) return;
-
-    // Sizes and colours are chosen in the picker.
-    if (needsOptionChoice(product)) {
-      openQuickAdd(product);
-      return;
-    }
-
-    setQuickAddState("saving");
-    try {
-      await addToBag({ product: product._id, quantity: 1 }, { name: product.name, price: currentPrice });
-      setQuickAddState("added");
-      notifyCartUpdated();
-      notifyCartAdded();
-      window.setTimeout(() => setQuickAddState("idle"), 1800);
-    } catch {
-      setQuickAddState("error");
-      window.setTimeout(() => setQuickAddState("idle"), 1800);
-    }
-  };
-
   const quickAddLabel =
     quickAddState === "saving" ? "Adding..." : quickAddState === "added" ? "Added" : quickAddState === "error" ? "Try again" : canQuickAdd ? "Quick add" : "Sold out";
 
   return (
     <article className="group relative">
-      <div className="relative aspect-[var(--card-ratio)] overflow-hidden rounded-photo bg-[#f4f4f3]">
+      <div className="relative aspect-[var(--card-ratio)] overflow-hidden rounded-photo bg-photo-ground">
         <Link to={`/products/${product.slug}`} className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-950" aria-label={`View ${product.name}`} tabIndex={-1}>
           <StorePhoto src={mainImage} {...cardPhoto} alt={product.name} loading={isFirst ? "eager" : "lazy"} fetchPriority={isFirst ? "high" : "auto"} decoding="async" className={`h-full w-full object-cover transition duration-700 ease-out motion-reduce:transition-none motion-safe:group-hover:scale-[1.03] ${hoverImage ? "group-hover:opacity-0" : ""}`} />
           {hoverImage ? (
@@ -116,21 +93,22 @@ export function ProductCard({
           </button>
         ) : null}
       </div>
-      <div className="pt-3">
+      <div className="pt-3 [text-align:var(--card-align)]">
         {showCategory && categoryName(product.category) ? <p className="mb-0.5 truncate text-xs text-slate-600">{categoryName(product.category)}</p> : null}
         <h3 className={`line-clamp-2 leading-5 text-slate-950 ${compact ? "text-[13px]" : "text-sm sm:text-[15px]"}`}>
           <Link to={`/products/${product.slug}`} className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{product.name}</Link>
         </h3>
+        {fact ? <p className="mt-0.5 truncate text-[13px] leading-5 text-slate-600">{fact}</p> : null}
         {showDescription && product.shortDescription ? <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-slate-600">{product.shortDescription}</p> : null}
         {showPrice ? (
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm">
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm [justify-content:var(--card-align)]">
             <span className={`font-semibold ${hasDiscount ? "text-red-700" : "text-slate-950"}`}>{formatMoney(currentPrice, currency)}</span>
             {hasDiscount ? <s className="text-[13px] text-slate-500"><span className="sr-only">Old price: </span>{formatMoney(product.price, currency)}</s> : null}
           </p>
         ) : null}
         {showStock && product.stock > 0 ? <p className="mt-1 text-[13px] text-slate-600">{product.stock} left</p> : null}
         {dots.length ? (
-          <div role="group" aria-label={`Colours of ${product.name}`} className="-ml-1.5 mt-1 flex items-center">
+          <div role="group" aria-label={`Colours of ${product.name}`} className="-mx-1.5 mt-1 flex items-center [justify-content:var(--card-align)]">
             {dots.map((dot) =>
               dot.photo ? (
                 <button

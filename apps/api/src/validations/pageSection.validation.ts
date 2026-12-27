@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { faqCategories } from "../models/faq.model.js";
 import { pageSectionDataSources, pageSectionLayouts, pageSectionTypes } from "../models/pageSection.model.js";
 import { booleanQuerySchema, paginationQuerySchema } from "../validators/common.validation.js";
 import { linkSchema } from "./heroCore.validation.js";
@@ -79,7 +80,9 @@ const settingsSchemas: Partial<Record<(typeof pageSectionTypes)[number], z.ZodTy
     tone: blockTone,
     link: linkSchema.optional(),
     facts: z.array(z.object({ big: words(16, "A fact").min(1, "Please fill in every fact, or remove it"), small: words(60, "The line under a fact") })).max(3, "You can have 3 facts").optional()
-  })
+  }),
+  // Older sections have other settings, or none.
+  faqs: z.object({ most: z.number().int().min(2).max(12, "You can show 12 questions").optional(), topic: z.enum([...faqCategories, ""]).optional() })
 };
 
 const checkSettings = (body: { type?: (typeof pageSectionTypes)[number]; settings?: unknown }, context: z.RefinementCtx) => {

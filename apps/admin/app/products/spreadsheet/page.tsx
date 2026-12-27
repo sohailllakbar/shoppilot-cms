@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
 import { RowButton, Toggle } from "../../components/simpleForm";
+import { useStoreType } from "../../lib/useStoreType";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { withOwnPrices } from "../productData";
 import type { Category, CategoryListResponse, Product, ProductListResponse } from "../types";
@@ -52,6 +53,7 @@ const badges: Record<FileRow["action"], [label: string, colours: string]> = {
 };
 
 export default function ProductSpreadsheetPage() {
+  const type = useStoreType();
   const [busy, setBusy] = useState<"" | "download" | "example" | "read" | "save">("");
   const [error, setError] = useState("");
   const [fileName, setFileName] = useState("");
@@ -99,7 +101,7 @@ export default function ProductSpreadsheetPage() {
   const downloadExample = () =>
     run("example", async () => {
       const { categories } = await loadCatalog();
-      download("products-example.csv", exampleCsv(categories.find((category) => category.isActive)?.name ?? "Women"));
+      download("products-example.csv", exampleCsv(categories.find((category) => category.isActive)?.name ?? type.categoryExamples[0] ?? "", type));
     });
 
   const readFile = (file: File) =>

@@ -246,7 +246,7 @@ export const normalizeTrustBlocks = (
         undefined;
       const legacyText =
         block.id === "delivery" ? ownWords(legacy?.productPageShippingInfoText) :
-        block.id === "support" ? legacy?.productPageCareInfoText :
+        block.id === "support" ? ownWords(legacy?.productPageCareInfoText) :
         undefined;
 
       return {
@@ -291,8 +291,8 @@ export const defaultForm: ProductPageForm = {
   productPageBackLinkLabel: "Back to products",
   productPageProductLabel: "Product detail",
   productPageRelatedTitle: "You may also like",
-  productPageRelatedEyebrow: "Complete the look",
-  productPageRelatedDescription: "Explore pieces selected from the same collection or category.",
+  productPageRelatedEyebrow: "",
+  productPageRelatedDescription: "",
   productPageRelatedSource: "same_category",
   productPageRelatedLimit: 4,
   productPageRelatedLayout: "grid",
@@ -313,7 +313,7 @@ export const defaultForm: ProductPageForm = {
   productPageShowTags: true,
   productPageShowCareInfo: true,
   productPageCareInfoTitle: "Care instructions",
-  productPageCareInfoText: "Follow the product label and handle delicate materials with care.",
+  productPageCareInfoText: "",
   productPageShowShippingInfo: true,
   productPageShippingInfoTitle: "",
   productPageShippingInfoText: "",
@@ -395,8 +395,8 @@ export const toForm = (settings: StoreSettings | null): ProductPageForm => ({
   productPageBackLinkLabel: settings?.productPageBackLinkLabel ?? defaultForm.productPageBackLinkLabel,
   productPageProductLabel: settings?.productPageProductLabel ?? defaultForm.productPageProductLabel,
   productPageRelatedTitle: settings?.productPageRelatedTitle ?? defaultForm.productPageRelatedTitle,
-  productPageRelatedEyebrow: settings?.productPageRelatedEyebrow ?? defaultForm.productPageRelatedEyebrow,
-  productPageRelatedDescription: settings?.productPageRelatedDescription ?? defaultForm.productPageRelatedDescription,
+  productPageRelatedEyebrow: ownWords(settings?.productPageRelatedEyebrow),
+  productPageRelatedDescription: ownWords(settings?.productPageRelatedDescription),
   productPageRelatedSource: settings?.productPageRelatedSource ?? defaultForm.productPageRelatedSource,
   productPageRelatedLimit: settings?.productPageRelatedLimit ?? defaultForm.productPageRelatedLimit,
   productPageRelatedLayout: settings?.productPageRelatedLayout ?? defaultForm.productPageRelatedLayout,
@@ -417,7 +417,7 @@ export const toForm = (settings: StoreSettings | null): ProductPageForm => ({
   productPageShowTags: settings?.productPageShowTags ?? defaultForm.productPageShowTags,
   productPageShowCareInfo: settings?.productPageShowCareInfo ?? defaultForm.productPageShowCareInfo,
   productPageCareInfoTitle: settings?.productPageCareInfoTitle ?? defaultForm.productPageCareInfoTitle,
-  productPageCareInfoText: settings?.productPageCareInfoText ?? defaultForm.productPageCareInfoText,
+  productPageCareInfoText: ownWords(settings?.productPageCareInfoText),
   productPageShowShippingInfo: settings?.productPageShowShippingInfo ?? defaultForm.productPageShowShippingInfo,
   productPageShippingInfoTitle: ownWords(settings?.productPageShippingInfoTitle),
   productPageShippingInfoText: ownWords(settings?.productPageShippingInfoText),

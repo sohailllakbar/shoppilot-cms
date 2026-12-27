@@ -4,6 +4,7 @@ import { imageForDevice } from "./images";
 import {
   heroBreakpoints,
   heroFontStacks,
+  heroHeadingFont,
   heroPhotoFilterCss,
   heroPresetHeights,
   heroScreenMinHeight,
@@ -282,7 +283,7 @@ export const buildHeroCss = (config: TextOverImageConfig, scopeKey = "main"): st
           ? `background:${withAlpha(typography.eyebrowColor, 18)};`
           : `border:1px solid ${typography.eyebrowColor};`)) +
     `}` +
-    `.${scope} .toi__heading{font-weight:${typography.headingWeight};line-height:${typography.headingLineHeight};` +
+    `.${scope} .toi__heading{${heroHeadingFont(typography.fontFamily, typography.headingWeight)}line-height:${typography.headingLineHeight};` +
     `letter-spacing:${typography.headingLetterSpacing / 1000}em;color:${typography.headingColor}` +
     `${typography.headingUppercase ? ";text-transform:uppercase" : ""}${typography.headingItalic ? ";font-style:italic" : ""}}` +
     `.${scope} .toi__hl{${highlightRule(typography.highlightStyle, typography.highlightColor)}}` +

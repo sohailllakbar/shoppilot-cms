@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { changesPayload, emptyProductForm, findProblem, formFromProduct, newOption, productPayload, syncVariants, withChoices, type ProductForm } from "../../../admin/app/products/productData";
 import type { Product } from "../../../admin/app/products/types";
 import { createProductSchema, updateProductSchema } from "../validators/product.validation.js";
+import { personalTextChoice, personalTextId as sharedTextId } from "../../../../packages/shared/src/productPage/extras";
+import { needsOptionChoice } from "../../../../packages/shared/src/productOptions";
+import { personalTextId } from "./personal-text.js";
 
 const category = "a".repeat(24);
 const size = withChoices(newOption("size"), ["S", "M"]);
@@ -75,5 +78,63 @@ describe("product form", () => {
     expect([problem({}), problem({ name: " " }), problem({ category: "" }), problem({ price: "" }), problem({ discountPrice: "5000" }), problem({ stock: "1.5" })]).toEqual([null, "name", "category", "price", "discountPrice", "stock"]);
     const variants = syncVariants([size], []);
     expect([problem({ options: [size], variants }), problem({ options: [size], variants: variants.map((variant) => ({ ...variant, enabled: false })) })]).toEqual([null, "options"]);
+  });
+});
+
+describe("the optional parts of a product page", () => {
+  const photo = (name: string) => `https://example.com/${name}.jpg`;
+  const full = () =>
+    form({
+      stock: "2",
+      goesWith: [{ _id: "64b000000000000000000002", name: "Chain", images: [], isActive: true }],
+      photoStory: [{ image: photo("a"), title: "Made by hand", text: "" }, { image: "", title: " ", text: "" }],
+      beforeAfter: { before: photo("b"), after: photo("c"), note: "" },
+      personalText: { label: " Engraving ", hint: "A name", maxLength: "12", isRequired: true }
+    });
+
+  it("are empty for most products, and accepted by the API when they are used", () => {
+    expect(productPayload(form())).toMatchObject({ goesWith: [], photoStory: [], beforeAfter: null, personalText: null });
+    const value = full();
+    expect(findProblem(value)).toBeNull();
+    const read = accepted(value);
+    expect(read.success).toBe(true);
+    expect(read.data?.body).toMatchObject({
+      goesWith: ["64b000000000000000000002"],
+      photoStory: [{ image: photo("a"), title: "Made by hand", text: "" }],
+      beforeAfter: { before: photo("b"), after: photo("c") },
+      personalText: { label: "Engraving", maxLength: 12, isRequired: true }
+    });
+  });
+
+  it("stay as they were when the owner changes something else", () => {
+    const payload = productPayload(full());
+    const saved = { ...payload, _id: "p", goesWith: full().goesWith, createdAt: "", updatedAt: "" } as unknown as Product;
+    const again = changesPayload({ ...formFromProduct(saved), description: "New" }, saved);
+    for (const part of ["goesWith", "photoStory", "beforeAfter", "personalText"] as const) expect(again[part]).toEqual(payload[part]);
+    // Ids alone, as lists send them, are not lost either.
+    expect(formFromProduct({ ...saved, goesWith: ["64b000000000000000000002"] } as Product).goesWith.map(({ _id }) => _id)).toEqual(["64b000000000000000000002"]);
+  });
+
+  it("say what is missing", () => {
+    const text = full().personalText!;
+    const problemOf = (extra: Partial<ProductForm>) => findProblem({ ...full(), ...extra })?.message ?? "";
+    expect(problemOf({ personalText: { ...text, label: " " } })).toContain("what the buyer writes");
+    for (const maxLength of ["", "0", "2.5", "201"]) expect(problemOf({ personalText: { ...text, maxLength } })).toContain("from 1 to 200");
+    expect(problemOf({ beforeAfter: { before: photo("b"), after: "", note: "" } })).toContain("two photos");
+    expect(problemOf({ photoStory: [{ image: "", title: "Made by hand", text: "" }] })).toContain("no photo yet");
+    // Opened and left empty: nothing is wrong, and nothing is saved.
+    const opened = { ...full(), beforeAfter: { before: "", after: "", note: "" }, photoStory: [{ image: "", title: "", text: "" }] };
+    expect(findProblem(opened)).toBeNull();
+    expect(productPayload(opened)).toMatchObject({ beforeAfter: null, photoStory: [] });
+  });
+
+  it("call the buyer's text the same in the store and in the API", () => {
+    expect(sharedTextId).toBe(personalTextId);
+    expect(personalTextChoice({ label: "Engraving", maxLength: 12 }, " Ali ")).toEqual([{ optionId: personalTextId, optionLabel: "Engraving", valueId: "text", valueLabel: "Ali" }]);
+    expect(personalTextChoice({ label: "Engraving", maxLength: 12 }, "  ")).toEqual([]);
+    expect(personalTextChoice(null, "Ali")).toEqual([]);
+    const ring = { stock: 1, personalText: { label: "Engraving", isRequired: true } };
+    expect(needsOptionChoice(ring)).toBe(true);
+    expect(needsOptionChoice({ ...ring, personalText: { label: "Engraving", isRequired: false } })).toBe(false);
   });
 });

@@ -88,6 +88,8 @@ export type StoreSettings = {
   announcementText: string;
   announcementLinkLabel: string;
   announcementLinkUrl: string;
+  storeType?: string;
+  storeLook?: string;
   primaryColor: string;
   secondaryColor: string;
   metaTitle: string;

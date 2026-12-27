@@ -993,7 +993,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Structured QA Product\",\n  \"slug\": \"structured-qa-product\",\n  \"description\": \"Structured product for attributes, options, variants, cart, and checkout QA.\",\n  \"shortDescription\": \"Structured QA product\",\n  \"category\": \"{{category_id}}\",\n  \"price\": 2500,\n  \"discountPrice\": 1999,\n  \"images\": [\n    \"https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=80\"\n  ],\n  \"sizes\": [\n    \"M\"\n  ],\n  \"colors\": [\n    \"Black\"\n  ],\n  \"stock\": 5,\n  \"sku\": \"STRUCT-QA-001\",\n  \"tags\": [\n    \"qa\",\n    \"structured\"\n  ],\n  \"isFeatured\": false,\n  \"isActive\": true,\n  \"saleLabel\": \"QA Sale\",\n  \"attributes\": [\n    {\n      \"id\": \"material\",\n      \"key\": \"material\",\n      \"label\": \"Material\",\n      \"type\": \"text\",\n      \"value\": \"Cotton blend\",\n      \"showOnStorefront\": true,\n      \"order\": 0,\n      \"source\": \"custom\"\n    }\n  ],\n  \"options\": [\n    {\n      \"id\": \"size\",\n      \"name\": \"Size\",\n      \"key\": \"size\",\n      \"type\": \"button\",\n      \"required\": true,\n      \"showOnStorefront\": true,\n      \"order\": 0,\n      \"choices\": [\n        {\n          \"id\": \"m\",\n          \"label\": \"M\",\n          \"value\": \"M\",\n          \"order\": 0,\n          \"enabled\": true\n        }\n      ],\n      \"source\": \"custom\"\n    }\n  ],\n  \"variants\": [\n    {\n      \"id\": \"size-m\",\n      \"title\": \"M\",\n      \"optionSignature\": \"size:m\",\n      \"optionValues\": [\n        {\n          \"optionId\": \"size\",\n          \"optionLabel\": \"Size\",\n          \"valueId\": \"m\",\n          \"valueLabel\": \"M\"\n        }\n      ],\n      \"sku\": \"STRUCT-QA-001-M\",\n      \"price\": 2500,\n      \"discountPrice\": 1999,\n      \"stock\": 5,\n      \"image\": \"\",\n      \"enabled\": true\n    }\n  ]\n}",
+              "raw": "{\n  \"name\": \"Structured QA Product\",\n  \"slug\": \"structured-qa-product\",\n  \"description\": \"Structured product for attributes, options, variants, cart, and checkout QA.\",\n  \"shortDescription\": \"Structured QA product\",\n  \"category\": \"{{category_id}}\",\n  \"price\": 2500,\n  \"discountPrice\": 1999,\n  \"images\": [\n    \"https://images.unsplash.com/photo-1529139574466-a303027c1d8b?auto=format&fit=crop&w=900&q=80\"\n  ],\n  \"sizes\": [\n    \"M\"\n  ],\n  \"colors\": [\n    \"Black\"\n  ],\n  \"stock\": 5,\n  \"sku\": \"STRUCT-QA-001\",\n  \"tags\": [\n    \"qa\",\n    \"structured\"\n  ],\n  \"isFeatured\": false,\n  \"isActive\": true,\n  \"saleLabel\": \"QA Sale\",\n  \"attributes\": [\n    {\n      \"id\": \"material\",\n      \"key\": \"material\",\n      \"label\": \"Material\",\n      \"type\": \"text\",\n      \"value\": \"Cotton blend\",\n      \"showOnStorefront\": true,\n      \"order\": 0,\n      \"source\": \"custom\"\n    }\n  ],\n  \"options\": [\n    {\n      \"id\": \"size\",\n      \"name\": \"Size\",\n      \"key\": \"size\",\n      \"type\": \"button\",\n      \"required\": true,\n      \"showOnStorefront\": true,\n      \"order\": 0,\n      \"choices\": [\n        {\n          \"id\": \"m\",\n          \"label\": \"M\",\n          \"value\": \"M\",\n          \"order\": 0,\n          \"enabled\": true\n        }\n      ],\n      \"source\": \"custom\"\n    }\n  ],\n  \"variants\": [\n    {\n      \"id\": \"size-m\",\n      \"title\": \"M\",\n      \"optionSignature\": \"size:m\",\n      \"optionValues\": [\n        {\n          \"optionId\": \"size\",\n          \"optionLabel\": \"Size\",\n          \"valueId\": \"m\",\n          \"valueLabel\": \"M\"\n        }\n      ],\n      \"sku\": \"STRUCT-QA-001-M\",\n      \"price\": 2500,\n      \"discountPrice\": 1999,\n      \"stock\": 5,\n      \"image\": \"\",\n      \"enabled\": true\n    }\n  ],\n  \"goesWith\": [],\n  \"photoStory\": [\n    { \"image\": \"https://images.unsplash.com/photo-1441986300917-64674bd600d8\", \"title\": \"Made by hand\", \"text\": \"Each piece takes two days.\" }\n  ],\n  \"beforeAfter\": null,\n  \"personalText\": { \"label\": \"Name label\", \"hint\": \"A name for the collar\", \"maxLength\": 12, \"isRequired\": false }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1111,6 +1111,48 @@
                 "api",
                 "products",
                 "{{product_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Take Sample Products Away",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Success flag is true', function () { pm.expect(pm.response.json().success).to.eql(true); });",
+                  "pm.test('Says how many left', function () { pm.expect(pm.response.json().data.removed).to.be.a('number'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/products/samples",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "samples"
               ]
             }
           },
@@ -9276,7 +9318,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"storeName\": \"ShopPilot Postman Store\",\n  \"supportEmail\": \"support@example.com\",\n  \"currency\": \"USD\",\n  \"metaPixelId\": \"\",\n  \"tiktokPixelId\": \"\",\n  \"googleAnalyticsId\": \"\",\n  \"askBeforeTracking\": false,\n  \"socials\": {\n    \"instagram\": \"https://instagram.com/shoppilot\"\n  }\n}",
+              "raw": "{\n  \"storeName\": \"ShopPilot Postman Store\",\n  \"supportEmail\": \"support@example.com\",\n  \"currency\": \"USD\",\n  \"storeType\": \"clothes\",\n  \"storeLook\": \"clean\",\n  \"metaPixelId\": \"\",\n  \"tiktokPixelId\": \"\",\n  \"googleAnalyticsId\": \"\",\n  \"askBeforeTracking\": false,\n  \"socials\": {\n    \"instagram\": \"https://instagram.com/shoppilot\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -16013,6 +16055,152 @@
                 "stores",
                 "overview"
               ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Shop Kits",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Success flag is true', function () { pm.expect(pm.response.json().success).to.eql(true); });",
+                  "pm.test('Every trade has a kit', function () { pm.expect(pm.response.json().data.kits.length).to.be.at.least(9); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/stores/kits",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stores",
+                "kits"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Open Shop",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Success flag is true', function () { pm.expect(pm.response.json().success).to.eql(true); });",
+                  "const opened = pm.response.json().data;",
+                  "pm.collectionVariables.set('opened_store_id', opened.store._id);",
+                  "pm.collectionVariables.set('opened_store_slug', opened.store.slug);",
+                  "pm.test('The owner gets a password', function () { pm.expect(opened.owner.password).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stores/open",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stores",
+                "open"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"jewellery\",\n  \"look\": \"fine\",\n  \"primaryColor\": \"#1c1917\",\n  \"secondaryColor\": \"#927034\",\n  \"name\": \"Postman Opened Shop\",\n  \"slug\": \"postman-opened-{{$timestamp}}\",\n  \"country\": \"Pakistan\",\n  \"phone\": \"0300 0000000\",\n  \"owner\": {\n    \"name\": \"Postman Owner\",\n    \"email\": \"postman-opened-{{$timestamp}}@example.com\"\n  }\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Opened Shop",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Success flag is true', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stores/{{opened_store_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stores",
+                "{{opened_store_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmSlug\": \"{{opened_store_slug}}\"\n}"
             }
           },
           "response": []

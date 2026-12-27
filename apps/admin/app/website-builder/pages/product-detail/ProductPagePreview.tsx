@@ -3,6 +3,7 @@
 import {
   attributeText,
   brandPalette,
+  storeLook,
   deliveryRates,
   deliverySummary,
   galleryStrips,
@@ -12,20 +13,24 @@ import {
   optionLabel,
   ownWords,
   paymentOptions,
+  productParts,
   productView,
   returnsSummary,
   selectOption,
   shownSections,
+  sizeFinderFor,
   splitInfoBlocks,
-  visibleAttributes,
   visibleSizeChart,
   whatsappLink
 } from "@shoppilot/shared";
+import { BeforeAfter, PhotoStory, ProductPartBand, ProductPoints } from "@shoppilot/shared/react";
 import { BadgeCheck, ChevronDown, CreditCard, Headset, Monitor, RotateCcw, ShieldCheck, Shirt, Smartphone, Tablet, Truck } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { useMemo, useState } from "react";
+import { dressStyle } from "../../../lib/storeDress";
 import { useMoney } from "../../../lib/useMoney";
+import { useStoreType } from "../../../lib/useStoreType";
 import type { Product } from "../../../products/types";
 import type { StoreSettings } from "../../../settings/types";
 import { previewNotes } from "./previewNotes";
@@ -48,13 +53,15 @@ export type PreviewLink = { href: string; label: string; title: string };
  * <section>, <details> and classes such as `text-slate-500`, `bg-white` and `uppercase`. So in here:
  * only <div> and <span>, and colours written out in full.
  */
-const ink = "text-[#020617]";
-const soft = "text-[#475569]";
+const ink = "text-[rgb(var(--grey-950))]";
+const soft = "text-[rgb(var(--grey-600))]";
 const faint = "text-[#94a3b8]";
 const line = "border-[#e2e8f0]";
 const caps = "[text-transform:uppercase] tracking-[0.08em]";
+const buttonWords = "[letter-spacing:var(--btn-tracking)] [text-transform:var(--btn-case)]";
 /** The same corners as the store: see --radius-control and --radius-box in the storefront. */
-const corner = "rounded-[2px]";
+const corner = "rounded-[var(--radius-control)]";
+const buttonCorner = "rounded-[var(--radius-button)]";
 
 const trustIcons = { truck: Truck, refresh: RotateCcw, shield: ShieldCheck, support: Headset, badge: BadgeCheck, payment: CreditCard };
 
@@ -136,6 +143,7 @@ export function ProductPagePreview({
 }
 
 function PreviewCanvas({ product, form, settings, device }: { product: Product; form: ProductPageForm; settings: StoreSettings | null; device: PreviewDevice }) {
+  const kind = useStoreType();
   const { formatMoney } = useMoney();
   const zones = useDeliveryZones();
   const related = useRelatedProducts(product, form);
@@ -146,7 +154,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
   const isExample = product._id === exampleProduct._id;
   const isDesktop = device === "desktop";
   const view = productView(product, options, selected, form);
-  const palette = brandPalette(settings?.primaryColor, settings?.secondaryColor);
+  const palette = brandPalette(settings?.primaryColor, settings?.secondaryColor, storeLook(settings?.storeLook).colours.page);
   const accent = { backgroundColor: palette.accent, color: palette.onAccent };
   const categoryName = product.category && typeof product.category === "object" ? product.category.name : "";
 
@@ -154,12 +162,13 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
   const showsStripBelow = isDesktop ? strips.bottom : strips.phone;
   const mainPhoto = photo || view.variant?.image || product.images[0] || "";
   const showsAllPhotos = isDesktop && strips.all;
-  const aspect = { square: "aspect-square", landscape: "aspect-[4/3]", natural: "aspect-[3/4]", portrait: "aspect-[4/5]" }[form.productPageImageAspectRatio];
+  const aspect = { square: "aspect-square", landscape: "aspect-[4/3]", natural: "aspect-[3/4]", portrait: "aspect-[var(--card-ratio)]" }[form.productPageImageAspectRatio];
   const badgeCorner = { top_left: "left-2 top-2", top_right: "right-2 top-2", bottom_left: "bottom-2 left-2", bottom_right: "bottom-2 right-2" }[form.productPageBadgePosition];
 
   const hasSizes = options.some((option) => option.key === "size");
   const sizeChart = form.productPageShowSizeGuide && hasSizes && typeof product.category === "object" ? visibleSizeChart(product.category?.sizeChart) : null;
-  const hasSizeHelp = form.productPageShowSizeGuide && hasSizes && Boolean(sizeChart || form.productPageSizeGuideUrl);
+  const sizeFinder = form.productPageShowSizeGuide ? sizeFinderFor(options.find((option) => option.key === "size"), sizeChart, kind.id) : null;
+  const hasSizeHelp = form.productPageShowSizeGuide && hasSizes && Boolean(sizeChart || sizeFinder || form.productPageSizeGuideUrl);
 
   const rates = zones && settings ? deliveryRates(settings, zones) : [];
   const facts: Partial<Record<ProductPageTrustBlockId, string>> = {
@@ -171,15 +180,16 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
     .map((block) => ({ ...block, text: block.text || facts[block.id] || "" }))
     .filter((block) => block.enabled && block.text);
 
-  const attributes = visibleAttributes(product);
+  const answers = productParts(kind, product);
+  const together = (product.goesWith ?? []).filter((item) => typeof item !== "string");
   const infoSections = normalizeInfoSections(form.productPageInfoSections);
   const returnsSection = infoSections.find((section) => section.id === "returns");
   const takesReturns = (settings?.returnDays ?? 0) > 0;
 
   const contentOf = (id: string, content: string, displayMode: string): ReactNode => {
-    if (id === "description") return product.description || product.shortDescription || content || "Product details will appear here when added in the admin catalog.";
+    if (id === "description") return product.description || product.shortDescription || content || null;
     if (id === "sizeGuide") {
-      if (!hasSizeHelp && !(form.productPageShowSizeGuide && hasSizes && content)) return null;
+      if (!form.productPageShowSizeGuide || !hasSizes || !(sizeChart || form.productPageSizeGuideUrl || content)) return null;
       return (
         <>
           {content ? <div className="mb-2">{content}</div> : null}
@@ -196,17 +206,23 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
       const words = [ownWords(content), takesReturns ? returnsSummary(settings?.returnDays) : ""].filter(Boolean).join(" ");
       return words || (settings?.returnPolicyUrl ? <span className="underline">View return policy</span> : null);
     }
-    if (id === "care") return form.productPageShowCareInfo ? content || form.productPageCareInfoText || "Follow the product label and handle delicate materials with care." : null;
+    if (id === "care") {
+      const words = ownWords(content) || ownWords(form.productPageCareInfoText);
+      if (!form.productPageShowCareInfo || (!answers.care.length && !words)) return null;
+      return <>{answers.care.map((line) => <div key={line}>• {line}</div>)}{words}</>;
+    }
     if (id === "specifications" || id === "dynamicAttributes") {
-      if (!form.productPageShowAttributes || !attributes.length) return null;
+      if (!form.productPageShowAttributes || !answers.table.length) return null;
       const isStacked = displayMode === "cards" || displayMode === "stacked" || (displayMode === "accordion" && form.productPageMobileAttributesMode === "stacked");
-      return <PreviewAttributes attributes={attributes} isStacked={isStacked} showGroups={form.productPageShowAttributeGroups} />;
+      return <PreviewAttributes attributes={answers.table} isStacked={isStacked} showGroups={form.productPageShowAttributeGroups} />;
     }
     return content || null;
   };
 
   const sections = shownSections(infoSections)
-    .map((section) => ({ ...section, label: section.label || productSectionName(section.id, form), body: contentOf(section.id, section.content ?? "", section.displayMode) }))
+    .map((section) => ({ ...section, id: section.id as string, label: section.label || productSectionName(section.id, form), body: contentOf(section.id, section.content ?? "", section.displayMode) }))
+    // As in the store: "All ingredients" and the like stand right after the description.
+    .flatMap((section) => (section.id === "description" ? [section, ...answers.texts.map((text) => ({ ...section, id: text.id, label: text.title, defaultOpen: false, body: <div className="whitespace-pre-line">{text.text}</div> }))] : [section]))
     .filter((section) => section.body);
   const hasTabs = sections.some((section) => section.displayMode === "tabs");
   const hasCards = !hasTabs && sections.some((section) => section.displayMode === "cards");
@@ -221,7 +237,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
         hasSizes,
         hasSizeHelp,
         categoryName,
-        attributeCount: attributes.length,
+        attributeCount: answers.points.length + answers.parts.length + answers.texts.length + answers.table.length,
         relatedCount: related ? related.length : null,
         returnsAreHidden: Boolean(settings) && !takesReturns && !settings?.returnPolicyUrl && !ownWords(returnsSection?.content) && Boolean(returnsSection?.enabled) && !trustBlocks.some((block) => block.id === "returns")
       });
@@ -244,7 +260,8 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
       <div
         role="group"
         aria-label={`Preview of ${product.name}`}
-        className={`mx-auto min-w-0 overflow-hidden rounded-[12px] bg-[#ffffff] font-[family-name:"DM_Sans_Variable"] shadow-xl shadow-black/30 ${ink} ${device === "mobile" ? "max-w-[320px]" : device === "tablet" ? "max-w-[480px]" : "max-w-full"}`}
+        style={{ ...dressStyle(settings ?? {}), background: "rgb(var(--page))" }}
+        className={`mx-auto min-w-0 overflow-hidden rounded-[12px] shadow-xl shadow-black/30 ${ink} ${device === "mobile" ? "max-w-[320px]" : device === "tablet" ? "max-w-[480px]" : "max-w-full"}`}
       >
         <Breadcrumb name={product.name} form={form} isPhone={device === "mobile"} brand={{ backgroundColor: palette.brand, color: palette.onBrand }} />
 
@@ -252,7 +269,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
           <div className={`min-w-0 self-start ${isDesktop && strips.left ? "grid grid-cols-[44px_minmax(0,1fr)] gap-2" : ""}`}>
             {isDesktop && strips.left ? <PhotoStrip images={product.images} active={mainPhoto} onPick={setPhoto} name={product.name} isColumn /> : null}
             <div className="min-w-0">
-              <div className={`relative overflow-hidden bg-[#f5f5f4] ${showsAllPhotos ? "grid grid-cols-2 gap-2 bg-[#ffffff]" : aspect}`}>
+              <div className={`relative overflow-hidden rounded-[var(--radius-photo)] ${showsAllPhotos ? "grid grid-cols-2 gap-2" : aspect}`}>
                 {showsAllPhotos ? (
                   product.images.slice(0, 20).map((image, index) => (
                     <div key={image} className={`${aspect} ${index === 0 && product.images.length % 2 ? "col-span-2" : ""}`}><PreviewPhoto src={image} alt="" width={640} fit={form.productPageImageFit} /></div>
@@ -276,6 +293,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
                 <InfoBlock key={block.id} block={block} product={product} view={view} savings={savings} categoryName={categoryName || "Catalog"} money={formatMoney} />
               ))}
             </div>
+            {form.productPageShowAttributes && answers.points.length ? <div className="mt-4"><ProductPoints points={answers.points} /></div> : null}
 
             {options.map((option) => (
               <div key={option.id} role="group" aria-label={optionLabel(option.name)} className="mt-4">
@@ -310,6 +328,13 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
               </div>
             ))}
 
+            {product.personalText ? (
+              <div className="mt-4">
+                <div className={`border border-[#cbd5e1] bg-[#ffffff] px-3 py-3 text-[12px] ${soft} ${corner}`}>{product.personalText.label}{product.personalText.isRequired ? "" : " (optional)"}</div>
+                <div className={`mt-1 text-[11px] ${soft}`}>{[product.personalText.hint, `Up to ${product.personalText.maxLength} letters`].filter(Boolean).join(" · ")}</div>
+              </div>
+            ) : null}
+
             {form.productPageShowVariantSummary && view.chosen.length ? (
               <div className={`mt-4 text-[12px] leading-5 ${soft}`}>
                 {form.productPageVariantSummaryLabel.trim() || "Selected options"}: <span className="font-semibold text-[#020617]">{view.chosen.map((option) => option.valueLabel).join(", ")}</span>
@@ -319,17 +344,17 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
 
             {view.lowStockLabel ? <div className="mt-4 flex items-center gap-1.5 text-[11px] text-[#92400e]"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#d97706]" />{view.lowStockLabel}</div> : null}
 
-            <div className={`mt-4 grid gap-2 text-center text-[11px] font-semibold ${caps} ${form.productPagePurchaseButtonLayout === "inline" && form.productPageShowBuyNow && isDesktop ? "grid-cols-2" : ""}`}>
+            <div className={`mt-4 grid gap-2 text-center text-[11px] font-semibold ${buttonWords} ${form.productPagePurchaseButtonLayout === "inline" && form.productPageShowBuyNow && isDesktop ? "grid-cols-2" : ""}`}>
               <div className="flex gap-2">
                 {form.productPageShowQuantitySelector ? (
                   <div className={`flex w-24 shrink-0 items-center justify-between border border-[#cbd5e1] bg-[#ffffff] px-4 text-[13px] font-medium ${corner} ${buttonHeight}`}>
                     <span className={faint}>-</span><span>1</span><span>+</span>
                   </div>
                 ) : null}
-                <div style={mainButton} className={`flex flex-1 items-center justify-center px-3 ${corner} ${buttonHeight}`}>{mainLabel}</div>
+                <div style={mainButton} className={`flex flex-1 items-center justify-center px-3 ${buttonCorner} ${buttonHeight}`}>{mainLabel}</div>
               </div>
               {form.productPageShowBuyNow ? (
-                <div style={view.canBuy ? { borderColor: palette.brandInk, color: palette.brandInk } : { borderColor: "#e2e8f0", color: "#94a3b8" }} className={`flex items-center justify-center border bg-[#ffffff] px-3 ${corner} ${buttonHeight}`}>
+                <div style={view.canBuy ? { borderColor: palette.brandInk, color: palette.brandInk } : { borderColor: "#e2e8f0", color: "#94a3b8" }} className={`flex items-center justify-center border px-3 ${buttonCorner} ${buttonHeight}`}>
                   {form.productPageBuyNowLabel || "Buy it now"}
                 </div>
               ) : null}
@@ -346,6 +371,21 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
               ))}
               <span className="inline-flex h-9 items-center">Share</span>
             </div>
+
+            {together.length ? (
+              <div className="mt-4">
+                <div className="text-[12px] font-semibold">{kind.togetherTitle}</div>
+                <div className={`mt-2 divide-y divide-[#e2e8f0] border-y ${line}`}>
+                  {together.map((item) => (
+                    <div key={item._id} className="flex items-center gap-2.5 py-2">
+                      <div className="aspect-[4/5] w-10 shrink-0 overflow-hidden rounded-[var(--radius-thumb)]"><PreviewPhoto src={item.images[0] ?? ""} alt="" width={160} fit="cover" /></div>
+                      <div className="min-w-0 flex-1 text-[12px] leading-4">{item.name}{item.price === undefined ? null : <div className={soft}>{formatMoney(item.discountPrice ?? item.price)}</div>}</div>
+                      <div style={{ borderColor: palette.brandInk, color: palette.brandInk }} className={`border px-3 py-1.5 text-[11px] font-semibold ${buttonCorner} ${buttonWords}`}>Add</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
             {form.productPageShowTrustNotes && trustBlocks.length ? (
               <div className={`mt-4 ${form.productPageTrustBlockLayout === "cards" ? `grid gap-2 ${device === "mobile" ? "" : "grid-cols-2"}` : form.productPageTrustBlockLayout === "inline" ? `space-y-3 border-t ${line} pt-4` : "space-y-2.5 rounded-[4px] bg-[#f7f7f5] p-3.5"}`}>
@@ -393,6 +433,10 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
           </div>
         </div>
 
+        {answers.parts.map((part, index) => <ProductPartBand key={part.id} part={part} isSoft={index % 2 === 0} />)}
+        <PhotoStory rows={product.photoStory ?? []} />
+        {product.beforeAfter ? <BeforeAfter heading={{ title: "Before and after", description: product.beforeAfter.note }} {...product.beforeAfter} note="" beforeLabel="" afterLabel="" ratio={1} /> : null}
+
         {form.productPageShowRelatedProducts && (isExample || related?.length) ? (
           <RelatedProducts products={related ?? []} form={form} isDesktop={isDesktop} money={formatMoney} />
         ) : null}
@@ -403,7 +447,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
               <div className={`truncate text-[11px] ${soft}`}>{product.name}</div>
               <div className="text-[13px] font-semibold">{formatMoney(view.price)}</div>
             </div>
-            <div style={mainButton} className={`flex h-10 shrink-0 items-center px-4 text-[11px] font-semibold ${corner} ${caps}`}>{mainLabel}</div>
+            <div style={mainButton} className={`flex h-10 shrink-0 items-center px-4 text-[11px] font-semibold ${buttonCorner} ${buttonWords}`}>{mainLabel}</div>
           </div>
         ) : null}
       </div>
@@ -453,7 +497,7 @@ function InfoBlock({ block, product, view, savings, categoryName, money }: { blo
     case "productLabel":
       return label ? <div className={`text-[10px] font-semibold ${caps} ${soft}`}>{label}</div> : null;
     case "title":
-      return <div className="break-words text-[20px] font-semibold leading-tight tracking-[-0.015em]">{product.name}</div>;
+      return <div className="break-words text-[20px] leading-tight [font-family:var(--font-heading)] [font-weight:var(--heading-weight)] [letter-spacing:var(--heading-tracking)]">{product.name}</div>;
     case "shortDescription":
       return product.shortDescription ? <div className={`text-[12px] leading-5 ${soft}`}>{product.shortDescription}</div> : null;
     case "price":
@@ -585,7 +629,7 @@ function RelatedProducts({ products, form, isDesktop, money }: { products: Produ
       <div className={isCarousel ? "mt-3 flex gap-2 overflow-x-auto pb-1" : "mt-3 grid gap-2"} style={isCarousel ? undefined : { gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}>
         {items.map((item, index) => (
           <div key={item?._id ?? index} className={`min-w-0 ${isCarousel ? "w-28 shrink-0" : ""}`}>
-            <div className="aspect-[3/4] overflow-hidden rounded-[2px]"><PreviewPhoto src={item?.images[0] ?? ""} alt="" width={320} /></div>
+            <div className="aspect-[var(--card-ratio)] overflow-hidden rounded-[var(--radius-photo)]"><PreviewPhoto src={item?.images[0] ?? ""} alt="" width={320} /></div>
             <div className="mt-1.5 truncate text-[11px] font-medium">{item?.name ?? "Product name"}</div>
             {form.productPageRelatedShowPrice && item ? <div className="text-[11px] font-semibold">{money(item.discountPrice ?? item.price)}</div> : null}
           </div>

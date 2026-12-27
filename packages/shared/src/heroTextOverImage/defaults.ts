@@ -38,10 +38,10 @@ export const createDefaultConfig = (): TextOverImageConfig => ({
   layout: "text_over_image",
   content: {
     eyebrow: "New Collection",
-    heading: "Discover Elegant Fashion for Every Occasion",
+    heading: "Good things, well chosen",
     highlight: "",
     highlightPlacement: "newline",
-    description: "Explore premium clothing, everyday styles, and curated collections designed to make you feel your best."
+    description: "Have a look around, and find something for yourself or for somebody you like."
   },
   typography: {
     fontFamily: "theme",

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { responsiveImage } from "../heroCore/images";
 import { defaultRenderLink, type HeroLinkRenderProps } from "../heroCore/react";
-import { headingFont, textFont } from "../homeBlocks/SectionHeading";
+import { brandColour, buttonLook, headingFont, onBrandColour, softColour, textFont } from "../homeBlocks/blockLook";
 
 /**
  * The home page's Promotional Banner section, as markup.
@@ -84,14 +84,14 @@ const css = (p: Required<Pick<PromoBannerProps, "layout" | "sectionWidth" | "hei
     ".pb__text{max-width:42rem}" +
     ".pb-host .pb__eyebrow,.pb-host .pb__title,.pb-host .pb__desc{color:inherit}" +
     ".pb__eyebrow{margin:0;font-size:12px;line-height:1.4;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.9}" +
-    `.pb__title{margin:10px 0 0;${headingFont};line-height:1.12;font-size:30px;text-wrap:balance}` +
+    `.pb__title{margin:10px 0 0;${headingFont};line-height:1.12;font-size:30px}` +
     ".pb__desc{margin:16px 0 0;max-width:36rem;font-size:15px;line-height:1.65;opacity:.92}" +
     ".pb__actions{display:grid;gap:12px;margin-top:28px}" +
-    ".pb__btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 28px;border-radius:var(--radius-control,2px);font-size:13px;line-height:1.3;font-weight:600;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;border:1px solid transparent;transition:background .2s,color .2s,transform .2s}" +
+    `.pb__btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 28px;${buttonLook};line-height:1.3;text-decoration:none;border:1px solid transparent;transition:background .2s,color .2s,transform .2s}` +
     ".pb__btn:focus-visible,.pb__cover:focus-visible{outline:3px solid currentColor;outline-offset:3px}" +
     ".pb__btn--min{min-height:44px;padding:12px 2px;border-radius:0;border-width:0 0 1px;border-color:currentColor}" +
     ".pb__cover{position:absolute;inset:0;z-index:2}" +
-    ".pb__panel{display:grid;overflow:hidden;background:#f5f3ef}" +
+    `.pb__panel{display:grid;overflow:hidden;background:${softColour}}` +
     ".pb__panel-text{display:flex;align-items:center;padding:28px 24px;min-height:260px}" +
     ".pb__panel-pic{position:relative;min-height:260px;background:#e2e8f0;order:-1;aspect-ratio:4/3}" +
     ".pb__panel-pic picture{position:absolute;inset:0;display:block}.pb__panel-pic img{width:100%;height:100%;object-fit:cover;display:block}" +
@@ -104,11 +104,11 @@ const css = (p: Required<Pick<PromoBannerProps, "layout" | "sectionWidth" | "hei
     `${s} .pb__actions>.pb__btn{width:100%;max-width:340px}` +
     (bg ? `${s} .pb__shade{background:${bg}}` : "") +
     `${s} .pb__box{color:${p.layout === "minimal" ? "#17120f" : overlayLight ? "#fff" : "#0f172a"}}` +
-    (p.layout === "minimal" ? `${s} .pb__box{background:#f5f3ef}` : "") +
-    `${s} .pb__btn--solid{background:${lightText ? "#fff" : "#0f172a"};color:${lightText ? "#0f172a" : "#fff"}}` +
+    (p.layout === "minimal" ? `${s} .pb__box{background:${softColour}}` : "") +
+    `${s} .pb__btn--solid{background:${lightText ? "#fff" : brandColour};color:${lightText ? "#0f172a" : onBrandColour}}` +
     `${s} .pb__btn--outline{border-color:currentColor;color:inherit}` +
-    `${s} .pb__btn--solid:hover{opacity:.9}${s} .pb__btn--outline:hover{background:${lightText ? "#fff" : "#0f172a"};color:${lightText ? "#0f172a" : "#fff"}}` +
-    `${s} .pb__panel .pb__btn--solid{background:#0f172a;color:#fff}${s} .pb__panel .pb__btn--outline:hover{background:#0f172a;color:#fff}` +
+    `${s} .pb__btn--solid:hover{opacity:.9}${s} .pb__btn--outline:hover{background:${lightText ? "#fff" : brandColour};color:${lightText ? "#0f172a" : onBrandColour}}` +
+    `${s} .pb__panel .pb__btn--solid{background:${brandColour};color:${onBrandColour}}${s} .pb__panel .pb__btn--outline:hover{background:${brandColour};color:${onBrandColour}}` +
     `@container pb (width >= 640px){.pb{padding-block:56px}${s} .pb__box{min-height:${h2}px}.pb__content{padding:40px}.pb__title{font-size:44px}.pb__desc{font-size:16px}.pb__actions{display:flex;flex-wrap:wrap;gap:12px}${s} .pb__actions{justify-content:${justify}}${s} .pb__actions>.pb__btn{width:auto;max-width:none}.pb__panel-text{padding:40px}${s} .pb__wrap{${p.sectionWidth === "wide" ? "padding-inline:20px" : p.sectionWidth === "contained" ? "padding-inline:24px" : ""}}}` +
     `@container pb (width >= 768px){.pb__panel{grid-template-columns:1fr 1fr}.pb__panel-pic{order:0;aspect-ratio:auto;min-height:320px}.pb__panel-text{min-height:320px}}` +
     `@container pb (width >= 1024px){.pb{padding-block:64px}.pb__content{padding:64px}.pb__title{font-size:56px}.pb__panel-text{padding:56px}${s} .pb__wrap{${p.sectionWidth === "wide" || p.sectionWidth === "contained" ? "padding-inline:32px" : ""}}}` +

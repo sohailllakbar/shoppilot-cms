@@ -1,5 +1,6 @@
 
-import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, returnsSummary, saleEndText, selectionOfVariant, shownSections, splitInfoBlocks, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
+import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productParts, productView, returnsSummary, saleEndText, selectionOfVariant, shownSections, sizeFinderFor, splitInfoBlocks, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
+import { BeforeAfter, PhotoStory, ProductPartBand, ProductPoints } from "@shoppilot/shared/react";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
 import { Await, Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -12,18 +13,24 @@ import { BackInStock } from "./BackInStock";
 import { DeliveryRates } from "./DeliveryRates";
 import { ProductOptionSelector } from "./ProductOptionSelector";
 import { productSizeChart, SizeGuideDialog, SizeTable } from "./SizeGuide";
+import { SkinTypeDialog } from "./guides/SkinTypeDialog";
+import { GoesWith } from "./GoesWith";
+import { PersonalTextField } from "./PersonalTextField";
 import { saveProduct, useIsSaved } from "../lib/wishlist";
+import { useStoreType } from "../lib/storeKind";
 import {
   categoryName,
   noPhotoImage,
   formatMoney,
   paymentOptions,
   type Product,
+  type ProductAttributeValue,
   siteOrigin
 } from "../lib/storefront";
 import {
   buildInitialSelectedOptions,
   firstMissingOption,
+  personalTextChoice,
   hasVariantMatrix,
   isChoiceUnavailable,
   normalizeProductOptions,
@@ -229,7 +236,7 @@ const normalizeTrustBlocks = (blocks: ProductPageTrustBlock[] | undefined, setti
         undefined;
       const legacyText =
         block.id === "delivery" ? ownWords(settings.productPageShippingInfoText) :
-        block.id === "support" ? settings.productPageCareInfoText :
+        block.id === "support" ? ownWords(settings.productPageCareInfoText) :
         undefined;
       const legacyEnabled =
         block.id === "delivery" ? settings.productPageShowShippingInfo !== false :
@@ -316,7 +323,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const isSaved = useIsSaved(product._id);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [optionError, setOptionError] = useState({ id: "", text: "" });
-  const [isSizeGuideOpen, setIsSizeGuideOpen] = useState(false);
+  const offer = product.personalText;
+  const [ownText, setOwnText] = useState("");
+  const [textProblem, setTextProblem] = useState("");
+  const [openGuide, setOpenGuide] = useState<"size" | "skin" | null>(null);
   const [showStickyBuy, setShowStickyBuy] = useState(false);
   const purchaseButtonsRef = useRef<HTMLDivElement | null>(null);
 
@@ -372,14 +382,16 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
     relatedDesktopColumns === 2 ? "lg:grid-cols-2" : relatedDesktopColumns === 3 ? "lg:grid-cols-3" : relatedDesktopColumns === 5 ? "lg:grid-cols-5" : "lg:grid-cols-4"
   ].join(" ");
   const stickyBuyEnabled = settings.productPageStickyBuyEnabled !== false;
+  const kind = useStoreType();
+  const facts = useMemo(() => productParts(kind, product), [kind, product]);
   const sizeOption = productOptions.find((option) => option.key === "size");
   const sizeChart = settings.productPageShowSizeGuide !== false && sizeOption ? productSizeChart(product) : null;
   const sizeGuideLabel = settings.productPageSizeGuideLabel?.trim() || "Size guide";
   const sizeGuideUrl = settings.productPageShowSizeGuide !== false ? settings.productPageSizeGuideUrl : "";
+  const sizeFinder = settings.productPageShowSizeGuide !== false ? sizeFinderFor(sizeOption, sizeChart, kind.id) : null;
   const showCareInfo = settings.productPageShowCareInfo !== false;
   const showShippingInfo = settings.productPageShowShippingInfo !== false;
   const infoBlocks = splitInfoBlocks(normalizeProductInfoBlocks(settings.productPageInfoBlocks, settings).filter((block) => block.enabled && (showWishlistButton || block.id !== "wishlist")));
-  const productAttributes = visibleAttributes(product);
   const showAttributes = settings.productPageShowAttributes !== false;
   const attributesTitle = settings.productPageAttributesTitle?.trim() || "Specifications";
   const showAttributeGroups = settings.productPageShowAttributeGroups !== false;
@@ -404,6 +416,11 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
     setSelectedOptions(firstChoices);
     setOptionError({ id: "", text: "" });
   }, [firstChoices]);
+
+  useEffect(() => {
+    setOwnText("");
+    setTextProblem("");
+  }, [product._id]);
 
   useEffect(() => {
     setQuantity((value) => Math.min(Math.max(1, value || 1), maxPurchasableQuantity));
@@ -463,9 +480,17 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
       return false;
     }
 
+    if (offer?.isRequired && !ownText.trim()) {
+      setTextProblem("Please write it here first.");
+      const place = document.getElementById("product-own-text");
+      place?.scrollIntoView({ block: "center" });
+      place?.querySelector("input")?.focus({ preventScroll: true });
+      return false;
+    }
+
     setIsCartSaving(true);
     try {
-      await addToBag({ product: product._id, quantity, selectedOptions: selectedOptionSnapshots, selectedVariantId: selectedVariant?.id ?? "" }, { name: product.name, price: currentPrice });
+      await addToBag({ product: product._id, quantity, selectedOptions: [...selectedOptionSnapshots, ...personalTextChoice(offer, ownText)], selectedVariantId: selectedVariant?.id ?? "" }, { name: product.name, price: currentPrice });
       notifyCartUpdated();
       setNotice({ tone: "success", text: "Added to your bag." });
       if (redirectTo) navigate(redirectTo);
@@ -477,6 +502,11 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
     } finally {
       setIsCartSaving(false);
     }
+  };
+
+  const choose = (optionId: string, valueId: string) => {
+    setOptionError({ id: "", text: "" });
+    setSelectedOptions((current) => selectOption(product, productOptions, current, optionId, valueId));
   };
 
   const changeWishlist = async () => {
@@ -513,8 +543,24 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   );
 
   return (
-    <div className="bg-white pb-28 md:pb-0">
-      {isSizeGuideOpen && sizeChart ? <SizeGuideDialog chart={sizeChart} title={sizeGuideLabel} selectedSize={sizeOption?.choices.find((choice) => choice.id === selectedOptions[sizeOption.id])?.label ?? ""} onClose={() => setIsSizeGuideOpen(false)} /> : null}
+    <div className="bg-page pb-28 md:pb-0">
+      {openGuide === "size" && sizeOption ? (
+        <SizeGuideDialog
+          title={sizeGuideLabel}
+          sizes={sizeOption.choices.filter((choice) => choice.enabled).map((choice) => choice.label)}
+          selectedSize={sizeOption.choices.find((choice) => choice.id === selectedOptions[sizeOption.id])?.label ?? ""}
+          chart={sizeChart}
+          finder={sizeFinder}
+          onChoose={(size) => {
+            const choice = sizeOption.choices.find((item) => item.label === size);
+            if (choice && !isChoiceUnavailable(product, productOptions, selectedOptions, sizeOption.id, choice.id)) choose(sizeOption.id, choice.id);
+            else setNotice({ tone: "error", text: `Size ${size} is sold out at the moment.` });
+            setOpenGuide(null);
+          }}
+          onClose={() => setOpenGuide(null)}
+        />
+      ) : null}
+      {openGuide === "skin" ? <SkinTypeDialog goodFor={facts.points.find((point) => point.key === "skin-type")?.text.split(", ") ?? []} onClose={() => setOpenGuide(null)} /> : null}
       <ProductBreadcrumb productName={product.name} settings={settings} />
 
       <section className={`mx-auto grid max-w-[1400px] items-start gap-6 px-4 pb-10 pt-4 sm:px-6 md:grid-cols-2 md:gap-8 md:pt-6 ${productGridClass} lg:gap-12 lg:px-8 lg:pb-16 xl:gap-16`}>
@@ -537,6 +583,14 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
         <aside className={`min-w-0 lg:self-start ${strips.all ? "lg:sticky lg:top-24" : ""}`}>
           <div>
             <div className="space-y-3">{infoBlocks.above.map(infoBlock)}</div>
+            {showAttributes && facts.points.length ? (
+              <div className="mt-5">
+                <ProductPoints
+                  points={facts.points}
+                  helpers={{ "skin-type": <button type="button" aria-haspopup="dialog" onClick={() => setOpenGuide("skin")} className={`ml-3 ${optionHelpClass}`}>What is mine?</button> }}
+                />
+              </div>
+            ) : null}
 
             {hasVariants ? (
               <div className="mt-7 space-y-6">
@@ -548,13 +602,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
                     photoOf={choicePhotos(product, option)}
                     error={optionError.id === option.id ? optionError.text : ""}
                     selectedValue={selectedOptions[option.id] || ""}
-                    onSelect={(value) => {
-                      setOptionError({ id: "", text: "" });
-                      setSelectedOptions((current) => selectOption(product, productOptions, current, option.id, value));
-                    }}
+                    onSelect={(value) => choose(option.id, value)}
                     isChoiceDisabled={(value) => isChoiceUnavailable(product, productOptions, selectedOptions, option.id, value)}
-                    helper={option.key === "size" && sizeChart ? (
-                      <button type="button" aria-haspopup="dialog" onClick={() => setIsSizeGuideOpen(true)} className={optionHelpClass}>
+                    helper={option.key === "size" && (sizeChart || sizeFinder) ? (
+                      <button type="button" aria-haspopup="dialog" onClick={() => setOpenGuide("size")} className={optionHelpClass}>
                         {sizeGuideLabel}
                       </button>
                     ) : option.key === "size" && sizeGuideUrl ? (
@@ -566,8 +617,15 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
                         {option.supportLabel}
                       </Link>
                     ) : null}
+                    note={option.key === "size" ? facts.sizeNote : ""}
                   />
                 ))}
+              </div>
+            ) : null}
+
+            {offer?.label ? (
+              <div id="product-own-text" className="mt-6">
+                <PersonalTextField offer={offer} value={ownText} onChange={(text) => { setOwnText(text); setTextProblem(""); }} problem={textProblem} />
               </div>
             ) : null}
 
@@ -632,6 +690,8 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
 
             {notice ? <NoticeBox notice={notice} floating={cartFeedbackStyle === "toast"} signInUrl={`/account?next=/products/${product.slug}`} /> : null}
 
+            <GoesWith title={kind.togetherTitle} products={(product.goesWith ?? []).filter((item): item is Product => typeof item === "object")} currency={currency} />
+
             {showTrustNotes && trustBlocks.length ? (
               <ProductTrustBlocks blocks={trustBlocks} layout={trustBlockLayout} />
             ) : null}
@@ -645,7 +705,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
             settings={settings}
             rates={rates}
             currency={currency}
-            attributes={productAttributes}
+            facts={facts}
             showAttributes={showAttributes}
             attributesTitle={attributesTitle}
             mobileAttributesMode={mobileAttributesMode}
@@ -655,6 +715,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
           />
         </aside>
       </section>
+
+      {facts.parts.map((part, index) => <ProductPartBand key={part.id} part={part} isSoft={index % 2 === 0} />)}
+      <PhotoStory rows={product.photoStory ?? []} />
+      {product.beforeAfter ? <BeforeAfter heading={{ title: "Before and after", description: product.beforeAfter.note }} {...product.beforeAfter} note="" beforeLabel="" afterLabel="" ratio={1} /> : null}
 
       <section id="reviews" aria-labelledby="reviews-title" className="border-t border-slate-200">
         <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
@@ -667,9 +731,9 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
         <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
-              {settings.productPageRelatedEyebrow ? <p className="caps text-slate-500">{settings.productPageRelatedEyebrow}</p> : null}
-              <h2 className="heading mt-2 text-2xl text-slate-950 sm:text-[1.75rem]">{settings.productPageRelatedTitle || "You may also like"}</h2>
-              {settings.productPageRelatedDescription ? <p className="mt-2 text-sm leading-6 text-slate-500">{settings.productPageRelatedDescription}</p> : null}
+              {ownWords(settings.productPageRelatedEyebrow) ? <p className="caps text-slate-500">{settings.productPageRelatedEyebrow}</p> : null}
+              <h2 className="heading text-2xl text-slate-950 sm:text-[1.75rem]">{settings.productPageRelatedTitle || "You may also like"}</h2>
+              {ownWords(settings.productPageRelatedDescription) ? <p className="mt-2 text-sm leading-6 text-slate-500">{settings.productPageRelatedDescription}</p> : null}
             </div>
             {settings.productPageRelatedShowViewAll !== false ? <Link to="/products" className="link-quiet w-fit font-medium underline">View all</Link> : null}
           </div>
@@ -690,7 +754,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
         </div>
       </section> : null}</Await></Suspense> : null}
 
-      <div className={`product-sticky-buy fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 transition-[transform,opacity,visibility] md:hidden ${stickyBuyEnabled && showStickyBuy ? "translate-y-0 opacity-100" : "pointer-events-none invisible translate-y-full opacity-0"}`}>
+      <div className={`product-sticky-buy fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-page px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 transition-[transform,opacity,visibility] md:hidden ${stickyBuyEnabled && showStickyBuy ? "translate-y-0 opacity-100" : "pointer-events-none invisible translate-y-full opacity-0"}`}>
         <div className="mx-auto flex max-w-md items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs text-slate-500">{product.name}</p>
@@ -850,7 +914,7 @@ function ProductBreadcrumb({ productName, settings }: { productName: string; set
 
   if (style === "minimal") {
     return (
-      <section className="bg-white">
+      <section className="bg-page">
         <div className="mx-auto max-w-[1400px] px-4 pt-3 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center justify-between gap-4">
             <ol className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[13px] text-slate-500">
@@ -871,7 +935,7 @@ function ProductBreadcrumb({ productName, settings }: { productName: string; set
 
   const crumb = "inline-block py-2 text-slate-600 underline-offset-4 transition-colors hover:text-slate-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950";
   return (
-    <section className={style === "boutique" ? "bg-[#f5f3ef]" : "border-b border-slate-200 bg-white"}>
+    <section className={style === "boutique" ? "bg-soft" : "border-b border-slate-200 bg-page"}>
       <nav aria-label="Breadcrumb" className="mx-auto flex max-w-[1400px] items-center gap-2 px-4 py-1.5 text-[13px] sm:gap-4 sm:px-6 lg:px-8">
         <Link to="/products" aria-label={backLabel} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-800 transition-colors hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
           <BackArrowIcon />
@@ -941,7 +1005,7 @@ function ProductLongFormSections({
   settings,
   rates,
   currency,
-  attributes,
+  facts,
   showAttributes,
   attributesTitle,
   mobileAttributesMode,
@@ -954,7 +1018,7 @@ function ProductLongFormSections({
   settings: DetailSettings;
   rates: DeliveryRate[];
   currency: string;
-  attributes: NonNullable<Product["attributes"]>;
+  facts: ReturnType<typeof productParts<ProductAttributeValue>>;
   showAttributes: boolean;
   attributesTitle: string;
   mobileAttributesMode: "accordion" | "stacked";
@@ -964,8 +1028,8 @@ function ProductLongFormSections({
 }) {
   const renderSectionContent = (section: ProductPageInfoSection) => {
     if (section.id === "description") {
-      const text = product.description || product.shortDescription || section.content || "Product details will appear here when added in the admin catalog.";
-      return <p className="whitespace-pre-wrap text-sm leading-7 text-slate-600">{text}</p>;
+      const text = product.description || product.shortDescription || section.content;
+      return text ? <p className="whitespace-pre-wrap text-sm leading-7 text-slate-600">{text}</p> : null;
     }
 
     if (section.id === "sizeGuide") {
@@ -1012,14 +1076,20 @@ function ProductLongFormSections({
     }
 
     if (section.id === "care") {
-      if (!showCareInfo) return null;
-      return <p className="text-sm leading-7 text-slate-600">{section.content || settings.productPageCareInfoText || "Follow the product label and handle delicate materials with care."}</p>;
+      const words = ownWords(section.content) || ownWords(settings.productPageCareInfoText);
+      if (!showCareInfo || (!facts.care.length && !words)) return null;
+      return (
+        <div className="space-y-3 text-sm leading-7 text-slate-600">
+          {facts.care.length ? <ul className="list-disc space-y-1 pl-5 marker:text-slate-400">{facts.care.map((line) => <li key={line}>{line}</li>)}</ul> : null}
+          {words ? <p className="whitespace-pre-line">{words}</p> : null}
+        </div>
+      );
     }
 
     if (section.id === "specifications" || section.id === "dynamicAttributes") {
-      if (!showAttributes || !attributes.length) return null;
+      if (!showAttributes || !facts.table.length) return null;
       const displayMode = section.displayMode === "cards" || section.displayMode === "stacked" ? "stacked" : section.displayMode === "accordion" && mobileAttributesMode === "stacked" ? "stacked" : "table";
-      return <ProductAttributesSection attributes={attributes} displayMode={displayMode} showGroups={showAttributeGroups} />;
+      return <ProductAttributesSection attributes={facts.table} displayMode={displayMode} showGroups={showAttributeGroups} />;
     }
 
     if (section.id === "faqs") {
@@ -1034,14 +1104,17 @@ function ProductLongFormSections({
   };
 
   const renderableSections = sections
+    // "All ingredients" and the like: right after the description, wherever that stands.
+    .flatMap((section) => section.id === "description" ? [section, ...facts.texts.map((text) => ({ id: "text" as const, key: text.id, label: text.title, displayMode: section.displayMode, defaultOpen: false, content: text.text }))] : [section])
     .map((section) => ({
       ...section,
+      key: "key" in section ? section.key : section.id,
       label:
         section.id === "shipping" ? section.label || ownWords(settings.productPageShippingInfoTitle) || "Delivery" :
         section.id === "care" ? section.label || settings.productPageCareInfoTitle || "Care instructions" :
         section.id === "specifications" || section.id === "dynamicAttributes" ? section.label || attributesTitle :
         section.label || "Product information",
-      content: renderSectionContent(section)
+      content: section.id === "text" ? <p className="whitespace-pre-line text-sm leading-7 text-slate-600">{section.content}</p> : renderSectionContent(section)
     }))
     .filter((section) => section.content);
 
@@ -1054,10 +1127,10 @@ function ProductLongFormSections({
     return (
       <div className="mt-6 rounded-box border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-          {renderableSections.map((section) => <span key={section.id} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">{section.label}</span>)}
+          {renderableSections.map((section) => <span key={section.key} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">{section.label}</span>)}
         </div>
         <div className="mt-4 space-y-5">
-          {renderableSections.map((section) => <section key={section.id}><h3 className="text-sm font-semibold text-slate-950">{section.label}</h3><div className="mt-2">{section.content}</div></section>)}
+          {renderableSections.map((section) => <section key={section.key}><h3 className="text-sm font-semibold text-slate-950">{section.label}</h3><div className="mt-2">{section.content}</div></section>)}
         </div>
       </div>
     );
@@ -1067,7 +1140,7 @@ function ProductLongFormSections({
     return (
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {renderableSections.map((section) => (
-          <section key={section.id} className="rounded-box border border-slate-200 bg-white p-5">
+          <section key={section.key} className="rounded-box border border-slate-200 bg-white p-5">
             <h3 className="text-sm font-semibold text-slate-950">{section.label}</h3>
             <div className="mt-3">{section.content}</div>
           </section>
@@ -1079,7 +1152,7 @@ function ProductLongFormSections({
   return (
     <div className="mt-8 border-y border-slate-200">
       {renderableSections.map((section) => (
-        <DetailAccordion key={section.id} title={section.label} open={section.defaultOpen}>
+        <DetailAccordion key={section.key} title={section.label} open={section.defaultOpen}>
           {section.content}
         </DetailAccordion>
       ))}
@@ -1108,7 +1181,7 @@ function ProductAttributesSection({ attributes, displayMode, showGroups }: { att
               const value = attributeText(attribute);
               if (!value) return null;
               return (
-                <div key={attribute.id} className={displayMode === "stacked" ? "rounded-box border border-slate-200 bg-[#f7f7f5] px-4 py-3" : "grid gap-1 bg-white px-4 py-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4"}>
+                <div key={attribute.id} className={displayMode === "stacked" ? "rounded-box border border-slate-200 bg-soft px-4 py-3" : "grid gap-1 bg-white px-4 py-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4"}>
                   <dt className={displayMode === "stacked" ? "caps text-slate-500" : "text-sm font-medium text-slate-700"}>{attribute.label}</dt>
                   <dd className="min-w-0 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">
                     {attribute.type === "url" && typeof attribute.value === "string" ? (
@@ -1147,7 +1220,7 @@ function ProductTrustBlocks({ blocks, layout }: { blocks: ProductPageTrustBlock[
       ? "mt-6 space-y-4 border-t border-slate-200 pt-5"
       : layout === "cards"
         ? "mt-6 grid gap-3 sm:grid-cols-2"
-        : "mt-6 space-y-3.5 rounded-box bg-[#f7f7f5] p-5";
+        : "mt-6 space-y-3.5 rounded-box bg-soft p-5";
   const itemClass = layout === "cards" ? "flex items-start gap-3 rounded-box border border-slate-200 p-4" : "flex items-start gap-3";
 
   return (

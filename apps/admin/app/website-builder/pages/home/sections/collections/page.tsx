@@ -170,7 +170,7 @@ const previewFallbackCollections: Collection[] = [
     _id: "preview-eid",
     name: "Eid Edit",
     slug: "eid-edit",
-    description: "Fashion collection",
+    description: "Sample collection",
     image: "",
     mobileImage: "",
     sourceType: "manual",
@@ -201,7 +201,7 @@ const previewFallbackCollections: Collection[] = [
     _id: "preview-western",
     name: "Western Wear",
     slug: "western-wear",
-    description: "Fashion collection",
+    description: "Sample collection",
     image: "",
     mobileImage: "",
     sourceType: "category",
@@ -232,7 +232,7 @@ const previewFallbackCollections: Collection[] = [
     _id: "preview-sale",
     name: "Sale Collection",
     slug: "sale-collection",
-    description: "Fashion collection",
+    description: "Sample collection",
     image: "",
     mobileImage: "",
     sourceType: "sale",
@@ -605,7 +605,7 @@ export default function HomeCollectionsSectionPage() {
                   <div className="mt-4">
                     <ToggleCard
                       title="Show subtitle"
-                      description="Hide this for a cleaner premium fashion homepage."
+                      description="Hide this for a calmer home page."
                       checked={form.showDescription}
                       onChange={(value) => updateForm("showDescription", value)}
                     />

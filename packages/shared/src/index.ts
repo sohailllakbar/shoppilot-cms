@@ -14,10 +14,14 @@ export * from "./heroBanner/index";
 export * from "./heroSlider/index";
 
 export * from "./brand";
+export * from "./storeLook";
+export * from "./storeTypes";
+export * from "./findStoreType";
 
 export * from "./whatsapp";
 
 export * from "./sizeChart";
+export * from "./sizeFinder";
 
 export * from "./storePromises";
 
@@ -25,6 +29,8 @@ export * from "./colorNames";
 
 export * from "./productOptions";
 export * from "./productView";
+export * from "./productPage/factPlaces";
+export * from "./productPage/extras";
 export * from "./saleEnd";
 export * from "./tracking";
 export * from "./offers";

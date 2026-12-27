@@ -10,7 +10,11 @@ const standardTexts = new Set([
   "Orders are prepared with care and delivered through the store delivery setup.",
   "Orders are prepared with care and delivered through the store delivery setup. Exchange support is available for eligible items.",
   "Exchange and return support is available for eligible items according to store policy.",
-  "Delivery and exchange"
+  "Delivery and exchange",
+  // Every shop once said these, also with rings and creams.
+  "Complete the look",
+  "Explore pieces selected from the same collection or category.",
+  "Follow the product label and handle delicate materials with care."
 ]);
 
 /** The owner's own words. Empty for the sentences every store was once created with. */

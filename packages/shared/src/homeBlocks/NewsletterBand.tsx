@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { SectionHeading, textFont } from "./SectionHeading";
+import { lineColour, pageColour, softColour, textFont } from "./blockLook";
+import { SectionHeading } from "./SectionHeading";
 
 /** The newsletter section of the home page. The store puts its real form in; the admin's preview a picture of it. */
 export type NewsletterBandProps = {
@@ -18,7 +19,7 @@ const css =
   ".hb-host{container-type:inline-size;container-name:hb;display:block}" +
   ".hb-host *{box-sizing:border-box}" +
   `.hb-news{padding:48px 16px;font-family:${textFont};background:#17181c;color:#fff}` +
-  ".hb-news--soft{background:#f5f3ef;color:#17181c}.hb-news--light{background:#fff;color:#17181c;border-top:1px solid #e5e7eb}" +
+  `.hb-news--soft{background:${softColour};color:#17181c}.hb-news--light{background:${pageColour};color:#17181c;border-top:1px solid ${lineColour}}` +
   ".hb-news__in{max-width:36rem;margin-inline:auto;text-align:center}" +
   ".hb-news__form{margin-top:24px}" +
   ".hb-host .hb-news__more{margin:14px 0 0;font-size:14px;font-weight:600;line-height:1.5;color:inherit}" +

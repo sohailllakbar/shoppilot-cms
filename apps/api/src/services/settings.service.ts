@@ -1,6 +1,8 @@
 import { getTenantContext } from "../context/tenant-context.js";
+import { ProductModel } from "../models/product.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel } from "../models/store.model.js";
+import { ApiError } from "../utils/api-error.js";
 import { safeTimeZone } from "../utils/timezone.js";
 import type { UpdateSettingsInput } from "../validations/settings.validation.js";
 
@@ -23,7 +25,7 @@ const defaultProductInfoSections = [
   { id: "sizeGuide", enabled: true, order: 1, label: "Size guide", displayMode: "accordion", defaultOpen: false, content: "", settings: {} },
   { id: "shipping", enabled: true, order: 2, label: "Shipping", displayMode: "accordion", defaultOpen: false, content: "", settings: {} },
   { id: "returns", enabled: true, order: 3, label: "Returns & exchange", displayMode: "accordion", defaultOpen: false, content: "", settings: {} },
-  { id: "care", enabled: true, order: 4, label: "Care instructions", displayMode: "accordion", defaultOpen: false, content: "Follow the product label and handle delicate materials with care.", settings: {} },
+  { id: "care", enabled: true, order: 4, label: "Care instructions", displayMode: "accordion", defaultOpen: false, content: "", settings: {} },
   { id: "specifications", enabled: true, order: 5, label: "Specifications", displayMode: "spec_table", defaultOpen: false, content: "", settings: {} },
   { id: "faqs", enabled: false, order: 6, label: "FAQs", displayMode: "accordion", defaultOpen: false, content: "", settings: {} },
   { id: "reviews", enabled: false, order: 7, label: "Reviews", displayMode: "stacked", defaultOpen: false, content: "", settings: {} },
@@ -59,9 +61,11 @@ export const defaultSettings = {
   headerCartEnabled: true,
   headerCartLabel: "Bag",
   announcementBarEnabled: true,
-  announcementText: "Free delivery over Rs 5,000. New season styles are live.",
+  announcementText: "",
   announcementLinkLabel: "Shop now",
   announcementLinkUrl: "/products",
+  storeType: "clothes",
+  storeLook: "clean",
   primaryColor: "#111827",
   secondaryColor: "#f59e0b",
   metaTitle: "ShopPilot Store",
@@ -129,8 +133,8 @@ export const defaultSettings = {
   productPageBackLinkLabel: "Back to products",
   productPageProductLabel: "Product detail",
   productPageRelatedTitle: "You may also like",
-  productPageRelatedEyebrow: "Complete the look",
-  productPageRelatedDescription: "Explore pieces selected from the same collection or category.",
+  productPageRelatedEyebrow: "",
+  productPageRelatedDescription: "",
   productPageRelatedSource: "same_category",
   productPageRelatedLimit: 4,
   productPageRelatedLayout: "grid",
@@ -151,7 +155,7 @@ export const defaultSettings = {
   productPageShowTags: true,
   productPageShowCareInfo: true,
   productPageCareInfoTitle: "Care instructions",
-  productPageCareInfoText: "Follow the product label and handle delicate materials with care.",
+  productPageCareInfoText: "",
   productPageShowShippingInfo: true,
   productPageShippingInfoTitle: "",
   productPageShippingInfoText: "",
@@ -227,6 +231,9 @@ const forgetOldName = (input: UpdateSettingsInput, current: { storeName: string;
 
 export const updateStoreSettings = async (input: UpdateSettingsInput, userId: string) => {
   const currentSettings = await getStoreSettings();
+  if (input.isStoreActive && currentSettings.isStoreActive === false && (await ProductModel.exists({ isSample: true }))) {
+    throw new ApiError(409, "Your store still has sample products, and nobody should be able to order them. Take them away first: Products, \"Take the samples away\". Then switch ordering on.");
+  }
   const updatePayload = {
     ...input,
     ...forgetOldName(input, currentSettings),
@@ -249,11 +256,13 @@ export const updateStoreSettings = async (input: UpdateSettingsInput, userId: st
 };
 
 export const resetStoreSettings = async (userId: string) => {
+  // The products stay, so what the shop sells stays too.
+  const { storeType: _kept, ...first } = await firstSettings();
   return SettingsModel.findOneAndUpdate(
     {},
     {
       $set: {
-        ...(await firstSettings()),
+        ...first,
         updatedBy: userId
       }
     },

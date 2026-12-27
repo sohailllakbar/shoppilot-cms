@@ -8,7 +8,9 @@ import {
   getStoreOverviewController,
   impersonateStoreController,
   listAuditLogsController,
+  listShopKitsController,
   listStoresController,
+  openShopController,
   resetStoreAdminPasswordController,
   updateStoreController
 } from "../controllers/store.controller.js";
@@ -23,6 +25,7 @@ import {
   impersonateStoreSchema,
   listAuditLogsSchema,
   listStoresSchema,
+  openShopSchema,
   resetStoreAdminPasswordSchema,
   storeIdSchema,
   updateStoreSchema
@@ -34,6 +37,9 @@ storeRoutes.use(authenticate, authorizeRoles("platform_admin"));
 
 storeRoutes.post("/", validate(createStoreSchema), createStoreController);
 storeRoutes.get("/", validate(listStoresSchema), listStoresController);
+// A finished shop with sample products and the sign-in of its owner.
+storeRoutes.post("/open", validate(openShopSchema), openShopController);
+storeRoutes.get("/kits", listShopKitsController);
 // Namespaced under /slug/ so this never collides with the single-segment /:id routes below.
 storeRoutes.get("/slug/:slug", validate(getStoreBySlugSchema), getStoreBySlugController);
 // Must stay registered before /:id below, for the same reason.

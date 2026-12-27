@@ -79,7 +79,7 @@ export const heroFontLabels: Record<HeroFontFamily, string> = {
   sans: "Clean sans (system)",
   playfair: "Playfair Display — editorial serif",
   cormorant: "Cormorant Garamond — luxury serif",
-  bodoni: "Bodoni Moda — high fashion",
+  bodoni: "Bodoni Moda — tall and elegant",
   inter: "Inter — modern sans",
   montserrat: "Montserrat — bold sans",
   dm_sans: "DM Sans — soft sans"
@@ -146,6 +146,10 @@ export const heroFontStacks: Record<HeroFontFamily, string> = {
   montserrat: '"Montserrat Variable", ui-sans-serif, system-ui, sans-serif',
   dm_sans: '"DM Sans Variable", ui-sans-serif, system-ui, sans-serif'
 };
+
+/** The heading's font and weight. "Website font" follows the look of the store, which can ask for thinner letters. */
+export const heroHeadingFont = (family: HeroFontFamily, weight: number) =>
+  family === "theme" ? `font-family:var(--font-heading,inherit);font-weight:min(${weight},var(--hero-weight-limit,1000));` : `font-weight:${weight};`;
 
 export const heroTextShadowCss: Record<HeroTextShadow, string> = {
   none: "none",

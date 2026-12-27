@@ -134,7 +134,7 @@ export type ProductListResponse = {
 
 export const fallbackSettings: DetailSettings = {
   storeName: "Store",
-  storeTagline: "Curated fashion for everyday style",
+  storeTagline: "",
   logo: "",
   currency: "PKR",
   currencySymbol: "PKR",
@@ -165,8 +165,8 @@ export const fallbackSettings: DetailSettings = {
   productPageBackLinkLabel: "Back to products",
   productPageProductLabel: "Product detail",
   productPageRelatedTitle: "You may also like",
-  productPageRelatedEyebrow: "Complete the look",
-  productPageRelatedDescription: "Explore pieces selected from the same collection or category.",
+  productPageRelatedEyebrow: "",
+  productPageRelatedDescription: "",
   productPageRelatedSource: "same_category",
   productPageRelatedLimit: 4,
   productPageRelatedLayout: "grid",
@@ -187,7 +187,7 @@ export const fallbackSettings: DetailSettings = {
   productPageShowTags: true,
   productPageShowCareInfo: true,
   productPageCareInfoTitle: "Care instructions",
-  productPageCareInfoText: "Follow the product label and handle delicate materials with care.",
+  productPageCareInfoText: "",
   productPageShowShippingInfo: true,
   productPageShippingInfoTitle: "",
   productPageShippingInfoText: "",

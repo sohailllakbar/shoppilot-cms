@@ -1,9 +1,11 @@
+import { personalTextId } from "@shoppilot/shared";
 import type { Order } from "./types";
 
 type MessageContext = { storeName: string; orderNumber: string; formatMoney: (value: number) => string };
 
 const itemLine = (item: Order["items"][number]) => {
-  const chosen = item.selectedOptions?.map((option) => option.valueLabel).filter(Boolean).join(", ");
+  // "M, Black" explains itself. A name to engrave does not.
+  const chosen = item.selectedOptions?.map((option) => (option.optionId === personalTextId ? `${option.optionLabel}: ${option.valueLabel}` : option.valueLabel)).filter(Boolean).join(", ");
   return `${item.quantity} × ${item.name}${chosen ? ` (${chosen})` : ""}`;
 };
 

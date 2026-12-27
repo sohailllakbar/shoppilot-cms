@@ -2,7 +2,8 @@ import type { CSSProperties, ReactNode } from "react";
 import { responsiveImage } from "../heroCore/images";
 import { defaultRenderLink, type HeroLinkRenderProps } from "../heroCore/react";
 import { photoRatio, photoRows } from "./photoRows";
-import { headingFont, SectionHeading, textFont, type SectionHeadingProps } from "./SectionHeading";
+import { headingFont, pageColour, photoGround, quietText, textFont } from "./blockLook";
+import { SectionHeading, type SectionHeadingProps } from "./SectionHeading";
 
 /**
  * Categories or collections as photos: "Shop by Category" and "Shop by Collection".
@@ -44,21 +45,21 @@ const focus = { center: "center", top: "center top", bottom: "center bottom", le
 const css =
   ".hb-host{container-type:inline-size;container-name:hb;display:block}" +
   ".hb-host *{box-sizing:border-box}" +
-  `.hb-photos{background:#fff;color:#111827;padding-block:48px;font-family:${textFont}}` +
+  `.hb-photos{background:${pageColour};color:#111827;padding-block:48px;font-family:${textFont}}` +
   ".hb-photos__wrap{margin-inline:auto;padding-inline:var(--hb-side,16px)}" +
   ".hb-photos__grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--hb-gap-s) var(--hb-gap-s);margin-top:24px}" +
   ".hb-photos__item{min-width:0;grid-column:span var(--s)}" +
   ".hb-host .hb-photo{position:relative;display:block;color:inherit;text-decoration:none;outline:none}" +
-  ".hb-photo__frame{position:relative;display:block;overflow:hidden;background:#eceef0;border-radius:var(--hb-corner);aspect-ratio:var(--rs)}" +
+  `.hb-photo__frame{position:relative;display:block;overflow:hidden;background:${photoGround};border-radius:var(--hb-corner);aspect-ratio:var(--rs)}` +
   ".hb-host .hb-photo:focus-visible .hb-photo__frame{outline:2px solid #111827;outline-offset:3px}" +
   ".hb-photo__frame img{display:block;width:100%;height:100%;object-fit:var(--hb-fit);object-position:var(--hb-focus);transition:transform .9s cubic-bezier(.2,.6,.2,1)}" +
   ".hb-host .hb-photo__name{display:block;margin:0;" + headingFont + ";font-size:clamp(15px,13px + .75cqi,22px);line-height:1.25;color:inherit;overflow-wrap:break-word;text-wrap:balance}" +
   ".hb-photo__go{display:inline-block;font-size:13px;font-weight:500;line-height:1.4;background:linear-gradient(currentColor,currentColor) 0 100%/100% 1px no-repeat;padding-bottom:3px;transition:background-size .35s}" +
   ".hb-photo__on{position:absolute;inset:auto 0 0;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:56px 14px 14px;color:#fff;background:linear-gradient(0deg,rgba(0,0,0,var(--hb-shade)) 0%,rgba(0,0,0,calc(var(--hb-shade)*.9)) 38%,rgba(0,0,0,0) 100%)}" +
   ".hb-photo--empty .hb-photo__on{color:#111827;background:none}" +
-  ".hb-photo__btn{display:inline-flex;align-items:center;min-height:34px;padding:6px 12px;border-radius:var(--radius-control,2px);background:#fff;color:#111827;font-size:12px;font-weight:600;line-height:1.3;transition:background .2s,color .2s}" +
+  ".hb-photo__btn{display:inline-flex;align-items:center;min-height:34px;padding:6px 12px;border-radius:var(--radius-button,2px);background:#fff;color:#111827;font-size:12px;font-weight:600;line-height:1.3;transition:background .2s,color .2s}" +
   ".hb-photo__below{display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 4px 0;text-align:center}" +
-  ".hb-photo__below .hb-photo__go{color:#475569}" +
+  `.hb-photo__below .hb-photo__go{color:${quietText}}` +
   "@container hb (width >= 640px){.hb-photos{padding-block:64px}.hb-photos__grid{gap:var(--hb-gap-m);margin-top:32px}.hb-photos__item{grid-column:span var(--m)}.hb-photo__frame{aspect-ratio:var(--rm)}.hb-photo__on{gap:10px;padding:72px 20px 20px}.hb-photo__btn{min-height:40px;padding:8px 18px;font-size:13px}.hb-photos__wrap{padding-inline:var(--hb-side-m,24px)}}" +
   "@container hb (width >= 1024px){.hb-photos{padding-block:80px}.hb-photos__grid{gap:var(--hb-gap-l);margin-top:40px}.hb-photos__item{grid-column:span var(--l)}.hb-photo__frame{aspect-ratio:var(--rl)}.hb-photo__on{padding:88px 28px 28px}.hb-photos__wrap{padding-inline:var(--hb-side-l,32px)}}" +
   // Only a mouse can rest on a card; a finger always sees the name.
@@ -79,7 +80,7 @@ export function PhotoLinks({ heading, items, look = {}, buttonText = "Shop now",
   const gaps = look.gridGap === "compact" ? ["8px", "12px", "12px"] : look.gridGap === "spacious" ? ["16px", "24px", "32px"] : ["12px", "16px", "20px"];
 
   const host = {
-    "--hb-corner": look.borderRadius === "large" ? "16px" : look.borderRadius === "small" ? "0px" : "4px",
+    "--hb-corner": look.borderRadius === "large" ? "16px" : look.borderRadius === "small" ? "var(--radius-photo,0px)" : "max(4px,var(--radius-photo,0px))",
     "--hb-fit": look.imageFit === "contain" ? "contain" : "cover",
     "--hb-focus": focus[look.imageFocalPoint ?? "center"] ?? focus.center,
     "--hb-shade": look.overlayStrength === "dark" ? 0.8 : look.overlayStrength === "light" ? 0.6 : 0.7,

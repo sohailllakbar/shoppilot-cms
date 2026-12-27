@@ -4,6 +4,7 @@ import { CategoryModel } from "../models/category.model.js";
 import { PageSectionModel, type PageSection } from "../models/pageSection.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { onSaleFilter } from "../utils/catalog-filters.js";
 import { productTabsSettingsSchema } from "../validations/pageSection.validation.js";
 import type {
   CreatePageSectionInput,
@@ -84,12 +85,14 @@ export const listPageSections = async (query: ListPageSectionsQuery) => {
 };
 
 // What a product card and its size picker need.
-const cardFields = "name slug images price discountPrice stock isActive isFeatured saleLabel shortDescription category sizes colors options variants";
+const cardFields = "name slug images price discountPrice stock isActive isFeatured saleLabel shortDescription category sizes colors options variants personalText attributes";
 
-const liveProducts = (filter: QueryFilter<Product>, limit: number, sort: Record<string, SortOrder> = { isFeatured: -1, createdAt: -1 }) =>
-  ProductModel.find({ ...filter, isActive: true }).select(cardFields).populate("category", "name slug").sort(sort).limit(limit);
-
-const onSale: QueryFilter<Product> = { $or: [{ discountPrice: { $ne: null } }, { saleLabel: { $nin: ["", null] } }] };
+const liveProducts = async (filter: QueryFilter<Product>, limit: number, sort: Record<string, SortOrder> = { isFeatured: -1, createdAt: -1 }) => {
+  const products = await ProductModel.find({ ...filter, isActive: true }).select(cardFields).populate("category", "name slug").sort(sort).limit(limit);
+  // A card shows one short fact, such as the metal. A list of ingredients would only make the page heavy.
+  for (const product of products) product.set("attributes", product.attributes.filter((fact) => fact.type !== "textarea"));
+  return products;
+};
 
 /** The live products a section shows. Newest and featured ones are not here: the home page already has those. */
 const productsOf = async (section: PageSection): Promise<unknown[]> => {
@@ -102,7 +105,7 @@ const productsOf = async (section: PageSection): Promise<unknown[]> => {
   if (section.type !== "product_grid") return [];
   const { productsPerRow, carouselRows } = (section.settings ?? {}) as Record<string, unknown>;
   const limit = Math.min(36, Math.max(1, (Number(productsPerRow) || 10) * (Number(carouselRows) || 2)));
-  if (section.dataSource === "sale_products") return liveProducts(onSale, limit);
+  if (section.dataSource === "sale_products") return liveProducts(onSaleFilter(), limit);
   if (section.dataSource === "category_products" && section.linkedCategory) return liveProducts({ category: section.linkedCategory._id }, limit);
   return [];
 };
@@ -117,7 +120,7 @@ const tabsOf = async (section: PageSection) => {
       const filters: Record<typeof source, QueryFilter<Product>> = {
         latest_products: {},
         featured_products: { isFeatured: true },
-        sale_products: onSale,
+        sale_products: onSaleFilter(),
         category_products: { category }
       };
       const [products, shownCategory] = await Promise.all([

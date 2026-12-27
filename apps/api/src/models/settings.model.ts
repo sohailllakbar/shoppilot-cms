@@ -88,6 +88,14 @@ const productPageTrustBlockSchema = new Schema(
   { _id: false }
 );
 
+/** What a store sells. The questions and words of each kind stand in packages/shared/src/storeTypes.ts. */
+export const storeTypeIds = ["clothes", "jewellery", "skincare", "haircare", "shoes", "perfume", "home", "electronics", "other"] as const;
+export type StoreTypeId = (typeof storeTypeIds)[number];
+
+/** The looks a store can wear. What each one is, stands in packages/shared/src/storeLook.ts. */
+export const storeLookIds = ["clean", "magazine", "fine", "soft", "bold", "warm"] as const;
+export type StoreLookId = (typeof storeLookIds)[number];
+
 const settingsSchema = new Schema(
   {
     storeId: {
@@ -118,6 +126,8 @@ const settingsSchema = new Schema(
     announcementText: { type: String, default: "", trim: true },
     announcementLinkLabel: { type: String, default: "", trim: true },
     announcementLinkUrl: { type: String, default: "", trim: true },
+    storeType: { type: String, enum: storeTypeIds, default: "clothes", trim: true },
+    storeLook: { type: String, enum: storeLookIds, default: "clean", trim: true },
     primaryColor: { type: String, required: true, trim: true },
     secondaryColor: { type: String, required: true, trim: true },
     // Empty means the store's name, and no description.
@@ -186,8 +196,8 @@ const settingsSchema = new Schema(
     productPageBackLinkLabel: { type: String, default: "Back to products", trim: true },
     productPageProductLabel: { type: String, default: "Product detail", trim: true },
     productPageRelatedTitle: { type: String, default: "You may also like", trim: true },
-    productPageRelatedEyebrow: { type: String, default: "Complete the look", trim: true },
-    productPageRelatedDescription: { type: String, default: "Explore pieces selected from the same collection or category.", trim: true },
+    productPageRelatedEyebrow: { type: String, default: "", trim: true },
+    productPageRelatedDescription: { type: String, default: "", trim: true },
     productPageRelatedSource: { type: String, enum: ["same_category", "latest", "featured"], default: "same_category", trim: true },
     productPageRelatedLimit: { type: Number, default: 4, min: 1, max: 12 },
     productPageRelatedLayout: { type: String, enum: ["grid", "carousel"], default: "grid", trim: true },
@@ -208,7 +218,7 @@ const settingsSchema = new Schema(
     productPageShowTags: { type: Boolean, default: true },
     productPageShowCareInfo: { type: Boolean, default: true },
     productPageCareInfoTitle: { type: String, default: "Care instructions", trim: true },
-    productPageCareInfoText: { type: String, default: "Follow the product label and handle delicate materials with care.", trim: true },
+    productPageCareInfoText: { type: String, default: "", trim: true },
     productPageShowShippingInfo: { type: Boolean, default: true },
     productPageShippingInfoTitle: { type: String, default: "", trim: true },
     productPageShippingInfoText: { type: String, default: "", trim: true },

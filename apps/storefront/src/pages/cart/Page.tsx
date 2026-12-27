@@ -70,7 +70,7 @@ export default function CartPage() {
               <BagLines used={used} isLarge />
             </div>
 
-            <aside aria-label="Summary" className="rounded-box bg-[#f5f3ef] p-5 sm:p-7 lg:sticky lg:top-[calc(var(--header-height,5rem)+1.5rem)]">
+            <aside aria-label="Summary" className="rounded-box bg-soft p-5 sm:p-7 lg:sticky lg:top-[calc(var(--header-height,5rem)+1.5rem)]">
               <FreeDeliveryBar subtotal={bag.subtotal} />
               <div className="mt-6 flex items-baseline justify-between gap-4 first:mt-0">
                 <h2 className="heading text-lg">Subtotal</h2>
@@ -94,7 +94,7 @@ export default function CartPage() {
       </div>
 
       {bag.items.length ? (
-        <div className="sticky bottom-0 z-20 border-t border-slate-200 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 lg:hidden">
+        <div className="sticky bottom-0 z-20 border-t border-slate-200 bg-page px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 lg:hidden">
           <Link to="/checkout" className="btn btn-primary w-full">Check out · {formatMoney(bag.subtotal)}</Link>
         </div>
       ) : null}

@@ -11,7 +11,7 @@ export default function CmsPageRoute() {
   useDocumentMeta({ title: page.metaTitle || page.title, description: page.metaDescription || page.excerpt || `Read ${page.title}.`, image: page.ogImage || page.featuredImage });
 
   return (
-    <article className="bg-white">
+    <article className="bg-page">
       <PageBanner title={page.title} description={page.excerpt || undefined} image={page.featuredImage || undefined} />
       <div className="mx-auto max-w-[70ch] px-4 pb-14 pt-4 sm:px-6 sm:pb-20 sm:pt-8">
         {page.content?.trim() ? <CmsContent content={page.content} /> : <p className="py-6 text-center text-[15px] text-slate-600">There is nothing here yet. Please come back soon.</p>}

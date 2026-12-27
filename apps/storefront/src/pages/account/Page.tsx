@@ -290,7 +290,7 @@ function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
             const paid = paymentWords[order.paymentStatus];
             return (
               <li key={order._id} className="rounded-box border border-slate-200">
-                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-slate-200 bg-[#f5f3ef] px-4 py-4 sm:px-6">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-slate-200 bg-soft px-4 py-4 sm:px-6">
                   <h3 className="heading text-lg">{number}</h3>
                   <p className="text-sm text-slate-600">{formatDate(order.createdAt)} · {paymentLabels[order.paymentMethod]}{paid ? ` · ${paid}` : ""}</p>
                   <p className="heading text-lg sm:ml-auto">{formatMoney(order.totalAmount)}</p>

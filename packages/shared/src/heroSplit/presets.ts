@@ -130,7 +130,7 @@ export const splitStylePresets: SplitStylePreset[] = [
     photo: "right", ratio: "40_60", radius: 28, gap: 16,
     primary: { background: "#b4566b", color: "#ffffff", radius: 999 }, secondary: { color: "#b4566b", radius: 999 }
   }),
-  style("midnight_luxe", "Midnight luxe", "Near-black with gold type. High-fashion and evening wear.", ["#0c0c0e", "#c9a96e"], {
+  style("midnight_luxe", "Midnight luxe", "Near-black with gold type. For jewellery, perfume and evening wear.", ["#0c0c0e", "#c9a96e"], {
     background: "#0c0c0e", heading: "#f5f0e8", description: "#c9c2b6", accent: "#c9a96e",
     font: "bodoni", weight: 500, headingSize: 56, lineHeight: 1.05, letterSpacing: 0, highlightStyle: "italic", eyebrowStyle: "outline",
     photo: "left", ratio: "60_40", radius: 0, gap: 0,

@@ -3,6 +3,7 @@ import { CartModel, type Cart } from "../models/cart.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { roundMoney } from "../utils/money.js";
+import { checkPersonalText, lineSignature, variantSignature } from "../utils/personal-text.js";
 import { assertOptionsChosen } from "../utils/product-options.js";
 import { currentPrice } from "../utils/salePrices.js";
 import type { AddCartItemInput, UpdateCartItemInput } from "../validations/cart.validation.js";
@@ -72,12 +73,6 @@ const getSnapshotImage = (product: ProductDocument, variant?: ProductVariantSnap
   return product.images[0] ?? "";
 };
 
-const optionSignature = (selectedOptions: AddCartItemInput["selectedOptions"] = []) =>
-  selectedOptions
-    .map((option) => `${option.optionId}:${option.valueId}`)
-    .sort()
-    .join("|");
-
 const variantSnapshot = (variant: unknown): ProductVariantSnapshot => {
   const plain = typeof (variant as { toObject?: () => unknown }).toObject === "function"
     ? (variant as { toObject: () => ProductVariantSnapshot }).toObject()
@@ -91,7 +86,7 @@ const resolveSelectedVariant = (
   selectedOptions: SelectedOptionSnapshot[],
   selectedVariantId = ""
 ) => {
-  const signature = optionSignature(selectedOptions);
+  const signature = variantSignature(selectedOptions);
   const variants = Array.isArray(product.variants) ? product.variants.map((variant) => variantSnapshot(variant)) : [];
 
   if (!variants.length) return null;
@@ -109,6 +104,10 @@ const resolveSelectedVariant = (
 
   return variant;
 };
+
+/** One product can be in the bag twice, with two names engraved. They come from the same pile. */
+const countInCart = (cart: Cart, productId: string, variantId = "", except?: Cart["items"][number]) =>
+  cart.items.reduce((sum, item) => (item !== except && item.product.toString() === productId && (item.variantId ?? "") === variantId ? sum + item.quantity : sum), 0);
 
 const findCartItemIndex = (cart: Cart, productId: string, signature?: string) => {
   return cart.items.findIndex((item) => {
@@ -135,25 +134,25 @@ const getOrCreateCart = async (userId: string, isGuest = false) => {
 export const addProductToCart = async (userId: string, input: AddCartItemInput, { isGuest = false, capToStock = false }: CartOptions = {}) => {
   const product = await readProduct(input.product);
   assertOptionsChosen(product, input.selectedOptions);
-  const selectedVariant = resolveSelectedVariant(product, input.selectedOptions, input.selectedVariantId);
+  const selectedOptions = checkPersonalText(product, input.selectedOptions);
+  const selectedVariant = resolveSelectedVariant(product, selectedOptions, input.selectedVariantId);
   // After the checks, so a refused product does not leave an empty bag behind.
   const cart = await getOrCreateCart(userId, isGuest);
-  const signature = optionSignature(input.selectedOptions);
+  const signature = lineSignature(selectedOptions);
   const existingItem = cart.items.find((item) => item.product.toString() === input.product && item.optionSignature === signature);
-  const alreadyInCart = existingItem?.quantity ?? 0;
+  const alreadyInCart = countInCart(cart, input.product, selectedVariant?.id);
   const stock = selectedVariant?.stock ?? product.stock;
   const quantity = capToStock ? Math.min(input.quantity, stock - alreadyInCart) : input.quantity;
   if (quantity <= 0) return cart;
-  const nextQuantity = alreadyInCart + quantity;
 
-  ensureStockAvailable(stock, nextQuantity, product.name);
+  ensureStockAvailable(stock, alreadyInCart + quantity, product.name);
 
   if (existingItem) {
-    existingItem.quantity = nextQuantity;
+    existingItem.quantity += quantity;
     existingItem.price = currentPrice(product, selectedVariant);
     existingItem.name = product.name;
     existingItem.image = getSnapshotImage(product, selectedVariant);
-    (existingItem as unknown as { selectedOptions: AddCartItemInput["selectedOptions"] }).selectedOptions = input.selectedOptions;
+    (existingItem as unknown as { selectedOptions: AddCartItemInput["selectedOptions"] }).selectedOptions = selectedOptions;
     existingItem.optionSignature = signature;
     existingItem.variantId = selectedVariant?.id ?? "";
     existingItem.variantTitle = selectedVariant?.title ?? "";
@@ -167,7 +166,7 @@ export const addProductToCart = async (userId: string, input: AddCartItemInput, 
       price,
       quantity,
       total: price * quantity,
-      selectedOptions: input.selectedOptions,
+      selectedOptions,
       optionSignature: signature,
       variantId: selectedVariant?.id ?? "",
       variantTitle: selectedVariant?.title ?? "",
@@ -190,7 +189,7 @@ const refreshPrices = (cart: Cart) => {
     const product = item.product as unknown as PricedCartProduct | null;
     if (!product) continue;
     const variants = product.variants ?? [];
-    const variant = variants.find(({ id, optionSignature }) => (item.variantId && id === item.variantId) || optionSignature === (item.optionSignature ?? ""));
+    const variant = variants.find(({ id, optionSignature }) => (item.variantId && id === item.variantId) || optionSignature === variantSignature(item.selectedOptions));
     // This size is gone: checkout says so.
     if (variants.length && !variant) continue;
     const price = currentPrice(product, variant);
@@ -243,7 +242,7 @@ export const updateCartItemQuantity = async (
     }
 
     const selectedVariant = resolveSelectedVariant(product, item.selectedOptions ?? [], item.variantId);
-    ensureStockAvailable(selectedVariant?.stock ?? product.stock, input.quantity, product.name);
+    ensureStockAvailable(selectedVariant?.stock ?? product.stock, countInCart(cart, productId, selectedVariant?.id, item) + input.quantity, product.name);
 
     item.quantity = input.quantity;
     item.price = currentPrice(product, selectedVariant);

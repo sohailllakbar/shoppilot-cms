@@ -205,6 +205,9 @@ const run = async () => {
     ]);
     const accepted = pointing.map((answer, index) => `${index}:${answer.status}`).filter((text) => !/:(400|404)$/.test(text));
     assert(accepted.length === 0, `nothing can be made that points at the other store's records ${accepted.join(" ")}`);
+    const ownCategory = idIn(await b.call("POST", "/api/categories", { name: "Own", slug: "own" }));
+    const withForeign = await b.call("POST", "/api/products", { name: "Own product", slug: "own-product", category: ownCategory, price: 10, stock: 1, sku: "OWN-1", goesWith: [ids.products] });
+    assert(withForeign.status === 201 && !withForeign.text.includes(ids.products!) && !withForeign.text.includes(secret), "a product cannot be shown beside one of the other store");
     await untouched("and the first store is still exactly the same");
   } finally {
     await Promise.all([removeTestStore(a.store), removeTestStore(b.store)]);

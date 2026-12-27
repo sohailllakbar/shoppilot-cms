@@ -218,8 +218,8 @@ export const heroStylePresets: HeroStylePreset[] = [
   },
   {
     id: "high_fashion",
-    name: "High fashion",
-    description: "Centered Bodoni italic, glass panel, couture feel.",
+    name: "Tall and elegant",
+    description: "A tall, thin heading in the middle, on a glass panel.",
     apply: (config) =>
       restyle(config, (draft) => {
         draft.typography.fontFamily = "bodoni";

@@ -95,7 +95,7 @@ export default function ContactPage() {
 
   return (
     <>
-      <PageBanner title="Contact us" description="A question, an order, or a size you are not sure about: write to us." />
+      <PageBanner title="Contact us" description="A question about a product or an order? Write to us." />
 
       <section className="mx-auto grid max-w-[1080px] gap-12 px-4 pb-14 pt-4 sm:px-6 sm:pb-20 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16">
         <form onSubmit={submitContact} className="min-w-0 space-y-3">
@@ -112,7 +112,7 @@ export default function ContactPage() {
           <button disabled={isSaving} className="btn btn-primary w-full sm:w-auto sm:px-12">{isSaving ? "Sending…" : "Send"}</button>
         </form>
 
-        <aside className="h-fit rounded-box bg-[#f5f3ef] p-5 sm:p-7 lg:sticky lg:top-[calc(var(--header-height,5rem)+1.5rem)]">
+        <aside className="h-fit rounded-box bg-soft p-5 sm:p-7 lg:sticky lg:top-[calc(var(--header-height,5rem)+1.5rem)]">
           <h2 className="heading text-xl">Other ways to reach us</h2>
           <ul className="mt-4 space-y-1 text-[15px] text-slate-950">
             {settings.storePhone ? <Way icon="phone"><a href={`tel:${settings.storePhone.replace(/[^\d+]/g, "")}`} className={wayLink}>{settings.storePhone}</a></Way> : null}

@@ -470,7 +470,7 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
       <WidePhoto src={desktopImage} phoneSrc={mobileImage} pictureClassName="block h-full w-full" alt={hero.media.imageAlt || hero.content.title || "Store hero"} className={`block h-full w-full bg-slate-100 ${imageFitClass}`} style={{ objectPosition: heroObjectPosition(hero) }} decoding="async" fetchPriority="high" />
     );
     return (
-      <section className={`bg-white ${isFullWidth ? "w-full overflow-hidden" : ""} ${sectionPadding} ${deviceVisibilityClass(hero.deviceVisibility)}`}>
+      <section className={`bg-page ${isFullWidth ? "w-full overflow-hidden" : ""} ${sectionPadding} ${deviceVisibilityClass(hero.deviceVisibility)}`}>
         {hasPhoneBanner ? (
           <style>{"@media (max-width:640px){.hb-phone-natural{aspect-ratio:auto!important;max-height:none!important}.hb-phone-natural img{height:auto!important;object-fit:contain!important}}"}</style>
         ) : null}
@@ -506,7 +506,7 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
     if (!sideImage) return <PlainHero hero={hero} />;
     const imageFirst = hero.media.sideImagePosition === "left";
     return (
-      <section className={`bg-white ${deviceVisibilityClass(hero.deviceVisibility)}`}>
+      <section className={`bg-page ${deviceVisibilityClass(hero.deviceVisibility)}`}>
         <div className="mx-auto grid max-w-7xl gap-0 px-4 py-6 sm:px-6 md:grid-cols-2 lg:px-8 xl:max-w-[90rem]">
           <div className={`${imageFirst ? "md:order-1" : "md:order-2"} overflow-hidden rounded-3xl bg-slate-100`}>
             <WidePhoto src={sideImage} sizes="(min-width: 768px) 50vw, 100vw" fetchPriority="high" alt={hero.media.imageAlt || hero.content.title} className={`h-[420px] w-full md:h-[480px] lg:h-[560px] xl:h-[620px] 2xl:h-[680px] ${heroObjectFit(hero)}`} style={{ objectPosition: heroObjectPosition(hero) }} />

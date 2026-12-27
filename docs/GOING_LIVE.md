@@ -76,10 +76,12 @@ This is the platform admin, who can open every shop. Do not share it. The first 
 ## 6. Make the shop
 
 1. Sign in to the admin and open **Client stores**.
-2. Under **Create New Store**, type the name and the short name (**Slug**), for example `noor`. The short name is part of the address, so choose it well.
-3. Choose the plan. **Free** stops at 25 products and 2 team members, **Starter** at 200 and 5, **Pro** has no limit.
-4. Fill in the owner's name, email and first password, and press **Create Store**. The owner gets these by email when `SMTP_` is set. If not, copy them now: they are shown once.
-5. One shop only: open it, copy the last part of the address in your browser, and put it in `DEFAULT_STORE_ID`. Start the API again.
+2. Press **Open a new shop**. Choose what it sells, and then a look.
+3. Type the name, the web address (for example `noor`; it cannot be changed later), the country, and the name and email of the owner. The plan is under **More choices**: **Free** stops at 25 products and 2 people, **Starter** at 200 and 5, **Pro** has no limit.
+4. Press **Open the shop**. A few seconds later it is there, with sample products and a finished home page. The password of the owner is made for you. The owner gets it by email when `SMTP_` is set. If not, copy it now: you see it only once.
+5. One shop only: press **Plan and people**, copy the last part of the address in your browser, and put it in `DEFAULT_STORE_ID`. Start the API again.
+
+Nobody can order the samples. The shop takes orders when the owner has taken them away and switched ordering on.
 
 The rest is the owner's work. Give them [the owner's guide](OWNER_GUIDE.md). Their dashboard shows what is still missing.
 

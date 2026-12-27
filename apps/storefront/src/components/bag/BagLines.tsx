@@ -13,7 +13,7 @@ export function BagLines({ used, isLarge = false }: { used: UsedBag; isLarge?: b
     <div>
       {error ? <div className="pt-4"><Notice tone="bad">{error}</Notice></div> : null}
       {removed ? (
-        <p role="status" className="mt-4 flex flex-wrap items-center justify-between gap-x-4 rounded-box bg-[#f5f3ef] px-4 py-1 text-sm text-slate-800">
+        <p role="status" className="mt-4 flex flex-wrap items-center justify-between gap-x-4 rounded-box bg-soft px-4 py-1 text-sm text-slate-800">
           <span className="py-2">{removed.isInWishlist ? `${removed.line.name} is in your wishlist now.` : `${removed.line.name} is out of your bag.`}</span>
           <button type="button" disabled={busy === "undo"} onClick={() => void undo()} className="link-quiet underline">Undo</button>
         </p>
@@ -28,7 +28,7 @@ export function BagLines({ used, isLarge = false }: { used: UsedBag; isLarge?: b
 function Line({ line, used, isLarge }: { line: BagLine; used: UsedBag; isLarge: boolean }) {
   const isBusy = used.busy === lineKey(line);
   const slug = used.slugOf(line);
-  const photo = <StorePhoto src={line.image} widths={[160, 320]} defaultWidth={isLarge ? 320 : 160} sizes={isLarge ? "(min-width: 640px) 136px, 96px" : "88px"} alt="" className="aspect-[var(--card-ratio)] w-full rounded-photo bg-slate-100 object-cover" />;
+  const photo = <StorePhoto src={line.image} widths={[160, 320]} defaultWidth={isLarge ? 320 : 160} sizes={isLarge ? "(min-width: 640px) 136px, 96px" : "88px"} alt="" className="aspect-[var(--card-ratio)] w-full rounded-thumb bg-slate-100 object-cover" />;
   const step = "grid h-11 w-10 place-items-center text-slate-800 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-950 disabled:text-slate-300 disabled:hover:bg-transparent";
   const quiet = "min-h-11 text-sm text-slate-600 underline underline-offset-4 transition-colors hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950";
 

@@ -15,7 +15,6 @@ import {
   SlidersHorizontal,
   Smartphone,
   Truck,
-  WandSparkles,
   LayoutGrid
 } from "lucide-react";
 import Link from "next/link";
@@ -56,7 +55,6 @@ import {
   type ProductPageTrustBlockIcon,
   type ProductPageTrustBlockId,
   type ProductPageTrustBlockLayout,
-  type ProductType,
   type PurchaseButtonLayout,
   type PurchaseButtonSize,
   type RelatedLayout,
@@ -96,66 +94,6 @@ const styleOptions: Array<{ id: Template; title: string; description: string }> 
   { id: "balanced", title: "Classic", description: "Balanced product media and buying column for most stores." },
   { id: "editorial", title: "Editorial", description: "Larger gallery presence for visual catalogs and premium brands." },
   { id: "compact", title: "Minimal", description: "Tighter content layout for practical retail and smaller catalogs." }
-];
-
-const productTypes: Array<{ id: ProductType; title: string; description: string; fields: Partial<ProductPageForm> }> = [
-  {
-    id: "general",
-    title: "Mixed fashion",
-    description: "Safe defaults for boutiques with clothing, shoes, bags, and accessories.",
-    fields: { productPageDefaultProductType: "general", productPageShowSizeGuide: false, productPageShowCareInfo: false, productPageShowShippingInfo: true }
-  },
-  {
-    id: "clothing",
-    title: "Fashion",
-    description: "Size, color, fit help, care, returns, and support.",
-    fields: {
-      productPageDefaultProductType: "clothing",
-      productPageShowSizeGuide: true,
-      productPageSizeGuideLabel: "Size guide",
-      productPageShowCareInfo: true,
-      productPageCareInfoTitle: "Care instructions",
-      productPageCareInfoText: "Follow the product label and handle delicate materials with care.",
-      productPageShowShippingInfo: true
-    }
-  },
-  {
-    id: "shoes",
-    title: "Shoes",
-    description: "Shoe sizing, color options, fit support, and delivery.",
-    fields: {
-      productPageDefaultProductType: "shoes",
-      productPageShowSizeGuide: true,
-      productPageSizeGuideLabel: "Shoe size guide",
-      productPageShowCareInfo: true,
-      productPageCareInfoTitle: "Fit and care",
-      productPageCareInfoText: "Check the size guide before ordering and clean according to the material."
-    }
-  },
-  {
-    id: "handbag",
-    title: "Bags and accessories",
-    description: "Color, product notes, material care, and support.",
-    fields: {
-      productPageDefaultProductType: "handbag",
-      productPageShowSizeGuide: false,
-      productPageShowCareInfo: true,
-      productPageCareInfoTitle: "Material and care",
-      productPageCareInfoText: "Store carefully and avoid overloading delicate straps, trims, and hardware."
-    }
-  },
-  {
-    id: "accessories",
-    title: "Jewellery / cosmetics",
-    description: "Simple options, care text, delivery, and support.",
-    fields: {
-      productPageDefaultProductType: "accessories",
-      productPageShowSizeGuide: false,
-      productPageShowCareInfo: true,
-      productPageCareInfoTitle: "Product care",
-      productPageCareInfoText: "Keep the item dry, clean, and stored safely when not in use."
-    }
-  }
 ];
 
 export function ProductDetailBuilderClient() {
@@ -392,7 +330,7 @@ export function ProductDetailBuilderClient() {
                       <VisualOptionCard selected={form.productPageMediaLayout === "grid"} title="All photos, large" description="Every photo in two columns, while name, price and button stay in sight. Good for clothes with many photos." icon={<LayoutGrid className="h-5 w-5" />} onClick={() => mergeForm({ productPageMediaLayout: "grid", productPageShowThumbnails: true })} />
                     </div>
                     <div className="mt-5 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
-                      <SelectField label="Image aspect ratio" value={form.productPageImageAspectRatio} onChange={(value) => updateForm("productPageImageAspectRatio", value as ImageAspectRatio)} options={[["portrait", "Portrait 4:5"], ["square", "Square 1:1"], ["landscape", "Landscape 4:3"], ["natural", "Natural / original"]]} />
+                      <SelectField label="Image aspect ratio" value={form.productPageImageAspectRatio} onChange={(value) => updateForm("productPageImageAspectRatio", value as ImageAspectRatio)} options={[["portrait", "Same as on the product cards"], ["square", "Square 1:1"], ["landscape", "Landscape 4:3"], ["natural", "Natural / original"]]} />
                       <SelectField label="Image fit" value={form.productPageImageFit} onChange={(value) => updateForm("productPageImageFit", value as ImageFit)} options={[["cover", "Cover frame"], ["contain", "Contain full image"]]} />
                       <SelectField label="Zoom behavior" value={form.productPageZoomMode} onChange={(value) => updateForm("productPageZoomMode", value as ZoomMode)} options={[["hover", "Hover zoom + lightbox"], ["click", "Click lightbox only"], ["disabled", "Disabled"]]} />
                       <SelectField label="Badge position" value={form.productPageBadgePosition} onChange={(value) => updateForm("productPageBadgePosition", value as BadgePosition)} options={[["top_left", "Top left"], ["top_right", "Top right"], ["bottom_left", "Bottom left"], ["bottom_right", "Bottom right"]]} />
@@ -436,20 +374,8 @@ export function ProductDetailBuilderClient() {
                     <SupportNote>Buy Now adds the selected product to the cart first, then sends the customer to checkout. If the customer is not signed in, the normal account message is shown.</SupportNote>
                   </BuilderSection>
 
-                  <BuilderSection id="options" active={activeSection === "options"} title="Product Options" description="Select a product behavior preset. The storefront renders size, color, and option controls only when the product actually has that data.">
-                    <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-                      {productTypes.map((option) => (
-                        <VisualOptionCard
-                          key={option.id}
-                          selected={form.productPageDefaultProductType === option.id}
-                          title={option.title}
-                          description={option.description}
-                          icon={<WandSparkles className="h-5 w-5" />}
-                          onClick={() => mergeForm(option.fields)}
-                        />
-                      ))}
-                    </div>
-                    <div className="mt-5 grid gap-4 md:grid-cols-2">
+                  <BuilderSection id="options" active={activeSection === "options"} title="Product Options" description="Sizes, colours and other choices show by themselves when a product has them. Here you decide about the size guide.">
+                    <div className="grid gap-4 md:grid-cols-2">
                       <TextField label="Size guide label" value={form.productPageSizeGuideLabel} onChange={(value) => updateForm("productPageSizeGuideLabel", value)} />
                       <TextField label="Size guide URL" value={form.productPageSizeGuideUrl} onChange={(value) => updateForm("productPageSizeGuideUrl", value)} placeholder="/pages/size-guide or https://..." />
                     </div>
@@ -522,7 +448,7 @@ export function ProductDetailBuilderClient() {
                       <ToggleTile title="Show price" checked={form.productPageRelatedShowPrice} onChange={(value) => updateForm("productPageRelatedShowPrice", value)} />
                       <ToggleTile title="Show wishlist heart" checked={form.productPageRelatedShowWishlist} onChange={(value) => updateForm("productPageRelatedShowWishlist", value)} />
                     </div>
-                    <SupportNote>Same category is best for fashion outfits and accessories. Featured/latest are useful when a product has too few category matches.</SupportNote>
+                    <SupportNote>The same category is best for most shops. Featured/latest are useful when a product has too few category matches.</SupportNote>
                   </BuilderSection>
 
                   <BuilderSection id="mobile" active={activeSection === "mobile"} title="Mobile Experience" description="Keep the buying experience fast and touch-friendly on phones and tablets.">

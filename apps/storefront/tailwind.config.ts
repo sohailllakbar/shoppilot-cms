@@ -23,16 +23,19 @@ const config: Config = {
   theme: {
     extend: {
       minHeight: heroBandMinHeights,
-      // The store's own colours from Settings; see src/lib/brand.ts.
+      // The look and the colours of the store: see the top of src/index.css and src/lib/look.ts.
       colors: {
+        slate: Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((step) => [step, `rgb(var(--grey-${step}) / <alpha-value>)`])),
+        page: "rgb(var(--page) / <alpha-value>)",
+        soft: "rgb(var(--soft) / <alpha-value>)",
+        "photo-ground": "rgb(var(--photo-ground) / <alpha-value>)",
         brand: { DEFAULT: "rgb(var(--brand) / <alpha-value>)", hover: "rgb(var(--brand-hover) / <alpha-value>)", ink: "rgb(var(--brand-ink) / <alpha-value>)" },
         "on-brand": "rgb(var(--on-brand) / <alpha-value>)",
         accent: "rgb(var(--accent) / <alpha-value>)",
         "on-accent": "rgb(var(--on-accent) / <alpha-value>)"
       },
-      // The look of the store: see the top of src/index.css.
       fontFamily: { sans: "var(--font-text)", heading: "var(--font-heading)" },
-      borderRadius: { control: "var(--radius-control)", box: "var(--radius-box)", photo: "var(--radius-photo)" }
+      borderRadius: { button: "var(--radius-button)", control: "var(--radius-control)", box: "var(--radius-box)", photo: "var(--radius-photo)", thumb: "min(var(--radius-photo), 8px)" }
     }
   },
   plugins: []

@@ -10,9 +10,11 @@ import { Area, Input, RowButton, Toggle } from "../components/simpleForm";
 import { ApiClientError, apiFetch, getApiErrorMessage } from "../lib/api";
 import { useLeaveWarning } from "../lib/useLeaveWarning";
 import { useMoney } from "../lib/useMoney";
-import { DetailsSection } from "./DetailsSection";
+import { useStoreType } from "../lib/useStoreType";
+import { DetailsSection, textOf } from "./DetailsSection";
+import { ExtrasSection } from "./ExtrasSection";
 import { OptionsSection, inputClass } from "./OptionsSection";
-import { changesPayload, emptyProductForm, findProblem, formFromProduct, newSlug, otherSlug, productPayload, slugify, splitList, usesRows, type Problem, type ProductForm as Form } from "./productData";
+import { changesPayload, choicesTitle, emptyProductForm, findProblem, formFromProduct, newSlug, otherSlug, productPayload, slugify, splitList, usesRows, type Problem, type ProductForm as Form } from "./productData";
 import type { Category, CategoryListResponse, Product, ProductDetailResponse } from "./types";
 
 /** Adds a product, or changes one when `product` is given. */
@@ -20,6 +22,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
   const toast = useAdminToast();
   const router = useRouter();
   const { symbol, formatMoney } = useMoney();
+  const type = useStoreType();
   const [form, setForm] = useState<Form>(() => (product ? formFromProduct(product) : emptyProductForm()));
   const [categories, setCategories] = useState<Category[] | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -31,7 +34,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
   const change = (patch: Partial<Form>) => {
     setForm((current) => ({ ...current, ...patch }));
     setIsDirty(true);
-    if (problem && problem.field in patch) setProblem(null);
+    if (problem && (problem.field in patch || problem.field === "extras")) setProblem(null);
   };
 
   useEffect(() => {
@@ -104,7 +107,8 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
     }
     setIsWriting(true);
     try {
-      const keyFeatures = [...splitList(form.tags), ...form.options.flatMap((option) => option.choices.map((choice) => choice.label))].slice(0, 20);
+      const facts = form.attributes.map((attribute) => `${attribute.label}: ${textOf(attribute)}`).filter((fact) => fact.length <= 80 && !fact.endsWith(": "));
+      const keyFeatures = [...facts, ...splitList(form.tags), ...form.options.flatMap((option) => option.choices.map((choice) => choice.label))].slice(0, 20);
       const response = await apiFetch<Pick<Form, "shortDescription" | "description" | "metaTitle" | "metaDescription">>("/api/products/ai/copy", { method: "POST", body: JSON.stringify({ productName: form.name, category: categories?.find((item) => item._id === form.category)?.name, keyFeatures, price: form.price ? Number(form.price) : undefined }) });
       if (response.data) {
         change(response.data);
@@ -134,8 +138,8 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
       </Section>
 
       <Section title="Name and price">
-        <Field name="name" problem={messageFor("name")}><Input label="Name" placeholder="For example: Embroidered lawn suit" value={form.name} onChange={(name) => change({ name })} /></Field>
-        <Field name="category" problem={messageFor("category")}><CategoryField categories={categories} value={form.category} onChange={(category) => change({ category })} onCreated={(category) => { setCategories((current) => [...(current ?? []), category]); change({ category: category._id }); }} /></Field>
+        <Field name="name" problem={messageFor("name")}><Input label="Name" placeholder={`For example: ${type.productExample}`} value={form.name} onChange={(name) => change({ name })} /></Field>
+        <Field name="category" problem={messageFor("category")}><CategoryField example={type.categoryExamples[0] ?? ""} categories={categories} value={form.category} onChange={(category) => change({ category })} onCreated={(category) => { setCategories((current) => [...(current ?? []), category]); change({ category: category._id }); }} /></Field>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field name="price" problem={messageFor("price")}><Input numeric label={`Price (${symbol})`} value={form.price} onChange={(value) => change({ price: value })} /></Field>
           <Field name="discountPrice" problem={messageFor("discountPrice")}><Input numeric label={product?.sale ? `Its own sale price (${symbol}, optional)` : `Sale price (${symbol}, optional)`} hint={product?.sale ? (form.discountPrice ? "It has this price again when the sale is over." : "Empty: after the sale it has its normal price again.") : saving ? `Shoppers pay ${formatMoney(salePrice)} and save ${saving}%.` : "Leave this empty when there is no sale."} value={form.discountPrice} onChange={(value) => change({ discountPrice: value })} /></Field>
@@ -149,8 +153,8 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
         </p>
       ) : null}
 
-      <Section title="Sizes, colours and stock" text="Tap what you sell. Leave this empty if there is only one kind, like a bag.">
-        <Field name="options" problem={messageFor("options")}><OptionsSection form={form} onChange={change} /></Field>
+      <Section title={choicesTitle(type)} text="Tap what you sell. Leave this empty if there is only one kind.">
+        <Field name="options" problem={messageFor("options")}><OptionsSection type={type} form={form} onChange={change} /></Field>
         {usesRows(form) ? null : <Field name="stock" problem={messageFor("stock")}><Input numeric label="How many do you have?" placeholder="0" value={form.stock} onChange={(stock) => change({ stock })} /></Field>}
       </Section>
 
@@ -158,7 +162,14 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
         <div><RowButton disabled={isWriting} onClick={() => void writeText()}>{isWriting ? "Writing…" : "Write it for me (AI)"}</RowButton></div>
         <Area label="In short" hint="One or two sentences, shown next to the price." value={form.shortDescription} onChange={(shortDescription) => change({ shortDescription })} />
         <Area label="Everything about it" value={form.description} onChange={(description) => change({ description })} />
-        <DetailsSection attributes={form.attributes} onChange={(attributes) => change({ attributes })} />
+      </Section>
+
+      <Section title="What shoppers ask" text="Your answers stand on the product page, and shoppers can filter by most of them. Skip what does not fit: it stays hidden.">
+        <DetailsSection facts={type.facts} attributes={form.attributes} onChange={(attributes) => change({ attributes })} />
+      </Section>
+
+      <Section title="More for its page" text="Only if it helps to sell this product. Most products do not need these.">
+        <Field name="extras" problem={messageFor("extras")}><ExtrasSection type={type} form={form} onChange={change} /></Field>
       </Section>
 
       <details className="group rounded-3xl border border-zinc-800 bg-zinc-950">
@@ -213,7 +224,7 @@ function Field({ name, problem, children }: { name: Problem["field"]; problem: s
 }
 
 /** Choose a category, or make one without leaving the page. */
-function CategoryField({ categories, value, onChange, onCreated }: { categories: Category[] | null; value: string; onChange: (id: string) => void; onCreated: (category: Category) => void }) {
+function CategoryField({ example, categories, value, onChange, onCreated }: { example: string; categories: Category[] | null; value: string; onChange: (id: string) => void; onCreated: (category: Category) => void }) {
   const id = useId();
   const [name, setName] = useState<string | null>(null);
   const [isAdding, setIsAdding] = useState(false);
@@ -248,7 +259,7 @@ function CategoryField({ categories, value, onChange, onCreated }: { categories:
           <input
             id={id}
             maxLength={120}
-            placeholder="For example: Women"
+            placeholder={`For example: ${example}`}
             value={name ?? ""}
             onChange={(event) => setName(event.target.value)}
             onKeyDown={(event) => {

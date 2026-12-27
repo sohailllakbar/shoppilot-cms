@@ -26,10 +26,6 @@ export type StoreListResponse = {
   pagination: Pagination;
 };
 
-export type StoreDetailResponse = {
-  store: Store;
-};
-
 export type StaffTier = "owner" | "manager" | "staff" | "viewer";
 
 export type StoreAdmin = {

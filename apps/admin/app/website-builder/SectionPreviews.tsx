@@ -80,7 +80,7 @@ export function ProductRowPreview({
   return (
     <DevicePreviewFrame device={device} chrome={false}>
       {() => (
-        <div style={{ containerType: "inline-size", background: "#ffffff", color: "#0f172a", fontFamily: "'DM Sans Variable',ui-sans-serif,system-ui,sans-serif", padding: isPhone ? "48px 12px" : device === "tablet" ? "64px 24px" : "80px 32px" }}>
+        <div style={{ containerType: "inline-size", background: "rgb(var(--page))", color: "rgb(var(--grey-900))", padding: isPhone ? "48px 12px" : device === "tablet" ? "64px 24px" : "80px 32px" }}>
           <div style={{ position: "relative" }}>
             <SectionHeading {...heading} />
             {linkText && !isPhone ? <span style={{ position: "absolute", right: 0, bottom: 4, fontSize: 14, fontWeight: 500, textDecoration: "underline", textUnderlineOffset: 4 }}>{linkText}</span> : null}
@@ -90,14 +90,14 @@ export function ProductRowPreview({
               const savings = savingsText(product.price, product.discountPrice);
               return (
                 <div key={product._id} style={{ minWidth: 0 }}>
-                  <div style={{ position: "relative", aspectRatio: "3 / 4", overflow: "hidden", background: "#f4f4f3" }}>
+                  <div style={{ position: "relative", aspectRatio: "var(--card-ratio)", overflow: "hidden", borderRadius: "var(--radius-photo)", background: "rgb(var(--photo-ground))" }}>
                     {product.images[0] ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={product.images[0]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     ) : null}
                     <div style={{ position: "absolute", left: 12, top: 12, display: "grid", gap: 4, justifyItems: "start", fontSize: 11, fontWeight: 600, lineHeight: "16px" }}>
-                      {product.saleLabel ? <span style={{ background: "#111827", color: "#ffffff", padding: "4px 8px", borderRadius: 2 }}>{product.saleLabel}</span> : null}
-                      {savings ? <span style={{ background: "#ffffff", color: "#b91c1c", padding: "4px 8px", borderRadius: 2 }}>{savings}</span> : null}
+                      {product.saleLabel ? <span style={{ background: "rgb(var(--accent))", color: "rgb(var(--on-accent))", padding: "4px 8px", borderRadius: "var(--radius-control)" }}>{product.saleLabel}</span> : null}
+                      {savings ? <span style={{ background: "#ffffff", color: "#b91c1c", padding: "4px 8px", borderRadius: "var(--radius-control)" }}>{savings}</span> : null}
                     </div>
                     {showHeart ? <Round place={{ right: 8, top: 8 }} path="M20.8 5.6a5.5 5.5 0 0 0-7.8 0L12 6.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 22l7.8-7.6 1-1a5.5 5.5 0 0 0 0-7.8Z" /> : null}
                     {showQuickAdd && isPhone ? <Round place={{ right: 8, bottom: 8 }} path="M12 5v14M5 12h14" /> : null}

@@ -315,7 +315,7 @@ function ReviewFields({ review, products, onSave, onCancel }: { review?: Review;
         </div>
       </fieldset>
       <Area label="What the customer said" value={form.comment} onChange={(value) => update("comment", value)} />
-      <Input label="Short title (optional)" value={form.title} onChange={(value) => update("title", value)} placeholder="Beautiful fabric" />
+      <Input label="Short title (optional)" value={form.title} onChange={(value) => update("title", value)} placeholder="Just as in the photo" />
       <div className="grid gap-5 sm:grid-cols-2">
         <Input label="Customer's name" value={form.customerName} onChange={(value) => update("customerName", value)} />
         <Input label="Customer's email" hint="Only you see it." value={form.customerEmail} onChange={(value) => update("customerEmail", value)} />
