@@ -128,7 +128,7 @@ export function CatalogPageShell({
       >
         {context === "search" ? (
           <Form action="/search" className="mt-5 flex w-full max-w-xl">
-            <input name="q" type="search" aria-label="Search products" defaultValue={params.q || ""} placeholder="What are you looking for?" className="min-h-[3.25rem] min-w-0 flex-1 rounded-l-control border border-r-0 border-slate-400 bg-white px-4 text-[15px] text-slate-950 outline-none placeholder:text-slate-500 focus:border-slate-950" />
+            <input name="q" type="search" aria-label="Search products" defaultValue={params.q || ""} placeholder="Name, colour or category" className="min-h-[3.25rem] min-w-0 flex-1 rounded-l-control border border-r-0 border-slate-400 bg-white px-4 text-[15px] text-slate-950 outline-none placeholder:text-slate-500 focus:border-slate-950" />
             <button className="btn btn-primary rounded-l-none">Search</button>
           </Form>
         ) : null}

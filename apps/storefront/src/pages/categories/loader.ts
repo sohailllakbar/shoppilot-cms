@@ -1,12 +1,11 @@
 import { loadStorefrontApi, type Category } from "../../lib/storefront";
 
-export type CategoryWithCount = Category & {
-  productCount: number;
+export type CategoryWithPhoto = Category & {
   featuredImage: string;
 };
 
 export type CategoriesLoaderData = {
-  categories: CategoryWithCount[];
+  categories: CategoryWithPhoto[];
 };
 
 export async function categoriesLoader(): Promise<CategoriesLoaderData> {
@@ -15,7 +14,6 @@ export async function categoriesLoader(): Promise<CategoriesLoaderData> {
   return {
     categories: items.map((category) => ({
       ...category,
-      productCount: category.liveProductCount ?? 0,
       featuredImage: category.coverImage || category.image || ""
     }))
   };

@@ -93,9 +93,9 @@ Where a big platform stays ahead (card payments in many countries, thousands of 
 | [ ] | **24. Real fonts and one text style.** Today the store asks for a font it never loads, and shouts in very heavy capital letters. | Every page uses a font that is really loaded, from a few fixed sizes and weights. No layout jump while it loads. |
 | [x] | **25. Product photos without cut corners.** Clean, straight small photos beside the big one, the chosen one clear, the others calm. | No dark or cut corner at any size, with 1, 2, 6 and 12 photos, on phone, tablet and computer. |
 | [x] | **26. The right side of the product page.** Name, price, choices, button, promises and details, in a calm order with air between them. | Beside the benchmark store, ours reads at least as well. The button stays on the first screen. |
-| [ ] | **27. Checkout.** Two clear halves, numbered steps, easy fields, the bag always in sight, and a reason to trust. | A guest orders on a phone in under a minute with no field unclear, and it looks like the shop, not like a form. |
-| [ ] | **28. Sign in and account.** A photo of the shop beside the form, the good reasons to have an account, a friendly account home. | Sign in, create account, forgot and new password, and the account pages are one family. |
-| [ ] | **29. Bag, thank you, order tracking, wishlist, contact.** The same style as the product page. | No page is left in the old style, checked side by side on three sizes. |
+| [x] | **27. Checkout.** Two clear halves, three short parts, easy fields, the bag always in sight, and a reason to trust. | A guest orders on a phone in under a minute with no field unclear, and it looks like the shop, not like a form. |
+| [x] | **28. Sign in and account.** A photo of the shop beside the form, the good reasons to have an account, a friendly account home. | Sign in, create account, forgot and new password, and the account pages are one family. |
+| [x] | **29. Bag, thank you, order tracking, wishlist, contact.** The same style as the product page. | No page is left in the old style, checked side by side on three sizes. |
 | [ ] | **30. Product cards, lists, top and bottom of the page.** Quieter labels, better photos, calmer menu. | A list of products looks like a magazine page, and the main photo still shows in under 2.5 s on a simulated phone. |
 
 Added the same day, after a walk through nine very good stores, from the home page to checkout
@@ -105,7 +105,7 @@ Added the same day, after a walk through nine very good stores, from the home pa
 | --- | --- | --- |
 | [x] | **53. The home page.** One text style, categories without a hole, more air, promises in one quiet line. | On three sizes, no section looks as if it came from another shop. |
 | [x] | **54. Gentle movement.** Photos and titles come up softly while scrolling; a photo grows a little under the mouse. | It never delays reading, stops for people who want less motion, and needs no extra package. |
-| [ ] | **55. The list of products.** A photo as heading, category buttons, colour dots that change the photo, the fact that counts, a heart that is always there. | A shopper on a phone gets from one category to the next with one tap. |
+| [x] | **55. The list of products.** A photo as heading, category buttons, colour dots that change the photo, a heart that is always there. (The fact that counts, such as the metal or the size, comes with task 32.) | A shopper on a phone gets from one category to the next with one tap. |
 | [x] | **56. A wishlist without an account.** Kept on the device, and moved into the account at sign-in. | The heart works for everybody at the first tap, and nothing is lost at sign-in. |
 | [ ] | **57. New blocks for the home page.** A running line of promises, "shop by need", before and after with a slider, a story with photo and text side by side. | An owner adds each one in the admin and sees it before saving. |
 

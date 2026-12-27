@@ -1,8 +1,7 @@
 import { ask } from "@shoppilot/shared/ask";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { notifyCartUpdated } from "../../components/CartActionLink";
-import { notifyCartAdded } from "../../components/miniCartEvents";
+import { notifyCartAdded, notifyCartUpdated } from "../../lib/bagEvents";
 import { openQuickAdd } from "../../components/quickAddEvents";
 import { PageBanner } from "../../components/PageBanner";
 import { ProductCard } from "../../components/ProductCard";

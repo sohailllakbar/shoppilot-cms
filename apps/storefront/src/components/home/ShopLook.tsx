@@ -53,9 +53,9 @@ export function ShopLook({ section, heading, currency }: { section: PageSection;
                   <StorePhoto src={productImage(open)} alt="" className="h-16 w-12 shrink-0 object-cover" />
                   <div className="min-w-0 flex-1">
                     <Link to={`/products/${open.slug}`} className="block truncate py-1 text-sm font-medium text-slate-950 hover:underline">{open.name}</Link>
-                    <p className="text-sm font-semibold text-slate-950">{formatMoney(open.discountPrice ?? open.price, currency)}</p>
+                    <p className="text-sm text-slate-950">{formatMoney(open.discountPrice ?? open.price, currency)}</p>
                   </div>
-                  <button type="button" disabled={open.stock <= 0} aria-label={open.stock > 0 ? `Add ${open.name} to bag` : undefined} onClick={() => openQuickAdd(open)} className="min-h-11 shrink-0 rounded-control bg-brand px-4 text-xs font-semibold text-on-brand transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:bg-slate-200 disabled:text-slate-600">
+                  <button type="button" disabled={open.stock <= 0} aria-label={open.stock > 0 ? `Add ${open.name} to bag` : undefined} onClick={() => openQuickAdd(open)} className="btn btn-primary min-h-11 shrink-0 px-4">
                     {open.stock > 0 ? "Add to bag" : "Sold out"}
                   </button>
                 </>

@@ -47,7 +47,7 @@ export function PageBanner({
         <div className="mx-auto flex max-w-[1500px] flex-col items-center px-4 pb-5 pt-5 text-center sm:px-6 sm:pb-8 sm:pt-8 lg:px-10">
           {where}
           <h1 className="heading mt-1.5 text-[1.75rem] leading-tight sm:mt-2 sm:text-[2.5rem]">{title}</h1>
-          {description ? <p className="mt-2 max-w-2xl text-[15px] leading-6 text-slate-600">{description}</p> : null}
+          {description ? <p className="mt-2 max-w-2xl text-balance text-[15px] leading-6 text-slate-600">{description}</p> : null}
           {children}
         </div>
       </header>

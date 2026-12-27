@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { fetchStorefrontApi, loadStorefrontApi, requestStorefrontApi } from "../lib/storefront";
-import { AuthField } from "./AuthField";
 import { StorePhoto } from "./StorePhoto";
+import { Notice, TextField } from "./TextField";
 
 type Review = { _id: string; customerName: string; rating: number; title?: string; comment: string; images?: string[]; createdAt?: string };
 type ReviewsAnswer = { reviews: Review[]; averageRating: number; totalReviews: number; ratingBreakdown: Record<string, number> };
@@ -48,7 +48,7 @@ export function ProductRating({ productId }: { productId: string }) {
   return (
     <a href="#reviews" className="mt-1 inline-flex min-h-11 items-center gap-2 text-sm text-slate-600 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
       <Stars rating={data.averageRating} />
-      <span><span className="font-semibold text-slate-950">{data.averageRating.toFixed(1)}</span> <span className="underline underline-offset-4">{countLabel(data.totalReviews)}</span></span>
+      <span><span className="font-medium text-slate-950">{data.averageRating.toFixed(1)}</span> <span className="underline underline-offset-4">{countLabel(data.totalReviews)}</span></span>
     </a>
   );
 }
@@ -94,20 +94,20 @@ export function ProductReviews({ productId, formOpen = false }: { productId: str
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
       <div className="min-w-0">
         {!data ? (
-          loadError ? null : <p role="status" className="py-6 text-sm text-slate-500">Loading reviews...</p>
+          loadError ? null : <p role="status" className="py-6 text-sm text-slate-600">Loading the reviews…</p>
         ) : !data.totalReviews ? (
-          <p className="py-2 text-sm leading-6 text-slate-500">No reviews yet. Be the first to write one.</p>
+          <p className="py-2 text-[15px] leading-6 text-slate-600">No reviews yet. Be the first to write one.</p>
         ) : (
           <>
             <div className="flex items-center gap-6 border-y border-slate-200 py-5">
               <div className="text-center">
-                <p className="text-4xl font-semibold text-slate-950">{data.averageRating.toFixed(1)}</p>
+                <p className="heading text-[2.75rem] leading-none">{data.averageRating.toFixed(1)}</p>
                 <Stars rating={data.averageRating} />
-                <p className="mt-1 text-xs text-slate-500">{countLabel(data.totalReviews)}</p>
+                <p className="mt-1 text-xs text-slate-600">{countLabel(data.totalReviews)}</p>
               </div>
               <div className="min-w-0 flex-1 space-y-1.5">
                 {[5, 4, 3, 2, 1].map((rating) => (
-                  <div key={rating} className="flex items-center gap-2 text-xs text-slate-500">
+                  <div key={rating} className="flex items-center gap-2 text-xs text-slate-600">
                     <span className="w-3 text-right">{rating}</span>
                     <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                       <span className="block h-full bg-accent" style={{ width: `${((data.ratingBreakdown[rating] ?? 0) / data.totalReviews) * 100}%` }} />
@@ -121,8 +121,8 @@ export function ProductReviews({ productId, formOpen = false }: { productId: str
               {data.reviews.map((review) => (
                 <li key={review._id} className="border-b border-slate-200 py-5">
                   <Stars rating={review.rating} />
-                  {review.title ? <h3 className="mt-2 text-sm font-semibold text-slate-950">{review.title}</h3> : null}
-                  <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-7 text-slate-600">{review.comment}</p>
+                  {review.title ? <h3 className="mt-2 text-[15px] font-medium text-slate-950">{review.title}</h3> : null}
+                  <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-7 text-slate-700">{review.comment}</p>
                   {review.images?.length ? (
                     <ul className="mt-3 flex flex-wrap gap-2">
                       {review.images.map((image, index) => (
@@ -134,23 +134,23 @@ export function ProductReviews({ productId, formOpen = false }: { productId: str
                       ))}
                     </ul>
                   ) : null}
-                  <p className="mt-2 text-xs text-slate-500">{[review.customerName, formatDate(review.createdAt)].filter(Boolean).join(" · ")}</p>
+                  <p className="mt-2 text-sm text-slate-600">{[review.customerName, formatDate(review.createdAt)].filter(Boolean).join(" · ")}</p>
                 </li>
               ))}
             </ul>
             {page * pageSize < data.totalReviews ? (
-              <button type="button" onClick={() => void showMore()} disabled={isLoadingMore} className="mt-5 min-h-12 w-full rounded-full border border-slate-300 px-6 text-sm font-semibold text-slate-800 hover:border-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 disabled:text-slate-400 sm:w-auto">{isLoadingMore ? "Loading..." : "Show more reviews"}</button>
+              <button type="button" onClick={() => void showMore()} disabled={isLoadingMore} className="btn btn-outline mt-6 w-full sm:w-auto">{isLoadingMore ? "Loading…" : "Show more reviews"}</button>
             ) : null}
           </>
         )}
-        {loadError ? <p role="alert" className="mt-4 bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{loadError}</p> : null}
+        {loadError ? <div className="mt-4"><Notice tone="bad">{loadError}</Notice></div> : null}
       </div>
 
-      <div className="h-fit lg:sticky lg:top-24">
+      <div className="h-fit lg:sticky lg:top-[calc(var(--header-height,5rem)+1.5rem)]">
         {isWriting ? (
           <ReviewForm productId={productId} />
         ) : (
-          <button type="button" onClick={() => setIsWriting(true)} className="min-h-12 w-full rounded-full border border-brand-ink bg-white px-6 text-sm font-bold uppercase tracking-[0.08em] text-brand-ink hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Write a review</button>
+          <button type="button" onClick={() => setIsWriting(true)} className="btn btn-outline w-full">Write a review</button>
         )}
       </div>
     </div>
@@ -175,24 +175,24 @@ function ReviewForm({ productId }: { productId: string }) {
       await requestStorefrontApi("/api/reviews", { method: "POST", body: JSON.stringify({ product: productId, ...form }) });
       setSent(true);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Unable to submit your review");
+      setError(submitError instanceof Error ? submitError.message : "We could not send your review. Please try again.");
     } finally {
       setIsSaving(false);
     }
   };
 
   if (sent) {
-    return <p role="status" ref={(node) => node?.scrollIntoView({ block: "center" })} className="bg-emerald-50 px-4 py-3 text-sm font-semibold leading-6 text-emerald-800">Thank you. Your review will appear once the store has approved it.</p>;
+    return <p role="status" ref={(node) => node?.scrollIntoView({ block: "center" })} className="rounded-box bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900">Thank you. Your review will appear once the store has approved it.</p>;
   }
 
   return (
-    <form onSubmit={submit} aria-label="Write a review" className="space-y-4">
-      <h3 className="text-xl font-semibold text-slate-950">Write a review</h3>
+    <form onSubmit={submit} aria-label="Write a review" className="space-y-3">
+      <h3 className="heading text-xl">Write a review</h3>
       <fieldset>
-        <legend className="mb-1 text-sm font-semibold text-slate-700">Your rating</legend>
+        <legend className="mb-1 text-[15px] text-slate-950">Your rating</legend>
         <div className="flex">
           {[1, 2, 3, 4, 5].map((rating) => (
-            <label key={rating} className="relative cursor-pointer rounded-md p-1.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-slate-950">
+            <label key={rating} className="relative cursor-pointer rounded-control p-1.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-slate-950">
               <input type="radio" name="rating" value={rating} checked={form.rating === rating} onChange={() => setForm({ ...form, rating })} className="sr-only" />
               <span className="sr-only">{rating} star{rating === 1 ? "" : "s"}</span>
               <svg aria-hidden="true" viewBox="0 0 24 24" className={`h-8 w-8 ${rating <= form.rating ? "fill-amber-400 text-amber-400" : "fill-none text-slate-500"}`} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d={star} /></svg>
@@ -200,16 +200,12 @@ function ReviewForm({ productId }: { productId: string }) {
           ))}
         </div>
       </fieldset>
-      <AuthField label="Name" autoComplete="name" value={form.customerName} onChange={(customerName) => setForm({ ...form, customerName })} required />
-      <AuthField label="Email" type="email" autoComplete="email" value={form.customerEmail} onChange={(customerEmail) => setForm({ ...form, customerEmail })} required />
-      <p className="!mt-1 text-xs text-slate-500">Your email is never shown to other shoppers.</p>
-      <AuthField label="Title (optional)" value={form.title} onChange={(title) => setForm({ ...form, title })} />
-      <label className="block">
-        <span className="mb-2 block text-sm font-semibold text-slate-700">Your review</span>
-        <textarea required value={form.comment} onChange={(event) => setForm({ ...form, comment: event.target.value })} rows={4} className="w-full resize-y rounded-md border border-slate-300 bg-white px-4 py-3 text-base outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10 sm:text-sm" />
-      </label>
-      {error ? <p role="alert" className="bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p> : null}
-      <button disabled={isSaving} className="min-h-12 w-full rounded-full bg-brand px-5 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover disabled:bg-slate-300">{isSaving ? "Sending..." : "Submit review"}</button>
+      <TextField label="Name" autoComplete="name" value={form.customerName} onChange={(customerName) => setForm({ ...form, customerName })} required />
+      <TextField label="Email" type="email" autoComplete="email" value={form.customerEmail} onChange={(customerEmail) => setForm({ ...form, customerEmail })} hint="Other shoppers never see it." required />
+      <TextField label="Title (optional)" value={form.title} onChange={(title) => setForm({ ...form, title })} />
+      <TextField label="Your review" value={form.comment} onChange={(comment) => setForm({ ...form, comment })} rows={4} missing="Please write a few words about it." required />
+      {error ? <Notice tone="bad">{error}</Notice> : null}
+      <button disabled={isSaving} className="btn btn-primary w-full">{isSaving ? "Sending…" : "Send my review"}</button>
     </form>
   );
 }

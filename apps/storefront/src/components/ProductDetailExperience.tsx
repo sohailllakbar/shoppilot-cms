@@ -5,8 +5,7 @@ import { addToBag } from "../lib/bag";
 import { Await, Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { ReactNode } from "react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { notifyCartUpdated } from "./CartActionLink";
-import { notifyCartAdded } from "./miniCartEvents";
+import { notifyCartAdded, notifyCartUpdated } from "../lib/bagEvents";
 import { ProductCard } from "./ProductCard";
 import { ProductRating, ProductReviews } from "./ProductReviews";
 import { BackInStock } from "./BackInStock";
@@ -870,32 +869,22 @@ function ProductBreadcrumb({ productName, settings }: { productName: string; set
     );
   }
 
-  const isEditorial = style === "editorial";
+  const crumb = "inline-block py-2 text-slate-600 underline-offset-4 transition-colors hover:text-slate-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950";
   return (
-    <section className={`border-b ${isEditorial ? "border-slate-200 bg-white" : "border-[#eadfce] bg-white"}`}>
-      <div className="mx-auto max-w-[1235px] px-4 py-3 sm:px-6 lg:px-[15px]">
-        <nav aria-label="Breadcrumb" className={`flex min-w-0 items-center justify-between gap-3 rounded-2xl px-3 py-2.5 sm:px-4 ${isEditorial ? "border border-slate-200 bg-white shadow-sm" : "border border-[#eadfce] bg-gradient-to-r from-[#fffaf3] via-white to-[#f7efe4] shadow-[0_14px_34px_rgba(88,62,35,0.08)]"}`}>
-          <div className="flex min-w-0 items-center gap-3">
-            <Link to="/products" aria-label={backLabel} className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand text-on-brand shadow-sm transition hover:-translate-x-0.5 hover:bg-brand-hover focus:outline-none focus:ring-2 focus:ring-slate-950/20">
-              <BackArrowIcon />
-            </Link>
-            <div className="min-w-0">
-              <p className={`hidden text-[10px] font-black uppercase tracking-[0.24em] sm:block ${isEditorial ? "text-slate-500" : "text-[#9b856b]"}`}>{productLabel}</p>
-              <ol className="mt-0 flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.15em] text-slate-500 no-scrollbar sm:mt-0.5 sm:text-xs">
-                <li><Link to="/" className="inline-block rounded-full py-2 text-slate-500 transition hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-slate-950/15">Home</Link></li>
-                <li><BreadcrumbArrow /></li>
-                <li><Link to="/products" className="inline-block rounded-full py-2 text-slate-500 transition hover:text-slate-950 focus:outline-none focus:ring-2 focus:ring-slate-950/15">Products</Link></li>
-                <li><BreadcrumbArrow /></li>
-                <li className="min-w-0"><span className="block max-w-[38vw] truncate py-1 font-black text-slate-950 sm:max-w-[440px]" title={productName}>{productName}</span></li>
-              </ol>
-            </div>
-          </div>
-          <Link to="/products" className="hidden h-9 shrink-0 items-center gap-2 rounded-full bg-white px-4 text-[11px] font-black uppercase tracking-[0.16em] text-slate-800 shadow-sm ring-1 ring-[#ded1bd] transition hover:-translate-y-0.5 hover:ring-slate-950 md:inline-flex">
-            {backLabel}
-            <span aria-hidden="true" className="text-base leading-none">&gt;</span>
-          </Link>
-        </nav>
-      </div>
+    <section className={style === "boutique" ? "bg-[#f5f3ef]" : "border-b border-slate-200 bg-white"}>
+      <nav aria-label="Breadcrumb" className="mx-auto flex max-w-[1400px] items-center gap-2 px-4 py-1.5 text-[13px] sm:gap-4 sm:px-6 lg:px-8">
+        <Link to="/products" aria-label={backLabel} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-800 transition-colors hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+          <BackArrowIcon />
+        </Link>
+        <ol className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
+          <li><Link to="/" className={crumb}>Home</Link></li>
+          <li><BreadcrumbArrow /></li>
+          <li><Link to="/products" className={crumb}>Products</Link></li>
+          <li><BreadcrumbArrow /></li>
+          <li className="min-w-0"><span aria-current="page" className="block truncate text-slate-950" title={productName}>{productName}</span></li>
+        </ol>
+        <p className="ml-auto hidden shrink-0 text-slate-600 md:block">{productLabel}</p>
+      </nav>
     </section>
   );
 }

@@ -41,7 +41,7 @@ type FooterLink = { label: string; href: string; opensInNewTab?: boolean };
 // Contact details start empty so a placeholder address never flashes before the store's own settings load.
 const fallbackSettings: FooterSettings = {
   storeName: "Store",
-  storeTagline: "Modern fashion essentials",
+  storeTagline: "",
   storeDescription: "",
   logo: "",
   storeEmail: "",
@@ -126,12 +126,12 @@ export function StorefrontFooter() {
 
   return (
     <footer className="bg-[#0b0b0d] text-white">
-      <div className={`mx-auto grid max-w-[1440px] grid-cols-2 gap-x-6 gap-y-10 px-5 py-12 sm:px-8 lg:gap-x-10 lg:px-10 lg:py-16 ${showSignup ? "lg:grid-cols-[1.3fr_0.8fr_0.8fr_1.3fr]" : "lg:grid-cols-[1.6fr_1fr_1fr]"}`}>
+      <div className={`mx-auto grid max-w-[1500px] grid-cols-2 gap-x-6 gap-y-10 px-5 py-12 sm:px-8 lg:gap-x-12 lg:px-10 lg:py-20 ${showSignup ? "lg:grid-cols-[1.3fr_0.8fr_0.8fr_1.3fr]" : "lg:grid-cols-[1.6fr_1fr_1fr]"}`}>
         <div className="col-span-2 lg:col-span-1">
           {settings.logo ? (
             <img src={logoSource(settings.logo)} alt={settings.storeName} loading="lazy" className="max-h-12 max-w-[180px] object-contain" />
           ) : (
-            <p className="text-xl font-semibold tracking-tight">{settings.storeName}</p>
+            <p className="heading text-2xl">{settings.storeName}</p>
           )}
           {settings.storeTagline ? <p className="mt-2 text-sm text-white/60">{settings.storeTagline}</p> : null}
 
@@ -157,20 +157,20 @@ export function StorefrontFooter() {
 
         {showSignup ? (
           <div className="col-span-2 lg:col-span-1">
-            <h2 className="text-base font-semibold">Stay in the loop</h2>
-            <p className="mb-4 mt-3 text-sm leading-6 text-white/65">Be the first to see new collections, latest arrivals and exclusive offers.</p>
+            <h2 className="heading text-lg">Stay in the loop</h2>
+            <p className="mb-4 mt-3 text-sm leading-6 text-white/70">Be the first to hear about new arrivals and offers.</p>
             <NewsletterSignup source="website_footer" tags={["storefront", "footer"]} tone="light" stacked />
           </div>
         ) : null}
       </div>
 
       <div className="border-t border-white/10">
-        <div className="mx-auto flex max-w-[1440px] flex-col items-center gap-4 px-5 py-5 text-xs text-white/55 sm:px-8 md:flex-row md:justify-between lg:px-10">
+        <div className="mx-auto flex max-w-[1500px] flex-col items-center gap-4 px-5 py-5 text-xs text-white/65 sm:px-8 md:flex-row md:justify-between lg:px-10">
           <p className="text-center">{cleanCopyright(settings.copyrightText, settings.storeName, new Date().getFullYear())}</p>
           {paymentMethods.length ? (
             <ul aria-label="Accepted payment methods" className="flex flex-wrap justify-center gap-2">
               {paymentMethods.map((method) => (
-                <li key={method} className="rounded border border-white/20 px-2.5 py-1 font-medium text-white/80">{method}</li>
+                <li key={method} className="rounded-control border border-white/20 px-2.5 py-1 text-white/80">{method}</li>
               ))}
             </ul>
           ) : null}
@@ -200,11 +200,11 @@ function ContactRow({ icon, children }: { icon: ReactNode; children: ReactNode }
 function FooterLinkGroup({ title, links }: { title: string; links: FooterLink[] }) {
   return (
     <nav aria-label={title}>
-      <h2 className="text-base font-semibold">{title}</h2>
+      <h2 className="heading text-lg">{title}</h2>
       <ul className="mt-3">
         {links.map((link) => {
           const newTab = link.opensInNewTab ? { target: "_blank", rel: "noopener noreferrer" } : {};
-          const className = "flex min-h-11 items-center text-sm text-white/65 transition hover:text-white sm:min-h-9";
+          const className = "flex min-h-11 items-center text-sm text-white/70 transition hover:text-white sm:min-h-9";
           return (
             <li key={`${link.label}-${link.href}`}>
               {/^https?:\/\//i.test(link.href) ? (

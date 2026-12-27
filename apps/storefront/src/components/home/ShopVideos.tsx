@@ -38,7 +38,7 @@ export function ShopVideos({ section, heading, currency }: { section: PageSectio
               </span>
             </button>
             <Link to={`/products/${product.slug}`} className="mt-2 block py-1 text-sm leading-5 text-slate-800 hover:underline"><span className="line-clamp-2">{product.name}</span></Link>
-            <p className="text-sm font-semibold text-slate-950">{formatMoney(product.discountPrice ?? product.price, currency)}</p>
+            <p className="text-sm text-slate-950">{formatMoney(product.discountPrice ?? product.price, currency)}</p>
           </li>
         ))}
       </ul>
@@ -83,7 +83,7 @@ function VideoWindow({ clips, index, currency, onMove, onClose }: { clips: Clip[
           <StorePhoto src={productImage(product)} alt="" className="h-16 w-12 shrink-0 object-cover" />
           <div className="min-w-0 flex-1">
             <Link to={`/products/${product.slug}`} onClick={onClose} className="block truncate py-1 text-sm font-medium text-slate-950 hover:underline">{product.name}</Link>
-            <p className="text-sm font-semibold text-slate-950">{formatMoney(product.discountPrice ?? product.price, currency)}</p>
+            <p className="text-sm text-slate-950">{formatMoney(product.discountPrice ?? product.price, currency)}</p>
           </div>
           <button
             type="button"
@@ -92,7 +92,7 @@ function VideoWindow({ clips, index, currency, onMove, onClose }: { clips: Clip[
               onClose();
               openQuickAdd(product);
             }}
-            className="min-h-12 shrink-0 bg-brand px-5 text-sm font-bold text-on-brand transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:bg-slate-200 disabled:text-slate-600"
+            className="btn btn-primary shrink-0"
           >
             {product.stock > 0 ? "Add to bag" : "Sold out"}
           </button>

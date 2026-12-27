@@ -4,11 +4,12 @@ import { buildInitialSelectedOptions, buildSelectedOptionSnapshots, firstMissing
 import { addToBag } from "../lib/bag";
 import { formatMoney, productImage, useStoreCurrency, type Product } from "../lib/storefront";
 import { useDialogFocus } from "../lib/useDialogFocus";
-import { notifyCartUpdated } from "./CartActionLink";
-import { notifyCartAdded } from "./miniCartEvents";
+import { notifyCartAdded, notifyCartUpdated } from "../lib/bagEvents";
 import { ProductOptionSelector } from "./ProductOptionSelector";
 import { quickAddEvent } from "./quickAddEvents";
+import { LineIcon } from "./LineIcon";
 import { StorePhoto } from "./StorePhoto";
+import { Notice } from "./TextField";
 
 /** Mounted once in the layout; any product card can open it with openQuickAdd(product). */
 export function QuickAddSheet() {
@@ -73,8 +74,8 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6">
       <div aria-hidden="true" className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="quick-add-title" className="quick-add-panel relative flex max-h-[88dvh] w-full flex-col bg-white text-slate-950 sm:max-w-[760px] sm:flex-row">
-        <button ref={closeRef} type="button" aria-label="Close" onClick={onClose} className="absolute right-2 top-2 z-10 grid h-11 w-11 place-items-center rounded-full bg-white text-2xl leading-none hover:bg-slate-100">
-          ×
+        <button ref={closeRef} type="button" aria-label="Close" onClick={onClose} className="absolute right-2 top-2 z-10 grid h-11 w-11 place-items-center rounded-full bg-white transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+          <LineIcon name="close" />
         </button>
         <StorePhoto src={image} widths={[480, 800]} defaultWidth={800} sizes="340px" alt="" className="hidden w-[340px] shrink-0 bg-slate-100 object-cover sm:block" />
 
@@ -83,12 +84,12 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
             <div className="flex gap-4 pr-11">
               <StorePhoto src={image} widths={[160, 320]} defaultWidth={160} sizes="72px" alt="" className="h-24 w-[72px] shrink-0 bg-slate-100 object-cover sm:hidden" />
               <div className="min-w-0">
-                <h2 id="quick-add-title" className="text-base font-medium leading-6 sm:text-xl">{product.name}</h2>
-                <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-base font-semibold">
+                <h2 id="quick-add-title" className="heading text-lg leading-6 sm:text-2xl">{product.name}</h2>
+                <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-base">
                   <span className={price < originalPrice ? "text-red-700" : ""}>{formatMoney(price, currency)}</span>
-                  {price < originalPrice ? <s className="text-sm font-normal text-slate-500">{formatMoney(originalPrice, currency)}</s> : null}
+                  {price < originalPrice ? <s className="text-sm text-slate-600">{formatMoney(originalPrice, currency)}</s> : null}
                 </p>
-                <Link to={`/products/${product.slug}`} onClick={onClose} className="mt-1 inline-flex min-h-8 items-center text-sm text-slate-600 underline underline-offset-4 hover:text-slate-950">View full details</Link>
+                <Link to={`/products/${product.slug}`} onClick={onClose} className="link-quiet underline">See everything about it</Link>
               </div>
             </div>
 
@@ -109,8 +110,8 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
           </div>
 
           <div className="shrink-0 border-t border-slate-200 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:pb-6">
-            {error ? <p role="alert" className="mb-3 text-sm font-semibold text-red-700">{error}</p> : null}
-            <button type="button" disabled={isSaving || soldOut} onClick={() => void submit()} className="flex min-h-12 w-full items-center justify-center rounded-full bg-brand text-sm font-bold uppercase tracking-[0.12em] text-on-brand hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-slate-300">
+            {error ? <div className="mb-3"><Notice tone="bad">{error}</Notice></div> : null}
+            <button type="button" disabled={isSaving || soldOut} onClick={() => void submit()} className="btn btn-primary w-full">
               {soldOut ? "Sold out" : isSaving ? "Adding…" : "Add to bag"}
             </button>
           </div>

@@ -1688,7 +1688,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerName\": \"QA Customer\",\n  \"customerEmail\": \"{{customer_email}}\",\n  \"customerPhone\": \"03000000000\",\n  \"shippingAddress\": \"QA customer shipping address\",\n  \"paymentMethod\": \"cash_on_delivery\",\n  \"city\": \"Karachi\"\n}",
+              "raw": "{\n  \"customerName\": \"QA Customer\",\n  \"customerEmail\": \"{{customer_email}}\",\n  \"customerPhone\": \"03000000000\",\n  \"shippingAddress\": \"QA customer shipping address\",\n  \"paymentMethod\": \"cash_on_delivery\",\n  \"city\": \"Karachi\",\n  \"deliveryNote\": \"Please call before you come\"\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -482,7 +482,7 @@ Prices, stock, coupon, tax and delivery are always worked out by the API. `deliv
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | POST | `/api/checkout/summary` | Shopper: a sign-in or the guest token of the bag | `checkoutSummaryController` / `calculateCheckoutSummary` | Body: optional `couponCode`, `city`, `paymentMethod` (cash_on_delivery / bank_transfer / card), `deliveryFee` | `items`, `subtotal`, `deliveryFee`, `discount`, `couponCode`, `tax`, `totalAmount`, `cityNeeded`, `delivery` with its `cities` | access test |
-| POST | `/api/checkout` | Shopper: a sign-in or the guest token of the bag; 20 per 10 minutes | `checkoutController` / `completeCheckout` | Body: `customerName`, `customerEmail`, `customerPhone`, `shippingAddress`, `paymentMethod` (cash_on_delivery / bank_transfer / card); optional `city`, `couponCode`, `expectedTotal`, `deliveryFee` | `order` (201) | access test |
+| POST | `/api/checkout` | Shopper: a sign-in or the guest token of the bag; 20 per 10 minutes | `checkoutController` / `completeCheckout` | Body: `customerName`, `customerEmail`, `customerPhone`, `shippingAddress`, `paymentMethod` (cash_on_delivery / bank_transfer / card); optional `city`, `deliveryNote` (for the courier, max 300), `couponCode`, `expectedTotal`, `deliveryFee` | `order` (201) | access test |
 
 ## P1: Coupons
 

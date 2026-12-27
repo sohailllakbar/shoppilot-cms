@@ -2,15 +2,17 @@ import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
-import { AuthField } from "../../components/AuthField";
+import { AuthFrame } from "../../components/AuthFrame";
 import { BankTransferDetails } from "../../components/BankTransferDetails";
-import { PageBanner } from "../../components/PageBanner";
-import { notifyCartUpdated } from "../../components/CartActionLink";
+import { EmptyNote } from "../../components/EmptyNote";
+import { LineIcon, type LineIconName } from "../../components/LineIcon";
+import { OrderItems } from "../../components/OrderItems";
+import { notifyCartUpdated } from "../../lib/bagEvents";
 import { refreshWishlist } from "../../lib/wishlist";
 import { clearCustomerToken, formatMoney, useStoreCurrency, getCustomerToken, requestStorefrontApi, StorefrontApiError, useStoreStatus } from "../../lib/storefront";
 import { startCustomerSession } from "../../lib/bag";
 import { OrderProgress, type OrderProgressData } from "../../components/OrderProgress";
-import { StorePhoto } from "../../components/StorePhoto";
+import { Notice, TextField } from "../../components/TextField";
 
 type User = {
   id?: string;
@@ -101,7 +103,7 @@ export default function AccountPage() {
   useStoreCurrency(); // re-render once the store currency has loaded
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [mode, setMode] = useState<"login" | "register">("login");
+  const [mode, setMode] = useState<"login" | "register">(searchParams.get("mode") === "register" ? "register" : "login");
   const [token, setToken] = useState("");
   const [user, setUser] = useState<User | null>(null);
   const [account, setAccount] = useState<CustomerAccount | null>(null);
@@ -109,7 +111,6 @@ export default function AccountPage() {
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   const stats = useMemo(() => account?.stats ?? emptyStats, [account?.stats]);
@@ -152,7 +153,6 @@ export default function AccountPage() {
     event.preventDefault();
     setIsSaving(true);
     setError("");
-    setMessage("");
     try {
       const body = mode === "login"
         ? { email: form.email, password: form.password }
@@ -166,7 +166,6 @@ export default function AccountPage() {
       await startCustomerSession(authToken);
       setToken(authToken);
       setUser(response.data?.user ?? null);
-      setMessage(mode === "login" ? "Welcome back. Your account is ready." : "Your customer account is ready.");
       notifyCartUpdated();
       void refreshWishlist();
       // Send the shopper back to where they were. Only these two pages are accepted.
@@ -189,167 +188,144 @@ export default function AccountPage() {
     setUser(null);
     setAccount(null);
     setOrders([]);
-    setMessage("Signed out.");
     notifyCartUpdated();
     void refreshWishlist();
   };
 
+  if (isLoading) return <AccountSkeleton />;
+  if (!token) return <SignIn mode={mode} setMode={(next) => { setMode(next); setError(""); }} form={form} setForm={setForm} isSaving={isSaving} error={error} submitAuth={submitAuth} next={searchParams.get("next") ?? ""} />;
+  if (!user) {
+    return (
+      <EmptyNote level={1} icon="alert" title="Your account did not load" text={error}>
+        <button type="button" onClick={() => void loadAccount(token)} className="btn btn-primary">Try again</button>
+      </EmptyNote>
+    );
+  }
+
   return (
-    <>
-      <PageBanner title="My account" />
-      <div className="bg-white">
-        <section className="mx-auto max-w-[900px] px-4 py-6 sm:px-6 sm:py-10">
-          {message && !(token && user) ? <Status tone="green" text={message} /> : null}
-          {error ? <Status tone="red" text={error} /> : null}
-
-          {isLoading ? (
-            <AccountSkeleton />
-          ) : token && user ? (
-            <>
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <h2 className="break-words text-xl font-semibold text-slate-950 sm:text-2xl">Hi, {account?.name ?? user.name}</h2>
-                  <p className="mt-1 break-words text-sm text-slate-500">{account?.email ?? user.email}</p>
-                </div>
-                <button type="button" onClick={signOut} className="min-h-11 shrink-0 text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-red-700">Sign out</button>
-              </div>
-
-              <nav aria-label="Account shortcuts" className="mt-6 grid grid-cols-2 gap-3">
-                <AccountShortcut to="/cart" label="Bag" count={stats.cartItems} />
-                <AccountShortcut to="/wishlist" label="Wishlist" count={stats.wishlistItems} />
-              </nav>
-
-              <OrderHistory orders={orders} />
-            </>
-          ) : token ? (
-            <button type="button" onClick={() => void loadAccount(token)} className="mx-auto mt-6 flex min-h-12 items-center justify-center rounded-full bg-brand px-8 text-sm font-bold uppercase tracking-[0.08em] text-on-brand">Try again</button>
-          ) : (
-            <SignedOutPanel mode={mode} setMode={setMode} form={form} setForm={setForm} isSaving={isSaving} submitAuth={submitAuth} />
-          )}
-        </section>
+    <div className="mx-auto max-w-[1080px] px-4 pb-14 pt-8 sm:px-6 sm:pb-20 sm:pt-12">
+      <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
+        <div className="min-w-0">
+          <h1 className="heading break-words text-[2rem] leading-tight sm:text-[2.5rem]">Hello, {firstName(account?.name ?? user.name)}</h1>
+          <p className="mt-1 break-words text-[15px] text-slate-600">{account?.email ?? user.email}</p>
+        </div>
+        <button type="button" onClick={signOut} className="link-quiet underline">Sign out</button>
       </div>
-    </>
+
+      <nav aria-label="Your account" className="mt-7 grid grid-cols-2 gap-3 sm:mt-9 lg:grid-cols-4">
+        <Shortcut to="/cart" icon="bag" label="Bag" text={countOf(stats.cartItems)} />
+        <Shortcut to="/wishlist" icon="heart" label="Wishlist" text={countOf(stats.wishlistItems)} />
+        <Shortcut to="/track-order" icon="parcel" label="Track an order" text="By number" />
+        <Shortcut to="/contact" icon="chat" label="Help" text="Write to us" />
+      </nav>
+
+      <OrderHistory orders={orders} />
+    </div>
   );
 }
 
-function AccountShortcut({ to, label, count }: { to: string; label: string; count: number }) {
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
+const countOf = (count: number) => (count ? `${count} ${count === 1 ? "item" : "items"}` : "Empty");
+
+function Shortcut({ to, icon, label, text }: { to: string; icon: LineIconName; label: string; text: string }) {
   return (
-    <Link to={to} className="flex min-h-14 items-center justify-between gap-3 border border-slate-200 px-4 text-sm font-bold uppercase tracking-[0.08em] text-slate-950 hover:border-slate-950">
-      {label}
-      <span className="text-base font-semibold text-slate-500">{count}</span>
+    <Link to={to} className="flex items-center gap-3 rounded-box border border-slate-200 px-4 py-4 transition-colors hover:border-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+      <LineIcon name={icon} className="h-6 w-6 shrink-0 text-slate-700" />
+      <span className="min-w-0">
+        <span className="block text-[15px] leading-5 text-slate-950">{label}</span>
+        <span className="mt-0.5 block text-sm text-slate-600">{text}</span>
+      </span>
     </Link>
   );
 }
 
-function SignedOutPanel({ mode, setMode, form, setForm, isSaving, submitAuth }: {
+type SignInForm = { name: string; email: string; password: string };
+
+function SignIn({ mode, setMode, form, setForm, isSaving, error, submitAuth, next }: {
   mode: "login" | "register";
   setMode: (mode: "login" | "register") => void;
-  form: { name: string; email: string; password: string };
-  setForm: (form: { name: string; email: string; password: string }) => void;
+  form: SignInForm;
+  setForm: (form: SignInForm) => void;
   isSaving: boolean;
+  error: string;
   submitAuth: (event: FormEvent<HTMLFormElement>) => void;
+  next: string;
 }) {
-  const tabClass = (active: boolean) => `min-h-12 border-b-2 text-sm font-bold uppercase tracking-[0.08em] transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${active ? "border-slate-950 text-slate-950" : "border-slate-200 text-slate-500 hover:text-slate-950"}`;
+  const isNew = mode === "register";
+  const isPaying = next === "/checkout";
+  const canBeGuest = useStoreStatus().settings.guestCheckoutEnabled !== false;
+  const text = isPaying ? "Your bag is waiting. We bring you straight back to it." : isNew ? "One place for your orders, your bag and your wishlist." : "Welcome back.";
 
   return (
-    <div className="mx-auto max-w-md">
-      <div className="grid grid-cols-2">
-        <button type="button" aria-pressed={mode === "login"} onClick={() => setMode("login")} className={tabClass(mode === "login")}>Sign in</button>
-        <button type="button" aria-pressed={mode === "register"} onClick={() => setMode("register")} className={tabClass(mode === "register")}>Create account</button>
-      </div>
-      <form onSubmit={submitAuth} className="mt-6 space-y-4">
-        {mode === "register" ? <AuthField label="Name" autoComplete="name" value={form.name} onChange={(value) => setForm({ ...form, name: value })} required /> : null}
-        <AuthField label="Email" type="email" autoComplete="email" value={form.email} onChange={(value) => setForm({ ...form, email: value })} required />
-        <AuthField label="Password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={form.password} onChange={(value) => setForm({ ...form, password: value })} required />
-        {mode === "login" ? (
-          <Link to="/forgot-password" className="flex min-h-11 items-center justify-end text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-950">Forgot your password?</Link>
-        ) : null}
-        <button disabled={isSaving} className="min-h-12 w-full rounded-full bg-brand px-5 text-sm font-bold uppercase tracking-[0.08em] text-on-brand transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20 disabled:cursor-not-allowed disabled:bg-slate-300">
-          {isSaving ? "Please wait..." : mode === "login" ? "Sign in" : "Create account"}
-        </button>
+    <AuthFrame title={isNew ? "Create an account" : "Sign in"} text={text}>
+      <form onSubmit={submitAuth} className="space-y-3">
+        {isNew ? <TextField label="Full name" autoComplete="name" value={form.name} onChange={(name) => setForm({ ...form, name })} required /> : null}
+        <TextField label="Email" type="email" autoComplete="email" value={form.email} onChange={(email) => setForm({ ...form, email })} required />
+        <TextField label="Password" type="password" autoComplete={isNew ? "new-password" : "current-password"} value={form.password} onChange={(password) => setForm({ ...form, password })} hint={isNew ? "At least 8 characters." : ""} required />
+        {isNew ? null : <p className="text-right"><Link to="/forgot-password" className="link-quiet underline">Forgot your password?</Link></p>}
+        {error ? <Notice tone="bad">{error}</Notice> : null}
+        <button disabled={isSaving} className="btn btn-primary w-full">{isSaving ? "One moment…" : isNew ? "Create account" : "Sign in"}</button>
       </form>
-      <p className="mt-5 text-center text-sm leading-6 text-slate-500">Your account keeps your bag, wishlist and order history together.</p>
-    </div>
+
+      <div className="mt-8 border-t border-slate-200 pt-6">
+        <p className="mb-3 text-center text-[15px] text-slate-600">{isNew ? "Already have an account?" : "New here?"}</p>
+        <button type="button" onClick={() => setMode(isNew ? "login" : "register")} className="btn btn-outline w-full">{isNew ? "Sign in" : "Create an account"}</button>
+        {isPaying && canBeGuest ? <p className="mt-3 text-center"><Link to="/checkout" className="link-quiet underline">Order without an account</Link></p> : null}
+      </div>
+    </AuthFrame>
   );
 }
+
+const paymentWords: Partial<Record<CustomerOrder["paymentStatus"], string>> = { paid: "Paid", failed: "Payment failed", refunded: "Money given back" };
 
 function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
   const takesReturns = (useStoreStatus().settings.returnDays ?? 0) > 0;
   return (
-    <div className="mt-10">
-      <h2 className="border-b border-slate-200 pb-3 text-sm font-bold uppercase tracking-[0.12em] text-slate-950">Your orders</h2>
-
+    <section aria-labelledby="your-orders" className="mt-12 sm:mt-16">
+      <h2 id="your-orders" className="heading text-2xl">Your orders</h2>
       {orders.length ? (
-        <ul className="divide-y divide-slate-200">
-          {orders.map((order) => (
-            <li key={order._id} className="py-6">
-              <div className="flex items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-base font-semibold text-slate-950">{orderNumber(order._id)}</h3>
-                    {order.paymentStatus !== "unpaid" ? <Badge className="border-slate-200 bg-slate-50 text-slate-600">{order.paymentStatus}</Badge> : null}
+        <ul className="mt-5 space-y-5">
+          {orders.map((order) => {
+            const number = orderNumber(order._id);
+            const paid = paymentWords[order.paymentStatus];
+            return (
+              <li key={order._id} className="rounded-box border border-slate-200">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-slate-200 bg-[#f5f3ef] px-4 py-4 sm:px-6">
+                  <h3 className="heading text-lg">{number}</h3>
+                  <p className="text-sm text-slate-600">{formatDate(order.createdAt)} · {paymentLabels[order.paymentMethod]}{paid ? ` · ${paid}` : ""}</p>
+                  <p className="heading text-lg sm:ml-auto">{formatMoney(order.totalAmount)}</p>
+                </div>
+                <div className="grid gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
+                  <div className="space-y-5">
+                    <OrderProgress order={order} />
+                    {order.paymentMethod === "bank_transfer" && order.paymentStatus === "unpaid" && order.status !== "cancelled" ? <BankTransferDetails orderNumber={number} amount={order.totalAmount} /> : null}
+                    {order.status === "delivered" && takesReturns ? (
+                      <Link to={`/track-order?order=${number}`} className="link-quiet underline"><LineIcon name="returns" className="h-5 w-5" /> Return or exchange</Link>
+                    ) : null}
                   </div>
-                  <p className="mt-2 text-sm text-slate-500">{formatDate(order.createdAt)} · {paymentLabels[order.paymentMethod]}</p>
+                  <OrderItems items={order.items} />
                 </div>
-                <p className="whitespace-nowrap text-base font-bold text-slate-950">{formatMoney(order.totalAmount)}</p>
-              </div>
-
-              <div className="mt-5"><OrderProgress order={order} /></div>
-
-              {order.paymentMethod === "bank_transfer" && order.paymentStatus === "unpaid" && order.status !== "cancelled" ? (
-                <div className="mt-4">
-                  <BankTransferDetails orderNumber={orderNumber(order._id)} amount={order.totalAmount} />
-                </div>
-              ) : null}
-
-              {order.status === "delivered" && takesReturns ? (
-                <Link to={`/track-order?order=${orderNumber(order._id)}`} className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-slate-950 underline underline-offset-4">Return or exchange</Link>
-              ) : null}
-
-              <ul className="mt-4 space-y-3">
-                {order.items.slice(0, 3).map((item, index) => (
-                  <li key={`${order._id}-${item.name}-${index}`} className="flex gap-3">
-                    <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden bg-slate-100">
-                      <StorePhoto src={item.image} alt="" loading="lazy" className="h-full w-full object-cover" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-950">{item.name}</p>
-                      <p className="mt-1 text-xs text-slate-500">
-                        {[`Qty ${item.quantity}`, ...(item.selectedOptions?.map((option) => `${option.optionLabel.replace(/^select\s+/i, "")}: ${option.valueLabel}`) ?? [])].join(" · ")}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-              {order.items.length > 3 ? <p className="mt-3 text-sm font-semibold text-slate-500">+ {order.items.length - 3} more items</p> : null}
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       ) : (
-        <div className="py-12 text-center">
-          <h3 className="text-lg font-semibold text-slate-950">No orders yet</h3>
-          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">Your orders and their delivery status will appear here.</p>
-          <Link to="/products" className="mt-6 inline-flex min-h-12 items-center justify-center rounded-full bg-brand px-8 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover">Start shopping</Link>
+        <div className="mt-5 rounded-box border border-slate-200">
+          <EmptyNote icon="parcel" title="No orders yet" text="Your orders, and where each one is, show up here.">
+            <Link to="/products" className="btn btn-primary">Start shopping</Link>
+          </EmptyNote>
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
 function AccountSkeleton() {
   return (
-    <div className="space-y-4">
-      <div className="h-16 animate-pulse bg-slate-100" />
-      <div className="h-14 animate-pulse bg-slate-100" />
+    <div role="status" aria-label="Opening your account" className="mx-auto max-w-[1080px] space-y-5 px-4 py-12 sm:px-6">
+      <div className="h-10 w-56 animate-pulse bg-slate-100" />
+      <div className="h-20 animate-pulse bg-slate-100" />
       <div className="h-64 animate-pulse bg-slate-100" />
     </div>
   );
-}
-
-function Status({ tone, text }: { tone: "green" | "red"; text: string }) {
-  return <div className={`mt-5 rounded-2xl border px-4 py-3.5 text-sm font-semibold shadow-sm ${tone === "green" ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-red-200 bg-red-50 text-red-700"}`}>{text}</div>;
-}
-
-function Badge({ children, className }: { children: string; className: string }) {
-  return <span className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-bold uppercase tracking-[0.12em] ${className}`}>{children}</span>;
 }

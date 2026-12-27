@@ -14,3 +14,12 @@ export {
   type NormalizedProductOption,
   type SelectedOptionSnapshot
 } from "@shoppilot/shared";
+
+/** "Size: M · Colour: Cream", whatever the owner called the choice. */
+export const optionsText = (options: Array<{ optionLabel: string; valueLabel: string }> = []) =>
+  options
+    .map(({ optionLabel: name, valueLabel }) => {
+      const label = name.replace(/^(select|choose)\s+/i, "");
+      return `${label.charAt(0).toUpperCase()}${label.slice(1)}: ${valueLabel}`;
+    })
+    .join(" · ");

@@ -28,7 +28,8 @@ export type PhotoLinksLook = {
 export type PhotoLinksItem = { id: string; name: string; href: string; image?: string | null };
 
 type PhotoLinksProps = {
-  heading: SectionHeadingProps;
+  /** Left out where the page itself already has the title. */
+  heading?: SectionHeadingProps;
   items: PhotoLinksItem[];
   look?: PhotoLinksLook;
   buttonText?: string;
@@ -135,7 +136,7 @@ export function PhotoLinks({ heading, items, look = {}, buttonText = "Shop now",
       <style>{css}</style>
       <div className="hb-photos">
         <div className="hb-photos__wrap" style={{ maxWidth: look.sectionWidth === "contained" ? 1280 : look.sectionWidth === "wide" ? 1600 : undefined }}>
-          <SectionHeading {...heading} />
+          {heading ? <SectionHeading {...heading} /> : null}
           <div className="hb-photos__grid">{items.map(card)}</div>
         </div>
       </div>

@@ -33,7 +33,7 @@ export function OrderProgress({ order }: { order: OrderProgressData }) {
 
   return (
     <div>
-      <p className={`text-sm font-semibold ${order.status === "cancelled" ? "text-red-700" : "text-slate-950"}`}>{headlines[order.status] ?? order.status}</p>
+      <p className={`text-[15px] font-medium ${order.status === "cancelled" ? "text-red-700" : "text-slate-950"}`}>{headlines[order.status] ?? order.status}</p>
 
       {reached >= 0 ? (
         <ol className="mt-4 grid grid-cols-4">
@@ -46,8 +46,8 @@ export function OrderProgress({ order }: { order: OrderProgressData }) {
                 <span aria-hidden="true" className={`relative mx-auto grid h-6 w-6 place-items-center rounded-full ${isDone ? "bg-brand text-on-brand ring-1 ring-brand-ink" : "border-2 border-slate-200 bg-white"}`}>
                   {isDone ? <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 13 4 4 10-10" /></svg> : null}
                 </span>
-                <span className={`mt-2 block text-xs ${isDone ? "font-semibold text-slate-950" : "text-slate-500"}`}>{step.label}<span className="sr-only">{isDone ? ", done" : ", not yet"}</span></span>
-                {date ? <span className="mt-0.5 block text-xs text-slate-500">{formatDay(date)}</span> : null}
+                <span className={`mt-2 block text-xs ${isDone ? "font-medium text-slate-950" : "text-slate-600"}`}>{step.label}<span className="sr-only">{isDone ? ", done" : ", not yet"}</span></span>
+                {date ? <span className="mt-0.5 block text-xs text-slate-600">{formatDay(date)}</span> : null}
               </li>
             );
           })}
@@ -55,12 +55,12 @@ export function OrderProgress({ order }: { order: OrderProgressData }) {
       ) : null}
 
       {order.status !== "cancelled" && (courier || number || url) ? (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-slate-50 px-4 py-3 text-sm">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-box bg-[#f5f3ef] px-4 py-3 text-sm">
           <p className="min-w-0 text-slate-600">
             {courier || "Tracking number"}
-            {number ? <strong className="block select-all break-all font-semibold text-slate-950">{number}</strong> : null}
+            {number ? <strong className="block select-all break-all font-medium text-slate-950">{number}</strong> : null}
           </p>
-          {url ? <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold text-slate-950 underline underline-offset-4">Follow the parcel</a> : null}
+          {url ? <a href={url} target="_blank" rel="noopener noreferrer" className="link-quiet underline">Follow the parcel</a> : null}
         </div>
       ) : null}
     </div>

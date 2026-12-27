@@ -62,6 +62,7 @@ export const checkoutSchema = z.object({
       .trim()
       .min(1, "Shipping address is required"),
     city: citySchema,
+    deliveryNote: z.string({ invalid_type_error: "Delivery note must be a string" }).trim().max(300, "Delivery note cannot be more than 300 characters").optional(),
     couponCode: couponCodeSchema,
     expectedTotal: z.number({ invalid_type_error: "Expected total must be a number" }).min(0).optional(),
     deliveryFee: deliveryFeeSchema,

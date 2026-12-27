@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { AuthField } from "../../components/AuthField";
 import { BankTransferDetails } from "../../components/BankTransferDetails";
+import { OrderItems } from "../../components/OrderItems";
 import { OrderProgress, type OrderProgressData } from "../../components/OrderProgress";
 import { PageBanner } from "../../components/PageBanner";
 import { ReturnRequest, type OrderReturns } from "../../components/ReturnRequest";
 import { formatMoney, getStorefrontStorageItem, requestStorefrontApi, useStoreCurrency } from "../../lib/storefront";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
-import { StorePhoto } from "../../components/StorePhoto";
+import { Notice, TextField } from "../../components/TextField";
 
 type TrackedOrder = OrderProgressData & {
   orderNumber: string;
@@ -63,59 +63,34 @@ export default function TrackOrderPage() {
 
   return (
     <>
-      <PageBanner title="Track your order" />
-      <div className="bg-white">
-        {order ? (
-          <section className="mx-auto max-w-xl px-4 py-8 sm:py-12">
-            <div className="flex items-baseline justify-between gap-4">
-              <h2 className="text-xl font-semibold text-slate-950">{order.orderNumber}</h2>
-              <p className="whitespace-nowrap text-base font-bold text-slate-950">{formatMoney(order.totalAmount)}</p>
+      <PageBanner title="Track your order" description={order ? undefined : "See where your order is right now."} />
+      {order ? (
+        <section className="mx-auto max-w-xl px-4 pb-14 pt-4 sm:px-6 sm:pb-20">
+          <div className="rounded-box border border-slate-200">
+            <div className="flex items-baseline justify-between gap-4 border-b border-slate-200 bg-[#f5f3ef] px-4 py-4 sm:px-6">
+              <h2 className="heading text-xl">{order.orderNumber}</h2>
+              <p className="heading whitespace-nowrap text-lg">{formatMoney(order.totalAmount)}</p>
             </div>
-            <div className="mt-6"><OrderProgress order={order} /></div>
-
-            {order.paymentMethod === "bank_transfer" && order.paymentStatus === "unpaid" && order.status !== "cancelled" ? (
-              <div className="mt-6"><BankTransferDetails orderNumber={order.orderNumber} amount={order.totalAmount} /></div>
-            ) : null}
-
-            <ul className="mt-8 divide-y divide-slate-200 border-y border-slate-200">
-              {order.items.map((item, index) => (
-                <li key={index} className="flex gap-3 py-4">
-                  <div className="aspect-[3/4] w-14 shrink-0 overflow-hidden bg-slate-100">
-                    <StorePhoto src={item.image} alt="" loading="lazy" className="h-full w-full object-cover" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-slate-950">{item.name}</p>
-                    <p className="mt-1 text-xs capitalize text-slate-500">
-                      {[`Qty ${item.quantity}`, ...(item.selectedOptions ?? []).map((option) => `${option.optionLabel.replace(/^(select|choose)\s+/i, "")}: ${option.valueLabel}`)].join(" · ")}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-
-            {order.returns ? (
-              <div className="mt-6"><ReturnRequest orderNumber={order.orderNumber} phone={phone} items={order.items} returns={order.returns} onSent={(returns) => setOrder({ ...order, returns })} /></div>
-            ) : null}
-
-            <div className="mt-6 flex flex-wrap justify-center gap-x-8 text-sm font-semibold text-slate-600">
-              <button type="button" onClick={() => setOrder(null)} className="min-h-11 underline underline-offset-4 hover:text-slate-950">Track another order</button>
-              <Link to="/contact" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-slate-950">Need help?</Link>
+            <div className="space-y-7 px-4 py-6 sm:px-6">
+              <OrderProgress order={order} />
+              {order.paymentMethod === "bank_transfer" && order.paymentStatus === "unpaid" && order.status !== "cancelled" ? <BankTransferDetails orderNumber={order.orderNumber} amount={order.totalAmount} /> : null}
+              <OrderItems items={order.items} />
+              {order.returns ? <ReturnRequest orderNumber={order.orderNumber} phone={phone} items={order.items} returns={order.returns} onSent={(returns) => setOrder({ ...order, returns })} /> : null}
             </div>
-          </section>
-        ) : (
-          <section className="mx-auto max-w-md px-4 py-8 sm:py-12">
-            <form onSubmit={submit} className="space-y-4">
-              <p className="text-sm leading-6 text-slate-500">Your order number starts with ORD. You can find it in your confirmation email.</p>
-              <AuthField label="Order number" autoComplete="off" value={orderNumber} onChange={setOrderNumber} required />
-              <AuthField label="Phone number you ordered with" type="tel" autoComplete="tel" value={phone} onChange={setPhone} required />
-              {error ? <p role="alert" className="bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p> : null}
-              <button disabled={isLoading} className="min-h-12 w-full rounded-full bg-brand px-5 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover disabled:bg-slate-300">
-                {isLoading ? "Looking..." : "Track order"}
-              </button>
-            </form>
-          </section>
-        )}
-      </div>
+          </div>
+          <div className="mt-4 flex flex-wrap justify-center gap-x-8">
+            <button type="button" onClick={() => setOrder(null)} className="link-quiet underline">Track another order</button>
+            <Link to="/contact" className="link-quiet underline">Need help?</Link>
+          </div>
+        </section>
+      ) : (
+        <form onSubmit={submit} className="mx-auto max-w-[420px] space-y-3 px-5 pb-16 pt-2 sm:pb-24">
+          <TextField label="Order number" autoComplete="off" value={orderNumber} onChange={setOrderNumber} hint="It starts with ORD. It is on your thank-you page and in our emails." missing="Please enter your order number." required />
+          <TextField label="Phone number you ordered with" type="tel" autoComplete="tel" value={phone} onChange={setPhone} missing="Please enter the phone number you ordered with." required />
+          {error ? <Notice tone="bad">{error}</Notice> : null}
+          <button disabled={isLoading} className="btn btn-primary w-full">{isLoading ? "Looking…" : "Find my order"}</button>
+        </form>
+      )}
     </>
   );
 }

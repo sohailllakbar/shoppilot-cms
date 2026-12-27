@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { fetchStorefrontApi, formatMoney, getStorefrontStorageItem, loadStorefrontApi, productImage, setStorefrontStorageItem, useStoreCurrency, type Category, type ProductListResponse } from "../lib/storefront";
 import { useDialogFocus } from "../lib/useDialogFocus";
+import { LineIcon } from "./LineIcon";
 import { openSearchEvent } from "./searchPanelEvents";
 import { StorePhoto } from "./StorePhoto";
 
@@ -9,7 +10,7 @@ const recentKey = "shoppilot_recent_searches";
 const maxRecent = 5;
 const shownProducts = 6;
 const typingPauseMs = 250;
-const chipClass = "inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-5 text-sm font-medium text-slate-800 transition hover:border-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950";
+const chipClass = "inline-flex min-h-11 items-center rounded-control border border-slate-300 bg-white px-4 text-sm text-slate-900 transition hover:border-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950";
 
 const readRecent = (): string[] => {
   try {
@@ -117,11 +118,8 @@ export function SearchPanel() {
       <div aria-hidden="true" className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Search" className="search-panel absolute inset-x-0 top-0 flex h-dvh flex-col bg-white text-slate-950 md:h-auto md:max-h-[85vh]">
         <form role="search" onSubmit={submit} className="shrink-0 border-b border-slate-200 transition-colors focus-within:border-slate-950">
-          <div className="mx-auto flex max-w-[1200px] items-center gap-2 px-4 py-3 sm:px-6 md:py-5">
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-slate-500" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <circle cx="11" cy="11" r="7" />
-              <path d="m20 20-3.5-3.5" />
-            </svg>
+          <div className="mx-auto flex max-w-[1500px] items-center gap-2 px-4 py-2 sm:px-6 md:py-4 lg:px-10">
+            <LineIcon name="search" className="h-6 w-6 shrink-0 text-slate-500" />
             <input
               ref={inputRef}
               type="search"
@@ -132,21 +130,21 @@ export function SearchPanel() {
               placeholder="What are you looking for?"
               value={text}
               onChange={(event) => setText(event.target.value)}
-              className="min-h-12 min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-slate-500 md:text-xl [&::-webkit-search-cancel-button]:hidden"
+              className="min-h-12 min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-slate-500 md:text-2xl [&::-webkit-search-cancel-button]:hidden"
             />
             {text ? (
-              <button type="button" onClick={() => { setText(""); inputRef.current?.focus(); }} className="min-h-11 rounded-full px-3 text-sm font-medium text-slate-600 underline underline-offset-4 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+              <button type="button" onClick={() => { setText(""); inputRef.current?.focus(); }} className="min-h-11 rounded-control px-3 text-sm text-slate-600 underline underline-offset-4 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
                 Clear
               </button>
             ) : null}
-            <button type="button" aria-label="Close search" onClick={() => setOpen(false)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-2xl leading-none transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
-              ×
+            <button type="button" aria-label="Close search" onClick={() => setOpen(false)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+              <LineIcon name="close" />
             </button>
           </div>
         </form>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <div className="mx-auto max-w-[1200px] px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 md:pt-6">
+          <div className="mx-auto max-w-[1500px] px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4 sm:px-6 md:pb-10 md:pt-6 lg:px-10">
             <p role="status" className={isTyping ? "text-sm text-slate-600" : "sr-only"}>{status}</p>
 
             {products.length ? (
@@ -155,11 +153,11 @@ export function SearchPanel() {
                   {products.map((product) => (
                     <li key={product._id}>
                       <Link to={`/products/${product.slug}`} onClick={remember} className="group flex items-center gap-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 md:block md:py-0">
-                        <StorePhoto src={productImage(product)} widths={[160, 320]} defaultWidth={160} sizes="(min-width: 768px) 180px, 64px" alt="" className="h-20 w-16 shrink-0 rounded-sm bg-slate-100 object-cover md:aspect-[3/4] md:h-auto md:w-full" />
+                        <StorePhoto src={productImage(product)} widths={[160, 320, 480]} defaultWidth={160} sizes="(min-width: 768px) 16vw, 64px" alt="" className="h-20 w-16 shrink-0 rounded-photo bg-slate-100 object-cover md:aspect-[var(--card-ratio)] md:h-auto md:w-full" />
                         <span className="min-w-0 flex-1 md:mt-2 md:block">
-                          <span className="line-clamp-2 text-sm font-medium group-hover:underline group-hover:underline-offset-4">{product.name}</span>
+                          <span className="line-clamp-2 text-[15px] leading-5 group-hover:underline group-hover:underline-offset-4">{product.name}</span>
                           <span className="mt-1 flex flex-wrap gap-x-2 text-sm">
-                            <span className={product.discountPrice != null ? "font-semibold text-red-700" : "font-semibold"}>{formatMoney(product.discountPrice ?? product.price, currency)}</span>
+                            <span className={product.discountPrice != null ? "font-medium text-red-700" : "font-medium"}>{formatMoney(product.discountPrice ?? product.price, currency)}</span>
                             {product.discountPrice != null ? <s className="text-slate-500">{formatMoney(product.price, currency)}</s> : null}
                           </span>
                         </span>
@@ -168,7 +166,7 @@ export function SearchPanel() {
                   ))}
                 </ul>
                 {isCurrent && total > products.length ? (
-                  <Link to={searchHref(term)} onClick={remember} className="mt-5 flex min-h-12 items-center justify-center rounded-full bg-brand px-6 text-sm font-bold text-on-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20 md:mx-auto md:w-fit">
+                  <Link to={searchHref(term)} onClick={remember} className="btn btn-primary mt-6 flex md:mx-auto md:w-fit">
                     View all {total} products
                   </Link>
                 ) : null}
@@ -178,7 +176,7 @@ export function SearchPanel() {
             {!isTyping && recent.length ? (
               <section aria-labelledby="recent-searches" className="mb-7">
                 <div className="flex items-center justify-between">
-                  <h2 id="recent-searches" className="text-sm font-semibold">Recent searches</h2>
+                  <h2 id="recent-searches" className="heading text-lg">Recent searches</h2>
                   <button type="button" onClick={() => { writeRecent([]); setRecent([]); inputRef.current?.focus(); }} className="min-h-11 text-sm text-slate-600 underline underline-offset-4 hover:text-slate-950">Clear</button>
                 </div>
                 <ul className="mt-1 flex flex-wrap gap-2">
@@ -191,7 +189,7 @@ export function SearchPanel() {
 
             {categories.length && (!isTyping || (isCurrent && !products.length)) ? (
               <section aria-labelledby="search-categories" className={isTyping ? "mt-6" : ""}>
-                <h2 id="search-categories" className="text-sm font-semibold">Shop by category</h2>
+                <h2 id="search-categories" className="heading text-lg">Shop by category</h2>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {categories.map((category) => (
                     <li key={category._id}><Link to={`/categories/${category.slug}`} className={chipClass}>{category.name}</Link></li>
