@@ -28,6 +28,14 @@ On a phone, press **Menu** at the top to open the menu.
 | Your policies | **Your website → About, policies and more** | Delivery, returns, privacy. |
 | Products | **Products → Products** | See **Add a product** below. |
 
+## Say what you sell
+
+Open **Settings** and answer **What do you sell?**: clothes, jewellery, skin care and beauty, hair care, shoes and bags, perfume, home and gifts, electronics, or something else. Then press Save.
+
+Now the page **Add a product** asks what your customers want to know. A jeweller sees ring sizes, metals and stones. A skin care shop sees skin type, ingredients and how to use it. Your customers can filter by most of your answers.
+
+You can change it at any time. Nothing you wrote is lost.
+
 ## Choose how your shop looks
 
 Open **Your website → Look and colours**. You see six looks, each with your own name and photos: **Clean**, **Magazine**, **Fine**, **Soft**, **Bold** and **Warm**.
@@ -44,10 +52,11 @@ Not what you wanted? Press **Go back to …** at the top. Your products, photos 
 1. First make your categories, for example "Women" and "Shoes": **Products → Categories**.
 2. Open **Products → Products** and add a product.
 3. Fill in four things: **photos**, **name**, **price** and **how many you have**. The page finds the rest for you.
-4. Does it have sizes or colours? Add them, and say how many you have of each. Customers can only buy what is there.
-5. Press **Add product**, or **Add and start another** for the next one.
+4. Does it come in sizes, colours or other choices? Add them, and say how many you have of each. Customers can only buy what is there.
+5. Under **What shoppers ask**, tap the answers that fit. Skip the rest: your customers never see an empty line.
+6. Press **Add product**, or **Add and start another** for the next one.
 
-**Good photos sell.** Use daylight and a plain wall. Take the front, the back and one close photo of the fabric. Tall photos look best. Large photos are made smaller for you.
+**Good photos sell.** Use daylight and a plain wall. Take the front, the back and one from very close. Tall photos look best. Large photos are made smaller for you.
 
 **Many products at once?** On the products page, press **Import or export**. Download the example, fill it in like a table, and send it back.
 

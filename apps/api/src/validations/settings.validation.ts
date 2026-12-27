@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { storeLookIds } from "../models/settings.model.js";
+import { storeLookIds, storeTypeIds } from "../models/settings.model.js";
 
 const optionalNonEmptyString = (message: string) => z.string().trim().min(1, message).optional();
 
@@ -101,6 +101,7 @@ export const updateSettingsSchema = z.object({
       announcementText: optionalString,
       announcementLinkLabel: optionalString,
       announcementLinkUrl: optionalUrlPathOrEmpty("Announcement link URL must be a valid URL or storefront path"),
+      storeType: z.enum(storeTypeIds, { message: "Please choose what you sell from the list" }).optional(),
       storeLook: z.enum(storeLookIds, { message: "This look does not exist. Please choose one from the list" }).optional(),
       primaryColor: hexColorSchema,
       secondaryColor: hexColorSchema,

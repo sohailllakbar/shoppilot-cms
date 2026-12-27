@@ -95,7 +95,7 @@ export default function ContactPage() {
 
   return (
     <>
-      <PageBanner title="Contact us" description="A question, an order, or a size you are not sure about: write to us." />
+      <PageBanner title="Contact us" description="A question about a product or an order? Write to us." />
 
       <section className="mx-auto grid max-w-[1080px] gap-12 px-4 pb-14 pt-4 sm:px-6 sm:pb-20 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16">
         <form onSubmit={submitContact} className="min-w-0 space-y-3">

@@ -4,7 +4,8 @@ import { escapeRegex } from "./search.js";
 
 type ChoiceKind = "size" | "color";
 
-const kindPattern: Record<ChoiceKind, RegExp> = { size: /size/i, color: /colou?r/i };
+// A jeweller's "Metal" and a make-up shop's "Shade" are colours too. The same words stand in packages/shared/src/storeTypes.ts.
+const kindPattern: Record<ChoiceKind, RegExp> = { size: /size/i, color: /\b(colou?rs?|metals?|shades?)\b/i };
 
 /** "M,L" as sent by the storefront. */
 export const splitChoices = (value?: string): string[] => [...new Set((value ?? "").split(",").map((item) => item.trim()).filter(Boolean))].slice(0, 30);
@@ -48,6 +49,28 @@ export const choiceFilters = (query: { size?: string; color?: string }): QueryFi
   ];
 };
 
+/**
+ * "metal:Gold|metal:Silver|stone:Pearl" as sent by the storefront. Answers to the same question are joined
+ * with "or", different questions with "and": gold or silver, with a pearl.
+ */
+export const factFilters = (value?: string): QueryFilter<Product>[] => {
+  const wanted = new Map<string, string[]>();
+  for (const part of (value ?? "").split("|").slice(0, 30)) {
+    const [key = "", ...rest] = part.split(":");
+    const answer = rest.join(":").trim();
+    if (key.trim() && answer) wanted.set(key.trim(), [...(wanted.get(key.trim()) ?? []), answer]);
+  }
+  return [...wanted].map(([key, answers]) => ({
+    attributes: {
+      $elemMatch: {
+        key,
+        showOnStorefront: { $ne: false },
+        value: { $in: answers.flatMap((answer) => [new RegExp(`^\\s*${escapeRegex(answer)}\\s*$`, "i"), ...(Number.isFinite(Number(answer)) ? [Number(answer)] : []), ...(answer === "Yes" ? [true] : answer === "No" ? [false] : [])]) }
+      }
+    }
+  }));
+};
+
 /** Products a shopper pays less for than the usual price. */
 export const onSaleFilter = (): QueryFilter<Product> => ({ discountPrice: { $gte: 0 }, $expr: { $lt: ["$discountPrice", "$price"] } });
 
@@ -57,7 +80,7 @@ type FilterableProduct = {
   sizes?: string[] | null;
   colors?: string[] | null;
   tags?: string[] | null;
-  attributes?: Array<{ key: string; label: string; value?: unknown; showOnStorefront?: boolean | null }> | null;
+  attributes?: Array<{ key: string; label: string; type?: string | null; value?: unknown; showOnStorefront?: boolean | null }> | null;
   options?: Array<{ name: string; showOnStorefront?: boolean | null; choices: Array<{ label: string; colorHex?: string | null; enabled?: boolean | null }> }> | null;
   variants?: Array<{ enabled?: boolean | null; stock?: number | null; optionValues: Array<{ optionLabel: string; valueLabel: string }> }> | null;
 };
@@ -93,6 +116,40 @@ const compareSizes = (left: string, right: string) => {
   return leftGroup - rightGroup || leftOrder - rightOrder || left.localeCompare(right);
 };
 
+/** Answers that shoppers can choose from. A list of ingredients or a sentence is not one of them, and nobody looks for "hand wash". */
+const readFacts = (products: FilterableProduct[]) => {
+  const questions = new Map<string, { label: string; isFree: boolean; answers: Map<string, { value: string; count: number }>; products: number }>();
+  for (const product of products) {
+    for (const { key, label, type, value, showOnStorefront } of product.attributes ?? []) {
+      if (showOnStorefront === false || type === "textarea" || type === "url" || key === "care" || value === null || value === undefined) continue;
+      const answers = (Array.isArray(value) ? value : [value]).map((item) => (item === true ? "Yes" : item === false ? "No" : String(item).trim())).filter((item) => item && item.length <= 40 && !item.includes("|"));
+      if (!answers.length) continue;
+      const question = questions.get(key) ?? { label, isFree: type === "text" || type === "number", answers: new Map(), products: 0 };
+      question.products += 1;
+      for (const answer of new Set(answers)) {
+        const known = question.answers.get(answer.toLowerCase());
+        question.answers.set(answer.toLowerCase(), { value: known?.value ?? answer, count: (known?.count ?? 0) + 1 });
+      }
+      questions.set(key, question);
+    }
+  }
+  return [...questions]
+    // One answer that every product has changes nothing. "3.2 g", "3.4 g" and "4.1 g", one for each ring, help nobody either.
+    .filter(([, { isFree, answers, products: answered }]) => (answers.size > 1 || answered < products.length) && (!isFree || answers.size * 2 <= answered))
+    .map(([key, { label, answers, products: answered }]) => ({ key, label, answered, values: [...answers.values()].sort((left, right) => right.count - left.count || left.value.localeCompare(right.value)).slice(0, 16).map(({ value }) => value) }))
+    .sort((left, right) => right.answered - left.answered)
+    .slice(0, 6)
+    .map(({ key, label, values }) => ({ key, label, values }));
+};
+
+/** What the shop calls it most often: "Colour", "Metal" or "Shade". */
+const usualName = (products: FilterableProduct[], kind: ChoiceKind, usual: string) => {
+  const names = new Map<string, number>();
+  for (const product of products) for (const { name } of product.options ?? []) if (kindPattern[kind].test(name)) names.set(name.trim(), (names.get(name.trim()) ?? 0) + 1);
+  const [found = usual] = [...names].sort((left, right) => right[1] - left[1]).map(([name]) => name);
+  return /^colou?rs?$/i.test(found) ? "Colour" : found;
+};
+
 /** What the filter panel offers for these products, so a shopper never picks something the shop does not sell. */
 export const buildCatalogFilters = (products: FilterableProduct[]) => {
   const collect = (kind: ChoiceKind) => {
@@ -113,24 +170,15 @@ export const buildCatalogFilters = (products: FilterableProduct[]) => {
   };
 
   const tags = new Map<string, string>();
-  const attributes = new Map<string, { value: string; label: string }>();
-  for (const product of products) {
-    for (const tag of product.tags ?? []) if (tag.trim()) tags.set(tag.trim().toLowerCase(), tag.trim());
-    for (const attribute of product.attributes ?? []) {
-      if (attribute.showOnStorefront === false || attribute.value === null || attribute.value === undefined) continue;
-      for (const item of (Array.isArray(attribute.value) ? attribute.value : [attribute.value]).slice(0, 6)) {
-        const text = String(item).trim();
-        if (text) attributes.set(`${attribute.key}:${text}`, { value: `${attribute.key}:${text}`, label: `${attribute.label}: ${text}` });
-      }
-    }
-  }
+  for (const product of products) for (const tag of product.tags ?? []) if (tag.trim()) tags.set(tag.trim().toLowerCase(), tag.trim());
   const prices = products.map((product) => product.discountPrice ?? product.price);
 
   return {
     sizes: collect("size").map(({ label }) => label).sort(compareSizes).slice(0, 40),
     colors: collect("color").sort((left, right) => right.count - left.count || left.label.localeCompare(right.label)).slice(0, 24).map(({ label, hex }) => ({ label, hex })),
     tags: [...tags.values()].sort((left, right) => left.localeCompare(right)).slice(0, 16).map((tag) => ({ label: tag, value: tag })),
-    attributes: [...attributes.values()].slice(0, 16),
+    attributes: readFacts(products),
+    names: { size: usualName(products, "size", "Size"), color: usualName(products, "color", "Colour") },
     price: prices.length ? { min: Math.min(...prices), max: Math.max(...prices) } : null,
     hasSale: products.some((product) => product.discountPrice != null && product.discountPrice < product.price)
   };

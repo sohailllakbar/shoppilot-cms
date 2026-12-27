@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { storeType } from "../../../../packages/shared/src/storeTypes";
 import { decodeFile, exampleCsv, parseCsv, productsToCsv, readProductFile } from "../../../admin/app/products/spreadsheet/productFile";
 import type { Category, Product } from "../../../admin/app/products/types";
 import { createProductSchema, updateProductSchema } from "../validators/product.validation.js";
@@ -22,9 +23,14 @@ describe("the products file", () => {
 
   it("makes new products that the API accepts", () => {
     const { rows } = read(exampleCsv("women"), []);
-    expect(rows[0]).toMatchObject({ action: "create", changes: { slug: "printed-lawn-suit", category: categoryId, price: 4590, discountPrice: 3990, stock: 12, sizes: ["S", "M", "L"], isActive: true } });
+    expect(rows[0]).toMatchObject({ action: "create", changes: { slug: "embroidered-lawn-suit", category: categoryId, price: 4590, discountPrice: 3990, stock: 12, sizes: ["XS", "S", "M"], isActive: true } });
     expect(createProductSchema.safeParse({ body: rows[0].changes }).success).toBe(true);
     expect(rows[0].changes.images).toHaveLength(2);
+
+    const candle = storeType("home");
+    const [row] = read(exampleCsv("women", candle), []).rows;
+    expect(row).toMatchObject({ action: "create", problems: [], changes: { name: candle.productExample } });
+    expect(createProductSchema.safeParse({ body: row.changes }).success).toBe(true);
   });
 
   it("changes only what differs, and says so", () => {

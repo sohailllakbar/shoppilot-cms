@@ -159,7 +159,7 @@ const feedLimit = 20000;
  */
 export const getProductFeed = async () => {
   const [settings, products] = await Promise.all([
-    SettingsModel.findOne({}).select("storeName currency maintenanceMode isStoreActive").lean(),
+    SettingsModel.findOne({}).select("storeName storeType currency maintenanceMode isStoreActive").lean(),
     ProductModel.find({ isActive: true })
       .select("name slug shortDescription description category images price discountPrice saleEndsAt sku stock sizes colors options variants attributes.key attributes.label attributes.type attributes.value attributes.showOnStorefront")
       .sort({ _id: -1 })
@@ -170,6 +170,7 @@ export const getProductFeed = async () => {
 
   return {
     storeName: settings?.storeName?.trim() || "Store",
+    storeType: settings?.storeType ?? "clothes",
     currency: settings?.currency || "PKR",
     isOpen: settings?.maintenanceMode !== true && settings?.isStoreActive !== false,
     products: products.map(({ shortDescription, description, category, ...product }) => ({ ...product, category: category?.name ?? "", description: plainText(description || shortDescription, 5000) }))

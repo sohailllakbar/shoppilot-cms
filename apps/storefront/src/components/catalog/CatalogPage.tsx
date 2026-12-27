@@ -25,11 +25,6 @@ const browsingSortOptions: CatalogFilterOption[] = [
   { label: "Price: High to Low", value: "price-desc" }
 ];
 
-const humanizeAttribute = (value: string) => {
-  const [key, ...rest] = value.split(":");
-  return `${key}: ${rest.join(":")}`;
-};
-
 const sortOptionsForContext = (context: CatalogContext) => (context === "search" ? searchSortOptions : browsingSortOptions);
 
 const formatCount = (total: number) => `${total} ${total === 1 ? "product" : "products"}`;
@@ -51,7 +46,7 @@ const pageHref = (basePath: string, params: CatalogParams, overrides: Partial<Ca
 /** `rest` is what stays in the address when this one is removed, such as the other chosen sizes. */
 type ActiveFilter = { key: keyof CatalogParams; label: string; value: string; rest?: string };
 
-function buildActiveFilters(params: CatalogParams, context: CatalogContext, activeCategory?: Category) {
+function buildActiveFilters(params: CatalogParams, context: CatalogContext, { names, attributes }: CatalogFilterOptions, activeCategory?: Category) {
   const filters: ActiveFilter[] = [];
   const sortOptions = sortOptionsForContext(context);
   if (params.q) filters.push({ key: "q", label: `Keyword: ${params.q}`, value: params.q });
@@ -60,12 +55,16 @@ function buildActiveFilters(params: CatalogParams, context: CatalogContext, acti
   if (params.maxPrice) filters.push({ key: "maxPrice", label: `Max ${params.maxPrice}`, value: params.maxPrice });
   (["size", "color"] as const).forEach((key) => {
     const chosen = splitChoices(params[key]);
-    chosen.forEach((value) => filters.push({ key, label: `${key === "size" ? "Size" : "Colour"}: ${value}`, value, rest: chosen.filter((item) => item !== value).join(",") }));
+    chosen.forEach((value) => filters.push({ key, label: `${names?.[key] ?? (key === "size" ? "Size" : "Colour")}: ${value}`, value, rest: chosen.filter((item) => item !== value).join(",") }));
   });
   if (params.stock === "in") filters.push({ key: "stock", label: "In stock", value: "in" });
   if (params.sale === "true") filters.push({ key: "sale", label: "On sale", value: "true" });
   if (params.tag) filters.push({ key: "tag", label: `Tag: ${params.tag}`, value: params.tag });
-  if (params.attribute) filters.push({ key: "attribute", label: humanizeAttribute(params.attribute), value: params.attribute });
+  const facts = splitChoices(params.attribute, "|");
+  facts.forEach((value) => {
+    const [key = "", ...answer] = value.split(":");
+    filters.push({ key: "attribute", label: `${attributes.find((question) => question.key === key)?.label ?? key.replace(/-/g, " ")}: ${answer.join(":")}`, value, rest: facts.filter((item) => item !== value).join("|") });
+  });
   if (params.sort && params.sort !== "relevance" && params.sort !== "featured") filters.push({ key: "sort", label: sortOptions.find((option) => option.value === params.sort)?.label ?? params.sort, value: params.sort });
   return filters;
 }
@@ -111,7 +110,7 @@ export function CatalogPageShell({
 }) {
   const [isLarge, setIsLarge] = useLargePhotos();
   const activeCategory = categories.find((category) => category._id === params.category);
-  const activeFilters = buildActiveFilters(params, context, activeCategory);
+  const activeFilters = buildActiveFilters(params, context, filterOptions, activeCategory);
   const filterCount = activeFilters.filter((filter) => filter.key !== "q").length;
   const parentCrumb = context === "category" ? { label: "Categories", to: "/categories" } : null;
   const clearHref = context === "search" && params.q ? `/search?q=${encodeURIComponent(params.q)}` : basePath;
@@ -219,8 +218,9 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
   const defaultSort = context === "search" ? "relevance" : "featured";
   return (
     <Form id="catalog-filters" action={basePath} className="space-y-7">
-      {preserveSearch ? <input type="hidden" name="q" value={params.q || ""} /> : null}
-      <input type="hidden" name="sort" value={params.sort || defaultSort} />
+      {preserveSearch ? <input hidden type="hidden" name="q" value={params.q || ""} /> : null}
+      {/* "hidden" twice: the space between the parts counts every other element. */}
+      <input hidden type="hidden" name="sort" value={params.sort || defaultSort} />
       {categories.length ? (
         <FilterSection title="Category">
           <select name="category" aria-label="Category" defaultValue={params.category || ""} className={fieldClass}>
@@ -231,7 +231,7 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
       ) : null}
 
       {filterOptions.sizes.length ? (
-        <FilterSection title="Size">
+        <FilterSection title={filterOptions.names?.size ?? "Size"}>
           <div className="flex flex-wrap gap-2">
             {filterOptions.sizes.map((size) => (
               <label key={size} className="cursor-pointer">
@@ -244,7 +244,7 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
       ) : null}
 
       {filterOptions.colors.length ? (
-        <FilterSection title="Colour">
+        <FilterSection title={filterOptions.names?.color ?? "Colour"}>
           <div className="flex flex-wrap gap-2">
             {filterOptions.colors.map((color) => {
               const swatch = color.hex || cssColor(color.label);
@@ -261,6 +261,19 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
           </div>
         </FilterSection>
       ) : null}
+
+      {filterOptions.attributes.map(({ key, label, values }) => (
+        <FilterSection key={key} title={label}>
+          <div className="flex flex-wrap gap-2">
+            {values.map((value) => (
+              <label key={value} className="cursor-pointer">
+                <input type="checkbox" name="attribute" value={`${key}:${value}`} defaultChecked={splitChoices(params.attribute, "|").some((item) => item.toLowerCase() === `${key}:${value}`.toLowerCase())} className="peer sr-only" />
+                <span className={`${choiceClass} px-3.5 py-1.5`}>{value}</span>
+              </label>
+            ))}
+          </div>
+        </FilterSection>
+      ))}
 
       <FilterSection title="Price">
         <div className="grid grid-cols-2 gap-2">
@@ -287,15 +300,6 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
           <select name="tag" aria-label="Tag" defaultValue={params.tag || ""} className={fieldClass}>
             <option value="">Any</option>
             {filterOptions.tags.map((tag) => <option key={tag.value} value={tag.value}>{tag.label}</option>)}
-          </select>
-        </FilterSection>
-      ) : null}
-
-      {filterOptions.attributes.length ? (
-        <FilterSection title="Details">
-          <select name="attribute" aria-label="Details" defaultValue={params.attribute || ""} className={fieldClass}>
-            <option value="">Any</option>
-            {filterOptions.attributes.map((attribute) => <option key={attribute.value} value={attribute.value}>{attribute.label}</option>)}
           </select>
         </FilterSection>
       ) : null}

@@ -88,6 +88,10 @@ const productPageTrustBlockSchema = new Schema(
   { _id: false }
 );
 
+/** What a store sells. The questions and words of each kind stand in packages/shared/src/storeTypes.ts. */
+export const storeTypeIds = ["clothes", "jewellery", "skincare", "haircare", "shoes", "perfume", "home", "electronics", "other"] as const;
+export type StoreTypeId = (typeof storeTypeIds)[number];
+
 /** The looks a store can wear. What each one is, stands in packages/shared/src/storeLook.ts. */
 export const storeLookIds = ["clean", "magazine", "fine", "soft", "bold", "warm"] as const;
 
@@ -121,6 +125,7 @@ const settingsSchema = new Schema(
     announcementText: { type: String, default: "", trim: true },
     announcementLinkLabel: { type: String, default: "", trim: true },
     announcementLinkUrl: { type: String, default: "", trim: true },
+    storeType: { type: String, enum: storeTypeIds, default: "clothes", trim: true },
     storeLook: { type: String, enum: storeLookIds, default: "clean", trim: true },
     primaryColor: { type: String, required: true, trim: true },
     secondaryColor: { type: String, required: true, trim: true },

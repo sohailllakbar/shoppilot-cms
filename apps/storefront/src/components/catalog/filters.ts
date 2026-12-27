@@ -12,7 +12,10 @@ export type CatalogFilterOptions = {
   /** Something has a lower price than usual. */
   hasSale?: boolean;
   tags: CatalogFilterOption[];
-  attributes: CatalogFilterOption[];
+  /** Questions such as "Skin type", with the answers in this shop. */
+  attributes: { key: string; label: string; values: string[] }[];
+  /** What this shop calls them, such as "Ring size" and "Metal". */
+  names?: { size: string; color: string };
 };
 
 const noFilterOptions: CatalogFilterOptions = { sizes: [], colors: [], tags: [], attributes: [], price: null };

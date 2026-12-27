@@ -134,7 +134,7 @@ export type ProductListResponse = {
 
 export const fallbackSettings: DetailSettings = {
   storeName: "Store",
-  storeTagline: "Curated fashion for everyday style",
+  storeTagline: "",
   logo: "",
   currency: "PKR",
   currencySymbol: "PKR",

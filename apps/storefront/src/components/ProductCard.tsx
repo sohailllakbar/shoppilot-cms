@@ -1,8 +1,9 @@
-import { responsiveImage, savingsText } from "@shoppilot/shared";
+import { cardFact, responsiveImage, savingsText } from "@shoppilot/shared";
 import { Link } from "react-router-dom";
 import { useState, useSyncExternalStore } from "react";
 import { addToBag } from "../lib/bag";
 import { colourDots } from "../lib/colourDots";
+import { useStoreType } from "../lib/storeKind";
 import { categoryName, formatMoney, productImage, type Product } from "../lib/storefront";
 import { notifyCartAdded, notifyCartUpdated } from "../lib/bagEvents";
 import { openQuickAdd } from "./quickAddEvents";
@@ -48,6 +49,7 @@ export function ProductCard({
   const [quickAddState, setQuickAddState] = useState<"idle" | "saving" | "added" | "error">("idle");
   const currentPrice = product.discountPrice ?? product.price;
   const hasDiscount = product.discountPrice !== null && product.discountPrice !== undefined;
+  const fact = cardFact(useStoreType(), product.attributes);
   const savings = savingsText(product.price, product.discountPrice);
   const [chosenColour, setChosenColour] = useState("");
   const { dots, more } = showSwatches ? colourDots(product) : { dots: [], more: 0 };
@@ -121,6 +123,7 @@ export function ProductCard({
         <h3 className={`line-clamp-2 leading-5 text-slate-950 ${compact ? "text-[13px]" : "text-sm sm:text-[15px]"}`}>
           <Link to={`/products/${product.slug}`} className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{product.name}</Link>
         </h3>
+        {fact ? <p className="mt-0.5 truncate text-[13px] leading-5 text-slate-600">{fact}</p> : null}
         {showDescription && product.shortDescription ? <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-slate-600">{product.shortDescription}</p> : null}
         {showPrice ? (
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm [justify-content:var(--card-align)]">

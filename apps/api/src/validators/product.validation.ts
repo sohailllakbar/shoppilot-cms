@@ -18,7 +18,7 @@ const productAttributeSchema = z.object({
   type: attributeFieldTypeSchema,
   group: objectIdSchema.nullable().optional().default(null),
   groupLabel: z.string().trim().max(80).optional().default(""),
-  value: z.union([z.string().trim().max(1000), z.number(), z.boolean(), z.array(z.string().trim().min(1).max(120)), z.null()]).optional().default(null),
+  value: z.union([z.string().trim().max(4000, "Please write less than 4000 letters for each answer"), z.number(), z.boolean(), z.array(z.string().trim().min(1).max(120)), z.null()]).optional().default(null),
   measurement: measurementSchema.nullable().optional().default(null),
   unit: z.string().trim().max(30).optional().default(""),
   showOnStorefront: z.boolean().optional().default(true),
@@ -239,7 +239,7 @@ export const listProductsSchema = z.object({
     minPrice: z.coerce.number().min(0).optional(),
     maxPrice: z.coerce.number().min(0).optional(),
     tag: z.string().trim().min(1).max(80).optional(),
-    attribute: z.string().trim().min(1).max(200).optional(),
+    attribute: z.string().trim().min(1).max(600).optional(),
     size: z.string().trim().min(1).max(300).optional(),
     color: z.string().trim().min(1).max(300).optional(),
     sort: z.enum(["relevance", "newest", "price-asc", "price-desc", "name-asc", "featured"]).optional().default("relevance")

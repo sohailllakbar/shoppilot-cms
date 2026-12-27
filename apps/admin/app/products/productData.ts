@@ -1,4 +1,5 @@
 import type { Product, ProductAttributeValue, ProductOption, ProductVariant, ProductVariantOptionValue } from "./types";
+import { isColourName, type StoreType } from "@shoppilot/shared";
 import { type Question } from "../components/AskWindow";
 
 export type ProductForm = {
@@ -44,13 +45,13 @@ export const splitList = (value: string) =>
     .filter(Boolean);
 
 export const isSizeOption = (option: ProductOption) => option.key === "size" || /\bsizes?\b/i.test(option.name);
-export const isColorOption = (option: ProductOption) => option.type === "color" || option.key === "color" || /\bcolou?rs?\b/i.test(option.name);
+export const isColorOption = (option: ProductOption) => option.type === "color" || option.key === "color" || isColourName(option.name);
 
 type Kind = "size" | "color" | "other";
 
 export const newOption = (kind: Kind, name = ""): ProductOption => ({
   id: kind === "other" ? `option-${Date.now().toString(36)}` : kind,
-  name: kind === "size" ? "Size" : kind === "color" ? "Color" : name,
+  name: name || (kind === "size" ? "Size" : "Colour"),
   key: kind === "other" ? slugify(name) || "option" : kind,
   type: kind === "color" ? "color" : "button",
   required: true,
@@ -61,6 +62,15 @@ export const newOption = (kind: Kind, name = ""): ProductOption => ({
   choices: [],
   source: "custom"
 });
+
+/** A choice by its name: "Shade" gets dots and photos like a colour, "Bottle size" counts as a size. */
+export const namedOption = (name: string) => newOption(/\bsizes?\b/i.test(name) ? "size" : isColourName(name) ? "color" : "other", name);
+
+/** "Ring sizes, metals and stock", for the heading above the choices. */
+export const choicesTitle = ({ size, color }: StoreType) => {
+  const words = [size?.plural, color?.plural].filter((word): word is string => Boolean(word)).map((word, index) => (index ? word.toLowerCase() : word));
+  return words.length ? `${words.join(", ")} and stock` : "Stock";
+};
 
 /** Gives an option these choices. A choice that was there already keeps its id, so its stock and photo stay. */
 export const withChoices = (option: ProductOption, labels: string[]): ProductOption => {
@@ -226,7 +236,7 @@ export const findProblem = (form: ProductForm): Problem | null => {
   if (form.discountPrice.trim() && !isAmount(form.discountPrice)) return { field: "discountPrice", message: "Please check the sale price." };
   if (form.discountPrice.trim() && Number(form.discountPrice) >= Number(form.price)) return { field: "discountPrice", message: "The sale price must be lower than the normal price." };
   if (usesRows(form)) {
-    if (!form.variants.some((variant) => variant.enabled)) return { field: "options", message: "Please leave at least one size or colour for sale." };
+    if (!form.variants.some((variant) => variant.enabled)) return { field: "options", message: "Please leave at least one of the choices for sale." };
     const wrong = form.variants.find((variant) => variant.discountPrice !== null && variant.discountPrice >= (variant.price ?? Number(form.price)));
     if (wrong) return { field: "options", message: `${wrong.title}: the sale price must be lower than the normal price.` };
   } else if (form.stock.trim() && !/^\d+$/.test(form.stock.trim())) return { field: "stock", message: "Please write how many you have, as a whole number." };

@@ -3,7 +3,7 @@ import { CategoryModel } from "../models/category.model.js";
 import { CollectionModel, type Collection } from "../models/collection.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
-import { choiceFilters, onSaleFilter } from "../utils/catalog-filters.js";
+import { choiceFilters, factFilters, onSaleFilter } from "../utils/catalog-filters.js";
 import { escapeRegex } from "../utils/search.js";
 import type { CreateCollectionInput, GetCollectionBySlugQuery, ListCollectionsQuery, UpdateCollectionInput } from "../validators/collection.validation.js";
 
@@ -24,17 +24,6 @@ const buildCollectionFilter = (query: ListCollectionsQuery): QueryFilter<Collect
 
 const effectivePriceExpression = {
   $ifNull: ["$discountPrice", "$price"]
-};
-
-const parseAttributeFilter = (value?: string) => {
-  if (!value) return null;
-  const [key, ...rest] = value.split(":");
-  const attributeValue = rest.join(":").trim();
-  if (!key?.trim() || !attributeValue) return null;
-  return {
-    key: key.trim(),
-    value: attributeValue
-  };
 };
 
 const ensureUniqueSlug = async (slug?: string, collectionId?: string) => {
@@ -141,15 +130,7 @@ const applyRuntimeProductFilters = (filter: QueryFilter<Product>, query: GetColl
   if (query.onSale) andFilters.push(onSaleFilter());
   if (query.tag) andFilters.push({ tags: new RegExp(escapeRegex(query.tag), "i") });
 
-  const attributeFilter = parseAttributeFilter(query.attribute);
-  if (attributeFilter) {
-    filter.attributes = {
-      $elemMatch: {
-        key: attributeFilter.key,
-        value: new RegExp(escapeRegex(attributeFilter.value), "i")
-      }
-    };
-  }
+  andFilters.push(...factFilters(query.attribute));
 
   if (typeof query.minPrice === "number" || typeof query.maxPrice === "number") {
     andFilters.push({

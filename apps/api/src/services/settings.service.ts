@@ -62,6 +62,7 @@ export const defaultSettings = {
   announcementText: "Free delivery over Rs 5,000. New season styles are live.",
   announcementLinkLabel: "Shop now",
   announcementLinkUrl: "/products",
+  storeType: "clothes",
   storeLook: "clean",
   primaryColor: "#111827",
   secondaryColor: "#f59e0b",
@@ -250,11 +251,13 @@ export const updateStoreSettings = async (input: UpdateSettingsInput, userId: st
 };
 
 export const resetStoreSettings = async (userId: string) => {
+  // The products stay, so what the shop sells stays too.
+  const { storeType: _kept, ...first } = await firstSettings();
   return SettingsModel.findOneAndUpdate(
     {},
     {
       $set: {
-        ...(await firstSettings()),
+        ...first,
         updatedBy: userId
       }
     },

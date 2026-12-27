@@ -1,3 +1,4 @@
+import { storeType, type StoreType } from "@shoppilot/shared";
 import type { Category, Product } from "../types";
 
 // Reads and writes the products file (CSV) that owners edit in Excel or Google Sheets.
@@ -115,10 +116,10 @@ export const productsToCsv = (products: Product[], categories: Category[]) =>
     ])
   ]);
 
-export const exampleCsv = (categoryName: string) =>
+export const exampleCsv = (categoryName: string, { productExample, size, color }: Pick<StoreType, "productExample" | "size" | "color"> = storeType()) =>
   toCsv([
     [...columns],
-    ["LAWN-001", "Printed Lawn Suit", categoryName, 4590, 3990, 12, "yes", "Soft three-piece lawn suit", "Printed shirt, dyed trousers and chiffon dupatta.", "S, M, L", "Black, Ivory", "lawn, summer", "https://example.com/front.jpg https://example.com/back.jpg"]
+    ["ITEM-001", productExample, categoryName, 4590, 3990, 12, "yes", "One short sentence about it", "Everything a shopper wants to know, in two or three sentences.", size?.suggestions.slice(0, 3).join(", ") ?? "", color?.suggestions.slice(0, 2).join(", ") ?? "", "summer, gift", "https://example.com/front.jpg https://example.com/back.jpg"]
   ]);
 
 /** "Rs 4,590" and "1,00,000" are fine. "12,5" is not: it could mean 12.5 or 125. */

@@ -1,30 +1,23 @@
 "use client";
 
-import { cssColor } from "@shoppilot/shared";
+import { cssColor, type ProductChoice, type StoreType } from "@shoppilot/shared";
 import { ChevronDown, X } from "lucide-react";
 import { useId, useState } from "react";
 import { PhotoChoice } from "../components/PhotosField";
 import { RowButton, Toggle } from "../components/simpleForm";
-import { countCombinations, isColorOption, isSizeOption, maxVariants, newOption, photoOptionOf, splitList, syncVariants, withChoices, type ProductForm } from "./productData";
+import { countCombinations, isColorOption, isSizeOption, maxVariants, namedOption, newOption, photoOptionOf, splitList, syncVariants, withChoices, type ProductForm } from "./productData";
 import type { ProductOption, ProductVariant } from "./types";
-
-const numbers = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, index) => String(from + index));
-const sizeSets: Array<[label: string, sizes: string[]]> = [
-  ["S to XL", ["S", "M", "L", "XL"]],
-  ["Shoes 36 to 41", numbers(36, 41)],
-  ["Shoes 39 to 45", numbers(39, 45)],
-  ["Kids 2 to 12 years", ["2-3 years", "4-5 years", "6-7 years", "8-9 years", "10-12 years"]]
-];
-const commonSizes = ["XS", "S", "M", "L", "XL", "XXL"];
-const commonColors = ["Black", "White", "Red", "Maroon", "Pink", "Navy", "Green", "Beige"];
 
 export const inputClass = "h-12 w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm";
 const suggestionClass = "min-h-10 rounded-full border border-zinc-700 px-3.5 text-sm text-zinc-300 transition hover:border-emerald-500 hover:text-white";
 
 const totalOf = (variants: ProductVariant[]) => variants.reduce((sum, variant) => sum + (variant.enabled ? variant.stock : 0), 0);
 
+/** What to call a choice. A product from before the shop changed its kind keeps its own name. */
+const labelOf = (option: ProductOption | undefined, asked: ProductChoice | null) => (!option || option.name === asked?.name || (/^colou?rs?$/i.test(option.name) && asked?.name === "Colour") ? asked?.plural ?? "" : option.name);
+
 /** Sizes, colours and other choices, with the number of pieces for each. */
-export function OptionsSection({ form, onChange }: { form: ProductForm; onChange: (patch: Partial<ProductForm>) => void }) {
+export function OptionsSection({ type, form, onChange }: { type: StoreType; form: ProductForm; onChange: (patch: Partial<ProductForm>) => void }) {
   const [problem, setProblem] = useState("");
   const [newName, setNewName] = useState<string | null>(null);
   const size = form.options.find(isSizeOption);
@@ -34,7 +27,7 @@ export function OptionsSection({ form, onChange }: { form: ProductForm; onChange
 
   const setOptions = (options: ProductOption[], countEach = form.countEach) => {
     if (countEach && countCombinations(options) > maxVariants) {
-      setProblem(`That would be more than ${maxVariants} different pieces. Please use fewer sizes or colours, or make two products.`);
+      setProblem(`That would be more than ${maxVariants} different pieces. Please use fewer choices, or make two products.`);
       return;
     }
     setProblem("");
@@ -51,43 +44,51 @@ export function OptionsSection({ form, onChange }: { form: ProductForm; onChange
     else setOptions(form.options.map((item) => (item === option ? next : item)).filter((item) => item !== next || labels.length > 0 || others.includes(option)));
   };
 
-  const addOther = () => {
-    const name = (newName ?? "").trim();
-    if (!name) return;
-    onChange({ options: [...form.options, newOption("other", name)] });
+  const addOther = (name: string) => {
+    if (!name.trim()) return;
+    const option = namedOption(name.trim());
+    const isTaken = form.options.some((item) => item.id === option.id);
+    onChange({ options: [...form.options, isTaken ? newOption("other", name.trim()) : option] });
     setNewName(null);
   };
+  const moreChoices = type.otherChoices.filter((name) => !form.options.some((option) => option.name.toLowerCase() === name.toLowerCase()));
 
   return (
     <div className="space-y-6">
-      <ChoicesField label="Sizes" placeholder="Write a size" option={size ?? newOption("size")} suggestions={commonSizes} sets={sizeSets} onChange={(labels) => setLabels(size ?? newOption("size"), labels)} />
-      <ChoicesField label="Colours" placeholder="Write a colour" option={color ?? newOption("color")} suggestions={commonColors} showColor onChange={(labels) => setLabels(color ?? newOption("color"), labels)} />
+      {type.size || size ? <ChoicesField label={labelOf(size, type.size)} option={size ?? newOption("size", type.size?.name)} asked={type.size} onChange={(labels) => setLabels(size ?? newOption("size", type.size?.name), labels)} /> : null}
+      {type.color || color ? <ChoicesField label={labelOf(color, type.color)} option={color ?? newOption("color", type.color?.name)} asked={type.color} showColor onChange={(labels) => setLabels(color ?? newOption("color", type.color?.name), labels)} /> : null}
       {others.map((option) => (
         <div key={option.id}>
-          <ChoicesField label={option.name} placeholder={`Write a choice for ${option.name.toLowerCase()}`} option={option} suggestions={[]} onChange={(labels) => setLabels(option, labels)} />
+          <ChoicesField label={option.name} option={option} asked={null} onChange={(labels) => setLabels(option, labels)} />
           <button type="button" onClick={() => setOptions(form.options.filter((item) => item !== option))} className="mt-1 min-h-10 text-sm text-red-400 underline underline-offset-4">Remove {option.name}</button>
         </div>
       ))}
 
       {newName === null ? (
-        <button type="button" onClick={() => setNewName("")} className="min-h-10 text-left text-sm text-zinc-400 underline underline-offset-4 hover:text-white">Add another kind of choice, like fabric or sleeves</button>
+        <div>
+          <p className="text-sm text-zinc-400">Can shoppers choose anything else?</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {moreChoices.map((name) => <button key={name} type="button" onClick={() => addOther(name)} className={suggestionClass}>+ {name}</button>)}
+            <button type="button" onClick={() => setNewName("")} className={suggestionClass}>+ Something else</button>
+          </div>
+        </div>
       ) : (
         <div className="flex flex-wrap gap-2">
           <input
             autoFocus
             aria-label="Name of the choice"
-            placeholder="For example: Fabric"
+            placeholder={`For example: ${type.otherChoices[0] ?? "Kind"}`}
             maxLength={80}
             value={newName}
             onChange={(event) => setNewName(event.target.value)}
             onKeyDown={(event) => {
               if (event.key !== "Enter") return;
               event.preventDefault();
-              addOther();
+              addOther(newName);
             }}
             className={`${inputClass} flex-1 basis-48`}
           />
-          <RowButton onClick={addOther}>Add</RowButton>
+          <RowButton onClick={() => addOther(newName)}>Add</RowButton>
           <RowButton onClick={() => setNewName(null)}>Cancel</RowButton>
         </div>
       )}
@@ -96,14 +97,15 @@ export function OptionsSection({ form, onChange }: { form: ProductForm; onChange
       {hasChoices ? (
         <div className="space-y-4 border-t border-zinc-800 pt-5">
           <Toggle label="Count the pieces of each one" checked={form.countEach} onChange={(countEach) => setOptions(form.options, countEach)} />
-          {form.countEach ? <StockRows form={form} onChange={(variants) => onChange({ variants })} /> : <p className="text-sm leading-6 text-zinc-400">You write one number for all of them together. The shop cannot tell when one size is sold out.</p>}
+          {form.countEach ? <StockRows form={form} onChange={(variants) => onChange({ variants })} /> : <p className="text-sm leading-6 text-zinc-400">You write one number for all of them together. The shop cannot tell when one of them is sold out.</p>}
         </div>
       ) : null}
     </div>
   );
 }
 
-function ChoicesField({ label, placeholder, option, suggestions, sets = [], showColor = false, onChange }: { label: string; placeholder: string; option: ProductOption; suggestions: string[]; sets?: Array<[string, string[]]>; showColor?: boolean; onChange: (labels: string[]) => void }) {
+function ChoicesField({ label, option, asked, showColor = false, onChange }: { label: string; option: ProductOption; asked: ProductChoice | null; showColor?: boolean; onChange: (labels: string[]) => void }) {
+  const { suggestions = [], sets = [] } = asked ?? {};
   const id = useId();
   const [text, setText] = useState("");
   const labels = option.choices.map((choice) => choice.label);
@@ -136,7 +138,7 @@ function ChoicesField({ label, placeholder, option, suggestions, sets = [], show
         <input
           id={id}
           value={text}
-          placeholder={placeholder}
+          placeholder={`Write a ${option.name.toLowerCase()}`}
           enterKeyHint="done"
           autoComplete="off"
           onChange={(event) => (/[,،\n]/.test(event.target.value) ? add(event.target.value) : setText(event.target.value))}
@@ -202,7 +204,7 @@ function StockRows({ form, onChange }: { form: ProductForm; onChange: (variants:
 
       {photoOption && form.images.length > 1 ? (
         <div>
-          <p className="text-sm font-semibold text-zinc-300">Photo for each {isColorOption(photoOption) ? "colour" : photoOption.name.toLowerCase()} (optional)</p>
+          <p className="text-sm font-semibold text-zinc-300">Photo for each {photoOption.name.toLowerCase()} (optional)</p>
           <p className="mt-1 text-sm leading-6 text-zinc-400">The shop shows this photo when a shopper chooses it.</p>
           <ul className="mt-3 space-y-3">
             {photoOption.choices.map((choice) => (

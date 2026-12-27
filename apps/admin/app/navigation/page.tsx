@@ -10,6 +10,7 @@ import { ask } from "../components/AskWindow";
 import { AuthGuard } from "../components/AuthGuard";
 import { Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { DestinationSelect, otherAddress } from "../components/DestinationSelect";
+import { useStoreType } from "../lib/useStoreType";
 import { apiFetch } from "../lib/api";
 import { destinationKey, loadDestinations, sameDestination, tidyAddress, useDeadAddresses, type DestinationGroup } from "../lib/destinations";
 import type { SettingsResponse, StoreSettings } from "../settings/types";
@@ -38,6 +39,7 @@ const formFor = ({ item, parentId = "" }: Editing): LinkForm =>
     : { label: "", linkType: "custom", linkValue: "", parentId, isActive: true, opensInNewTab: false };
 
 export default function NavigationPage() {
+  const type = useStoreType();
   const toast = useAdminToast();
   const [items, setItems] = useState<NavigationItem[]>([]);
   const [groups, setGroups] = useState<DestinationGroup[]>([]);
@@ -190,7 +192,7 @@ export default function NavigationPage() {
           </header>
           {error ? <p role="alert" className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}
 
-          {section("header", "Top menu", "The most important links first, for example Women, Men, Sale.", "No links yet. Until you add one, your store shows Shop, Categories and Support.")}
+          {section("header", "Top menu", `The most important links first, for example ${type.categoryExamples.slice(0, 2).join(", ")}, Sale.`, "No links yet. Until you add one, your store shows Shop, Categories and Support.")}
           {section("footer", "Bottom of the page", "Your categories, order tracking, contact and policies are there already. Add your own pages here, for example About us.", "No links of your own yet.")}
 
           {oldPhoneLinks.length ? (
@@ -269,7 +271,7 @@ function LinkFields({ start, groups, parents, canOpenList, isBusy, onSave, onCan
         first={[["", "Choose a page"], ...(canOpenList ? [[onlyList, "Nothing, it only opens the links under it"] as [string, string]] : [])]}
       />
       {isOther ? <Input label="Address" value={form.linkValue} onChange={(value) => update("linkValue", value)} placeholder="https://instagram.com/yourstore" /> : null}
-      <Input label="Words shoppers see" value={form.label} onChange={(value) => update("label", value)} placeholder="Women" />
+      <Input label="Words shoppers see" value={form.label} onChange={(value) => update("label", value)} placeholder={useStoreType().categoryExamples[0]} />
       {parents.length && form.linkType !== "dropdown" ? <Select label="Where it goes" value={form.parentId} onChange={(value) => update("parentId", value)} options={[["", "In the menu itself"], ...parents.map((parent): [string, string] => [parent._id, `Under ${parent.label}`])]} /> : null}
       <div className="space-y-1">
         <Toggle label="Shoppers see it" checked={form.isActive} onChange={(value) => update("isActive", value)} />

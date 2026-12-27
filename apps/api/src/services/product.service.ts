@@ -3,7 +3,7 @@ import { requireStoreId } from "../context/tenant-context.js";
 import { CategoryModel } from "../models/category.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
-import { buildCatalogFilters, choiceFilters, onSaleFilter } from "../utils/catalog-filters.js";
+import { buildCatalogFilters, choiceFilters, factFilters, onSaleFilter } from "../utils/catalog-filters.js";
 import { escapeRegex, rankProducts, searchPatterns } from "../utils/search.js";
 import { getLiveCollectionFilter } from "./collection.service.js";
 import { assertProductLimitNotReached } from "./plan-limit.service.js";
@@ -21,17 +21,6 @@ type MutationContext = {
 
 const effectivePriceExpression = {
   $ifNull: ["$discountPrice", "$price"]
-};
-
-const parseAttributeFilter = (value?: string) => {
-  if (!value) return null;
-  const [key, ...rest] = value.split(":");
-  const attributeValue = rest.join(":").trim();
-  if (!key?.trim() || !attributeValue) return null;
-  return {
-    key: key.trim(),
-    value: attributeValue
-  };
 };
 
 type ProductSearch = {
@@ -126,15 +115,7 @@ const buildProductFilter = (query: ListProductsQuery, search: ProductSearch | nu
     filter.tags = new RegExp(escapeRegex(query.tag), "i");
   }
 
-  const attributeFilter = parseAttributeFilter(query.attribute);
-  if (attributeFilter) {
-    filter.attributes = {
-      $elemMatch: {
-        key: attributeFilter.key,
-        value: new RegExp(escapeRegex(attributeFilter.value), "i")
-      }
-    };
-  }
+  andFilters.push(...factFilters(query.attribute));
 
   if (query.minPrice !== undefined || query.maxPrice !== undefined) {
     andFilters.push({
@@ -298,7 +279,7 @@ export const getProductFilters = async (query: ProductFiltersQuery) => {
     ...(query.category ? { category: query.category } : {}),
     isActive: true
   })
-    .select("price discountPrice sizes colors tags attributes.key attributes.label attributes.value attributes.showOnStorefront options.name options.showOnStorefront options.choices.label options.choices.colorHex options.choices.enabled variants.enabled variants.stock variants.optionValues")
+    .select("price discountPrice sizes colors tags attributes.key attributes.label attributes.type attributes.value attributes.showOnStorefront options.name options.showOnStorefront options.choices.label options.choices.colorHex options.choices.enabled variants.enabled variants.stock variants.optionValues")
     .lean();
   return buildCatalogFilters(products);
 };

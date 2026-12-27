@@ -7,6 +7,7 @@ import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
 import { PhotosField } from "../components/PhotosField";
+import { useStoreType } from "../lib/useStoreType";
 import { apiFetch } from "../lib/api";
 import type { Category, CategoryDetailResponse, CategoryListResponse, CategorySummaryResponse } from "./types";
 import { ask } from "../components/AskWindow";
@@ -49,6 +50,7 @@ const validateCategoryForm = (form: CategoryForm) => {
 };
 
 export default function CategoriesPage() {
+  const type = useStoreType();
   const toast = useAdminToast();
   const [categories, setCategories] = useState<Category[]>([]);
   const [summary, setSummary] = useState<CategorySummaryResponse | null>(null);
@@ -281,7 +283,7 @@ export default function CategoriesPage() {
           <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div className="min-w-0">
               <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Categories</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Groups of products, for example Women or Shoes. Shoppers use them to find what they want.</p>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Groups of products, for example {type.categoryExamples.slice(0, 2).join(" or ")}. Shoppers use them to find what they want.</p>
             </div>
             <Link
               href="/dashboard"
@@ -510,12 +512,14 @@ export default function CategoriesPage() {
                                 >
                                   Edit
                                 </button>
-                                <Link
-                                  href={`/categories/${category._id}/size-chart`}
-                                  className="inline-flex h-10 items-center rounded-xl border border-zinc-600 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800"
-                                >
-                                  {category.hasSizeChart ? "Size chart" : "Add size chart"}
-                                </Link>
+                                {type.hasSizeChart || category.hasSizeChart ? (
+                                  <Link
+                                    href={`/categories/${category._id}/size-chart`}
+                                    className="inline-flex h-10 items-center rounded-xl border border-zinc-600 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800"
+                                  >
+                                    {category.hasSizeChart ? "Size chart" : "Add size chart"}
+                                  </Link>
+                                ) : null}
                                 <button
                                   type="button"
                                   disabled={deletingId === category._id}

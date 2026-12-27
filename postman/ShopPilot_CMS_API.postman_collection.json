@@ -9276,7 +9276,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"storeName\": \"ShopPilot Postman Store\",\n  \"supportEmail\": \"support@example.com\",\n  \"currency\": \"USD\",\n  \"storeLook\": \"clean\",\n  \"metaPixelId\": \"\",\n  \"tiktokPixelId\": \"\",\n  \"googleAnalyticsId\": \"\",\n  \"askBeforeTracking\": false,\n  \"socials\": {\n    \"instagram\": \"https://instagram.com/shoppilot\"\n  }\n}",
+              "raw": "{\n  \"storeName\": \"ShopPilot Postman Store\",\n  \"supportEmail\": \"support@example.com\",\n  \"currency\": \"USD\",\n  \"storeType\": \"clothes\",\n  \"storeLook\": \"clean\",\n  \"metaPixelId\": \"\",\n  \"tiktokPixelId\": \"\",\n  \"googleAnalyticsId\": \"\",\n  \"askBeforeTracking\": false,\n  \"socials\": {\n    \"instagram\": \"https://instagram.com/shoppilot\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"

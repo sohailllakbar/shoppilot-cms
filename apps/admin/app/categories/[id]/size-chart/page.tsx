@@ -9,9 +9,10 @@ import { AdminLayout } from "../../../components/AdminLayout";
 import { useAdminToast } from "../../../components/AdminToast";
 import { AuthGuard } from "../../../components/AuthGuard";
 import { Area, RowButton, Select } from "../../../components/simpleForm";
+import { useStoreType } from "../../../lib/useStoreType";
 import { apiFetch, getApiErrorMessage } from "../../../lib/api";
 import type { Category, CategoryDetailResponse, CategoryListResponse } from "../../types";
-import { chartToGrid, maxColumns, maxSizes, pasteInto, readGrid, starters, type Grid, type Unit } from "./chartGrid";
+import { chartToGrid, maxColumns, maxSizes, pasteInto, readGrid, startersFor, type Grid, type Unit } from "./chartGrid";
 import { ask } from "../../../components/AskWindow";
 import { useLeaveWarning } from "../../../lib/useLeaveWarning";
 
@@ -22,6 +23,7 @@ const readCategory = async (id: string) => {
 };
 
 export default function SizeChartPage() {
+  const type = useStoreType();
   const { id } = useParams<{ id: string }>();
   const toast = useAdminToast();
   const [category, setCategory] = useState<Category | null>(null);
@@ -133,7 +135,7 @@ export default function SizeChartPage() {
               <h2 className="text-xl font-semibold text-white">What do you sell here?</h2>
               <p className="mt-1 text-sm leading-6 text-zinc-400">We prepare the table. You fill in your own measurements, and you can change every name.</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {starters.map((starter) => (
+                {startersFor(type.id).map((starter) => (
                   <button key={starter.label} type="button" onClick={() => { change(starter.grid); setUnit(starter.unit); }} className="min-h-20 rounded-2xl border border-zinc-700 bg-zinc-900 p-4 text-left transition hover:border-emerald-500">
                     <span className="block font-semibold text-white">{starter.label}</span>
                     <span className="mt-1 block text-sm text-zinc-400">{starter.grid[0]?.slice(1).join(", ")}</span>

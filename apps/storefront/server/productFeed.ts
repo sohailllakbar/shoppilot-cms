@@ -1,10 +1,11 @@
-import { attributeText, buildSelectedOptionSnapshots, hasVariantMatrix, normalizeProductOptions, optimizeImageUrl, productView, resolveVariantForSelection, savingsText, selectionOfVariant, type OptionedProduct } from "@shoppilot/shared";
+import { attributeText, buildSelectedOptionSnapshots, hasVariantMatrix, normalizeProductOptions, optimizeImageUrl, productView, resolveVariantForSelection, savingsText, selectionOfVariant, storeType, type OptionedProduct } from "@shoppilot/shared";
 import { createHash } from "node:crypto";
 import { absolute, escapeHtml } from "./html";
 
 /** The answer of GET /api/seo/product-feed. */
 export type ProductFeed = {
   storeName: string;
+  storeType?: string;
   currency: string;
   /** False while the store takes no orders. */
   isOpen: boolean;
@@ -57,7 +58,7 @@ export const feedItems = (feed: ProductFeed, reader: FeedReader, origin: string,
     const options = normalizeProductOptions(product);
     const photos = product.images.map((image) => photo(image, origin)).filter(Boolean);
     const brand = detail(product, /^brand$/i) || feed.storeName;
-    const gender = genderOf(detail(product, /^(gender|for whom)$/i));
+    const gender = genderOf(detail(product, /^(gender|for|for whom)$/i));
     const price = (value: number) => `${value.toFixed(2)} ${feed.currency}`;
 
     const describe = (selected: Record<string, string>, variantId?: string): Array<[string, string]> => {
@@ -90,9 +91,9 @@ export const feedItems = (feed: ProductFeed, reader: FeedReader, origin: string,
         ["g:condition", "new"],
         ["g:brand", brand.slice(0, 70)],
         ["g:identifier_exists", reader === "google" ? "no" : ""],
-        ["g:google_product_category", reader === "meta" ? "166" : ""],
+        ["g:google_product_category", reader === "meta" ? storeType(feed.storeType).adsCategory : ""],
         ["g:product_type", product.category],
-        ["g:color", valueOf(/colou?r/i, "color").slice(0, 100)],
+        ["g:color", valueOf(/\b(colou?r|metal|shade)\b/i, "color").slice(0, 100)],
         ["g:size", valueOf(/\bsize\b/i).slice(0, 100)],
         ["g:gender", gender]
       ];

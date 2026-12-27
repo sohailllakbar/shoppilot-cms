@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { useRef, useState } from "react";
 import { useDialogFocus } from "../../lib/useDialogFocus";
@@ -26,8 +27,9 @@ export function CatalogFilterDrawer({ children, activeCount, clearHref }: { chil
         <span>Filter</span>
         {activeCount ? <span className="grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-semibold text-on-brand">{activeCount}</span> : null}
       </button>
-      {isOpen ? (
-        <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Filter the products">
+      {/* Outside the bar that holds the button: inside it, the header of the shop would cover the title. */}
+      {isOpen ? createPortal(
+        <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Filter the products">
           <button type="button" aria-label="Close filters" tabIndex={-1} onClick={() => setIsOpen(false)} className="absolute inset-0 bg-slate-950/50" />
           {/* Submitting the filter form closes the drawer. */}
           <div ref={panelRef} onSubmit={() => setIsOpen(false)} className="absolute inset-y-0 left-0 flex w-[min(92vw,380px)] flex-col overflow-hidden bg-page shadow-2xl">
@@ -49,7 +51,8 @@ export function CatalogFilterDrawer({ children, activeCount, clearHref }: { chil
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       ) : null}
     </>
   );

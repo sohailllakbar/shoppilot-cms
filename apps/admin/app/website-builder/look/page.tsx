@@ -1,6 +1,6 @@
 "use client";
 
-import { brandPalette, isTooLightForButtons, storeLook, storeLooks, type StoreDress } from "@shoppilot/shared";
+import { brandPalette, isTooLightForButtons, storeLook, storeLooks, storeType, type StoreDress } from "@shoppilot/shared";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -10,13 +10,13 @@ import { AuthGuard } from "../../components/AuthGuard";
 import { ColorInput, RowButton } from "../../components/simpleForm";
 import { Panel } from "../../dashboard/Panel";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
-import { useData } from "../../lib/useData";
+import { refreshData, useData } from "../../lib/useData";
 import { SaveBar, useSectionForm } from "../SaveBar";
 import { LookCard } from "./LookCard";
 import { StoreWindow } from "./StoreWindow";
 
 type Dress = Required<StoreDress>;
-type Settings = Partial<Dress> & { storeName?: string };
+type Settings = Partial<Dress> & { storeName?: string; storeType?: string };
 type Products = { items?: Array<{ name: string; slug: string; images?: string[] }> };
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -32,6 +32,7 @@ export default function LookPage() {
   const toast = useAdminToast();
   const products = useData<Products>("/api/products?page=1&limit=4").data?.items ?? [];
   const [storeName, setStoreName] = useState("Your store");
+  const [kind, setKind] = useState("");
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<Dress | null>(null);
@@ -46,6 +47,7 @@ export default function LookPage() {
       const settings = (await apiFetch<{ settings?: Settings }>("/api/settings")).data?.settings ?? {};
       const dress = { storeLook: storeLook(settings.storeLook).id, primaryColor: settings.primaryColor ?? "#111827", secondaryColor: settings.secondaryColor ?? "#f59e0b" };
       setStoreName(settings.storeName || "Your store");
+      setKind(settings.storeType ?? "");
       setSaved(dress);
       open(dress);
     } catch (cause) {
@@ -63,6 +65,7 @@ export default function LookPage() {
     setError("");
     try {
       await apiFetch("/api/settings", { method: "PATCH", body: JSON.stringify(dress) });
+      void refreshData("/api/settings");
       setBefore(saved);
       setSaved(dress);
       open(dress);
@@ -89,7 +92,7 @@ export default function LookPage() {
           <header>
             <Link href="/website-builder" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-zinc-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> Home page</Link>
             <h1 className="font-admin-heading mt-1 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Look and colours</h1>
-            <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">One tap changes the letters, colours, corners and photos of every page. Your products and words stay as they are.</p>
+            <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">One tap changes the letters, colours, corners and photos of every page. Your products and words stay as they are.{kind && kind !== "other" ? ` For ${storeType(kind).name.toLowerCase()} we like ${storeLook(storeType(kind).look).name}.` : ""}</p>
           </header>
 
           {isLoaded ? (

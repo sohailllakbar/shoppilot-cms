@@ -1,19 +1,22 @@
 "use client";
 
-import { readTrackingId, whatsappLink, type TrackingIds } from "@shoppilot/shared";
+import { defaultStoreTypeId, readTrackingId, storeType, storeTypes, whatsappLink, type TrackingIds } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
 import { PhotosField } from "../components/PhotosField";
+import { Select } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import type { SettingsResponse, StoreSettings } from "./types";
 import { ask } from "../components/AskWindow";
 import { storefrontUrl } from "../lib/storefront";
+import { refreshData } from "../lib/useData";
 
 const emptySettingsForm = {
   storeName: "",
+  storeType: defaultStoreTypeId,
   storeTagline: "",
   storeDescription: "",
   storeEmail: "",
@@ -84,6 +87,7 @@ const formatUpdatedAt = (value?: string | null) => {
 
 const toForm = (settings: StoreSettings | null): SettingsForm => ({
   storeName: settings?.storeName ?? "",
+  storeType: storeType(settings?.storeType).id,
   storeTagline: settings?.storeTagline ?? "",
   storeDescription: settings?.storeDescription ?? "",
   storeEmail: settings?.storeEmail ?? "",
@@ -129,6 +133,7 @@ const toForm = (settings: StoreSettings | null): SettingsForm => ({
 
 const toSettingsPayload = (form: SettingsForm) => ({
   storeName: form.storeName.trim(),
+  storeType: form.storeType,
   storeTagline: form.storeTagline.trim(),
   storeDescription: form.storeDescription.trim(),
   storeEmail: form.storeEmail.trim(),
@@ -226,6 +231,7 @@ export default function SettingsPage() {
         method: "PATCH",
         body: JSON.stringify(toSettingsPayload(form))
       });
+      void refreshData("/api/settings");
       syncSettings(response.data?.settings ?? null);
       setMessage("Store settings updated successfully.");
     } catch (saveError) {
@@ -311,6 +317,7 @@ export default function SettingsPage() {
                   <Input label="Store phone" value={form.storePhone} onChange={(value) => updateForm("storePhone", value)} />
                   <Input label="Store address" value={form.storeAddress} onChange={(value) => updateForm("storeAddress", value)} />
                 </div>
+                <Select label="What do you sell?" hint={`${storeType(form.storeType).examples}. Your product pages ask the right questions for it. You can change this at any time, and nothing you wrote is lost.`} value={form.storeType} onChange={(value) => updateForm("storeType", value)} options={storeTypes.map(({ id, name }) => [id, name])} />
                 <Textarea label="Store description" value={form.storeDescription} onChange={(value) => updateForm("storeDescription", value)} />
               </SettingsSection>
 

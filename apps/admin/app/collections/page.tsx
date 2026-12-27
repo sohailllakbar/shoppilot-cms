@@ -229,10 +229,10 @@ export default function CollectionsPage() {
       <AdminLayout>
         <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 pb-24 sm:space-y-8 sm:px-6 sm:py-8">
           <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl sm:p-6">
-            <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">Fashion merchandising</p>
+            <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">Groups of products</p>
             <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Collections</h1>
             <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
-              Create Shopify-style collection pages like Kids, Western, Eid Sale, Shoes, Bags, or New Arrivals. Each collection controls which products appear on that page, then Navigation links to it.
+              Make pages such as Eid Sale, Gifts, or New Arrivals. Each collection controls which products appear on that page, then Navigation links to it.
             </p>
           </section>
 
