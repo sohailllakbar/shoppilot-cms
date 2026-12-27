@@ -19,7 +19,7 @@ export const emptyMessage = {
   endDate: "",
   isHighlighted: false,
   badgeText: "",
-  badgeBackgroundColor: "#ef4444",
+  badgeBackgroundColor: "#dc2626",
   badgeTextColor: "#ffffff"
 };
 

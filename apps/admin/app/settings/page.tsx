@@ -265,9 +265,8 @@ export default function SettingsPage() {
           <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.16),transparent_34%),linear-gradient(135deg,#09090b_0%,#18181b_100%)] shadow-2xl">
             <div className="flex flex-col gap-5 p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">Settings</p>
-              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Store Settings</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Manage white-label identity, contact, branding, SEO, and commerce defaults.</p>
+              <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Store settings</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">The name, contact details, colours and prices for delivery of your store.</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 xl:flex xl:flex-wrap xl:items-center xl:justify-end">
               <span className={`inline-flex h-10 items-center justify-center rounded-2xl border px-3 text-xs font-bold ${isDirty ? "border-amber-500/30 bg-amber-500/10 text-amber-300" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"}`}>

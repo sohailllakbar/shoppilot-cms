@@ -1,6 +1,6 @@
 "use client";
 
-import { AnnouncementBar, type AnnouncementBarItem } from "@shoppilot/shared/react";
+import { AnnouncementBar, labelColour, type AnnouncementBarItem } from "@shoppilot/shared/react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
@@ -32,7 +32,7 @@ const draftFrom = (item: AnnouncementItem, timeZone?: string): MessageDraft => (
   endDate: toStoreDay(item.endDate, timeZone),
   isHighlighted: item.isHighlighted ?? false,
   badgeText: item.badgeText || "",
-  badgeBackgroundColor: item.badgeBackgroundColor || emptyMessage.badgeBackgroundColor,
+  badgeBackgroundColor: labelColour(item.badgeBackgroundColor),
   badgeTextColor: item.badgeTextColor || emptyMessage.badgeTextColor
 });
 

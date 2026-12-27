@@ -13,5 +13,6 @@ export const stockRequestRoutes = Router();
 
 stockRequestRoutes.post("/", rateLimit({ limit: 10, windowMs: 10 * 60 * 1000 }), validate(createStockRequestSchema), createStockRequestController);
 stockRequestRoutes.get("/", ...staff, requirePermission("orders", "view"), validate(listStockRequestsSchema), listStockRequestsController);
-stockRequestRoutes.patch("/:id", ...staff, requirePermission("orders", "manage"), validate(updateStockRequestSchema), updateStockRequestController);
+// Whoever writes to the customer may also note that it is done.
+stockRequestRoutes.patch("/:id", ...staff, requirePermission("customerContact", "manage"), validate(updateStockRequestSchema), updateStockRequestController);
 stockRequestRoutes.delete("/:id", ...staff, requirePermission("orders", "manage"), validate(stockRequestIdSchema), deleteStockRequestController);

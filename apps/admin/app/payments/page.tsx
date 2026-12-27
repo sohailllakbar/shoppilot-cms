@@ -99,11 +99,8 @@ export default function PaymentsPage() {
         <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
           <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div className="min-w-0">
-              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Finance</p>
-              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Payment Management</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
-                Track COD, online, manual, failed, refunded, and verified transactions with a cleaner finance table.
-              </p>
+              <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Payments</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Money that came in for your orders, money you gave back, and payments that failed.</p>
             </div>
 
             <div className="flex flex-wrap gap-3">

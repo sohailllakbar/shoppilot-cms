@@ -96,6 +96,9 @@ const css = `
 @media (prefers-reduced-motion:reduce){.sp-bar__track,.sp-bar__fade--shown{animation:none}.sp-bar__clip{overflow-x:auto}.sp-bar__group--copy{display:none}}
 `;
 
+/** The first red was too light for its white letters. It was saved with every message, also when nobody chose it. */
+export const labelColour = (saved?: string | null) => (!saved || saved.toLowerCase() === "#ef4444" ? "#dc2626" : saved);
+
 export function AnnouncementBar({ settings, items, renderLink = defaultRenderLink, onDismiss }: { settings: AnnouncementBarSettings; items: AnnouncementBarItem[]; renderLink?: RenderLink; onDismiss?: () => void }) {
   const [isPaused, setIsPaused] = useState(false);
   const shown = items.filter((item) => item.text.trim());
@@ -216,7 +219,7 @@ function Message({ item, renderLink, separator, isCopy = false }: { item: Announ
   const content = (
     <span className="sp-bar__item">
       {item.icon ? <span className="sp-bar__icon" aria-hidden="true">{item.icon}</span> : null}
-      {item.badgeText ? <span className="sp-bar__badge" style={{ backgroundColor: item.badgeBackgroundColor || "#ef4444", color: item.badgeTextColor || "#ffffff" }}>{item.badgeText}</span> : null}
+      {item.badgeText ? <span className="sp-bar__badge" style={{ backgroundColor: labelColour(item.badgeBackgroundColor), color: item.badgeTextColor || "#ffffff" }}>{item.badgeText}</span> : null}
       <span className={`sp-bar__text${item.isHighlighted ? " sp-bar__text--strong" : ""}`}>{item.text}</span>
       {separator ? <span className="sp-bar__separator" aria-hidden="true">{separator}</span> : null}
     </span>

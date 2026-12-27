@@ -102,15 +102,8 @@ export default function CustomersPage() {
           {/* Header */}
           <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div className="min-w-0">
-              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">
-                CRM
-              </p>
-              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                Customer Management
-              </h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
-                Manage customers, track activity, and monitor lifetime value.
-              </p>
+              <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Customers</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">People with an account in your store, what they ordered and what they spent.</p>
             </div>
             <Link
               href="/dashboard"

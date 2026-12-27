@@ -8,6 +8,7 @@ import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
 import { RowButton } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { getStoredUser } from "../lib/auth";
 import { storefrontUrl } from "../lib/storefront";
 import { useStoreSettings } from "../lib/useMoney";
 import { ask } from "../components/AskWindow";
@@ -28,6 +29,10 @@ const states: Record<Group["state"], (pieces: number) => [text: string, colours:
 export default function WaitingCustomersPage() {
   const toast = useAdminToast();
   const settings = useStoreSettings();
+  // The API refuses these to the others; see permissions.ts.
+  const level = getStoredUser()?.staffTier ?? "owner";
+  const mayTell = level !== "viewer";
+  const mayRemove = level === "owner" || level === "manager";
   const [status, setStatus] = useState<Status>("waiting");
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [error, setError] = useState("");
@@ -73,7 +78,7 @@ export default function WaitingCustomersPage() {
       <AdminLayout>
         <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 pb-24 sm:px-6 sm:py-8">
           <header>
-            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white">Waiting customers</h1>
+            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white">Waiting for stock</h1>
             <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">These people wanted something that was sold out. When it is back, tell them: they are ready to buy.</p>
           </header>
 
@@ -123,9 +128,9 @@ export default function WaitingCustomersPage() {
                           {status === "waiting" && group.state === "ready" && settings && !href ? <p className="text-sm text-amber-300">This number does not work with WhatsApp. Please call instead.</p> : null}
                         </div>
                         <div className="flex flex-wrap gap-2">
-                          {href ? <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400">Write on WhatsApp</a> : null}
-                          <RowButton disabled={busyId === person.id} onClick={() => void move(person, status === "waiting" ? "told" : "waiting")}>{status === "waiting" ? "Mark as told" : "Put back on the list"}</RowButton>
-                          <RowButton danger disabled={busyId === person.id} onClick={() => remove(person)}>Remove</RowButton>
+                          {href && mayTell ? <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400">Write on WhatsApp</a> : null}
+                          {mayTell ? <RowButton disabled={busyId === person.id} onClick={() => void move(person, status === "waiting" ? "told" : "waiting")}>{status === "waiting" ? "Mark as told" : "Put back on the list"}</RowButton> : null}
+                          {mayRemove ? <RowButton danger disabled={busyId === person.id} onClick={() => remove(person)}>Remove</RowButton> : null}
                         </div>
                       </li>
                     );

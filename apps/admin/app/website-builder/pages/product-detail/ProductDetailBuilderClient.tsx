@@ -587,11 +587,8 @@ function BuilderHeader({ isBusy, previewLink, onReset }: { isBusy: boolean; prev
     <header className="border-b border-zinc-800 px-3 py-4 sm:px-4 lg:px-5">
       <div className="mx-auto flex max-w-[1800px] min-w-0 flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
         <div className="min-w-0 flex-1">
-          <p className="font-admin-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-400">Website Builder</p>
-          <h1 className="font-admin-heading mt-1 break-words text-2xl font-semibold tracking-tight text-white sm:text-3xl">Product Detail Page Builder</h1>
-          <p className="mt-2 max-w-4xl text-sm leading-6 text-zinc-400">
-            Configure the global fashion product page for clothing, shoes, accessories, boutique pieces, kids wear, and mixed fashion catalogs.
-          </p>
+          <h1 className="font-admin-heading break-words text-2xl font-semibold tracking-tight text-white sm:text-3xl">Product page</h1>
+          <p className="mt-2 max-w-4xl text-sm leading-6 text-zinc-400">How the page of every product in your store looks.</p>
         </div>
         <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center xl:w-auto xl:justify-end">
           <Link href={previewLink.href} title={previewLink.title} target="_blank" className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-center text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 sm:px-4">

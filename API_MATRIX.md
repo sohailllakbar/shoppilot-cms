@@ -296,7 +296,7 @@ Shoppers leave a phone number for a sold-out product or size. Admin page: `/wait
 | --- | --- | --- | --- | --- | --- | --- |
 | POST | `/api/stock-requests` | Public, rate limited | `createStockRequestController` / `createStockRequest` | `product`, `phone`, optional `variantId`, `choices` (option names of this product), `name` | Message only; `409` when it can be bought already; asking twice is accepted once | working |
 | GET | `/api/stock-requests` | Staff with orders view | `listStockRequestsController` / `listStockRequests` | Optional `status` (`waiting`/`told`) | `groups` per product and choice with `state` (`ready`/`soldOut`/`hidden`/`deleted`), `pieces` and `people` | working |
-| PATCH | `/api/stock-requests/:id` | Staff with orders manage | `updateStockRequestController` / `updateStockRequest` | `status` (`waiting`/`told`) | Message only | working |
+| PATCH | `/api/stock-requests/:id` | Staff with customer contact manage | `updateStockRequestController` / `updateStockRequest` | `status` (`waiting`/`told`) | Message only | working |
 | DELETE | `/api/stock-requests/:id` | Staff with orders manage | `deleteStockRequestController` / `deleteStockRequest` | None | Message only | working |
 
 ## P0: Settings

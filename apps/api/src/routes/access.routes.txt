@@ -271,7 +271,7 @@ GET    /api/shipping/zones/active                                 everybody
 POST   /api/stock-requests                                        everybody
 GET    /api/stock-requests                                        viewer staff manager owner
 DELETE /api/stock-requests/:id                                    manager owner
-PATCH  /api/stock-requests/:id                                    manager owner
+PATCH  /api/stock-requests/:id                                    staff manager owner
 GET    /api/stores                                                platform
 POST   /api/stores                                                platform
 DELETE /api/stores/:id                                            platform

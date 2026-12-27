@@ -86,7 +86,7 @@ const publicItem = (item: AnnouncementItem) => ({
   target: item.target,
   isHighlighted: item.isHighlighted ?? false,
   badgeText: item.badgeText || "",
-  badgeBackgroundColor: item.badgeBackgroundColor || "#ef4444",
+  badgeBackgroundColor: item.badgeBackgroundColor || "#dc2626",
   badgeTextColor: item.badgeTextColor || "#ffffff"
 });
 
