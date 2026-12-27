@@ -76,6 +76,67 @@ owner sell with it, and helps you show it to new clients.
 | [x] | **22. Small things found on the way.** Staff may mark a waiting customer as told, page titles say what the menu says, the red label is easy to read. | Each one is checked by hand. |
 | [x] | **23. Final check.** All tests, the guides, and one trip through the store with a sale on. | Everything passes on `main`. |
 
+# Plan 3: beautiful stores for any trade
+
+Started on 27 December 2026. The same rules as above. Plans 1 and 2 made the store work and sell. This one makes it
+**look expensive**, and lets a client open a **finished shop for their own trade** in minutes: clothes, jewellery,
+skin care, and more. [STORE_TYPES.md](STORE_TYPES.md) thinks each trade through; this list is the order of the work.
+
+**What we want to win at.** A big platform gives an empty shop, a theme for every trade and a bill for each extra app.
+We give a shop that is already right for the trade, with everything inside, in words an owner understands.
+Where a big platform stays ahead (card payments in many countries, thousands of apps) we say so.
+
+## Phase 7: A store that looks expensive
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **24. Real fonts and one text style.** Today the store asks for a font it never loads, and shouts in very heavy capital letters. | Every page uses a font that is really loaded, from a few fixed sizes and weights. No layout jump while it loads. |
+| [ ] | **25. Product photos without cut corners.** Clean, straight small photos beside the big one, the chosen one clear, the others calm. | No dark or cut corner at any size, with 1, 2, 6 and 12 photos, on phone, tablet and computer. |
+| [ ] | **26. The right side of the product page.** Name, price, choices, button, promises and details, in a calm order with air between them. | Beside the benchmark store, ours reads at least as well. The button stays on the first screen. |
+| [ ] | **27. Checkout.** Two clear halves, numbered steps, easy fields, the bag always in sight, and a reason to trust. | A guest orders on a phone in under a minute with no field unclear, and it looks like the shop, not like a form. |
+| [ ] | **28. Sign in and account.** A photo of the shop beside the form, the good reasons to have an account, a friendly account home. | Sign in, create account, forgot and new password, and the account pages are one family. |
+| [ ] | **29. Bag, thank you, order tracking, wishlist, contact.** The same style as the product page. | No page is left in the old style, checked side by side on three sizes. |
+| [ ] | **30. Product cards, lists, top and bottom of the page.** Quieter labels, better photos, calmer menu. | A list of products looks like a magazine page, and the main photo still shows in under 2.5 s on a simulated phone. |
+
+## Phase 8: A finished shop for every trade
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **31. The look of a store.** One choice sets fonts, colours, corners and photo shape. An owner sees it before saving. | Changing the look changes every page at once, and going back is one tap. Old stores look the same until the owner chooses. |
+| [ ] | **32. The kind of store.** Clothes, jewellery, skin care, shoes and bags, perfume, home and gifts, or anything else. It sets the words, choices and questions. | The product form asks a jeweller about metal and stones, and a skin care shop about ingredients. Nobody sees questions that are not theirs. |
+| [ ] | **33. Product page parts for each trade.** Metal choice, ring sizes, engraving, ingredients, how to use, skin type, before and after, "goes well with". | Each part shows only when it is filled in, and works by thumb and by keyboard. |
+| [ ] | **34. Clothes, finished.** Home page, menu, categories, size charts, pages and sample products. | A new clothes shop is ready to show one minute after it is made. |
+| [ ] | **35. Jewellery, finished.** The same, thought through for jewellery. | The same, and it does not look like the clothes shop in other colours. |
+| [ ] | **36. Skin care, finished.** The same, thought through for creams and serums. | The same. |
+| [ ] | **37. Shoes and bags, perfume, home and gifts, anything else.** | Each one opens as a good shop. "Anything else" asks what is sold and has no fashion words. |
+| [ ] | **38. "Open a new shop" in four steps.** What do you sell, which look, name and contact, done. | The platform owner makes a client's shop in under two minutes. Sample products leave with one button and never touch real ones. |
+| [ ] | **39. A demo for every trade.** `demo-shop --type jewellery`. | One command for each kind, tested on an empty database on GitHub. |
+
+## Phase 9: An admin that is easy to love
+
+Seen on 27 December with a test shop of 22 products and 43 orders.
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **40. Dashboard: today's work first.** The setup list pushes new orders off the screen, and one of its sentences is broken. | New orders are the first thing an owner sees, on a phone too. |
+| [ ] | **41. Stock.** The page says 0 with 22 products, and asks for a "record" for each one by hand. | Every product and size is there by itself. The number is changed in the list. |
+| [ ] | **42. Products.** No photos in the list, one change at a time. | Photos in the list; price, stock and "show in store" change right there; several at once. |
+| [ ] | **43. Orders.** Twelve number boxes come before the first order. | The orders come first, and the next step for each is one tap. |
+| [ ] | **44. Customers.** It says 0, although 11 people bought. Guests are missing. | Everybody who bought is there, with what they bought and a WhatsApp button. |
+| [ ] | **45. Collections, messages, newsletter, notifications.** Technical words and up to ten filters. | One main job for each page. An owner without technical skills needs no help. |
+| [ ] | **46. One design for all admin pages.** Same heading, same lists, readable on a phone, and a light version. | No page with its own style is left. |
+
+## Phase 10: More than a big platform gives for free
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **47. Bought together and sets.** "Complete the look", "Your routine", a set with its own price. | The bag, checkout, stock and invoice are right with a set in it. |
+| [ ] | **48. Gifts and personal words.** Gift wrap, a card, engraving. | What the shopper wrote is on the order, the packing slip and the email. |
+| [ ] | **49. Better offers.** Buy two get one, a free gift from an amount, a price for the first order. | Every total is the same in the bag, at checkout, in the admin and on the invoice. |
+| [ ] | **50. Bags left behind.** Who put something in the bag and did not order, with a ready WhatsApp message. | An owner writes to them in two taps. Only people who left their number, and never twice for one bag. |
+| [ ] | **51. Find the right one.** A few questions that lead to a size, a ring size or a skin care routine. | It suggests only products that are in stock, and an owner can change the questions. |
+| [ ] | **52. Final check.** All tests, a trip through each kind of shop on three sizes, the guides, an honest comparison with the big platforms. | Everything passes on `main`. |
+
 ## Only the store owner can do these
 
 They need a decision, a real fact or a password, so they are never guessed. They do not stop the work above.
@@ -93,4 +154,5 @@ They need a decision, a real fact or a password, so they are never guessed. They
 ## Left out on purpose
 
 Card payments (needs a contract with a payment company), express delivery, A/B tests, an AI assistant for
-editing pages, and other kinds of shops. ShopPilot stays a fashion store system.
+editing pages. Until Plan 3, other kinds of shops were left out too; the owner decided on 27 December 2026 to open
+ShopPilot to other trades.

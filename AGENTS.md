@@ -6,15 +6,15 @@ ShopPilot CMS
 
 ## Project Goal
 
-ShopPilot CMS is a reusable fashion commerce CMS platform for clothing, shoes, accessories, boutique brands, kids fashion, eastern/western wear, and mixed fashion stores. It has three main layers:
+ShopPilot CMS is a reusable commerce CMS platform. It started with fashion (clothing, shoes, accessories, boutiques, kids, eastern/western wear) and, since 27 December 2026, also opens ready-made stores for other trades such as jewellery and skin care. It has three main layers:
 
 - Backend API
 - Admin CMS dashboard
 - Customer storefront
 
-The goal is to build a client-ready fashion ecommerce system that can be reused for Fiverr, Upwork, and direct client projects by changing branding, products, categories, collections, promotions, settings, content, and configuration.
+The goal is to build a client-ready ecommerce system that can be reused for Fiverr, Upwork, and direct client projects by changing branding, products, categories, collections, promotions, settings, content, and configuration.
 
-The project should stay focused on fashion commerce rather than trying to support every business type. Storefront and CMS sections should be optimized for common fashion store needs: announcement bar, navbar, hero, shop by collection, categories, product rows, sale/clearance blocks, brand content, reviews, FAQs, newsletter, and footer.
+Each trade is a store type: a choice of look, words, product details and sample content on one shared set of building blocks, never a separate copy of the code. `docs/STORE_TYPES.md` says what each trade needs. Storefront and CMS sections cover the common store needs: announcement bar, navbar, hero, shop by collection, categories, product rows, sale/clearance blocks, brand content, reviews, FAQs, newsletter, and footer.
 
 ## Main Rules
 
