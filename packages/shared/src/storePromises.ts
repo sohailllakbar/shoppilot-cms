@@ -54,16 +54,22 @@ export const deliveryRates = (settings: { deliveryFee?: number | null; freeDeliv
   return [...rates, { cities: [], fee: Math.max(0, settings.deliveryFee ?? 0), freeFrom: usualFreeFrom, days: "", cashOnDelivery: true }];
 };
 
+/** The amount that makes delivery free in every city that pays for it, or 0 when there is no such one amount. */
+export const freeDeliveryFrom = (rates: DeliveryRate[]) => {
+  const paid = rates.filter((rate) => rate.fee > 0);
+  const from = paid[0]?.freeFrom ?? 0;
+  return paid.every((rate) => rate.freeFrom === from) ? from : 0;
+};
+
 /** One short line for next to the Add to bag button. */
 export const deliverySummary = (rates: DeliveryRate[], money: (amount: number) => string) => {
   const fees = rates.map((rate) => rate.fee);
   const lowest = Math.min(...fees);
   const highest = Math.max(...fees);
   if (highest === 0) return "Free delivery on every order.";
-  const freeFrom = rates[0]?.freeFrom ?? 0;
-  const isFreeEverywhere = freeFrom > 0 && rates.every((rate) => rate.fee === 0 || rate.freeFrom === freeFrom);
+  const freeFrom = freeDeliveryFrom(rates);
   const price = lowest === highest ? money(highest) : `${lowest === 0 ? "Free" : money(lowest)} to ${money(highest)}, depending on your city`;
-  return `${price}.${isFreeEverywhere ? ` Free on orders of ${money(freeFrom)} or more.` : ""}`;
+  return `${price}.${freeFrom ? ` Free on orders of ${money(freeFrom)} or more.` : ""}`;
 };
 
 /** Empty when the store takes no returns: then nothing about them is said at all. */

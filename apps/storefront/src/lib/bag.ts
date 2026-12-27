@@ -1,5 +1,6 @@
 import { clearCustomerToken, getCustomerToken, getStorefrontStorageItem, removeStorefrontStorageItem, requestStorefrontApi, saveCustomerToken, setStorefrontStorageItem, StorefrontApiError } from "./storefront";
 import { trackMoment } from "./tracking";
+import { moveGuestWishlist } from "./wishlist";
 
 const guestBagKey = "shoppilot_guest_bag";
 
@@ -50,6 +51,10 @@ export const addToBag = (item: BagItem, about?: { name: string; price: number })
 /** Saves the sign-in and moves what the shopper collected as a guest into their account. */
 export const startCustomerSession = async (token: string) => {
   saveCustomerToken(token);
+  await Promise.all([moveGuestBag(token), moveGuestWishlist(token)]);
+};
+
+const moveGuestBag = async (token: string) => {
   const guestToken = getGuestToken();
   if (!guestToken) return;
   try {

@@ -84,6 +84,7 @@ export type OrderEmailDetails = {
   totalAmount: number;
   paymentMethod: string;
   shippingAddress: string;
+  deliveryNote?: string | null;
   tracking?: { courier?: string | null; number?: string | null; url?: string | null } | null;
 };
 
@@ -156,6 +157,7 @@ export const orderConfirmationEmail = ({
       <p><strong>Payment:</strong> ${escapeHtml(payment)}</p>
       ${transfer ? `<div style="background: #fffbeb; border: 1px solid #fcd34d; padding: 16px; margin: 16px 0;"><strong>${escapeHtml(transfer.intro)}</strong><br>${escapeHtml(bankDetails).replace(/\r?\n/g, "<br>")}<br><br>${escapeHtml(transfer.note)}</div>` : ""}
       <p><strong>Deliver to:</strong><br>${escapeHtml(order.shippingAddress).replace(/\r?\n/g, "<br>")}</p>
+      ${order.deliveryNote ? `<p><strong>Note for the courier:</strong><br>${escapeHtml(order.deliveryNote).replace(/\r?\n/g, "<br>")}</p>` : ""}
       ${ordersButton(ordersLink)}
       ${help ? `<p>${escapeHtml(help)}</p>` : ""}
     `, storeName),
@@ -165,6 +167,7 @@ export const orderConfirmationEmail = ({
       `Payment: ${payment}`,
       transfer ? `${transfer.intro}\n${bankDetails}\n\n${transfer.note}` : "",
       `Deliver to:\n${order.shippingAddress}`,
+      order.deliveryNote ? `Note for the courier:\n${order.deliveryNote}` : "",
       `${ordersLink.label}: ${ordersLink.url}`,
       help
     ].filter(Boolean).join("\n\n")
@@ -246,6 +249,7 @@ export const newOrderAlertEmail = ({
       <p><strong>Payment:</strong> ${escapeHtml(payment)}</p>
       <p><strong>Customer:</strong><br>${escapeHtml(order.customerName)}<br><a href="tel:${escapeHtml(order.customerPhone.replace(/[^\d+]/g, ""))}">${escapeHtml(order.customerPhone)}</a><br>${escapeHtml(order.customerEmail)}</p>
       <p><strong>Deliver to:</strong><br>${escapeHtml(order.shippingAddress).replace(/\r?\n/g, "<br>")}</p>
+      ${order.deliveryNote ? `<p><strong>Note for the courier:</strong><br>${escapeHtml(order.deliveryNote).replace(/\r?\n/g, "<br>")}</p>` : ""}
       <p>Reply to this email to write to the customer.</p>
     `, "ShopPilot CMS"),
     text: [
@@ -255,8 +259,9 @@ export const newOrderAlertEmail = ({
       `Payment: ${payment}`,
       `Customer:\n${order.customerName}\n${order.customerPhone}\n${order.customerEmail}`,
       `Deliver to:\n${order.shippingAddress}`,
+      order.deliveryNote ? `Note for the courier:\n${order.deliveryNote}` : "",
       "Reply to this email to write to the customer."
-    ].join("\n\n")
+    ].filter(Boolean).join("\n\n")
   };
 };
 

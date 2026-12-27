@@ -303,4 +303,5 @@ DELETE /api/wishlist                                              customer viewe
 GET    /api/wishlist                                              customer viewer staff manager owner platform
 POST   /api/wishlist                                              customer viewer staff manager owner platform
 DELETE /api/wishlist/:productId                                   customer viewer staff manager owner platform
+POST   /api/wishlist/merge                                        customer viewer staff manager owner platform
 GET    /health                                                    everybody

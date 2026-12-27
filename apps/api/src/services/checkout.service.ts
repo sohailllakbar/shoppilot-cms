@@ -281,6 +281,7 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
             customerPhone: input.customerPhone,
             // The city that set the fee is always the one on the parcel.
             shippingAddress: input.city ? `${input.shippingAddress}, ${input.city}` : input.shippingAddress,
+            deliveryNote: input.deliveryNote ?? "",
             items: items.map(({ stockBeforeOrder: _stockBeforeOrder, category: _category, ...item }) => item),
             subtotal: totals.subtotal,
             deliveryFee: totals.deliveryFee,

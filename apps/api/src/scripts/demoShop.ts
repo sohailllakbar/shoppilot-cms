@@ -115,11 +115,17 @@ export const heroConfig = async () => {
 
 export const homeSections = (idOf: (name: string) => string) => {
   const { image, ratio, points } = content.look;
+  const { title, slug } = content.about;
+  const need = (label: string, type: "category" | "collection", value: string, picture: string) => ({ label, image: picture, link: { type, value, label } });
+  const pictureOf = (key: string) => content.categories.find((category) => category.key === key)?.image ?? image;
   return [
+    { type: "promise_line" as const, settings: { items: [{ text: "Free delivery over Rs 5,000", icon: "truck" }, { text: "Pay when it arrives", icon: "cash" }, { text: "Every seam is checked by hand", icon: "shield" }, { text: "A person answers your questions", icon: "chat" }], tone: "soft", speed: "normal" } },
     { type: "category_grid" as const, title: "Shop by category", dataSource: "categories" as const, settings: { desktopColumns: "4", mobileColumns: "2" } },
     { type: "product_grid" as const, title: "New arrivals", dataSource: "latest_products" as const, buttonText: "See everything", buttonLink: "/products", settings: { desktopColumns: "4", mobileColumns: "2" } },
     { type: "shop_look" as const, title: "Shop the look", subtitle: "One evening, from head to toe", image, linkedProducts: points.map((point) => idOf(point.product)), settings: { ratio, points: points.map((point) => ({ ...point, product: idOf(point.product) })) } },
     { type: "product_grid" as const, title: "End of season sale", dataSource: "sale_products" as const, buttonText: "See the sale", buttonLink: `/collections/${content.sale.collection.slug}`, settings: { desktopColumns: "4", mobileColumns: "2" } },
+    { type: "need_links" as const, title: "What are you looking for?", settings: { shape: "round", items: [need("For a wedding", "collection", "wedding-season", content.hero.image), need("For the office", "category", "men", pictureOf("men")), need("For every day", "category", "women", pictureOf("women")), need("Shoes to go with it", "category", "shoes-and-bags", pictureOf("shoes"))] } },
+    { type: "story" as const, title: "Clothes that you keep", subtitle: "Our story", description: content.about.content.split("\n\n").slice(0, 2).join("\n\n"), image: pictureOf("eastern"), buttonText: "Read more about us", buttonLink: `/pages/${slug}`, settings: { side: "right", tone: "soft", link: { type: "page", value: slug, label: title } } },
     { type: "collection_grid" as const, title: "Collections", dataSource: "collections" as const, settings: { desktopColumns: "4", mobileColumns: "2" } },
     { type: "reviews" as const, title: "What customers say", dataSource: "reviews" as const, settings: {} },
     { type: "newsletter" as const, title: "New pieces, before everybody else", description: "One short email a week. No more.", settings: {} }

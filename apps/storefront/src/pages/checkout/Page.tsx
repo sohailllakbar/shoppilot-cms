@@ -1,58 +1,18 @@
-import { useDocumentMeta } from "../../lib/useDocumentMeta";
+import { returnsSummary } from "@shoppilot/shared";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useEffect, useId, useRef, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
-import { notifyCartUpdated } from "../../components/CartActionLink";
-import { forgetShopper, getShopperToken, isExpiredShopper } from "../../lib/bag";
-import { getCustomerToken, paymentOptions, requestStorefrontApi, StorefrontApiError, formatMoney as formatStoreMoney, setStorefrontStorageItem, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
+import { notifyCartUpdated } from "../../lib/bagEvents";
+import { EmptyNote } from "../../components/EmptyNote";
+import { LineIcon, type LineIconName } from "../../components/LineIcon";
+import { OrderItems } from "../../components/OrderItems";
 import { CheckoutPaused } from "../../components/StoreClosed";
-import { StorePhoto } from "../../components/StorePhoto";
+import { Notice, TextField } from "../../components/TextField";
+import { forgetShopper, getShopperToken, isExpiredShopper } from "../../lib/bag";
+import { formatMoney, getCustomerToken, paymentOptions, requestStorefrontApi, setStorefrontStorageItem, StorefrontApiError, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
 import { trackMoment } from "../../lib/tracking";
-
-type CheckoutItem = {
-  product: string;
-  name: string;
-  image: string;
-  price: number;
-  quantity: number;
-  total: number;
-  variantId?: string;
-  variantTitle?: string;
-  sku?: string;
-  selectedOptions?: Array<{
-    optionId: string;
-    optionLabel: string;
-    valueId: string;
-    valueLabel: string;
-  }>;
-};
-
-type CheckoutSummary = {
-  items: CheckoutItem[];
-  subtotal: number;
-  deliveryFee: number;
-  discount: number;
-  couponCode: string | null;
-  totalAmount: number;
-  /** The delivery fee or the tax depends on the city, and it is not known yet. */
-  cityNeeded: boolean;
-  tax: {
-    /** "included" lines are already inside the prices, so they do not change the total. */
-    lines: Array<{ label: string; amount: number; included: boolean }>;
-    byCity: boolean;
-    byPayment: boolean;
-  };
-  delivery: {
-    /** The store charges by city and does not know this one yet. */
-    cityNeeded: boolean;
-    cashOnDelivery: boolean;
-    estimatedDays: string;
-    /** Why this order cannot be delivered there, such as a smallest order amount. */
-    problem: string;
-    /** Cities with their own fee. Empty when every city pays the same. */
-    cities: string[];
-  };
-};
+import { useDocumentMeta } from "../../lib/useDocumentMeta";
+import { emptyDetails, finishDetails, keepTyped, readDetails } from "./details";
+import { DiscountCode, EditBagLink, SummaryTotals, type CheckoutItem, type CheckoutSummary } from "./OrderSummary";
 
 type CheckoutOrder = {
   _id: string;
@@ -93,26 +53,21 @@ const trackedLines = (items: Array<{ product: string; name: string; price: numbe
 export default function CheckoutPage() {
   useDocumentMeta({ title: "Checkout", noindex: true });
   const navigate = useNavigate();
-  const currency = useStoreCurrency();
+  useStoreCurrency(); // re-render once the store currency has loaded
   const storeStatus = useStoreStatus();
-  const formatMoney = (value: number) => formatStoreMoney(value, currency);
   const [token, setToken] = useState("");
   const [summary, setSummary] = useState<CheckoutSummary>(emptySummary);
   // Until the first answer nothing is known about the bag, so the page may not call it empty or show Rs 0.
   const [hasSummary, setHasSummary] = useState(false);
   const [settings, setSettings] = useState<CheckoutSettings | null>(null);
   const [couponCode, setCouponCode] = useState("");
-  const [form, setForm] = useState({
-    customerName: "",
-    customerEmail: "",
-    customerPhone: "",
-    shippingAddress: "",
-    city: "",
-    paymentMethod: "cash_on_delivery"
-  });
+  const [couponProblem, setCouponProblem] = useState("");
+  const [form, setForm] = useState({ ...emptyDetails, paymentMethod: "cash_on_delivery" });
+  const [remember, setRemember] = useState(false);
+  const [showNote, setShowNote] = useState(false);
+  const [signedInAs, setSignedInAs] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
   const city = form.city.trim();
@@ -127,13 +82,13 @@ export default function CheckoutPage() {
   const wantedCoupon = useRef("");
   const refusedCoupon = useRef("");
 
-  const loadSummary = async (authToken: string, typedCoupon = wantedCoupon.current, isApplying = false) => {
+  const loadSummary = async (authToken: string, typedCoupon = wantedCoupon.current) => {
     const request = ++latestRequest.current;
     const coupon = typedCoupon.trim().toUpperCase();
     wantedCoupon.current = coupon;
     setIsLoading(true);
     setError("");
-    setMessage("");
+    setCouponProblem("");
     try {
       const response = await requestStorefrontApi<CheckoutSummary>("/api/checkout/summary", {
         method: "POST",
@@ -151,7 +106,6 @@ export default function CheckoutPage() {
         hasReportedStart.current = true;
         trackMoment({ kind: "checkout", lines: trackedLines(response.data.items) });
       }
-      if (coupon && (isApplying || coupon !== appliedCoupon.current)) setMessage("Discount code applied.");
       appliedCoupon.current = coupon;
     } catch (summaryError) {
       if (request !== latestRequest.current) return;
@@ -166,7 +120,9 @@ export default function CheckoutPage() {
         await loadSummary(authToken, appliedCoupon.current);
         if (request + 1 !== latestRequest.current) return;
       }
-      setError(summaryError instanceof Error ? summaryError.message : "Unable to calculate checkout summary");
+      const reason = summaryError instanceof Error ? summaryError.message : "We could not work out the total. Please try again.";
+      if (coupon !== appliedCoupon.current) setCouponProblem(reason);
+      else setError(reason);
       // Whatever was already shown stays: a rejected coupon or a dropped connection must not make the bag look empty.
     } finally {
       if (request === latestRequest.current) setIsLoading(false);
@@ -196,6 +152,9 @@ export default function CheckoutPage() {
       setIsLoading(false);
       return;
     }
+    const { details, isRemembered } = readDetails();
+    setForm((current) => ({ ...current, ...details }));
+    setRemember(isRemembered);
     void loadCheckoutSettings();
     void loadSummary(storedToken);
     if (!getCustomerToken()) return;
@@ -204,6 +163,7 @@ export default function CheckoutPage() {
       .then((response) => {
         const user = response.data?.user;
         if (!user) return;
+        setSignedInAs(user.email ?? "");
         setForm((current) => ({
           ...current,
           customerName: current.customerName || user.name || "",
@@ -213,6 +173,12 @@ export default function CheckoutPage() {
       })
       .catch(() => undefined);
   }, []);
+
+  const { paymentMethod: _chosen, ...typedDetails } = form;
+  const typedKey = JSON.stringify(typedDetails);
+  useEffect(() => {
+    if (typedKey !== JSON.stringify(emptyDetails)) keepTyped(typedDetails);
+  }, [typedKey]);
 
   const loadFailed = Boolean(token) && !hasSummary && !isLoading;
   const loadAgain = () => {
@@ -247,7 +213,6 @@ export default function CheckoutPage() {
     }
     setIsSaving(true);
     setError("");
-    setMessage("");
     // A code the shopper already knows is refused stays in its box, but must not stop the order.
     const typedCoupon = couponCode.trim().toUpperCase();
     const coupon = typedCoupon === refusedCoupon.current ? appliedCoupon.current : typedCoupon;
@@ -266,6 +231,7 @@ export default function CheckoutPage() {
       const order = response.data?.order;
       if (order) {
         setStorefrontStorageItem("shoppilot_last_order", JSON.stringify(order));
+        finishDetails(typedDetails, remember);
         // Here and not on the thank-you page, which people open again.
         trackMoment({ kind: "order", lines: trackedLines(order.items), orderId: order._id, total: order.totalAmount, delivery: order.deliveryFee, tax: order.taxTotal ?? 0, coupon: order.couponCode });
       }
@@ -291,192 +257,167 @@ export default function CheckoutPage() {
 
   const hasItems = summary.items.length > 0;
 
+  if (isLoading && !token) return <p className="px-5 py-20 text-center text-sm text-slate-600">Opening the checkout…</p>;
   if (!token || mustSignIn || (hasSummary && !hasItems && !isLoading)) {
     return (
-      <div className="bg-white">
-        <div className="mx-auto max-w-md px-4 py-16 text-center sm:py-24">
-          {isLoading ? (
-            <p className="text-sm font-semibold text-slate-500">Loading checkout...</p>
-          ) : !mustSignIn ? (
-            <>
-              <h1 className="text-2xl font-semibold text-slate-950">Your bag is empty</h1>
-              <p className="mt-2 text-sm leading-6 text-slate-500">Add something you love, then come back here to order.</p>
-              <Link to="/products" className={`${primaryButton} mt-6 inline-flex`}>Start shopping</Link>
-              {isGuest ? <Link to="/account?next=/checkout" className="mt-3 flex min-h-11 items-center justify-center text-sm font-semibold text-slate-600 underline underline-offset-4">Sign in to see a saved bag</Link> : null}
-            </>
-          ) : (
-            <>
-              <h1 className="text-2xl font-semibold text-slate-950">Sign in to check out</h1>
-              <p className="mt-2 text-sm leading-6 text-slate-500">Your bag is saved. Sign in or create an account and we will bring you straight back here.</p>
-              <Link to="/account?next=/checkout" className={`${primaryButton} mt-6 inline-flex`}>Sign in or register</Link>
-              <Link to="/cart" className="mt-3 flex min-h-11 items-center justify-center text-sm font-semibold text-slate-600 underline underline-offset-4">Back to bag</Link>
-            </>
-          )}
-        </div>
-      </div>
+      <EmptyNote level={1} icon={mustSignIn ? "account" : "bag"} title={mustSignIn ? "Sign in to check out" : "Your bag is empty"} text={mustSignIn ? "Your bag is saved. Sign in or create an account, and we bring you straight back here." : "Add something you love, then come back here to order."}>
+        <Link to={mustSignIn ? "/account?next=/checkout" : "/products"} className="btn btn-primary">{mustSignIn ? "Sign in or register" : "Start shopping"}</Link>
+        {mustSignIn ? <Link to="/cart" className="link-quiet underline">Back to the bag</Link> : isGuest ? <Link to="/account?next=/checkout" className="link-quiet underline">Sign in to see a saved bag</Link> : null}
+      </EmptyNote>
     );
   }
 
   const { delivery } = summary;
   const itemCount = summary.items.reduce((count, item) => count + item.quantity, 0);
+  const set = (field: keyof typeof emptyDetails) => (value: string) => setForm((current) => ({ ...current, [field]: value }));
+  const applyCoupon = () => {
+    if (couponCode.trim()) void loadSummary(token, couponCode);
+  };
+  const removeCoupon = () => {
+    setCouponCode("");
+    void loadSummary(token, "");
+  };
+  const returns = returnsSummary(storeStatus.settings.returnDays);
 
-  const totals = (
-    <div className="space-y-2 text-sm">
-      <SummaryRow label="Subtotal" value={formatMoney(summary.subtotal)} />
-      <SummaryRow label="Delivery" value={delivery.cityNeeded ? "Enter your city" : summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"} />
-      {summary.discount > 0 ? <SummaryRow label={summary.couponCode ? `Discount (${summary.couponCode})` : "Discount"} value={`-${formatMoney(summary.discount)}`} /> : null}
-      {summary.tax.lines.filter((line) => !line.included).map((line, index) => <SummaryRow key={index} label={line.label} value={formatMoney(line.amount)} />)}
-      <SummaryRow label="Total" value={formatMoney(summary.totalAmount)} strong />
-      {summary.tax.lines.filter((line) => line.included).map((line, index) => <p key={index} className="text-right text-sm text-slate-500">Includes {line.label}: {formatMoney(line.amount)}</p>)}
-    </div>
-  );
-
-  const orderSummary = loadFailed ? (
+  const items = loadFailed ? (
     <p className="text-sm leading-6 text-slate-600">Your bag is safe, but we could not load it just now.</p>
-  ) : !hasItems ? (
-    <p className="text-sm font-semibold text-slate-500">Loading summary...</p>
+  ) : !hasSummary ? (
+    <div aria-hidden="true" className="flex items-center gap-4">
+      <div className="aspect-[var(--card-ratio)] w-16 animate-pulse bg-slate-200" />
+      <div className="h-4 flex-1 animate-pulse bg-slate-200" />
+    </div>
   ) : (
-    <>
-      <ul className="space-y-4">
-        {summary.items.map((item) => (
-          <li key={`${item.product}-${item.variantId ?? item.selectedOptions?.map((option) => option.valueId).join("-") ?? "default"}`} className="flex gap-3">
-            <div className="aspect-[3/4] w-16 shrink-0 overflow-hidden bg-slate-100">
-              <StorePhoto src={item.image} alt="" className="h-full w-full object-cover" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold leading-5 text-slate-950">{item.name}</p>
-              {item.selectedOptions?.length ? (
-                <p className="mt-1 text-xs capitalize text-slate-500">
-                  {item.selectedOptions.map((option) => `${option.optionLabel.replace(/^select\s+/i, "")}: ${option.valueLabel}`).join(" · ")}
-                </p>
-              ) : null}
-              <p className="mt-1 text-xs text-slate-500">Qty {item.quantity}</p>
-            </div>
-            <p className="whitespace-nowrap text-sm font-semibold text-slate-950">{formatMoney(item.total)}</p>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-5 border-t border-slate-200 pt-4">{totals}</div>
-    </>
+    <OrderItems items={summary.items} />
   );
+  // Asked for in both places, because a phone and a computer show the money in different ones.
+  const money = hasSummary ? (
+    <div className="space-y-4">
+      <DiscountCode value={couponCode} onChange={(value) => { setCouponCode(value); setCouponProblem(""); }} applied={summary.discount > 0 ? summary.couponCode : null} problem={couponProblem} onApply={applyCoupon} onRemove={removeCoupon} />
+      <SummaryTotals summary={summary} isWorking={isLoading} />
+    </div>
+  ) : null;
 
   return (
-    <div className="bg-white">
-      <details className="group border-b border-slate-200 bg-slate-50 lg:hidden">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-4 text-sm sm:px-6 [&::-webkit-details-marker]:hidden">
-          <span className="flex items-center gap-2 font-semibold text-slate-700">
-            Order summary{itemCount ? ` (${itemCount})` : ""}
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 transition group-open:rotate-180" aria-hidden="true"><path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+    <div className="lg:grid lg:min-h-[calc(100vh-4.75rem)] lg:grid-cols-2">
+      <details className="group border-b border-slate-200 bg-[#f5f3ef] lg:hidden">
+        <summary className="mx-auto flex min-h-[3.75rem] max-w-[560px] cursor-pointer list-none items-center justify-between gap-4 px-4 text-[15px] sm:px-6 [&::-webkit-details-marker]:hidden">
+          <span className="flex items-center gap-2">
+            <span className="group-open:hidden">Show your order</span>
+            <span className="hidden group-open:inline">Hide your order</span>
+            {itemCount ? <span className="text-slate-600">({itemCount})</span> : null}
+            <LineIcon name="down" className="h-4 w-4 transition-transform group-open:rotate-180" />
           </span>
-          {hasSummary ? <span className="text-base font-bold text-slate-950">{formatMoney(summary.totalAmount)}</span> : null}
+          {hasSummary ? <span className="heading text-lg">{formatMoney(summary.totalAmount)}</span> : null}
         </summary>
-        <div className="border-t border-slate-200 px-4 py-4 sm:px-6">{orderSummary}</div>
+        <div className="mx-auto max-w-[560px] px-4 pb-4 pt-2 sm:px-6">
+          {items}
+          <EditBagLink />
+        </div>
       </details>
 
-      <div className="mx-auto grid max-w-[1100px] grid-cols-1 items-start gap-10 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
-        <form onSubmit={submitCheckout} className="space-y-8">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Checkout</h1>
+      <div className="mx-auto w-full max-w-[560px] px-4 pb-10 pt-7 sm:px-6 lg:mr-0 lg:pb-16 lg:pr-14 lg:pt-12">
+        <form onSubmit={submitCheckout} className="space-y-9">
+          <h1 className="heading text-[1.75rem] leading-tight sm:text-[2rem]">Checkout</h1>
 
           {loadFailed ? (
-            <div role="alert" className="space-y-4 rounded-md border border-red-200 bg-red-50 p-4">
-              <p className="text-sm leading-6 text-red-800">{error || "We could not load your bag just now."} Your bag is safe.</p>
-              <button type="button" onClick={loadAgain} className={`${primaryButton} inline-flex`}>Try again</button>
+            <div className="space-y-4">
+              <Notice tone="bad">{error || "We could not load your bag just now."} Your bag is safe.</Notice>
+              <button type="button" onClick={loadAgain} className="btn btn-primary">Try again</button>
             </div>
           ) : null}
 
-          <Section title="Contact">
-            {isGuest ? (
-              <p className="text-sm text-slate-600">Have an account? <Link to="/account?next=/checkout" className="inline-flex min-h-11 items-center font-semibold text-slate-950 underline underline-offset-4">Sign in</Link></p>
-            ) : null}
-            <Field label="Email" type="email" autoComplete="email" inputMode="email" value={form.customerEmail} onChange={(value) => setForm({ ...form, customerEmail: value })} required />
-            <Field label="Phone" type="tel" autoComplete="tel" inputMode="tel" value={form.customerPhone} onChange={(value) => setForm({ ...form, customerPhone: value })} required />
-          </Section>
+          <section aria-labelledby="checkout-contact">
+            <div className="flex flex-wrap items-center justify-between gap-x-4">
+              <h2 id="checkout-contact" className="heading text-xl">Contact</h2>
+              {isGuest ? <Link to="/account?next=/checkout" className="link-quiet underline">Have an account? Sign in</Link> : signedInAs ? <p className="min-w-0 truncate py-2.5 text-sm text-slate-600">Signed in as {signedInAs}</p> : null}
+            </div>
+            <div className="mt-3 space-y-3">
+              <TextField label="Email" type="email" autoComplete="email" value={form.customerEmail} onChange={set("customerEmail")} hint="For news about your order." required />
+              <TextField label="Phone" type="tel" autoComplete="tel" value={form.customerPhone} onChange={set("customerPhone")} hint="The courier may call this number." missing="Please enter your phone number." required />
+            </div>
+          </section>
 
-          <Section title="Delivery">
-            <Field label="Full name" autoComplete="name" value={form.customerName} onChange={(value) => setForm({ ...form, customerName: value })} required />
-            <Field label="Address" autoComplete="street-address" value={form.shippingAddress} onChange={(value) => setForm({ ...form, shippingAddress: value })} required />
-            <Field label="City" autoComplete="address-level2" value={form.city} onChange={(value) => setForm({ ...form, city: value })} suggestions={delivery.cities} required />
-            {feeDependsOnCity && city && !delivery.cityNeeded && !delivery.problem && !isLoading ? (
-              <p role="status" className="text-sm leading-6 text-slate-600">
-                Delivery to {city}: <strong className="font-semibold text-slate-950">{summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"}</strong>
-                {delivery.estimatedDays ? `, ${delivery.estimatedDays}` : ""}
-              </p>
-            ) : null}
-            {delivery.problem ? <Status tone="red" text={delivery.problem} /> : null}
-          </Section>
+          <section aria-labelledby="checkout-delivery">
+            <h2 id="checkout-delivery" className="heading text-xl">Delivery</h2>
+            <div className="mt-3 space-y-3">
+              <TextField label="Full name" autoComplete="name" value={form.customerName} onChange={set("customerName")} required />
+              <TextField label="House number, street and area" autoComplete="street-address" value={form.shippingAddress} onChange={set("shippingAddress")} missing="Please enter your address." required />
+              <TextField label="City" autoComplete="address-level2" value={form.city} onChange={set("city")} suggestions={delivery.cities.map((name) => name.replace(/(^|\s)\S/g, (letter) => letter.toUpperCase()))} required />
+              {delivery.problem ? (
+                <Notice tone="bad">{delivery.problem}</Notice>
+              ) : feeDependsOnCity && city && !delivery.cityNeeded ? (
+                <p role="status" className={`flex items-center gap-3 rounded-box bg-[#f5f3ef] px-4 py-3 text-sm leading-6 text-slate-700 transition-opacity ${isLoading ? "opacity-60" : ""}`}>
+                  <LineIcon name="truck" className="h-5 w-5 shrink-0" />
+                  <span>Delivery to {city}: <span className="font-medium text-slate-950">{summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"}</span>{delivery.estimatedDays ? `, ${delivery.estimatedDays}` : ""}</span>
+                </p>
+              ) : null}
+              {showNote || form.deliveryNote ? (
+                <TextField label="Note for the courier (optional)" value={form.deliveryNote} onChange={set("deliveryNote")} rows={2} maxLength={300} hint="Such as a landmark, or a good time to come." />
+              ) : (
+                <button type="button" onClick={() => setShowNote(true)} className="link-quiet underline">Add a note for the courier</button>
+              )}
+              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-700">
+                <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="h-5 w-5 shrink-0 accent-brand-ink" />
+                Remember my details on this device
+              </label>
+            </div>
+          </section>
 
           <fieldset>
-            <legend className="text-base font-semibold text-slate-950">Payment</legend>
-            <div className="mt-3 divide-y divide-slate-200 rounded-md border border-slate-300">
-              {methods.map((method) => (
-                <label key={method.value} className="flex min-h-14 cursor-pointer items-center gap-3 px-4 text-sm font-semibold text-slate-800 has-[:checked]:bg-slate-50">
-                  <input type="radio" name="paymentMethod" value={method.value} checked={paymentMethod === method.value} onChange={() => setForm({ ...form, paymentMethod: method.value })} className="h-4 w-4 accent-brand-ink" />
-                  {method.label}
-                </label>
-              ))}
+            <legend className="heading text-xl">Payment</legend>
+            <div className="mt-3 divide-y divide-slate-300 overflow-hidden rounded-control border border-slate-300">
+              {methods.map((method) => {
+                const about = aboutPayment[method.value];
+                const isChosen = paymentMethod === method.value;
+                return (
+                  <label key={method.value} className="flex cursor-pointer gap-3 px-4 py-4 transition-colors has-[:checked]:bg-[#f5f3ef] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-slate-950">
+                    <input type="radio" name="paymentMethod" value={method.value} checked={isChosen} onChange={() => setForm((current) => ({ ...current, paymentMethod: method.value }))} className="mt-0.5 h-5 w-5 shrink-0 accent-brand-ink outline-none" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-base leading-6 text-slate-950">{method.label}</span>
+                      {isChosen && about ? <span className="mt-0.5 block text-sm leading-5 text-slate-600">{about.text}</span> : null}
+                    </span>
+                    {about ? <LineIcon name={about.icon} className="h-6 w-6 shrink-0 text-slate-500" /> : null}
+                  </label>
+                );
+              })}
               {!methods.length ? (
                 <p className="px-4 py-4 text-sm leading-6 text-red-700">
                   {delivery.cashOnDelivery ? "No payment method is available right now." : `Cash on delivery is not available in ${city}.`}{" "}
-                  <Link to="/contact" className="font-semibold underline underline-offset-4">Contact us to order</Link>
+                  <Link to="/contact" className="underline underline-offset-4">Contact us to order</Link>
                 </p>
               ) : null}
             </div>
             {!delivery.cashOnDelivery && methods.length ? <p className="mt-3 text-sm leading-6 text-slate-600">Cash on delivery is not available in {city}.</p> : null}
-            {paymentMethod === "bank_transfer" ? <p className="mt-3 text-sm leading-6 text-slate-600">Place your order first. The next page shows our account details, and we prepare your order once your payment arrives.</p> : null}
           </fieldset>
 
-          <div>
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
-              <Field label="Discount code" autoComplete="off" value={couponCode} onChange={setCouponCode} onEnter={() => void loadSummary(token, couponCode, true)} />
-              <button type="button" onClick={() => void loadSummary(token, couponCode, true)} className="min-h-12 rounded-full border border-brand-ink px-6 text-sm font-bold text-brand-ink hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Apply</button>
-            </div>
+          {/* The phone folds the order away, so the money is also shown next to the button. */}
+          {hasSummary ? <div className="border-t border-slate-200 pt-6 lg:hidden">{money}</div> : null}
+
+          <div className="space-y-4">
+            {error && !loadFailed ? <Notice tone="bad">{error}</Notice> : null}
+            <button disabled={isSaving || isLoading || !hasItems || !paymentMethod || Boolean(delivery.problem)} className="btn btn-primary min-h-[3.75rem] w-full text-sm">
+              {isSaving ? "Placing your order…" : hasItems && !summary.cityNeeded ? `Place order · ${formatMoney(summary.totalAmount)}` : "Place order"}
+            </button>
+            {returns ? <p className="flex items-center justify-center gap-2 text-sm text-slate-600"><LineIcon name="returns" className="h-5 w-5 shrink-0" /> Returns: {returns.charAt(0).toLowerCase() + returns.slice(1)}</p> : null}
           </div>
-
-          {/* The phone folds the order summary away, so the sum is also shown next to the button. */}
-          {hasItems ? <div className="lg:hidden">{totals}</div> : null}
-          {message ? <Status tone="green" text={message} /> : null}
-          {error && !loadFailed ? <Status tone="red" text={error} /> : null}
-
-          <button disabled={isSaving || isLoading || !hasItems || !paymentMethod || Boolean(delivery.problem)} className={`${primaryButton} w-full disabled:cursor-not-allowed disabled:bg-slate-300`}>
-            {isSaving ? "Placing order..." : hasItems && !summary.cityNeeded ? `Place order · ${formatMoney(summary.totalAmount)}` : "Place order"}
-          </button>
         </form>
-
-        <aside className="hidden bg-slate-50 p-7 lg:sticky lg:top-24 lg:block">
-          <h2 className="mb-5 text-sm font-bold uppercase tracking-[0.12em] text-slate-950">Order summary</h2>
-          {orderSummary}
-        </aside>
       </div>
+
+      <aside aria-label="Your order" className="hidden border-l border-slate-200 bg-[#f5f3ef] lg:block">
+        <div className="sticky top-0 max-h-screen max-w-[560px] overflow-y-auto pb-12 pl-14 pr-6 pt-12">
+          <div className="mb-5 flex items-center justify-between gap-4">
+            <h2 className="heading text-xl">Your order{itemCount ? ` (${itemCount})` : ""}</h2>
+            <EditBagLink />
+          </div>
+          {items}
+          <div className="mt-6 border-t border-slate-300 pt-6">{money}</div>
+        </div>
+      </aside>
     </div>
   );
 }
 
-const primaryButton = "min-h-14 items-center justify-center rounded-full bg-brand px-8 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20";
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <fieldset>
-      <legend className="text-base font-semibold text-slate-950">{title}</legend>
-      <div className="mt-3 space-y-4">{children}</div>
-    </fieldset>
-  );
-}
-
-function Field({ label, value, onChange, type = "text", required = false, autoComplete, inputMode, onEnter, suggestions = [] }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; autoComplete?: string; inputMode?: "email" | "tel" | "text"; onEnter?: () => void; suggestions?: string[] }) {
-  const listId = useId();
-  return (
-    <label className="block">
-      <span className="mb-1.5 block text-sm text-slate-600">{label}</span>
-      <input required={required} type={type} list={suggestions.length ? listId : undefined} value={value} autoComplete={autoComplete} inputMode={inputMode} onKeyDown={onEnter ? (event) => { if (event.key === "Enter") { event.preventDefault(); onEnter(); } } : undefined} onChange={(event) => onChange(event.target.value)} className="min-h-12 w-full rounded-md border border-slate-300 bg-white px-4 text-base outline-none transition focus:border-slate-950 focus:ring-2 focus:ring-slate-950/10 sm:text-sm" />
-      {suggestions.length ? <datalist id={listId}>{suggestions.map((name) => <option key={name} value={name.replace(/(^|\s)\S/g, (letter) => letter.toUpperCase())} />)}</datalist> : null}
-    </label>
-  );
-}
-
-function SummaryRow({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
-  return <div className={`flex justify-between gap-4 ${strong ? "border-t border-slate-200 pt-3 text-base font-bold text-slate-950" : "text-slate-600"}`}><span>{label}</span><span>{value}</span></div>;
-}
-
-function Status({ tone, text }: { tone: "green" | "red"; text: string }) {
-  return <p role={tone === "red" ? "alert" : "status"} className={`px-4 py-3 text-sm font-semibold ${tone === "green" ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{text}</p>;
-}
+const aboutPayment: Record<string, { text: string; icon: LineIconName }> = {
+  cash_on_delivery: { text: "Pay the courier in cash when your order arrives.", icon: "cash" },
+  bank_transfer: { text: "Place your order first. The next page shows our account details, and we prepare your order once your payment arrives.", icon: "bank" }
+};

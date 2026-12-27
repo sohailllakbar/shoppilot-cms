@@ -15,7 +15,8 @@ import {
   SlidersHorizontal,
   Smartphone,
   Truck,
-  WandSparkles
+  WandSparkles,
+  LayoutGrid
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -383,11 +384,12 @@ export function ProductDetailBuilderClient() {
                     </div>
                   </BuilderSection>
 
-                  <BuilderSection id="gallery" active={activeSection === "gallery"} title="Product Gallery" description="Choose how product media appears. Current storefront supports clean image, left thumbnails, or bottom thumbnails.">
+                  <BuilderSection id="gallery" active={activeSection === "gallery"} title="Product Gallery" description="Where a shopper finds the other photos of a product. On a phone it is always one row to swipe.">
                     <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
-                      <VisualOptionCard selected={form.productPageMediaLayout === "thumbs_left"} title="Vertical thumbnails" description="Best desktop shopping layout with thumbnails beside the image." icon={<GalleryVertical className="h-5 w-5" />} onClick={() => mergeForm({ productPageMediaLayout: "thumbs_left", productPageShowThumbnails: true })} />
-                      <VisualOptionCard selected={form.productPageMediaLayout === "thumbs_bottom"} title="Bottom thumbnails" description="Flexible strip below the image for responsive catalogs." icon={<PanelRight className="h-5 w-5" />} onClick={() => mergeForm({ productPageMediaLayout: "thumbs_bottom", productPageShowThumbnails: true })} />
-                      <VisualOptionCard selected={form.productPageMediaLayout === "clean"} title="Clean image" description="Minimal image-first gallery without visible thumbnails." icon={<Box className="h-5 w-5" />} onClick={() => mergeForm({ productPageMediaLayout: "clean", productPageShowThumbnails: false })} />
+                      <VisualOptionCard selected={form.productPageMediaLayout === "thumbs_left"} title="Small photos beside it" description="One large photo with the others in a column on its left." icon={<GalleryVertical className="h-5 w-5" />} onClick={() => mergeForm({ productPageMediaLayout: "thumbs_left", productPageShowThumbnails: true })} />
+                      <VisualOptionCard selected={form.productPageMediaLayout === "thumbs_bottom"} title="Small photos below it" description="One large photo with the others in a row under it." icon={<PanelRight className="h-5 w-5" />} onClick={() => mergeForm({ productPageMediaLayout: "thumbs_bottom", productPageShowThumbnails: true })} />
+                      <VisualOptionCard selected={form.productPageMediaLayout === "clean"} title="One photo only" description="No small photos. Arrows and full screen show the others." icon={<Box className="h-5 w-5" />} onClick={() => mergeForm({ productPageMediaLayout: "clean", productPageShowThumbnails: false })} />
+                      <VisualOptionCard selected={form.productPageMediaLayout === "grid"} title="All photos, large" description="Every photo in two columns, while name, price and button stay in sight. Good for clothes with many photos." icon={<LayoutGrid className="h-5 w-5" />} onClick={() => mergeForm({ productPageMediaLayout: "grid", productPageShowThumbnails: true })} />
                     </div>
                     <div className="mt-5 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
                       <SelectField label="Image aspect ratio" value={form.productPageImageAspectRatio} onChange={(value) => updateForm("productPageImageAspectRatio", value as ImageAspectRatio)} options={[["portrait", "Portrait 4:5"], ["square", "Square 1:1"], ["landscape", "Landscape 4:3"], ["natural", "Natural / original"]]} />
@@ -526,7 +528,6 @@ export function ProductDetailBuilderClient() {
                   <BuilderSection id="mobile" active={activeSection === "mobile"} title="Mobile Experience" description="Keep the buying experience fast and touch-friendly on phones and tablets.">
                     <div className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
                       <ToggleTile title="Sticky add-to-cart" checked={form.productPageStickyBuyEnabled} onChange={(value) => updateForm("productPageStickyBuyEnabled", value)} />
-                      <ToggleTile title="Compact gallery" checked={form.productPageMediaLayout !== "thumbs_left"} onChange={(value) => updateForm("productPageMediaLayout", value ? "thumbs_bottom" : "thumbs_left")} />
                       <ToggleTile title="Support link" checked={form.productPageShowAskQuestion} onChange={(value) => updateForm("productPageShowAskQuestion", value)} />
                     </div>
                   </BuilderSection>

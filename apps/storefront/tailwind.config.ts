@@ -29,7 +29,10 @@ const config: Config = {
         "on-brand": "rgb(var(--on-brand) / <alpha-value>)",
         accent: "rgb(var(--accent) / <alpha-value>)",
         "on-accent": "rgb(var(--on-accent) / <alpha-value>)"
-      }
+      },
+      // The look of the store: see the top of src/index.css.
+      fontFamily: { sans: "var(--font-text)", heading: "var(--font-heading)" },
+      borderRadius: { control: "var(--radius-control)", box: "var(--radius-box)", photo: "var(--radius-photo)" }
     }
   },
   plugins: []

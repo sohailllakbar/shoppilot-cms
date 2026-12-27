@@ -13,9 +13,9 @@ export default function CmsPageRoute() {
   return (
     <article className="bg-white">
       <PageBanner title={page.title} description={page.excerpt || undefined} image={page.featuredImage || undefined} />
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        {page.content?.trim() ? <CmsContent content={page.content} /> : <p className="py-6 text-center text-sm text-slate-500">This page has no content yet. Please check back soon.</p>}
-        <Link to="/products" className="mt-8 inline-flex min-h-11 items-center text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-950">Continue shopping</Link>
+      <div className="mx-auto max-w-[70ch] px-4 pb-14 pt-4 sm:px-6 sm:pb-20 sm:pt-8">
+        {page.content?.trim() ? <CmsContent content={page.content} /> : <p className="py-6 text-center text-[15px] text-slate-600">There is nothing here yet. Please come back soon.</p>}
+        <Link to="/products" className="link-quiet mt-8 underline">Keep shopping</Link>
       </div>
     </article>
   );
@@ -48,7 +48,7 @@ function PlainTextBlock({ block }: { block: string }) {
   if (/^#{1,3}\s/.test(block)) {
     const text = block.replace(/^#{1,3}\s/, "");
     return (
-      <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">
+      <h2 className="heading pt-2 text-xl text-slate-950 sm:text-2xl">
         {text}
       </h2>
     );
@@ -70,7 +70,7 @@ function PlainTextBlock({ block }: { block: string }) {
 
   if (lines.every((line) => /^\d+\.\s+/.test(line))) {
     return (
-      <ol className="list-decimal space-y-2.5 pl-5 text-base leading-8 marker:font-semibold marker:text-slate-500">
+      <ol className="list-decimal space-y-2.5 pl-5 text-base leading-8 marker:text-slate-500">
         {lines.map((line) => (
           <li key={line}>{line.replace(/^\d+\.\s+/, "")}</li>
         ))}
@@ -80,7 +80,7 @@ function PlainTextBlock({ block }: { block: string }) {
 
   if (block.startsWith(">")) {
     return (
-      <blockquote className="border-l-4 border-slate-950 bg-slate-50 px-5 py-4 text-base font-medium leading-8 text-slate-700">
+      <blockquote className="border-l-2 border-brand-ink pl-5 text-lg leading-8 text-slate-800">
         {block.replace(/^>\s?/, "")}
       </blockquote>
     );

@@ -1,6 +1,7 @@
 export type CatalogParams = {
   q?: string;
-  page?: string;
+  /** How many products are open already. "Show more" adds to it, so going back finds them all again. */
+  show?: string;
   category?: string;
   minPrice?: string;
   maxPrice?: string;
@@ -15,9 +16,15 @@ export type CatalogParams = {
 
 export const cleanCatalogParam = (value?: string) => (value || "").trim();
 
-export const normaliseCatalogPage = (value?: string) => {
-  const page = Number(value || "1");
-  return Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+export const listStep = 24;
+const mostAtOnce = 96;
+const mostInList = 960;
+
+/** The parts to ask the API for, so that the first `show` products are there. It gives 100 at once at most. */
+export const listParts = (show?: string): Array<{ page: number; limit: number }> => {
+  const wanted = Math.min(mostInList, Math.max(1, Math.ceil((Number(show) || 0) / listStep)) * listStep);
+  if (wanted <= mostAtOnce) return [{ page: 1, limit: wanted }];
+  return Array.from({ length: Math.ceil(wanted / mostAtOnce) }, (_, index) => ({ page: index + 1, limit: mostAtOnce }));
 };
 
 export const hasCatalogFilters = (params: CatalogParams) =>
@@ -34,7 +41,7 @@ export const readCatalogParams = (request: Pick<Request, "url">): CatalogParams 
 
 export const splitChoices = (value?: string) => (value ?? "").split(",").map((item) => item.trim()).filter(Boolean);
 
-export const buildProductCatalogQuery = (params: CatalogParams, page: number, limit = 12) => {
+export const buildProductCatalogQuery = (params: CatalogParams, page: number, limit: number) => {
   const query = new URLSearchParams({ page: String(page), limit: String(limit), isActive: "true" });
   const q = cleanCatalogParam(params.q);
   if (q) query.set("search", q);
@@ -51,7 +58,7 @@ export const buildProductCatalogQuery = (params: CatalogParams, page: number, li
   return query;
 };
 
-export const buildCollectionCatalogQuery = (params: CatalogParams, page: number, limit = 12) => {
+export const buildCollectionCatalogQuery = (params: CatalogParams, page: number, limit: number) => {
   const query = new URLSearchParams({ page: String(page), limit: String(limit) });
   const q = cleanCatalogParam(params.q);
   if (q) query.set("search", q);

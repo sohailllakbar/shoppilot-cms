@@ -14,7 +14,7 @@ export const registerSchema = z.object({
   body: z.object({
     name: z.string().trim().min(2).max(100),
     email: z.string().trim().email().toLowerCase(),
-    password: z.string().min(8).max(128)
+    password: z.string().min(8, "Please choose a password with at least 8 characters").max(128, "The password can have at most 128 characters")
   })
 });
 
@@ -34,7 +34,7 @@ export const forgotPasswordSchema = z.object({
 export const resetPasswordSchema = z.object({
   body: z.object({
     token: z.string().min(20).max(200),
-    password: z.string().min(8).max(128)
+    password: z.string().min(8, "Please choose a password with at least 8 characters").max(128, "The password can have at most 128 characters")
   })
 });
 

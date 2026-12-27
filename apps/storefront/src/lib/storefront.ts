@@ -118,6 +118,8 @@ export type Collection = {
   slug: string;
   description?: string;
   image?: string;
+  /** The collection's own photo, or one of its products. */
+  coverImage?: string;
   /** Used on phones, when the store has added one. */
   mobileImage?: string;
   metaTitle?: string;
@@ -245,7 +247,7 @@ export function useStoreCurrency() {
   return symbol;
 }
 
-export const productImage = (product: Product) => product.images?.find(Boolean) ?? "";
+export const productImage = (product: Pick<Product, "images">) => product.images?.find(Boolean) ?? "";
 
 export const categoryName = (category: Product["category"]) => (typeof category === "string" ? "Catalog" : category?.name ?? "Catalog");
 

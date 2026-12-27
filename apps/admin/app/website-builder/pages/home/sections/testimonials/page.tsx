@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ExternalLink, Palette, Quote, Rocket, Sparkles, Type } from "lucide-react";
+import { ExternalLink, Palette, Rocket, Sparkles, Type } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminLayout } from "../../../../../components/AdminLayout";
@@ -15,6 +15,7 @@ import type {
   PageSectionDetailResponse,
   PageSectionListResponse,
 } from "../../../../../website-builder/types";
+import { ReviewsPreview } from "../../../../SectionPreviews";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
 import { StandardSectionNote } from "../../../../StandardSectionNote";
 
@@ -67,9 +68,9 @@ type TestimonialsForm = {
 
 const emptyForm: TestimonialsForm = {
   sectionName: "Homepage Testimonials",
-  eyebrow: "Verified Style Notes",
-  heading: "Loved in Real Life",
-  description: "Honest customer feedback from shoppers who styled, wore, and came back for more.",
+  eyebrow: "",
+  heading: "What our customers say",
+  description: "",
   showDescription: true,
   layout: "editorial",
   motion: "marquee",
@@ -99,16 +100,9 @@ const formFromSection = (section: PageSection): TestimonialsForm => {
 
   return {
     sectionName: stringValue(settings.sectionName, "Homepage Testimonials"),
-    eyebrow: section.subtitle === "Customer stories" ? "Verified reviews" : section.subtitle,
-    heading:
-      section.title === "Loved by customers"
-        ? "Style Customers Trust"
-        : section.title || "Style Customers Trust",
-    description:
-      section.description ===
-      "Real feedback from approved customer reviews selected for the storefront."
-        ? "Real customer feedback that gives new shoppers confidence before they buy."
-        : section.description,
+    eyebrow: section.subtitle ?? "",
+    heading: section.title || emptyForm.heading,
+    description: section.description,
     showDescription: boolValue(settings.showDescription, true),
     layout: oneOf(
       settings.testimonialLayout,
@@ -134,7 +128,7 @@ const formFromSection = (section: PageSection): TestimonialsForm => {
 const payloadFromForm = (form: TestimonialsForm) => ({
   pageKey: "home",
   type: "reviews",
-  title: form.heading.trim() || "Style Customers Trust",
+  title: form.heading.trim() || emptyForm.heading,
   subtitle: form.eyebrow.trim(),
   description: form.showDescription ? form.description.trim() : "",
   image: "",
@@ -186,7 +180,7 @@ export default function TestimonialsBuilderPage() {
       });
       const [sectionResponse, testimonialsResponse] = await Promise.all([
         apiFetch<PageSectionListResponse>(`/api/page-sections?${query.toString()}`),
-        apiFetch<TestimonialsResponse>("/api/reviews/testimonials?limit=12", { token: null }),
+        apiFetch<TestimonialsResponse>("/api/reviews/testimonials?limit=12"),
       ]);
       const currentSection = sectionToOpen(sectionResponse.data?.sections);
       setSection(currentSection);
@@ -243,8 +237,7 @@ export default function TestimonialsBuilderPage() {
                   Testimonials Builder
                 </h1>
                 <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
-                  Build a polished Home page review section from approved and featured customer
-                  feedback.
+                  Show new visitors what your customers say about you.
                 </p>
               </div>
               <div className="grid w-full gap-3 sm:grid-cols-2 xl:w-auto">
@@ -274,7 +267,7 @@ export default function TestimonialsBuilderPage() {
                 {form.isActive ? "Visible" : "Hidden"}
               </StatusBadge>
               <StatusBadge tone={testimonials.length ? "success" : "warning"}>
-                {testimonials.length} featured reviews
+                {testimonials.length} reviews
               </StatusBadge>
               <StatusBadge tone="muted">{form.layout} layout</StatusBadge>
             </div>
@@ -294,7 +287,7 @@ export default function TestimonialsBuilderPage() {
                 Edit one part at a time
               </h2>
               <p className="mt-1 text-sm text-zinc-500">
-                Approved featured reviews feed this section automatically.
+                Your best reviews fill this section by themselves.
               </p>
             </div>
             <div className="flex gap-2 overflow-x-auto p-3 md:grid md:grid-cols-4 md:gap-3 md:p-4">
@@ -442,26 +435,26 @@ export default function TestimonialsBuilderPage() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     <ChoiceCard
                       active={form.motion === "showcase"}
-                      title="Showcase"
-                      description="Animated hero quote with supporting cards beside it."
+                      title="Two moving rows"
+                      description="Best with many reviews. It stops when somebody reads."
                       onClick={() => updateForm("motion", "showcase")}
                     />
                     <ChoiceCard
                       active={form.motion === "marquee"}
-                      title="Moving Rows"
-                      description="Testimonials glide across the section like a modern brand wall."
+                      title="One moving row"
+                      description="The same with a single row."
                       onClick={() => updateForm("motion", "marquee")}
                     />
                     <ChoiceCard
                       active={form.motion === "float"}
-                      title="Soft Float"
-                      description="Cards rise in gently with subtle premium motion."
+                      title="Come in softly"
+                      description="The cards rise a little while the shopper scrolls."
                       onClick={() => updateForm("motion", "float")}
                     />
                     <ChoiceCard
                       active={form.motion === "static"}
-                      title="No Motion"
-                      description="Use this for quieter pages or reduced campaign motion."
+                      title="No movement"
+                      description="The cards simply stand there."
                       onClick={() => updateForm("motion", "static")}
                     />
                   </div>
@@ -505,7 +498,7 @@ export default function TestimonialsBuilderPage() {
                   />
                   <div className="grid gap-3 sm:grid-cols-3">
                     <ReadinessItem
-                      label="Featured reviews"
+                      label="Reviews to show"
                       value={`${testimonials.length} available`}
                       ready={testimonials.length > 0}
                     />
@@ -567,18 +560,24 @@ export default function TestimonialsBuilderPage() {
                   </div>
                 </div>
                 <div className="bg-zinc-950 p-4 sm:p-5">
-                  <TestimonialsPreview
-                    form={form}
-                    testimonials={visibleTestimonials}
+                  <ReviewsPreview
                     device={previewDevice}
+                    heading={{ eyebrow: form.eyebrow.trim(), title: form.heading.trim() || "What our customers say", description: form.showDescription ? form.description.trim() : undefined, align: form.headingAlign }}
+                    items={(visibleTestimonials.length ? visibleTestimonials : previewFallbackTestimonials).map((review) => {
+                      const product = typeof review.product === "object" ? review.product : null;
+                      return { id: review._id, name: review.customerName?.trim() || "Customer", rating: review.rating, title: review.title?.trim(), text: review.comment?.trim() || review.title?.trim() || "", product: product?.name ? { name: product.name, href: "#", photo: product.images?.find(Boolean) } : null };
+                    })}
+                    look={{ layout: form.layout, motion: form.motion, tone: form.tone, speed: form.speed, limit: Number(form.limit) || 6 }}
+                    buttonText={form.buttonLink.trim() ? form.buttonText.trim() : ""}
                   />
+                  {visibleTestimonials.length ? null : <p className="mt-3 text-sm leading-6 text-zinc-400">These are examples. The section appears in your store as soon as a good review is approved.</p>}
                 </div>
               </section>
 
               <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-xl sm:p-5">
-                <p className="text-sm font-semibold text-white">Available featured testimonials</p>
+                <p className="text-sm font-semibold text-white">Reviews for this section</p>
                 <p className="mt-1 text-sm leading-6 text-zinc-500">
-                  {testimonials.length} approved + featured reviews are available for this section.
+                  The reviews you marked as Featured. Until you mark some, your store takes the newest approved ones with 4 or 5 stars.
                 </p>
                 <div className="mt-4 space-y-3">
                   {testimonials.length ? (
@@ -589,8 +588,7 @@ export default function TestimonialsBuilderPage() {
                       ))
                   ) : (
                     <p className="rounded-2xl border border-dashed border-zinc-700 p-4 text-sm font-semibold text-zinc-500">
-                      No approved featured reviews yet. Go to Reviews, approve a review, and turn on
-                      Featured.
+                      No reviews yet. The section stays hidden until the first good review is approved.
                     </p>
                   )}
                 </div>
@@ -600,204 +598,6 @@ export default function TestimonialsBuilderPage() {
         </div>
       </AdminLayout>
     </AuthGuard>
-  );
-}
-
-function TestimonialsPreview({
-  form,
-  testimonials,
-  device,
-}: {
-  form: TestimonialsForm;
-  testimonials: Testimonial[];
-  device: PreviewDevice;
-}) {
-  const widthClass =
-    device === "mobile"
-      ? "mx-auto max-w-[330px]"
-      : device === "tablet"
-        ? "mx-auto max-w-[620px]"
-        : "w-full";
-  const previewItems = testimonials.length ? testimonials : previewFallbackTestimonials;
-  const shellClass =
-    form.tone === "dark"
-      ? "bg-slate-950 text-white"
-      : form.tone === "light"
-        ? "bg-white text-slate-950"
-        : "bg-[#f7efe4] text-[#17120f]";
-  const mutedClass =
-    form.tone === "dark"
-      ? "text-white/60"
-      : form.tone === "light"
-        ? "text-slate-500"
-        : "text-[#6f6257]";
-  const labelClass =
-    form.tone === "dark"
-      ? "text-[#d6b98f]"
-      : form.tone === "light"
-        ? "text-slate-500"
-        : "text-[#806f5f]";
-  const previewLimit = Math.min(Number(form.limit) || 6, 8);
-  const shownItems = previewItems.slice(0, previewLimit);
-  const cardTone =
-    form.tone === "dark"
-      ? "border-white/10 bg-white/[0.06] text-white"
-      : form.tone === "light"
-        ? "border-slate-200 bg-slate-50 text-slate-950"
-        : "border-[#e4d8c7] bg-white/80 text-[#17120f]";
-  const editorialGrid = device === "desktop" ? "grid-cols-[1.25fr_0.75fr]" : "grid-cols-1";
-  const cardsGrid = device === "mobile" ? "grid-cols-1" : "grid-cols-2";
-
-  return (
-    <div
-      className={`${widthClass} overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 shadow-2xl transition-all duration-300`}
-    >
-      <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-950 px-3 py-2">
-        <div className="flex gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-red-400/70" />
-          <span className="h-2 w-2 rounded-full bg-amber-400/70" />
-          <span className="h-2 w-2 rounded-full bg-emerald-400/70" />
-        </div>
-        <span className="font-admin-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
-          {device} storefront
-        </span>
-      </div>
-      <section className={`overflow-hidden p-5 ${shellClass}`}>
-        <div className={form.headingAlign === "center" ? "text-center" : "text-left"}>
-          {form.eyebrow ? (
-            <p className={`text-[10px] font-semibold uppercase tracking-[0.28em] ${labelClass}`}>
-              {form.eyebrow}
-            </p>
-          ) : null}
-          <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight">
-            {form.heading || "Loved in Real Life"}
-          </h3>
-          {form.showDescription && form.description ? (
-            <p
-              className={`mt-3 text-xs leading-5 ${form.headingAlign === "center" ? "mx-auto max-w-sm" : ""} ${mutedClass}`}
-            >
-              {form.description}
-            </p>
-          ) : null}
-        </div>
-        {form.motion === "marquee" ? (
-          <div className="relative mt-5 overflow-hidden">
-            <div className="flex w-max gap-3">
-              {[...shownItems, ...shownItems].slice(0, 6).map((testimonial, index) => (
-                <PreviewReviewCard
-                  key={`${testimonial._id}-${index}`}
-                  testimonial={testimonial}
-                  className={`w-[220px] ${cardTone}`}
-                />
-              ))}
-            </div>
-          </div>
-        ) : form.layout === "editorial" ? (
-          <div className={`mt-5 grid gap-3 ${editorialGrid}`}>
-            <PreviewReviewCard
-              testimonial={shownItems[0] ?? previewFallbackTestimonials[0]!}
-              className={`${cardTone} p-5`}
-              featured
-            />
-            <div className="grid gap-3">
-              {shownItems.slice(1, 3).map((testimonial) => (
-                <PreviewReviewCard
-                  key={testimonial._id}
-                  testimonial={testimonial}
-                  className={cardTone}
-                  compact
-                />
-              ))}
-            </div>
-          </div>
-        ) : form.layout === "compact" ? (
-          <div className="mt-5 grid gap-2">
-            {shownItems.slice(0, device === "mobile" ? 3 : 4).map((testimonial) => (
-              <PreviewReviewCard
-                key={testimonial._id}
-                testimonial={testimonial}
-                className={cardTone}
-                compact
-              />
-            ))}
-          </div>
-        ) : (
-          <div className={`mt-5 grid gap-3 ${cardsGrid}`}>
-            {shownItems.slice(0, device === "mobile" ? 3 : 4).map((testimonial) => (
-              <PreviewReviewCard
-                key={testimonial._id}
-                testimonial={testimonial}
-                className={cardTone}
-              />
-            ))}
-          </div>
-        )}
-
-        {form.buttonText ? (
-          <div className={`mt-5 ${form.headingAlign === "center" ? "text-center" : "text-left"}`}>
-            <span className="inline-flex rounded-xl border border-current px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.18em]">
-              {form.buttonText}
-            </span>
-          </div>
-        ) : null}
-      </section>
-      <div className="flex flex-wrap gap-2 border-t border-zinc-800 bg-zinc-950 px-3 py-2">
-        <PreviewMeta value={form.layout} />
-        <PreviewMeta value={form.motion} />
-        <PreviewMeta value={`${form.speed} speed`} />
-        <PreviewMeta value={`${Math.min(previewLimit, shownItems.length)} shown`} />
-      </div>
-    </div>
-  );
-}
-
-function PreviewReviewCard({
-  testimonial,
-  className,
-  compact = false,
-  featured = false,
-}: {
-  testimonial: Testimonial;
-  className: string;
-  compact?: boolean;
-  featured?: boolean;
-}) {
-  return (
-    <article
-      className={`rounded-2xl border p-4 shadow-[0_14px_36px_rgba(15,23,42,0.08)] ${className}`}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <Quote className={`${featured ? "h-8 w-8" : "h-5 w-5"} shrink-0 opacity-20`} />
-        <p className="text-[10px] tracking-wider text-amber-400">
-          {ratingStars(testimonial.rating)}
-        </p>
-      </div>
-      <p
-        className={`${compact ? "line-clamp-2 text-xs leading-5" : featured ? "line-clamp-4 text-lg leading-7" : "line-clamp-4 text-sm leading-6"} mt-3 font-serif opacity-90`}
-      >
-        &quot;{testimonial.comment || testimonial.title || "Beautiful quality and fast delivery."}
-        &quot;
-      </p>
-      <div className="mt-4 flex items-center gap-2">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-current/10 text-[10px] font-semibold">
-          {(testimonial.customerName || "V").charAt(0).toUpperCase()}
-        </span>
-        <div className="min-w-0">
-          <p className="truncate text-xs font-semibold">
-            {testimonial.customerName || "Verified customer"}
-          </p>
-          <p className="text-[9px] uppercase tracking-wider opacity-50">Verified buyer</p>
-        </div>
-      </div>
-    </article>
-  );
-}
-
-function PreviewMeta({ value }: { value: string }) {
-  return (
-    <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2 py-1 font-admin-mono text-[9px] font-semibold uppercase tracking-wider text-zinc-500">
-      {value}
-    </span>
   );
 }
 

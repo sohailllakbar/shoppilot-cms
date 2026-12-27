@@ -136,6 +136,13 @@ const orderSchema = new Schema(
       required: true,
       trim: true
     },
+    /** What the shopper wrote for the courier, such as a landmark. */
+    deliveryNote: {
+      type: String,
+      default: "",
+      trim: true,
+      maxlength: 300
+    },
     items: {
       type: [orderItemSchema],
       required: true,

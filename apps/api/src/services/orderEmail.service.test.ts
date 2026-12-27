@@ -57,6 +57,15 @@ describe("sendOrderConfirmation", () => {
     expect(sent().text).not.toContain("Test Bank");
   });
 
+  it("repeats the note for the courier, and says nothing without one", async () => {
+    await sendOrderConfirmation({ ...order, deliveryNote: "Near the <old> mosque" });
+    expect(sent().text).toContain("Note for the courier:\nNear the <old> mosque");
+    expect(sent().html).toContain("Near the &lt;old&gt; mosque");
+    sendEmail.mockClear();
+    await sendOrderConfirmation(order);
+    expect(sent().text).not.toContain("Note for the courier");
+  });
+
   it("escapes everything a shopper or store typed", async () => {
     await sendOrderConfirmation(order);
     expect(sent().html).not.toMatch(/<script>|<b>Dress/);

@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from "react-router-dom";
-import { firstAnswersId, type FirstAnswers } from "../src/lib/firstAnswers";
+import { appReadyEvent, firstAnswersId, type FirstAnswers } from "../src/lib/firstAnswers";
 import { setDrawing, type Drawing, type SiteSettings } from "../src/lib/storefront";
 import { routes } from "../src/router";
 
@@ -51,14 +51,63 @@ const brandStyle = (answers: Record<string, unknown>) => {
   return `<style>:root{${css.join(";").replace(/</g, "")}}</style>`;
 };
 
+const photoPatienceMs = 1200;
+
+/**
+ * Runs in the shopper's browser, between the drawn page and the app.
+ *
+ * Everything comes to a phone through one narrow pipe. The page is already drawn, so its main photo goes first
+ * and `files`, the app's code, follow: when the photo is there, at the first touch or key, or when it takes too long.
+ *
+ * A button that is tapped before the app can answer is remembered, and pressed again once the app is ready.
+ * Links, and forms that lead to an address, work without the app.
+ */
+const beforeTheApp = `function (files, patienceMs) {
+  var photo = document.querySelector('img[fetchpriority="high"]'), isStarted = false, isReady = false, tapped = null;
+  function start() {
+    if (isStarted) return;
+    isStarted = true;
+    files.forEach(function (file, index) {
+      var tag = document.createElement(index ? "link" : "script");
+      tag.crossOrigin = "";
+      if (index) { tag.rel = "modulepreload"; tag.href = file; } else { tag.type = "module"; tag.src = file; }
+      document.head.appendChild(tag);
+    });
+  }
+  document.addEventListener("click", function (event) {
+    var button = !isReady && event.target.closest && event.target.closest("#root button");
+    if (!button || (button.type === "submit" && button.form && button.form.hasAttribute("action"))) return;
+    event.preventDefault();
+    if (tapped) tapped.style.opacity = "";
+    tapped = button;
+    button.style.opacity = "0.6";
+  }, true);
+  addEventListener("${appReadyEvent}", function () {
+    isReady = true;
+    if (!tapped) return;
+    tapped.style.opacity = "";
+    if (tapped.isConnected) tapped.click();
+  }, { once: true });
+  if (!photo || photo.complete) return start();
+  photo.addEventListener("load", start);
+  photo.addEventListener("error", start);
+  addEventListener("pointerdown", start, { once: true, passive: true });
+  addEventListener("keydown", start, { once: true });
+  setTimeout(start, patienceMs);
+}`.replace(/\n\s*/g, " ");
+
 /** Puts into index.html what the page needs first: links to its code, the drawn page, and its data for the app (src/lib/firstAnswers.ts). */
 export const fillPage = (indexHtml: string, answers: Record<string, unknown>, codeFiles: string[], drawn: string | null) => {
-  const head = [brandStyle(answers), ...codeFiles.map((file) => `<link rel="modulepreload" crossorigin fetchpriority="low" href="/${file}" />`)].filter(Boolean).join("\n    ");
+  const app = /<script type="module"[^>]*\ssrc="([^"]+)"[^>]*><\/script>/;
+  const appFile = drawn && /<img[^>]*fetchpriority="high"/i.test(drawn) ? app.exec(indexHtml)?.[1] : undefined;
+  const preloads = appFile ? [] : codeFiles.map((file) => `<link rel="modulepreload" crossorigin fetchpriority="low" href="/${file}" />`);
+  const head = [brandStyle(answers), ...preloads].filter(Boolean).join("\n    ");
   const content: FirstAnswers = { at: Date.now(), answers };
   // "<" is escaped so that no text from the store can close the script.
   const data = `<script type="application/json" id="${firstAnswersId}">${JSON.stringify(content).replace(/</g, "\\u003c")}</script>`;
   const html = drawn ? indexHtml.replace(/<div id="root">[\s\S]*<!-- end of the first look -->\s*<\/div>/, () => `<div id="root" data-drawn>${drawn}</div>`) : indexHtml;
   // The shopper sees the page without the app, so its code may not hold up the photos.
-  const start = drawn ? html.replace(/<script type="module"/g, '<script type="module" fetchpriority="low"') : html;
-  return start.replace("</head>", () => `  ${head}\n  </head>`).replace(/<\/body>(?![\s\S]*<\/body>)/, () => `  ${data}\n  </body>`);
+  const start = appFile ? html.replace(app, "") : drawn ? html.replace(/<script type="module"/g, '<script type="module" fetchpriority="low"') : html;
+  const code = drawn ? `<script>(${beforeTheApp})(${JSON.stringify(appFile ? [appFile, ...codeFiles.map((file) => `/${file}`)] : [])}, ${photoPatienceMs})</script>` : "";
+  return start.replace("</head>", () => `  ${head}\n  </head>`).replace(/<\/body>(?![\s\S]*<\/body>)/, () => `  ${data}${code}\n  </body>`);
 };

@@ -701,9 +701,9 @@ function HeroCopy({ hero, slide = null }: { hero: PublicHero; slide?: PublicHero
 
   return (
     <div className={`flex max-w-3xl flex-col xl:max-w-4xl 2xl:max-w-5xl ${alignClasses[hero.textAlign]}`} style={{ color: hero.content.textColor }}>
-      {badge ? <span className="mb-4 rounded-full px-3.5 py-1.5 text-xs font-black uppercase tracking-[0.16em] shadow-sm" style={{ backgroundColor: hero.content.badgeColor, color: hero.content.badgeTextColor }}>{badge}</span> : null}
-      {eyebrow ? <p className="text-xs font-black uppercase tracking-[0.24em] opacity-85 sm:text-sm">{eyebrow}</p> : null}
-      <Heading className={`mt-3 font-black leading-[0.98] tracking-tight ${headingClasses[hero.content.headingSize]}`}>
+      {badge ? <span className="caps mb-4 rounded-control px-3 py-1.5" style={{ backgroundColor: hero.content.badgeColor, color: hero.content.badgeTextColor }}>{badge}</span> : null}
+      {eyebrow ? <p className="caps opacity-85">{eyebrow}</p> : null}
+      <Heading className={`heading mt-3 leading-[1.05] ${headingClasses[hero.content.headingSize]}`}>
         {mobileTitle ? <span className="sm:hidden">{mobileTitle}</span> : null}
         <span className={mobileTitle ? "hidden sm:inline" : ""}>{title}</span>
         {hero.content.highlightedText ? <span className="block opacity-85">{hero.content.highlightedText}</span> : null}
@@ -732,7 +732,7 @@ function HeroButton({ button, text, mobileText, link, ariaLabel }: { button: Pub
   };
 
   return (
-    <Link to={link} target={isExternal || button.target === "new_tab" ? "_blank" : undefined} rel={isExternal || button.target === "new_tab" ? "noopener noreferrer" : undefined} aria-label={ariaLabel || mobileText || text} className="inline-flex min-h-12 items-center justify-center rounded-full border px-6 text-sm font-black shadow-lg transition hover:-translate-y-0.5 hover:scale-[1.02] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30 active:translate-y-0" style={style}>
+    <Link to={link} target={isExternal || button.target === "new_tab" ? "_blank" : undefined} rel={isExternal || button.target === "new_tab" ? "noopener noreferrer" : undefined} aria-label={ariaLabel || mobileText || text} className="btn transition-opacity hover:opacity-85 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current" style={style}>
       {mobileText ? <span className="sm:hidden">{mobileText}</span> : null}
       <span className={mobileText ? "hidden sm:inline" : ""}>{text}</span>
     </Link>

@@ -1,7 +1,7 @@
 "use client";
 
 import { emptyLink, hrefForLink, linkProblem, type HeroLink, type HeroLinkType } from "@shoppilot/shared";
-import { Check, Loader2, Search, X } from "lucide-react";
+import { Check, Loader2, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "../../lib/api";
 import { Notice, SelectInput, TextInput, inputClass } from "./controls";
@@ -76,12 +76,13 @@ const load = (kind: Kind) => {
   return request;
 };
 
-const kindNouns = { page: "page", product: "product", collection: "collection", category: "category" } as const;
+const kindNouns = { page: "pages", product: "products", collection: "collections", category: "categories" } as const;
 
 function Chooser({ kind, value, label, onPick }: { kind: Kind; value: string; label: string; onPick: (option: Option) => void }) {
   const [lookup, setLookup] = useState<Lookup | null>(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [isChanging, setIsChanging] = useState(false);
   // The server's answer to one specific search. `options: null` means that
   // search failed, and the list that was already loaded is used instead.
   const [serverResult, setServerResult] = useState<{ query: string; options: Option[] | null } | null>(null);
@@ -90,7 +91,7 @@ function Chooser({ kind, value, label, onPick }: { kind: Kind; value: string; la
     let cancelled = false;
     load(kind)
       .then((result) => !cancelled && setLookup(result))
-      .catch(() => !cancelled && setError(`The ${kindNouns[kind]} list couldn't be loaded.`));
+      .catch(() => !cancelled && setError(`Your ${kindNouns[kind]} could not load.`));
     return () => {
       cancelled = true;
     };
@@ -129,38 +130,40 @@ function Chooser({ kind, value, label, onPick }: { kind: Kind; value: string; la
   if (error) return <Notice tone="error">{error} You can still use a custom web address.</Notice>;
   if (!options) {
     return (
-      <p className="flex items-center gap-2 text-[11px] text-zinc-500" role="status">
-        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading {kindNouns[kind]}s…
+      <p className="flex items-center gap-2 text-xs text-zinc-500" role="status">
+        <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading your {kindNouns[kind]}…
       </p>
+    );
+  }
+
+  // Once something is chosen, the list only takes up room.
+  if (value && !isChanging) {
+    return (
+      <div className="flex min-h-11 items-center justify-between gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 py-0.5 pl-3 pr-1 text-sm text-emerald-100">
+        <span className="flex min-w-0 items-center gap-2">
+          <Check className="h-4 w-4 shrink-0" />
+          <span className="truncate">{label || value}</span>
+        </span>
+        <button type="button" onClick={() => setIsChanging(true)} className="min-h-10 shrink-0 rounded px-3 font-semibold underline underline-offset-4 hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">Change</button>
+      </div>
     );
   }
 
   return (
     <div className="space-y-1.5">
-      {value ? (
-        <div className="flex items-center justify-between gap-2 rounded-md border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-1.5 text-xs text-emerald-100">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <Check className="h-3.5 w-3.5 shrink-0" />
-            <span className="truncate">{label || value}</span>
-          </span>
-          <button type="button" onClick={() => onPick({ value: "", label: "" })} aria-label="Clear destination" className="rounded p-0.5 hover:bg-emerald-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      ) : null}
       <div className="relative">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
         <input
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={`Search ${kindNouns[kind]}s…`}
-          aria-label={`Search ${kindNouns[kind]}s`}
+          placeholder={`Search your ${kindNouns[kind]}…`}
+          aria-label={`Search your ${kindNouns[kind]}`}
           className={`${inputClass} pl-8`}
         />
       </div>
       {matches.length ? (
-        <ul className="max-h-36 overflow-y-auto rounded-md border border-zinc-800 bg-zinc-950">
+        <ul className="max-h-52 overflow-y-auto rounded-md border border-zinc-800 bg-zinc-950">
           {matches.map((option) => (
             <li key={option.value}>
               <button
@@ -168,8 +171,9 @@ function Chooser({ kind, value, label, onPick }: { kind: Kind; value: string; la
                 onClick={() => {
                   onPick(option);
                   setQuery("");
+                  setIsChanging(false);
                 }}
-                className={`block w-full truncate px-2.5 py-1.5 text-left text-xs transition hover:bg-zinc-800 focus-visible:bg-zinc-800 focus-visible:outline-none ${option.value === value ? "text-emerald-300" : "text-zinc-300"}`}
+                className={`block min-h-10 w-full truncate px-3 py-2 text-left text-sm transition hover:bg-zinc-800 focus-visible:bg-zinc-800 focus-visible:outline-none ${option.value === value ? "text-emerald-300" : "text-zinc-300"}`}
               >
                 {option.label}
               </button>
@@ -177,8 +181,8 @@ function Chooser({ kind, value, label, onPick }: { kind: Kind; value: string; la
           ))}
         </ul>
       ) : (
-        <p className="text-[11px] text-zinc-500" role="status">
-          {searching ? "Searching…" : options.length ? "Nothing matches that search." : `No ${kindNouns[kind]}s found yet.`}
+        <p className="text-xs text-zinc-500" role="status">
+          {searching ? "Searching…" : options.length ? "Nothing matches that search." : `You have no ${kindNouns[kind]} yet.`}
         </p>
       )}
     </div>
@@ -264,7 +268,7 @@ export function LinkPicker({ link, onChange, required }: { link: HeroLink; onCha
         </div>
       ) : null}
 
-      {href ? <p className="truncate text-[11px] text-zinc-500">Goes to <span className="font-mono text-zinc-400">{href}</span></p> : null}
+      {href ? <p className="truncate text-xs text-zinc-500">Goes to <span className="font-mono text-zinc-400">{href}</span></p> : null}
       {problem ? <Notice tone={required ? "error" : "warn"}>{problem}</Notice> : null}
     </div>
   );

@@ -1,7 +1,10 @@
-import { buildCollectionCatalogQuery, buildProductCatalogQuery, normaliseCatalogPage, readCatalogParams } from "../components/catalog/query";
+import { buildCollectionCatalogQuery, buildProductCatalogQuery, listParts, readCatalogParams } from "../components/catalog/query";
 
 /** The id of the script in the page that holds the answers. */
 export const firstAnswersId = "first-answers";
+
+/** Tells the page that the app now answers taps (server/draw.tsx). */
+export const appReadyEvent = "app-ready";
 
 /** `at` is when they were read. */
 export type FirstAnswers = { at: number; answers: Record<string, unknown> };
@@ -22,6 +25,9 @@ type FirstPage = {
 
 /** Pages about the shopper's own things: only what is around them can be known before. */
 const ownPages: Record<string, string> = { account: "account/Page", cart: "cart/Page", checkout: "checkout/Page", contact: "contact/Page", "track-order": "track-order/Page", wishlist: "wishlist/Page" };
+
+/** The other collections, one tap away from the one that is open. */
+export const collectionLinksPath = "/api/collections?page=1&limit=20&isActive=true";
 
 const everyPage = ["/api/settings", "/api/navigation/active?location=header", "/api/navigation/active?location=footer", "/api/cms/announcement-bar", "/api/categories?page=1&limit=6&isActive=true"];
 
@@ -45,7 +51,8 @@ export const firstPageAt = (path: string, search = ""): FirstPage | null => {
   const slug = part && readSlug(part);
   if (rest.length || slug === null) return null;
   const params = readCatalogParams({ url: `http://store/${search}` });
-  const page = normaliseCatalogPage(params.page);
+  const parts = listParts(params.show);
+  const lists = (category?: string) => parts.map(({ page, limit }) => `/api/products?${buildProductCatalogQuery(category ? { ...params, category } : params, page, limit)}`);
   const known = (file: string, asks: string[], then?: FirstPage["then"]): FirstPage => ({ file: `src/pages/${file}.tsx`, asks: [...everyPage, ...asks], then, isSame: true });
 
   if (!section) {
@@ -60,15 +67,20 @@ export const firstPageAt = (path: string, search = ""): FirstPage | null => {
     ]);
   }
   if (section === "products" && slug) return known("products/DetailPage", ["/api/shipping/zones/active", `/api/products/slug/${encodeURIComponent(slug)}`]);
-  if (section === "products") return known("products/Page", [`/api/products?${buildProductCatalogQuery(params, page)}`, "/api/categories?page=1&limit=100", "/api/products/filters"]);
+  if (section === "products") return known("products/Page", [...lists(), "/api/categories?page=1&limit=100", "/api/products/filters"]);
   if (section === "collections" && slug) {
-    return known("collections/Page", [`/api/collections/slug/${slug}?${buildCollectionCatalogQuery(params, page)}`, "/api/categories?page=1&limit=100", `/api/products/filters?collection=${slug}`]);
+    return known("collections/Page", [
+      ...parts.map(({ page, limit }) => `/api/collections/slug/${slug}?${buildCollectionCatalogQuery(params, page, limit)}`),
+      "/api/categories?page=1&limit=100",
+      collectionLinksPath,
+      `/api/products/filters?collection=${slug}`
+    ]);
   }
   if (section === "categories" && slug) {
     const list = "/api/categories?page=1&limit=100&isActive=true";
     return known("categories/DetailPage", [list], (answers) => {
       const category = (answers[list] as { items?: Array<{ _id: string; slug: string }> } | undefined)?.items?.find((item) => item.slug === slug)?._id;
-      return category ? [`/api/products?${buildProductCatalogQuery({ ...params, category }, page)}`, `/api/products/filters?category=${category}`] : [];
+      return category ? [...lists(category), `/api/products/filters?category=${category}`] : [];
     });
   }
   if (section === "delivery" && !slug) return known("delivery/Page", ["/api/shipping/zones/active"]);

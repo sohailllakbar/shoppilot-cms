@@ -22,6 +22,8 @@ export type Order = {
   customerEmail: string;
   customerPhone: string;
   shippingAddress: string;
+  /** What the shopper wrote for the courier. Missing on older orders. */
+  deliveryNote?: string;
   items: OrderItem[];
   subtotal: number;
   deliveryFee: number;

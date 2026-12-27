@@ -87,23 +87,25 @@ export const shownSections = <Section extends { id: string; enabled?: boolean }>
 
 /**
  * Where the row of small photos goes. "Clean" has none on a computer, as long as a click still
- * opens the photos full screen. Otherwise nobody could see the second photo.
+ * opens the photos full screen. Otherwise nobody could see the second photo. "Grid" has none
+ * either: a computer shows all photos below each other in two columns.
  */
 export const galleryStrips = (
   settings: {
-    productPageMediaLayout?: "thumbs_left" | "thumbs_bottom" | "clean";
+    productPageMediaLayout?: "thumbs_left" | "thumbs_bottom" | "clean" | "grid";
     productPageShowThumbnails?: boolean;
     productPageMobileGalleryMode?: "thumbnails" | "swipe_only";
     productPageZoomMode?: "hover" | "click" | "disabled";
   },
   photoCount: number
 ) => {
-  if (photoCount < 2) return { left: false, bottom: false, phone: false };
+  if (photoCount < 2) return { left: false, bottom: false, phone: false, all: false };
   const layout = settings.productPageShowThumbnails === false ? "clean" : settings.productPageMediaLayout ?? "thumbs_left";
   return {
     left: layout === "thumbs_left",
     bottom: layout === "thumbs_bottom" || (layout === "clean" && settings.productPageZoomMode === "disabled"),
-    phone: settings.productPageMobileGalleryMode !== "swipe_only"
+    phone: settings.productPageMobileGalleryMode !== "swipe_only",
+    all: layout === "grid"
   };
 };
 

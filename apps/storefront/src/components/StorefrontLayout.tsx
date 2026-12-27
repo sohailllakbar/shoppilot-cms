@@ -1,6 +1,7 @@
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { useStoreStatus } from "../lib/storefront";
 import { useSiteMeta } from "../lib/useDocumentMeta";
+import { CheckoutFooter, CheckoutHeader } from "./CheckoutFrame";
 import { MiniCart } from "./MiniCart";
 import { QuickAddSheet } from "./QuickAddSheet";
 import { SearchPanel } from "./SearchPanel";
@@ -26,27 +27,30 @@ import { Tracking } from "./Tracking";
 export function StorefrontLayout() {
   useSiteMeta();
   const status = useStoreStatus();
+  const isCheckout = useLocation().pathname === "/checkout";
   if (status.state === "closed") return <StoreClosed settings={status.settings} message={status.message} />;
 
+  // The footer stays at the bottom of the screen, also under a short page.
   return (
-    <>
+    <div className="flex min-h-dvh flex-col">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-xl focus:bg-brand focus:px-4 focus:py-3 focus:text-sm focus:font-bold focus:text-on-brand focus:shadow-xl"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-control focus:bg-brand focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-on-brand"
       >
         Skip to main content
       </a>
       {status.state === "paused" ? <OrdersPausedBar message={status.message} /> : null}
       {/* Before the page itself, so a page is reported before the product on it. */}
       <Tracking settings={status.settings} />
-      <StorefrontHeader />
-      <main id="main-content" tabIndex={-1} className="min-h-screen bg-[#f6f7f9] text-slate-950 outline-none">
+      {/* Whoever is paying needs the way back to the bag, and nothing else that leads away. */}
+      {isCheckout ? <CheckoutHeader settings={status.settings} /> : <StorefrontHeader />}
+      <main id="main-content" tabIndex={-1} className="flex-1 bg-white text-slate-950 outline-none">
         <Outlet />
       </main>
-      <StorefrontFooter />
+      {isCheckout ? <CheckoutFooter settings={status.settings} /> : <StorefrontFooter />}
       <MiniCart />
       <QuickAddSheet />
       <SearchPanel />
-    </>
+    </div>
   );
 }

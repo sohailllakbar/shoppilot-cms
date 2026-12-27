@@ -2,9 +2,9 @@ import { responsiveImage, savingsText } from "@shoppilot/shared";
 import { Link } from "react-router-dom";
 import { useState, useSyncExternalStore } from "react";
 import { addToBag } from "../lib/bag";
+import { colourDots } from "../lib/colourDots";
 import { categoryName, formatMoney, productImage, type Product } from "../lib/storefront";
-import { notifyCartUpdated } from "./CartActionLink";
-import { notifyCartAdded } from "./miniCartEvents";
+import { notifyCartAdded, notifyCartUpdated } from "../lib/bagEvents";
 import { openQuickAdd } from "./quickAddEvents";
 import { needsOptionChoice } from "../lib/productOptions";
 import { WishlistHeartButton } from "./WishlistHeartButton";
@@ -13,11 +13,12 @@ import { cardPhoto, StorePhoto } from "./StorePhoto";
 type ProductCardProps = {
   product: Product;
   currency?: string;
-  presentation?: "catalog" | "editorial";
   showDescription?: boolean;
   showStock?: boolean;
   showQuickAdd?: boolean;
   showWishlist?: boolean;
+  /** Instead of saving or removing it here. */
+  onHeart?: () => void;
   showCategory?: boolean;
   showSwatches?: boolean;
   showPrice?: boolean;
@@ -33,12 +34,12 @@ const useCanHover = () => useSyncExternalStore(neverChanges, () => window.matchM
 export function ProductCard({
   product,
   currency = "PKR",
-  presentation = "catalog",
-  showDescription = true,
-  showStock = true,
+  showDescription = false,
+  showStock = false,
   showQuickAdd = true,
   showWishlist = true,
-  showCategory = true,
+  onHeart,
+  showCategory = false,
   showSwatches = true,
   showPrice = true,
   compact = false,
@@ -48,14 +49,14 @@ export function ProductCard({
   const currentPrice = product.discountPrice ?? product.price;
   const hasDiscount = product.discountPrice !== null && product.discountPrice !== undefined;
   const savings = savingsText(product.price, product.discountPrice);
-  const showFeaturedBadge = product.isFeatured && product.saleLabel?.toLowerCase() !== "featured";
-  const mainImage = productImage(product);
+  const [chosenColour, setChosenColour] = useState("");
+  const { dots, more } = showSwatches ? colourDots(product) : { dots: [], more: 0 };
+  const mainImage = dots.find((dot) => dot.label === chosenColour)?.photo || productImage(product);
   const [brokenHoverImage, setBrokenHoverImage] = useState("");
   const canHover = useCanHover();
-  const hoverImage = (canHover && product.images?.find((image) => image && image !== mainImage && image !== brokenHoverImage)) || "";
-  const swatches = (product.colors || []).slice(0, 5);
+  // A shopper who picked a colour wants to look at that colour.
+  const hoverImage = (canHover && !chosenColour && product.images?.find((image) => image && image !== mainImage && image !== brokenHoverImage)) || "";
   const canQuickAdd = product.stock > 0;
-  const isEditorial = presentation === "editorial";
 
   const quickAdd = async () => {
     if (!canQuickAdd) return;
@@ -83,71 +84,78 @@ export function ProductCard({
     quickAddState === "saving" ? "Adding..." : quickAddState === "added" ? "Added" : quickAddState === "error" ? "Try again" : canQuickAdd ? "Quick add" : "Sold out";
 
   return (
-    <article className={`group bg-white transition duration-300 ${isEditorial ? "overflow-visible" : "overflow-hidden rounded-[1.6rem] border border-white shadow-[0_16px_45px_rgba(15,23,42,0.06)] ring-1 ring-slate-200/70 hover:-translate-y-1 hover:shadow-[0_26px_70px_rgba(15,23,42,0.12)]"}`}>
-      <div className={`relative overflow-hidden bg-slate-100 ${isEditorial ? "aspect-[3/4] rounded-sm" : "aspect-[4/5]"}`}>
-        <Link to={`/products/${product.slug}`} className="block h-full w-full" aria-label={`View ${product.name}`}>
-          <StorePhoto src={mainImage} {...cardPhoto} alt={product.name} loading={isFirst ? "eager" : "lazy"} fetchPriority={isFirst ? "high" : "auto"} decoding="async" className={`h-full w-full object-cover transition duration-500 group-hover:scale-[1.035] ${hoverImage ? "group-hover:opacity-0" : ""}`} />
+    <article className="group relative">
+      <div className="relative aspect-[var(--card-ratio)] overflow-hidden rounded-photo bg-[#f4f4f3]">
+        <Link to={`/products/${product.slug}`} className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-950" aria-label={`View ${product.name}`} tabIndex={-1}>
+          <StorePhoto src={mainImage} {...cardPhoto} alt={product.name} loading={isFirst ? "eager" : "lazy"} fetchPriority={isFirst ? "high" : "auto"} decoding="async" className={`h-full w-full object-cover transition duration-700 ease-out motion-reduce:transition-none motion-safe:group-hover:scale-[1.03] ${hoverImage ? "group-hover:opacity-0" : ""}`} />
           {hoverImage ? (
-            <img {...responsiveImage(hoverImage, cardPhoto.widths, cardPhoto.defaultWidth)} sizes={cardPhoto.sizes} alt={`${product.name} alternate view`} loading="lazy" decoding="async" onError={() => setBrokenHoverImage(hoverImage)} className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-500 group-hover:scale-[1.035] group-hover:opacity-100" />
+            <img {...responsiveImage(hoverImage, cardPhoto.widths, cardPhoto.defaultWidth)} sizes={cardPhoto.sizes} alt="" loading="lazy" decoding="async" onError={() => setBrokenHoverImage(hoverImage)} className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-700 ease-out group-hover:opacity-100 motion-reduce:transition-none motion-safe:group-hover:scale-[1.03]" />
           ) : null}
         </Link>
-        <div className={`absolute left-3 top-3 flex flex-col gap-2 ${isEditorial ? "!left-2 !top-2 sm:!left-3 sm:!top-3" : ""}`}>
-          {product.saleLabel ? <span className={`w-fit bg-accent text-on-accent ${isEditorial ? "px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em]" : "rounded-full px-2.5 py-1 text-xs font-bold"}`}>{product.saleLabel}</span> : null}
-          {savings && showPrice ? <span className={`w-fit bg-white text-red-700 ${isEditorial ? "px-2 py-1 text-[11px] font-bold" : "rounded-full px-2.5 py-1 text-xs font-bold shadow-sm"}`}>{savings}</span> : null}
-          {showFeaturedBadge && !isEditorial ? <span className="w-fit rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-950 shadow-sm backdrop-blur">Featured</span> : null}
+        <div className="pointer-events-none absolute left-2 top-2 flex flex-col items-start gap-1 text-[11px] font-semibold leading-4 sm:left-3 sm:top-3">
+          {product.stock <= 0 ? <span className="rounded-control bg-white px-2 py-1 text-slate-700">Sold out</span> : null}
+          {product.saleLabel ? <span className="rounded-control bg-accent px-2 py-1 text-on-accent">{product.saleLabel}</span> : null}
+          {savings && showPrice ? <span className="rounded-control bg-white px-2 py-1 text-red-700">{savings}</span> : null}
         </div>
-        {showWishlist ? <WishlistHeartButton productId={product._id} /> : null}
-        {showQuickAdd ? (
+        {showWishlist ? <WishlistHeartButton productId={product._id} name={product.name} onTap={onHeart} /> : null}
+        {showQuickAdd && canQuickAdd ? (
           <button
             type="button"
-            disabled={!canQuickAdd || quickAddState === "saving"}
+            disabled={quickAddState === "saving"}
             aria-label={`${quickAddLabel}: ${product.name}`}
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              void quickAdd();
-            }}
-            className={`absolute z-10 h-10 text-xs font-bold sm:h-11 sm:text-sm shadow-lg transition [@media(hover:hover)_and_(min-width:640px)]:opacity-0 group-hover:opacity-100 focus-visible:opacity-100 disabled:cursor-not-allowed ${isEditorial ? "inset-x-2 bottom-2 rounded-sm uppercase tracking-[0.14em] sm:inset-x-3 sm:bottom-3" : "inset-x-2 bottom-2 rounded-xl sm:inset-x-3 sm:bottom-3 sm:rounded-2xl"} ${
-              quickAddState === "added"
-                ? "bg-emerald-600 text-white"
-                : quickAddState === "error"
-                  ? "bg-amber-500 text-white"
-                  : canQuickAdd
-                    ? "bg-white text-brand-ink hover:bg-brand hover:text-on-brand"
-                    : "bg-slate-200 text-slate-500"
+            onClick={() => void quickAdd()}
+            className={`absolute bottom-2 right-2 z-10 grid h-11 w-11 place-items-center rounded-full transition duration-200 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 group-hover:opacity-100 disabled:cursor-wait sm:[@media(hover:hover)]:inset-x-3 sm:[@media(hover:hover)]:bottom-3 sm:[@media(hover:hover)]:w-auto sm:[@media(hover:hover)]:rounded-control sm:[@media(hover:hover)]:opacity-0 ${
+              quickAddState === "added" ? "bg-emerald-700 text-white" : quickAddState === "error" ? "bg-amber-100 text-amber-900" : "bg-white text-brand-ink hover:bg-brand hover:text-on-brand"
             }`}
           >
-            {quickAddLabel}
+            {/* A finger gets a small round button that hides little of the photo; a mouse gets the words. */}
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 sm:[@media(hover:hover)]:hidden" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <path d={quickAddState === "added" ? "m5 13 4 4L19 7" : quickAddState === "error" ? "M12 7v6M12 17h.01" : "M12 5v14M5 12h14"} />
+            </svg>
+            <span aria-hidden="true" className="hidden text-[13px] font-semibold sm:[@media(hover:hover)]:block">{quickAddLabel}</span>
           </button>
         ) : null}
-        {!isEditorial ? <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-slate-950/20 to-transparent opacity-0 transition group-hover:opacity-100" /> : null}
       </div>
-      <Link to={`/products/${product.slug}`} className={`block ${isEditorial ? "pt-3" : "p-3 sm:p-5"}`}>
-        {showCategory && !isEditorial ? <p className="truncate text-[11px] font-black uppercase tracking-[0.16em] text-slate-500">{categoryName(product.category)}</p> : null}
-        <h3 className={`${isEditorial ? "line-clamp-2 text-sm font-medium leading-5 tracking-normal text-slate-950 sm:text-[15px]" : `${compact ? "text-sm sm:text-base" : "text-base sm:text-lg"} mt-1 line-clamp-2 font-semibold leading-snug text-slate-950`}`}>{product.name}</h3>
-        {showDescription ? <p className="mt-2 line-clamp-2 min-h-10 text-sm leading-5 text-slate-500">{product.shortDescription || `Explore ${product.name}.`}</p> : null}
-        {showSwatches && swatches.length ? (
-          <div className="mt-3 flex items-center gap-1.5" aria-label={`Available colors for ${product.name}`}>
-            {swatches.map((color) => (
-              <span key={color} title={color} className="h-4 w-4 rounded-full border border-white bg-slate-200 shadow-sm ring-1 ring-slate-200" style={{ backgroundColor: color.toLowerCase() }} />
-            ))}
-            {(product.colors?.length || 0) > swatches.length ? <span className="text-xs font-semibold text-slate-500">+{(product.colors?.length || 0) - swatches.length}</span> : null}
+      <div className="pt-3">
+        {showCategory && categoryName(product.category) ? <p className="mb-0.5 truncate text-xs text-slate-600">{categoryName(product.category)}</p> : null}
+        <h3 className={`line-clamp-2 leading-5 text-slate-950 ${compact ? "text-[13px]" : "text-sm sm:text-[15px]"}`}>
+          <Link to={`/products/${product.slug}`} className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{product.name}</Link>
+        </h3>
+        {showDescription && product.shortDescription ? <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-slate-600">{product.shortDescription}</p> : null}
+        {showPrice ? (
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm">
+            <span className={`font-semibold ${hasDiscount ? "text-red-700" : "text-slate-950"}`}>{formatMoney(currentPrice, currency)}</span>
+            {hasDiscount ? <s className="text-[13px] text-slate-500"><span className="sr-only">Old price: </span>{formatMoney(product.price, currency)}</s> : null}
+          </p>
+        ) : null}
+        {showStock && product.stock > 0 ? <p className="mt-1 text-[13px] text-slate-600">{product.stock} left</p> : null}
+        {dots.length ? (
+          <div role="group" aria-label={`Colours of ${product.name}`} className="-ml-1.5 mt-1 flex items-center">
+            {dots.map((dot) =>
+              dot.photo ? (
+                <button
+                  key={dot.label}
+                  type="button"
+                  aria-label={`Show it in ${dot.label}`}
+                  title={dot.label}
+                  aria-pressed={chosenColour === dot.label}
+                  onClick={() => setChosenColour(dot.label)}
+                  onPointerEnter={(event) => event.pointerType === "mouse" && setChosenColour(dot.label)}
+                  className="group/dot grid h-8 w-7 place-items-center focus-visible:outline-none"
+                >
+                  <span className={`block h-4 w-4 rounded-full border border-black/15 ring-offset-2 transition-shadow group-focus-visible/dot:ring-2 group-focus-visible/dot:ring-slate-950 ${chosenColour === dot.label ? "ring-1 ring-slate-950" : ""}`} style={{ backgroundColor: dot.hex }} />
+                </button>
+              ) : (
+                <span key={dot.label} title={dot.label} className="grid h-8 w-7 place-items-center">
+                  <span className="block h-4 w-4 rounded-full border border-black/15" style={{ backgroundColor: dot.hex }} />
+                  <span className="sr-only">{dot.label}</span>
+                </span>
+              )
+            )}
+            {more > 0 ? <span className="ml-1 text-xs text-slate-600">+{more}</span> : null}
           </div>
         ) : null}
-        <div className={`${isEditorial ? "mt-1.5" : "mt-2.5 flex flex-wrap items-end justify-between gap-x-3 gap-y-1 sm:mt-4"}`}>
-          {showPrice ? (
-            <div className={isEditorial ? "flex flex-wrap items-baseline gap-x-2" : ""}>
-              <p className={`${isEditorial ? `text-sm font-semibold ${hasDiscount ? "text-red-700" : "text-slate-900"}` : "font-black text-slate-950"}`}>{formatMoney(currentPrice, currency)}</p>
-              {hasDiscount ? <p className="text-xs text-slate-500 line-through">{formatMoney(product.price, currency)}</p> : null}
-            </div>
-          ) : null}
-          {showStock ? (
-            <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${product.stock > 0 ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>
-              {product.stock > 0 ? `${product.stock} left` : "Sold out"}
-            </span>
-          ) : null}
-        </div>
-      </Link>
+      </div>
     </article>
   );
 }

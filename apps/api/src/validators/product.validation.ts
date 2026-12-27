@@ -227,6 +227,8 @@ export const productFiltersSchema = z.object({
 export const listProductsSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
+    /** Several products by id, with commas between them: the wishlist of somebody without an account. */
+    ids: z.string().regex(/^[a-f\d]{24}(,[a-f\d]{24}){0,99}$/i, "Use up to 100 product ids with commas between them").optional(),
     search: z.string().trim().min(1).max(120).optional(),
     category: objectIdSchema.optional(),
     isActive: booleanQuerySchema,

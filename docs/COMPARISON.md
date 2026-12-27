@@ -15,6 +15,10 @@ Looked at again on 27 December 2026: home, one collection and one product on a p
 | Shop the look | Missing | Home page block: one photo, a dot on each product |
 | Product tabs | Missing | Home page block: newest, sale, featured or a category, up to 6 tabs |
 | Shoppable videos | Missing | Home page block "Watch and shop": YouTube, TikTok, Instagram or a video file |
+| Moving line of promises | Missing | Home page block "Line of promises", with a button that stops it |
+| Shopping by need | Missing | Home page block "Shop by need": round photos, tall photos or only words |
+| Before and after photos | Missing | Home page block with a line to pull, by finger, mouse or arrow keys |
+| Photo beside the brand's own words | Missing | Home page block "Your story", with up to three short facts |
 | Category tiles on a phone | One under the other, 2,050 px for four | Two beside each other, about 650 px, with the name on each tile |
 | Help in the phone menu | Missing | Track your order, Contact us, and WhatsApp and phone when the owner filled them in |
 | Buy button on a phone, first screen | The bar with "Add to bag" came only after the shopper had scrolled past the buttons | The bar is there from the start. Without a size, it leads to the sizes |
@@ -22,7 +26,7 @@ Looked at again on 27 December 2026: home, one collection and one product on a p
 
 ## Where we were already better
 
-- **Speed.** Our server draws the page. The main photo of the home page shows after about 2 seconds on a slow phone connection. The benchmark's home page loads more than 400 pictures and 14 videos.
+- **Speed.** Our server draws the page. On a simulated slow phone the main photo shows after 1.3 to 2 seconds: home, list, category and product page. The photo goes first and the code after it. A button that is tapped before the code is there works a moment later, so no tap is lost. The benchmark's home page loads more than 400 pictures and 14 videos.
 - **No wrong size by accident.** The benchmark chooses the first size for the shopper. We ask.
 - **Sizes and colours as filters**, reviews with photos, order tracking, back-in-stock messages.
 - **Works by keyboard and with a screen reader.** Headings, names on buttons, windows that keep the focus inside.

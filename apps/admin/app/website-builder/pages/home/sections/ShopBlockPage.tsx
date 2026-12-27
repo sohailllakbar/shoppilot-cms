@@ -12,12 +12,14 @@ import { Panel } from "../../../../dashboard/Panel";
 import { apiFetch, getApiErrorMessage } from "../../../../lib/api";
 import { storefrontUrl } from "../../../../lib/storefront";
 import { keepPlace, rememberSection, sectionToOpen } from "../../../homeSection";
+import { DevicePreviewFrame } from "../../../hero-kit/DevicePreviewFrame";
 import { SaveBar, useSectionForm } from "../../../SaveBar";
 import { sectionKinds } from "../../../sections";
 import type { PageSection, PageSectionDetailResponse, PageSectionListResponse } from "../../../types";
 
 type Words = { title: string; subtitle: string; description: string; isActive: boolean };
-type ShopBlockType = "shop_look" | "product_tabs" | "shop_videos";
+type ShopBlockType = "shop_look" | "product_tabs" | "shop_videos" | "promise_line" | "need_links" | "before_after" | "story";
+type Device = "mobile" | "tablet" | "desktop";
 type Change<Form> = (change: Partial<Form> | ((form: Form) => Partial<Form>)) => void;
 
 /** The list from the API brings the products along, not only their ids. */
@@ -31,15 +33,19 @@ type ShopBlockPageProps<Own extends object> = {
   place: number;
   empty: Own;
   read: (section: PageSection) => Own;
-  write: (form: Own) => Partial<Pick<PageSection, "image" | "linkedProducts" | "settings">>;
+  write: (form: Own) => Partial<Pick<PageSection, "image" | "buttonText" | "buttonLink" | "linkedProducts" | "settings">>;
   /** What still has to be done before it can be saved. */
   problemOf: (form: Own) => string;
   isUploading?: boolean;
+  /** "none" for a block that shows no title. "short" leaves out the text under the title, when the block asks for it itself. */
+  words?: "all" | "short" | "none";
+  /** The block as the store draws it, with what the form says now. */
+  preview?: (form: Own & Words) => ReactNode;
   children: (form: Own, change: Change<Own>) => ReactNode;
 };
 
 /** One simple page to edit one shopping block of the home page: its own part first, then the words. */
-export function ShopBlockPage<Own extends object>({ type, standardTitle, place, empty, read, write, problemOf, isUploading = false, children }: ShopBlockPageProps<Own>) {
+export function ShopBlockPage<Own extends object>({ type, standardTitle, place, empty, read, write, problemOf, isUploading = false, words = "all", preview, children }: ShopBlockPageProps<Own>) {
   const toast = useAdminToast();
   const kind = sectionKinds[type];
   const [section, setSection] = useState<PageSection | null>(null);
@@ -94,7 +100,7 @@ export function ShopBlockPage<Own extends object>({ type, standardTitle, place, 
   return (
     <AuthGuard>
       <AdminLayout>
-        <form onSubmit={(event) => void save(event)} className="mx-auto w-full max-w-[900px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
+        <form onSubmit={(event) => void save(event)} className={`mx-auto w-full ${preview ? "max-w-[1440px]" : "max-w-[900px]"} space-y-6 px-4 py-6 sm:px-6 sm:py-8`}>
           <header>
             <div className="flex flex-wrap items-center justify-between gap-x-4">
               <Link href="/website-builder" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-zinc-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> Home page</Link>
@@ -105,17 +111,24 @@ export function ShopBlockPage<Own extends object>({ type, standardTitle, place, 
           </header>
 
           {isLoaded ? (
-            <>
-              {children(form, change as Change<Own>)}
-              <Panel title="Words">
-                <div className="space-y-5 p-4 sm:p-5">
-                  <Input label="Title" value={form.title} placeholder={standardTitle} onChange={(title) => change({ title } as Partial<Own & Words>)} />
-                  <Input label="Small line above the title" hint="You can leave this empty." value={form.subtitle} onChange={(subtitle) => change({ subtitle } as Partial<Own & Words>)} />
-                  <Area label="Text under the title" hint="You can leave this empty." value={form.description} onChange={(description) => change({ description } as Partial<Own & Words>)} />
-                  <Toggle label="Show it in your store" checked={form.isActive} onChange={(isActive) => change({ isActive } as Partial<Own & Words>)} />
-                </div>
-              </Panel>
-            </>
+            <div className={preview ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" : ""}>
+              <div className="min-w-0 space-y-6">
+                {children(form, change as Change<Own>)}
+                <Panel title={words === "none" ? "In your store" : "Words"}>
+                  <div className="space-y-5 p-4 sm:p-5">
+                    {words === "none" ? null : (
+                      <>
+                        <Input label="Title" value={form.title} placeholder={standardTitle} onChange={(title) => change({ title } as Partial<Own & Words>)} />
+                        <Input label="Small line above the title" hint="You can leave this empty." value={form.subtitle} onChange={(subtitle) => change({ subtitle } as Partial<Own & Words>)} />
+                        {words === "short" ? null : <Area label="Text under the title" hint="You can leave this empty." value={form.description} onChange={(description) => change({ description } as Partial<Own & Words>)} />}
+                      </>
+                    )}
+                    <Toggle label="Show it in your store" checked={form.isActive} onChange={(isActive) => change({ isActive } as Partial<Own & Words>)} />
+                  </div>
+                </Panel>
+              </div>
+              {preview ? <Preview>{preview(form)}</Preview> : null}
+            </div>
           ) : null}
 
           <SaveBar
@@ -138,5 +151,32 @@ export function ShopBlockPage<Own extends object>({ type, standardTitle, place, 
         </form>
       </AdminLayout>
     </AuthGuard>
+  );
+}
+
+/** Stands in the preview until there is something to draw. */
+export const PreviewHint = ({ children }: { children: ReactNode }) => <p style={{ color: "#52525b" }} className="px-6 py-12 text-center text-base leading-7">{children}</p>;
+
+const devices: Array<[Device, string]> = [["mobile", "Phone"], ["tablet", "Tablet"], ["desktop", "Computer"]];
+
+/** The very parts the store draws, in a box as wide as a real phone, tablet or computer. */
+function Preview({ children }: { children: ReactNode }) {
+  const [device, setDevice] = useState<Device>("mobile");
+  return (
+    <Panel
+      title="How it looks"
+      className="xl:sticky xl:top-6"
+      action={
+        <div role="group" aria-label="Show it on" className="flex rounded-xl border border-zinc-700 p-1">
+          {devices.map(([value, label]) => (
+            <button key={value} type="button" aria-pressed={device === value} onClick={() => setDevice(value)} className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${device === value ? "bg-emerald-500 text-zinc-950" : "text-zinc-300 hover:text-white"}`}>{label}</button>
+          ))}
+        </div>
+      }
+    >
+      <div className="max-h-[75vh] overflow-y-auto p-4 sm:p-5">
+        <DevicePreviewFrame device={device} chrome={false}>{() => <div style={{ background: "#fff", color: "#111827" }}>{children}</div>}</DevicePreviewFrame>
+      </div>
+    </Panel>
   );
 }

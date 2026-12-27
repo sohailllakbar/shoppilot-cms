@@ -33,7 +33,7 @@ export default function HomePageScreen() {
   const list = useData<PageSectionListResponse>("/api/page-sections?pageKey=home&page=1&limit=100&sortBy=sortOrder&sortOrder=asc");
   const bar = useData<{ settings: { isEnabled: boolean } }>("/api/cms/announcement-bar/settings");
   const hero = useData<{ hero: { isEnabled?: boolean } }>("/api/cms/pages/home/sections/hero");
-  const categories = useData<{ items: Array<{ image?: string }> }>("/api/categories?page=1&limit=8");
+  const categories = useData<{ items: Array<{ coverImage?: string }> }>("/api/categories?page=1&limit=8");
   const products = useData<{ items: unknown[] }>("/api/products?page=1&limit=1&isActive=true");
   const reviews = useData<{ reviews: unknown[] }>("/api/reviews/testimonials?limit=1");
   const [isBusy, setIsBusy] = useState(false);
@@ -44,7 +44,7 @@ export default function HomePageScreen() {
   const rows = useMemo(
     () =>
       homeRows(list.data?.sections ?? [], {
-        categoriesWithPhoto: categories.data?.items.filter((category) => category.image).length ?? 0,
+        categoriesWithPhoto: categories.data?.items.filter((category) => category.coverImage).length ?? 0,
         products: products.data?.items.length ?? 0,
         reviews: reviews.data?.reviews.length ?? 0
       }),

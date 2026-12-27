@@ -86,6 +86,7 @@ function PackingSlips() {
                   <p className="break-words text-lg font-bold leading-7">{order.customerName}</p>
                   <p className="break-words text-lg font-bold leading-7">{order.customerPhone}</p>
                   <p className="whitespace-pre-wrap break-words text-base">{order.shippingAddress}</p>
+                  {order.deliveryNote ? <p className="mt-2 whitespace-pre-wrap break-words border-t border-zinc-300 pt-2 font-semibold">Note: {order.deliveryNote}</p> : null}
                 </div>
                 <div className={`flex w-32 flex-col justify-center border p-3 text-center sm:w-44 print:w-44 ${due.warning ? "border-4 border-black" : "border-black"}`}>
                   <p className={due.collect === null ? "text-base font-bold" : "text-xs font-semibold uppercase"}>{due.text}</p>

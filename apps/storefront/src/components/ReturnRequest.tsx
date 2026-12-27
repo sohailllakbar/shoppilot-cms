@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { requestStorefrontApi } from "../lib/storefront";
+import { Notice, SelectField, TextField } from "./TextField";
 
 type ReturnItem = { name: string; quantity: number; selectedOptions?: Array<{ optionLabel: string; valueLabel: string }> };
 
@@ -33,7 +34,6 @@ const progress: Record<string, string> = {
 };
 
 const formatDay = (value: string) => new Intl.DateTimeFormat("en-PK", { day: "numeric", month: "long" }).format(new Date(value));
-const fieldClass = "w-full rounded-md border border-slate-300 bg-white px-4 text-base outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10 sm:text-sm";
 
 /** Where a shopper's request stands, and the form to ask for one while the shop still accepts it. */
 export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { orderNumber: string; phone: string; items: ReturnItem[]; returns: OrderReturns; onSent: (returns: OrderReturns) => void }) {
@@ -76,8 +76,8 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
   };
 
   const status = request ? (
-    <div ref={statusRef} role="status" className="bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600">
-      <p className="font-semibold text-slate-950">{request.type === "exchange" ? "Exchange" : "Return"} {request.number}</p>
+    <div ref={statusRef} role="status" className="rounded-box bg-[#f5f3ef] px-4 py-3 text-sm leading-6 text-slate-700">
+      <p className="font-medium text-slate-950">{request.type === "exchange" ? "Exchange" : "Return"} {request.number}</p>
       <p>{progress[request.status] ?? "The store is working on your request."}</p>
       {request.rejectionReason ? <p className="mt-1 break-words">{request.rejectionReason}</p> : null}
     </div>
@@ -89,18 +89,18 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
     return (
       <div className="space-y-4">
         {status}
-        <button type="button" onClick={() => setIsOpen(true)} className="min-h-12 w-full rounded-full border border-slate-300 px-6 text-sm font-semibold text-slate-800 hover:border-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">Return or exchange an item</button>
-        {returns.until ? <p className="text-center text-xs text-slate-500">You can ask until {formatDay(returns.until)}.</p> : null}
+        <button type="button" onClick={() => setIsOpen(true)} className="btn btn-outline w-full">Return or exchange an item</button>
+        {returns.until ? <p className="text-center text-sm text-slate-600">You can ask until {formatDay(returns.until)}.</p> : null}
       </div>
     );
   }
 
   return (
     <form onSubmit={submit} aria-labelledby="return-title" className="space-y-5 border-t border-slate-200 pt-6">
-      <h3 id="return-title" className="text-lg font-semibold text-slate-950">Return or exchange an item</h3>
+      <h3 id="return-title" className="heading text-xl">Return or exchange an item</h3>
 
       <fieldset>
-        <legend className="mb-1 text-sm font-semibold text-slate-700">Which item?</legend>
+        <legend className="mb-1 text-[15px] font-medium text-slate-950">Which item?</legend>
         {items.map((item, index) => {
           const isChosen = index in chosen;
           return (
@@ -110,15 +110,15 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
                   type="checkbox"
                   checked={isChosen}
                   onChange={() => setChosen(({ [index]: current, ...others }) => (current === undefined ? { ...others, [index]: 1 } : others))}
-                  className="h-5 w-5 shrink-0 accent-slate-950"
+                  className="h-5 w-5 shrink-0 accent-brand-ink"
                 />
                 <span className="min-w-0 text-sm text-slate-950">
                   {item.name}
-                  {item.selectedOptions?.length ? <span className="block text-xs text-slate-500">{item.selectedOptions.map((option) => option.valueLabel).join(" · ")}</span> : null}
+                  {item.selectedOptions?.length ? <span className="block text-slate-600">{item.selectedOptions.map((option) => option.valueLabel).join(" · ")}</span> : null}
                 </span>
               </label>
               {isChosen && item.quantity > 1 ? (
-                <select aria-label={`How many of ${item.name}`} value={chosen[index]} onChange={(event) => setChosen({ ...chosen, [index]: Number(event.target.value) })} className="min-h-11 rounded-md border border-slate-300 bg-white px-3 text-base sm:text-sm">
+                <select aria-label={`How many of ${item.name}`} value={chosen[index]} onChange={(event) => setChosen({ ...chosen, [index]: Number(event.target.value) })} className="min-h-11 rounded-control border border-slate-300 bg-white px-3 text-base sm:text-sm">
                   {Array.from({ length: item.quantity }, (_, count) => <option key={count} value={count + 1}>{count + 1} of {item.quantity}</option>)}
                 </select>
               ) : null}
@@ -128,10 +128,10 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-slate-700">What would you like?</legend>
+        <legend className="mb-2 text-[15px] font-medium text-slate-950">What would you like?</legend>
         <div className="grid grid-cols-2 gap-3">
           {([["exchange", "Exchange it"], ["return", "Money back"]] as const).map(([value, label]) => (
-            <label key={value} className={`flex min-h-12 cursor-pointer items-center justify-center rounded-md border px-3 text-center text-sm font-semibold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-slate-950 has-[:focus-visible]:ring-offset-2 ${requestType === value ? "border-brand-ink bg-brand text-on-brand" : "border-slate-300 text-slate-700 hover:border-slate-950"}`}>
+            <label key={value} className={`flex min-h-12 cursor-pointer items-center justify-center rounded-control border px-3 text-center text-[15px] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-slate-950 has-[:focus-visible]:ring-offset-2 ${requestType === value ? "border-brand-ink bg-brand text-on-brand" : "border-slate-300 text-slate-700 hover:border-slate-950"}`}>
               <input type="radio" name="request-type" value={value} checked={requestType === value} onChange={() => setRequestType(value)} className="sr-only" />
               {label}
             </label>
@@ -139,25 +139,15 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
         </div>
       </fieldset>
 
-      <label className="block">
-        <span className="mb-2 block text-sm font-semibold text-slate-700">Why?</span>
-        <select required value={reason} onChange={(event) => setReason(event.target.value)} className={`min-h-12 ${fieldClass}`}>
-          <option value="" disabled>Choose a reason</option>
-          {reasons.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
+      <SelectField label="Why?" value={reason} onChange={setReason} options={reasons} placeholder="Choose a reason" required />
+      <TextField label={requestType === "exchange" ? "Which size or colour instead?" : "Anything else? (optional)"} value={details} onChange={setDetails} rows={3} maxLength={1000} missing="Please tell us which size or colour you would like." required={requestType === "exchange"} />
 
-      <label className="block">
-        <span className="mb-2 block text-sm font-semibold text-slate-700">{requestType === "exchange" ? "Which size or colour would you like instead?" : "Anything else? (optional)"}</span>
-        <textarea required={requestType === "exchange"} maxLength={1000} rows={3} value={details} onChange={(event) => setDetails(event.target.value)} className={`resize-y py-3 ${fieldClass}`} />
-      </label>
-
-      {error ? <p role="alert" className="bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p> : null}
+      {error ? <Notice tone="bad">{error}</Notice> : null}
       <div className="space-y-2">
-        <button disabled={isSending} className="min-h-12 w-full rounded-full bg-brand px-5 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover disabled:bg-slate-300">{isSending ? "Sending..." : "Send request"}</button>
-        <button type="button" onClick={() => setIsOpen(false)} className="min-h-11 w-full text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-950">Not now</button>
+        <button disabled={isSending} className="btn btn-primary w-full">{isSending ? "Sending…" : "Send request"}</button>
+        <button type="button" onClick={() => setIsOpen(false)} className="link-quiet w-full justify-center underline">Not now</button>
       </div>
-      <p className="text-xs leading-5 text-slate-500">Please keep the item until the store replies.</p>
+      <p className="text-sm leading-5 text-slate-600">Please keep the item until the store replies.</p>
     </form>
   );
 }

@@ -61,7 +61,13 @@ describe("what the product page says for the choices made", () => {
 
 describe("where the small photos go", () => {
   it("shows none for one photo", () => {
-    expect(galleryStrips({}, 1)).toEqual({ left: false, bottom: false, phone: false });
+    expect(galleryStrips({}, 1)).toEqual({ left: false, bottom: false, phone: false, all: false });
+    expect(galleryStrips({ productPageMediaLayout: "grid" }, 1).all).toBe(false);
+  });
+
+  it("shows all photos large on a computer, and still the small ones on a phone", () => {
+    expect(galleryStrips({ productPageMediaLayout: "grid" }, 3)).toEqual({ left: false, bottom: false, phone: true, all: true });
+    expect(galleryStrips({ productPageMediaLayout: "grid", productPageShowThumbnails: false }, 3).all).toBe(false);
   });
 
   it("keeps the second photo reachable on a clean page with zoom off", () => {

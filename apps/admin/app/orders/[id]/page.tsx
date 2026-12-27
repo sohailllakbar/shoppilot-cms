@@ -293,6 +293,7 @@ export default function OrderDetailPage() {
                       {order.isGuest ? <Detail label="Account" value="Ordered as a guest" /> : null}
                       <Detail label="Phone Number" value={order.customerPhone} />
                       <Detail label="Shipping Address" value={order.shippingAddress} />
+                      {order.deliveryNote ? <Detail label="Note for the courier" value={order.deliveryNote} /> : null}
                     </div>
                     <WhatsappMessage order={order} />
                   </section>

@@ -1,17 +1,19 @@
-import { useDocumentMeta } from "../../lib/useDocumentMeta";
-import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { BankTransferDetails } from "../../components/BankTransferDetails";
-import { formatMoney, useStoreCurrency, getStorefrontStorageItem } from "../../lib/storefront";
+import { LineIcon, type LineIconName } from "../../components/LineIcon";
+import { OrderItems } from "../../components/OrderItems";
+import { formatMoney, getStorefrontStorageItem, useStoreCurrency } from "../../lib/storefront";
+import { useDocumentMeta } from "../../lib/useDocumentMeta";
 
 type OrderSnapshot = {
   _id: string;
   customerName: string;
-  customerEmail: string;
   customerPhone: string;
   shippingAddress: string;
+  deliveryNote?: string;
   totalAmount: number;
-  items: Array<{ name: string; quantity: number; total: number; selectedOptions?: Array<{ optionLabel: string; valueLabel: string }> }>;
+  items: Array<{ name: string; image?: string; quantity: number; total: number; selectedOptions?: Array<{ optionLabel: string; valueLabel: string }> }>;
   subtotal: number;
   deliveryFee: number;
   discount: number;
@@ -19,10 +21,10 @@ type OrderSnapshot = {
   isGuest?: boolean;
   /** Missing on orders saved in the browser before taxes were shown. */
   taxLines?: Array<{ label: string; amount: number; included: boolean }>;
-  status: string;
-  paymentStatus: string;
   paymentMethod: string;
 };
+
+type Step = { icon: LineIconName; title: string; text: string };
 
 export default function OrderSuccessPage() {
   useDocumentMeta({ title: "Order confirmed", noindex: true });
@@ -30,85 +32,86 @@ export default function OrderSuccessPage() {
   const [order, setOrder] = useState<OrderSnapshot | null>(null);
 
   useEffect(() => {
-    const storedOrder = getStorefrontStorageItem("shoppilot_last_order");
-    if (!storedOrder) return;
     try {
-      setOrder(JSON.parse(storedOrder) as OrderSnapshot);
+      setOrder(JSON.parse(getStorefrontStorageItem("shoppilot_last_order") ?? "null") as OrderSnapshot | null);
     } catch {
       setOrder(null);
     }
   }, []);
 
+  const number = order ? `ORD-${order._id.slice(-6).toUpperCase()}` : "";
+  const isTransfer = order?.paymentMethod === "bank_transfer";
+  const steps: Step[] = order
+    ? [
+        ...(isTransfer ? [{ icon: "bank", title: "You send the money", text: "The account is right above this list." } as const] : []),
+        { icon: "check", title: "We get your order ready", text: `If something is not clear, we call ${order.customerPhone}.` },
+        { icon: "truck", title: "It comes to you", text: [order.shippingAddress, order.deliveryNote ? `Note: ${order.deliveryNote}` : ""].filter(Boolean).join("\n") },
+        ...(order.paymentMethod === "cash_on_delivery" ? [{ icon: "cash", title: "You pay the courier", text: `${formatMoney(order.totalAmount)} in cash, when it arrives.` } as const] : [])
+      ]
+    : [];
+
   return (
-    <div className="bg-white">
-      <section className="mx-auto max-w-xl px-4 py-10 text-center sm:px-6 sm:py-16">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-white">
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-8 w-8" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 13 4 4 10-10" /></svg>
-        </div>
-        <h1 className="mt-5 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Thank you{order ? `, ${order.customerName}` : ""}</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-500">
-          Your order is in. We will contact you if we need to confirm any delivery details.
+    <div className="mx-auto grid max-w-[1120px] items-start gap-10 px-4 pb-16 pt-10 sm:px-6 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-16 lg:pb-24">
+      <section>
+        <LineIcon name="check" className="h-14 w-14 rounded-full bg-emerald-50 p-3 text-emerald-700" />
+        <h1 className="heading mt-6 text-[2rem] leading-tight sm:text-[2.75rem]">Thank you{order ? `, ${order.customerName.trim().split(/\s+/)[0]}` : ""}</h1>
+        <p className="mt-3 text-base leading-7 text-slate-600">
+          Your order is in.{order ? <> Its number is <strong className="whitespace-nowrap font-medium text-slate-950">{number}</strong>. Keep it, so you can always see where your order is.</> : null}
         </p>
 
-        {order?.paymentMethod === "bank_transfer" ? (
-          <div className="mt-8">
-            <BankTransferDetails orderNumber={`ORD-${order._id.slice(-6).toUpperCase()}`} amount={order.totalAmount} />
-          </div>
+        {order && isTransfer ? <div className="mt-7"><BankTransferDetails orderNumber={number} amount={order.totalAmount} /></div> : null}
+
+        {steps.length ? (
+          <>
+            <h2 className="heading mt-10 text-xl">What happens now</h2>
+            <ol className="mt-5 space-y-6">
+              {steps.map(({ icon, title, text }) => (
+                <li key={title} className="flex gap-4">
+                  <LineIcon name={icon} className="h-6 w-6 shrink-0 text-slate-700" />
+                  <div className="min-w-0">
+                    <h3 className="text-[15px] font-medium leading-6 text-slate-950">{title}</h3>
+                    <p className="whitespace-pre-line break-words text-[15px] leading-6 text-slate-600">{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </>
         ) : null}
 
-        {order ? (
-          <dl className="mt-8 divide-y divide-slate-200 border-y border-slate-200 text-left text-sm">
-            <Info label="Order number" value={`ORD-${order._id.slice(-6).toUpperCase()}`} />
-            <div className="space-y-2 py-3">
-              {order.items.map((item, index) => {
-                const options = (item.selectedOptions ?? []).map((option) => `${option.optionLabel.replace(/^select\s+/i, "")}: ${option.valueLabel}`).join(" · ");
-                return <Amount key={index} label={`${item.quantity} × ${item.name}`} note={options} value={formatMoney(item.total)} />;
-              })}
-            </div>
-            <div className="space-y-2 py-3">
-              <Amount label="Delivery" value={order.deliveryFee ? formatMoney(order.deliveryFee) : "Free"} />
-              {order.discount > 0 ? <Amount label={order.couponCode ? `Discount (${order.couponCode})` : "Discount"} value={`-${formatMoney(order.discount)}`} /> : null}
-              {order.taxLines?.map((line, index) => <Amount key={index} label={line.included ? `Includes ${line.label}` : line.label} value={formatMoney(line.amount)} />)}
-            </div>
-            <Info label="Total" value={formatMoney(order.totalAmount)} strong />
-            <Info label="Payment" value={paymentLabels[order.paymentMethod] ?? order.paymentMethod} />
-            <Info label="Deliver to" value={order.shippingAddress} />
-            <Info label="Phone" value={order.customerPhone} />
-          </dl>
-        ) : null}
-
-        <div className="mt-8 space-y-3">
-          <Link to={order?.isGuest ? `/track-order?order=ORD-${order._id.slice(-6).toUpperCase()}` : "/account"} className="flex min-h-12 items-center justify-center rounded-full bg-brand px-6 text-sm font-bold uppercase tracking-[0.08em] text-on-brand hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/20">{order?.isGuest ? "Track your order" : "View your orders"}</Link>
-          <Link to="/products" className="flex min-h-11 items-center justify-center text-sm font-semibold text-slate-600 underline underline-offset-4 hover:text-slate-950">Continue shopping</Link>
+        <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+          <Link to={order && !order.isGuest ? "/account" : `/track-order${number ? `?order=${number}` : ""}`} className="btn btn-primary">{order && !order.isGuest ? "See your orders" : "Track your order"}</Link>
+          <Link to="/products" className="btn btn-outline">Keep shopping</Link>
         </div>
       </section>
+
+      {order ? (
+        <aside aria-label="Your order" className="rounded-box bg-[#f5f3ef] p-5 sm:p-7">
+          <h2 className="heading mb-6 text-xl">Your order</h2>
+          <OrderItems items={order.items} />
+          <dl className="mt-6 space-y-2.5 border-t border-slate-300 pt-5 text-sm">
+            <Amount label="Subtotal" value={formatMoney(order.subtotal)} />
+            {order.discount > 0 ? <Amount label={order.couponCode ? `Discount (${order.couponCode})` : "Discount"} value={`-${formatMoney(order.discount)}`} /> : null}
+            <Amount label="Delivery" value={order.deliveryFee ? formatMoney(order.deliveryFee) : "Free"} />
+            {order.taxLines?.map((line, index) => <Amount key={index} label={line.included ? `Includes ${line.label}` : line.label} value={formatMoney(line.amount)} />)}
+            <Amount label="Payment" value={paymentLabels[order.paymentMethod] ?? order.paymentMethod} />
+            <div className="flex items-baseline justify-between gap-4 pt-2">
+              <dt className="heading text-lg">Total</dt>
+              <dd className="heading text-xl">{formatMoney(order.totalAmount)}</dd>
+            </div>
+          </dl>
+        </aside>
+      ) : null}
     </div>
   );
 }
 
-const paymentLabels: Record<string, string> = {
-  cash_on_delivery: "Cash on delivery",
-  bank_transfer: "Bank transfer",
-  card: "Card"
-};
+const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card" };
 
-function Amount({ label, value, note = "" }: { label: string; value: string; note?: string }) {
+function Amount({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex justify-between gap-6">
-      <dt className="min-w-0 break-words text-slate-600">
-        {label}
-        {note ? <span className="block text-xs capitalize text-slate-500">{note}</span> : null}
-      </dt>
-      <dd className="shrink-0 text-slate-950">{value}</dd>
-    </div>
-  );
-}
-
-function Info({ label, value, strong = false }: { label: string; value: string; strong?: boolean }) {
-  return (
-    <div className={`flex justify-between gap-6 py-3 ${strong ? "text-base" : ""}`}>
-      <dt className={`shrink-0 ${strong ? "font-semibold text-slate-950" : "text-slate-500"}`}>{label}</dt>
-      <dd className="min-w-0 break-words text-right font-semibold text-slate-950">{value}</dd>
+    <div className="flex justify-between gap-6 text-slate-950">
+      <dt className="min-w-0 break-words">{label}</dt>
+      <dd className="shrink-0">{value}</dd>
     </div>
   );
 }

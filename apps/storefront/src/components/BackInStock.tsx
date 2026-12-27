@@ -1,8 +1,7 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { hasVariantMatrix, optionLabel, type NormalizedProductOption } from "../lib/productOptions";
 import { requestStorefrontApi, type Product } from "../lib/storefront";
-
-const fieldClass = "min-h-12 w-full rounded-md border border-slate-300 bg-white px-4 text-base outline-none focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10 sm:text-sm";
+import { Notice, SelectField, TextField } from "./TextField";
 
 /** For what is sold out, now or in one size only: the shopper leaves a number, and the store writes when it is back. */
 export function BackInStock({ product, options, selected }: { product: Product; options: NormalizedProductOption[]; selected: Record<string, string> }) {
@@ -25,15 +24,15 @@ export function BackInStock({ product, options, selected }: { product: Product; 
   }, [isOpen]);
 
   if (hasVariants ? !soldOutVariants.length : !isAllSoldOut) return null;
-  if (answer) return <p role="status" className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm font-semibold leading-6 text-emerald-900">{answer}</p>;
+  if (answer) return <p role="status" className="mt-4 rounded-box bg-emerald-50 px-4 py-3 text-sm font-medium leading-6 text-emerald-900">{answer}</p>;
 
   if (!isOpen) {
     return isAllSoldOut ? (
-      <button type="button" onClick={() => setIsOpen(true)} className="mt-3 min-h-12 w-full rounded-full border border-brand-ink bg-white px-6 text-sm font-bold text-brand-ink hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+      <button type="button" onClick={() => setIsOpen(true)} className="btn btn-outline mt-2.5 w-full">
         Tell me when it is back
       </button>
     ) : (
-      <button type="button" onClick={() => setIsOpen(true)} className="mt-3 inline-flex min-h-11 items-center text-left text-sm font-semibold text-slate-950 underline underline-offset-4">
+      <button type="button" onClick={() => setIsOpen(true)} className="link-quiet mt-3 text-left underline">
         Is your choice sold out? We can tell you when it is back.
       </button>
     );
@@ -61,47 +60,24 @@ export function BackInStock({ product, options, selected }: { product: Product; 
   };
 
   return (
-    <form onSubmit={(event) => void submit(event)} aria-labelledby={`${id}-title`} className="mt-4 border border-slate-200 bg-white p-4 sm:p-5">
-      <h2 id={`${id}-title`} className="text-base font-semibold text-slate-950">Tell me when it is back</h2>
+    <form onSubmit={(event) => void submit(event)} aria-labelledby={`${id}-title`} className="mt-4 rounded-box border border-slate-200 bg-white p-4 sm:p-5">
+      <h2 id={`${id}-title`} className="heading text-lg">Tell me when it is back</h2>
       <p className="mt-1 text-sm leading-6 text-slate-600">The store will send you a message on WhatsApp or call you. Nothing else.</p>
-      <div ref={firstFieldRef} className="mt-4 space-y-4">
+      <div ref={firstFieldRef} className="mt-4 space-y-3">
         {hasVariants ? (
-          <Field label="Which one do you want?">
-            <select required value={variantId || onlyVariant} onChange={(event) => setVariantId(event.target.value)} className={fieldClass}>
-              <option value="">Choose one</option>
-              {soldOutVariants.map((variant) => <option key={variant.id} value={variant.id}>{variant.optionValues.map((value) => value.valueLabel).join(", ") || variant.title}</option>)}
-            </select>
-          </Field>
+          <SelectField label="Which one do you want?" value={variantId || onlyVariant} onChange={setVariantId} options={soldOutVariants.map((variant) => [variant.id, variant.optionValues.map((value) => value.valueLabel).join(", ") || variant.title] as const)} placeholder="Choose one" required />
         ) : (
           options.filter((option) => option.choices.length > 1).map((option) => (
-            <Field key={option.id} label={optionLabel(option.name)}>
-              <select required value={chosenLabel(option)} onChange={(event) => setChoices((current) => ({ ...current, [option.id]: event.target.value }))} className={fieldClass}>
-                <option value="">Choose one</option>
-                {option.choices.map((choice) => <option key={choice.id} value={choice.label}>{choice.label}</option>)}
-              </select>
-            </Field>
+            <SelectField key={option.id} label={optionLabel(option.name)} value={chosenLabel(option)} onChange={(value) => setChoices((current) => ({ ...current, [option.id]: value }))} options={option.choices.map((choice) => [choice.label, choice.label] as const)} placeholder="Choose one" required />
           ))
         )}
-        <Field label="Phone or WhatsApp number">
-          <input required type="tel" autoComplete="tel" maxLength={25} placeholder="0300 1234567" value={phone} onChange={(event) => setPhone(event.target.value)} className={fieldClass} />
-        </Field>
-        <Field label="Your name (optional)">
-          <input autoComplete="name" maxLength={80} value={name} onChange={(event) => setName(event.target.value)} className={fieldClass} />
-        </Field>
+        <TextField label="Phone or WhatsApp number" type="tel" autoComplete="tel" maxLength={25} value={phone} onChange={setPhone} missing="Please enter your number, so the store can reach you." required />
+        <TextField label="Your name (optional)" autoComplete="name" maxLength={80} value={name} onChange={setName} />
+        {error ? <Notice tone="bad">{error}</Notice> : null}
       </div>
-      {error ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p> : null}
-      <button type="submit" disabled={isSending} className="mt-4 min-h-12 w-full rounded-full bg-brand px-6 text-sm font-bold text-on-brand hover:bg-brand-hover disabled:bg-slate-300">
+      <button type="submit" disabled={isSending} className="btn btn-primary mt-4 w-full">
         {isSending ? "Saving…" : "Tell me"}
       </button>
     </form>
-  );
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-slate-700">{label}</span>
-      {children}
-    </label>
   );
 }

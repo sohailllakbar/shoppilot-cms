@@ -42,11 +42,12 @@ const aroundThePage = Object.keys(answersFor("/cart"));
 
 describe("the answers that come with the first page", () => {
   const request = (search = "") => new Request(`https://store.test/${search}`);
-  const filters = "?category=c1&size=M&size=L&sort=price_asc&page=2";
+  const filters = "?category=c1&size=M&size=L&sort=price_asc&show=48";
   const pages: Array<[string, string, () => Promise<unknown>]> = [
     ["/", "", () => homeLoader()],
     ["/products", "", () => productsLoader({ request: request() })],
     ["/products", filters, () => productsLoader({ request: request(filters) })],
+    ["/products", "?show=200", () => productsLoader({ request: request("?show=200") })],
     ["/products", "?sale=true", () => productsLoader({ request: request("?sale=true") })],
     ["/delivery", "", () => deliveryLoader()],
     ["/products/lawn-suit", "", () => productDetailLoader({ params: { slug: "lawn-suit" } })],
@@ -114,6 +115,14 @@ describe("the first page as the store's server draws it", () => {
     const answers = answersFor("/products");
     delete answers["/api/products/filters"];
     expect(await drawPage("/products", { origin: "https://store.test", answers })).toBeNull();
+  });
+
+  it("lets the main photo go before the app's code, and starts the app in every other case", () => {
+    const index = '<html><head><script type="module" crossorigin src="/assets/app.js"></script></head><body><div id="root">wait<!-- end of the first look --></div></body></html>';
+    const withPhoto = fillPage(index, {}, ["assets/Page.js"], '<img src="/a.jpg" fetchPriority="high"/>');
+    expect(withPhoto).not.toMatch(/<script type="module"|modulepreload" crossorigin/);
+    expect(withPhoto).toContain('(["/assets/app.js","/assets/Page.js"], 1200)</script>');
+    for (const drawn of [null, "<main>No photo</main>"]) expect(fillPage(index, {}, ["assets/Page.js"], drawn)).toMatch(/<script type="module"[^>]* src="\/assets\/app\.js"><\/script>[\s\S]*href="\/assets\/Page\.js"/);
   });
 
   it("does not let text from the store out of the data or the styles", () => {

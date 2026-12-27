@@ -1,12 +1,13 @@
 import { cssColor } from "@shoppilot/shared";
-import { Form, Link, useSubmit } from "react-router-dom";
-import type { ReactNode } from "react";
+import { Form, Link, useNavigation, useSubmit } from "react-router-dom";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { PageBanner } from "../PageBanner";
 import { ProductCard } from "../ProductCard";
-import type { Category, Product } from "../../lib/storefront";
+import { getStorefrontStorageItem, setStorefrontStorageItem, type Category, type Product } from "../../lib/storefront";
 import { CatalogFilterDrawer } from "./CatalogFilterDrawer";
 import type { CatalogFilterOption, CatalogFilterOptions } from "./filters";
-import { cleanCatalogParam, splitChoices, type CatalogParams } from "./query";
+import { CatalogLinks, type CatalogLink } from "./CatalogLinks";
+import { cleanCatalogParam, listStep, splitChoices, type CatalogParams } from "./query";
 
 export type CatalogContext = "products" | "collection" | "category" | "search";
 
@@ -31,7 +32,7 @@ const humanizeAttribute = (value: string) => {
 
 const sortOptionsForContext = (context: CatalogContext) => (context === "search" ? searchSortOptions : browsingSortOptions);
 
-const formatCount = (total: number) => `${total} ${total === 1 ? "result" : "results"}`;
+const formatCount = (total: number) => `${total} ${total === 1 ? "product" : "products"}`;
 
 const pageHref = (basePath: string, params: CatalogParams, overrides: Partial<CatalogParams>, preserveKeys: (keyof CatalogParams)[] = []) => {
   const query = new URLSearchParams();
@@ -78,8 +79,8 @@ export function CatalogPageShell({
   params,
   products,
   total,
-  page,
-  totalPages,
+  links = [],
+  currentLink = "",
   categories,
   filterOptions,
   currency,
@@ -96,8 +97,9 @@ export function CatalogPageShell({
   params: CatalogParams;
   products: Product[];
   total: number;
-  page: number;
-  totalPages: number;
+  /** The other lists, one tap away. */
+  links?: CatalogLink[];
+  currentLink?: string;
   categories: Category[];
   filterOptions: CatalogFilterOptions;
   currency: string;
@@ -107,11 +109,12 @@ export function CatalogPageShell({
   /** A short message above the products. */
   note?: string;
 }) {
+  const [isLarge, setIsLarge] = useLargePhotos();
   const activeCategory = categories.find((category) => category._id === params.category);
   const activeFilters = buildActiveFilters(params, context, activeCategory);
   const filterCount = activeFilters.filter((filter) => filter.key !== "q").length;
-  const hasProducts = products.length > 0;
-  const parentCrumb = context === "category" ? { label: "Categories", to: "/categories" } : context === "collection" ? { label: "Collections", to: "/collections" } : null;
+  const parentCrumb = context === "category" ? { label: "Categories", to: "/categories" } : null;
+  const clearHref = context === "search" && params.q ? `/search?q=${encodeURIComponent(params.q)}` : basePath;
 
   return (
     <>
@@ -124,64 +127,103 @@ export function CatalogPageShell({
         mobileImage={mobileHeroImage}
       >
         {context === "search" ? (
-          <Form action="/search" className="mt-4 flex w-full max-w-xl gap-2">
-            <input name="q" aria-label="Search products" defaultValue={params.q || ""} placeholder="Search bags, dresses, shoes, SKU..." className="min-h-12 min-w-0 flex-1 rounded-full border border-transparent bg-white px-5 text-sm font-medium text-slate-950 outline-none focus:ring-4 focus:ring-white/30" />
-            <button className="min-h-12 rounded-full border border-white bg-white/10 px-6 text-sm font-bold text-white transition hover:bg-white hover:text-slate-950 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30">Search</button>
+          <Form action="/search" className="mt-5 flex w-full max-w-xl">
+            <input name="q" type="search" aria-label="Search products" defaultValue={params.q || ""} placeholder="Name, colour or category" className="min-h-[3.25rem] min-w-0 flex-1 rounded-l-control border border-r-0 border-slate-400 bg-white px-4 text-[15px] text-slate-950 outline-none placeholder:text-slate-500 focus:border-slate-950" />
+            <button className="btn btn-primary rounded-l-none">Search</button>
           </Form>
         ) : null}
       </PageBanner>
 
-      <div className="bg-white">
-      <section className="mx-auto max-w-[1500px] px-4 pb-10 sm:px-6 lg:px-10 lg:pb-14">
+      <div className="bg-white pb-14 sm:pb-20">
         {startState ? (
-          <div className="pt-6 sm:pt-10">{startState}</div>
+          <div className="mx-auto max-w-[1500px] px-4 pt-6 sm:px-6 sm:pt-10 lg:px-10">{startState}</div>
         ) : (
           <>
-            <div className="border-b border-slate-200 py-3 sm:py-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-4">
-                  <CatalogFilterDrawer activeCount={filterCount} clearHref={context === "search" && params.q ? `/search?q=${encodeURIComponent(params.q)}` : basePath}>
-                    <CatalogFilterPanel context={context} basePath={basePath} params={params} categories={categories} filterOptions={filterOptions} preserveSearch={context === "search"} />
-                  </CatalogFilterDrawer>
-                  <p className="hidden text-sm text-slate-500 sm:block">{formatCount(total)}</p>
-                </div>
-                <CatalogSortDropdown context={context} basePath={basePath} params={params} />
-              </div>
-              <CatalogActiveFilters basePath={basePath} filters={activeFilters} params={params} preserveSearch={context === "search"} />
+            <div className={heroImage && links.length > 2 ? "pt-4 sm:pt-6" : ""}>
+              <CatalogLinks links={links} current={currentLink} label={context === "collection" ? "Collections" : "Categories"} />
             </div>
 
-            <div className="mt-5 sm:mt-7">
-              {hasProducts ? (
+            {/* Stays under the header, so a shopper far down the list can still change it. */}
+            <div className="sticky top-[var(--header-height,4rem)] z-20 mt-3 border-y border-slate-200 bg-white sm:mt-5">
+              <div className="mx-auto flex min-h-[3.25rem] max-w-[1500px] items-center gap-3 px-4 sm:px-6 lg:px-10">
+                <CatalogFilterDrawer activeCount={filterCount} clearHref={clearHref}>
+                  <CatalogFilterPanel context={context} basePath={basePath} params={params} categories={categories} filterOptions={filterOptions} preserveSearch={context === "search"} />
+                </CatalogFilterDrawer>
+                <p className="hidden border-l border-slate-200 pl-4 text-sm text-slate-600 sm:block">{formatCount(total)}</p>
+                <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-3">
+                  <CatalogSortDropdown context={context} basePath={basePath} params={params} />
+                  <PhotoSizeSwitch isLarge={isLarge} onChange={setIsLarge} />
+                </div>
+              </div>
+            </div>
+
+            <section className="mx-auto max-w-[1500px] px-4 sm:px-6 lg:px-10">
+              <CatalogActiveFilters basePath={basePath} filters={activeFilters} params={params} preserveSearch={context === "search"} />
+              {products.length ? (
                 <>
-                  {note ? <p role="status" className="mb-5 rounded-lg bg-[#faf6ef] px-4 py-3 text-sm font-medium text-slate-700">{note}</p> : null}
-                  <CatalogProductGrid products={products} currency={currency} />
-                  {totalPages > 1 ? <CatalogPagination basePath={basePath} params={params} page={page} totalPages={totalPages} /> : null}
+                  {note ? <p role="status" className="mt-5 rounded-control bg-[#f5f3ef] px-4 py-3 text-sm text-slate-800">{note}</p> : null}
+                  <div className="pt-4 sm:pt-7">
+                    <CatalogProductGrid products={products} currency={currency} isLarge={isLarge} isTop={!heroImage} />
+                  </div>
+                  <ShowMore basePath={basePath} params={params} shown={products.length} total={total} />
                 </>
               ) : (
-                <CatalogEmptyState term={context === "search" ? params.q : undefined} hasFilters={filterCount > 0} isOnlySale={params.sale === "true" && filterCount === 1} isPastTheEnd={total > 0} isWholeShop={context === "products"} clearHref={context === "search" && params.q ? `/search?q=${encodeURIComponent(params.q)}` : basePath} />
+                <CatalogEmptyState term={context === "search" ? params.q : undefined} hasFilters={filterCount > 0} isOnlySale={params.sale === "true" && filterCount === 1} isWholeShop={context === "products"} clearHref={clearHref} />
               )}
-            </div>
+            </section>
           </>
         )}
-      </section>
       </div>
     </>
   );
 }
 
-const choiceClass = "inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white text-sm font-medium text-slate-800 transition hover:border-slate-950 peer-checked:border-brand peer-checked:bg-brand peer-checked:text-on-brand peer-focus-visible:ring-4 peer-focus-visible:ring-slate-950/20";
+const photoSizeKey = "shoppilot_large_photos";
+const photoSizeListeners = new Set<() => void>();
+const watchPhotoSize = (listener: () => void) => {
+  photoSizeListeners.add(listener);
+  return () => void photoSizeListeners.delete(listener);
+};
+
+/** Many small photos to compare, or fewer large ones to enjoy. Kept for the next list. */
+const useLargePhotos = () => {
+  const isLarge = useSyncExternalStore(watchPhotoSize, () => getStorefrontStorageItem(photoSizeKey) === "1", () => false);
+  const change = (next: boolean) => {
+    setStorefrontStorageItem(photoSizeKey, next ? "1" : "");
+    photoSizeListeners.forEach((listener) => listener());
+  };
+  return [isLarge, change] as const;
+};
+
+function PhotoSizeSwitch({ isLarge, onChange }: { isLarge: boolean; onChange: (next: boolean) => void }) {
+  return (
+    <div role="group" aria-label="Size of the photos" className="-mr-2 flex shrink-0">
+      {[false, true].map((large) => (
+        <button key={String(large)} type="button" aria-pressed={isLarge === large} aria-label={large ? "Large photos" : "Small photos"} title={large ? "Large photos" : "Small photos"} onClick={() => onChange(large)} className="grid h-11 w-9 place-items-center text-slate-400 transition-colors hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 aria-pressed:text-slate-950 sm:w-11">
+          <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor">
+            {large ? <path d="M3 3h14v14H3z" /> : <path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z" />}
+          </svg>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const choiceClass = "inline-flex min-h-11 items-center rounded-control border border-slate-300 bg-white text-sm text-slate-800 transition-colors hover:border-slate-950 peer-checked:border-brand peer-checked:bg-brand peer-checked:text-on-brand peer-focus-visible:ring-2 peer-focus-visible:ring-slate-950 peer-focus-visible:ring-offset-2";
+const fieldClass = "min-h-12 w-full min-w-0 rounded-control border border-slate-300 bg-white px-3.5 text-[15px] text-slate-950 outline-none transition-colors placeholder:text-slate-500 focus:border-slate-950";
+const tickClass = "flex min-h-11 cursor-pointer items-center gap-3 text-[15px] text-slate-800";
 
 const isChosen = (chosen: string | undefined, value: string) => splitChoices(chosen).some((item) => item.toLowerCase() === value.toLowerCase());
 
 function CatalogFilterPanel({ context, basePath, params, categories, filterOptions, preserveSearch }: { context: CatalogContext; basePath: string; params: CatalogParams; categories: Category[]; filterOptions: CatalogFilterOptions; preserveSearch: boolean }) {
   const defaultSort = context === "search" ? "relevance" : "featured";
   return (
-    <Form id="catalog-filters" action={basePath} className="space-y-6">
+    <Form id="catalog-filters" action={basePath} className="space-y-7">
       {preserveSearch ? <input type="hidden" name="q" value={params.q || ""} /> : null}
       <input type="hidden" name="sort" value={params.sort || defaultSort} />
       {categories.length ? (
         <FilterSection title="Category">
-          <select name="category" aria-label="Category" defaultValue={params.category || ""} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">
+          <select name="category" aria-label="Category" defaultValue={params.category || ""} className={fieldClass}>
             <option value="">All categories</option>
             {categories.map((category) => <option key={category._id} value={category._id}>{category.name}</option>)}
           </select>
@@ -220,21 +262,21 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
         </FilterSection>
       ) : null}
 
-      <FilterSection title="Price range">
+      <FilterSection title="Price">
         <div className="grid grid-cols-2 gap-2">
-          <input name="minPrice" aria-label="Minimum price" inputMode="numeric" type="number" min="0" defaultValue={params.minPrice || ""} placeholder={filterOptions.price ? `From ${Math.floor(filterOptions.price.min)}` : "Min"} className="min-h-12 min-w-0 rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
-          <input name="maxPrice" aria-label="Maximum price" inputMode="numeric" type="number" min="0" defaultValue={params.maxPrice || ""} placeholder={filterOptions.price ? `To ${Math.ceil(filterOptions.price.max)}` : "Max"} className="min-h-12 min-w-0 rounded-2xl border border-slate-300 bg-white px-4 text-sm outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10" />
+          <input name="minPrice" aria-label="Minimum price" inputMode="numeric" type="number" min="0" defaultValue={params.minPrice || ""} placeholder={filterOptions.price ? `From ${Math.floor(filterOptions.price.min)}` : "Min"} className={fieldClass} />
+          <input name="maxPrice" aria-label="Maximum price" inputMode="numeric" type="number" min="0" defaultValue={params.maxPrice || ""} placeholder={filterOptions.price ? `To ${Math.ceil(filterOptions.price.max)}` : "Max"} className={fieldClass} />
         </div>
       </FilterSection>
 
       <FilterSection title="Show">
-        <label className="flex min-h-12 items-center gap-3 rounded-2xl border border-slate-200 bg-[#fbfaf8] px-4 py-3 text-sm font-semibold text-slate-700">
-          <input name="stock" type="checkbox" value="in" defaultChecked={params.stock === "in"} className="h-4 w-4 accent-brand-ink" />
+        <label className={tickClass}>
+          <input name="stock" type="checkbox" value="in" defaultChecked={params.stock === "in"} className="h-[18px] w-[18px] accent-brand-ink" />
           In stock only
         </label>
         {filterOptions.hasSale || params.sale === "true" ? (
-          <label className="mt-2 flex min-h-12 items-center gap-3 rounded-2xl border border-slate-200 bg-[#fbfaf8] px-4 py-3 text-sm font-semibold text-slate-700">
-            <input name="sale" type="checkbox" value="true" defaultChecked={params.sale === "true"} className="h-4 w-4 accent-brand-ink" />
+          <label className={tickClass}>
+            <input name="sale" type="checkbox" value="true" defaultChecked={params.sale === "true"} className="h-[18px] w-[18px] accent-brand-ink" />
             On sale only
           </label>
         ) : null}
@@ -242,17 +284,17 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
 
       {filterOptions.tags.length ? (
         <FilterSection title="Tags">
-          <select name="tag" aria-label="Tag" defaultValue={params.tag || ""} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">
-            <option value="">Any tag</option>
+          <select name="tag" aria-label="Tag" defaultValue={params.tag || ""} className={fieldClass}>
+            <option value="">Any</option>
             {filterOptions.tags.map((tag) => <option key={tag.value} value={tag.value}>{tag.label}</option>)}
           </select>
         </FilterSection>
       ) : null}
 
       {filterOptions.attributes.length ? (
-        <FilterSection title="Attributes">
-          <select name="attribute" aria-label="Attribute" defaultValue={params.attribute || ""} className="min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10">
-            <option value="">Any attribute</option>
+        <FilterSection title="Details">
+          <select name="attribute" aria-label="Details" defaultValue={params.attribute || ""} className={fieldClass}>
+            <option value="">Any</option>
             {filterOptions.attributes.map((attribute) => <option key={attribute.value} value={attribute.value}>{attribute.label}</option>)}
           </select>
         </FilterSection>
@@ -267,12 +309,12 @@ function CatalogSortDropdown({ context, basePath, params }: { context: CatalogCo
   const options = sortOptionsForContext(context);
   const defaultSort = context === "search" ? "relevance" : "featured";
   return (
-    <Form action={basePath} className="min-w-0">
+    <Form action={basePath} preventScrollReset className="min-w-0">
       {(["q", "category", "minPrice", "maxPrice", "stock", "sale", "size", "color", "tag", "attribute"] as (keyof CatalogParams)[]).map((key) => (
         params[key] ? <input key={key} type="hidden" name={key} value={params[key]} /> : null
       ))}
       <label className="sr-only" htmlFor="catalog-sort">Sort products</label>
-      <select id="catalog-sort" name="sort" key={params.sort || defaultSort} defaultValue={params.sort || defaultSort} onChange={(event) => submit(event.currentTarget.form)} className="min-h-11 w-full min-w-0 rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10 sm:min-w-[220px]">
+      <select id="catalog-sort" name="sort" key={params.sort || defaultSort} defaultValue={params.sort || defaultSort} onChange={(event) => submit(event.currentTarget.form)} className="min-h-11 w-full min-w-0 cursor-pointer rounded-control border-0 bg-transparent pl-2 pr-1 text-right text-sm text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
     </Form>
@@ -282,60 +324,67 @@ function CatalogSortDropdown({ context, basePath, params }: { context: CatalogCo
 function CatalogActiveFilters({ basePath, filters, params, preserveSearch }: { basePath: string; filters: ActiveFilter[]; params: CatalogParams; preserveSearch: boolean }) {
   if (!filters.length) return null;
   return (
-    <div className="mt-3 flex flex-wrap items-center gap-2">
+    <ul aria-label="Chosen filters" className="flex flex-wrap items-center gap-2 pt-4">
       {filters.map((filter) => (
-        <Link key={`${filter.key}-${filter.value}`} to={pageHref(basePath, params, { [filter.key]: filter.rest ?? "", page: "" }, preserveSearch ? ["q"] : [])} className="rounded-full border border-[#e8dfd2] bg-[#fbfaf8] px-3 py-2 text-xs font-bold text-slate-700 transition hover:border-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
-          {filter.label} <span aria-hidden="true">x</span>
-        </Link>
+        <li key={`${filter.key}-${filter.value}`}>
+          <Link to={pageHref(basePath, params, { [filter.key]: filter.rest ?? "", show: "" }, preserveSearch ? ["q"] : [])} aria-label={`Remove ${filter.label}`} className="inline-flex min-h-9 items-center gap-2 rounded-control bg-[#f5f3ef] px-3 text-[13px] text-slate-800 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+            {filter.label}
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+          </Link>
+        </li>
       ))}
-      <Link to={preserveSearch && params.q ? `${basePath}?q=${encodeURIComponent(params.q)}` : basePath} className="rounded-full px-3 py-2 text-xs font-bold text-slate-500 underline">Clear all</Link>
-    </div>
+      <li><Link to={preserveSearch && params.q ? `${basePath}?q=${encodeURIComponent(params.q)}` : basePath} className="link-quiet px-2 underline">Clear all</Link></li>
+    </ul>
   );
 }
 
-function CatalogProductGrid({ products, currency }: { products: Product[]; currency: string }) {
+/** `isTop`: nothing larger stands above it, so its first photos are the main ones of the page. */
+function CatalogProductGrid({ products, currency, isLarge, isTop }: { products: Product[]; currency: string; isLarge: boolean; isTop: boolean }) {
   return (
-    <section aria-labelledby="catalog-products" className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 sm:gap-y-10 md:grid-cols-3 xl:grid-cols-4">
+    <section aria-labelledby="catalog-products" className={`grid gap-x-3 gap-y-7 sm:gap-x-5 sm:gap-y-10 ${isLarge ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3" : "grid-cols-2 md:grid-cols-3 xl:grid-cols-4"}`}>
       <h2 id="catalog-products" className="sr-only">Products</h2>
       {products.map((product, index) => (
-        <ProductCard key={product._id} product={product} currency={currency} presentation="editorial" showDescription={false} showStock={false} isFirst={index < 4} />
+        <ProductCard key={product._id} product={product} currency={currency} isFirst={isTop && index < 4} />
       ))}
     </section>
   );
 }
 
-function CatalogPagination({ basePath, params, page, totalPages }: { basePath: string; params: CatalogParams; page: number; totalPages: number }) {
+/** A real link, so it also works before the script is there, and search engines find every product. */
+function ShowMore({ basePath, params, shown, total }: { basePath: string; params: CatalogParams; shown: number; total: number }) {
+  const isLoading = useNavigation().state === "loading";
+  if (total <= listStep) return null;
   return (
-    <div className="mt-10 flex flex-col items-center gap-4 border-t border-slate-200 pt-6 sm:flex-row sm:justify-between">
-      <p className="text-sm font-semibold text-slate-500">Page {page} of {totalPages}</p>
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-        <Link to={pageHref(basePath, params, { page: String(Math.max(1, page - 1)) })} aria-disabled={page <= 1} className={`inline-flex min-h-11 items-center justify-center rounded-2xl border border-slate-300 px-4 py-2 text-sm font-bold transition ${page <= 1 ? "pointer-events-none text-slate-300" : "text-slate-700 hover:border-slate-950 hover:bg-slate-50"}`}>Previous</Link>
-        <Link to={pageHref(basePath, params, { page: String(Math.min(totalPages, page + 1)) })} aria-disabled={page >= totalPages} className={`inline-flex min-h-11 items-center justify-center rounded-2xl border border-slate-300 px-4 py-2 text-sm font-bold transition ${page >= totalPages ? "pointer-events-none text-slate-300" : "text-slate-700 hover:border-slate-950 hover:bg-slate-50"}`}>Next</Link>
+    <div className="mx-auto mt-12 max-w-xs text-center sm:mt-16">
+      <p className="text-sm text-slate-600">You have seen {Math.min(shown, total)} of {total} products</p>
+      <div aria-hidden="true" className="mt-3 h-0.5 bg-slate-200">
+        <div className="h-full bg-brand transition-[width] duration-500" style={{ width: `${Math.min(100, (shown / total) * 100)}%` }} />
       </div>
+      {shown < total ? (
+        <Link to={pageHref(basePath, params, { show: String(shown + listStep) })} replace preventScrollReset aria-disabled={isLoading} className="btn btn-outline mt-6 w-full">{isLoading ? "Loading…" : "Show more"}</Link>
+      ) : null}
     </div>
   );
 }
 
 /** Says why nothing is shown, and offers only the ways out that help. */
-function CatalogEmptyState({ term, hasFilters, isOnlySale, isPastTheEnd, isWholeShop, clearHref }: { term?: string; hasFilters: boolean; isOnlySale: boolean; isPastTheEnd: boolean; isWholeShop: boolean; clearHref: string }) {
-  const [title, description] = isPastTheEnd
-    ? ["There are no more products", "You have reached the end of this list."]
-    : isOnlySale
-      ? ["Nothing is on sale right now", "Please look again soon, or clear the filter to see everything."]
-      : hasFilters
-        ? ["Nothing matches these filters", "Remove a filter, or look at all products."]
-        : term
-          ? [`No results for "${term}"`, "Try another word, or look at all products."]
-          : ["New pieces are on their way", "There is nothing here yet. Please look again soon."];
-  const isEmptyShop = isWholeShop && !hasFilters && !isPastTheEnd;
+function CatalogEmptyState({ term, hasFilters, isOnlySale, isWholeShop, clearHref }: { term?: string; hasFilters: boolean; isOnlySale: boolean; isWholeShop: boolean; clearHref: string }) {
+  const [title, description] = isOnlySale
+    ? ["Nothing is on sale right now", "Please look again soon, or see everything we have."]
+    : hasFilters
+      ? ["Nothing matches these filters", "Remove a filter, or look at all products."]
+      : term
+        ? [`No results for "${term}"`, "Try another word, or look at all products."]
+        : ["New pieces are on their way", "There is nothing here yet. Please look again soon."];
+  const isEmptyShop = isWholeShop && !hasFilters;
 
   return (
-    <div className="rounded-3xl border border-dashed border-[#d8cbb9] bg-white p-8 text-center shadow-[0_18px_50px_rgba(69,48,27,0.07)] sm:p-12">
-      <h2 className="text-2xl font-semibold text-slate-950">{title}</h2>
-      <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-slate-500">{description}</p>
-      <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-        {isPastTheEnd || hasFilters ? <Link to={clearHref} className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-slate-300 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-slate-950 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{isPastTheEnd ? "Back to the first page" : "Clear filters"}</Link> : null}
-        {hasFilters && clearHref === "/products" ? null : <Link to={isEmptyShop ? "/" : "/products"} className="inline-flex min-h-12 items-center justify-center rounded-2xl bg-brand px-5 py-3 text-sm font-bold text-on-brand shadow-lg transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{isEmptyShop ? "Go to the home page" : "See all products"}</Link>}
+    <div className="mx-auto max-w-md py-16 text-center sm:py-24">
+      <h2 className="heading text-2xl text-slate-950 sm:text-3xl">{title}</h2>
+      <p className="mt-3 text-[15px] leading-6 text-slate-600">{description}</p>
+      <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+        {hasFilters ? <Link to={clearHref} className="btn btn-outline">Clear filters</Link> : null}
+        {hasFilters && clearHref === "/products" ? null : <Link to={isEmptyShop ? "/" : "/products"} className="btn btn-primary">{isEmptyShop ? "Go to the home page" : "See all products"}</Link>}
       </div>
     </div>
   );
@@ -344,53 +393,8 @@ function CatalogEmptyState({ term, hasFilters, isOnlySale, isPastTheEnd, isWhole
 function FilterSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-500">{title}</h2>
+      <h2 className="caps mb-3 text-slate-950">{title}</h2>
       {children}
     </section>
-  );
-}
-
-export function CatalogSkeleton({ title = "Loading catalog" }: { label?: string; title?: string }) {
-  return (
-    <>
-      <header className="bg-[#0b0b0d] px-4 py-7 text-center text-white sm:py-10">
-        <h1 className="text-2xl font-semibold tracking-[-0.02em] sm:text-4xl">{title}</h1>
-      </header>
-      <section className="mx-auto max-w-[1500px] px-4 pb-10 sm:px-6 lg:px-10">
-        <div className="border-b border-slate-200 py-3 sm:py-4">
-          <div className="h-11 animate-pulse rounded-full bg-slate-100" />
-        </div>
-        <div className="mt-5 grid grid-cols-2 gap-x-3 gap-y-7 sm:mt-7 sm:gap-x-4 sm:gap-y-10 md:grid-cols-3 xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <div key={index} className="space-y-3">
-              <div className="aspect-[4/5] animate-pulse rounded-sm bg-slate-100" />
-              <div className="h-4 animate-pulse rounded-full bg-slate-200" />
-              <div className="h-4 w-2/3 animate-pulse rounded-full bg-slate-100" />
-            </div>
-          ))}
-        </div>
-      </section>
-    </>
-  );
-}
-
-export function CategoryGridSkeleton() {
-  return (
-    <>
-      <section className="border-b border-[#e8dfd2] bg-[radial-gradient(circle_at_top_right,rgba(180,140,90,0.12),transparent_34%),#fff]">
-        <div className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-12 lg:px-10">
-          <p className="text-xs font-black uppercase tracking-[0.28em] text-[#6e5e50]">Categories</p>
-          <h1 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950 sm:text-5xl">Loading categories</h1>
-          <div className="mt-4 h-4 max-w-xl animate-pulse rounded-full bg-slate-200" />
-        </div>
-      </section>
-      <section className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 sm:py-10 lg:px-10 lg:py-12">
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3 2xl:grid-cols-4">
-          {Array.from({ length: 8 }).map((_, index) => (
-            <div key={index} className="aspect-[4/5] animate-pulse rounded-[1.35rem] border border-slate-200 bg-slate-100 shadow-sm" />
-          ))}
-        </div>
-      </section>
-    </>
   );
 }

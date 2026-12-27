@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { StoreModel } from "../models/store.model.js";
 import { tenantScopedModels } from "../services/tenant-data.registry.js";
+import { createPageSectionSchema } from "../validations/pageSection.validation.js";
 import { barMessages, homeSections, menuLinks, productFields, removeDemoShop } from "./demoShop.js";
 import { about, collections, look, products, sale } from "./demoShopContent.js";
 
@@ -44,11 +45,17 @@ it("has products that can be bought: every size once, and the stock adds up", ()
   expect(made.filter((product) => product.stock === 0).map((product) => product.name)).toEqual(["Woven Leather Handbag"]);
 });
 
+it("fills the home page with parts that the admin can open and save again", () => {
+  for (const section of homeSections(() => "64b000000000000000000001")) expect(createPageSectionSchema.safeParse({ body: section }).error?.issues ?? [], section.type).toEqual([]);
+});
+
 it("has no link or name that leads nowhere", () => {
   const names = products.map((product) => product.name);
   const slugs = { category: ["eastern-wear", "women", "men", "shoes-and-bags"], collection: [...collections, sale.collection].map((collection) => collection.slug), page: [about.slug], custom: ["/products?sort=newest"] };
   for (const link of menuLinks) expect(slugs[link.linkType]).toContain(link.linkValue);
   const addresses = [...barMessages.map((message) => message.href), ...homeSections((name) => name).map((section) => ("buttonLink" in section ? section.buttonLink : undefined))];
-  for (const address of addresses) if (address && address !== "/products") expect(slugs.collection.map((slug) => `/collections/${slug}`)).toContain(address);
+  for (const address of addresses) if (address && address !== "/products") expect([...slugs.collection.map((slug) => `/collections/${slug}`), `/pages/${about.slug}`]).toContain(address);
+  const needs = homeSections((name) => name).find((section) => section.type === "need_links")?.settings as { items: Array<{ link: { type: "category" | "collection"; value: string } }> };
+  for (const { link } of needs.items) expect(slugs[link.type]).toContain(link.value);
   for (const name of [...collections, sale.collection].flatMap((collection) => collection.products).concat(look.points.map((point) => point.product))) expect(names).toContain(name);
 });

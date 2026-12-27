@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { optionLabel, type NormalizedProductOption } from "../lib/productOptions";
+import { StorePhoto } from "./StorePhoto";
 
 export function ProductOptionSelector({
   option,
@@ -8,6 +9,7 @@ export function ProductOptionSelector({
   isChoiceDisabled,
   helper = null,
   error = "",
+  photoOf,
   id
 }: {
   option: NormalizedProductOption;
@@ -16,48 +18,60 @@ export function ProductOptionSelector({
   isChoiceDisabled: (value: string) => boolean;
   helper?: ReactNode;
   error?: string;
+  /** A photo for each choice, when there is one. */
+  photoOf?: Map<string, string>;
   id?: string;
 }) {
+  const name = optionLabel(option.name);
+  const choices = option.choices.filter((choice) => choice.enabled !== false);
+  const chosen = choices.find((choice) => choice.id === selectedValue)?.label ?? "";
+
   return (
-    <div id={id} role="group" aria-label={optionLabel(option.name)} className="mt-4 first:mt-0">
+    <div id={id} role="group" aria-label={name}>
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-black uppercase tracking-[0.12em] text-slate-950">{optionLabel(option.name)}: <span className="font-semibold normal-case tracking-normal text-slate-600">{option.choices.find((choice) => choice.id === selectedValue)?.label || "Choose one"}</span></p>
-        {helper ? <div className="text-xs font-semibold text-slate-500">{helper}</div> : null}
+        <p className="text-sm text-slate-600">
+          <span className="font-medium text-slate-950">{name}{chosen ? ":" : ""}</span> {chosen}
+        </p>
+        {helper}
       </div>
-      {error ? <p role="alert" className="mt-1.5 text-sm font-semibold text-red-700">{error}</p> : null}
+      {error ? <p role="alert" className="mt-1.5 text-sm font-medium text-red-700">{error}</p> : null}
       {option.type === "select" ? (
         <select
           value={selectedValue}
           onChange={(event) => onSelect(event.target.value)}
-          className="mt-2 min-h-12 w-full rounded-2xl border border-slate-300 bg-white px-4 text-sm font-semibold outline-none transition focus:border-slate-950 focus:ring-4 focus:ring-slate-950/10"
+          className="mt-2.5 min-h-12 w-full rounded-control border border-slate-300 bg-white px-3.5 text-sm outline-none transition focus:border-slate-950 focus:ring-1 focus:ring-slate-950"
         >
-          <option value="">Choose {optionLabel(option.name).toLowerCase()}</option>
-          {option.choices.filter((choice) => choice.enabled !== false).map((choice) => (
+          <option value="">Choose {name.toLowerCase()}</option>
+          {choices.map((choice) => (
             <option key={choice.id} value={choice.id} disabled={isChoiceDisabled(choice.id)}>
               {choice.label}{isChoiceDisabled(choice.id) ? " (unavailable)" : ""}
             </option>
           ))}
         </select>
       ) : (
-        <div className="mt-2 flex flex-wrap gap-2">
-          {option.choices.filter((choice) => choice.enabled !== false).map((choice) => {
+        <div className="mt-2.5 flex flex-wrap gap-2.5">
+          {choices.map((choice) => {
             const isSelected = selectedValue === choice.id;
-            const disabled = isChoiceDisabled(choice.id);
+            const isDisabled = isChoiceDisabled(choice.id);
+            const photo = photoOf?.get(choice.id);
             const swatch = option.type === "color" ? choice.colorHex : "";
+            const look = photo ? "photo" : swatch ? "colour" : "word";
             return (
               <button
                 key={choice.id}
                 type="button"
+                title={look === "word" ? undefined : choice.label}
                 aria-pressed={isSelected}
-                aria-label={`${disabled ? "Unavailable" : "Select"} ${choice.label} for ${optionLabel(option.name)}`}
-                disabled={disabled}
+                aria-label={`${isDisabled ? "Unavailable" : "Select"} ${choice.label} for ${name}`}
+                disabled={isDisabled}
                 onClick={() => onSelect(choice.id)}
-                className={`inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full border px-4 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${
-                  isSelected ? "border-brand bg-brand text-on-brand" : disabled ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-500 line-through" : "border-slate-300 bg-white text-slate-700 hover:border-slate-950"
-                }`}
+                className={`relative transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed ${choiceClass[look]} ${isSelected ? chosenClass[look] : look === "colour" ? "border-transparent hover:border-slate-300" : isDisabled ? "border-slate-200 text-slate-400" : "border-slate-300 text-slate-800 hover:border-slate-950"}`}
               >
-                {swatch ? <span aria-hidden="true" className="h-4 w-4 rounded-full border border-black/10" style={{ backgroundColor: swatch }} /> : null}
-                {choice.label}
+                {photo ? <StorePhoto src={photo} alt="" sizes="64px" loading="lazy" className={`h-full w-full object-cover ${isDisabled ? "opacity-40" : ""}`} /> : null}
+                {look === "colour" ? <span aria-hidden="true" className={`block h-full w-full rounded-full border border-black/10 ${isDisabled ? "opacity-30" : ""}`} style={{ backgroundColor: swatch }} /> : null}
+                {look === "word" ? choice.label : null}
+                {/* Sold out: a thin line from corner to corner, as on a price tag. */}
+                {isDisabled ? <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full text-slate-300"><path d="M0 100 100 0" stroke="currentColor" strokeWidth="1" vectorEffect="non-scaling-stroke" /></svg> : null}
               </button>
             );
           })}
@@ -66,3 +80,15 @@ export function ProductOptionSelector({
     </div>
   );
 }
+
+const choiceClass = {
+  word: "min-h-11 min-w-12 rounded-control border bg-white px-4 text-sm",
+  colour: "h-11 w-11 rounded-full border-2 p-1",
+  photo: "h-20 w-16 overflow-hidden rounded-control border bg-white p-0.5"
+};
+
+const chosenClass = {
+  word: "!border-brand-ink !bg-brand text-on-brand",
+  colour: "border-slate-950",
+  photo: "border-slate-950 ring-1 ring-inset ring-slate-950"
+};

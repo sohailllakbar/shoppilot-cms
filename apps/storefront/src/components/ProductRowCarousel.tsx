@@ -28,9 +28,9 @@ function CarouselArrow({ direction, label, onClick, disabled }: { direction: "pr
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className={`absolute ${sideClass} top-[38%] z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-slate-300 bg-white text-brand-ink outline-none transition duration-200 hover:border-brand hover:bg-brand hover:text-on-brand focus-visible:ring-2 focus-visible:ring-slate-950 disabled:pointer-events-none disabled:opacity-0 sm:flex`}
+      className={`absolute ${sideClass} top-[38%] z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-brand-ink outline-none transition duration-200 hover:border-brand hover:bg-brand hover:text-on-brand focus-visible:ring-2 focus-visible:ring-slate-950 disabled:pointer-events-none disabled:opacity-0 sm:flex`}
     >
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         {direction === "prev" ? <path d="m15 18-6-6 6-6" /> : <path d="m9 6 6 6-6 6" />}
       </svg>
     </button>
@@ -144,7 +144,7 @@ export function ProductRowCarousel({
   const mobileWidthClass = mobileColumns === "2" ? "basis-[calc((100%_-_0.75rem)/2)]" : "basis-[72%]";
   const desktopWidthClass =
     desktopColumns === "3"
-      ? "lg:basis-[calc((100%_-_2rem)/3)]"
+      ? ""
       : desktopColumns === "5"
         ? "lg:basis-[calc((100%_-_4rem)/5)]"
         : "lg:basis-[calc((100%_-_3rem)/4)]";
@@ -155,16 +155,14 @@ export function ProductRowCarousel({
         {lanes.map((lane, laneIndex) => (
           <Lane key={`lane-${laneIndex}`} label={`products row ${laneIndex + 1}`}>
             {lane.map((product) => (
-              <div key={product._id} className={`${mobileWidthClass} ${desktopWidthClass} shrink-0 snap-start sm:basis-[calc((100%_-_1rem)/2)]`}>
+              <div key={product._id} className={`${mobileWidthClass} ${desktopWidthClass} shrink-0 snap-start sm:basis-[calc((100%_-_2rem)/3)]`}>
                 <ProductCard
                   product={product}
                   currency={currency}
-                  presentation={isEditorial ? "editorial" : "catalog"}
                   compact={compact}
                   showDescription={showDescription}
                   showCategory={!isEditorial}
-                  showSwatches={false}
-                  showQuickAdd={!isEditorial && showQuickAdd}
+                  showQuickAdd={showQuickAdd}
                   showWishlist={showWishlist}
                   showStock={!isEditorial && showStock}
                 />

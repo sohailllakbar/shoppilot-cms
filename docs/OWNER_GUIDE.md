@@ -73,6 +73,10 @@ Under **Add a part** you find more:
 | **Product tabs** | New, sale and categories in one place. Saves space on a phone. |
 | **Shop the look** | One photo of a whole outfit. Put a dot on each product. |
 | **Watch and shop** | Your TikTok, Instagram or YouTube videos, each with its product. Paste the link of the video. |
+| **Line of promises** | A thin moving line, such as "Free delivery" and "Easy returns". Write only what is true. |
+| **Shop by need** | Small round photos for what people look for: "For a wedding", "Dry skin", "Gifts under Rs 3,000" |
+| **Before and after** | Two photos and a line to pull. Good for skin care, repairs and home work. |
+| **Your story** | A large photo beside your own words. People buy from people. |
 | **Shop by category**, **Shop by collection** | Photo tiles that lead people to the right place |
 | **Promotional banner** | A sale or a new season |
 | **Customer reviews** | What happy customers wrote |

@@ -185,6 +185,15 @@ export const createCollection = async (input: CreateCollectionInput, context: Mu
   return CollectionModel.create({ ...input, createdBy: context.userId, updatedBy: context.userId });
 };
 
+/** A photo for a collection without its own one: its newest product, the owner's favourites first. */
+const productPhotoFor = async (collection: Collection) => {
+  const product = await ProductModel.findOne({ $and: [buildProductFilterForCollection(collection), { "images.0": { $exists: true } }] })
+    .sort({ isFeatured: -1, createdAt: -1 })
+    .select("images")
+    .lean();
+  return product?.images[0] ?? "";
+};
+
 export const listCollections = async (query: ListCollectionsQuery) => {
   const filter = buildCollectionFilter(query);
   const skip = (query.page - 1) * query.limit;
@@ -193,8 +202,10 @@ export const listCollections = async (query: ListCollectionsQuery) => {
     CollectionModel.countDocuments(filter)
   ]);
 
+  const coverImages = await Promise.all(collections.map((collection) => collection.image || productPhotoFor(collection)));
+
   return {
-    collections,
+    collections: collections.map((collection, index) => ({ ...collection.toJSON(), coverImage: coverImages[index] })),
     pagination: {
       page: query.page,
       limit: query.limit,

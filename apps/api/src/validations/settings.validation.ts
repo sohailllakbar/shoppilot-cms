@@ -137,7 +137,7 @@ export const updateSettingsSchema = z.object({
       returnPolicyUrl: optionalUrlPathOrEmpty("Return policy URL must be a valid URL or storefront path"),
       productPageTemplate: z.enum(["balanced", "editorial", "compact"]).optional(),
       productPageBreadcrumbStyle: z.enum(["minimal", "boutique", "editorial"]).optional(),
-      productPageMediaLayout: z.enum(["thumbs_left", "thumbs_bottom", "clean"]).optional(),
+      productPageMediaLayout: z.enum(["thumbs_left", "thumbs_bottom", "clean", "grid"]).optional(),
       productPageImageFit: z.enum(["cover", "contain"]).optional(),
       productPageImageAspectRatio: z.enum(["portrait", "square", "landscape", "natural"]).optional(),
       productPageZoomMode: z.enum(["hover", "click", "disabled"]).optional(),
