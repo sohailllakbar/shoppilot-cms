@@ -13,6 +13,7 @@ import { ProductForm } from "../ProductForm";
 import type { Product, ProductDetailResponse } from "../types";
 import { ask } from "../../components/AskWindow";
 import { deleteProductQuestion } from "../productData";
+import { SampleBadge } from "../SampleNotice";
 
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
@@ -64,6 +65,9 @@ export default function ProductPage() {
             ) : null}
           </header>
 
+          {product?.isSample ? (
+            <p className="rounded-2xl border border-sky-500/30 bg-sky-500/10 p-4 text-sm leading-6 text-sky-100"><SampleBadge /> Put your own photo, name and price here. As soon as you save, this product is yours, and it stays when the samples leave.</p>
+          ) : null}
           {error ? (
             <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-900/60 bg-red-950/50 p-4 text-sm text-red-300">
               {error} <RowButton onClick={() => void load()}>Try again</RowButton>

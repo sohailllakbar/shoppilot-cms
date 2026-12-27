@@ -8,9 +8,7 @@ import { AdminLayout } from "../../../components/AdminLayout";
 import { useAdminToast } from "../../../components/AdminToast";
 import { AuthGuard } from "../../../components/AuthGuard";
 import { apiFetch } from "../../../lib/api";
-import { beginImpersonation } from "../../../lib/auth";
 import type {
-  ImpersonateResponse,
   ResetPasswordResponse,
   StaffTier,
   StoreAdminResponse,
@@ -18,6 +16,7 @@ import type {
   StoreOverviewResponse
 } from "../../types";
 import { ask, type Question } from "../../../components/AskWindow";
+import { openAsOwner } from "../../openAsOwner";
 
 const formatMoney = (value: number) => `Rs ${new Intl.NumberFormat("en-PK").format(value)}`;
 
@@ -163,24 +162,9 @@ export default function PlatformStoreDetailPage() {
 
   const impersonate = async (admin: StoreOverviewAdmin) => {
     if (!data) return;
-    if (!(await ask({ title: `Open "${data.store.name}" as its admin?`, text: `You are signed in as ${admin.email} for up to 30 minutes. This is written in the log.`, yes: "Open store" }))) return;
-
     setImpersonatingAdminId(admin._id);
     try {
-      const response = await apiFetch<ImpersonateResponse>(`/api/stores/${storeId}/impersonate`, {
-        method: "POST",
-        body: JSON.stringify({ adminId: admin._id })
-      });
-      if (response.data) {
-        beginImpersonation(response.data.token, {
-          id: response.data.admin.id,
-          name: admin.name,
-          email: response.data.admin.email,
-          role: response.data.admin.role,
-          isActive: true
-        });
-        router.push("/dashboard");
-      }
+      if (await openAsOwner(data.store, admin)) router.push("/dashboard");
     } catch (impersonateError) {
       toast.error(impersonateError instanceof Error ? impersonateError.message : "Unable to start impersonation");
     } finally {

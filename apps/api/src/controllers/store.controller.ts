@@ -1,6 +1,7 @@
 import type { Request, RequestHandler } from "express";
 import { listAuditLogs } from "../services/audit-log.service.js";
 import { getPlatformOverview } from "../services/platform.service.js";
+import { listShopKits, openShop } from "../services/openShop.service.js";
 import {
   createStore,
   createStoreAdmin,
@@ -62,6 +63,20 @@ export const createStoreController: RequestHandler = async (req, res, next) => {
     const store = await createStore(req.body, readActor(req));
 
     sendSuccess(res, 201, "Store created successfully", { store });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listShopKitsController: RequestHandler = (_req, res) => {
+  sendSuccess(res, 200, "Shop kits fetched successfully", listShopKits());
+};
+
+export const openShopController: RequestHandler = async (req, res, next) => {
+  try {
+    const result = await openShop(req.body, readActor(req));
+
+    sendSuccess(res, 201, "Shop opened successfully", result);
   } catch (error) {
     next(error);
   }

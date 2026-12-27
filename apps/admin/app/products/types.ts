@@ -81,6 +81,8 @@ export type ProductVariant = {
 
 export type Product = {
   _id: string;
+  /** Came with the store. It is the owner's own as soon as they save it. */
+  isSample?: boolean;
   name: string;
   slug: string;
   description: string;

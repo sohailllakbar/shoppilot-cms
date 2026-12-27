@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { auditLogActions } from "../models/auditLog.model.js";
+import { storeLookIds, storeTypeIds } from "../models/settings.model.js";
 import { storePlans, storeStatuses } from "../models/store.model.js";
 import { staffTiers } from "../models/user.model.js";
+import { places } from "../shopKits/places.js";
 import { paginationQuerySchema } from "./common.validation.js";
 
 const storeSlugSchema = z
@@ -14,6 +16,10 @@ const storeSlugSchema = z
   .max(63, "Store slug must be at most 63 characters")
   .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase words separated by hyphens (subdomain-safe)");
 
+/** Addresses that a server needs for itself, such as admin.example.com. */
+const reservedSlugs = ["www", "admin", "api", "app", "mail", "cdn", "static", "assets"];
+const newStoreSlugSchema = storeSlugSchema.refine((slug) => !reservedSlugs.includes(slug), "This address is not free for a store. Please choose another one");
+
 export const createStoreSchema = z.object({
   body: z.object({
     name: z
@@ -24,7 +30,7 @@ export const createStoreSchema = z.object({
       .trim()
       .min(2, "Store name must be at least 2 characters")
       .max(120, "Store name must be at most 120 characters"),
-    slug: storeSlugSchema,
+    slug: newStoreSlugSchema,
     plan: z.enum(storePlans).optional().default("free"),
     // Defaults to true so the existing one-step "create store + hand over
     // admin credentials" flow keeps working unchanged. Set to false to
@@ -33,6 +39,24 @@ export const createStoreSchema = z.object({
     // activates it from the store detail page, a deliberate review step
     // before a new client goes live.
     activateImmediately: z.boolean().optional().default(true)
+  })
+});
+
+const colourSchema = z.string({ required_error: "Please choose the colours" }).regex(/^#[0-9a-f]{6}$/i, "A colour looks like #1a2b3c");
+
+export const openShopSchema = z.object({
+  body: createStoreSchema.shape.body.extend({
+    type: z.enum(storeTypeIds, { errorMap: () => ({ message: "Please choose what the shop sells" }) }),
+    look: z.enum(storeLookIds, { errorMap: () => ({ message: "Please choose a look" }) }),
+    primaryColor: colourSchema,
+    secondaryColor: colourSchema,
+    country: z.string().refine((country) => places.some((place) => place.country === country), "Please choose a country from the list"),
+    phone: z.string().trim().max(40, "The phone number is too long").optional().default(""),
+    email: z.union([z.literal(""), z.string().trim().toLowerCase().email("Please check the email address for customers")]).optional().default(""),
+    owner: z.object({
+      name: z.string({ required_error: "Please write the name of the owner" }).trim().min(2, "Please write the name of the owner").max(100, "The name of the owner is too long"),
+      email: z.string({ required_error: "Please write the email of the owner" }).trim().toLowerCase().email("Please check the email address of the owner")
+    })
   })
 });
 
@@ -135,6 +159,7 @@ export const listAuditLogsSchema = z.object({
 });
 
 export type CreateStoreInput = z.infer<typeof createStoreSchema>["body"];
+export type OpenShopInput = z.infer<typeof openShopSchema>["body"];
 export type ListStoresQuery = z.infer<typeof listStoresSchema>["query"];
 export type CreateStoreAdminInput = z.infer<typeof createStoreAdminSchema>["body"];
 export type UpdateStoreInput = z.infer<typeof updateStoreSchema>["body"];

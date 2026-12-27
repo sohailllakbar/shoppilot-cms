@@ -1,6 +1,8 @@
 import { getTenantContext } from "../context/tenant-context.js";
+import { ProductModel } from "../models/product.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel } from "../models/store.model.js";
+import { ApiError } from "../utils/api-error.js";
 import { safeTimeZone } from "../utils/timezone.js";
 import type { UpdateSettingsInput } from "../validations/settings.validation.js";
 
@@ -229,6 +231,9 @@ const forgetOldName = (input: UpdateSettingsInput, current: { storeName: string;
 
 export const updateStoreSettings = async (input: UpdateSettingsInput, userId: string) => {
   const currentSettings = await getStoreSettings();
+  if (input.isStoreActive && currentSettings.isStoreActive === false && (await ProductModel.exists({ isSample: true }))) {
+    throw new ApiError(409, "Your store still has sample products, and nobody should be able to order them. Take them away first: Products, \"Take the samples away\". Then switch ordering on.");
+  }
   const updatePayload = {
     ...input,
     ...forgetOldName(input, currentSettings),

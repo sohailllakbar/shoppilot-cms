@@ -36,7 +36,8 @@ const getStoreOrFail = async (storeId: string) => {
   return store;
 };
 
-const countProducts = (storeId: string) => ProductModel.countDocuments({ storeId }).setOptions({ skipTenantScope: true });
+/** Samples take no place away from the owner's own products. */
+const countProducts = (storeId: string) => ProductModel.countDocuments({ storeId, isSample: { $ne: true } }).setOptions({ skipTenantScope: true });
 
 // Somebody who is switched off leaves their place to a new helper. Switching them on again needs a free place.
 const countStaffAccounts = (storeId: string) =>

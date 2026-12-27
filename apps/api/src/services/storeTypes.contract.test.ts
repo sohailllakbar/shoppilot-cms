@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { findStoreTypes } from "../../../../packages/shared/src/findStoreType";
 import { createDefaultWordsPanel } from "../../../../packages/shared/src/heroSplit/defaults";
 import { createDefaultConfig } from "../../../../packages/shared/src/heroTextOverImage/defaults";
 import { storeLooks } from "../../../../packages/shared/src/storeLook";
@@ -58,6 +59,14 @@ describe("the kinds of stores", () => {
     expect(offered.length).toBeGreaterThan(0);
     for (const { key } of offered) expect(type.facts.find((fact) => fact.key === key)?.kind).not.toBe("long");
     if (type.cardFacts.length) expect(cardFact(type, saved)).not.toBe("");
+  });
+
+  it("finds the kind of shop in the words of the owner", () => {
+    const first = (text: string) => findStoreTypes(text)[0]?.id;
+    expect(["abayas and hijabs", "Handmade candles", "mobile cover", "lipsticks", "gold rings", "leather bags", "oud", "shampoo", "honey"].map(first)).toEqual(["clothes", "home", "electronics", "skincare", "jewellery", "shoes", "perfume", "haircare", "other"]);
+    // While somebody is still typing.
+    expect([first("sne"), first("earb"), first("dresses"), first("batteries")]).toEqual(["shoes", "electronics", "clothes", "electronics"]);
+    expect([findStoreTypes(""), findStoreTypes("xyz"), findStoreTypes("a")]).toEqual([[], [], []]);
   });
 
   it("never talks about clothes in another shop", () => {

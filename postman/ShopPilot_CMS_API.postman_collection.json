@@ -1117,6 +1117,48 @@
           "response": []
         },
         {
+          "name": "Take Sample Products Away",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Success flag is true', function () { pm.expect(pm.response.json().success).to.eql(true); });",
+                  "pm.test('Says how many left', function () { pm.expect(pm.response.json().data.removed).to.be.a('number'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/products/samples",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "samples"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Delete Product",
           "event": [
             {
@@ -16013,6 +16055,152 @@
                 "stores",
                 "overview"
               ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Shop Kits",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Success flag is true', function () { pm.expect(pm.response.json().success).to.eql(true); });",
+                  "pm.test('Every trade has a kit', function () { pm.expect(pm.response.json().data.kits.length).to.be.at.least(9); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/stores/kits",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stores",
+                "kits"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Open Shop",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Success flag is true', function () { pm.expect(pm.response.json().success).to.eql(true); });",
+                  "const opened = pm.response.json().data;",
+                  "pm.collectionVariables.set('opened_store_id', opened.store._id);",
+                  "pm.collectionVariables.set('opened_store_slug', opened.store.slug);",
+                  "pm.test('The owner gets a password', function () { pm.expect(opened.owner.password).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stores/open",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stores",
+                "open"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"jewellery\",\n  \"look\": \"fine\",\n  \"primaryColor\": \"#1c1917\",\n  \"secondaryColor\": \"#927034\",\n  \"name\": \"Postman Opened Shop\",\n  \"slug\": \"postman-opened-{{$timestamp}}\",\n  \"country\": \"Pakistan\",\n  \"phone\": \"0300 0000000\",\n  \"owner\": {\n    \"name\": \"Postman Owner\",\n    \"email\": \"postman-opened-{{$timestamp}}@example.com\"\n  }\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Opened Shop",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Success flag is true', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stores/{{opened_store_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stores",
+                "{{opened_store_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmSlug\": \"{{opened_store_slug}}\"\n}"
             }
           },
           "response": []

@@ -95,6 +95,8 @@ export type ProductAnalytics = {
   lowStockProducts: number;
   outOfStockProducts: number;
   featuredProducts: number;
+  /** Products that came with a new store. */
+  sampleProducts: number;
   topSellingProducts: Array<{
     product: string;
     name: string;

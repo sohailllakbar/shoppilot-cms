@@ -9,8 +9,17 @@ type Device = "mobile" | "desktop";
 
 const choiceClass = (isOn: boolean) => `min-h-10 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${isOn ? "bg-emerald-500 text-zinc-950" : "text-zinc-300 hover:text-white"}`;
 
+type StoreWindowProps = {
+  dress: StoreDress;
+  productSlug: string;
+  /** Another store than the one of the person who is signed in. */
+  address?: (path: string) => string;
+  title?: string;
+  hint?: string;
+};
+
 /** The real store in a window. It puts on what is chosen here, for this window only. */
-export function StoreWindow({ dress, productSlug }: { dress: StoreDress; productSlug: string }) {
+export function StoreWindow({ dress, productSlug, address = storefrontUrl, title = "Your store in this look", hint = "You can scroll and tap in it. Your customers see a new look only after you save." }: StoreWindowProps) {
   const [device, setDevice] = useState<Device>("mobile");
   const [path, setPath] = useState("/");
   const [state, setState] = useState<"waiting" | "ready" | "silent">("waiting");
@@ -53,7 +62,7 @@ export function StoreWindow({ dress, productSlug }: { dress: StoreDress; product
 
   return (
     <Panel
-      title="Your store in this look"
+      title={title}
       className="xl:sticky xl:top-6"
       action={
         <div className="flex flex-wrap gap-2">
@@ -72,19 +81,19 @@ export function StoreWindow({ dress, productSlug }: { dress: StoreDress; product
             <iframe
               ref={store}
               key={path}
-              src={storefrontUrl(path)}
+              src={address(path)}
               title="Your store"
               className="block border-0"
               style={{ width, height: Math.min(height, 780 / scale), transform: `scale(${scale})`, transformOrigin: "top left", opacity: state === "ready" ? 1 : 0, transition: "opacity .2s" }}
             />
             {state === "ready" ? null : (
               <p role="status" className="absolute inset-0 grid place-items-center px-6 text-center text-sm leading-6 text-zinc-400">
-                {state === "waiting" ? "Your store opens…" : "Your store does not answer right now. The small pictures of each look are right, and you can save as usual."}
+                {state === "waiting" ? "The store opens…" : "Your store does not answer right now. The small pictures of each look are right, and you can save as usual."}
               </p>
             )}
           </div>
         </div>
-        <p className="mt-3 text-sm leading-6 text-zinc-400">You can scroll and tap in it. Your customers see a new look only after you save.</p>
+        <p className="mt-3 text-sm leading-6 text-zinc-400">{hint}</p>
       </div>
     </Panel>
   );

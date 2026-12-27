@@ -1,6 +1,7 @@
 import type { QueryFilter, Types } from "mongoose";
 import { env } from "../config/env.js";
 import { CategoryModel } from "../models/category.model.js";
+import { CollectionModel } from "../models/collection.model.js";
 import { CouponModel } from "../models/coupon.model.js";
 import { OrderModel, orderStatuses, paymentStatuses, type Order } from "../models/order.model.js";
 import { PageSectionModel } from "../models/pageSection.model.js";
@@ -11,6 +12,7 @@ import { getPublicAnnouncementBar } from "./announcementBar.service.js";
 import { getPublicHeroSection } from "./heroSection.service.js";
 import { outstandingOrderFilter } from "./order.service.js";
 import { getRealOffers } from "./sale.service.js";
+import { countSampleProducts } from "./sampleProducts.service.js";
 import { realAddress } from "./orderEmail.service.js";
 import { defaultSettings, getStoreSettings, getStoreTimeZone } from "./settings.service.js";
 import { DAY_MS, resolveAnalyticsRange, type DateRange } from "../utils/date-ranges.js";
@@ -554,6 +556,7 @@ export const getProductAnalytics = async (query: ProductAnalyticsQuery) => {
     lowStockCountRows,
     outOfStockCountRows,
     featuredProducts,
+    sampleProducts,
     topSellingProducts,
     lowStockCandidates,
     velocityLast30Rows,
@@ -565,6 +568,7 @@ export const getProductAnalytics = async (query: ProductAnalyticsQuery) => {
     ProductModel.aggregate<{ count: number }>([effectiveStockStage, { $match: { effectiveStock: { $gt: 0, $lte: threshold } } }, { $count: "count" }]),
     ProductModel.aggregate<{ count: number }>([effectiveStockStage, { $match: { effectiveStock: 0 } }, { $count: "count" }]),
     ProductModel.countDocuments({ isFeatured: true }),
+    countSampleProducts(),
     OrderModel.aggregate<TopSellingProduct>([
       { $match: { ...notTestOrderFilter, status: { $ne: "cancelled" } } },
       { $unwind: "$items" },
@@ -647,6 +651,7 @@ export const getProductAnalytics = async (query: ProductAnalyticsQuery) => {
     lowStockProducts,
     outOfStockProducts,
     featuredProducts,
+    sampleProducts,
     topSellingProducts: topSellingProducts.map((product) => ({
       product: product._id,
       name: product.name,
@@ -738,9 +743,22 @@ export type OnboardingStatus = {
  * is persisted (Settings.onboardingDismissedAt), because that's a genuine
  * user preference with no underlying data to derive it from.
  */
+/** Categories, and collections filled by hand, that a shopper can open and find nothing in. */
+const findEmptyShelves = async () => {
+  const [categories, collections] = await Promise.all([
+    ProductModel.distinct("category", { isActive: true }).then((filled) => CategoryModel.find({ isActive: true, _id: { $nin: filled } }).select("name").sort({ sortOrder: 1 }).lean()),
+    CollectionModel.find({ isActive: true, sourceType: "manual" }).select("name linkedProducts").sort({ sortOrder: 1 }).lean()
+  ]);
+  const live = new Set((await ProductModel.distinct("_id", { isActive: true, _id: { $in: collections.flatMap(({ linkedProducts }) => linkedProducts ?? []) } })).map(String));
+  const names = [...categories, ...collections.filter(({ linkedProducts }) => !linkedProducts?.some((id) => live.has(String(id))))].map(({ name }) => name);
+  return { names, href: categories.length ? "/categories" : "/collections" };
+};
+
 export const getOnboardingStatus = async (): Promise<OnboardingStatus> => {
-  const [sellableProduct, category, coupon, order, settings, announcementBar, hero, sections, offers] = await Promise.all([
-    ProductModel.exists({ isActive: true, stock: { $gt: 0 } }),
+  const [sampleProducts, emptyShelves, sellableProduct, category, coupon, order, settings, announcementBar, hero, sections, offers] = await Promise.all([
+    countSampleProducts(),
+    findEmptyShelves(),
+    ProductModel.exists({ isActive: true, stock: { $gt: 0 }, isSample: { $ne: true } }),
     CategoryModel.exists({}),
     CouponModel.exists({}),
     OrderModel.exists(notTestOrderFilter),
@@ -761,6 +779,8 @@ export const getOnboardingStatus = async (): Promise<OnboardingStatus> => {
   const emails = settings ? [settings.storeEmail, settings.supportEmail] : [defaultSettings.storeEmail];
 
   const steps = buildSetupSteps({
+    sampleProducts,
+    emptyShelves,
     hasSellableProduct: Boolean(sellableProduct),
     isTakingOrders: !orderingClosedReason(settings),
     hasCategory: Boolean(category),

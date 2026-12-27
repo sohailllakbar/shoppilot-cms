@@ -12,6 +12,7 @@ import { Panel } from "../../dashboard/Panel";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { refreshData, useData } from "../../lib/useData";
 import { SaveBar, useSectionForm } from "../SaveBar";
+import { ColourPairs, isPair } from "./ColourPairs";
 import { LookCard } from "./LookCard";
 import { StoreWindow } from "./StoreWindow";
 
@@ -19,8 +20,6 @@ type Dress = Required<StoreDress>;
 type Settings = Partial<Dress> & { storeName?: string; storeType?: string };
 type Products = { items?: Array<{ name: string; slug: string; images?: string[] }> };
 
-const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
-const isPair = (dress: StoreDress, pair: { primary: string; secondary: string }) => same(dress.primaryColor ?? "", pair.primary) && same(dress.secondaryColor ?? "", pair.secondary);
 /** Colours of one of our looks change with the look. An owner's own colours stay. */
 const isOurs = (dress: StoreDress) => storeLooks.some((look) => look.pairs.some((pair) => isPair(dress, pair)));
 const inLook = (id: string, dress: Dress): Dress => {
@@ -127,20 +126,7 @@ export default function LookPage() {
 
                 <Panel title="Colours" hint="The first is for buttons, the second for labels such as “New” and “Sale”.">
                   <div className="space-y-6 p-4 sm:p-5">
-                    <div role="radiogroup" aria-label={`Colours that suit ${look.name}`} className="grid gap-3 sm:grid-cols-3">
-                      {look.pairs.map((pair) => {
-                        const isChosen = isPair(form, pair);
-                        return (
-                          <button key={pair.name} type="button" role="radio" aria-checked={isChosen} onClick={() => change({ ...form, primaryColor: pair.primary, secondaryColor: pair.secondary })} className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-3 text-left text-sm font-semibold text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${isChosen ? "border-emerald-500 bg-emerald-500/10" : "border-zinc-800 hover:border-zinc-600"}`}>
-                            <span aria-hidden="true" className="flex shrink-0 -space-x-2">
-                              <span className="h-8 w-8 rounded-full border-2 border-zinc-600" style={{ background: pair.primary }} />
-                              <span className="h-8 w-8 rounded-full border-2 border-zinc-600" style={{ background: pair.secondary }} />
-                            </span>
-                            {pair.name}
-                          </button>
-                        );
-                      })}
-                    </div>
+                    <ColourPairs look={look} dress={form} onChoose={(colours) => change({ ...form, ...colours })} />
                     <div>
                       <p className="mb-3 text-sm font-semibold text-zinc-300">Or your own</p>
                       <div className="grid gap-4 sm:grid-cols-2">

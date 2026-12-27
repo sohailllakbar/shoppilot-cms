@@ -225,6 +225,8 @@ const productSchema = new Schema(
       min: 0,
       default: 0
     },
+    /** Came with a new shop. A shop with samples takes no orders, and they leave with one button. */
+    isSample: { type: Boolean, select: false },
     sku: {
       type: String,
       required: true,

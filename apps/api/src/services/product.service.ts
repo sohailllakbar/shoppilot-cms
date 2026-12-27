@@ -214,7 +214,7 @@ export const createProduct = async (input: CreateProductInput, context: Mutation
 
 /** The store team also gets the prices that come back after a sale. */
 type ReadOptions = { forTeam?: boolean };
-const teamFields = ({ forTeam }: ReadOptions) => (forTeam ? "+sale" : "");
+const teamFields = ({ forTeam }: ReadOptions) => (forTeam ? "+sale +isSample" : "");
 
 const listBestMatches = async (query: ListProductsQuery, search: ProductSearch, options: ReadOptions) => {
   const readMatches = (wanted: ProductSearch) =>
@@ -295,7 +295,7 @@ export const getProductFilters = async (query: ProductFiltersQuery) => {
 
 export const getProductById = async (id: string) => {
   const product = await ProductModel.findById(id)
-    .select("+sale")
+    .select("+sale +isSample")
     .populate("category", "name slug")
     .populate({ path: "goesWith", select: "name images isActive" });
 
@@ -347,6 +347,8 @@ export const updateProduct = async (id: string, input: UpdateProductInput, conte
       {
         ...input,
         ...(goesWith ? { goesWith } : {}),
+        // A sample that the owner has worked on is their own product from now on.
+        ...(input.name ? { isSample: false } : {}),
         updatedBy: context.userId
       },
       {

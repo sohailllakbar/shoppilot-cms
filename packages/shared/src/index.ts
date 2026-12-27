@@ -16,6 +16,7 @@ export * from "./heroSlider/index";
 export * from "./brand";
 export * from "./storeLook";
 export * from "./storeTypes";
+export * from "./findStoreType";
 
 export * from "./whatsapp";
 

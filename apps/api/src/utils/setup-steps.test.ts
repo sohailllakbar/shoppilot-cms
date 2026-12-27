@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { buildSetupSteps, isLocalAddress, type SetupFacts } from "./setup-steps.js";
 
 const ready: SetupFacts = {
+  sampleProducts: 0,
+  emptyShelves: { names: [], href: "/categories" },
   hasSellableProduct: true,
   isTakingOrders: true,
   hasCategory: true,
@@ -27,11 +29,11 @@ describe("buildSetupSteps", () => {
   });
 
   it("requires what would mislead customers or lose orders, and only suggests the rest", () => {
-    const required = open({ isTakingOrders: false, hasSellableProduct: false, hasOwnName: false, placeholderEmails: ["support@example.com"], hasPaymentMethod: false, canSendEmail: false, wrongDeliveryMessage: "Free delivery over Rs. 3000", tooBigOffer: { text: "Up to 40% off", href: "/announcement-bar" } });
-    expect(required).toHaveLength(8);
+    const required = open({ isTakingOrders: false, hasSellableProduct: false, hasOwnName: false, placeholderEmails: ["support@example.com"], hasPaymentMethod: false, canSendEmail: false, wrongDeliveryMessage: "Free delivery over Rs. 3000", tooBigOffer: { text: "Up to 40% off", href: "/announcement-bar" }, sampleProducts: 12 });
+    expect(required).toHaveLength(9);
     expect(required.every((step) => step.required)).toBe(true);
-    const optional = open({ hasLogo: false, hasPhone: false, hasOwnDescription: false, hasCategory: false, hasCoupon: false, hasOrder: false });
-    expect(optional).toHaveLength(6);
+    const optional = open({ hasLogo: false, hasPhone: false, hasOwnDescription: false, hasCategory: false, hasCoupon: false, hasOrder: false, emptyShelves: { names: ["Rings"], href: "/categories" } });
+    expect(optional).toHaveLength(7);
     expect(optional.some((step) => step.required)).toBe(false);
   });
 
@@ -40,6 +42,12 @@ describe("buildSetupSteps", () => {
     expect(open({ wrongDeliveryMessage: "Free delivery over Rs. 3000" })[0]?.description).toContain("Free delivery over Rs. 3000");
     expect(open({ tooBigOffer: { text: "Up to 40% off", href: "/announcement-bar" } })[0]).toMatchObject({ href: "/announcement-bar", description: 'Your store says "Up to 40% off", but the biggest discount is 20%.' });
     expect(open({ canSendEmail: false, emailLinksWork: false })[0]?.label).toBe("Set up order emails");
+    expect(open({ sampleProducts: 1 })[0]?.description).toContain("1 sample shows");
+    expect(open({ sampleProducts: 14, isTakingOrders: false })[1]?.description).toContain("When the samples are gone");
+    const shelves = (...names: string[]) => open({ emptyShelves: { names, href: "/categories" } })[0]?.description;
+    expect(shelves("Rings")).toBe("Shoppers find nothing in Rings. Put products in, or hide it.");
+    expect(shelves("Rings", "Sets")).toContain("in Rings and Sets. Put products in, or hide them.");
+    expect(shelves("A", "B", "C", "D", "E", "F")).toContain("in A, B, C and 3 more.");
     expect(open({ emailLinksWork: false })[0]?.label).toBe("Fix the links in your emails");
   });
 });

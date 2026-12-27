@@ -129,12 +129,13 @@ export const getSeoPage = async (requestedPath: string): Promise<SeoPage> => {
   const path = requestedPath.replace(/\/+$/, "") || "/";
   const storeId = getTenantContext()?.storeId;
   const [settings, content, demo] = await Promise.all([
-    SettingsModel.findOne({}).select("storeName metaTitle metaDescription ogImage logo language currency maintenanceMode").lean(),
+    SettingsModel.findOne({}).select("storeName metaTitle metaDescription ogImage logo language currency maintenanceMode isStoreActive").lean(),
     readContent(path),
     storeId ? StoreModel.exists({ _id: storeId, isDemo: true }) : null
   ]);
   const storeName = settings?.storeName?.trim() || "Store";
-  const movedTo = content ? "" : await readShortAddress(path);
+  // A new shop takes no orders while it is full of samples, and Google should not learn those.
+  const [movedTo, hasSamples] = await Promise.all([content ? "" : readShortAddress(path), settings?.isStoreActive === false ? ProductModel.exists({ isSample: true }) : null]);
 
   return {
     found: content !== null || movedTo !== "",
@@ -145,7 +146,7 @@ export const getSeoPage = async (requestedPath: string): Promise<SeoPage> => {
     description: plainText(content?.description || settings?.metaDescription),
     image: content?.image || settings?.ogImage || settings?.logo || "",
     // A closed shop shows only a message, which should not replace its pages in search results. A demo shop sells nothing.
-    noindex: Boolean(demo) || content === null || content.noindex === true || settings?.maintenanceMode === true,
+    noindex: Boolean(demo) || Boolean(hasSamples) || content === null || content.noindex === true || settings?.maintenanceMode === true,
     product: content?.product ? { ...content.product, currency: settings?.currency || "PKR" } : null
   };
 };
@@ -160,7 +161,7 @@ const feedLimit = 20000;
 export const getProductFeed = async () => {
   const [settings, products] = await Promise.all([
     SettingsModel.findOne({}).select("storeName storeType currency maintenanceMode isStoreActive").lean(),
-    ProductModel.find({ isActive: true })
+    ProductModel.find({ isActive: true, isSample: { $ne: true } })
       .select("name slug shortDescription description category images price discountPrice saleEndsAt sku stock sizes colors options variants attributes.key attributes.label attributes.type attributes.value attributes.showOnStorefront")
       .sort({ _id: -1 })
       .limit(feedLimit)

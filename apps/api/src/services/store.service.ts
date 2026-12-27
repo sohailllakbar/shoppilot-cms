@@ -52,7 +52,8 @@ export const createStore = async (input: CreateStoreInput, actor: Actor) => {
   const existingStore = await StoreModel.exists({ slug: input.slug });
 
   if (existingStore) {
-    throw new ApiError(409, "Store slug already exists");
+    const message = `The address "${input.slug}" is taken. Please choose another one.`;
+    throw new ApiError(409, message, [{ field: "body.slug", message }]);
   }
 
   const store = await StoreModel.create({
@@ -230,11 +231,11 @@ export const deleteStore = async (id: string, input: DeleteStoreInput, actor: Ac
     throw new ApiError(400, "Confirmation slug does not match this store");
   }
 
-  // Snapshot before the delete runs — recordAuditLog() below deliberately
-  // fires only after the transaction commits (see try/finally), and by then
-  // `store` still exists in memory with the name/slug we need to log.
-  const { name: storeName, slug: storeSlug } = store;
+  await eraseStore(store, actor);
+};
 
+/** A store with everything in it. */
+export const eraseStore = async (store: { id: string; _id: mongoose.Types.ObjectId; name: string; slug: string }, actor: Actor, reason?: string) => {
   // Cascade-deletes every tenant-scoped collection for this store (catalog,
   // orders, customers, the store's own admin/staff logins, everything listed
   // in tenant-data.registry.ts) and the Store record itself inside one
@@ -263,9 +264,9 @@ export const deleteStore = async (id: string, input: DeleteStoreInput, actor: Ac
     action: "store.deleted",
     actorId: actor.userId,
     actorEmail,
-    storeId: id,
-    storeSlug,
-    metadata: { storeName }
+    storeId: store.id,
+    storeSlug: store.slug,
+    metadata: { storeName: store.name, ...(reason ? { reason } : {}) }
   });
 };
 

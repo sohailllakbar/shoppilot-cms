@@ -16,6 +16,7 @@ import type {
 } from "./types";
 import { ask } from "../components/AskWindow";
 import { deleteProductQuestion } from "./productData";
+import { SampleBadge, SampleNotice } from "./SampleNotice";
 
 const categoryName = (category: Product["category"]) => {
   if (!category) return "No category";
@@ -154,6 +155,18 @@ export default function ProductsPage() {
             </div>
           </section>
 
+          {catalogSummary?.sampleProducts ? (
+            <SampleNotice
+              samples={catalogSummary.sampleProducts}
+              own={catalogSummary.totalProducts - catalogSummary.sampleProducts}
+              onGone={() => {
+                setPage(1);
+                void loadProducts();
+                void loadCatalogSummary();
+              }}
+            />
+          ) : null}
+
           {/* Summary Cards */}
           <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4">
             <SummaryCard label="Total products" value={String(totalProducts)} />
@@ -276,6 +289,7 @@ export default function ProductsPage() {
                           <h3 className="truncate font-admin-heading text-lg font-semibold text-white">
                             {product.name}
                           </h3>
+                          {product.isSample ? <SampleBadge /> : null}
                           <p className="mt-1 truncate font-admin-mono text-xs text-zinc-500">
                             {product.sku}
                           </p>
@@ -393,7 +407,7 @@ export default function ProductsPage() {
                           >
                             {product.name}
                           </div>
-                          <div className="text-xs text-zinc-500 mt-1 font-mono">{product.sku}</div>
+                          <div className="mt-1 font-mono text-xs text-zinc-500">{product.sku} {product.isSample ? <SampleBadge /> : null}</div>
                         </td>
                         <td className="border-r border-zinc-800 px-5 py-5 text-zinc-300">
                           {categoryName(product.category)}

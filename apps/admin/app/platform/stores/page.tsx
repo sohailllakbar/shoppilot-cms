@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { useAdminToast } from "../../components/AdminToast";
 import { AuthGuard } from "../../components/AuthGuard";
@@ -10,8 +9,6 @@ import { apiFetch } from "../../lib/api";
 import type {
   PlatformOverviewResponse,
   Store,
-  StoreAdminResponse,
-  StoreDetailResponse,
   StoreListResponse
 } from "../types";
 
@@ -20,42 +17,11 @@ const formatMoney = (value: number) => `Rs ${new Intl.NumberFormat("en-PK").form
 const statusFilters = ["all", "active", "pending", "suspended"] as const;
 type StatusFilter = (typeof statusFilters)[number];
 
-const slugify = (value: string) =>
-  value
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-
-const emptyForm = {
-  storeName: "",
-  slug: "",
-  plan: "free" as const,
-  adminName: "",
-  adminEmail: "",
-  adminPassword: "",
-  activateImmediately: true
-};
-
-type StoreForm = typeof emptyForm;
-
-type CreatedCredentials = {
-  storeName: string;
-  slug: string;
-  adminEmail: string;
-  adminPassword: string;
-  isPending: boolean;
-  emailed: boolean;
-};
-
 export default function PlatformStoresPage() {
   const toast = useAdminToast();
   const [stores, setStores] = useState<Store[]>([]);
   const [totalStores, setTotalStores] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
-  const [isCreating, setIsCreating] = useState(false);
-  const [form, setForm] = useState<StoreForm>(emptyForm);
-  const [lastCreated, setLastCreated] = useState<CreatedCredentials | null>(null);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [page, setPage] = useState(1);
@@ -106,83 +72,16 @@ export default function PlatformStoresPage() {
     void loadOverview();
   }, []);
 
-  const updateForm = (field: keyof StoreForm, value: string) => {
-    setForm((current) => {
-      const next = { ...current, [field]: value };
-      if (field === "storeName" && !current.slug) {
-        next.slug = slugify(value);
-      }
-      if (field === "slug") {
-        next.slug = slugify(value);
-      }
-      return next;
-    });
-  };
-
-  const createStore = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    if (!form.storeName.trim() || !form.slug.trim()) {
-      toast.error("Store name and slug are required.");
-      return;
-    }
-    if (!form.adminName.trim() || !form.adminEmail.trim() || form.adminPassword.length < 8) {
-      toast.error("Admin name, email, and an 8+ character password are required.");
-      return;
-    }
-
-    setIsCreating(true);
-    try {
-      const storeResponse = await apiFetch<StoreDetailResponse>("/api/stores", {
-        method: "POST",
-        body: JSON.stringify({
-          name: form.storeName,
-          slug: form.slug,
-          plan: form.plan,
-          activateImmediately: form.activateImmediately
-        })
-      });
-      const store = storeResponse.data?.store;
-      if (!store) throw new Error("Store creation did not return a store");
-
-      const adminResponse = await apiFetch<StoreAdminResponse>(`/api/stores/${store._id}/admins`, {
-        method: "POST",
-        body: JSON.stringify({
-          name: form.adminName,
-          email: form.adminEmail,
-          password: form.adminPassword
-        })
-      });
-
-      setLastCreated({
-        storeName: store.name,
-        slug: store.slug,
-        adminEmail: form.adminEmail,
-        adminPassword: form.adminPassword,
-        isPending: store.status === "pending",
-        emailed: adminResponse.data?.emailed ?? false
-      });
-      setForm(emptyForm);
-      toast.success(
-        store.status === "pending"
-          ? `Store "${store.name}" was created as pending. Activate it from the store page when it's ready to go live.`
-          : `Store "${store.name}" and its admin login were created.`
-      );
-      await loadStores();
-    } catch (createError) {
-      toast.error(createError instanceof Error ? createError.message : "Unable to create store");
-    } finally {
-      setIsCreating(false);
-    }
-  };
-
   return (
     <AuthGuard>
       <AdminLayout>
         <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 pb-24 sm:space-y-8 sm:px-6 sm:py-8">
-          <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
+          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0">
             <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Client stores</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Make a store for a new client, with the first sign-in for its owner. Stores never see each other&apos;s products, orders or customers.</p>
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Every shop has its own products, orders and customers, and never sees those of another one.</p>
+            </div>
+            <Link href="/platform/stores/new" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">Open a new shop</Link>
           </section>
 
           <section>
@@ -232,50 +131,6 @@ export default function PlatformStoresPage() {
             <SummaryCard label="Active" value={String(activeStores)} />
             <SummaryCard label="Pending" value={String(pendingStores)} />
           </section>
-
-          {lastCreated ? (
-            <section
-              className={`rounded-3xl border p-5 sm:p-6 ${
-                lastCreated.isPending ? "border-amber-500/40 bg-amber-500/10" : "border-emerald-500/40 bg-emerald-500/10"
-              }`}
-            >
-              <p
-                className={`text-sm font-semibold uppercase tracking-[0.16em] ${
-                  lastCreated.isPending ? "text-amber-300" : "text-emerald-300"
-                }`}
-              >
-                {lastCreated.isPending ? "Store created — pending activation" : "Store created"}
-              </p>
-              <p className="mt-2 text-white">
-                <span className="font-semibold">{lastCreated.storeName}</span> ({lastCreated.slug})
-              </p>
-              <p className="mt-3 text-sm text-zinc-300">
-                {lastCreated.isPending
-                  ? "This store is pending — its admin can't sign in yet. Review it, then activate it from the store page before handing these details to the client:"
-                  : "Give these login details to the client — they won't be shown again:"}
-              </p>
-              <div className="mt-2 grid gap-2 rounded-2xl border border-zinc-800 bg-zinc-950 p-4 font-admin-mono text-sm text-zinc-200 sm:grid-cols-2">
-                <p>Email: {lastCreated.adminEmail}</p>
-                <p>Password: {lastCreated.adminPassword}</p>
-              </div>
-              <p className="mt-3 text-xs font-semibold text-zinc-400">
-                {lastCreated.isPending
-                  ? "No email sent — the store is pending, so it wasn't sent yet."
-                  : lastCreated.emailed
-                    ? `Also emailed to ${lastCreated.adminEmail}.`
-                    : "Email delivery isn't configured (set SMTP_HOST/SMTP_PORT), so this wasn't emailed — copy it manually."}
-              </p>
-              <button
-                type="button"
-                onClick={() => setLastCreated(null)}
-                className={`mt-4 text-xs font-semibold uppercase tracking-[0.16em] ${
-                  lastCreated.isPending ? "text-amber-300 hover:text-amber-200" : "text-emerald-300 hover:text-emerald-200"
-                }`}
-              >
-                Dismiss
-              </button>
-            </section>
-          ) : null}
 
           <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
             <div className="flex flex-col gap-4 border-b border-zinc-800 bg-zinc-900 px-5 py-5 lg:flex-row lg:items-center lg:justify-between">
@@ -368,7 +223,7 @@ export default function PlatformStoresPage() {
                   ) : (
                     <tr>
                       <td colSpan={4} className="px-8 py-24 text-center text-zinc-400">
-                        No stores yet. Create the first one below.
+                        No shops here. Open the first one with the green button above.
                       </td>
                     </tr>
                   )}
@@ -397,85 +252,6 @@ export default function PlatformStoresPage() {
               </div>
             </div>
           </section>
-
-          <section
-            id="create-store"
-            className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-2xl sm:p-6 xl:p-8"
-          >
-            <h2 className="font-admin-heading text-2xl font-semibold text-white sm:text-3xl">
-              Create New Store
-            </h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
-              Creates the store and its first admin login in one step. The client signs in at the admin
-              app with the email/password shown afterward.
-            </p>
-
-            <form className="mt-8 space-y-8" onSubmit={createStore}>
-              <div>
-                <p className="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
-                  Store
-                </p>
-                <div className="grid gap-6 lg:grid-cols-3">
-                  <Input label="Store Name" value={form.storeName} onChange={(value) => updateForm("storeName", value)} />
-                  <Input label="Slug (subdomain-safe)" value={form.slug} onChange={(value) => updateForm("slug", value)} />
-                  <label className="block">
-                    <span className="mb-2 block text-sm font-semibold text-zinc-300">Plan</span>
-                    <select
-                      value={form.plan}
-                      onChange={(event) => updateForm("plan", event.target.value)}
-                      className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                    >
-                      <option value="free">Free</option>
-                      <option value="starter">Starter</option>
-                      <option value="pro">Pro</option>
-                    </select>
-                  </label>
-                </div>
-                <label className="mt-5 flex items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4">
-                  <input
-                    type="checkbox"
-                    checked={form.activateImmediately}
-                    onChange={(event) => setForm((current) => ({ ...current, activateImmediately: event.target.checked }))}
-                    className="mt-0.5 h-4 w-4 rounded border-zinc-600 bg-zinc-950 text-emerald-500 focus:ring-emerald-500/40"
-                  />
-                  <span>
-                    <span className="block text-sm font-semibold text-zinc-200">Activate immediately</span>
-                    <span className="mt-0.5 block text-xs leading-5 text-zinc-500">
-                      Uncheck to create this store as <span className="font-admin-mono">pending</span> instead &mdash; its
-                      admin can&apos;t sign in and its storefront won&apos;t resolve until you activate it from the store
-                      page. Useful for reviewing a new client before they go live.
-                    </span>
-                  </span>
-                </label>
-              </div>
-
-              <div>
-                <p className="mb-5 text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
-                  First Admin Login
-                </p>
-                <div className="grid gap-6 lg:grid-cols-3">
-                  <Input label="Admin Name" value={form.adminName} onChange={(value) => updateForm("adminName", value)} />
-                  <Input label="Admin Email" value={form.adminEmail} onChange={(value) => updateForm("adminEmail", value)} type="email" />
-                  <Input
-                    label="Admin Password"
-                    value={form.adminPassword}
-                    onChange={(value) => updateForm("adminPassword", value)}
-                    type="password"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={isCreating}
-                  className="h-12 w-full rounded-xl bg-emerald-500 px-8 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:bg-zinc-700 disabled:text-zinc-500 sm:w-auto"
-                >
-                  {isCreating ? "Creating Store..." : "Create Store"}
-                </button>
-              </div>
-            </form>
-          </section>
         </div>
       </AdminLayout>
     </AuthGuard>
@@ -490,29 +266,5 @@ function SummaryCard({ label, value }: { label: string; value: string }) {
       </p>
       <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
     </article>
-  );
-}
-
-function Input({
-  label,
-  value,
-  onChange,
-  type = "text"
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  type?: string;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <input
-        type={type}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-      />
-    </label>
   );
 }

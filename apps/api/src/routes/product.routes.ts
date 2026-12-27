@@ -6,6 +6,7 @@ import {
   getProductController,
   getProductFiltersController,
   listProductsController,
+  removeSampleProductsController,
   updateProductController
 } from "../controllers/product.controller.js";
 import { generateProductCopyController } from "../controllers/productAi.controller.js";
@@ -65,6 +66,8 @@ productRouter.patch(
   validate(updateProductSchema),
   updateProductController
 );
+// Before "/:id", which would read "samples" as an id.
+productRouter.delete("/samples", authenticate, authorizeRoles("super_admin", "store_admin"), requirePermission("products", "manage"), removeSampleProductsController);
 productRouter.delete(
   "/:id",
   authenticate,

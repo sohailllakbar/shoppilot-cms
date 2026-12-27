@@ -18,8 +18,8 @@ import { getStoreSettings } from "./settings.service.js";
  * Fills an empty shop with everything its trade needs: look, categories with size charts, products,
  * collections, home page, menu, pages and questions. It runs as the store it fills, like every request.
  */
-export const fillShop = async (kit: ShopKit, options: { ownerId: string; sku?: string; /** Between two products, so that "newest first" has an order. */ minutesApart?: number; sale?: KitCollection }) => {
-  const { ownerId, sku, minutesApart = 1, sale } = options;
+export const fillShop = async (kit: ShopKit, options: { ownerId: string; sku?: string; /** Marked as samples, which the owner can take away together. */ areSamples?: boolean; /** Between two products, so that "newest first" has an order. */ minutesApart?: number; sale?: KitCollection }) => {
+  const { ownerId, sku, areSamples = false, minutesApart = 1, sale } = options;
   const userId = new Types.ObjectId(ownerId);
   const by = { createdBy: userId, updatedBy: userId };
   await getStoreSettings();
@@ -47,6 +47,7 @@ export const fillShop = async (kit: ShopKit, options: { ownerId: string; sku?: s
     kit.products.map((product, index) => ({
       _id: ids.get(product.name)!,
       ...productFields(kit, product, index, sku),
+      ...(areSamples ? { isSample: true } : {}),
       category: categories[kit.categories.findIndex((category) => category.key === product.category)]!._id,
       goesWith: (product.goesWith ?? []).map((name) => ids.get(name)!),
       // The last one in the list is the newest.
