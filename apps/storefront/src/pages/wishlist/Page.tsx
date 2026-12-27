@@ -1,12 +1,10 @@
 import { ask } from "@shoppilot/shared/ask";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { notifyCartAdded, notifyCartUpdated } from "../../lib/bagEvents";
-import { openQuickAdd } from "../../components/quickAddEvents";
 import { PageBanner } from "../../components/PageBanner";
 import { ProductCard } from "../../components/ProductCard";
 import { ShareButton } from "../../components/ShareButton";
-import { addToBag } from "../../lib/bag";
+import { useQuickAdd } from "../../lib/useQuickAdd";
 import { getCustomerToken, useStoreCurrency, type Product } from "../../lib/storefront";
 import { needsOptionChoice } from "../../lib/productOptions";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
@@ -176,25 +174,9 @@ function SharedWishlist({ list }: { list: string }) {
 }
 
 function AddButton({ product }: { product: Product }) {
-  const [state, setState] = useState<"idle" | "saving" | "added" | "error">("idle");
+  const { state, add } = useQuickAdd(product);
   const className = "btn btn-outline mt-auto min-h-11 w-full px-3 tracking-[0.08em]";
   if (product.stock <= 0) return <div className="mt-auto pt-3"><button type="button" disabled className={className}>Sold out</button></div>;
-
-  const add = async () => {
-    if (needsOptionChoice(product)) {
-      openQuickAdd(product);
-      return;
-    }
-    setState("saving");
-    try {
-      await addToBag({ product: product._id, quantity: 1 }, { name: product.name, price: product.discountPrice ?? product.price });
-      setState("added");
-      notifyCartUpdated();
-      notifyCartAdded();
-    } catch {
-      setState("error");
-    }
-  };
 
   return (
     <div className="mt-auto pt-3">

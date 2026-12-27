@@ -67,7 +67,7 @@ again every day, and prices that were never real.
 | **The shopper asks** | Is it for my skin? What is in it? How do I use it, and when? What will I see, and after how long? Is it safe? |
 | **Look** | Products cut out on soft colour, round corners, a friendly sans. White, one soft colour, dark green or brown text. |
 | **Home page** | Product on colour, shop by concern (dry, oily, spots, tired), best sellers, the main ingredients, a routine in steps, before and after, reviews. |
-| **Product page** | Size in ml with the price for 100 ml, "good for", main ingredients with one plain sentence each, how to use in steps, morning or evening, all ingredients, warnings, "your routine". |
+| **Product page** | Size in ml (the price for 100 ml comes later), "good for", main ingredients with one plain sentence each, how to use in steps, morning or evening, all ingredients, warnings, "your routine". |
 | **The admin asks** | Skin type, concern, amount, main ingredients, all ingredients, how to use, best before after opening, warnings. |
 | **Guide** | Find your skin type in three questions. |
 | **Good to have** | Sets, small sizes to try, a reminder when it is probably empty. |

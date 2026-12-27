@@ -193,6 +193,29 @@ const run = async () => {
       // --- 6. Cancelling the first order returns only what is still outside ---
       await admin("PATCH", `${orderPath}/status`, { status: "cancelled" });
       same(await counts(), start, "every piece of stock and the coupon are back where they started");
+
+      // --- 7. A ring with a name on it, and what goes well with it ---
+      const engraved = (text: string) => ({ optionId: "own.text", optionLabel: "Engraving", valueId: "x", valueLabel: text });
+      const { product: ring } = await admin<{ product: { _id: string; slug: string; goesWith: Array<{ name: string }> } }>("POST", "/api/products", {
+        name: "Silver Ring", slug: "silver-ring", category: category.id, price: 3000, stock: 3, sku: `TRIP-RING-${stamp}`,
+        goesWith: [scarf.id, scarf.id, "64b0000000000000000000ff", dress.id],
+        photoStory: [{ image: "https://example.invalid/ring.jpg", title: "Made by hand", text: "In Lahore." }],
+        beforeAfter: { before: "https://example.invalid/1.jpg", after: "https://example.invalid/2.jpg" },
+        personalText: { label: "Engraving", hint: "A name", maxLength: 10, isRequired: true }
+      });
+      same(ring.goesWith.map(({ name }) => name), ["Plain Scarf", "Lawn Dress"], "only products of the shop, each once, stand beside the ring");
+      await admin("PATCH", `/api/products/${dress.id}`, { isActive: false });
+      const { product: shown } = await must<{ product: { goesWith: Array<{ name: string; price: number }>; photoStory: unknown[]; beforeAfter: unknown; personalText: { label: string } } }>("GET", "/api/products/slug/silver-ring");
+      same([shown.goesWith.map(({ name, price }) => [name, price]), shown.photoStory.length, Boolean(shown.beforeAfter), shown.personalText.label], [[["Plain Scarf", 1000]], 1, true, "Engraving"], "shoppers see its parts, without the hidden dress");
+      const plain = await send("POST", "/api/cart", { product: ring._id, quantity: 1 });
+      same(plain.status, 400, "a ring that needs a name is not sold without one");
+      const { guestToken: ringBag } = await must<{ guestToken: string }>("POST", "/api/cart", { product: ring._id, quantity: 2, selectedOptions: [engraved("Ali")] });
+      const fourth = await send("POST", "/api/cart", { product: ring._id, quantity: 2, selectedOptions: [engraved("Sana")] }, ringBag);
+      same(fourth.status, 400, "two names do not make more rings than there are");
+      await must("POST", "/api/cart", { product: ring._id, quantity: 1, selectedOptions: [engraved("Sana")] }, ringBag);
+      const { order: ringOrder } = await must<{ order: { items: Array<{ quantity: number; selectedOptions: Array<{ optionLabel: string; valueLabel: string }> }> } }>("POST", "/api/checkout", { ...person, city: "Lahore", paymentMethod: "cash_on_delivery" }, ringBag);
+      same(ringOrder.items.map((item) => [item.quantity, ...item.selectedOptions.map((option) => `${option.optionLabel}: ${option.valueLabel}`)]), [[2, "Engraving: Ali"], [1, "Engraving: Sana"]], "the order says which name goes on which ring");
+      same((await ProductModel.findById(ring._id).lean())?.stock, 0, "all three rings are sold");
     });
   } finally {
     await removeTestStore(store);

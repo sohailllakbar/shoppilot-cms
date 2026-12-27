@@ -23,7 +23,7 @@ import {
   visibleSizeChart,
   whatsappLink
 } from "@shoppilot/shared";
-import { ProductPartBand, ProductPoints } from "@shoppilot/shared/react";
+import { BeforeAfter, PhotoStory, ProductPartBand, ProductPoints } from "@shoppilot/shared/react";
 import { BadgeCheck, ChevronDown, CreditCard, Headset, Monitor, RotateCcw, ShieldCheck, Shirt, Smartphone, Tablet, Truck } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
@@ -181,6 +181,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
     .filter((block) => block.enabled && block.text);
 
   const answers = productParts(kind, product);
+  const together = (product.goesWith ?? []).filter((item) => typeof item !== "string");
   const infoSections = normalizeInfoSections(form.productPageInfoSections);
   const returnsSection = infoSections.find((section) => section.id === "returns");
   const takesReturns = (settings?.returnDays ?? 0) > 0;
@@ -327,6 +328,13 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
               </div>
             ))}
 
+            {product.personalText ? (
+              <div className="mt-4">
+                <div className={`border border-[#cbd5e1] bg-[#ffffff] px-3 py-3 text-[12px] ${soft} ${corner}`}>{product.personalText.label}{product.personalText.isRequired ? "" : " (optional)"}</div>
+                <div className={`mt-1 text-[11px] ${soft}`}>{[product.personalText.hint, `Up to ${product.personalText.maxLength} letters`].filter(Boolean).join(" · ")}</div>
+              </div>
+            ) : null}
+
             {form.productPageShowVariantSummary && view.chosen.length ? (
               <div className={`mt-4 text-[12px] leading-5 ${soft}`}>
                 {form.productPageVariantSummaryLabel.trim() || "Selected options"}: <span className="font-semibold text-[#020617]">{view.chosen.map((option) => option.valueLabel).join(", ")}</span>
@@ -363,6 +371,21 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
               ))}
               <span className="inline-flex h-9 items-center">Share</span>
             </div>
+
+            {together.length ? (
+              <div className="mt-4">
+                <div className="text-[12px] font-semibold">{kind.togetherTitle}</div>
+                <div className={`mt-2 divide-y divide-[#e2e8f0] border-y ${line}`}>
+                  {together.map((item) => (
+                    <div key={item._id} className="flex items-center gap-2.5 py-2">
+                      <div className="aspect-[4/5] w-10 shrink-0 overflow-hidden rounded-[var(--radius-thumb)]"><PreviewPhoto src={item.images[0] ?? ""} alt="" width={160} fit="cover" /></div>
+                      <div className="min-w-0 flex-1 text-[12px] leading-4">{item.name}{item.price === undefined ? null : <div className={soft}>{formatMoney(item.discountPrice ?? item.price)}</div>}</div>
+                      <div style={{ borderColor: palette.brandInk, color: palette.brandInk }} className={`border px-3 py-1.5 text-[11px] font-semibold ${buttonCorner} ${buttonWords}`}>Add</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
 
             {form.productPageShowTrustNotes && trustBlocks.length ? (
               <div className={`mt-4 ${form.productPageTrustBlockLayout === "cards" ? `grid gap-2 ${device === "mobile" ? "" : "grid-cols-2"}` : form.productPageTrustBlockLayout === "inline" ? `space-y-3 border-t ${line} pt-4` : "space-y-2.5 rounded-[4px] bg-[#f7f7f5] p-3.5"}`}>
@@ -411,6 +434,8 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
         </div>
 
         {answers.parts.map((part, index) => <ProductPartBand key={part.id} part={part} isSoft={index % 2 === 0} />)}
+        <PhotoStory rows={product.photoStory ?? []} />
+        {product.beforeAfter ? <BeforeAfter heading={{ title: "Before and after", description: product.beforeAfter.note }} {...product.beforeAfter} note="" beforeLabel="" afterLabel="" ratio={1} /> : null}
 
         {form.productPageShowRelatedProducts && (isExample || related?.length) ? (
           <RelatedProducts products={related ?? []} form={form} isDesktop={isDesktop} money={formatMoney} />

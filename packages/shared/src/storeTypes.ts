@@ -38,6 +38,8 @@ export type StoreType = {
   facts: ProductFact[];
   /** The facts beside the price on the product page, the most important first. */
   points: string[];
+  /** Above the products that the owner puts beside another one. */
+  togetherTitle: string;
   /** The one fact below the name in a list of products: the first of these that is filled in. */
   cardFacts: string[];
   /** Its number in the list of kinds that Google and Meta share. Empty: they find out by themselves. */
@@ -90,6 +92,7 @@ export const storeTypes: StoreType[] = [
       care("Machine wash cold", "Hand wash", "Dry clean only", "Do not bleach", "Iron on low heat")
     ],
     points: ["fabric", "fit", "included", "stitching"],
+    togetherTitle: "Complete the look",
     cardFacts: [],
     adsCategory: "166"
   },
@@ -123,6 +126,7 @@ export const storeTypes: StoreType[] = [
       care("Keep away from water", "Keep away from perfume", "Clean with a soft cloth", "Store it in its box")
     ],
     points: ["material", "stone", "stone-weight", "certificate"],
+    togetherTitle: "Wear it with",
     cardFacts: ["material", "stone"],
     adsCategory: "188"
   },
@@ -149,6 +153,7 @@ export const storeTypes: StoreType[] = [
       warnings
     ],
     points: ["skin-type", "helps-with", "when-to-use"],
+    togetherTitle: "Complete your routine",
     cardFacts: ["helps-with", "skin-type"],
     adsCategory: "567"
   },
@@ -174,6 +179,7 @@ export const storeTypes: StoreType[] = [
       warnings
     ],
     points: ["hair-type", "helps-with"],
+    togetherTitle: "Complete your routine",
     cardFacts: ["helps-with", "hair-type"],
     adsCategory: "486"
   },
@@ -207,6 +213,7 @@ export const storeTypes: StoreType[] = [
       care("Wipe with a damp cloth", "Use leather cream", "Keep dry", "Do not machine wash")
     ],
     points: ["material", "heel", "fits-inside"],
+    togetherTitle: "Goes well with",
     cardFacts: ["material"],
     adsCategory: "166"
   },
@@ -233,6 +240,7 @@ export const storeTypes: StoreType[] = [
       { key: "amount", label: "Amount", kind: "text", example: "50 ml" }
     ],
     points: ["scent", "lasts", "good-for"],
+    togetherTitle: "Goes well with",
     cardFacts: ["scent"],
     adsCategory: "479"
   },
@@ -257,6 +265,7 @@ export const storeTypes: StoreType[] = [
       care("Wipe with a dry cloth", "Safe in the dishwasher", "Wash by hand", "Keep out of strong sun")
     ],
     points: ["measurements", "material", "packing"],
+    togetherTitle: "Goes well with",
     cardFacts: ["measurements", "material"],
     adsCategory: "536"
   },
@@ -284,6 +293,7 @@ export const storeTypes: StoreType[] = [
       { key: "warranty", label: "Warranty", kind: "choice", suggestions: ["No warranty", "6 months", "12 months", "24 months"], hint: "Only what you will really do for a customer." }
     ],
     points: ["highlight", "battery", "connection", "warranty"],
+    togetherTitle: "Works well with",
     cardFacts: ["highlight", "battery", "power"],
     adsCategory: "222"
   },
@@ -306,6 +316,7 @@ export const storeTypes: StoreType[] = [
       { key: "good-to-know", label: "Good to know", kind: "long" }
     ],
     points: ["material", "measurements", "included"],
+    togetherTitle: "Goes well with",
     cardFacts: [],
     adsCategory: ""
   }

@@ -96,6 +96,27 @@ const productVariantSchema = z.object({
   }
 });
 
+const photoSchema = z.string().trim().url("One photo does not work. Please remove it and add it again.").max(2000);
+
+const photoStorySchema = z.object({
+  image: photoSchema.or(z.literal("")).optional().default(""),
+  title: z.string().trim().max(120, "Please keep the title under 120 letters").optional().default(""),
+  text: z.string().trim().max(1000, "Please keep the text under 1000 letters").optional().default("")
+});
+
+const beforeAfterSchema = z.object({
+  before: photoSchema,
+  after: photoSchema,
+  note: z.string().trim().max(200, "Please keep the note under 200 letters").optional().default("")
+});
+
+const personalTextSchema = z.object({
+  label: z.string().trim().min(1, "Please say what the buyer writes, for example: Engraving").max(40, "Please keep this name under 40 letters"),
+  hint: z.string().trim().max(160, "Please keep the hint under 160 letters").optional().default(""),
+  maxLength: z.number().int("Please use a whole number of letters").min(1, "Please allow at least 1 letter").max(200, "Please allow 200 letters at most").optional().default(20),
+  isRequired: z.boolean().optional().default(false)
+});
+
 const validateProductVariants = (body: { variants?: Array<{ optionSignature: string; sku?: string }> }, context: z.RefinementCtx) => {
   const signatures = new Set<string>();
   const variantSkus = new Set<string>();
@@ -163,6 +184,10 @@ const productBodyBaseSchema = z.object({
   attributes: z.array(productAttributeSchema).max(80).optional().default([]),
   options: z.array(productOptionSchema).max(12).optional().default([]),
   variants: z.array(productVariantSchema).max(300).optional().default([]),
+  goesWith: z.array(objectIdSchema).max(8, "Please choose up to 8 products").optional().default([]),
+  photoStory: z.array(photoStorySchema).max(4, "Please use up to 4 photos with text").optional().default([]),
+  beforeAfter: beforeAfterSchema.nullable().optional().default(null),
+  personalText: personalTextSchema.nullable().optional().default(null),
   stock: z.number().int().min(0).optional().default(0),
   sku: z
     .string({

@@ -20,6 +20,11 @@ export type ProductForm = {
   countEach: boolean;
   variants: ProductVariant[];
   attributes: ProductAttributeValue[];
+  goesWith: Array<Pick<Product, "_id" | "name" | "images" | "isActive">>;
+  photoStory: Array<{ image: string; title: string; text: string }>;
+  beforeAfter: { before: string; after: string; note: string } | null;
+  /** The number of letters as it is typed. */
+  personalText: { label: string; hint: string; maxLength: string; isRequired: boolean } | null;
   tags: string;
   saleLabel: string;
   metaTitle: string;
@@ -28,6 +33,9 @@ export type ProductForm = {
   isActive: boolean;
 };
 
+/** The API accepts no more than this. */
+export const maxTogether = 8;
+export const maxPhotoRows = 4;
 /** The API accepts this many at most. */
 export const maxVariants = 300;
 
@@ -174,6 +182,10 @@ export const emptyProductForm = (): ProductForm => ({
   countEach: true,
   variants: [],
   attributes: [],
+  goesWith: [],
+  photoStory: [],
+  beforeAfter: null,
+  personalText: null,
   tags: "",
   saleLabel: "",
   metaTitle: "",
@@ -212,6 +224,10 @@ export const formFromProduct = (shown: Product): ProductForm => {
     countEach: saved.length ? variants.length > 0 : true,
     variants,
     attributes: product.attributes ?? [],
+    goesWith: (product.goesWith ?? []).map((item) => (typeof item === "string" ? { _id: item, name: "A product of yours", images: [], isActive: true } : item)),
+    photoStory: product.photoStory ?? [],
+    beforeAfter: product.beforeAfter ?? null,
+    personalText: product.personalText ? { ...product.personalText, maxLength: String(product.personalText.maxLength) } : null,
     tags: product.tags.join(", "),
     saleLabel: product.saleLabel ?? "",
     metaTitle: product.metaTitle ?? "",
@@ -221,7 +237,7 @@ export const formFromProduct = (shown: Product): ProductForm => {
   };
 };
 
-export type Problem = { field: "name" | "category" | "price" | "discountPrice" | "stock" | "options" | "images"; message: string };
+export type Problem = { field: "name" | "category" | "price" | "discountPrice" | "stock" | "options" | "images" | "extras"; message: string };
 
 const isAmount = (value: string) => value.trim() !== "" && Number.isFinite(Number(value)) && Number(value) >= 0;
 
@@ -240,6 +256,11 @@ export const findProblem = (form: ProductForm): Problem | null => {
     const wrong = form.variants.find((variant) => variant.discountPrice !== null && variant.discountPrice >= (variant.price ?? Number(form.price)));
     if (wrong) return { field: "options", message: `${wrong.title}: the sale price must be lower than the normal price.` };
   } else if (form.stock.trim() && !/^\d+$/.test(form.stock.trim())) return { field: "stock", message: "Please write how many you have, as a whole number." };
+  if (form.personalText && !form.personalText.label.trim()) return { field: "extras", message: "Please say what the buyer writes, for example: Engraving." };
+  const letters = Number(form.personalText?.maxLength ?? 1);
+  if (!Number.isInteger(letters) || letters < 1 || letters > 200) return { field: "extras", message: "Please write how many letters fit, from 1 to 200." };
+  if (form.beforeAfter && Boolean(form.beforeAfter.before) !== Boolean(form.beforeAfter.after)) return { field: "extras", message: "Before and after needs two photos. Please add the other one." };
+  if (form.photoStory.some((row) => !row.image && (row.title.trim() || row.text.trim()))) return { field: "extras", message: "One text has no photo yet. Please add the photo." };
   return null;
 };
 
@@ -273,6 +294,10 @@ export const productPayload = (form: ProductForm) => {
     options,
     variants,
     attributes: form.attributes.filter((attribute) => attribute.label.trim() && (attribute.type === "measurement" || (attribute.value !== null && attribute.value !== undefined && attribute.value !== ""))).map((attribute, order) => ({ ...attribute, order })),
+    goesWith: form.goesWith.map(({ _id }) => _id),
+    photoStory: form.photoStory.filter((row) => row.image),
+    beforeAfter: form.beforeAfter?.before && form.beforeAfter.after ? form.beforeAfter : null,
+    personalText: form.personalText ? { ...form.personalText, label: form.personalText.label.trim(), maxLength: Number(form.personalText.maxLength) } : null,
     tags: splitList(form.tags),
     saleLabel: form.saleLabel,
     metaTitle: form.metaTitle,

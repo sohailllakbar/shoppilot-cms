@@ -29,6 +29,7 @@ export * from "./colorNames";
 export * from "./productOptions";
 export * from "./productView";
 export * from "./productPage/factPlaces";
+export * from "./productPage/extras";
 export * from "./saleEnd";
 export * from "./tracking";
 export * from "./offers";

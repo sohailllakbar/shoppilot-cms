@@ -36,6 +36,7 @@ export type OptionedProduct = {
     choices: Array<{ id: string; label: string; value: string; colorHex?: string; image?: string; order?: number; enabled?: boolean }>;
   }>;
   variants?: OptionedVariant[];
+  personalText?: { label: string; isRequired?: boolean } | null;
 };
 
 export type SelectedOptionSnapshot = {
@@ -219,4 +220,4 @@ export const optionLabel = (name: string) => name.replace(/^(select|choose)\s+/i
 
 /** True when the shopper has to pick something before this product can go in the bag. */
 export const needsOptionChoice = (product: OptionedProduct) =>
-  hasVariantMatrix(product) || normalizeProductOptions(product).some((option) => option.required);
+  hasVariantMatrix(product) || Boolean(product.personalText?.label && product.personalText.isRequired) || normalizeProductOptions(product).some((option) => option.required);

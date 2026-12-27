@@ -12,6 +12,7 @@ import { useLeaveWarning } from "../lib/useLeaveWarning";
 import { useMoney } from "../lib/useMoney";
 import { useStoreType } from "../lib/useStoreType";
 import { DetailsSection, textOf } from "./DetailsSection";
+import { ExtrasSection } from "./ExtrasSection";
 import { OptionsSection, inputClass } from "./OptionsSection";
 import { changesPayload, choicesTitle, emptyProductForm, findProblem, formFromProduct, newSlug, otherSlug, productPayload, slugify, splitList, usesRows, type Problem, type ProductForm as Form } from "./productData";
 import type { Category, CategoryListResponse, Product, ProductDetailResponse } from "./types";
@@ -33,7 +34,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
   const change = (patch: Partial<Form>) => {
     setForm((current) => ({ ...current, ...patch }));
     setIsDirty(true);
-    if (problem && problem.field in patch) setProblem(null);
+    if (problem && (problem.field in patch || problem.field === "extras")) setProblem(null);
   };
 
   useEffect(() => {
@@ -165,6 +166,10 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
 
       <Section title="What shoppers ask" text="Your answers stand on the product page, and shoppers can filter by most of them. Skip what does not fit: it stays hidden.">
         <DetailsSection facts={type.facts} attributes={form.attributes} onChange={(attributes) => change({ attributes })} />
+      </Section>
+
+      <Section title="More for its page" text="Only if it helps to sell this product. Most products do not need these.">
+        <Field name="extras" problem={messageFor("extras")}><ExtrasSection type={type} form={form} onChange={change} /></Field>
       </Section>
 
       <details className="group rounded-3xl border border-zinc-800 bg-zinc-950">

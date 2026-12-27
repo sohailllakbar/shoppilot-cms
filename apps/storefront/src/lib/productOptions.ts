@@ -9,6 +9,7 @@ export {
   needsOptionChoice,
   normalizeProductOptions,
   optionLabel,
+  personalTextChoice,
   resolveVariantForSelection,
   selectOption,
   type NormalizedProductOption,

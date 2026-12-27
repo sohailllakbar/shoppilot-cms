@@ -106,6 +106,11 @@ export type Product = {
   saleLabel: string;
   metaTitle: string;
   metaDescription: string;
+  /** Products when one product is asked for, only ids in lists. */
+  goesWith?: Array<string | (Pick<Product, "_id" | "name" | "images" | "isActive"> & Partial<Pick<Product, "price" | "discountPrice">>)>;
+  photoStory?: Array<{ image: string; title: string; text: string }>;
+  beforeAfter?: { before: string; after: string; note: string } | null;
+  personalText?: { label: string; hint: string; maxLength: number; isRequired: boolean } | null;
   createdAt: string;
   updatedAt: string;
 };

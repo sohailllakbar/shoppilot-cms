@@ -1,4 +1,4 @@
-import type { SizeChart, TrackingSettings } from "@shoppilot/shared";
+import type { PersonalText, PhotoStoryRow, ProductBeforeAfter, SizeChart, TrackingSettings } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { readFirstAnswers } from "./firstAnswers";
 import { resolveStoreSlugFromHost, storeSlugHeaderName } from "./store-slug";
@@ -53,6 +53,11 @@ export type Product = {
   isFeatured?: boolean;
   isActive?: boolean;
   saleLabel?: string;
+  /** Whole products on the product page; only ids in lists. */
+  goesWith?: Array<Product | string>;
+  photoStory?: PhotoStoryRow[];
+  beforeAfter?: ProductBeforeAfter | null;
+  personalText?: PersonalText | null;
 };
 
 export type ProductAttributeValue = {

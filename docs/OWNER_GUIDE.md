@@ -56,6 +56,15 @@ Not what you wanted? Press **Go back to …** at the top. Your products, photos 
 5. Under **What shoppers ask**, tap the answers that fit. Skip the rest: your customers never see an empty line.
 6. Press **Add product**, or **Add and start another** for the next one.
 
+**A special product?** Under **More for its page** you can add four things. Most products do not need them.
+
+- **Products that go with it:** up to 8 of your products. They stand below the buy button, and shoppers can add them at once.
+- **The buyer writes something:** a name for a ring, a greeting card, a number on a shirt. You say how many letters fit. The text is in the order, in the emails and on the packing slip.
+- **Photos with a text beside them:** how it is made, or what makes it special.
+- **Before and after:** two of your own photos that shoppers can compare. Show only what is true, and never promise to heal something.
+
+**Shoppers find their size by themselves.** With a size chart they can type their own measure and see which size fits. A jewellery shop helps with ring sizes, and a skin care shop helps to find the skin type.
+
 **Good photos sell.** Use daylight and a plain wall. Take the front, the back and one from very close. Tall photos look best. Large photos are made smaller for you.
 
 **Many products at once?** On the products page, press **Import or export**. Download the example, fill it in like a table, and send it back.

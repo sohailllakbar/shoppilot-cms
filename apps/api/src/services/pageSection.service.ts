@@ -84,7 +84,7 @@ export const listPageSections = async (query: ListPageSectionsQuery) => {
 };
 
 // What a product card and its size picker need.
-const cardFields = "name slug images price discountPrice stock isActive isFeatured saleLabel shortDescription category sizes colors options variants";
+const cardFields = "name slug images price discountPrice stock isActive isFeatured saleLabel shortDescription category sizes colors options variants personalText";
 
 const liveProducts = (filter: QueryFilter<Product>, limit: number, sort: Record<string, SortOrder> = { isFeatured: -1, createdAt: -1 }) =>
   ProductModel.find({ ...filter, isActive: true }).select(cardFields).populate("category", "name slug").sort(sort).limit(limit);

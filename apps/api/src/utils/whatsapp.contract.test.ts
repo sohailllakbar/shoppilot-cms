@@ -43,6 +43,12 @@ describe("messages about an order", () => {
     expect(write({})).toBe("Hello Sample, this is Demo. Thank you for your order ORD-1.\n\n2 × Lawn Suit (M)\nTotal: Rs 9380 (cash on delivery)\nAddress: 1 Test Street, Lahore\n\nPlease reply YES to confirm your order.");
   });
 
+  it("says that a name is an engraving, and not a colour", () => {
+    const [item] = order.items;
+    const items = [{ ...item!, selectedOptions: [...item!.selectedOptions!, { optionId: "own.text", optionLabel: "Engraving", valueId: "x", valueLabel: "Ali" }] }];
+    expect(write({ items })).toContain("Lawn Suit (M, Engraving: Ali)");
+  });
+
   it("gives the courier, and asks for cash only when it is still owed", () => {
     const tracking = { courier: "TCS", number: "123", url: "" };
     expect(write({ status: "shipped", tracking })).toBe("Hello Sample, this is Demo. Your order ORD-1 is on its way with TCS.\nTracking number: 123\nPlease keep Rs 9380 ready for the rider.");

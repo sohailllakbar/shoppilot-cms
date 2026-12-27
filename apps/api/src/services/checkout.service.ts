@@ -9,6 +9,7 @@ import { normalizeCity, quoteDelivery } from "../utils/delivery.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
 import { availablePaymentMethods } from "../utils/payment-methods.js";
+import { checkPersonalText, variantSignature } from "../utils/personal-text.js";
 import { assertOptionsChosen } from "../utils/product-options.js";
 import { currentPrice } from "../utils/salePrices.js";
 import { orderingClosedReason } from "../utils/store-open.js";
@@ -154,17 +155,23 @@ const readProductForCheckout = async (productId: string, session?: ClientSession
 
 const buildCheckoutItems = async (cart: Cart, session?: ClientSession) => {
   const items: CheckoutItem[] = [];
+  // The same size can be in the bag twice, with two names engraved.
+  const taken = new Map<string, number>();
 
   for (const cartItem of cart.items) {
     const product = await readProductForCheckout(cartItem.product.toString(), session);
     // Catches bags saved before a size was required, or whose size has since been removed.
     assertOptionsChosen(product, cartItem.selectedOptions ?? []);
-    const variant = resolveCartVariant(product, cartItem.variantId, cartItem.optionSignature);
-    const availableStock = variant?.stock ?? product.stock;
+    const selectedOptions = checkPersonalText(product, cartItem.selectedOptions ?? []);
+    const variant = resolveCartVariant(product, cartItem.variantId, variantSignature(selectedOptions));
+    const pile = `${String(product._id)}:${variant?.id ?? ""}`;
+    const stock = variant?.stock ?? product.stock;
+    const availableStock = stock - (taken.get(pile) ?? 0);
 
     if (cartItem.quantity > availableStock) {
-      throw new ApiError(400, `Only ${availableStock} items available in stock for ${product.name}`);
+      throw new ApiError(400, `Only ${stock} items available in stock for ${product.name}`);
     }
+    taken.set(pile, (taken.get(pile) ?? 0) + cartItem.quantity);
 
     const price = currentPrice(product, variant);
 
@@ -178,7 +185,7 @@ const buildCheckoutItems = async (cart: Cart, session?: ClientSession) => {
       variantId: variant?.id ?? cartItem.variantId ?? "",
       variantTitle: variant?.title ?? cartItem.variantTitle ?? "",
       sku: variant?.sku || cartItem.sku || product.sku,
-      selectedOptions: cartItem.selectedOptions ?? [],
+      selectedOptions,
       stockBeforeOrder: availableStock,
       category: String(product.category)
     });

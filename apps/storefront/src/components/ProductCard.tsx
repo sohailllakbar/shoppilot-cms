@@ -1,13 +1,10 @@
 import { cardFact, responsiveImage, savingsText } from "@shoppilot/shared";
 import { Link } from "react-router-dom";
 import { useState, useSyncExternalStore } from "react";
-import { addToBag } from "../lib/bag";
 import { colourDots } from "../lib/colourDots";
 import { useStoreType } from "../lib/storeKind";
 import { categoryName, formatMoney, productImage, type Product } from "../lib/storefront";
-import { notifyCartAdded, notifyCartUpdated } from "../lib/bagEvents";
-import { openQuickAdd } from "./quickAddEvents";
-import { needsOptionChoice } from "../lib/productOptions";
+import { useQuickAdd } from "../lib/useQuickAdd";
 import { WishlistHeartButton } from "./WishlistHeartButton";
 import { cardPhoto, StorePhoto } from "./StorePhoto";
 
@@ -46,7 +43,7 @@ export function ProductCard({
   compact = false,
   isFirst = false
 }: ProductCardProps) {
-  const [quickAddState, setQuickAddState] = useState<"idle" | "saving" | "added" | "error">("idle");
+  const { state: quickAddState, add: quickAdd } = useQuickAdd(product);
   const currentPrice = product.discountPrice ?? product.price;
   const hasDiscount = product.discountPrice !== null && product.discountPrice !== undefined;
   const fact = cardFact(useStoreType(), product.attributes);
@@ -59,28 +56,6 @@ export function ProductCard({
   // A shopper who picked a colour wants to look at that colour.
   const hoverImage = (canHover && !chosenColour && product.images?.find((image) => image && image !== mainImage && image !== brokenHoverImage)) || "";
   const canQuickAdd = product.stock > 0;
-
-  const quickAdd = async () => {
-    if (!canQuickAdd) return;
-
-    // Sizes and colours are chosen in the picker.
-    if (needsOptionChoice(product)) {
-      openQuickAdd(product);
-      return;
-    }
-
-    setQuickAddState("saving");
-    try {
-      await addToBag({ product: product._id, quantity: 1 }, { name: product.name, price: currentPrice });
-      setQuickAddState("added");
-      notifyCartUpdated();
-      notifyCartAdded();
-      window.setTimeout(() => setQuickAddState("idle"), 1800);
-    } catch {
-      setQuickAddState("error");
-      window.setTimeout(() => setQuickAddState("idle"), 1800);
-    }
-  };
 
   const quickAddLabel =
     quickAddState === "saving" ? "Adding..." : quickAddState === "added" ? "Added" : quickAddState === "error" ? "Try again" : canQuickAdd ? "Quick add" : "Sold out";

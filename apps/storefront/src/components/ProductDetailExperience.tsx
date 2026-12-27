@@ -1,6 +1,6 @@
 
 import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productParts, productView, returnsSummary, saleEndText, selectionOfVariant, shownSections, sizeFinderFor, splitInfoBlocks, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
-import { ProductPartBand, ProductPoints } from "@shoppilot/shared/react";
+import { BeforeAfter, PhotoStory, ProductPartBand, ProductPoints } from "@shoppilot/shared/react";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
 import { Await, Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -14,6 +14,8 @@ import { DeliveryRates } from "./DeliveryRates";
 import { ProductOptionSelector } from "./ProductOptionSelector";
 import { productSizeChart, SizeGuideDialog, SizeTable } from "./SizeGuide";
 import { SkinTypeDialog } from "./guides/SkinTypeDialog";
+import { GoesWith } from "./GoesWith";
+import { PersonalTextField } from "./PersonalTextField";
 import { saveProduct, useIsSaved } from "../lib/wishlist";
 import { useStoreType } from "../lib/storeKind";
 import {
@@ -28,6 +30,7 @@ import {
 import {
   buildInitialSelectedOptions,
   firstMissingOption,
+  personalTextChoice,
   hasVariantMatrix,
   isChoiceUnavailable,
   normalizeProductOptions,
@@ -320,6 +323,9 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const isSaved = useIsSaved(product._id);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [optionError, setOptionError] = useState({ id: "", text: "" });
+  const offer = product.personalText;
+  const [ownText, setOwnText] = useState("");
+  const [textProblem, setTextProblem] = useState("");
   const [openGuide, setOpenGuide] = useState<"size" | "skin" | null>(null);
   const [showStickyBuy, setShowStickyBuy] = useState(false);
   const purchaseButtonsRef = useRef<HTMLDivElement | null>(null);
@@ -412,6 +418,11 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   }, [firstChoices]);
 
   useEffect(() => {
+    setOwnText("");
+    setTextProblem("");
+  }, [product._id]);
+
+  useEffect(() => {
     setQuantity((value) => Math.min(Math.max(1, value || 1), maxPurchasableQuantity));
   }, [maxPurchasableQuantity]);
 
@@ -469,9 +480,17 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
       return false;
     }
 
+    if (offer?.isRequired && !ownText.trim()) {
+      setTextProblem("Please write it here first.");
+      const place = document.getElementById("product-own-text");
+      place?.scrollIntoView({ block: "center" });
+      place?.querySelector("input")?.focus({ preventScroll: true });
+      return false;
+    }
+
     setIsCartSaving(true);
     try {
-      await addToBag({ product: product._id, quantity, selectedOptions: selectedOptionSnapshots, selectedVariantId: selectedVariant?.id ?? "" }, { name: product.name, price: currentPrice });
+      await addToBag({ product: product._id, quantity, selectedOptions: [...selectedOptionSnapshots, ...personalTextChoice(offer, ownText)], selectedVariantId: selectedVariant?.id ?? "" }, { name: product.name, price: currentPrice });
       notifyCartUpdated();
       setNotice({ tone: "success", text: "Added to your bag." });
       if (redirectTo) navigate(redirectTo);
@@ -564,10 +583,14 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
         <aside className={`min-w-0 lg:self-start ${strips.all ? "lg:sticky lg:top-24" : ""}`}>
           <div>
             <div className="space-y-3">{infoBlocks.above.map(infoBlock)}</div>
-            {showAttributes && facts.points.length ? <div className="mt-5"><ProductPoints
+            {showAttributes && facts.points.length ? (
+              <div className="mt-5">
+                <ProductPoints
                   points={facts.points}
                   helpers={{ "skin-type": <button type="button" aria-haspopup="dialog" onClick={() => setOpenGuide("skin")} className={`ml-3 ${optionHelpClass}`}>What is mine?</button> }}
-                /></div> : null}
+                />
+              </div>
+            ) : null}
 
             {hasVariants ? (
               <div className="mt-7 space-y-6">
@@ -597,6 +620,12 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
                     note={option.key === "size" ? facts.sizeNote : ""}
                   />
                 ))}
+              </div>
+            ) : null}
+
+            {offer?.label ? (
+              <div id="product-own-text" className="mt-6">
+                <PersonalTextField offer={offer} value={ownText} onChange={(text) => { setOwnText(text); setTextProblem(""); }} problem={textProblem} />
               </div>
             ) : null}
 
@@ -661,6 +690,8 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
 
             {notice ? <NoticeBox notice={notice} floating={cartFeedbackStyle === "toast"} signInUrl={`/account?next=/products/${product.slug}`} /> : null}
 
+            <GoesWith title={kind.togetherTitle} products={(product.goesWith ?? []).filter((item): item is Product => typeof item === "object")} currency={currency} />
+
             {showTrustNotes && trustBlocks.length ? (
               <ProductTrustBlocks blocks={trustBlocks} layout={trustBlockLayout} />
             ) : null}
@@ -686,6 +717,8 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
       </section>
 
       {facts.parts.map((part, index) => <ProductPartBand key={part.id} part={part} isSoft={index % 2 === 0} />)}
+      <PhotoStory rows={product.photoStory ?? []} />
+      {product.beforeAfter ? <BeforeAfter heading={{ title: "Before and after", description: product.beforeAfter.note }} {...product.beforeAfter} note="" beforeLabel="" afterLabel="" ratio={1} /> : null}
 
       <section id="reviews" aria-labelledby="reviews-title" className="border-t border-slate-200">
         <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">

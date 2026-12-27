@@ -17,3 +17,4 @@ export { NeedLinks } from "./homeBlocks/NeedLinks";
 export { BeforeAfter } from "./homeBlocks/BeforeAfter";
 export { Story } from "./homeBlocks/Story";
 export { ProductPartBand, ProductPoints } from "./productPage/ProductParts";
+export { PhotoStory } from "./productPage/PhotoStory";
