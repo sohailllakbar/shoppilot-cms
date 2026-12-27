@@ -23,7 +23,7 @@ const ports = { api: 4310, storefront: 4311, admin: 4312 };
 const apiUrl = `http://localhost:${ports.api}`;
 const slug = "first-store";
 const admin = { email: "platform@example.com", password: randomBytes(12).toString("hex") };
-const owner = { email: "owner@example.com", password: randomBytes(12).toString("hex") };
+const ownerEmail = "owner@example.com";
 const started: ChildProcess[] = [];
 
 const check = (isRight: boolean, message: string) => {
@@ -97,11 +97,17 @@ const run = async () => {
   check(oldAdmin?.isActive === false && !oldLogin, "the old admin with the public password is switched off");
 
   const platform = await send<{ token: string }>("/api/auth/login", admin);
-  const { store } = await send<{ store: { _id: string } }>("/api/stores", { name: "First Store", slug }, platform.token);
-  await send(`/api/stores/${store._id}/admins`, { name: "First Owner", ...owner }, platform.token);
-  const { token } = await send<{ token: string }>("/api/auth/login", owner);
+  const { owner } = await send<{ owner: { email: string; password: string } }>(
+    "/api/stores/open",
+    { type: "clothes", look: "magazine", primaryColor: "#5a1a2b", secondaryColor: "#a9824a", name: "First Store", slug, country: "Pakistan", owner: { name: "First Owner", email: ownerEmail } },
+    platform.token
+  );
+  const { token } = await send<{ token: string }>("/api/auth/login", { email: owner.email, password: owner.password });
   const me = (await (await fetch(`${apiUrl}/api/auth/me`, { headers: { Authorization: `Bearer ${token}` } })).json()) as { data: { user: { storeSlug: string } } };
-  check(me.data.user.storeSlug === slug, "the platform admin makes a store, and its owner signs in");
+  check(me.data.user.storeSlug === slug, "the platform admin opens a new shop, and its owner signs in");
+
+  const full = await open(ports.storefront, "/products", `${slug}.localhost`);
+  check(full.text.includes("Green Suede Brogues"), "the new shop is full of sample products");
 
   const { category } = await send<{ category: { _id: string } }>("/api/categories", { name: "Dresses", slug: "dresses" }, token);
   const { product } = await send<{ product: { _id: string } }>(
@@ -109,11 +115,15 @@ const run = async () => {
     { name: "First Lawn Dress", slug: "first-lawn-dress", description: "A light dress for summer.", price: 2500, stock: 3, sku: "FIRST-1", category: category._id },
     token
   );
+  const early = await send("/api/settings", { isStoreActive: true }, token, "PATCH").then(() => "", (error: Error) => error.message);
+  const { removed } = await send<{ removed: number }>("/api/products/samples", null, token, "DELETE");
+  await send("/api/settings", { isStoreActive: true }, token, "PATCH");
+  check(early.includes("sample products") && removed > 10, "the owner takes the samples away, and only then takes orders");
 
   const shop = `${slug}.localhost`;
   const [home, list, page, wrong, sitemap] = await Promise.all(["/", "/products", "/products/first-lawn-dress", "/products/no-such-dress", "/sitemap.xml"].map((path) => open(ports.storefront, path, shop)));
   check(home!.status === 200 && home!.text.includes("First Store"), "the home page opens with the store's name");
-  check(list!.text.includes("First Lawn Dress"), "the product is in the store");
+  check(list!.text.includes("First Lawn Dress") && !list!.text.includes("Green Suede Brogues"), "the product is in the store, and no sample is left");
   check(page!.status === 200 && /<title>[^<]*First Lawn Dress/.test(page!.text), "the product page has its own title");
   check(wrong!.status === 404, "a product that does not exist is a 404");
   check(sitemap!.text.includes("/products/first-lawn-dress"), "search engines find the product");

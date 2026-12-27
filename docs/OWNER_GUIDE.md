@@ -14,6 +14,14 @@ Open the admin address you got, for example `admin.example.com`, and sign in wit
 
 On a phone, press **Menu** at the top to open the menu.
 
+## Your shop is already full. Why?
+
+A new shop starts with **sample products**, so you see how a finished shop looks. Nobody can order them, and your shop says **Ordering is paused** at the top.
+
+1. Open **Products → Products** and open a sample. Put your own photo, name and price in, and save. Now it is your product. Or add new ones.
+2. Do you have your own products? Press **Take the samples away**. Only the samples leave. Your products, pages and look stay.
+3. Open **Settings → Store settings**, tick **Take orders** and save. Now you sell.
+
 ## What your shop needs before you open
 
 | What | Where | Tip |

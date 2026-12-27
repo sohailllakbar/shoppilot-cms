@@ -67,7 +67,7 @@ You need [Node.js](https://nodejs.org) 20.19 or newer, and a MongoDB database.
    pnpm dev
    ```
 
-6. Open http://localhost:3001, sign in and make a store under **Client stores**. With the short name `noor`, the store opens at http://noor.localhost:3000.
+6. Open http://localhost:3001, sign in and press **Open a new shop** under **Client stores**. You choose what it sells, a look and a name, and get a finished shop with sample products. With the address `noor`, it opens at http://noor.localhost:3000.
    To open it at http://localhost:3000 as well, put its id in `DEFAULT_STORE_ID` in `apps/api/.env` and start again. The id is the last part of the address of the store's page in the admin.
 
 ## A demo shop to show
@@ -78,8 +78,27 @@ This makes a full shop with products, a sale, a designed home page, reviews, cus
 pnpm --filter @shoppilot/api run demo-shop --name "Name of the client"
 ```
 
+Without more words it is a clothes shop. For another trade, add `--type`:
+
+```powershell
+pnpm --filter @shoppilot/api run demo-shop --type jewellery --slug demo-jewellery
+```
+
+| `--type` | Sells |
+| --- | --- |
+| `clothes` | Clothes and boutique wear |
+| `jewellery` | Rings, necklaces, earrings |
+| `skincare` | Creams, serums, make-up |
+| `haircare` | Shampoo, oil, brushes |
+| `shoes` | Shoes and bags |
+| `perfume` | Perfume and attar |
+| `home` | Things for the home, and gifts |
+| `electronics` | Headphones, watches, chargers |
+| `other` | Anything else, without fashion words |
+
 - Run it again before every meeting: you get a fresh shop, with new dates and a new password.
-- Take it away with `pnpm --filter @shoppilot/api run demo-shop:remove`. Add `--slug other-name` to both commands to have more than one.
+- Take it away with `pnpm --filter @shoppilot/api run demo-shop:remove`. Add `--slug other-name` to both commands to have more than one shop at the same time.
+- A demo has made-up orders and reviews, so never turn one into a real shop. For a real client, use **Open a new shop** in the admin.
 - It works in the database of `apps/api/.env`. It only changes shops that it made itself; for the name of a real shop it stops and changes nothing.
 - Nothing is sent to the made-up customers, and search engines are asked to leave the demo out.
 - The photos come from [Unsplash](https://unsplash.com/license) and are there to show the design. A real shop needs photos of its own products.
