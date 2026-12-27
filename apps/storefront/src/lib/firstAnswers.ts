@@ -3,6 +3,9 @@ import { buildCollectionCatalogQuery, buildProductCatalogQuery, listParts, readC
 /** The id of the script in the page that holds the answers. */
 export const firstAnswersId = "first-answers";
 
+/** Tells the page that the app now answers taps (server/draw.tsx). */
+export const appReadyEvent = "app-ready";
+
 /** `at` is when they were read. */
 export type FirstAnswers = { at: number; answers: Record<string, unknown> };
 

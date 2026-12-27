@@ -56,7 +56,8 @@ export function PageBanner({
 
   return (
     <header className="relative isolate overflow-hidden bg-slate-800 text-white">
-      <WidePhoto src={image} phoneSrc={mobileImage} sizes="100vw" alt="" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_25%]" />
+      {/* Behind words and a shade, two dots per point are enough for a phone. */}
+      <WidePhoto src={image} phoneSrc={mobileImage} sizes="(max-width: 639px) 75vw, 100vw" alt="" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_25%]" />
       <div className="absolute inset-0 -z-10 bg-gradient-to-t from-black/75 via-black/30 to-black/10" />
       <div className="mx-auto flex min-h-[13.5rem] max-w-[1500px] flex-col justify-end px-4 pb-5 pt-12 sm:min-h-[20rem] sm:px-6 sm:pb-8 lg:min-h-[24rem] lg:px-10 lg:pb-10">
         {where}

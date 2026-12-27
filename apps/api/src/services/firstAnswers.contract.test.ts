@@ -117,6 +117,14 @@ describe("the first page as the store's server draws it", () => {
     expect(await drawPage("/products", { origin: "https://store.test", answers })).toBeNull();
   });
 
+  it("lets the main photo go before the app's code, and starts the app in every other case", () => {
+    const index = '<html><head><script type="module" crossorigin src="/assets/app.js"></script></head><body><div id="root">wait<!-- end of the first look --></div></body></html>';
+    const withPhoto = fillPage(index, {}, ["assets/Page.js"], '<img src="/a.jpg" fetchPriority="high"/>');
+    expect(withPhoto).not.toMatch(/<script type="module"|modulepreload" crossorigin/);
+    expect(withPhoto).toContain('(["/assets/app.js","/assets/Page.js"], 1200)</script>');
+    for (const drawn of [null, "<main>No photo</main>"]) expect(fillPage(index, {}, ["assets/Page.js"], drawn)).toMatch(/<script type="module"[^>]* src="\/assets\/app\.js"><\/script>[\s\S]*href="\/assets\/Page\.js"/);
+  });
+
   it("does not let text from the store out of the data or the styles", () => {
     const evil = "</script></style></body><script>alert(1)</script>";
     const page = fillPage('<html><head></head><body><div id="root">wait<!-- end of the first look --></div></body></html>', { "/api/settings": { settings: { storeName: evil, primaryColor: evil } } }, [], "<main>$& drawn</main>");

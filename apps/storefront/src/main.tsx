@@ -1,8 +1,8 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { applyBrandColors } from "./lib/brand";
-import { readFirstAnswers } from "./lib/firstAnswers";
+import { appReadyEvent, readFirstAnswers } from "./lib/firstAnswers";
 import { routes } from "./router";
 import "./index.css";
 import "@fontsource-variable/playfair-display";
@@ -25,9 +25,14 @@ if (navigationEntry?.type === "navigate") window.sessionStorage.removeItem("reac
 applyBrandColors();
 
 const router = createBrowserRouter(routes);
+function App() {
+  useEffect(() => void window.dispatchEvent(new Event(appReadyEvent)), []);
+  return <RouterProvider router={router} />;
+}
+
 const app = (
   <StrictMode>
-    <RouterProvider router={router} />
+    <App />
   </StrictMode>
 );
 

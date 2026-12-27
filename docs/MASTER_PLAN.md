@@ -96,7 +96,7 @@ Where a big platform stays ahead (card payments in many countries, thousands of 
 | [x] | **27. Checkout.** Two clear halves, three short parts, easy fields, the bag always in sight, and a reason to trust. | A guest orders on a phone in under a minute with no field unclear, and it looks like the shop, not like a form. |
 | [x] | **28. Sign in and account.** A photo of the shop beside the form, the good reasons to have an account, a friendly account home. | Sign in, create account, forgot and new password, and the account pages are one family. |
 | [x] | **29. Bag, thank you, order tracking, wishlist, contact.** The same style as the product page. | No page is left in the old style, checked side by side on three sizes. |
-| [ ] | **30. Product cards, lists, top and bottom of the page.** Quieter labels, better photos, calmer menu. | A list of products looks like a magazine page, and the main photo still shows in under 2.5 s on a simulated phone. |
+| [x] | **30. Product cards, lists, top and bottom of the page.** Quieter labels, better photos, calmer menu. | A list of products looks like a magazine page, and the main photo still shows in under 2.5 s on a simulated phone. |
 
 Added the same day, after a walk through nine very good stores, from the home page to checkout
 ([what we saw](STORE_TYPES.md#what-the-best-stores-do-page-by-page)):

@@ -57,7 +57,7 @@ export function NeedLinks({ heading, items, shape, isPreview = false, renderLink
               ) : (
                 <>
                   <span className="hb-need__photo">
-                    {source ? <img src={source.src} srcSet={source.srcSet} sizes={shape === "tall" ? "(min-width: 1024px) 250px, 196px" : "158px"} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true">{item.label.trim().charAt(0).toUpperCase()}</span>}
+                    {source ? <img src={source.src} srcSet={source.srcSet} sizes={shape === "tall" ? "(min-width: 1024px) 250px, (min-width: 640px) 196px, 150px" : "(min-width: 1024px) 158px, (min-width: 640px) 132px, 108px"} alt="" loading="lazy" decoding="async" /> : <span aria-hidden="true">{item.label.trim().charAt(0).toUpperCase()}</span>}
                   </span>
                   <span className="hb-need__name">{item.label.trim()}</span>
                 </>

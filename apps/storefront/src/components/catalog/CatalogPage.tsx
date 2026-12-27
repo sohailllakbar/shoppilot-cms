@@ -163,7 +163,7 @@ export function CatalogPageShell({
                 <>
                   {note ? <p role="status" className="mt-5 rounded-control bg-[#f5f3ef] px-4 py-3 text-sm text-slate-800">{note}</p> : null}
                   <div className="pt-4 sm:pt-7">
-                    <CatalogProductGrid products={products} currency={currency} isLarge={isLarge} />
+                    <CatalogProductGrid products={products} currency={currency} isLarge={isLarge} isTop={!heroImage} />
                   </div>
                   <ShowMore basePath={basePath} params={params} shown={products.length} total={total} />
                 </>
@@ -338,12 +338,13 @@ function CatalogActiveFilters({ basePath, filters, params, preserveSearch }: { b
   );
 }
 
-function CatalogProductGrid({ products, currency, isLarge }: { products: Product[]; currency: string; isLarge: boolean }) {
+/** `isTop`: nothing larger stands above it, so its first photos are the main ones of the page. */
+function CatalogProductGrid({ products, currency, isLarge, isTop }: { products: Product[]; currency: string; isLarge: boolean; isTop: boolean }) {
   return (
     <section aria-labelledby="catalog-products" className={`grid gap-x-3 gap-y-7 sm:gap-x-5 sm:gap-y-10 ${isLarge ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3" : "grid-cols-2 md:grid-cols-3 xl:grid-cols-4"}`}>
       <h2 id="catalog-products" className="sr-only">Products</h2>
       {products.map((product, index) => (
-        <ProductCard key={product._id} product={product} currency={currency} isFirst={index < 4} />
+        <ProductCard key={product._id} product={product} currency={currency} isFirst={isTop && index < 4} />
       ))}
     </section>
   );

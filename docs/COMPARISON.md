@@ -26,7 +26,7 @@ Looked at again on 27 December 2026: home, one collection and one product on a p
 
 ## Where we were already better
 
-- **Speed.** Our server draws the page. The main photo of the home page shows after about 2 seconds on a slow phone connection. The benchmark's home page loads more than 400 pictures and 14 videos.
+- **Speed.** Our server draws the page. On a simulated slow phone the main photo shows after 1.3 to 2 seconds: home, list, category and product page. The photo goes first and the code after it. A button that is tapped before the code is there works a moment later, so no tap is lost. The benchmark's home page loads more than 400 pictures and 14 videos.
 - **No wrong size by accident.** The benchmark chooses the first size for the shopper. We ask.
 - **Sizes and colours as filters**, reviews with photos, order tracking, back-in-stock messages.
 - **Works by keyboard and with a screen reader.** Headings, names on buttons, windows that keep the focus inside.
