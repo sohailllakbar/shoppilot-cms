@@ -1,6 +1,7 @@
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
+import { withLocalShops } from "../utils/allowed-origin.js";
 
 const envFilePath = resolve(dirname(fileURLToPath(import.meta.url)), "../../.env");
 
@@ -77,10 +78,11 @@ const readNodeEnv = () => {
 
 const readCorsOrigins = () => {
   const rawOrigins = process.env.CORS_ORIGIN ?? process.env.CLIENT_URL ?? "";
-  return rawOrigins
+  const origins = rawOrigins
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
+  return readNodeEnv() === "production" ? origins : withLocalShops(origins);
 };
 
 export const env: EnvConfig = {

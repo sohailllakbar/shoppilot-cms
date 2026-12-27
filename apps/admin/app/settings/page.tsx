@@ -335,9 +335,9 @@ export default function SettingsPage() {
                 <Link href="/announcement-bar" className="inline-flex min-h-11 items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-zinc-500 hover:bg-zinc-800">Edit announcement messages</Link>
               </SettingsSection>
 
-              <SettingsSection title="SEO" description="Default metadata for storefront pages and sharing previews.">
-                <Input label="Meta title" value={form.metaTitle} onChange={(value) => updateForm("metaTitle", value)} />
-                <Textarea label="Meta description" value={form.metaDescription} onChange={(value) => updateForm("metaDescription", value)} />
+              <SettingsSection title="Google and shared links" description="What people read when they find your home page on Google, or when somebody sends them a link.">
+                <Input label="Title" hint="Best left empty: then it is your store&apos;s name." value={form.metaTitle} onChange={(value) => updateForm("metaTitle", value)} />
+                <Textarea label="Short text under the title" value={form.metaDescription} onChange={(value) => updateForm("metaDescription", value)} />
               </SettingsSection>
 
               <SettingsSection id="commerce" title="Commerce" description="Currency, delivery and the ways customers can pay.">
@@ -419,7 +419,7 @@ export default function SettingsPage() {
                       : "After you save, customers can look around but cannot order. Your message below shows at the top of every page."}
                 </p>
                 <Textarea label="Message for customers while closed" value={form.maintenanceMessage} onChange={(value) => updateForm("maintenanceMessage", value)} />
-                <Input label="Copyright text" value={form.copyrightText} onChange={(value) => updateForm("copyrightText", value)} />
+                <Input label="Last line of your store" hint="Best left empty: then it shows this year and your store&apos;s name by itself." value={form.copyrightText} onChange={(value) => updateForm("copyrightText", value)} />
               </SettingsSection>
 
               <section className="flex flex-col gap-4 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 lg:flex-row lg:items-center lg:justify-between">

@@ -98,6 +98,8 @@ export default function CheckoutPage() {
   const formatMoney = (value: number) => formatStoreMoney(value, currency);
   const [token, setToken] = useState("");
   const [summary, setSummary] = useState<CheckoutSummary>(emptySummary);
+  // Until the first answer nothing is known about the bag, so the page may not call it empty or show Rs 0.
+  const [hasSummary, setHasSummary] = useState(false);
   const [settings, setSettings] = useState<CheckoutSettings | null>(null);
   const [couponCode, setCouponCode] = useState("");
   const [form, setForm] = useState({
@@ -144,6 +146,7 @@ export default function CheckoutPage() {
       // A slow answer for the previous city must not replace the newer one.
       if (request !== latestRequest.current) return;
       setSummary(response.data ?? emptySummary);
+      setHasSummary(Boolean(response.data));
       if (response.data && !hasReportedStart.current) {
         hasReportedStart.current = true;
         trackMoment({ kind: "checkout", lines: trackedLines(response.data.items) });
@@ -211,6 +214,17 @@ export default function CheckoutPage() {
       .catch(() => undefined);
   }, []);
 
+  const loadFailed = Boolean(token) && !hasSummary && !isLoading;
+  const loadAgain = () => {
+    if (!settings) void loadCheckoutSettings();
+    void loadSummary(token);
+  };
+  useEffect(() => {
+    if (!loadFailed) return;
+    window.addEventListener("online", loadAgain);
+    return () => window.removeEventListener("online", loadAgain);
+  });
+
   const feeDependsOnCity = summary.delivery.cities.length > 0;
   // Only the choices that change the total are sent again, and only when they really changed.
   const priceKey = `${feeDependsOnCity || summary.tax.byCity ? city : ""}|${summary.tax.byPayment ? paymentMethod : ""}`;
@@ -275,7 +289,9 @@ export default function CheckoutPage() {
   const isGuest = !getCustomerToken();
   const mustSignIn = isGuest && storeStatus.settings.guestCheckoutEnabled === false;
 
-  if (!token || mustSignIn) {
+  const hasItems = summary.items.length > 0;
+
+  if (!token || mustSignIn || (hasSummary && !hasItems && !isLoading)) {
     return (
       <div className="bg-white">
         <div className="mx-auto max-w-md px-4 py-16 text-center sm:py-24">
@@ -286,7 +302,7 @@ export default function CheckoutPage() {
               <h1 className="text-2xl font-semibold text-slate-950">Your bag is empty</h1>
               <p className="mt-2 text-sm leading-6 text-slate-500">Add something you love, then come back here to order.</p>
               <Link to="/products" className={`${primaryButton} mt-6 inline-flex`}>Start shopping</Link>
-              <Link to="/account?next=/checkout" className="mt-3 flex min-h-11 items-center justify-center text-sm font-semibold text-slate-600 underline underline-offset-4">Sign in to see a saved bag</Link>
+              {isGuest ? <Link to="/account?next=/checkout" className="mt-3 flex min-h-11 items-center justify-center text-sm font-semibold text-slate-600 underline underline-offset-4">Sign in to see a saved bag</Link> : null}
             </>
           ) : (
             <>
@@ -302,7 +318,6 @@ export default function CheckoutPage() {
   }
 
   const { delivery } = summary;
-  const hasItems = summary.items.length > 0;
   const itemCount = summary.items.reduce((count, item) => count + item.quantity, 0);
 
   const totals = (
@@ -316,9 +331,11 @@ export default function CheckoutPage() {
     </div>
   );
 
-  const orderSummary = isLoading && !hasItems ? (
+  const orderSummary = loadFailed ? (
+    <p className="text-sm leading-6 text-slate-600">Your bag is safe, but we could not load it just now.</p>
+  ) : !hasItems ? (
     <p className="text-sm font-semibold text-slate-500">Loading summary...</p>
-  ) : hasItems ? (
+  ) : (
     <>
       <ul className="space-y-4">
         {summary.items.map((item) => (
@@ -341,10 +358,6 @@ export default function CheckoutPage() {
       </ul>
       <div className="mt-5 border-t border-slate-200 pt-4">{totals}</div>
     </>
-  ) : (
-    <p className="text-sm text-slate-500">
-      Your bag is empty. <Link to="/products" className="font-bold text-slate-950 underline">Shop products</Link>
-    </p>
   );
 
   return (
@@ -355,7 +368,7 @@ export default function CheckoutPage() {
             Order summary{itemCount ? ` (${itemCount})` : ""}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4 transition group-open:rotate-180" aria-hidden="true"><path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" /></svg>
           </span>
-          <span className="text-base font-bold text-slate-950">{formatMoney(summary.totalAmount)}</span>
+          {hasSummary ? <span className="text-base font-bold text-slate-950">{formatMoney(summary.totalAmount)}</span> : null}
         </summary>
         <div className="border-t border-slate-200 px-4 py-4 sm:px-6">{orderSummary}</div>
       </details>
@@ -363,6 +376,13 @@ export default function CheckoutPage() {
       <div className="mx-auto grid max-w-[1100px] grid-cols-1 items-start gap-10 px-4 py-6 sm:px-6 sm:py-10 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
         <form onSubmit={submitCheckout} className="space-y-8">
           <h1 className="text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">Checkout</h1>
+
+          {loadFailed ? (
+            <div role="alert" className="space-y-4 rounded-md border border-red-200 bg-red-50 p-4">
+              <p className="text-sm leading-6 text-red-800">{error || "We could not load your bag just now."} Your bag is safe.</p>
+              <button type="button" onClick={loadAgain} className={`${primaryButton} inline-flex`}>Try again</button>
+            </div>
+          ) : null}
 
           <Section title="Contact">
             {isGuest ? (
@@ -415,7 +435,7 @@ export default function CheckoutPage() {
           {/* The phone folds the order summary away, so the sum is also shown next to the button. */}
           {hasItems ? <div className="lg:hidden">{totals}</div> : null}
           {message ? <Status tone="green" text={message} /> : null}
-          {error ? <Status tone="red" text={error} /> : null}
+          {error && !loadFailed ? <Status tone="red" text={error} /> : null}
 
           <button disabled={isSaving || isLoading || !hasItems || !paymentMethod || Boolean(delivery.problem)} className={`${primaryButton} w-full disabled:cursor-not-allowed disabled:bg-slate-300`}>
             {isSaving ? "Placing order..." : hasItems && !summary.cityNeeded ? `Place order · ${formatMoney(summary.totalAmount)}` : "Place order"}

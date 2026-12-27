@@ -120,8 +120,9 @@ const settingsSchema = new Schema(
     announcementLinkUrl: { type: String, default: "", trim: true },
     primaryColor: { type: String, required: true, trim: true },
     secondaryColor: { type: String, required: true, trim: true },
-    metaTitle: { type: String, required: true, trim: true },
-    metaDescription: { type: String, required: true, trim: true },
+    // Empty means the store's name, and no description.
+    metaTitle: { type: String, default: "", trim: true },
+    metaDescription: { type: String, default: "", trim: true },
     metaKeywords: { type: [String], default: [] },
     ogImage: { type: String, default: "", trim: true },
     ogImagePublicId: { type: String, default: "", trim: true },
