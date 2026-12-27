@@ -91,12 +91,23 @@ Where a big platform stays ahead (card payments in many countries, thousands of 
 | | Task | Done when |
 | --- | --- | --- |
 | [ ] | **24. Real fonts and one text style.** Today the store asks for a font it never loads, and shouts in very heavy capital letters. | Every page uses a font that is really loaded, from a few fixed sizes and weights. No layout jump while it loads. |
-| [ ] | **25. Product photos without cut corners.** Clean, straight small photos beside the big one, the chosen one clear, the others calm. | No dark or cut corner at any size, with 1, 2, 6 and 12 photos, on phone, tablet and computer. |
-| [ ] | **26. The right side of the product page.** Name, price, choices, button, promises and details, in a calm order with air between them. | Beside the benchmark store, ours reads at least as well. The button stays on the first screen. |
+| [x] | **25. Product photos without cut corners.** Clean, straight small photos beside the big one, the chosen one clear, the others calm. | No dark or cut corner at any size, with 1, 2, 6 and 12 photos, on phone, tablet and computer. |
+| [x] | **26. The right side of the product page.** Name, price, choices, button, promises and details, in a calm order with air between them. | Beside the benchmark store, ours reads at least as well. The button stays on the first screen. |
 | [ ] | **27. Checkout.** Two clear halves, numbered steps, easy fields, the bag always in sight, and a reason to trust. | A guest orders on a phone in under a minute with no field unclear, and it looks like the shop, not like a form. |
 | [ ] | **28. Sign in and account.** A photo of the shop beside the form, the good reasons to have an account, a friendly account home. | Sign in, create account, forgot and new password, and the account pages are one family. |
 | [ ] | **29. Bag, thank you, order tracking, wishlist, contact.** The same style as the product page. | No page is left in the old style, checked side by side on three sizes. |
 | [ ] | **30. Product cards, lists, top and bottom of the page.** Quieter labels, better photos, calmer menu. | A list of products looks like a magazine page, and the main photo still shows in under 2.5 s on a simulated phone. |
+
+Added the same day, after a walk through nine very good stores, from the home page to checkout
+([what we saw](STORE_TYPES.md#what-the-best-stores-do-page-by-page)):
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **53. The home page.** One text style, categories without a hole, more air, promises in one quiet line. | On three sizes, no section looks as if it came from another shop. |
+| [ ] | **54. Gentle movement.** Photos and titles come up softly while scrolling; a photo grows a little under the mouse. | It never delays reading, stops for people who want less motion, and needs no extra package. |
+| [ ] | **55. The list of products.** A photo as heading, category buttons, colour dots that change the photo, the fact that counts, a heart that is always there. | A shopper on a phone gets from one category to the next with one tap. |
+| [ ] | **56. A wishlist without an account.** Kept on the device, and moved into the account at sign-in. | The heart works for everybody at the first tap, and nothing is lost at sign-in. |
+| [ ] | **57. New blocks for the home page.** A running line of promises, "shop by need", before and after with a slider, a story with photo and text side by side. | An owner adds each one in the admin and sees it before saving. |
 
 ## Phase 8: A finished shop for every trade
 
@@ -109,6 +120,7 @@ Where a big platform stays ahead (card payments in many countries, thousands of 
 | [ ] | **35. Jewellery, finished.** The same, thought through for jewellery. | The same, and it does not look like the clothes shop in other colours. |
 | [ ] | **36. Skin care, finished.** The same, thought through for creams and serums. | The same. |
 | [ ] | **37. Shoes and bags, perfume, home and gifts, anything else.** | Each one opens as a good shop. "Anything else" asks what is sold and has no fashion words. |
+| [ ] | **58. Hair care and electronics, finished.** Hair type and routine; specifications, what is in the box and warranty. | The same as for the other trades. |
 | [ ] | **38. "Open a new shop" in four steps.** What do you sell, which look, name and contact, done. | The platform owner makes a client's shop in under two minutes. Sample products leave with one button and never touch real ones. |
 | [ ] | **39. A demo for every trade.** `demo-shop --type jewellery`. | One command for each kind, tested on an empty database on GitHub. |
 

@@ -13,6 +13,29 @@ product page, and what the admin asks the owner.** Everything can be changed aft
 - A part of the page without content does not show.
 - One set of building blocks for all trades. A trade is a choice of settings and content, never its own copy of the code.
 
+## What the best stores do, page by page
+
+Seen on 27 December 2026 in nine good stores for hair care, skin care, jewellery, bags, shoes, clothes and electronics, from
+the home page to checkout. "Today" is what our store did on that day.
+
+| Page | What they do | Today |
+| --- | --- | --- |
+| **Home** | One strong photo or video. Categories right below it. "Shop by need" (travel, work, dry hair). Best sellers. A story with a photo beside it. Three promises (delivery, returns, gift wrap). | Good blocks, but two headings in a system font, a hole in the category grid, nothing moves. |
+| **List of products** | A photo as heading, other categories as buttons, colour dots, the one fact that counts under the name ("14k gold", "11 hours"), a heart that is always there, a photo between the products. | A black bar as heading, no category buttons, no fact, the heart only under the mouse. |
+| **Product** | Small photos in a column, short sentence, three or four strong points, choices as photos or dots, one calm button, "complete your routine" to tick, then details, and photos with text further down. | Everything is there, but loud: five kinds of heavy capitals, cut corners. |
+| **Wishlist** | Works without an account. | Asks for a sign-in first. |
+| **Bag** | Slides in from the side. How much is missing for free delivery, "move to wishlist", one button. | Slides in, without those two. |
+| **Checkout** | Contact, delivery, payment on the left; products with photo, code and total on the right. About eight fields, the label inside the field. | The same order, but plain. |
+| **Sign in** | One quiet card with the logo, one field first. | A black bar and a small form. |
+
+**How they move.** Slowly and only once: a photo or a title comes up a little while it scrolls into view (0.6 to 1 second,
+fast at first, soft at the end), a photo grows a little under the mouse, a second photo of the product fades in, a line of
+short promises runs across the page. Nothing jumps, nothing blocks reading, and it stops for people who asked their
+device for less motion.
+
+**What we do not copy.** Windows that cover the page in the first seconds, "23 people are looking at this", clocks that start
+again every day, and prices that were never real.
+
 ## Clothes
 
 | | |
@@ -49,6 +72,29 @@ product page, and what the admin asks the owner.** Everything can be changed aft
 | **Guide** | Find your skin type in three questions. |
 | **Good to have** | Sets, small sizes to try, a reminder when it is probably empty. |
 | **Take care** | No healing promises. The admin says so beside the text field. Before and after photos only with the owner's own photos. |
+
+## Hair care
+
+Like skin care, with other questions.
+
+| | |
+| --- | --- |
+| **The shopper asks** | Is it for my hair? Will it make it oily or heavy? How much do I use? |
+| **Look** | Warm honey, brown and cream, the bottle very large. |
+| **Home page** | Shop by hair type and by concern (dry, frizzy, falling, coloured), best sellers, a routine: wash, care, style. |
+| **Product page** | Three or four short results the owner can prove, hair type, ml, how to use, ingredients, "complete your routine". |
+| **The admin asks** | Hair type, concern, amount, how to use, ingredients. |
+
+## Electronics
+
+| | |
+| --- | --- |
+| **The shopper asks** | Does it work with my phone? How long does the battery last? Is there a warranty? What is in the box? |
+| **Look** | The device cut out on white or black, strong sans, one bright colour. |
+| **Home page** | One new device, categories as cut-out photos, top picks, a film, promises (warranty, replacement, delivery). |
+| **List of products** | The one number that counts on each card: "11 hours", "100 W". |
+| **Product page** | Short facts with small pictures, a table of specifications in groups, what is in the box, warranty, "compare with". |
+| **The admin asks** | Battery, power, connection, size and weight, what is in the box, months of warranty. |
 
 ## Shoes and bags
 

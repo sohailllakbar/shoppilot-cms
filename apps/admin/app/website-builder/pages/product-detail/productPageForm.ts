@@ -4,7 +4,7 @@ import type { StoreSettings } from "../../../settings/types";
 
 export type Template = "balanced" | "editorial" | "compact";
 export type BreadcrumbStyle = "minimal" | "boutique" | "editorial";
-export type MediaLayout = "thumbs_left" | "thumbs_bottom" | "clean";
+export type MediaLayout = "thumbs_left" | "thumbs_bottom" | "clean" | "grid";
 export type ImageFit = "cover" | "contain";
 export type ImageAspectRatio = "portrait" | "square" | "landscape" | "natural";
 export type ZoomMode = "hover" | "click" | "disabled";

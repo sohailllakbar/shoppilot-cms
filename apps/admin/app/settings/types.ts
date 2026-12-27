@@ -123,7 +123,7 @@ export type StoreSettings = {
   returnPolicyUrl: string;
   productPageTemplate: "balanced" | "editorial" | "compact";
   productPageBreadcrumbStyle: "minimal" | "boutique" | "editorial";
-  productPageMediaLayout: "thumbs_left" | "thumbs_bottom" | "clean";
+  productPageMediaLayout: "thumbs_left" | "thumbs_bottom" | "clean" | "grid";
   productPageImageFit: "cover" | "contain";
   productPageImageAspectRatio: "portrait" | "square" | "landscape" | "natural";
   productPageZoomMode: "hover" | "click" | "disabled";

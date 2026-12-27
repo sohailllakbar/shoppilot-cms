@@ -163,7 +163,7 @@ const settingsSchema = new Schema(
     returnPolicyUrl: { type: String, default: "", trim: true },
     productPageTemplate: { type: String, enum: ["balanced", "editorial", "compact"], default: "balanced", trim: true },
     productPageBreadcrumbStyle: { type: String, enum: ["minimal", "boutique", "editorial"], default: "minimal", trim: true },
-    productPageMediaLayout: { type: String, enum: ["thumbs_left", "thumbs_bottom", "clean"], default: "thumbs_left", trim: true },
+    productPageMediaLayout: { type: String, enum: ["thumbs_left", "thumbs_bottom", "clean", "grid"], default: "thumbs_left", trim: true },
     productPageImageFit: { type: String, enum: ["cover", "contain"], default: "cover", trim: true },
     productPageImageAspectRatio: { type: String, enum: ["portrait", "square", "landscape", "natural"], default: "portrait", trim: true },
     productPageZoomMode: { type: String, enum: ["hover", "click", "disabled"], default: "hover", trim: true },

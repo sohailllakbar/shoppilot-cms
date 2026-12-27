@@ -92,7 +92,7 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
               </div>
             </div>
 
-            <div className="mt-5">
+            <div className="mt-5 space-y-5">
               {options.map((option) => (
                 <ProductOptionSelector
                   key={option.id}

@@ -25,15 +25,15 @@ export function BackInStock({ product, options, selected }: { product: Product; 
   }, [isOpen]);
 
   if (hasVariants ? !soldOutVariants.length : !isAllSoldOut) return null;
-  if (answer) return <p role="status" className="mt-4 rounded-md bg-emerald-50 px-4 py-3 text-sm font-semibold leading-6 text-emerald-900">{answer}</p>;
+  if (answer) return <p role="status" className="mt-4 rounded-box bg-emerald-50 px-4 py-3 text-sm font-medium leading-6 text-emerald-900">{answer}</p>;
 
   if (!isOpen) {
     return isAllSoldOut ? (
-      <button type="button" onClick={() => setIsOpen(true)} className="mt-3 min-h-12 w-full rounded-full border border-brand-ink bg-white px-6 text-sm font-bold text-brand-ink hover:bg-brand hover:text-on-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+      <button type="button" onClick={() => setIsOpen(true)} className="btn btn-outline mt-2.5 w-full">
         Tell me when it is back
       </button>
     ) : (
-      <button type="button" onClick={() => setIsOpen(true)} className="mt-3 inline-flex min-h-11 items-center text-left text-sm font-semibold text-slate-950 underline underline-offset-4">
+      <button type="button" onClick={() => setIsOpen(true)} className="link-quiet mt-3 text-left underline">
         Is your choice sold out? We can tell you when it is back.
       </button>
     );
@@ -61,7 +61,7 @@ export function BackInStock({ product, options, selected }: { product: Product; 
   };
 
   return (
-    <form onSubmit={(event) => void submit(event)} aria-labelledby={`${id}-title`} className="mt-4 border border-slate-200 bg-white p-4 sm:p-5">
+    <form onSubmit={(event) => void submit(event)} aria-labelledby={`${id}-title`} className="mt-4 rounded-box border border-slate-200 bg-white p-4 sm:p-5">
       <h2 id={`${id}-title`} className="text-base font-semibold text-slate-950">Tell me when it is back</h2>
       <p className="mt-1 text-sm leading-6 text-slate-600">The store will send you a message on WhatsApp or call you. Nothing else.</p>
       <div ref={firstFieldRef} className="mt-4 space-y-4">
@@ -90,7 +90,7 @@ export function BackInStock({ product, options, selected }: { product: Product; 
         </Field>
       </div>
       {error ? <p role="alert" className="mt-3 text-sm font-semibold text-red-700">{error}</p> : null}
-      <button type="submit" disabled={isSending} className="mt-4 min-h-12 w-full rounded-full bg-brand px-6 text-sm font-bold text-on-brand hover:bg-brand-hover disabled:bg-slate-300">
+      <button type="submit" disabled={isSending} className="btn btn-primary mt-4 w-full">
         {isSending ? "Saving…" : "Tell me"}
       </button>
     </form>
