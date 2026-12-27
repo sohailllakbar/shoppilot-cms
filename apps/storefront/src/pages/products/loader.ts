@@ -21,7 +21,7 @@ export type CategoryListResponse = {
 
 export const fallbackSettings: Settings = {
   storeName: "Store",
-  storeTagline: "Curated products for everyday style",
+  storeTagline: "Good things, well chosen",
   currency: "PKR",
   currencySymbol: "PKR"
 };

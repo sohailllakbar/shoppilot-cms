@@ -30,7 +30,7 @@ export const recommendSplitStyles = (mood: PhotoMood): StyleRecommendation[] => 
   if (between(hue, 75, 170) && saturation > 0.12) add("sage_natural", "Green tones suit a natural look");
   if ((between(hue, 300, 360) || between(hue, 0, 40)) && luminance > 0.5 && saturation > 0.15 && saturation < 0.5) add("blush_boutique", "Soft warm tones suit blush");
   if (luminance > 0.62 && saturation < 0.3) add("minimal_clean", "A bright, light photo suits a clean look");
-  add("editorial_ivory", "A safe, elegant choice for most fashion photos");
+  add("editorial_ivory", "A safe, elegant choice for most photos");
   add("centered_statement", "A calm, centred statement");
 
   return picks.slice(0, 2);

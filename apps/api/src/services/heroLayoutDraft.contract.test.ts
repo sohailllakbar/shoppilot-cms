@@ -601,7 +601,7 @@ describe("Split mirror", () => {
     config.panels = [createDefaultWordsPanel("one"), createDefaultWordsPanel("two")];
 
     const written = await publishSplit(config);
-    expect(written).toMatchObject({ heroStyle: "split_layout", title: "Discover Elegant Fashion for Every Occasion" });
+    expect(written).toMatchObject({ heroStyle: "split_layout", title: "Good things, well chosen" });
     for (const key of ["sideImage", "sideImagePosition", "imageAlt", "imageFit"]) {
       expect(Object.keys(written), key).not.toContain(key);
     }

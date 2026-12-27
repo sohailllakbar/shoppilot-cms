@@ -17,7 +17,8 @@ export type KitProduct = {
   images: string[];
   tags: string[];
   sizes?: string[];
-  colors?: Array<[name: string, hex: string]>;
+  /** With its own photo, the product shows that one when a shopper touches the colour. */
+  colors?: Array<[name: string, hex: string, photo?: string]>;
   answers?: Record<string, KitAnswer>;
   /** Names of other products of the kit. */
   goesWith?: string[];

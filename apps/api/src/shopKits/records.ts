@@ -28,15 +28,19 @@ export const productFields = (kit: ShopKit, product: KitProduct, index: number, 
     [[]]
   );
   const variants = options.length
-    ? combinations.map((optionValues, position) => ({
-        id: optionValues.map((value) => value.valueId).join("-"),
-        title: optionValues.map((value) => value.valueLabel).join(" / "),
-        optionSignature: optionValues.map((value) => `${value.optionId}:${value.valueId}`).sort().join("|"),
-        optionValues,
-        sku: `${sku}-${index + 1}-${position + 1}`,
-        // The largest size is often gone first.
-        stock: position === combinations.length - 1 && combinations.length > 3 && index % 3 === 0 ? 0 : each
-      }))
+    ? combinations.map((optionValues, position) => {
+        const image = product.colors?.find(([name]) => optionValues.some((value) => value.optionId === "color" && value.valueLabel === name))?.[2];
+        return {
+          id: optionValues.map((value) => value.valueId).join("-"),
+          title: optionValues.map((value) => value.valueLabel).join(" / "),
+          optionSignature: optionValues.map((value) => `${value.optionId}:${value.valueId}`).sort().join("|"),
+          optionValues,
+          sku: `${sku}-${index + 1}-${position + 1}`,
+          // The largest size is often gone first.
+          stock: position === combinations.length - 1 && combinations.length > 3 && index % 3 === 0 ? 0 : each,
+          ...(image ? { image } : {})
+        };
+      })
     : [];
 
   return {

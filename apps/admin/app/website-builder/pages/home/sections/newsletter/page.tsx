@@ -382,13 +382,13 @@ export default function NewsletterSectionBuilderPage() {
                     <ChoiceCard
                       active={form.tone === "dark"}
                       title="Dark"
-                      description="High contrast luxury fashion feel."
+                      description="Dark, with a strong contrast."
                       onClick={() => updateForm("tone", "dark")}
                     />
                     <ChoiceCard
                       active={form.tone === "soft"}
                       title="Soft"
-                      description="Warm editorial fashion tone."
+                      description="Warm and quiet."
                       onClick={() => updateForm("tone", "soft")}
                     />
                     <ChoiceCard

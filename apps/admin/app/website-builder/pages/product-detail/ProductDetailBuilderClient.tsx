@@ -448,7 +448,7 @@ export function ProductDetailBuilderClient() {
                       <ToggleTile title="Show price" checked={form.productPageRelatedShowPrice} onChange={(value) => updateForm("productPageRelatedShowPrice", value)} />
                       <ToggleTile title="Show wishlist heart" checked={form.productPageRelatedShowWishlist} onChange={(value) => updateForm("productPageRelatedShowWishlist", value)} />
                     </div>
-                    <SupportNote>Same category is best for fashion outfits and accessories. Featured/latest are useful when a product has too few category matches.</SupportNote>
+                    <SupportNote>The same category is best for most shops. Featured/latest are useful when a product has too few category matches.</SupportNote>
                   </BuilderSection>
 
                   <BuilderSection id="mobile" active={activeSection === "mobile"} title="Mobile Experience" description="Keep the buying experience fast and touch-friendly on phones and tablets.">

@@ -59,7 +59,7 @@ export const defaultSettings = {
   headerCartEnabled: true,
   headerCartLabel: "Bag",
   announcementBarEnabled: true,
-  announcementText: "Free delivery over Rs 5,000. New season styles are live.",
+  announcementText: "",
   announcementLinkLabel: "Shop now",
   announcementLinkUrl: "/products",
   storeType: "clothes",

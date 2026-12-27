@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { createDefaultWordsPanel } from "../../../../packages/shared/src/heroSplit/defaults";
+import { createDefaultConfig } from "../../../../packages/shared/src/heroTextOverImage/defaults";
 import { storeLooks } from "../../../../packages/shared/src/storeLook";
 import { cardFact, defaultStoreTypeId, isColourName, storeType, storeTypes } from "../../../../packages/shared/src/storeTypes";
 import { startersFor } from "../../../admin/app/categories/[id]/size-chart/chartGrid";
@@ -7,6 +9,7 @@ import { storeTypeIds } from "../models/settings.model.js";
 import { buildCatalogFilters } from "../utils/catalog-filters.js";
 import { updateSettingsSchema } from "../validations/settings.validation.js";
 import { createProductSchema } from "../validators/product.validation.js";
+import { defaultHero } from "./heroSection.service.js";
 import { productCopyPrompt } from "./productAi.service.js";
 import { defaultSettings } from "./settings.service.js";
 
@@ -59,6 +62,12 @@ describe("the kinds of stores", () => {
 
   it("never talks about clothes in another shop", () => {
     for (const type of storeTypes.filter(({ id }) => id !== "clothes")) expect(words(type), type.id).not.toMatch(/fabric|dress|\bsuit|shirt|sleeve|stitch|lawn|fashion/i);
+  });
+
+  it("starts every shop with words that fit what it sells", () => {
+    const { storeName, storeTagline, storeDescription, metaTitle, metaDescription, announcementText } = defaultSettings;
+    const first = [createDefaultConfig().content, createDefaultWordsPanel().content, defaultHero("home"), { storeName, storeTagline, storeDescription, metaTitle, metaDescription, announcementText }];
+    expect(JSON.stringify(first)).not.toMatch(/fashion|clothing|wardrobe|outfit|occasion wear|styles|free delivery/i);
   });
 
   it("does not let the AI promise what a shop must not promise", () => {

@@ -79,7 +79,7 @@ export const heroFontLabels: Record<HeroFontFamily, string> = {
   sans: "Clean sans (system)",
   playfair: "Playfair Display — editorial serif",
   cormorant: "Cormorant Garamond — luxury serif",
-  bodoni: "Bodoni Moda — high fashion",
+  bodoni: "Bodoni Moda — tall and elegant",
   inter: "Inter — modern sans",
   montserrat: "Montserrat — bold sans",
   dm_sans: "DM Sans — soft sans"

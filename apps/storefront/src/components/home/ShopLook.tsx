@@ -7,7 +7,7 @@ import { ProductCard } from "../ProductCard";
 import { openQuickAdd } from "../quickAddEvents";
 import { StorePhoto, WidePhoto } from "../StorePhoto";
 
-/** One photo of a complete outfit, with a dot on each piece and the pieces beside it. */
+/** One photo with several products, a dot on each of them and the products beside it. */
 export function ShopLook({ section, heading, currency }: { section: PageSection; heading: ReactNode; currency: string }) {
   const [openId, setOpenId] = useState("");
   const products = section.linkedProducts;

@@ -180,7 +180,7 @@ const previewFallbackCategories: Category[] = [
     _id: "preview-women",
     name: "Women",
     slug: "women",
-    description: "Fashion category",
+    description: "Sample category",
     image: "",
     isActive: true,
     sortOrder: 1,
@@ -191,7 +191,7 @@ const previewFallbackCategories: Category[] = [
     _id: "preview-men",
     name: "Men",
     slug: "men",
-    description: "Fashion category",
+    description: "Sample category",
     image: "",
     isActive: true,
     sortOrder: 2,
@@ -202,7 +202,7 @@ const previewFallbackCategories: Category[] = [
     _id: "preview-kids",
     name: "Kids",
     slug: "kids",
-    description: "Fashion category",
+    description: "Sample category",
     image: "",
     isActive: true,
     sortOrder: 3,
@@ -564,7 +564,7 @@ export default function HomeCategoriesSectionPage() {
                   <div className="mt-4 grid gap-3 lg:grid-cols-2">
                     <ToggleCard
                       title="Show subtitle"
-                      description="Hide this for a cleaner premium fashion homepage."
+                      description="Hide this for a calmer home page."
                       checked={form.showDescription}
                       onChange={(value) => updateForm("showDescription", value)}
                     />
