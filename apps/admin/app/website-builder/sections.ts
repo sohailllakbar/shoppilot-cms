@@ -21,7 +21,7 @@ export const sectionKinds: Record<Exclude<PageSectionType, "hero">, SectionKind>
   before_after: { name: "Before and after", about: "Two photos with a line to pull from one to the other", editor: `${builders}/before-and-after` },
   story: { name: "Your story", about: "A large photo beside your own words", editor: `${builders}/story` },
   content: { name: "Text", about: "Your own words" },
-  faqs: { name: "Questions and answers", about: "A title and a short text" }
+  faqs: { name: "Questions and answers", about: "The first questions of your list. Each opens with a tap", editor: `${builders}/questions`, single: true }
 };
 
 const productSources: Partial<Record<PageSection["dataSource"], string>> = {

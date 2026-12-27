@@ -35,7 +35,7 @@ export const getWishlist = async (userId: string) => {
     .populate({
       path: "product",
       match: { isActive: true },
-      select: "name slug price discountPrice images stock isActive sizes colors options variants personalText saleLabel category"
+      select: "name slug price discountPrice images stock isActive sizes colors options variants personalText attributes saleLabel category"
     })
     .sort({ createdAt: -1 });
   const wishlist = saved.filter((item) => item.product);

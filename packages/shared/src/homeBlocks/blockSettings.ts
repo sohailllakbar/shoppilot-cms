@@ -2,7 +2,7 @@ import { emptyLink } from "../heroCore/links";
 import type { HeroLink } from "../heroCore/types";
 
 /**
- * The settings of four blocks of the home page, read with care: whatever was saved, the store and the
+ * The settings of some blocks of the home page, read with care: whatever was saved, the store and the
  * admin's form get something they can draw.
  */
 const record = (value: unknown) => (value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {});
@@ -83,4 +83,18 @@ export const readStory = (settings: unknown): StorySettings => {
     link: readLink(link),
     facts: list(facts, mostFacts).map((fact) => ({ big: text(fact.big), small: text(fact.small) }))
   };
+};
+
+export type QuestionsSettings = { most: number; topic: string };
+export const mostQuestions = 12;
+
+export const readQuestions = (settings: unknown): QuestionsSettings => {
+  const { most, topic } = record(settings);
+  return { most: typeof most === "number" && Number.isFinite(most) ? Math.min(mostQuestions, Math.max(2, Math.round(most))) : 6, topic: text(topic) };
+};
+
+/** The questions this block shows, and whether the shop has more of them. */
+export const questionsOf = <Faq extends { category?: string }>(faqs: Faq[], { most, topic }: QuestionsSettings) => {
+  const shown = faqs.filter((faq) => !topic || faq.category === topic).slice(0, most);
+  return { shown, hasMore: faqs.length > shown.length };
 };

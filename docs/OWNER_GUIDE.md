@@ -110,6 +110,7 @@ Under **Add a part** you find more:
 | **Shop by category**, **Shop by collection** | Photo tiles that lead people to the right place |
 | **Promotional banner** | A sale or a new season |
 | **Customer reviews** | What happy customers wrote |
+| **Questions and answers** | The first questions of your list. A shopper who knows is a shopper who buys. |
 | **Newsletter sign-up** | Customers leave their email |
 
 **Less is more.** A hero, new arrivals, categories and one more part are enough for a start.

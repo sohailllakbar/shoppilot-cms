@@ -2,6 +2,7 @@ import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import express from "express";
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import { onSaleFilter } from "../utils/catalog-filters.js";
 
 /** The storefront's home page question: which sections to show, with which products, and which types the owner has ever saved. */
 const asked: Record<string, unknown> = {};
@@ -24,6 +25,13 @@ vi.mock("../models/pageSection.model.js", async (original) => ({
 
 const [first, second, third] = ["a", "b", "c"].map((letter) => letter.repeat(24)) as [string, string, string];
 
+const facts = [{ key: "material", type: "text", value: "Sterling silver" }, { key: "ingredients", type: "textarea", value: "A very long list" }];
+/** Enough of a product record: it can be read, and one field can be set. */
+const aProduct = (_id: string, name: string) => {
+  const product: Record<string, unknown> = { _id, name, attributes: facts };
+  return Object.defineProperty(product, "set", { value: (field: string, value: unknown) => (product[field] = value), enumerable: false });
+};
+
 vi.mock("../models/product.model.js", async (original) => ({
   ...(await original<object>()),
   ProductModel: {
@@ -34,7 +42,7 @@ vi.mock("../models/product.model.js", async (original) => ({
             limit: async (limit: number) => {
               productQuestions.push({ filter, limit, sort });
               if (filter.isFeatured) return [];
-              return [{ _id: first, name: "First" }, { _id: second, name: "Second" }];
+              return [aProduct(first, "First"), aProduct(second, "Second")];
             }
           })
         })
@@ -65,7 +73,7 @@ beforeEach(() => {
   productQuestions = [];
 });
 
-type Answer = { sections: { linkedProducts: { name: string }[]; tabs?: { label: string; categorySlug: string; products: unknown[] }[] }[]; savedTypes: string[] };
+type Answer = { sections: { linkedProducts: { name: string; attributes: { key: string }[] }[]; tabs?: { label: string; categorySlug: string; products: unknown[] }[] }[]; savedTypes: string[] };
 const ask = async () => ((await (await fetch(`${base}/api/page-sections/active?pageKey=HOME`)).json()) as { data: Answer }).data;
 
 it("gives only visible sections, and names hidden types too", async () => {
@@ -96,6 +104,10 @@ it("looks for sale and category products in the whole shop, not only in the newe
   const answer = await ask();
 
   expect(answer.sections.map((section) => section.linkedProducts.length)).toEqual([2, 2]);
+  // A card shows a short fact. The long texts stay on the product page.
+  expect(answer.sections[0]?.linkedProducts[0]?.attributes.map(({ key }) => key)).toEqual(["material"]);
+  // "New" on a product does not make it cheaper.
+  expect(productQuestions[1]?.filter).toEqual({ ...onSaleFilter(), isActive: true });
   expect(productQuestions.map(({ filter, limit }) => [filter.category ?? "sale", filter.isActive, limit])).toEqual([[third, true, 12], ["sale", true, 36]]);
 });
 

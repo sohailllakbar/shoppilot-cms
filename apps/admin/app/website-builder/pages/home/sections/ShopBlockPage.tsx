@@ -18,7 +18,7 @@ import { sectionKinds } from "../../../sections";
 import type { PageSection, PageSectionDetailResponse, PageSectionListResponse } from "../../../types";
 
 type Words = { title: string; subtitle: string; description: string; isActive: boolean };
-type ShopBlockType = "shop_look" | "product_tabs" | "shop_videos" | "promise_line" | "need_links" | "before_after" | "story";
+type ShopBlockType = "shop_look" | "product_tabs" | "shop_videos" | "promise_line" | "need_links" | "before_after" | "story" | "faqs";
 type Device = "mobile" | "tablet" | "desktop";
 type Change<Form> = (change: Partial<Form> | ((form: Form) => Partial<Form>)) => void;
 

@@ -161,6 +161,8 @@ export const fallbackSettings: Settings = {
   copyrightText: ""
 };
 
+export type Question = { _id: string; question: string; answer: string; category: string };
+
 export type HomeLoaderData = {
   settingsResponse: SettingsResponse;
   categoriesData: { items: Category[] };
@@ -171,6 +173,8 @@ export type HomeLoaderData = {
   sectionsData: { sections: PageSection[]; savedTypes?: string[] };
   heroData: { hero: PublicHero | null };
   testimonialsData: { reviews: Testimonial[] };
+  /** Only when the page has the part for them. */
+  questions: Question[];
 };
 
 export async function homeLoader(): Promise<HomeLoaderData> {
@@ -185,5 +189,8 @@ export async function homeLoader(): Promise<HomeLoaderData> {
     fetchStorefrontApi<{ reviews: Testimonial[] }>("/api/reviews/testimonials?limit=6", { reviews: [] })
   ]);
 
-  return { settingsResponse, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData };
+  const hasQuestions = sectionsData.sections.some((section) => section.type === "faqs");
+  const { faqs: questions } = hasQuestions ? await fetchStorefrontApi<{ faqs: Question[] }>("/api/faqs/active?limit=100", { faqs: [] }) : { faqs: [] };
+
+  return { settingsResponse, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData, questions };
 }

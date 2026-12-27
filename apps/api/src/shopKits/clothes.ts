@@ -1,5 +1,5 @@
 import { photoHero } from "./heroes.js";
-import { categories, closeUp, collections, needs, newest, newsletter, onSale, photo, promises, reviews, shopTheLook, story, toCategory, toCollection, toPage } from "./parts.js";
+import { categories, closeUp, collections, needs, newest, newsletter, onSale, photo, promises, questions, reviews, shopTheLook, story, toCategory, toCollection, toPage } from "./parts.js";
 import type { ShopKit } from "./types.js";
 
 const wear = ["S", "M", "L", "XL"];
@@ -79,6 +79,7 @@ export const clothes: ShopKit = {
     story({ title: "Clothes that you keep", subtitle: "Our story", text: "We choose every piece by hand: festive sets for the big evenings, and simple clothes for all the other days.\n\nWhat we would not wear ourselves, we do not sell.", image: photo("1617627143750-d86bc21e42bb"), button: "Read more about us", link: toPage("About us") }),
     collections("Collections"),
     reviews("What customers say"),
+    questions("Good to know"),
     newsletter("New pieces, before everybody else", "One short email from time to time. No more.")
   ],
   pages: [

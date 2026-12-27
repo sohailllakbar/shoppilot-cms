@@ -1,5 +1,5 @@
-import { readBeforeAfter, readNeedLinks, readPromiseLine, readStory, standardHomeSections } from "@shoppilot/shared";
-import { BeforeAfter, NeedLinks, NewsletterBand, PhotoLinks, PromiseLine, PromoBanner, ReviewWall, SectionHeading, Story } from "@shoppilot/shared/react";
+import { questionsOf, readBeforeAfter, readNeedLinks, readPromiseLine, readQuestions, readStory, standardHomeSections } from "@shoppilot/shared";
+import { BeforeAfter, NeedLinks, NewsletterBand, PhotoLinks, PromiseLine, PromoBanner, Questions, ReviewWall, SectionHeading, Story } from "@shoppilot/shared/react";
 import type { ReactNode } from "react";
 import { Link, useLoaderData } from "react-router-dom";
 import { HeroSection, hasMainHeading } from "../../components/HeroSection";
@@ -8,7 +8,7 @@ import { ProductCard } from "../../components/ProductCard";
 import { ProductRowCarousel } from "../../components/ProductRowCarousel";
 import { WidePhoto } from "../../components/StorePhoto";
 import { paymentOptions, productImage, shopEmail, type Category, type Collection, type Product } from "../../lib/storefront";
-import { fallbackSettings, type HomeLoaderData, type PageSection, type Settings, type Testimonial } from "./loader";
+import { fallbackSettings, type HomeLoaderData, type PageSection, type Question, type Settings, type Testimonial } from "./loader";
 import { standardSections } from "./standardSections";
 import { ProductTabs } from "../../components/home/ProductTabs";
 import { ShopLook } from "../../components/home/ShopLook";
@@ -18,7 +18,7 @@ import { renderRouterLink } from "../../components/renderRouterLink";
 const formatMoney = (value: number, settings: Settings) => `${settings.currencySymbol || settings.currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 
 export default function HomePage() {
-  const { settingsResponse, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData } = useLoaderData() as HomeLoaderData;
+  const { settingsResponse, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData, questions } = useLoaderData() as HomeLoaderData;
 
   const settings = { ...fallbackSettings, ...settingsResponse.settings };
   const latestProducts = productsData.items;
@@ -43,7 +43,7 @@ export default function HomePage() {
       {hasMainHeading(heroData.hero) ? null : <h1 className="sr-only">{settings.storeName}</h1>}
       <HeroSection hero={heroData.hero} />
       {sections.map((section) => (
-        <DynamicSection key={section._id} section={section} settings={settings} categories={categories} collections={collections} products={products} latestProducts={latestProducts} featuredProducts={featuredProducts} testimonials={testimonials} />
+        <DynamicSection key={section._id} section={section} settings={settings} categories={categories} collections={collections} products={products} latestProducts={latestProducts} featuredProducts={featuredProducts} testimonials={testimonials} questions={questions} />
       ))}
       <ServiceStrip settings={settings} />
     </div>
@@ -56,13 +56,18 @@ const shopBlocks = {
   shop_videos: [ShopVideos, "Watch & Shop"]
 } as const;
 
-function DynamicSection({ section, settings, categories, collections, products, latestProducts, featuredProducts, testimonials }: { section: PageSection; settings: Settings; categories: Category[]; collections: Collection[]; products: Product[]; latestProducts: Product[]; featuredProducts: Product[]; testimonials: Testimonial[] }) {
+function DynamicSection({ section, settings, categories, collections, products, latestProducts, featuredProducts, testimonials, questions }: { section: PageSection; settings: Settings; categories: Category[]; collections: Collection[]; products: Product[]; latestProducts: Product[]; featuredProducts: Product[]; testimonials: Testimonial[]; questions: Question[] }) {
   if (section.type === "promise_line") return <PromiseLine {...readPromiseLine(section.settings)} />;
   if (section.type === "need_links") return <NeedLinks {...readNeedLinks(section.settings)} heading={wordsOf(section, "What are you looking for?")} renderLink={renderRouterLink} />;
   if (section.type === "before_after") return <BeforeAfter {...readBeforeAfter(section.settings)} heading={wordsOf(section, "See the difference")} />;
   if (section.type === "story") {
     const { eyebrow, title } = wordsOf(section, "Our story");
     return <Story {...readStory(section.settings)} eyebrow={eyebrow} title={title} text={section.description ?? ""} image={section.image} buttonText={section.buttonText} renderLink={renderRouterLink} />;
+  }
+
+  if (section.type === "faqs") {
+    const { shown, hasMore } = questionsOf(questions, readQuestions(section.settings));
+    return <Questions heading={wordsOf(section, "Questions and answers")} items={shown.map(({ _id, question, answer }) => ({ id: _id, question, answer }))} allHref={hasMore ? "/faqs" : undefined} renderLink={renderRouterLink} />;
   }
 
   if (section.type === "category_grid" || section.type === "collection_grid") {
@@ -214,7 +219,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
 
   return (
     <section className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
-      <SectionHeading eyebrow={section.subtitle} title={section.title || (section.type === "faqs" ? "Questions and answers" : "About us")} align="center" />
+      <SectionHeading eyebrow={section.subtitle} title={section.title || "About us"} align="center" />
       {section.image ? <WidePhoto src={section.image} sizes="(min-width: 960px) 850px, 95vw" alt="" loading="lazy" decoding="async" className="mt-8 aspect-[16/9] w-full rounded-photo object-cover" /> : null}
       {section.description ? <p className="mx-auto mt-6 max-w-2xl whitespace-pre-wrap text-[15px] leading-7 text-slate-700">{section.description}</p> : null}
       {section.buttonText && section.buttonLink ? (
