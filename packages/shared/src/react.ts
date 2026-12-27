@@ -8,3 +8,7 @@ export { BannerHero, type BannerHeroProps } from "./heroBanner/BannerHero";
 export { SliderHero, type SliderHeroProps } from "./heroSlider/SliderHero";
 export { AnnouncementBar, labelColour, type AnnouncementBarItem, type AnnouncementBarSettings, type AnnouncementBarStyle } from "./announcementBar/AnnouncementBar";
 export { PromoBanner, type PromoBannerLayout, type PromoBannerProps } from "./promoBanner/PromoBanner";
+export { SectionHeading, type SectionHeadingProps } from "./homeBlocks/SectionHeading";
+export { PhotoLinks, type PhotoLinksItem, type PhotoLinksLook } from "./homeBlocks/PhotoLinks";
+export { ReviewWall, type ReviewWallItem, type ReviewWallLook } from "./homeBlocks/ReviewWall";
+export { NewsletterBand, type NewsletterBandProps } from "./homeBlocks/NewsletterBand";

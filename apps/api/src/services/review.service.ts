@@ -211,16 +211,16 @@ export const listReviews = async (query: ListReviewsQuery) => {
 };
 
 export const listPublicTestimonials = async (query: ListPublicTestimonialsQuery) => {
-  const reviews = await ReviewModel.find({
-    status: "approved",
-    isFeatured: true
-  })
-    .select(publicReviewFields)
-    .populate("product", "name slug images")
-    .sort({ createdAt: -1 })
-    .limit(query.limit);
+  const read = (filter: QueryFilter<Review>) =>
+    ReviewModel.find({ status: "approved", ...filter })
+      .select(publicReviewFields)
+      .populate("product", "name slug images")
+      .sort({ createdAt: -1 })
+      .limit(query.limit);
 
-  return { reviews };
+  const chosen = await read({ isFeatured: true });
+  // Until the owner chooses some, the newest good ones with words speak for the shop.
+  return { reviews: chosen.length ? chosen : await read({ rating: { $gte: 4 }, comment: { $nin: ["", null] } }) };
 };
 
 export const listReviewsByProduct = async (productId: string, query: ListProductReviewsQuery) => {

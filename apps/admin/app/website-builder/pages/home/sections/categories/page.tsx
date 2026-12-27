@@ -26,6 +26,7 @@ import type {
   PageSectionListResponse,
 } from "../../../../../website-builder/types";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
+import { PhotoLinksPreview } from "../../../../SectionPreviews";
 import { StandardSectionNote } from "../../../../StandardSectionNote";
 
 type TitleDisplayMode = "hidden" | "always" | "hover";
@@ -100,7 +101,7 @@ type Preset = {
 const emptyForm: CategorySectionForm = {
   isActive: true,
   title: "Shop by Category",
-  subtitle: "Shop the edit",
+  subtitle: "",
   description: "",
   showDescription: false,
   buttonText: "Shop Now",
@@ -123,26 +124,26 @@ const emptyForm: CategorySectionForm = {
 const stylePresets: Preset[] = [
   {
     id: "editorial",
-    title: "Premium Fashion",
-    description: "Large image-first cards with a clean shop button.",
-    note: "Best for homepage impact",
+    title: "Name and button",
+    description: "The category name and a clear button on the photo.",
+    note: "Best for most shops",
     values: {
       cardStyle: "editorial",
-      titleDisplayMode: "hidden",
+      titleDisplayMode: "always",
       overlayStrength: "medium",
       borderRadius: "medium",
       aspectRatio: "4/5",
       sectionWidth: "full",
       gridGap: "normal",
       desktopColumns: "3",
-      mobileColumns: "1",
+      mobileColumns: "2",
     },
   },
   {
     id: "boutique",
-    title: "Clean Boutique",
-    description: "Visible category names with a softer boutique look.",
-    note: "Best for clear navigation",
+    title: "Name below the photo",
+    description: "Nothing covers the photo. Soft corners and more space.",
+    note: "Best for photos with a lot to see",
     values: {
       cardStyle: "boutique",
       titleDisplayMode: "always",
@@ -152,24 +153,24 @@ const stylePresets: Preset[] = [
       sectionWidth: "wide",
       gridGap: "spacious",
       desktopColumns: "3",
-      mobileColumns: "1",
+      mobileColumns: "2",
     },
   },
   {
     id: "minimal",
-    title: "Minimal Editorial",
-    description: "Quiet, high-end tiles with light text treatment.",
-    note: "Best for luxury styling",
+    title: "Quiet",
+    description: "The name and a thin line of text on the photo, no button.",
+    note: "Best for a calm, elegant shop",
     values: {
       cardStyle: "minimal",
-      titleDisplayMode: "hover",
+      titleDisplayMode: "always",
       overlayStrength: "light",
       borderRadius: "small",
       aspectRatio: "4/5",
       sectionWidth: "contained",
       gridGap: "compact",
       desktopColumns: "3",
-      mobileColumns: "1",
+      mobileColumns: "2",
     },
   },
 ];
@@ -223,7 +224,7 @@ const formFromSection = (section: PageSection): CategorySectionForm => {
   return {
     isActive: section.isActive,
     title: section.title || emptyForm.title,
-    subtitle: section.subtitle || emptyForm.subtitle,
+    subtitle: section.subtitle ?? "",
     description: section.description,
     showDescription: firstBoolean(settings.showDescription, false),
     buttonText: section.buttonText || emptyForm.buttonText,
@@ -231,10 +232,10 @@ const formFromSection = (section: PageSection): CategorySectionForm => {
     titleDisplayMode: oneOf(
       settings.titleDisplayMode,
       ["hidden", "always", "hover"] as const,
-      "hidden",
+      "always",
     ),
     desktopColumns: oneOf(settings.desktopColumns, ["2", "3", "4"] as const, "3"),
-    mobileColumns: oneOf(settings.mobileColumns, ["1", "2"] as const, "1"),
+    mobileColumns: oneOf(settings.mobileColumns, ["1", "2"] as const, "2"),
     aspectRatio: oneOf(settings.aspectRatio, ["4/5", "3/4", "1/1", "4/3"] as const, "4/5"),
     overlayStrength: oneOf(
       settings.overlayStrength,
@@ -312,9 +313,13 @@ export default function HomeCategoriesSectionPage() {
         .sort((first, second) => first.sortOrder - second.sortOrder),
     [categories],
   );
-  const previewCategories = activeCategories.length
-    ? activeCategories.slice(0, 6)
-    : previewFallbackCategories;
+  // The store shows the first eight, and leaves out a category with nothing to look at.
+  const firstCategories = activeCategories.slice(0, 8);
+  const leftOut = firstCategories.filter((category) => !category.coverImage);
+  const previewCategories =
+    firstCategories.length > leftOut.length
+      ? firstCategories.filter((category) => category.coverImage)
+      : previewFallbackCategories;
   const editorStepIndex = editorSteps.findIndex((step) => step.value === editorStep);
 
   const loadSection = async () => {
@@ -537,7 +542,7 @@ export default function HomeCategoriesSectionPage() {
                       label="Small label"
                       value={form.subtitle}
                       onChange={(value) => updateForm("subtitle", value)}
-                      helper="Example: Shop the edit"
+                      helper="A few words above the title. Can stay empty."
                     />
                     <Input
                       label="Button text"
@@ -818,7 +823,18 @@ export default function HomeCategoriesSectionPage() {
                 </div>
 
                 <div className="bg-zinc-950 p-4 sm:p-5">
-                  <Preview form={form} categories={previewCategories} device={previewDevice} />
+                  <PhotoLinksPreview
+                    device={previewDevice}
+                    heading={{ eyebrow: form.subtitle.trim(), title: form.title.trim() || "Shop by Category", description: form.showDescription ? form.description.trim() : undefined, align: form.headingAlign }}
+                    items={previewCategories.map((category) => ({ id: category._id, name: category.name, href: "#", image: category.coverImage || category.image }))}
+                    look={form}
+                    buttonText={form.buttonText}
+                  />
+                  {leftOut.length ? (
+                    <p className="mt-3 text-sm leading-6 text-zinc-400">
+                      Not shown yet: {leftOut.map((category) => category.name).join(", ")}. A category appears here as soon as it has a photo or a product.
+                    </p>
+                  ) : null}
                 </div>
               </section>
             </aside>
@@ -1082,182 +1098,3 @@ function DeviceButton({
   );
 }
 
-function Preview({
-  form,
-  categories,
-  device,
-}: {
-  form: CategorySectionForm;
-  categories: Category[];
-  device: PreviewDevice;
-}) {
-  const headingClass = form.headingAlign === "center" ? "text-center" : "text-left";
-  const deviceClass =
-    device === "mobile"
-      ? "mx-auto max-w-[330px]"
-      : device === "tablet"
-        ? "mx-auto max-w-[560px]"
-        : "max-w-full";
-  const gridClass =
-    device === "mobile"
-      ? form.mobileColumns === "2"
-        ? "grid-cols-2"
-        : "grid-cols-1"
-      : device === "tablet"
-        ? "grid-cols-2"
-        : form.desktopColumns === "2"
-          ? "grid-cols-2"
-          : form.desktopColumns === "4"
-            ? "grid-cols-4"
-            : "grid-cols-3";
-  const gapClass =
-    form.gridGap === "compact" ? "gap-2" : form.gridGap === "spacious" ? "gap-4" : "gap-3";
-
-  return (
-    <div
-      className={`overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 shadow-2xl transition-all duration-300 ${deviceClass}`}
-    >
-      <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-950 px-3 py-2">
-        <div className="flex gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-red-400/70" />
-          <span className="h-2 w-2 rounded-full bg-amber-400/70" />
-          <span className="h-2 w-2 rounded-full bg-emerald-400/70" />
-        </div>
-        <span className="font-admin-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
-          {device} storefront
-        </span>
-      </div>
-      <section className="bg-white p-4">
-        <div className={headingClass}>
-          {form.subtitle ? (
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
-              {form.subtitle}
-            </p>
-          ) : null}
-          <h3 className="mt-1.5 font-serif text-2xl font-semibold tracking-normal text-slate-950">
-            {form.title || "Shop by Category"}
-          </h3>
-          {form.description && form.showDescription ? (
-            <p
-              className={`mt-2 text-xs leading-5 text-slate-500 ${form.headingAlign === "center" ? "mx-auto max-w-sm" : ""}`}
-            >
-              {form.description}
-            </p>
-          ) : null}
-        </div>
-
-        <div className={`mt-5 grid ${gridClass} ${gapClass}`}>
-          {categories.map((category) => (
-            <PreviewCard key={category._id} category={category} form={form} device={device} />
-          ))}
-        </div>
-      </section>
-      <div className="flex flex-wrap gap-2 border-t border-zinc-800 bg-zinc-950 px-3 py-2">
-        <PreviewMeta value={form.cardStyle} />
-        <PreviewMeta
-          value={`${device === "mobile" ? form.mobileColumns : form.desktopColumns} columns`}
-        />
-        <PreviewMeta value={form.aspectRatio} />
-        <PreviewMeta value={form.titleDisplayMode} />
-      </div>
-    </div>
-  );
-}
-
-function PreviewMeta({ value }: { value: string }) {
-  return (
-    <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2 py-1 font-admin-mono text-[9px] font-semibold uppercase tracking-wider text-zinc-500">
-      {value}
-    </span>
-  );
-}
-
-function PreviewCard({
-  category,
-  form,
-  device,
-}: {
-  category: Category;
-  form: CategorySectionForm;
-  device: PreviewDevice;
-}) {
-  const aspectClass =
-    form.aspectRatio === "3/4"
-      ? "aspect-[3/4]"
-      : form.aspectRatio === "1/1"
-        ? "aspect-square"
-        : form.aspectRatio === "4/3"
-          ? "aspect-[4/3]"
-          : "aspect-[4/5]";
-  const radiusClass =
-    form.borderRadius === "small"
-      ? "rounded-md"
-      : form.borderRadius === "large"
-        ? "rounded-2xl"
-        : "rounded-xl";
-  const overlayClass =
-    form.overlayStrength === "dark"
-      ? "from-black/85 via-black/25"
-      : form.overlayStrength === "light"
-        ? "from-black/45 via-black/5"
-        : "from-black/70 via-black/10";
-  const showTitle =
-    device === "mobile" || form.cardStyle === "boutique" || form.titleDisplayMode !== "hidden";
-  const isMinimal = form.cardStyle === "minimal";
-  const isEditorial = form.cardStyle === "editorial";
-  const position =
-    form.imageFocalPoint === "top"
-      ? "center top"
-      : form.imageFocalPoint === "bottom"
-        ? "center bottom"
-        : form.imageFocalPoint === "left"
-          ? "left center"
-          : form.imageFocalPoint === "right"
-            ? "right center"
-            : "center center";
-  const compactText = device === "mobile" ? "text-sm" : "text-base";
-
-  return (
-    <Link
-      href={`/categories/${category.slug}`}
-      className={`group relative block overflow-hidden ${radiusClass} ${aspectClass} bg-slate-100`}
-    >
-      {category.image ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={category.image}
-          alt={category.name}
-          className={`h-full w-full transition duration-700 group-hover:scale-105 ${form.imageFit === "contain" ? "object-contain" : "object-cover"}`}
-          style={{ objectPosition: position }}
-        />
-      ) : (
-        <div className="grid h-full place-items-center bg-gradient-to-br from-slate-100 to-slate-200 text-xs font-bold uppercase tracking-wide text-slate-400">
-          Category image
-        </div>
-      )}
-
-      <div
-        className={`absolute inset-0 bg-gradient-to-t ${overlayClass} to-transparent opacity-100 transition ${isMinimal ? "group-hover:opacity-90" : ""}`}
-      />
-
-      {showTitle ? (
-        <div
-          className={`absolute inset-x-0 bottom-0 p-3 text-white transition ${device !== "mobile" && form.titleDisplayMode === "hover" && form.cardStyle !== "boutique" ? "translate-y-2 opacity-0 group-hover:translate-y-0 group-hover:opacity-100" : ""}`}
-        >
-          <p className={`font-semibold leading-tight ${compactText}`}>{category.name}</p>
-          {form.showButton ? (
-            <span
-              className={`mt-2 inline-flex border border-white/40 px-3 py-1 text-[10px] font-bold uppercase tracking-wide ${isEditorial ? "bg-white text-slate-950" : "text-white"}`}
-            >
-              {form.buttonText || "Shop Now"}
-            </span>
-          ) : null}
-        </div>
-      ) : form.showButton ? (
-        <span className="absolute bottom-3 left-3 inline-flex border border-white/40 bg-white px-3 py-1 text-[10px] font-bold uppercase tracking-wide text-slate-950 opacity-0 transition group-hover:opacity-100">
-          {form.buttonText || "Shop Now"}
-        </span>
-      ) : null}
-    </Link>
-  );
-}

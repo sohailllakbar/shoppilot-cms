@@ -697,10 +697,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
                 <ProductCard
                   product={item}
                   currency={currency}
-                  presentation="editorial"
                   compact
-                  showDescription={false}
-                  showStock={false}
                   showSwatches={false}
                   showPrice={settings.productPageRelatedShowPrice !== false}
                   showWishlist={settings.productPageRelatedShowWishlist !== false}

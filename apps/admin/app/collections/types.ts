@@ -8,6 +8,8 @@ export type Collection = {
   slug: string;
   description: string;
   image: string;
+  /** Its own photo, or a photo of one of its products. Only in lists. */
+  coverImage?: string;
   mobileImage: string;
   sourceType: CollectionSourceType;
   linkedCategory: string | { _id: string; name: string; slug: string } | null;

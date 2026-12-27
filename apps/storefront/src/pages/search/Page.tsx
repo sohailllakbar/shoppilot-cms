@@ -57,7 +57,7 @@ function SearchStart({ products, categories, currency }: { products: Product[]; 
             <Link to="/products" className="inline-flex min-h-11 items-center text-sm font-bold text-slate-950 underline underline-offset-4">View all</Link>
           </div>
           <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 sm:gap-y-10 md:grid-cols-3 xl:grid-cols-4">
-            {products.map((product) => <ProductCard key={product._id} product={product} currency={currency} presentation="editorial" showDescription={false} showStock={false} />)}
+            {products.map((product) => <ProductCard key={product._id} product={product} currency={currency} />)}
           </div>
         </section>
       ) : null}

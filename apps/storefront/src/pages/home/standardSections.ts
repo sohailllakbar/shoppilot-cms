@@ -19,40 +19,40 @@ export const standardSections: Record<StandardHomeSection, PageSection> = {
     _id: "standard-home-categories",
     type: "category_grid",
     title: "Shop by Category",
-    subtitle: "Shop the edit",
+    subtitle: "",
     buttonText: "Shop Now",
     dataSource: "categories",
     layout: "grid",
     sortOrder: standardHomeSectionPlace.category_grid,
-    settings: { titleDisplayMode: "always", desktopColumns: "3", mobileColumns: "2", headingAlign: "center" }
+    settings: { titleDisplayMode: "always", desktopColumns: "4", mobileColumns: "2", headingAlign: "center", cardStyle: "minimal" }
   },
   product_grid: {
     ...base,
     _id: "standard-home-new-arrivals",
     type: "product_grid",
     title: "New Arrivals",
-    subtitle: "Fresh picks",
+    subtitle: "",
     buttonText: "View all",
     buttonLink: "/products",
     dataSource: "latest_products",
     layout: "carousel",
     sortOrder: standardHomeSectionPlace.product_grid,
-    settings: { cardDensity: "editorial", desktopColumns: "4", mobileColumns: "2", headingAlign: "center", showWishlist: true }
+    settings: { cardDensity: "editorial", desktopColumns: "4", mobileColumns: "2", headingAlign: "center", showWishlist: true, showQuickAdd: true, carouselRows: "1" }
   },
   reviews: {
     ...base,
     _id: "standard-home-reviews",
     type: "reviews",
-    title: "Style Customers Trust",
-    subtitle: "Verified reviews",
-    description: "Real feedback from shoppers who chose the latest fashion picks.",
+    title: "What our customers say",
+    subtitle: "",
+    description: "",
     dataSource: "reviews",
     layout: "grid",
     sortOrder: standardHomeSectionPlace.reviews,
     settings: {
-      testimonialLayout: "editorial",
+      testimonialLayout: "cards",
       testimonialLimit: 6,
-      testimonialMotion: "showcase",
+      testimonialMotion: "float",
       testimonialTone: "light",
       testimonialSpeed: "normal",
       headingAlign: "center",
@@ -63,9 +63,9 @@ export const standardSections: Record<StandardHomeSection, PageSection> = {
     ...base,
     _id: "standard-home-newsletter",
     type: "newsletter",
-    title: "Join the Style List",
-    subtitle: "Members First",
-    description: "Get private drops, styling edits, and early access offers before they reach the storefront.",
+    title: "Be the first to know",
+    subtitle: "",
+    description: "New arrivals and offers, sent with care.",
     buttonText: "Subscribe",
     dataSource: "manual",
     layout: "split",
@@ -73,11 +73,11 @@ export const standardSections: Record<StandardHomeSection, PageSection> = {
     settings: {
       newsletterLayout: "editorial",
       newsletterTone: "dark",
-      incentiveText: "Early access to new arrivals, limited edits, and seasonal sale previews.",
-      privacyText: "No spam. Just curated fashion notes and store offers.",
-      emailPlaceholder: "Enter your email address",
+      incentiveText: "",
+      privacyText: "No spam. Only news from our shop.",
+      emailPlaceholder: "Your email address",
       submitButtonText: "Subscribe",
-      showIncentive: true
+      showIncentive: false
     }
   }
 };

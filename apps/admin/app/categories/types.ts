@@ -6,6 +6,8 @@ export type Category = {
   slug: string;
   description: string;
   image: string;
+  /** Its own photo, or a photo of one of its products. Only in lists. */
+  coverImage?: string;
   isActive: boolean;
   sortOrder: number;
   productCount?: number;

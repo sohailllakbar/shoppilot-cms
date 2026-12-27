@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { responsiveImage } from "../heroCore/images";
 import { defaultRenderLink, type HeroLinkRenderProps } from "../heroCore/react";
+import { headingFont, textFont } from "../homeBlocks/SectionHeading";
 
 /**
  * The home page's Promotional Banner section, as markup.
@@ -73,7 +74,7 @@ const css = (p: Required<Pick<PromoBannerProps, "layout" | "sectionWidth" | "hei
   const bg = shade(p.overlay, overlayLight, side);
   const s = `.${scope}`;
   return (
-    ".pb-host{container-type:inline-size;container-name:pb;display:block;background:#fff}" +
+    `.pb-host{container-type:inline-size;container-name:pb;display:block;background:#fff;font-family:${textFont}}` +
     ".pb-host *,.pb-host *::before,.pb-host *::after{box-sizing:border-box}" +
     ".pb{padding-block:40px}.pb__wrap{margin-inline:auto;width:100%}" +
     ".pb__box{position:relative;isolation:isolate;overflow:hidden;background:#e2e8f0;display:flex}" +
@@ -82,15 +83,15 @@ const css = (p: Required<Pick<PromoBannerProps, "layout" | "sectionWidth" | "hei
     ".pb__content{position:relative;display:flex;align-items:center;width:100%;padding:24px}" +
     ".pb__text{max-width:42rem}" +
     ".pb-host .pb__eyebrow,.pb-host .pb__title,.pb-host .pb__desc{color:inherit}" +
-    ".pb__eyebrow{margin:0;font:900 12px/1.3 system-ui,sans-serif;letter-spacing:.28em;text-transform:uppercase;opacity:.8}" +
-    ".pb__title{margin:12px 0 0;font-family:Georgia,'Times New Roman',serif;font-weight:600;line-height:1.15;font-size:30px;text-wrap:balance}" +
-    ".pb__desc{margin:16px 0 0;max-width:36rem;font:400 14px/1.75 system-ui,sans-serif;opacity:.88}" +
+    ".pb__eyebrow{margin:0;font-size:12px;line-height:1.4;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.9}" +
+    `.pb__title{margin:10px 0 0;${headingFont};line-height:1.12;font-size:30px;text-wrap:balance}` +
+    ".pb__desc{margin:16px 0 0;max-width:36rem;font-size:15px;line-height:1.65;opacity:.92}" +
     ".pb__actions{display:grid;gap:12px;margin-top:28px}" +
-    ".pb__btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:12px 24px;border-radius:999px;font:900 12px/1 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;text-decoration:none;border:1px solid transparent;transition:background .2s,color .2s,transform .2s}" +
+    ".pb__btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 28px;border-radius:var(--radius-control,2px);font-size:13px;line-height:1.3;font-weight:600;letter-spacing:.12em;text-transform:uppercase;text-decoration:none;border:1px solid transparent;transition:background .2s,color .2s,transform .2s}" +
     ".pb__btn:focus-visible,.pb__cover:focus-visible{outline:3px solid currentColor;outline-offset:3px}" +
-    ".pb__btn--min{min-height:44px;padding:12px 2px;border-radius:0;border-width:0 0 1px;border-color:currentColor;letter-spacing:.22em}" +
+    ".pb__btn--min{min-height:44px;padding:12px 2px;border-radius:0;border-width:0 0 1px;border-color:currentColor}" +
     ".pb__cover{position:absolute;inset:0;z-index:2}" +
-    ".pb__panel{display:grid;overflow:hidden;background:#f6f1ea}" +
+    ".pb__panel{display:grid;overflow:hidden;background:#f5f3ef}" +
     ".pb__panel-text{display:flex;align-items:center;padding:28px 24px;min-height:260px}" +
     ".pb__panel-pic{position:relative;min-height:260px;background:#e2e8f0;order:-1;aspect-ratio:4/3}" +
     ".pb__panel-pic picture{position:absolute;inset:0;display:block}.pb__panel-pic img{width:100%;height:100%;object-fit:cover;display:block}" +
@@ -103,7 +104,7 @@ const css = (p: Required<Pick<PromoBannerProps, "layout" | "sectionWidth" | "hei
     `${s} .pb__actions>.pb__btn{width:100%;max-width:340px}` +
     (bg ? `${s} .pb__shade{background:${bg}}` : "") +
     `${s} .pb__box{color:${p.layout === "minimal" ? "#17120f" : overlayLight ? "#fff" : "#0f172a"}}` +
-    (p.layout === "minimal" ? `${s} .pb__box{background:#f6f1ea}` : "") +
+    (p.layout === "minimal" ? `${s} .pb__box{background:#f5f3ef}` : "") +
     `${s} .pb__btn--solid{background:${lightText ? "#fff" : "#0f172a"};color:${lightText ? "#0f172a" : "#fff"}}` +
     `${s} .pb__btn--outline{border-color:currentColor;color:inherit}` +
     `${s} .pb__btn--solid:hover{opacity:.9}${s} .pb__btn--outline:hover{background:${lightText ? "#fff" : "#0f172a"};color:${lightText ? "#0f172a" : "#fff"}}` +

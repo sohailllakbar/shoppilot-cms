@@ -31,6 +31,8 @@
   --radius-control: 2px;
   --radius-box: 4px;
   --radius-photo: 0px;
+  /* The shape of the photo on a product card. */
+  --card-ratio: 3 / 4;
 }
 
 /* Keeps what the Tab key or a link jumps to out from under the header and the bars at the bottom. */
@@ -77,33 +79,7 @@ body {
   }
 }
 
-.testimonial-marquee,
-.testimonial-marquee-slow,
-.testimonial-marquee-fast {
-  animation: testimonial-marquee var(--testimonial-duration, 34s) linear infinite;
-}
-
-.testimonial-marquee-slow {
-  --testimonial-duration: 46s;
-}
-
-.testimonial-marquee-fast {
-  --testimonial-duration: 24s;
-}
-
-.testimonial-marquee-reverse {
-  animation-direction: reverse;
-}
-
-.testimonial-row-offset {
-  margin-left: -7rem;
-}
-
 @media (max-width: 640px) {
-  .testimonial-row-offset {
-    margin-left: -3rem;
-  }
-
   /* iOS Safari zooms the whole page when a field under 16px gets focus. */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
   select,
@@ -112,62 +88,25 @@ body {
   }
 }
 
-.testimonial-rail:hover .testimonial-marquee,
-.testimonial-rail:hover .testimonial-marquee-slow,
-.testimonial-rail:hover .testimonial-marquee-fast {
-  animation-play-state: paused;
-}
-
-.testimonial-card-in {
-  animation: testimonial-card-in 700ms ease both;
-}
-
-.testimonial-quote-clamp {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-  overflow: hidden;
-}
-
-.newsletter-title {
-  font-family: var(--font-heading);
-  font-weight: 600;
-  letter-spacing: 0;
-}
-
-.newsletter-copy {
-  font-weight: 500;
-}
-
-
-@keyframes testimonial-marquee {
-  from {
-    transform: translateX(0);
-  }
-
-  to {
-    transform: translateX(-50%);
+/*
+ * Things come up softly while the page moves. The browser ties it to the scrolling, so it needs no
+ * script; a browser that cannot do it, and a person who wants less motion, simply see everything.
+ * No parent may have overflow hidden or auto (use clip): the browser would watch that box instead.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .rise {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0px entry 110px;
+    }
   }
 }
 
-@keyframes testimonial-card-in {
+@keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(18px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .testimonial-marquee,
-  .testimonial-marquee-slow,
-  .testimonial-marquee-fast,
-  .testimonial-card-in {
-    animation: none;
+    transform: translateY(28px);
   }
 }
 

@@ -298,7 +298,7 @@ function CatalogProductGrid({ products, currency }: { products: Product[]; curre
     <section aria-labelledby="catalog-products" className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 sm:gap-y-10 md:grid-cols-3 xl:grid-cols-4">
       <h2 id="catalog-products" className="sr-only">Products</h2>
       {products.map((product, index) => (
-        <ProductCard key={product._id} product={product} currency={currency} presentation="editorial" showDescription={false} showStock={false} isFirst={index < 4} />
+        <ProductCard key={product._id} product={product} currency={currency} isFirst={index < 4} />
       ))}
     </section>
   );

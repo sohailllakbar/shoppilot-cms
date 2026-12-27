@@ -129,7 +129,7 @@ export function ProductGallery({ images, activeImage, productName, productId, sa
   );
 
   return (
-    <div className={`min-w-0 md:sticky md:top-24 md:self-start ${strips.left ? "lg:grid lg:grid-cols-[76px_minmax(0,1fr)] lg:gap-3 xl:grid-cols-[88px_minmax(0,1fr)]" : ""}`}>
+    <div className={`min-w-0 md:sticky md:top-24 md:z-10 md:self-start ${strips.left ? "lg:grid lg:grid-cols-[76px_minmax(0,1fr)] lg:gap-3 xl:grid-cols-[88px_minmax(0,1fr)]" : ""}`}>
       {strips.left ? <ThumbStrip photos={photos} activeIndex={activeIndex} productName={productName} aspect={thumbAspect[imageAspectRatio]} isUpright onChoose={show} /> : null}
 
       <div className="min-w-0">

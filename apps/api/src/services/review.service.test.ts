@@ -39,6 +39,14 @@ describe("public review data", () => {
     expect(select).toHaveBeenCalledWith(expect.stringContaining("-customerEmail"));
   });
 
+  it("shows the newest good reviews while the owner has not chosen any", async () => {
+    await listPublicTestimonials({ limit: 6 });
+    expect(reviews.find.mock.calls.map(([filter]) => filter)).toEqual([
+      { status: "approved", isFeatured: true },
+      { status: "approved", rating: { $gte: 4 }, comment: { $nin: ["", null] } }
+    ]);
+  });
+
   it("ignores a shopper's attempt to approve or feature their own review", async () => {
     await createReview({ product: "p1", customerName: "A", customerEmail: "a@example.com", rating: 5, title: "", comment: "Good", images: [], status: "approved", isFeatured: true });
     expect(reviews.create).toHaveBeenCalledWith(expect.objectContaining({ status: "pending", isFeatured: false }));

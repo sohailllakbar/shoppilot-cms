@@ -44,17 +44,17 @@ export function NewsletterSignup({ placeholder = "Enter your email", buttonText 
   };
 
   // "light" sits on a dark background, "dark" on a light one.
-  const buttonTone = tone === "light" ? "border-white bg-transparent text-white hover:bg-white hover:text-[#17120f]" : "border-[#17120f] bg-[#17120f] text-white hover:bg-[#312821]";
+  const buttonTone = tone === "light" ? "border-white bg-white text-slate-950 hover:bg-transparent hover:text-white" : "btn-primary";
 
   return (
     <form onSubmit={submitNewsletter} className="space-y-3">
       <div className={`grid gap-2 ${stacked ? "" : "sm:grid-cols-[minmax(0,1fr)_auto]"}`}>
         <label className="sr-only" htmlFor="newsletter-email">Email address</label>
-        <input id="newsletter-email" required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={placeholder} className="min-h-12 w-full min-w-0 rounded-full border border-slate-300 bg-white px-5 text-base text-[#17120f] outline-none placeholder:text-slate-500 focus:border-[#17120f] focus:ring-2 focus:ring-[#d6b98f] sm:text-sm" />
-        <button disabled={isSaving} className={`min-h-12 rounded-full border px-8 text-sm font-bold uppercase tracking-[0.08em] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#d6b98f] disabled:opacity-60 ${buttonTone}`}>{isSaving ? "Sending..." : buttonText}</button>
+        <input id="newsletter-email" required type="email" autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder={placeholder} className="min-h-[3.25rem] w-full min-w-0 rounded-control border border-slate-300 bg-white px-4 text-base text-slate-950 outline-none placeholder:text-slate-500 focus:border-slate-950 focus:ring-1 focus:ring-slate-950 sm:text-sm" />
+        <button disabled={isSaving} className={`btn disabled:opacity-60 ${buttonTone}`}>{isSaving ? "Sending..." : buttonText}</button>
       </div>
-      {message ? <p className={`rounded-2xl px-4 py-3 text-sm font-semibold ${tone === "light" ? "bg-emerald-400/15 text-emerald-100" : "bg-emerald-50 text-emerald-700"}`}>{message}</p> : null}
-      {error ? <p className={`rounded-2xl px-4 py-3 text-sm font-semibold ${tone === "light" ? "bg-red-400/15 text-red-100" : "bg-red-50 text-red-600"}`}>{error}</p> : null}
+      {message ? <p role="status" className={`rounded-box px-4 py-3 text-sm font-medium ${tone === "light" ? "bg-emerald-400/15 text-emerald-100" : "bg-emerald-50 text-emerald-800"}`}>{message}</p> : null}
+      {error ? <p role="alert" className={`rounded-box px-4 py-3 text-sm font-medium ${tone === "light" ? "bg-red-400/15 text-red-100" : "bg-red-50 text-red-700"}`}>{error}</p> : null}
     </form>
   );
 }

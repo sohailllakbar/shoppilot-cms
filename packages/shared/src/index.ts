@@ -30,6 +30,7 @@ export * from "./tracking";
 export * from "./offers";
 
 export * from "./homeSections";
+export * from "./homeBlocks/photoRows";
 
 export * from "./shopLook";
 export * from "./shopVideo";

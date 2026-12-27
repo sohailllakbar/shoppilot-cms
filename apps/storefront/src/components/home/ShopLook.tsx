@@ -19,9 +19,9 @@ export function ShopLook({ section, heading, currency }: { section: PageSection;
   const open = products.find((product) => product._id === openId);
 
   return (
-    <section className="bg-white py-10 sm:py-16 lg:py-24">
+    <section className="bg-white py-12 sm:py-16 lg:py-20">
       {heading}
-      <div className={`mx-auto mt-7 grid max-w-[1500px] gap-6 px-3 sm:mt-10 sm:px-5 lg:gap-10 lg:px-8 ${isWide ? "" : "lg:grid-cols-2 lg:items-center"}`}>
+      <div className={`mx-auto mt-7 grid max-w-[1600px] gap-6 px-3 sm:mt-10 sm:px-6 lg:gap-10 lg:px-8 ${isWide ? "" : "lg:grid-cols-2 lg:items-center"}`}>
         <div className="mx-auto w-full" style={{ maxWidth: `${Math.round(860 * ratio)}px` }}>
           <div className="relative overflow-hidden bg-slate-100" style={{ aspectRatio: ratio }}>
             <WidePhoto src={section.image} sizes={isWide ? "(min-width: 1500px) 1440px, 95vw" : "(min-width: 1024px) 48vw, 95vw"} alt={section.settings?.imageAlt || section.title || "A complete look"} loading="lazy" decoding="async" className="h-full w-full object-cover" />
@@ -55,7 +55,7 @@ export function ShopLook({ section, heading, currency }: { section: PageSection;
                     <Link to={`/products/${open.slug}`} className="block truncate py-1 text-sm font-medium text-slate-950 hover:underline">{open.name}</Link>
                     <p className="text-sm font-semibold text-slate-950">{formatMoney(open.discountPrice ?? open.price, currency)}</p>
                   </div>
-                  <button type="button" disabled={open.stock <= 0} aria-label={open.stock > 0 ? `Add ${open.name} to bag` : undefined} onClick={() => openQuickAdd(open)} className="min-h-11 shrink-0 bg-brand px-4 text-xs font-bold text-on-brand transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:bg-slate-200 disabled:text-slate-600">
+                  <button type="button" disabled={open.stock <= 0} aria-label={open.stock > 0 ? `Add ${open.name} to bag` : undefined} onClick={() => openQuickAdd(open)} className="min-h-11 shrink-0 rounded-control bg-brand px-4 text-xs font-semibold text-on-brand transition hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:bg-slate-200 disabled:text-slate-600">
                     {open.stock > 0 ? "Add to bag" : "Sold out"}
                   </button>
                 </>
@@ -67,7 +67,7 @@ export function ShopLook({ section, heading, currency }: { section: PageSection;
         </div>
         <div className={`grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 ${isWide ? "md:grid-cols-4" : products.length === 1 ? "lg:max-w-sm" : ""}`}>
           {products.map((product) => (
-            <ProductCard key={product._id} product={product} currency={currency} presentation="editorial" showDescription={false} showStock={false} />
+            <ProductCard key={product._id} product={product} currency={currency} />
           ))}
         </div>
       </div>

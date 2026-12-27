@@ -103,8 +103,8 @@ Added the same day, after a walk through nine very good stores, from the home pa
 
 | | Task | Done when |
 | --- | --- | --- |
-| [ ] | **53. The home page.** One text style, categories without a hole, more air, promises in one quiet line. | On three sizes, no section looks as if it came from another shop. |
-| [ ] | **54. Gentle movement.** Photos and titles come up softly while scrolling; a photo grows a little under the mouse. | It never delays reading, stops for people who want less motion, and needs no extra package. |
+| [x] | **53. The home page.** One text style, categories without a hole, more air, promises in one quiet line. | On three sizes, no section looks as if it came from another shop. |
+| [x] | **54. Gentle movement.** Photos and titles come up softly while scrolling; a photo grows a little under the mouse. | It never delays reading, stops for people who want less motion, and needs no extra package. |
 | [ ] | **55. The list of products.** A photo as heading, category buttons, colour dots that change the photo, the fact that counts, a heart that is always there. | A shopper on a phone gets from one category to the next with one tap. |
 | [ ] | **56. A wishlist without an account.** Kept on the device, and moved into the account at sign-in. | The heart works for everybody at the first tap, and nothing is lost at sign-in. |
 | [ ] | **57. New blocks for the home page.** A running line of promises, "shop by need", before and after with a slider, a story with photo and text side by side. | An owner adds each one in the admin and sees it before saving. |

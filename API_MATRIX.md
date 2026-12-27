@@ -338,7 +338,7 @@ Product create/update now accepts structured `attributes`, customer-selectable `
 |---|---|---|---|---|---|---|
 | POST | `/api/reviews` | Public | `createReviewController` / `createReview` | Body: product, customer, rating, comment/testimonial fields (`status` and `isFeatured` are ignored) | Created review pending moderation | working |
 | POST | `/api/reviews/staff` | Staff with marketing manage | `createStaffReviewController` / `createReview` | Same as `POST /api/reviews`; `isFeatured` is kept | Pending review in the store of the staff member | working |
-| GET | `/api/reviews/testimonials` | Public | `listPublicTestimonialsController` / `listPublicTestimonials` | Optional query: `limit` up to 12 | Approved and featured reviews for storefront testimonial sections; no reviewer emails | untested |
+| GET | `/api/reviews/testimonials` | Public | `listPublicTestimonialsController` / `listPublicTestimonials` | Optional query: `limit` up to 12 | Approved and featured reviews for storefront testimonial sections; while none is featured, the newest approved ones with 4 or 5 stars and a text. A staff sign-in reads its own store. No reviewer emails | tested |
 | GET | `/api/reviews/product/:productId` | Public | `listProductReviewsController` / `listProductReviews` | Param: product ObjectId; `page`, `limit` | Approved reviews only, with rating summary; no reviewer emails | working |
 | GET | `/api/reviews` | Admin: `super_admin`, `store_admin` | `listReviewsController` / `listReviews` | Pagination query, optional `product`, `status` | Review list and pagination for admin moderation | working |
 | GET | `/api/reviews/:id` | Admin: `super_admin`, `store_admin` | `getReviewController` / `getReviewById` | Param: review ObjectId | Review detail | working |
@@ -443,7 +443,7 @@ Product create/update now accepts structured `attributes`, customer-selectable `
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
-| GET | `/api/collections` | Public; visitors and customers only get live content | `listCollectionsController` / collection service | Pagination query, optional `search`, `isActive`, `sourceType` | Collections and pagination | untested |
+| GET | `/api/collections` | Public; visitors and customers only get live content | `listCollectionsController` / collection service | Pagination query, optional `search`, `isActive`, `sourceType` | Collections and pagination. `coverImage` is the collection's own photo, or a photo of its newest product | tested |
 | GET | `/api/collections/slug/:slug` | Public | `getCollectionBySlugController` / collection service | Param: collection slug; pagination query; optional `sort`, `search`, `minPrice`, `maxPrice`, `size`, `color`, `category`, `inStockOnly`, `onSale`, `tag`, `attribute` | Collection with filtered/sorted products and pagination | working |
 | GET | `/api/collections/:id` | Staff: `super_admin`, `store_admin` | `getCollectionController` / collection service | Param: collection ObjectId | Collection detail | untested |
 | POST | `/api/collections` | Admin: `super_admin`, `store_admin` | `createCollectionController` / collection service | Body: collection page fields, source type, linked category/products/tags, filter rules, SEO fields, display settings | Created collection | untested |

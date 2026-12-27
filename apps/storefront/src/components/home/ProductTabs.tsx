@@ -23,7 +23,7 @@ export function ProductTabs({ section, heading, currency }: { section: PageSecti
   };
 
   return (
-    <section className="bg-white py-10 sm:py-16 lg:py-24">
+    <section className="bg-white py-12 sm:py-16 lg:py-20">
       {heading}
       {tabs.length > 1 ? (
         <div ref={listRef} role="tablist" aria-label={section.title || "Products"} onKeyDown={onKeyDown} className="no-scrollbar mt-6 flex gap-2 overflow-x-auto px-3 py-1 sm:justify-center sm:px-5">
@@ -37,21 +37,21 @@ export function ProductTabs({ section, heading, currency }: { section: PageSecti
               aria-controls={`${id}-panel`}
               tabIndex={place === index ? 0 : -1}
               onClick={() => setChosen(place)}
-              className={`min-h-11 shrink-0 whitespace-nowrap rounded-full border px-5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 ${place === index ? "border-brand bg-brand text-on-brand" : "border-slate-300 bg-white text-slate-700 hover:border-slate-950"}`}
+              className={`min-h-11 shrink-0 whitespace-nowrap rounded-control border px-5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 ${place === index ? "border-brand bg-brand text-on-brand" : "border-slate-300 bg-white text-slate-700 hover:border-slate-950"}`}
             >
               {item.label}
             </button>
           ))}
         </div>
       ) : null}
-      <div {...(tabs.length > 1 ? { role: "tabpanel", id: `${id}-panel`, "aria-labelledby": `${id}-tab-${index}` } : {})} className="mx-auto mt-6 max-w-[1500px] px-3 sm:mt-8 sm:px-5 lg:px-8">
+      <div {...(tabs.length > 1 ? { role: "tabpanel", id: `${id}-panel`, "aria-labelledby": `${id}-tab-${index}` } : {})} className="mx-auto mt-6 max-w-[1600px] px-3 sm:mt-8 sm:px-6 lg:px-8">
         <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-4 sm:gap-y-10 md:grid-cols-3 lg:grid-cols-4">
           {tab.products.map((product) => (
-            <ProductCard key={product._id} product={product} currency={currency} presentation="editorial" showDescription={false} showStock={false} />
+            <ProductCard key={product._id} product={product} currency={currency} />
           ))}
         </div>
         <p className="mt-8 text-center">
-          <Link to={tab.categorySlug ? `/categories/${tab.categorySlug}` : "/products"} className="inline-flex min-h-11 items-center border-b border-slate-950 text-sm font-semibold text-slate-950 transition hover:text-slate-600">
+          <Link to={tab.categorySlug ? `/categories/${tab.categorySlug}` : "/products"} className="link-quiet font-medium underline">
             {tab.categorySlug ? `See all ${tab.label}` : "See all products"}
           </Link>
         </p>

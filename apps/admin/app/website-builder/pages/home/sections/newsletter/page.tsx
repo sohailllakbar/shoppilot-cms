@@ -15,6 +15,7 @@ import type {
   PageSectionDetailResponse,
   PageSectionListResponse,
 } from "../../../../../website-builder/types";
+import { NewsletterPreview } from "../../../../SectionPreviews";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
 import { StandardSectionNote } from "../../../../StandardSectionNote";
 
@@ -49,7 +50,7 @@ type NewsletterForm = {
 const emptyForm: NewsletterForm = {
   sectionName: "Homepage Newsletter",
   eyebrow: "",
-  heading: "The Style Edit, Delivered.",
+  heading: "Be the first to know",
   description: "New arrivals and private offers, sent with care.",
   layout: "editorial",
   tone: "dark",
@@ -57,7 +58,7 @@ const emptyForm: NewsletterForm = {
   showIncentive: false,
   emailPlaceholder: "Enter your email address",
   submitButtonText: "Subscribe",
-  privacyText: "No spam. Just curated fashion notes and store offers.",
+  privacyText: "No spam. Only news from our shop.",
   sortOrder: "80",
   isActive: true,
 };
@@ -475,135 +476,24 @@ export default function NewsletterSectionBuilderPage() {
                 </div>
               </div>
               <div className="bg-zinc-950 p-4 sm:p-5">
-                <NewsletterPreview form={form} device={previewDevice} />
+                <NewsletterPreview
+                  device={previewDevice}
+                  eyebrow={form.eyebrow.trim()}
+                  title={form.heading.trim() || "Be the first to know"}
+                  description={form.description.trim() || "New arrivals and private offers, sent with care."}
+                  incentive={form.showIncentive ? form.incentiveText.trim() : ""}
+                  privacy={form.privacyText.trim() || "No spam. Only news from our shop."}
+                  layout={form.layout}
+                  tone={form.tone}
+                  placeholder={form.emailPlaceholder}
+                  submitText={form.submitButtonText}
+                />
               </div>
             </aside>
           </div>
         </div>
       </AdminLayout>
     </AuthGuard>
-  );
-}
-
-function NewsletterPreview({ form, device }: { form: NewsletterForm; device: PreviewDevice }) {
-  const widthClass =
-    device === "mobile"
-      ? "mx-auto max-w-[330px]"
-      : device === "tablet"
-        ? "mx-auto max-w-[620px]"
-        : "w-full";
-  const isLight = form.tone !== "dark";
-  const shellClass =
-    form.tone === "dark"
-      ? "bg-[#17120f] text-white"
-      : form.tone === "soft"
-        ? "bg-[#f7efe4] text-[#17120f]"
-        : "bg-white text-slate-950";
-  const mutedClass = isLight ? "text-[#6f6257]" : "text-white/70";
-  const helperClass = isLight ? "text-[#806f5f]" : "text-white/55";
-  const splitGrid = device === "mobile" ? "grid-cols-1" : "grid-cols-[0.9fr_1.1fr]";
-  const content = (
-    <div className={form.layout === "split" && device !== "mobile" ? "text-left" : "text-center"}>
-      {form.eyebrow ? (
-        <p className={`text-[10px] font-semibold uppercase tracking-[0.3em] ${helperClass}`}>
-          {form.eyebrow}
-        </p>
-      ) : null}
-      <h3 className="mt-2 font-serif text-2xl font-semibold leading-tight sm:text-3xl">
-        {form.heading || "The Style Edit, Delivered."}
-      </h3>
-      <p className={`mt-2 text-sm leading-6 ${mutedClass}`}>
-        {form.description || "New arrivals and private offers, sent with care."}
-      </p>
-      {form.showIncentive && form.incentiveText ? (
-        <span className="mt-4 inline-flex rounded-full border border-current/20 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider">
-          {form.incentiveText}
-        </span>
-      ) : null}
-    </div>
-  );
-
-  return (
-    <div
-      className={`${widthClass} overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 shadow-2xl transition-all duration-300`}
-    >
-      <div className="flex items-center justify-between border-b border-zinc-800 bg-zinc-950 px-3 py-2">
-        <div className="flex gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-red-400/70" />
-          <span className="h-2 w-2 rounded-full bg-amber-400/70" />
-          <span className="h-2 w-2 rounded-full bg-emerald-400/70" />
-        </div>
-        <span className="font-admin-mono text-[9px] font-semibold uppercase tracking-[0.18em] text-zinc-500">
-          {device} storefront
-        </span>
-      </div>
-      <section className={`${shellClass} ${form.layout === "minimal" ? "px-5 py-5" : "px-5 py-7"}`}>
-        {form.layout === "split" ? (
-          <div className={`grid items-center gap-5 ${splitGrid}`}>
-            {content}
-            <SignupFormPreview
-              form={form}
-              helperClass={helperClass}
-              compact={device === "mobile"}
-            />
-          </div>
-        ) : (
-          <div className={`mx-auto ${form.layout === "minimal" ? "max-w-md" : "max-w-xl"}`}>
-            {content}
-            <div className={form.layout === "minimal" ? "mt-4" : "mt-5"}>
-              <SignupFormPreview
-                form={form}
-                helperClass={helperClass}
-                compact={device === "mobile" || form.layout === "minimal"}
-              />
-            </div>
-          </div>
-        )}
-      </section>
-      <div className="flex flex-wrap gap-2 border-t border-zinc-800 bg-zinc-950 px-3 py-2">
-        <PreviewMeta value={form.layout} />
-        <PreviewMeta value={form.tone} />
-        <PreviewMeta value={form.showIncentive ? "incentive on" : "incentive off"} />
-      </div>
-    </div>
-  );
-}
-
-function SignupFormPreview({
-  form,
-  helperClass,
-  compact,
-}: {
-  form: NewsletterForm;
-  helperClass: string;
-  compact: boolean;
-}) {
-  return (
-    <div className="w-full">
-      <div
-        className={`grid gap-2 rounded-2xl border border-[#e4d8c7] bg-white p-1.5 shadow-[0_16px_38px_rgba(23,18,15,0.10)] ${compact ? "grid-cols-1" : "grid-cols-[minmax(0,1fr)_auto]"}`}
-      >
-        <span className="flex h-11 min-w-0 items-center rounded-xl px-3 text-left text-sm font-normal text-[#9a8b7b]">
-          {form.emailPlaceholder || "Enter your email address"}
-        </span>
-        <span className="flex h-11 items-center justify-center rounded-xl bg-[#17120f] px-5 text-sm font-semibold text-white">
-          {form.submitButtonText || "Subscribe"}
-        </span>
-      </div>
-      {form.privacyText ? (
-        <p className={`mt-2 text-center text-[10px] leading-4 ${helperClass}`}>
-          {form.privacyText}
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
-function PreviewMeta({ value }: { value: string }) {
-  return (
-    <span className="rounded-full border border-zinc-800 bg-zinc-900 px-2 py-1 font-admin-mono text-[9px] font-semibold uppercase tracking-wider text-zinc-500">
-      {value}
-    </span>
   );
 }
 

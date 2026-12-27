@@ -10,7 +10,6 @@ import { AuthGuard } from "../../../../../components/AuthGuard";
 import { apiFetch, getApiErrorMessage } from "../../../../../lib/api";
 import { keepPlace, rememberSection, sectionToOpen } from "../../../../homeSection";
 import { storefrontUrl } from "../../../../../lib/storefront";
-import { useMoney } from "../../../../../lib/useMoney";
 import type {
   Category,
   CategoryListResponse,
@@ -23,6 +22,7 @@ import type {
   PageSectionDetailResponse,
   PageSectionListResponse,
 } from "../../../../../website-builder/types";
+import { ProductRowPreview } from "../../../../SectionPreviews";
 import { SaveBar, useSectionForm } from "../../../../SaveBar";
 import { StandardSectionNote } from "../../../../StandardSectionNote";
 import { ask } from "../../../../../components/AskWindow";
@@ -87,7 +87,7 @@ type ProductRowForm = {
 
 const emptyForm: ProductRowForm = {
   title: "New Arrivals",
-  subtitle: "Fresh picks",
+  subtitle: "",
   description: "",
   showDescription: false,
   buttonText: "View all",
@@ -116,7 +116,7 @@ const rowPresets = [
   {
     label: "New Arrivals",
     title: "New Arrivals",
-    subtitle: "Fresh picks",
+    subtitle: "",
     source: "latest_products" as ProductRowSource,
   },
   {
@@ -269,23 +269,23 @@ export default function ProductRowsBuilderPage() {
   const previewProducts = useMemo(() => {
     if (form.dataSource === "manual") {
       const selected = new Set(form.linkedProducts);
-      return products.filter((product) => selected.has(product._id)).slice(0, 5);
+      return products.filter((product) => selected.has(product._id)).slice(0, 15);
     }
 
     if (form.dataSource === "featured_products")
-      return products.filter((product) => product.isFeatured).slice(0, 5);
+      return products.filter((product) => product.isFeatured).slice(0, 15);
     if (form.dataSource === "sale_products")
       return products
         .filter((product) => product.discountPrice !== null || Boolean(product.saleLabel))
-        .slice(0, 5);
+        .slice(0, 15);
     if (form.dataSource === "category_products" && form.linkedCategory)
       return products
         .filter(
           (product) =>
             typeof product.category !== "string" && product.category?._id === form.linkedCategory,
         )
-        .slice(0, 5);
-    return products.slice(0, 5);
+        .slice(0, 15);
+    return products.slice(0, 15);
   }, [form.dataSource, form.linkedCategory, form.linkedProducts, products]);
 
   const loadData = async () => {
@@ -555,7 +555,7 @@ export default function ProductRowsBuilderPage() {
                       label="Small label"
                       value={form.subtitle}
                       onChange={(value) => updateForm("subtitle", value)}
-                      helper="Example: Fresh picks"
+                      helper="A few words above the title. Can stay empty."
                     />
                     <Input
                       label="Button text"
@@ -973,7 +973,18 @@ export default function ProductRowsBuilderPage() {
                   </div>
                 </div>
                 <div className="bg-zinc-950 p-4 sm:p-5">
-                  <Preview form={form} products={previewProducts} device={previewDevice} />
+                  <ProductRowPreview
+                    device={previewDevice}
+                    heading={{ eyebrow: form.subtitle.trim(), title: form.title.trim() || "New Arrivals", description: form.showDescription ? form.description.trim() : undefined, align: form.headingAlign }}
+                    linkText={form.buttonLink.trim() ? form.buttonText.trim() : ""}
+                    products={previewProducts.length ? previewProducts : previewFallbackProducts}
+                    columns={{ mobile: Number(form.mobileColumns), desktop: Number(form.desktopColumns) }}
+                    rows={Number(form.carouselRows)}
+                    showHeart={form.showWishlist}
+                    showQuickAdd={form.showQuickAdd}
+                    showDescription={form.showDescription}
+                    showStock={form.showStock && form.cardDensity !== "editorial"}
+                  />
                 </div>
               </section>
             </aside>
@@ -1137,81 +1148,6 @@ function ReadinessItem({ label, value, ready }: { label: string; value: string; 
   );
 }
 
-function Preview({
-  form,
-  products,
-  device,
-}: {
-  form: ProductRowForm;
-  products: Product[];
-  device: PreviewDevice;
-}) {
-  const displayProducts = products.length ? products : previewFallbackProducts;
-  const gridClass =
-    device === "mobile"
-      ? form.mobileColumns === "2"
-        ? "grid-cols-2"
-        : "grid-cols-1"
-      : device === "tablet"
-        ? "grid-cols-3"
-        : form.desktopColumns === "3"
-          ? "grid-cols-3"
-          : form.desktopColumns === "5"
-            ? "grid-cols-5"
-            : "grid-cols-4";
-  const deviceClass =
-    device === "mobile"
-      ? "mx-auto max-w-[320px]"
-      : device === "tablet"
-        ? "mx-auto max-w-[560px]"
-        : "w-full";
-  const headingClass = form.headingAlign === "center" ? "text-center" : "text-left";
-  const isEditorial = form.cardDensity === "editorial";
-
-  return (
-    <div
-      className={`rounded-2xl border border-slate-200 bg-white p-4 shadow-xl transition-all duration-300 ${deviceClass}`}
-    >
-      <div className={headingClass}>
-        {form.subtitle ? (
-          <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-400">
-            {form.subtitle}
-          </p>
-        ) : null}
-        <h3 className="mt-1.5 font-serif text-2xl font-semibold tracking-normal text-slate-950">
-          {form.title || "Product Row"}
-        </h3>
-        <div
-          className={`mt-3 h-px w-12 bg-slate-950/20 ${form.headingAlign === "center" ? "mx-auto" : ""}`}
-        />
-        {form.description && form.showDescription ? (
-          <p
-            className={`mt-2 text-xs leading-5 text-slate-500 ${form.headingAlign === "center" ? "mx-auto max-w-sm" : ""}`}
-          >
-            {form.description}
-          </p>
-        ) : null}
-      </div>
-      <div className={`mt-5 grid gap-3 ${gridClass}`}>
-        {displayProducts.map((product) => (
-          <PreviewProductCard
-            key={product._id}
-            product={product}
-            form={form}
-            isEditorial={isEditorial}
-          />
-        ))}
-      </div>
-      {form.layout === "carousel" ? (
-        <p className="mt-3 text-[11px] font-bold uppercase tracking-wide text-slate-400">
-          Storefront: {form.carouselRows} moving row(s), {form.productsPerRow} products per row,{" "}
-          {form.mobileColumns} mobile column(s), {form.animationSpeed} speed
-        </p>
-      ) : null}
-    </div>
-  );
-}
-
 const previewFallbackProducts: Product[] = [
   {
     _id: "preview-1",
@@ -1284,51 +1220,3 @@ const previewFallbackProducts: Product[] = [
   },
 ];
 
-function PreviewProductCard({
-  product,
-  form,
-  isEditorial,
-}: {
-  product: Product;
-  form: ProductRowForm;
-  isEditorial: boolean;
-}) {
-  const { formatMoney } = useMoney();
-  return (
-    <div className="overflow-hidden bg-white">
-      <div
-        className={`relative aspect-[3/4] overflow-hidden bg-gradient-to-br from-slate-100 to-slate-300 ${isEditorial ? "rounded-sm" : "rounded-lg"}`}
-      >
-        {product.images[0] ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={product.images[0]} alt={product.name} className="h-full w-full object-cover" />
-        ) : null}
-        {form.showWishlist ? (
-          <span className="absolute right-2 top-2 rounded-full bg-white/90 px-2 py-1 text-[10px] font-black text-slate-950">
-            Heart
-          </span>
-        ) : null}
-        {form.showQuickAdd && !isEditorial ? (
-          <span className="absolute inset-x-2 bottom-2 rounded-none bg-white px-2 py-1.5 text-center text-[9px] font-black uppercase tracking-[0.14em] text-slate-950">
-            Quick add
-          </span>
-        ) : null}
-        {product.images.length > 1 ? (
-          <span className="absolute left-2 bottom-2 rounded-full bg-black/70 px-2 py-1 text-[9px] font-black uppercase tracking-wide text-white">
-            Hover image
-          </span>
-        ) : null}
-      </div>
-      <div className="pt-2.5">
-        <p
-          className={`${isEditorial ? "font-medium" : "font-black"} line-clamp-2 text-xs text-slate-950`}
-        >
-          {product.name}
-        </p>
-        <p className="mt-1 text-xs font-medium text-slate-600">
-          {formatMoney(product.discountPrice ?? product.price)}
-        </p>
-      </div>
-    </div>
-  );
-}
