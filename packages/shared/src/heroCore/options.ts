@@ -147,6 +147,10 @@ export const heroFontStacks: Record<HeroFontFamily, string> = {
   dm_sans: '"DM Sans Variable", ui-sans-serif, system-ui, sans-serif'
 };
 
+/** The heading's font and weight. "Website font" follows the look of the store, which can ask for thinner letters. */
+export const heroHeadingFont = (family: HeroFontFamily, weight: number) =>
+  family === "theme" ? `font-family:var(--font-heading,inherit);font-weight:min(${weight},var(--hero-weight-limit,1000));` : `font-weight:${weight};`;
+
 export const heroTextShadowCss: Record<HeroTextShadow, string> = {
   none: "none",
   soft: "0 2px 14px rgba(0,0,0,0.35)",

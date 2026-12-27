@@ -88,6 +88,9 @@ const productPageTrustBlockSchema = new Schema(
   { _id: false }
 );
 
+/** The looks a store can wear. What each one is, stands in packages/shared/src/storeLook.ts. */
+export const storeLookIds = ["clean", "magazine", "fine", "soft", "bold", "warm"] as const;
+
 const settingsSchema = new Schema(
   {
     storeId: {
@@ -118,6 +121,7 @@ const settingsSchema = new Schema(
     announcementText: { type: String, default: "", trim: true },
     announcementLinkLabel: { type: String, default: "", trim: true },
     announcementLinkUrl: { type: String, default: "", trim: true },
+    storeLook: { type: String, enum: storeLookIds, default: "clean", trim: true },
     primaryColor: { type: String, required: true, trim: true },
     secondaryColor: { type: String, required: true, trim: true },
     // Empty means the store's name, and no description.

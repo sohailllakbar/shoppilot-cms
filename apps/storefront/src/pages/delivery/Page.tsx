@@ -16,7 +16,7 @@ export default function DeliveryPage() {
   const returnDays = settings.returnDays ?? 0;
 
   return (
-    <article className="bg-white">
+    <article className="bg-page">
       <PageBanner title="Delivery" description="What it costs, how you pay, and how to follow your order." />
       <div className="mx-auto max-w-2xl divide-y divide-slate-200 px-4 pb-14 sm:px-6 sm:pb-20">
         <Part icon="truck" title="What it costs">

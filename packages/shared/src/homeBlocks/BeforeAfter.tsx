@@ -1,15 +1,16 @@
 import { useState, type CSSProperties, type PointerEvent } from "react";
 import { responsiveImage } from "../heroCore/images";
 import type { BeforeAfterSettings } from "./blockSettings";
-import { SectionHeading, textFont, type SectionHeadingProps } from "./SectionHeading";
+import { pageColour, photoGround, quietText, textFont } from "./blockLook";
+import { SectionHeading, type SectionHeadingProps } from "./SectionHeading";
 
 const css =
   ".hb-host{container-type:inline-size;container-name:hb;display:block}" +
   ".hb-host *{box-sizing:border-box}" +
-  `.hb-ba{padding:44px 16px;background:#fff;color:#111827;font-family:${textFont}}` +
+  `.hb-ba{padding:44px 16px;background:${pageColour};color:#111827;font-family:${textFont}}` +
   ".hb-ba__in{display:grid;gap:24px;max-width:1180px;margin-inline:auto}" +
   // A finger may still scroll the page up and down on it.
-  ".hb-ba__frame{position:relative;overflow:hidden;aspect-ratio:var(--hb-ratio);width:100%;margin:0;border-radius:var(--radius-photo,0px);background:#eceef0;cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none}" +
+  `.hb-ba__frame{position:relative;overflow:hidden;aspect-ratio:var(--hb-ratio);width:100%;margin:0;border-radius:var(--radius-photo,0px);background:${photoGround};cursor:ew-resize;touch-action:pan-y;user-select:none;-webkit-user-select:none}` +
   ".hb-ba__frame img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;pointer-events:none}" +
   ".hb-ba__frame .hb-ba__before{clip-path:inset(0 calc(100% - var(--x)) 0 0)}" +
   ".hb-ba__name{position:absolute;bottom:14px;padding:5px 11px;border-radius:var(--radius-control,2px);background:rgba(255,255,255,.94);color:#111827;font-size:13px;line-height:18px;transition:opacity .2s;pointer-events:none}" +
@@ -17,7 +18,7 @@ const css =
   ".hb-ba__knob{position:absolute;top:50%;left:50%;display:grid;place-items:center;width:46px;height:46px;border-radius:999px;background:#fff;color:#111827;transform:translate(-50%,-50%);box-shadow:0 1px 6px rgba(0,0,0,.25)}" +
   ".hb-ba__knob svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}" +
   ".hb-ba__range{position:absolute;inset:auto 0 0;width:100%;height:1px;margin:0;opacity:0;pointer-events:none}.hb-ba__range:focus-visible~.hb-ba__bar .hb-ba__knob{outline:3px solid #111827;outline-offset:3px}" +
-  ".hb-ba .hb-ba__note{margin:12px 0 0;font-size:13px;line-height:20px;color:#475569}" +
+  `.hb-ba .hb-ba__note{margin:12px 0 0;font-size:13px;line-height:20px;color:${quietText}}` +
   "@container hb (width >= 640px){.hb-ba{padding:56px 24px}.hb-ba__in{gap:32px}.hb-ba--tall .hb-ba__photo{width:min(100%,520px);margin-inline:auto}}" +
   "@container hb (width >= 900px){.hb-ba{padding:80px 32px}.hb-ba--tall .hb-ba__in{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:center;gap:72px}.hb-ba--tall .hb-ba__photo{width:100%;max-width:580px;margin:0}.hb-ba--tall .hb-head{margin-inline:auto 0;text-align:left;max-width:27rem}}";
 

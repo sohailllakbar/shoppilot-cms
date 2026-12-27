@@ -85,7 +85,7 @@ export function ProductCard({
 
   return (
     <article className="group relative">
-      <div className="relative aspect-[var(--card-ratio)] overflow-hidden rounded-photo bg-[#f4f4f3]">
+      <div className="relative aspect-[var(--card-ratio)] overflow-hidden rounded-photo bg-photo-ground">
         <Link to={`/products/${product.slug}`} className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-950" aria-label={`View ${product.name}`} tabIndex={-1}>
           <StorePhoto src={mainImage} {...cardPhoto} alt={product.name} loading={isFirst ? "eager" : "lazy"} fetchPriority={isFirst ? "high" : "auto"} decoding="async" className={`h-full w-full object-cover transition duration-700 ease-out motion-reduce:transition-none motion-safe:group-hover:scale-[1.03] ${hoverImage ? "group-hover:opacity-0" : ""}`} />
           {hoverImage ? (
@@ -116,21 +116,21 @@ export function ProductCard({
           </button>
         ) : null}
       </div>
-      <div className="pt-3">
+      <div className="pt-3 [text-align:var(--card-align)]">
         {showCategory && categoryName(product.category) ? <p className="mb-0.5 truncate text-xs text-slate-600">{categoryName(product.category)}</p> : null}
         <h3 className={`line-clamp-2 leading-5 text-slate-950 ${compact ? "text-[13px]" : "text-sm sm:text-[15px]"}`}>
           <Link to={`/products/${product.slug}`} className="underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{product.name}</Link>
         </h3>
         {showDescription && product.shortDescription ? <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-slate-600">{product.shortDescription}</p> : null}
         {showPrice ? (
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm">
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm [justify-content:var(--card-align)]">
             <span className={`font-semibold ${hasDiscount ? "text-red-700" : "text-slate-950"}`}>{formatMoney(currentPrice, currency)}</span>
             {hasDiscount ? <s className="text-[13px] text-slate-500"><span className="sr-only">Old price: </span>{formatMoney(product.price, currency)}</s> : null}
           </p>
         ) : null}
         {showStock && product.stock > 0 ? <p className="mt-1 text-[13px] text-slate-600">{product.stock} left</p> : null}
         {dots.length ? (
-          <div role="group" aria-label={`Colours of ${product.name}`} className="-ml-1.5 mt-1 flex items-center">
+          <div role="group" aria-label={`Colours of ${product.name}`} className="-mx-1.5 mt-1 flex items-center [justify-content:var(--card-align)]">
             {dots.map((dot) =>
               dot.photo ? (
                 <button

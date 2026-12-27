@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Arial, stretched to the width and height of DM Sans, so nothing jumps when the real font arrives. */
+/* Fonts every device has, stretched to the width and height of ours, so nothing jumps when the real font arrives. */
 @font-face {
   font-family: "DM Sans Fallback";
   src: local("Arial"), local("Liberation Sans"), local("Roboto");
@@ -12,27 +12,98 @@
   line-gap-override: 0%;
 }
 
-/* Until the store's own colours load (lib/brand.ts). */
+@font-face {
+  font-family: "Inter Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  size-adjust: 106.9%;
+  ascent-override: 90.7%;
+  descent-override: 22.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Montserrat Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Roboto");
+  size-adjust: 110.3%;
+  ascent-override: 87.7%;
+  descent-override: 22.7%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Playfair Fallback";
+  src: local("Georgia"), local("Noto Serif"), local("Liberation Serif");
+  size-adjust: 101.8%;
+  ascent-override: 106.3%;
+  descent-override: 24.7%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Bodoni Fallback";
+  src: local("Georgia"), local("Noto Serif"), local("Liberation Serif");
+  size-adjust: 106.3%;
+  ascent-override: 105.9%;
+  descent-override: 37.6%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Cormorant Fallback";
+  src: local("Georgia"), local("Noto Serif"), local("Liberation Serif");
+  size-adjust: 103.5%;
+  ascent-override: 105.3%;
+  descent-override: 32.7%;
+  line-gap-override: 0%;
+}
+
+/* Cormorant is drawn very small. This is the same font, as large as the others. */
+@font-face {
+  font-family: "Cormorant Large";
+  src: url("@fontsource-variable/cormorant-garamond/files/cormorant-garamond-latin-wght-normal.woff2") format("woff2-variations");
+  font-weight: 300 700;
+  font-display: swap;
+  size-adjust: 118%;
+}
+
+/* The look of the store, until its own one is painted (lib/look.ts). Every page uses these, never its own fonts, greys or corners. */
 :root {
   color-scheme: light;
   --brand: 2 6 23;
   --on-brand: 255 255 255;
-  --brand-hover: 30 41 59;
+  --brand-hover: 40 43 58;
   --brand-ink: 2 6 23;
   --accent: 2 6 23;
   --on-accent: 255 255 255;
-
-  /* The look: two fonts and three kinds of corners. Every page uses these, never its own. */
-  --font-text: "DM Sans Variable", "DM Sans Fallback", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "DM Sans Variable", "DM Sans Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-text: "DM Sans Variable", "DM Sans Fallback", ui-sans-serif, system-ui, sans-serif;
   --heading-weight: 600;
   --heading-tracking: -0.015em;
-  --heading-case: none;
+  --hero-weight-limit: 1000;
+  --radius-button: 2px;
   --radius-control: 2px;
   --radius-box: 4px;
   --radius-photo: 0px;
-  /* The shape of the photo on a product card. */
   --card-ratio: 3 / 4;
+  --phone-photo-ratio: 4 / 5;
+  --card-align: left;
+  --btn-case: uppercase;
+  --btn-tracking: 0.12em;
+  --btn-size: 13px;
+  --page: 255 255 255;
+  --soft: 245 243 239;
+  --photo-ground: 244 244 243;
+  --grey-50: 248 250 252;
+  --grey-100: 241 245 249;
+  --grey-200: 226 232 240;
+  --grey-300: 203 213 225;
+  --grey-400: 148 163 184;
+  --grey-500: 100 116 139;
+  --grey-600: 71 85 105;
+  --grey-700: 51 65 85;
+  --grey-800: 30 41 59;
+  --grey-900: 15 23 42;
+  --grey-950: 2 6 23;
 }
 
 /* Keeps what the Tab key or a link jumps to out from under the header and the bars at the bottom. */
@@ -43,9 +114,11 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: #ffffff;
-  color: #111827;
+  background: rgb(var(--page));
+  color: rgb(var(--grey-900));
   font-family: var(--font-text);
+  /* Some of our fonts draw 3, 4 and 7 lower than the rest, which looks odd in a price. */
+  font-variant-numeric: lining-nums;
 }
 
 @layer components {
@@ -53,7 +126,6 @@ body {
     font-family: var(--font-heading);
     font-weight: var(--heading-weight);
     letter-spacing: var(--heading-tracking);
-    text-transform: var(--heading-case);
     text-wrap: balance;
   }
 
@@ -63,7 +135,10 @@ body {
   }
 
   .btn {
-    @apply inline-flex min-h-[3.25rem] items-center justify-center gap-2 rounded-control border px-6 text-center text-[13px] font-semibold uppercase leading-5 tracking-[0.12em] transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed;
+    @apply inline-flex min-h-[3.25rem] items-center justify-center gap-2 rounded-button border px-6 text-center font-semibold leading-5 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed;
+    font-size: var(--btn-size);
+    letter-spacing: var(--btn-tracking);
+    text-transform: var(--btn-case);
   }
 
   .btn-primary {
@@ -152,12 +227,11 @@ body {
 .cms-content h2,
 .cms-content h3,
 .cms-content h4 {
-  color: #020617;
+  color: rgb(var(--grey-950));
   font-family: var(--font-heading);
   font-weight: var(--heading-weight);
   letter-spacing: var(--heading-tracking);
   line-height: 1.25;
-  text-transform: var(--heading-case);
 }
 
 .cms-content h1 {
@@ -176,11 +250,11 @@ body {
 
 .cms-content p,
 .cms-content li {
-  color: #334155;
+  color: rgb(var(--grey-700));
 }
 
 .cms-content a {
-  color: #020617;
+  color: rgb(var(--grey-950));
   text-decoration: underline;
   text-underline-offset: 3px;
 }

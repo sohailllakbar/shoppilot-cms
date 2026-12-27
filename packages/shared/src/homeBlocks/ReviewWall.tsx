@@ -2,7 +2,8 @@ import { useState, type CSSProperties, type ReactNode } from "react";
 import { responsiveImage } from "../heroCore/images";
 import { defaultRenderLink, type HeroLinkRenderProps } from "../heroCore/react";
 import { photoRows } from "./photoRows";
-import { SectionHeading, textFont, type SectionHeadingProps } from "./SectionHeading";
+import { pageColour, softColour, textFont } from "./blockLook";
+import { SectionHeading, type SectionHeadingProps } from "./SectionHeading";
 
 /** What shoppers wrote, on the home page. The store and the admin's preview draw this one component. */
 export type ReviewWallLook = {
@@ -26,7 +27,7 @@ type ReviewWallProps = {
 };
 
 const tones = {
-  light: { page: "#fff", ink: "#111827", card: "#f7f7f5" },
+  light: { page: pageColour, ink: "#111827", card: softColour },
   warm: { page: "#f7efe4", ink: "#17120f", card: "#fff" },
   dark: { page: "#17181c", ink: "#fff", card: "#24262b" }
 } as const;

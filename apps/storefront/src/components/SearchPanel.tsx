@@ -116,7 +116,7 @@ export function SearchPanel() {
   return (
     <div className="fixed inset-0 z-[60]">
       <div aria-hidden="true" className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Search" className="search-panel absolute inset-x-0 top-0 flex h-dvh flex-col bg-white text-slate-950 md:h-auto md:max-h-[85vh]">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Search" className="search-panel absolute inset-x-0 top-0 flex h-dvh flex-col bg-page text-slate-950 md:h-auto md:max-h-[85vh]">
         <form role="search" onSubmit={submit} className="shrink-0 border-b border-slate-200 transition-colors focus-within:border-slate-950">
           <div className="mx-auto flex max-w-[1500px] items-center gap-2 px-4 py-2 sm:px-6 md:py-4 lg:px-10">
             <LineIcon name="search" className="h-6 w-6 shrink-0 text-slate-500" />
@@ -153,7 +153,7 @@ export function SearchPanel() {
                   {products.map((product) => (
                     <li key={product._id}>
                       <Link to={`/products/${product.slug}`} onClick={remember} className="group flex items-center gap-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 md:block md:py-0">
-                        <StorePhoto src={productImage(product)} widths={[160, 320, 480]} defaultWidth={160} sizes="(min-width: 768px) 16vw, 64px" alt="" className="h-20 w-16 shrink-0 rounded-photo bg-slate-100 object-cover md:aspect-[var(--card-ratio)] md:h-auto md:w-full" />
+                        <StorePhoto src={productImage(product)} widths={[160, 320, 480]} defaultWidth={160} sizes="(min-width: 768px) 16vw, 64px" alt="" className="h-20 w-16 shrink-0 rounded-thumb bg-slate-100 object-cover md:aspect-[var(--card-ratio)] md:h-auto md:w-full" />
                         <span className="min-w-0 flex-1 md:mt-2 md:block">
                           <span className="line-clamp-2 text-[15px] leading-5 group-hover:underline group-hover:underline-offset-4">{product.name}</span>
                           <span className="mt-1 flex flex-wrap gap-x-2 text-sm">

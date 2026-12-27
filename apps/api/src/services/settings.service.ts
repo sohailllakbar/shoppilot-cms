@@ -62,6 +62,7 @@ export const defaultSettings = {
   announcementText: "Free delivery over Rs 5,000. New season styles are live.",
   announcementLinkLabel: "Shop now",
   announcementLinkUrl: "/products",
+  storeLook: "clean",
   primaryColor: "#111827",
   secondaryColor: "#f59e0b",
   metaTitle: "ShopPilot Store",

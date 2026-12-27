@@ -44,7 +44,7 @@ export function StorefrontLayout() {
       <Tracking settings={status.settings} />
       {/* Whoever is paying needs the way back to the bag, and nothing else that leads away. */}
       {isCheckout ? <CheckoutHeader settings={status.settings} /> : <StorefrontHeader />}
-      <main id="main-content" tabIndex={-1} className="flex-1 bg-white text-slate-950 outline-none">
+      <main id="main-content" tabIndex={-1} className="flex-1 bg-page text-slate-950 outline-none">
         <Outlet />
       </main>
       {isCheckout ? <CheckoutFooter settings={status.settings} /> : <StorefrontFooter />}

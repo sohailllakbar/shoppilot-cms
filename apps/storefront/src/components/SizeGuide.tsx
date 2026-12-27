@@ -35,7 +35,7 @@ export function SizeTable({ chart, selectedSize = "" }: { chart: SizeChart; sele
               const isSelected = Boolean(selectedSize) && row.size.trim().toLowerCase() === selectedSize.trim().toLowerCase();
               return (
                 <tr key={row.size} aria-current={isSelected ? "true" : undefined} className={`border-t border-slate-200 ${isSelected ? "bg-amber-50 font-semibold text-slate-950" : ""}`}>
-                  <th scope="row" className={`sticky left-0 whitespace-nowrap px-3 py-3 sm:px-4 font-semibold text-slate-950 ${isSelected ? "bg-amber-50" : "bg-white"}`}>
+                  <th scope="row" className={`sticky left-0 whitespace-nowrap px-3 py-3 sm:px-4 font-semibold text-slate-950 ${isSelected ? "bg-amber-50" : "bg-page"}`}>
                     {row.size}
                     {isSelected ? <span className="block text-xs font-medium text-slate-600">Your choice</span> : null}
                   </th>
@@ -60,7 +60,7 @@ export function SizeGuideDialog({ chart, title, selectedSize, onClose }: { chart
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6">
       <div aria-hidden="true" className="absolute inset-0 bg-black/50" onClick={onClose} />
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="size-guide-title" className="quick-add-panel relative flex max-h-[88dvh] w-full flex-col bg-white text-slate-950 sm:max-w-[720px]">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="size-guide-title" className="quick-add-panel relative flex max-h-[88dvh] w-full flex-col bg-page text-slate-950 sm:max-w-[720px]">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 py-2 pl-4 pr-2 sm:pl-7">
           <h2 id="size-guide-title" className="text-lg font-semibold">{title}</h2>
           <button ref={closeRef} type="button" aria-label="Close" onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full text-2xl leading-none hover:bg-slate-100">×</button>

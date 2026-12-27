@@ -75,7 +75,7 @@ function MyWishlist() {
   return (
     <>
       <PageBanner title="Wishlist" />
-      <div className="bg-white">
+      <div className="bg-page">
         <section className="mx-auto max-w-[1500px] px-4 pb-16 sm:px-6 sm:pb-24 lg:px-10">
           {error ? <p role="alert" className="mb-5 rounded-control bg-red-50 px-4 py-3 text-sm text-red-800">{error}</p> : null}
           {hasFailed ? (
@@ -98,7 +98,7 @@ function MyWishlist() {
                 </div>
               </div>
               {isGuest ? (
-                <p className="mt-4 rounded-control bg-[#f5f3ef] px-4 py-3 text-sm leading-6 text-slate-800">
+                <p className="mt-4 rounded-control bg-soft px-4 py-3 text-sm leading-6 text-slate-800">
                   Saved on this device. <Link to="/account?next=/wishlist" className="font-medium underline underline-offset-4">Sign in</Link> to find it on your other devices too.
                 </p>
               ) : null}
@@ -147,7 +147,7 @@ function SharedWishlist({ list }: { list: string }) {
   return (
     <>
       <PageBanner title="A wishlist for you" current="Wishlist" description={products?.length ? "Somebody would love these. Tap a photo to see more, or save your own favourites." : undefined} />
-      <div className="bg-white">
+      <div className="bg-page">
         <section className="mx-auto max-w-[1500px] px-4 pb-16 sm:px-6 sm:pb-24 lg:px-10">
           {hasFailed ? (
             <Message title="The list did not load" text="We could not reach the shop.">

@@ -22,7 +22,8 @@ const otherPages: Array<[title: string, text: string, href: string]> = [
   ["Menu and footer", "The links at the top and at the bottom of every page", "/navigation"],
   ["About, policies and more", "Your story, delivery and return rules", "/pages"],
   ["Questions (FAQs)", "Answers customers read before they ask", "/faqs"],
-  ["Name, logo and colours", "Also your phone number, address and email", "/settings#identity"]
+  ["Look and colours", "The letters, colours, corners and photo shapes of every page", "/website-builder/look"],
+  ["Name and logo", "Also your phone number, address and email", "/settings#identity"]
 ];
 
 const editLink = "inline-flex min-h-11 items-center rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400";

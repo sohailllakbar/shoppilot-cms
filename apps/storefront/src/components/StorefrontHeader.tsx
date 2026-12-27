@@ -9,6 +9,7 @@ import { openSearchPanel } from "./searchPanelEvents";
 import { AnnouncementBar, type AnnouncementBarItem, type AnnouncementBarSettings } from "@shoppilot/shared/react";
 import { renderRouterLink } from "./renderRouterLink";
 import { openBag, useCartCount } from "../lib/bagEvents";
+import { useStoreLook } from "../lib/look";
 import { useSavedIds } from "../lib/wishlist";
 import { BrandLink } from "./BrandLink";
 import { LineIcon, type LineIconName } from "./LineIcon";
@@ -49,6 +50,7 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
     whatsapp: whatsappLink(loadedSettings?.socialLinks?.whatsapp ?? "", { currency: loadedSettings?.currency })
   };
   const navigationItems = useNavigationLinks("header");
+  const isNameInMiddle = useStoreLook().header === "middle";
   const { settings: barSettings, items: barItems } = useAnswer<{ settings?: AnnouncementBarSettings; items?: AnnouncementBarItem[] }>("/api/cms/announcement-bar") ?? {};
   const announcementBar = barSettings && barItems ? { settings: barSettings, items: barItems } : null;
   const [announcementDismissed, setAnnouncementDismissed] = useState(false);
@@ -112,9 +114,11 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
     setAnnouncementDismissed(true);
   };
 
+  const navigation = <DesktopNavigation items={topItems} navigationItems={navigationItems} fallbackItems={fallbackItems} />;
+
   return (
     <>
-      <header ref={headerRef} className="sticky top-0 z-30 border-b border-slate-200 bg-white">
+      <header ref={headerRef} className="sticky top-0 z-30 border-b border-slate-200 bg-page">
         {visibleAnnouncementBar && visibleAnnouncementBar.settings.position !== "below_header" ? (
           <AnnouncementBar
             settings={visibleAnnouncementBar.settings}
@@ -124,24 +128,25 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
           />
         ) : null}
         {/* On a phone the two sides are equally wide, so the name of the store stands in the real middle. */}
-        <div className="mx-auto grid min-h-[3.75rem] max-w-[1500px] grid-cols-[minmax(5.5rem,1fr)_minmax(0,auto)_minmax(5.5rem,1fr)] items-center gap-1 px-2 sm:px-4 lg:min-h-[4.75rem] lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-6 lg:px-10">
-          <div className="flex items-center lg:hidden">
-            <button type="button" aria-label="Open menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)} className={`grid ${iconButton}`}>
+        <div className={`mx-auto grid min-h-[3.75rem] max-w-[1500px] grid-cols-[minmax(5.5rem,1fr)_minmax(0,auto)_minmax(5.5rem,1fr)] items-center gap-1 px-2 sm:px-4 lg:gap-6 lg:px-10 ${isNameInMiddle ? "lg:min-h-[4.5rem] lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:pt-2" : "lg:min-h-[4.75rem] lg:grid-cols-[auto_minmax(0,1fr)_auto]"}`}>
+          <div className={`flex items-center ${isNameInMiddle ? "lg:-ml-3" : "lg:hidden"}`}>
+            <button type="button" aria-label="Open menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)} className={`grid lg:hidden ${iconButton}`}>
               <LineIcon name="menu" />
             </button>
             {settings.headerSearchEnabled ? <HeaderActionLink href="/search" label="Search" icon="search" onOpen={openSearchPanel} /> : null}
           </div>
 
-          <BrandLink settings={settings} />
+          <BrandLink settings={settings} isInMiddle={isNameInMiddle} />
 
-          <DesktopNavigation items={topItems} navigationItems={navigationItems} fallbackItems={fallbackItems} />
+          {isNameInMiddle ? null : navigation}
           <nav aria-label="Shortcuts" className="flex items-center justify-end lg:gap-1">
-            {settings.headerSearchEnabled ? <HeaderActionLink href="/search" label="Search" icon="search" className="hidden lg:grid" onOpen={openSearchPanel} /> : null}
+            {settings.headerSearchEnabled ? <HeaderActionLink href="/search" label="Search" icon="search" className={isNameInMiddle ? "hidden" : "hidden lg:grid"} onOpen={openSearchPanel} /> : null}
             {settings.headerAccountEnabled ? <HeaderActionLink href="/account" label="Account" icon="account" className="hidden md:grid" /> : null}
             {settings.headerWishlistEnabled ? <HeaderActionLink href="/wishlist" label="Wishlist" icon="heart" count={wishlistCount} /> : null}
             {settings.headerCartEnabled ? <HeaderActionLink href="/cart" label={settings.headerCartLabel || "Bag"} icon="bag" count={cartCount} onOpen={pathname === "/cart" ? undefined : openBag} /> : null}
           </nav>
         </div>
+        {isNameInMiddle ? navigation : null}
         {visibleAnnouncementBar && visibleAnnouncementBar.settings.position === "below_header" ? (
           <AnnouncementBar
             settings={visibleAnnouncementBar.settings}
@@ -203,7 +208,7 @@ function DesktopDropdown({ childrenItems }: { childrenItems: NavigationItem[] })
   // The padding (not a margin) keeps the menu open while the pointer travels down to it.
   return (
     <div className="invisible absolute left-1/2 top-full z-40 w-60 -translate-x-1/2 pt-3 opacity-0 transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-      <div className="border border-slate-200 bg-white py-2">
+      <div className="border border-slate-200 bg-page py-2">
         {childrenItems.map((child) => (
           <Link key={child._id} to={navHref(child)} {...linkTarget(child)} className={`block px-5 py-2.5 text-sm transition hover:bg-slate-50 hover:underline hover:underline-offset-4 ${isSale(child.label) ? "text-red-700" : "text-slate-700"}`}>
             {child.label}
@@ -242,7 +247,7 @@ function MobileMenu({ isOpen, onClose, settings, items, navigationItems }: { isO
   return (
     <div className={`fixed inset-0 z-50 lg:hidden ${isOpen ? "visible" : "pointer-events-none invisible transition-[visibility] duration-300"}`} role="dialog" aria-modal="true" aria-label="Menu" aria-hidden={!isOpen}>
       <button type="button" aria-label="Close menu" tabIndex={-1} onClick={onClose} className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ${isOpen ? "opacity-100" : "opacity-0"}`} />
-      <aside ref={panelRef} className={`absolute left-0 top-0 flex h-dvh w-[min(88vw,400px)] flex-col bg-white transition-transform duration-300 ease-out ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
+      <aside ref={panelRef} className={`absolute left-0 top-0 flex h-dvh w-[min(88vw,400px)] flex-col bg-page transition-transform duration-300 ease-out ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="flex min-h-[3.75rem] shrink-0 items-center justify-between border-b border-slate-200 pl-5 pr-2">
           <p className="heading truncate text-lg">{settings.storeName}</p>
           <button ref={closeRef} type="button" aria-label="Close menu" onClick={onClose} className={`grid ${iconButton}`}>
@@ -272,7 +277,7 @@ function MobileMenu({ isOpen, onClose, settings, items, navigationItems }: { isO
               ) : (
                 <Link key={item._id} to={navHref(item)} {...linkTarget(item)} onClick={onClose} className="flex min-h-[3.5rem] items-center justify-between gap-3 px-5 active:bg-slate-50">
                   {label}
-                  {photo ? <StorePhoto src={photo} widths={[160]} defaultWidth={160} sizes="44px" alt="" className="h-11 w-11 shrink-0 rounded-photo bg-slate-100 object-cover object-top" /> : null}
+                  {photo ? <StorePhoto src={photo} widths={[160]} defaultWidth={160} sizes="44px" alt="" className="h-11 w-11 shrink-0 rounded-thumb bg-slate-100 object-cover object-top" /> : null}
                 </Link>
               );
             })}

@@ -19,11 +19,11 @@ export function ShopLook({ section, heading, currency }: { section: PageSection;
   const open = products.find((product) => product._id === openId);
 
   return (
-    <section className="bg-white py-12 sm:py-16 lg:py-20">
+    <section className="bg-page py-12 sm:py-16 lg:py-20">
       {heading}
       <div className={`mx-auto mt-7 grid max-w-[1600px] gap-6 px-3 sm:mt-10 sm:px-6 lg:gap-10 lg:px-8 ${isWide ? "" : "lg:grid-cols-2 lg:items-center"}`}>
         <div className="mx-auto w-full" style={{ maxWidth: `${Math.round(860 * ratio)}px` }}>
-          <div className="relative overflow-hidden bg-slate-100" style={{ aspectRatio: ratio }}>
+          <div className="relative overflow-hidden rounded-photo bg-slate-100" style={{ aspectRatio: ratio }}>
             <WidePhoto src={section.image} sizes={isWide ? "(min-width: 1500px) 1440px, 95vw" : "(min-width: 1024px) 48vw, 95vw"} alt={section.settings?.imageAlt || section.title || "A complete look"} loading="lazy" decoding="async" className="h-full w-full object-cover" />
             {points.map((point) => {
               const product = products.find((item) => item._id === point.product)!;

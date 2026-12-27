@@ -19,13 +19,25 @@ On a phone, press **Menu** at the top to open the menu.
 | What | Where | Tip |
 | --- | --- | --- |
 | Name, logo, email, phone, WhatsApp | **Settings → Store settings** | Customers trust a shop they can call. |
+| How your shop looks | **Your website → Look and colours** | Six looks to choose from. See below. |
 | How people pay | **Settings → Store settings** | **Cash on delivery** and **Bank transfer**. For a bank transfer, write where the money goes. |
 | What delivery costs | **Settings → Delivery** | You can set a different price for some cities. Your store's **Delivery** page shows these prices by itself. |
 | Free delivery | **Settings → Store settings**, **Free delivery from** | Say the same amount here and on your announcement bar. |
 | Your ads on Facebook, Instagram, TikTok or Google | **Settings → Store settings**, **Ads and visitor numbers** | Paste the id each company gives you. Leave it empty if you do not advertise. The same place has the address of your product list, for a shop on Instagram or for Google. |
 | How many days for a return | **Settings → Store settings**, **Days to return an item** | 0 means: no returns. |
 | Your policies | **Your website → About, policies and more** | Delivery, returns, privacy. |
-| Products | **Products → Products** | See the next part. |
+| Products | **Products → Products** | See **Add a product** below. |
+
+## Choose how your shop looks
+
+Open **Your website → Look and colours**. You see six looks, each with your own name and photos: **Clean**, **Magazine**, **Fine**, **Soft**, **Bold** and **Warm**.
+
+1. Press a look. The window beside it (on a phone: below it) shows your real shop in this look. You can scroll and tap in it.
+2. Press **Home**, **List** and **Product** to see more pages, and **Phone** or **Computer** for the size.
+3. Choose colours under **Colours**, or type your own.
+4. Press **Save**. Now your customers see it.
+
+Not what you wanted? Press **Go back to …** at the top. Your products, photos and words never change with a look.
 
 ## Add a product
 

@@ -11,7 +11,7 @@ export function OrderItems({ items }: { items: OrderItem[] }) {
       {items.map((item, index) => (
         <li key={`${item.name}-${index}`} className="flex items-center gap-4">
           <div className="relative w-16 shrink-0">
-            <StorePhoto src={item.image} widths={[160]} defaultWidth={160} sizes="64px" alt="" className="aspect-[var(--card-ratio)] w-full rounded-photo bg-slate-200 object-cover" />
+            <StorePhoto src={item.image} widths={[160]} defaultWidth={160} sizes="64px" alt="" className="aspect-[var(--card-ratio)] w-full rounded-thumb bg-slate-200 object-cover" />
             <span aria-hidden="true" className="absolute -right-2 -top-2 grid h-[22px] min-w-[22px] place-items-center rounded-full bg-slate-700 px-1.5 text-xs font-medium text-white">{item.quantity}</span>
           </div>
           <div className="min-w-0 flex-1 text-sm leading-5">

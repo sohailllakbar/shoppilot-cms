@@ -10,7 +10,7 @@ export default function RouteError() {
   const notFound = isRouteErrorResponse(error) && error.status === 404;
 
   return (
-    <main className="grid min-h-dvh place-items-center bg-white">
+    <main className="grid min-h-dvh place-items-center bg-page">
       <EmptyNote level={1} icon={notFound ? "search" : "alert"} title={notFound ? "We could not find that page" : "This page did not load"} text={notFound ? "It may have moved, or it is no longer here." : "Please try again. If it keeps happening, come back in a few minutes."}>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
           <a href="/" className="btn btn-primary">Go to the home page</a>

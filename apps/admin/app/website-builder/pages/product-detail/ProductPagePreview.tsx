@@ -3,6 +3,7 @@
 import {
   attributeText,
   brandPalette,
+  storeLook,
   deliveryRates,
   deliverySummary,
   galleryStrips,
@@ -25,6 +26,7 @@ import { BadgeCheck, ChevronDown, CreditCard, Headset, Monitor, RotateCcw, Shiel
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { useMemo, useState } from "react";
+import { dressStyle } from "../../../lib/storeDress";
 import { useMoney } from "../../../lib/useMoney";
 import type { Product } from "../../../products/types";
 import type { StoreSettings } from "../../../settings/types";
@@ -48,13 +50,15 @@ export type PreviewLink = { href: string; label: string; title: string };
  * <section>, <details> and classes such as `text-slate-500`, `bg-white` and `uppercase`. So in here:
  * only <div> and <span>, and colours written out in full.
  */
-const ink = "text-[#020617]";
-const soft = "text-[#475569]";
+const ink = "text-[rgb(var(--grey-950))]";
+const soft = "text-[rgb(var(--grey-600))]";
 const faint = "text-[#94a3b8]";
 const line = "border-[#e2e8f0]";
 const caps = "[text-transform:uppercase] tracking-[0.08em]";
+const buttonWords = "[letter-spacing:var(--btn-tracking)] [text-transform:var(--btn-case)]";
 /** The same corners as the store: see --radius-control and --radius-box in the storefront. */
-const corner = "rounded-[2px]";
+const corner = "rounded-[var(--radius-control)]";
+const buttonCorner = "rounded-[var(--radius-button)]";
 
 const trustIcons = { truck: Truck, refresh: RotateCcw, shield: ShieldCheck, support: Headset, badge: BadgeCheck, payment: CreditCard };
 
@@ -146,7 +150,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
   const isExample = product._id === exampleProduct._id;
   const isDesktop = device === "desktop";
   const view = productView(product, options, selected, form);
-  const palette = brandPalette(settings?.primaryColor, settings?.secondaryColor);
+  const palette = brandPalette(settings?.primaryColor, settings?.secondaryColor, storeLook(settings?.storeLook).colours.page);
   const accent = { backgroundColor: palette.accent, color: palette.onAccent };
   const categoryName = product.category && typeof product.category === "object" ? product.category.name : "";
 
@@ -154,7 +158,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
   const showsStripBelow = isDesktop ? strips.bottom : strips.phone;
   const mainPhoto = photo || view.variant?.image || product.images[0] || "";
   const showsAllPhotos = isDesktop && strips.all;
-  const aspect = { square: "aspect-square", landscape: "aspect-[4/3]", natural: "aspect-[3/4]", portrait: "aspect-[4/5]" }[form.productPageImageAspectRatio];
+  const aspect = { square: "aspect-square", landscape: "aspect-[4/3]", natural: "aspect-[3/4]", portrait: "aspect-[var(--card-ratio)]" }[form.productPageImageAspectRatio];
   const badgeCorner = { top_left: "left-2 top-2", top_right: "right-2 top-2", bottom_left: "bottom-2 left-2", bottom_right: "bottom-2 right-2" }[form.productPageBadgePosition];
 
   const hasSizes = options.some((option) => option.key === "size");
@@ -244,7 +248,8 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
       <div
         role="group"
         aria-label={`Preview of ${product.name}`}
-        className={`mx-auto min-w-0 overflow-hidden rounded-[12px] bg-[#ffffff] font-[family-name:"DM_Sans_Variable"] shadow-xl shadow-black/30 ${ink} ${device === "mobile" ? "max-w-[320px]" : device === "tablet" ? "max-w-[480px]" : "max-w-full"}`}
+        style={{ ...dressStyle(settings ?? {}), background: "rgb(var(--page))" }}
+        className={`mx-auto min-w-0 overflow-hidden rounded-[12px] shadow-xl shadow-black/30 ${ink} ${device === "mobile" ? "max-w-[320px]" : device === "tablet" ? "max-w-[480px]" : "max-w-full"}`}
       >
         <Breadcrumb name={product.name} form={form} isPhone={device === "mobile"} brand={{ backgroundColor: palette.brand, color: palette.onBrand }} />
 
@@ -252,7 +257,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
           <div className={`min-w-0 self-start ${isDesktop && strips.left ? "grid grid-cols-[44px_minmax(0,1fr)] gap-2" : ""}`}>
             {isDesktop && strips.left ? <PhotoStrip images={product.images} active={mainPhoto} onPick={setPhoto} name={product.name} isColumn /> : null}
             <div className="min-w-0">
-              <div className={`relative overflow-hidden bg-[#f5f5f4] ${showsAllPhotos ? "grid grid-cols-2 gap-2 bg-[#ffffff]" : aspect}`}>
+              <div className={`relative overflow-hidden rounded-[var(--radius-photo)] ${showsAllPhotos ? "grid grid-cols-2 gap-2" : aspect}`}>
                 {showsAllPhotos ? (
                   product.images.slice(0, 20).map((image, index) => (
                     <div key={image} className={`${aspect} ${index === 0 && product.images.length % 2 ? "col-span-2" : ""}`}><PreviewPhoto src={image} alt="" width={640} fit={form.productPageImageFit} /></div>
@@ -319,17 +324,17 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
 
             {view.lowStockLabel ? <div className="mt-4 flex items-center gap-1.5 text-[11px] text-[#92400e]"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#d97706]" />{view.lowStockLabel}</div> : null}
 
-            <div className={`mt-4 grid gap-2 text-center text-[11px] font-semibold ${caps} ${form.productPagePurchaseButtonLayout === "inline" && form.productPageShowBuyNow && isDesktop ? "grid-cols-2" : ""}`}>
+            <div className={`mt-4 grid gap-2 text-center text-[11px] font-semibold ${buttonWords} ${form.productPagePurchaseButtonLayout === "inline" && form.productPageShowBuyNow && isDesktop ? "grid-cols-2" : ""}`}>
               <div className="flex gap-2">
                 {form.productPageShowQuantitySelector ? (
                   <div className={`flex w-24 shrink-0 items-center justify-between border border-[#cbd5e1] bg-[#ffffff] px-4 text-[13px] font-medium ${corner} ${buttonHeight}`}>
                     <span className={faint}>-</span><span>1</span><span>+</span>
                   </div>
                 ) : null}
-                <div style={mainButton} className={`flex flex-1 items-center justify-center px-3 ${corner} ${buttonHeight}`}>{mainLabel}</div>
+                <div style={mainButton} className={`flex flex-1 items-center justify-center px-3 ${buttonCorner} ${buttonHeight}`}>{mainLabel}</div>
               </div>
               {form.productPageShowBuyNow ? (
-                <div style={view.canBuy ? { borderColor: palette.brandInk, color: palette.brandInk } : { borderColor: "#e2e8f0", color: "#94a3b8" }} className={`flex items-center justify-center border bg-[#ffffff] px-3 ${corner} ${buttonHeight}`}>
+                <div style={view.canBuy ? { borderColor: palette.brandInk, color: palette.brandInk } : { borderColor: "#e2e8f0", color: "#94a3b8" }} className={`flex items-center justify-center border px-3 ${buttonCorner} ${buttonHeight}`}>
                   {form.productPageBuyNowLabel || "Buy it now"}
                 </div>
               ) : null}
@@ -403,7 +408,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
               <div className={`truncate text-[11px] ${soft}`}>{product.name}</div>
               <div className="text-[13px] font-semibold">{formatMoney(view.price)}</div>
             </div>
-            <div style={mainButton} className={`flex h-10 shrink-0 items-center px-4 text-[11px] font-semibold ${corner} ${caps}`}>{mainLabel}</div>
+            <div style={mainButton} className={`flex h-10 shrink-0 items-center px-4 text-[11px] font-semibold ${buttonCorner} ${buttonWords}`}>{mainLabel}</div>
           </div>
         ) : null}
       </div>
@@ -453,7 +458,7 @@ function InfoBlock({ block, product, view, savings, categoryName, money }: { blo
     case "productLabel":
       return label ? <div className={`text-[10px] font-semibold ${caps} ${soft}`}>{label}</div> : null;
     case "title":
-      return <div className="break-words text-[20px] font-semibold leading-tight tracking-[-0.015em]">{product.name}</div>;
+      return <div className="break-words text-[20px] leading-tight [font-family:var(--font-heading)] [font-weight:var(--heading-weight)] [letter-spacing:var(--heading-tracking)]">{product.name}</div>;
     case "shortDescription":
       return product.shortDescription ? <div className={`text-[12px] leading-5 ${soft}`}>{product.shortDescription}</div> : null;
     case "price":
@@ -585,7 +590,7 @@ function RelatedProducts({ products, form, isDesktop, money }: { products: Produ
       <div className={isCarousel ? "mt-3 flex gap-2 overflow-x-auto pb-1" : "mt-3 grid gap-2"} style={isCarousel ? undefined : { gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}>
         {items.map((item, index) => (
           <div key={item?._id ?? index} className={`min-w-0 ${isCarousel ? "w-28 shrink-0" : ""}`}>
-            <div className="aspect-[3/4] overflow-hidden rounded-[2px]"><PreviewPhoto src={item?.images[0] ?? ""} alt="" width={320} /></div>
+            <div className="aspect-[var(--card-ratio)] overflow-hidden rounded-[var(--radius-photo)]"><PreviewPhoto src={item?.images[0] ?? ""} alt="" width={320} /></div>
             <div className="mt-1.5 truncate text-[11px] font-medium">{item?.name ?? "Product name"}</div>
             {form.productPageRelatedShowPrice && item ? <div className="text-[11px] font-semibold">{money(item.discountPrice ?? item.price)}</div> : null}
           </div>

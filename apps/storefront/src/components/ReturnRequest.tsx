@@ -76,7 +76,7 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
   };
 
   const status = request ? (
-    <div ref={statusRef} role="status" className="rounded-box bg-[#f5f3ef] px-4 py-3 text-sm leading-6 text-slate-700">
+    <div ref={statusRef} role="status" className="rounded-box bg-soft px-4 py-3 text-sm leading-6 text-slate-700">
       <p className="font-medium text-slate-950">{request.type === "exchange" ? "Exchange" : "Return"} {request.number}</p>
       <p>{progress[request.status] ?? "The store is working on your request."}</p>
       {request.rejectionReason ? <p className="mt-1 break-words">{request.rejectionReason}</p> : null}

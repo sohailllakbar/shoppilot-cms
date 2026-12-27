@@ -171,6 +171,7 @@ export type SiteSettings = {
   ogImage?: string;
   logo?: string;
   favicon?: string;
+  storeLook?: string;
   primaryColor?: string;
   secondaryColor?: string;
   language?: string;

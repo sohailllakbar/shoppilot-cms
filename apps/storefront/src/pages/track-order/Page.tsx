@@ -67,7 +67,7 @@ export default function TrackOrderPage() {
       {order ? (
         <section className="mx-auto max-w-xl px-4 pb-14 pt-4 sm:px-6 sm:pb-20">
           <div className="rounded-box border border-slate-200">
-            <div className="flex items-baseline justify-between gap-4 border-b border-slate-200 bg-[#f5f3ef] px-4 py-4 sm:px-6">
+            <div className="flex items-baseline justify-between gap-4 border-b border-slate-200 bg-soft px-4 py-4 sm:px-6">
               <h2 className="heading text-xl">{order.orderNumber}</h2>
               <p className="heading whitespace-nowrap text-lg">{formatMoney(order.totalAmount)}</p>
             </div>

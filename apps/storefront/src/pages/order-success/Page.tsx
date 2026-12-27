@@ -85,7 +85,7 @@ export default function OrderSuccessPage() {
       </section>
 
       {order ? (
-        <aside aria-label="Your order" className="rounded-box bg-[#f5f3ef] p-5 sm:p-7">
+        <aside aria-label="Your order" className="rounded-box bg-soft p-5 sm:p-7">
           <h2 className="heading mb-6 text-xl">Your order</h2>
           <OrderItems items={order.items} />
           <dl className="mt-6 space-y-2.5 border-t border-slate-300 pt-5 text-sm">

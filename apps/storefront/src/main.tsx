@@ -1,7 +1,7 @@
 import { StrictMode, useEffect } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
-import { applyBrandColors } from "./lib/brand";
+import { applyLook } from "./lib/look";
 import { appReadyEvent, readFirstAnswers } from "./lib/firstAnswers";
 import { routes } from "./router";
 import "./index.css";
@@ -22,7 +22,7 @@ const [navigationEntry] = performance.getEntriesByType("navigation") as Performa
 if (navigationEntry?.type === "navigate") window.sessionStorage.removeItem("react-router-scroll-positions");
 
 // Loads the settings right away, so a closed store shows its message instead of flashing the shop first.
-applyBrandColors();
+applyLook();
 
 const router = createBrowserRouter(routes);
 function App() {

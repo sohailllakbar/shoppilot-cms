@@ -328,7 +328,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   // intentionally-colored controls (e.g. an emerald "Save" button, or an
   // active-state tab), forcing their background back to dark zinc while
   // leaving near-black text untouched — invisible text-on-background.
-  const darkNativeWebsiteBuilderRoutes = ["/website-builder", "/website-builder/pages/home/sections/hero"];
+  const darkNativeWebsiteBuilderRoutes = ["/website-builder", "/website-builder/look", "/website-builder/pages/home/sections/hero"];
   const isWebsiteBuilderRoute = pathname.startsWith("/website-builder") && !darkNativeWebsiteBuilderRoutes.includes(pathname);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const user = getStoredUser();

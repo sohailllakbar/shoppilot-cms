@@ -1,6 +1,6 @@
 "use client";
 
-import { brandPalette, isHexColor, isTooLightForButtons, readTrackingId, whatsappLink, type TrackingIds } from "@shoppilot/shared";
+import { readTrackingId, whatsappLink, type TrackingIds } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -22,8 +22,6 @@ const emptySettingsForm = {
   supportEmail: "",
   logo: "",
   favicon: "",
-  primaryColor: "#111827",
-  secondaryColor: "#f59e0b",
   metaTitle: "",
   metaDescription: "",
   ogImage: "",
@@ -94,8 +92,6 @@ const toForm = (settings: StoreSettings | null): SettingsForm => ({
   supportEmail: settings?.supportEmail ?? "",
   logo: settings?.logo ?? "",
   favicon: settings?.favicon ?? "",
-  primaryColor: settings?.primaryColor ?? "#111827",
-  secondaryColor: settings?.secondaryColor ?? "#f59e0b",
   metaTitle: settings?.metaTitle ?? "",
   metaDescription: settings?.metaDescription ?? "",
   ogImage: settings?.ogImage ?? "",
@@ -141,8 +137,6 @@ const toSettingsPayload = (form: SettingsForm) => ({
   supportEmail: form.supportEmail.trim(),
   logo: form.logo.trim(),
   favicon: form.favicon.trim(),
-  primaryColor: form.primaryColor,
-  secondaryColor: form.secondaryColor,
   metaTitle: form.metaTitle.trim(),
   metaDescription: form.metaDescription.trim(),
   ogImage: form.ogImage.trim(),
@@ -242,7 +236,7 @@ export default function SettingsPage() {
   };
 
   const resetSettings = async () => {
-    if (!(await ask({ title: "Reset all settings?", text: "Your store name, contact details, delivery fees, payment ways and colours go back to how a new store starts. You cannot undo this. Products and orders stay.", yes: "Reset all", danger: true }))) return;
+    if (!(await ask({ title: "Reset all settings?", text: "Your store name, contact details, delivery fees, payment ways, look and colours go back to how a new store starts. You cannot undo this. Products and orders stay.", yes: "Reset all", danger: true }))) return;
 
     setIsResetting(true);
     setMessage("");
@@ -266,7 +260,7 @@ export default function SettingsPage() {
             <div className="flex flex-col gap-5 p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div>
               <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Store settings</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">The name, contact details, colours and prices for delivery of your store.</p>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">The name, contact details and delivery prices of your store.</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 xl:flex xl:flex-wrap xl:items-center xl:justify-end">
               <span className={`inline-flex h-10 items-center justify-center rounded-2xl border px-3 text-xs font-bold ${isDirty ? "border-amber-500/30 bg-amber-500/10 text-amber-300" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"}`}>
@@ -320,15 +314,13 @@ export default function SettingsPage() {
                 <Textarea label="Store description" value={form.storeDescription} onChange={(value) => updateForm("storeDescription", value)} />
               </SettingsSection>
 
-              <SettingsSection id="branding" title="Branding" description="Logo, favicon, colors, and social sharing media.">
+              <SettingsSection id="branding" title="Logo and pictures" description="Your logo, the small picture in the browser tab and the photo for shared links.">
                 <div className="grid gap-4 lg:grid-cols-2">
                   <PhotosField single look="logo" label="Logo" hint="A PNG with a see-through background looks best." value={form.logo ? [form.logo] : []} onChange={([url = ""]) => updateForm("logo", url)} />
                   <PhotosField single look="logo" label="Browser tab icon" hint="A small square picture. When this is empty, your logo is used." value={form.favicon ? [form.favicon] : []} onChange={([url = ""]) => updateForm("favicon", url)} />
-                  <ColorInput label="Button color" value={form.primaryColor} onChange={(value) => updateForm("primaryColor", value)} />
-                  <ColorInput label="Highlight color" value={form.secondaryColor} onChange={(value) => updateForm("secondaryColor", value)} />
                   <PhotosField single label="Photo for shared links" hint="Shown when somebody shares a link to your store on WhatsApp or Facebook. A wide photo works best." value={form.ogImage ? [form.ogImage] : []} onChange={([url = ""]) => updateForm("ogImage", url)} />
                 </div>
-                <BrandPreview primaryColor={form.primaryColor} secondaryColor={form.secondaryColor} />
+                <Link href="/website-builder/look" className="inline-flex min-h-11 items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-zinc-500 hover:bg-zinc-800">Choose the look and colours</Link>
               </SettingsSection>
 
               <SettingsSection title="Announcement bar" description="The messages at the very top of your store have their own page.">
@@ -528,40 +520,6 @@ function ProductLists() {
       <p role="status" className="sr-only">{copied ? "The address is copied." : ""}</p>
       {isLocal ? <p className="text-sm leading-6 text-amber-200">Your store is only on this computer now. The addresses work when it is online.</p> : null}
     </div>
-  );
-}
-
-function BrandPreview({ primaryColor, secondaryColor }: { primaryColor: string; secondaryColor: string }) {
-  const palette = brandPalette(primaryColor, secondaryColor);
-  const warning = !isHexColor(primaryColor) || !isHexColor(secondaryColor)
-    ? "Write colors like #0f766e, or click the color box to choose one."
-    : isTooLightForButtons(primaryColor)
-      ? "This button color is too light to see on a white page, so your store uses black buttons instead."
-      : "";
-
-  return (
-    <div>
-      <p className="mb-2 text-sm font-semibold text-zinc-300">Preview</p>
-      <div className="flex flex-wrap items-center gap-4 rounded-2xl p-5" style={{ backgroundColor: "#ffffff" }}>
-        <span className="inline-flex min-h-12 items-center rounded-full px-7 text-sm font-bold" style={{ backgroundColor: palette.brand, color: palette.onBrand }}>Add to bag</span>
-        <span className="inline-flex min-h-12 items-center rounded-full border px-7 text-sm font-bold" style={{ borderColor: palette.brandInk, color: palette.brandInk }}>View bag</span>
-        <span className="px-2.5 py-1 text-xs font-bold uppercase tracking-wider" style={{ backgroundColor: palette.accent, color: palette.onAccent }}>Sale</span>
-      </div>
-      <p className="mt-2 text-sm leading-6 text-zinc-400">Text on buttons and labels turns white or dark by itself, so it stays readable. Hero and announcement colors are set on their own pages.</p>
-      {warning ? <p className="mt-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">{warning}</p> : null}
-    </div>
-  );
-}
-
-function ColorInput({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <div className="flex h-11 overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900 focus-within:border-emerald-500">
-        <input type="color" value={value} onChange={(event) => onChange(event.target.value)} className="h-11 w-12 border-0 bg-transparent p-1" />
-        <input value={value} onChange={(event) => onChange(event.target.value)} className="min-w-0 flex-1 border-0 bg-zinc-900 px-3 text-sm text-white outline-none" />
-      </div>
-    </label>
   );
 }
 

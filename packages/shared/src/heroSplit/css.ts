@@ -2,7 +2,7 @@ import { cascadeSource } from "../heroCore/cascade";
 import { buttonCss, eyebrowRule, hideForDevicesCss, highlightRule, px, responsiveRulesCss, sharedWordsCss, type Rules } from "../heroCore/css";
 import { promoBaseCss, promoColorCss } from "../heroCore/promo";
 import { pickImageForDevice } from "../heroCore/images";
-import { heroBreakpoints, heroFontStacks, heroPhotoFilterCss, heroPresetHeights, heroScreenMinHeight } from "../heroCore/options";
+import { heroBreakpoints, heroFontStacks, heroHeadingFont, heroPhotoFilterCss, heroPresetHeights, heroScreenMinHeight } from "../heroCore/options";
 import type { HeroDevice, HeroHeightSetting } from "../heroCore/types";
 import { splitColumns, splitPanelFraction } from "./options";
 import { photoValues, rowValues, wordsValues } from "./panels";
@@ -238,7 +238,7 @@ export const buildSplitCss = (config: SplitConfig, scopeKey = "main"): string =>
       `${key}{background-color:${panel.background.color};border-radius:${corners(panel.radius)}}` +
       `${key} .spl__content{font-family:${heroFontStacks[typography.fontFamily]}}` +
       `${key} .spl__eyebrow{${eyebrowRule(typography.eyebrowSize, typography.eyebrowColor, typography.eyebrowUppercase, typography.eyebrowStyle)}}` +
-      `${key} .spl__heading{font-weight:${typography.headingWeight};line-height:${typography.headingLineHeight};` +
+      `${key} .spl__heading{${heroHeadingFont(typography.fontFamily, typography.headingWeight)}line-height:${typography.headingLineHeight};` +
       `letter-spacing:${typography.headingLetterSpacing / 1000}em;color:${typography.headingColor}` +
       `${typography.headingUppercase ? ";text-transform:uppercase" : ""}${typography.headingItalic ? ";font-style:italic" : ""}}` +
       `${key} .spl__hl{${highlightRule(typography.highlightStyle, typography.highlightColor)}}` +

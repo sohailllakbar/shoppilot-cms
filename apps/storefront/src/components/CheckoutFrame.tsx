@@ -9,7 +9,7 @@ type FrameSettings = SiteSettings & { headerLogoEnabled?: boolean; headerStoreNa
 export function CheckoutHeader({ settings }: { settings: FrameSettings }) {
   const count = useCartCount();
   return (
-    <header className="border-b border-slate-200 bg-white">
+    <header className="border-b border-slate-200 bg-page">
       <div className="mx-auto flex min-h-[3.75rem] max-w-[1120px] items-center justify-between gap-4 px-4 sm:px-6 lg:min-h-[4.75rem]">
         <BrandLink settings={{ storeName: settings.storeName || "Store", logo: settings.logo ?? "", headerLogoEnabled: settings.headerLogoEnabled ?? true, headerStoreNameEnabled: settings.headerStoreNameEnabled ?? true }} />
         <Link to="/cart" aria-label={`Back to your bag, ${count} item${count === 1 ? "" : "s"}`} className="link-quiet shrink-0">
@@ -32,7 +32,7 @@ export function CheckoutFooter({ settings }: { settings: FrameSettings }) {
   ].filter((rule): rule is { label: string; href: string } => Boolean(rule.href));
 
   return (
-    <footer className="border-t border-slate-200 bg-white text-sm text-slate-600">
+    <footer className="border-t border-slate-200 bg-page text-sm text-slate-600">
       <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-8 gap-y-1 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4 sm:px-6">
         <p>
           Need help?{" "}

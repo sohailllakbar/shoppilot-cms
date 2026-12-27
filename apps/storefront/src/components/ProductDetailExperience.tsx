@@ -513,7 +513,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   );
 
   return (
-    <div className="bg-white pb-28 md:pb-0">
+    <div className="bg-page pb-28 md:pb-0">
       {isSizeGuideOpen && sizeChart ? <SizeGuideDialog chart={sizeChart} title={sizeGuideLabel} selectedSize={sizeOption?.choices.find((choice) => choice.id === selectedOptions[sizeOption.id])?.label ?? ""} onClose={() => setIsSizeGuideOpen(false)} /> : null}
       <ProductBreadcrumb productName={product.name} settings={settings} />
 
@@ -690,7 +690,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
         </div>
       </section> : null}</Await></Suspense> : null}
 
-      <div className={`product-sticky-buy fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 transition-[transform,opacity,visibility] md:hidden ${stickyBuyEnabled && showStickyBuy ? "translate-y-0 opacity-100" : "pointer-events-none invisible translate-y-full opacity-0"}`}>
+      <div className={`product-sticky-buy fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-page px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 transition-[transform,opacity,visibility] md:hidden ${stickyBuyEnabled && showStickyBuy ? "translate-y-0 opacity-100" : "pointer-events-none invisible translate-y-full opacity-0"}`}>
         <div className="mx-auto flex max-w-md items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs text-slate-500">{product.name}</p>
@@ -850,7 +850,7 @@ function ProductBreadcrumb({ productName, settings }: { productName: string; set
 
   if (style === "minimal") {
     return (
-      <section className="bg-white">
+      <section className="bg-page">
         <div className="mx-auto max-w-[1400px] px-4 pt-3 sm:px-6 lg:px-8">
           <nav aria-label="Breadcrumb" className="flex min-w-0 items-center justify-between gap-4">
             <ol className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[13px] text-slate-500">
@@ -871,7 +871,7 @@ function ProductBreadcrumb({ productName, settings }: { productName: string; set
 
   const crumb = "inline-block py-2 text-slate-600 underline-offset-4 transition-colors hover:text-slate-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950";
   return (
-    <section className={style === "boutique" ? "bg-[#f5f3ef]" : "border-b border-slate-200 bg-white"}>
+    <section className={style === "boutique" ? "bg-soft" : "border-b border-slate-200 bg-page"}>
       <nav aria-label="Breadcrumb" className="mx-auto flex max-w-[1400px] items-center gap-2 px-4 py-1.5 text-[13px] sm:gap-4 sm:px-6 lg:px-8">
         <Link to="/products" aria-label={backLabel} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-800 transition-colors hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
           <BackArrowIcon />
@@ -1108,7 +1108,7 @@ function ProductAttributesSection({ attributes, displayMode, showGroups }: { att
               const value = attributeText(attribute);
               if (!value) return null;
               return (
-                <div key={attribute.id} className={displayMode === "stacked" ? "rounded-box border border-slate-200 bg-[#f7f7f5] px-4 py-3" : "grid gap-1 bg-white px-4 py-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4"}>
+                <div key={attribute.id} className={displayMode === "stacked" ? "rounded-box border border-slate-200 bg-soft px-4 py-3" : "grid gap-1 bg-white px-4 py-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4"}>
                   <dt className={displayMode === "stacked" ? "caps text-slate-500" : "text-sm font-medium text-slate-700"}>{attribute.label}</dt>
                   <dd className="min-w-0 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">
                     {attribute.type === "url" && typeof attribute.value === "string" ? (
@@ -1147,7 +1147,7 @@ function ProductTrustBlocks({ blocks, layout }: { blocks: ProductPageTrustBlock[
       ? "mt-6 space-y-4 border-t border-slate-200 pt-5"
       : layout === "cards"
         ? "mt-6 grid gap-3 sm:grid-cols-2"
-        : "mt-6 space-y-3.5 rounded-box bg-[#f7f7f5] p-5";
+        : "mt-6 space-y-3.5 rounded-box bg-soft p-5";
   const itemClass = layout === "cards" ? "flex items-start gap-3 rounded-box border border-slate-200 p-4" : "flex items-start gap-3";
 
   return (

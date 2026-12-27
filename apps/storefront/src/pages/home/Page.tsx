@@ -39,7 +39,7 @@ export default function HomePage() {
   const sections = [...savedSections, ...automaticSections].sort((left, right) => left.sortOrder - right.sortOrder);
 
   return (
-    <div className="overflow-x-clip bg-white text-slate-950">
+    <div className="overflow-x-clip bg-page text-slate-950">
       {hasMainHeading(heroData.hero) ? null : <h1 className="sr-only">{settings.storeName}</h1>}
       <HeroSection hero={heroData.hero} />
       {sections.map((section) => (
@@ -116,7 +116,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
     );
 
     return (
-      <section className="bg-white py-12 sm:py-16 lg:py-20">
+      <section className="bg-page py-12 sm:py-16 lg:py-20">
         <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-6 lg:px-8">
           {/* Three columns keep a centred heading in the middle of the page, whatever the link beside it says. */}
           <div className={headingCentered ? "sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-end sm:gap-4" : "sm:flex sm:items-end sm:justify-between sm:gap-6"}>
@@ -305,7 +305,7 @@ function ServiceStrip({ settings }: { settings: Settings }) {
   if (!items.length) return null;
 
   return (
-    <section aria-label="Delivery, payment and support" className="border-t border-slate-200 bg-white">
+    <section aria-label="Delivery, payment and support" className="border-t border-slate-200 bg-page">
       <ul className="mx-auto grid max-w-[1400px] gap-5 px-5 py-9 sm:grid-flow-col sm:auto-cols-auto sm:justify-around sm:gap-8 sm:px-6 sm:py-10 lg:px-10">
         {items.map((item) => (
           <li key={item.title} className="flex min-w-0 items-center gap-4">

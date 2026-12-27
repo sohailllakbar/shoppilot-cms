@@ -44,7 +44,7 @@ export function MiniCart() {
   return (
     <div className="fixed inset-0 z-[60]">
       <div aria-hidden="true" className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Your bag" className="mini-cart-panel absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col bg-white text-slate-950">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Your bag" className="mini-cart-panel absolute inset-y-0 right-0 flex w-full max-w-[440px] flex-col bg-page text-slate-950">
         <div className="flex min-h-[3.75rem] shrink-0 items-center justify-between border-b border-slate-200 pl-5 pr-2">
           <h2 role={isAdded ? "status" : undefined} className="heading flex items-center gap-2 text-lg">
             {isAdded ? <LineIcon name="check" className="h-5 w-5 text-emerald-700" /> : null}

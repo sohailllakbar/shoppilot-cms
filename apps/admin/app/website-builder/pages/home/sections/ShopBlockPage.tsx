@@ -175,7 +175,7 @@ function Preview({ children }: { children: ReactNode }) {
       }
     >
       <div className="max-h-[75vh] overflow-y-auto p-4 sm:p-5">
-        <DevicePreviewFrame device={device} chrome={false}>{() => <div style={{ background: "#fff", color: "#111827" }}>{children}</div>}</DevicePreviewFrame>
+        <DevicePreviewFrame device={device} chrome={false}>{() => <div style={{ background: "rgb(var(--page))", color: "rgb(var(--grey-900))" }}>{children}</div>}</DevicePreviewFrame>
       </div>
     </Panel>
   );

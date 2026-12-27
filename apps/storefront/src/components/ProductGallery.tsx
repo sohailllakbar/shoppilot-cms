@@ -28,8 +28,8 @@ type ProductGalleryProps = {
 // On a phone 80vw is still about two dots per pixel, and half the file of the full width. Zoom loads the large one.
 const photoFiles = { widths: [480, 640, 828, 1080, 1600], defaultWidth: 1080, sizes: "(min-width: 768px) 45vw, (min-width: 640px) 100vw, 80vw" };
 
-const mainAspect: Record<AspectRatio, string> = { portrait: "aspect-[4/5] md:aspect-[3/4]", square: "aspect-square", landscape: "aspect-[4/3]", natural: "aspect-auto min-h-[420px]" };
-const thumbAspect: Record<AspectRatio, string> = { portrait: "aspect-[3/4]", square: "aspect-square", landscape: "aspect-[4/3]", natural: "aspect-[3/4]" };
+const mainAspect: Record<AspectRatio, string> = { portrait: "aspect-[var(--phone-photo-ratio)] md:aspect-[var(--card-ratio)]", square: "aspect-square", landscape: "aspect-[4/3]", natural: "aspect-auto min-h-[420px]" };
+const thumbAspect: Record<AspectRatio, string> = { portrait: "aspect-[var(--card-ratio)]", square: "aspect-square", landscape: "aspect-[4/3]", natural: "aspect-[3/4]" };
 const badgePlace = { top_left: "left-3 top-3", top_right: "right-3 top-16", bottom_left: "bottom-3 left-3", bottom_right: "bottom-12 right-3" };
 
 /**
@@ -113,7 +113,7 @@ export function ProductGallery({ images, activeImage, productName, productId, sa
       }}
       onMouseMove={(event) => zoom(event, photo)}
       onMouseLeave={closeZoom}
-      className={`relative block overflow-hidden rounded-photo bg-[#f5f5f4] focus-visible:outline-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:border-2 focus-visible:after:border-slate-950 ${canOpen ? "cursor-zoom-in" : "cursor-default"} ${className}`}
+      className={`relative block overflow-hidden rounded-photo bg-photo-ground focus-visible:outline-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:border-2 focus-visible:after:border-slate-950 ${canOpen ? "cursor-zoom-in" : "cursor-default"} ${className}`}
     >
       <StorePhoto src={photo} {...photoFiles} alt={index ? `${productName}, photo ${index + 1}` : productName} {...(isFirst ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} className={`${mainAspect[imageAspectRatio]} w-full ${fit} object-center`} />
     </button>
@@ -196,7 +196,7 @@ function ThumbStrip({ photos, activeIndex, productName, aspect, isUpright = fals
         aria-label={`Show photo ${index + 1} of ${productName}`}
         aria-current={isActive}
         onClick={() => onChoose(index)}
-        className={`relative block shrink-0 overflow-hidden rounded-photo bg-[#f5f5f4] after:pointer-events-none after:absolute after:inset-0 after:border after:transition-colors focus-visible:outline-none focus-visible:after:border-2 focus-visible:after:border-slate-950 ${isUpright ? "w-full" : "w-16 sm:w-[72px]"} ${isActive ? "after:border-slate-950" : "after:border-transparent hover:after:border-slate-400"}`}
+        className={`relative block shrink-0 overflow-hidden rounded-thumb bg-photo-ground after:pointer-events-none after:absolute after:inset-0 after:border after:transition-colors focus-visible:outline-none focus-visible:after:border-2 focus-visible:after:border-slate-950 ${isUpright ? "w-full" : "w-16 sm:w-[72px]"} ${isActive ? "after:border-slate-950" : "after:border-transparent hover:after:border-slate-400"}`}
       >
         <StorePhoto src={photo} alt="" sizes="100px" loading="lazy" className={`${aspect} w-full object-cover transition-opacity duration-200 ${isActive ? "" : "opacity-60 hover:opacity-100"}`} />
       </button>
@@ -232,7 +232,7 @@ function PhotoDialog({ photos, activeIndex, productName, aspect, onShow, onClose
   return createPortal(
     <div
       ref={dialogRef}
-      className="fixed inset-0 z-50 flex flex-col bg-white"
+      className="fixed inset-0 z-50 flex flex-col bg-page"
       role="dialog"
       aria-modal="true"
       aria-label={`${productName}, photos`}

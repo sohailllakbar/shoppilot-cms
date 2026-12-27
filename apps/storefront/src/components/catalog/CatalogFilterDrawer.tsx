@@ -30,7 +30,7 @@ export function CatalogFilterDrawer({ children, activeCount, clearHref }: { chil
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Filter the products">
           <button type="button" aria-label="Close filters" tabIndex={-1} onClick={() => setIsOpen(false)} className="absolute inset-0 bg-slate-950/50" />
           {/* Submitting the filter form closes the drawer. */}
-          <div ref={panelRef} onSubmit={() => setIsOpen(false)} className="absolute inset-y-0 left-0 flex w-[min(92vw,380px)] flex-col overflow-hidden bg-white shadow-2xl">
+          <div ref={panelRef} onSubmit={() => setIsOpen(false)} className="absolute inset-y-0 left-0 flex w-[min(92vw,380px)] flex-col overflow-hidden bg-page shadow-2xl">
             <div className="flex items-center justify-between gap-4 border-b border-slate-200 px-5 py-3">
               <h2 className="heading text-xl text-slate-950">Filter</h2>
               <button ref={closeRef} type="button" aria-label="Close the filters" onClick={() => setIsOpen(false)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-700 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-950/10">

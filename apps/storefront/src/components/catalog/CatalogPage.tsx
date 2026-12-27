@@ -134,7 +134,7 @@ export function CatalogPageShell({
         ) : null}
       </PageBanner>
 
-      <div className="bg-white pb-14 sm:pb-20">
+      <div className="bg-page pb-14 sm:pb-20">
         {startState ? (
           <div className="mx-auto max-w-[1500px] px-4 pt-6 sm:px-6 sm:pt-10 lg:px-10">{startState}</div>
         ) : (
@@ -144,7 +144,7 @@ export function CatalogPageShell({
             </div>
 
             {/* Stays under the header, so a shopper far down the list can still change it. */}
-            <div className="sticky top-[var(--header-height,4rem)] z-20 mt-3 border-y border-slate-200 bg-white sm:mt-5">
+            <div className="sticky top-[var(--header-height,4rem)] z-20 mt-3 border-y border-slate-200 bg-page sm:mt-5">
               <div className="mx-auto flex min-h-[3.25rem] max-w-[1500px] items-center gap-3 px-4 sm:px-6 lg:px-10">
                 <CatalogFilterDrawer activeCount={filterCount} clearHref={clearHref}>
                   <CatalogFilterPanel context={context} basePath={basePath} params={params} categories={categories} filterOptions={filterOptions} preserveSearch={context === "search"} />
@@ -161,7 +161,7 @@ export function CatalogPageShell({
               <CatalogActiveFilters basePath={basePath} filters={activeFilters} params={params} preserveSearch={context === "search"} />
               {products.length ? (
                 <>
-                  {note ? <p role="status" className="mt-5 rounded-control bg-[#f5f3ef] px-4 py-3 text-sm text-slate-800">{note}</p> : null}
+                  {note ? <p role="status" className="mt-5 rounded-control bg-soft px-4 py-3 text-sm text-slate-800">{note}</p> : null}
                   <div className="pt-4 sm:pt-7">
                     <CatalogProductGrid products={products} currency={currency} isLarge={isLarge} isTop={!heroImage} />
                   </div>
@@ -327,7 +327,7 @@ function CatalogActiveFilters({ basePath, filters, params, preserveSearch }: { b
     <ul aria-label="Chosen filters" className="flex flex-wrap items-center gap-2 pt-4">
       {filters.map((filter) => (
         <li key={`${filter.key}-${filter.value}`}>
-          <Link to={pageHref(basePath, params, { [filter.key]: filter.rest ?? "", show: "" }, preserveSearch ? ["q"] : [])} aria-label={`Remove ${filter.label}`} className="inline-flex min-h-9 items-center gap-2 rounded-control bg-[#f5f3ef] px-3 text-[13px] text-slate-800 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+          <Link to={pageHref(basePath, params, { [filter.key]: filter.rest ?? "", show: "" }, preserveSearch ? ["q"] : [])} aria-label={`Remove ${filter.label}`} className="inline-flex min-h-9 items-center gap-2 rounded-control bg-soft px-3 text-[13px] text-slate-800 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
             {filter.label}
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </Link>
