@@ -18,6 +18,7 @@ const actionFilters: Array<{ value: "" | AuditLogAction; label: string }> = [
   { value: "store.reactivated", label: "Store reactivated" },
   { value: "store.deleted", label: "Store deleted" },
   { value: "store.admin_created", label: "Admin created" },
+  { value: "store.admin_updated", label: "Admin changed" },
   { value: "store.admin_password_reset", label: "Password reset" },
   { value: "store.impersonation_started", label: "Impersonation started" }
 ];
@@ -80,11 +81,8 @@ function PlatformAuditLogView() {
       <AdminLayout>
         <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 pb-24 sm:space-y-8 sm:px-6 sm:py-8">
           <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
-            <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">Platform</p>
-            <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Activity Log</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
-              Every store lifecycle action taken from this console — who did it, when, and to which store.
-            </p>
+            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Activity log</h1>
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">What was done to every store, by whom and when.</p>
             {storeIdFilter ? (
               <p className="mt-3">
                 <Link href="/platform/audit-log" className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-400 hover:text-emerald-300">

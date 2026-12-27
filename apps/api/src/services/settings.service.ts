@@ -96,7 +96,11 @@ export const defaultSettings = {
   maintenanceMode: false,
   maintenanceMessage: "We are currently improving our store. Please check back soon.",
   isStoreActive: true,
-  copyrightText: "© 2026 ShopPilot Store. All rights reserved.",
+  metaPixelId: "",
+  tiktokPixelId: "",
+  googleAnalyticsId: "",
+  askBeforeTracking: false,
+  copyrightText: "",
   privacyPolicyUrl: "",
   termsAndConditionsUrl: "",
   returnPolicyUrl: "",
@@ -189,8 +193,9 @@ const firstSettings = async () => {
     ...defaultSettings,
     storeName: store.name,
     storeDescription: "",
-    metaTitle: store.name,
-    copyrightText: `© ${new Date().getFullYear()} ${store.name}. All rights reserved.`
+    // Empty follows the store's name, and the year.
+    metaTitle: "",
+    copyrightText: ""
   };
 };
 
@@ -210,10 +215,21 @@ export const getStoreSettings = async () => {
   );
 };
 
+/** Texts that only repeat the store's name were once made from it. After a new name they are left to follow it. */
+const forgetOldName = (input: UpdateSettingsInput, current: { storeName: string; metaTitle?: string | null; copyrightText?: string | null }) => {
+  const oldName = current.storeName;
+  if (!input.storeName || input.storeName === oldName) return {};
+  return {
+    ...((input.metaTitle ?? current.metaTitle) === oldName ? { metaTitle: "" } : {}),
+    ...((input.copyrightText ?? current.copyrightText ?? "").replace(/^©\s*\d{4}\s+/, "") === `${oldName}. All rights reserved.` ? { copyrightText: "" } : {})
+  };
+};
+
 export const updateStoreSettings = async (input: UpdateSettingsInput, userId: string) => {
   const currentSettings = await getStoreSettings();
   const updatePayload = {
     ...input,
+    ...forgetOldName(input, currentSettings),
     socialLinks: {
       ...currentSettings.socialLinks,
       ...(input.socialLinks ?? {})

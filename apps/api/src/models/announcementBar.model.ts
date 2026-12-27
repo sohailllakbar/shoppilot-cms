@@ -205,7 +205,7 @@ const announcementItemSchema = new Schema(
     },
     badgeBackgroundColor: {
       type: String,
-      default: "#ef4444",
+      default: "#dc2626",
       trim: true
     },
     badgeTextColor: {

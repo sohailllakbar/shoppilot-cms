@@ -2613,6 +2613,308 @@
       ]
     },
     {
+      "name": "08b - Sales",
+      "item": [
+        {
+          "name": "List Sales",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/sales",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sales"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Biggest Discounts Now",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Both discounts are percents', function () { const { products, codes } = pm.response.json().data.offers; pm.expect(products).to.be.within(0, 100); pm.expect(codes).to.be.at.least(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/sales/offers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sales",
+                "offers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Preview Sale",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"percent\": 20,\n  \"scope\": \"all\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/sales/preview",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sales",
+                "preview"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Sale (starts in 2099)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "if (json.data && json.data.sale) { pm.environment.set('sale_id', json.data.sale._id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman sale\",\n  \"percent\": 20,\n  \"scope\": \"all\",\n  \"startDate\": \"2099-01-01\",\n  \"endDate\": \"2099-01-07\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/sales",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sales"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Update Sale",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"percent\": 25\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/sales/{{sale_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sales",
+                "{{sale_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Sale",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/sales/{{sale_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "sales",
+                "{{sale_id}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "09 - Wishlist",
       "item": [
         {
@@ -8917,7 +9219,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"storeName\": \"ShopPilot Postman Store\",\n  \"supportEmail\": \"support@example.com\",\n  \"currency\": \"USD\",\n  \"socials\": {\n    \"instagram\": \"https://instagram.com/shoppilot\"\n  }\n}",
+              "raw": "{\n  \"storeName\": \"ShopPilot Postman Store\",\n  \"supportEmail\": \"support@example.com\",\n  \"currency\": \"USD\",\n  \"metaPixelId\": \"\",\n  \"tiktokPixelId\": \"\",\n  \"googleAnalyticsId\": \"\",\n  \"askBeforeTracking\": false,\n  \"socials\": {\n    \"instagram\": \"https://instagram.com/shoppilot\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -15300,6 +15602,40 @@
           "response": []
         },
         {
+          "name": "Get Product List for Ads",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Every product has a price', function () { pm.expect(pm.response.json().data.products.every((product) => product.price >= 0)).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/seo/product-feed",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "seo",
+                "product-feed"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Get Sitemap",
           "event": [
             {
@@ -16128,6 +16464,259 @@
                 "stores",
                 "{{new_store_id}}"
               ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "37 - Team",
+      "description": "The people who sign in to this store's admin. Sign in as an owner first. The last request switches the test helper off, so the place in the plan is free again.",
+      "item": [
+        {
+          "name": "List Team",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('There is an owner, and no password', function () { const { members } = pm.response.json().data; pm.expect(members.some((member) => member.staffTier === 'owner')).to.eql(true); pm.expect(pm.response.text()).to.not.include('\"password\"'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/team",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "team"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Add Helper",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.environment.set('team_member_id', pm.response.json().data.member.id);",
+                  "pm.test('A password is made', function () { pm.expect(pm.response.json().data.password).to.have.lengthOf.at.least(12); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/team",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "team"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Helper\",\n  \"email\": \"postman-helper-{{$timestamp}}@example.com\",\n  \"staffTier\": \"viewer\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Change Level",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Is staff now', function () { pm.expect(pm.response.json().data.member.staffTier).to.eql('staff'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/team/{{team_member_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "team",
+                "{{team_member_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"staffTier\": \"staff\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "New Password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('A new password is made', function () { pm.expect(pm.response.json().data.password).to.have.lengthOf.at.least(12); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/team/{{team_member_id}}/new-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "team",
+                "{{team_member_id}}",
+                "new-password"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Switch Helper Off",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Is off', function () { pm.expect(pm.response.json().data.member.isActive).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/team/{{team_member_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "team",
+                "{{team_member_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "response": []

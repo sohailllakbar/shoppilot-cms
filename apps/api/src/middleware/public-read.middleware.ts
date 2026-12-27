@@ -1,7 +1,7 @@
 import type { Request, RequestHandler } from "express";
 import { ApiError } from "../utils/api-error.js";
 
-const isStaff = (req: Request) => req.authUser?.role === "store_admin" || req.authUser?.role === "super_admin";
+export const isStaff = (req: Request) => req.authUser?.role === "store_admin" || req.authUser?.role === "super_admin";
 
 /**
  * For lists that shoppers and staff share: whatever filter a visitor asks for, they only

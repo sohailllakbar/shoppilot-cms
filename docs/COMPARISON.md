@@ -3,6 +3,8 @@
 Checked on 25 December 2026, on a phone (375 px) first, then on a laptop (1440 px): home, category, search, product, menu and bag.
 Shop owners do not need this page. It says why the store looks the way it does.
 
+Looked at again on 27 December 2026: home, one collection and one product on a phone (390 px), the product on a tablet (820 px), and part of the home page on a laptop. The benchmark has the same blocks as before. It was still better in two points, the last two in the first table.
+
 ## Where the benchmark was better, and what we did
 
 | Point | Before | Now |
@@ -15,6 +17,8 @@ Shop owners do not need this page. It says why the store looks the way it does.
 | Shoppable videos | Missing | Home page block "Watch and shop": YouTube, TikTok, Instagram or a video file |
 | Category tiles on a phone | One under the other, 2,050 px for four | Two beside each other, about 650 px, with the name on each tile |
 | Help in the phone menu | Missing | Track your order, Contact us, and WhatsApp and phone when the owner filled them in |
+| Buy button on a phone, first screen | The bar with "Add to bag" came only after the shopper had scrolled past the buttons | The bar is there from the start. Without a size, it leads to the sizes |
+| Product on a tablet | The photo filled the screen, and the buttons were below it | Photo and buttons beside each other, on one screen |
 
 ## Where we were already better
 

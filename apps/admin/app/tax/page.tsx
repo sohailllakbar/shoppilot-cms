@@ -223,7 +223,7 @@ export default function TaxPage() {
       <AdminLayout>
         <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
           <header>
-            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Tax and extra charges</h1>
+            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Tax and charges</h1>
             <p className="mt-3 max-w-3xl text-base leading-7 text-zinc-400">
               Add a tax, or a charge such as a cash on delivery fee. Customers see every charge before they order. Ask your accountant which taxes your shop must charge.
             </p>

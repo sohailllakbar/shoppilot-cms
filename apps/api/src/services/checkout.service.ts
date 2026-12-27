@@ -10,6 +10,7 @@ import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
 import { availablePaymentMethods } from "../utils/payment-methods.js";
 import { assertOptionsChosen } from "../utils/product-options.js";
+import { currentPrice } from "../utils/salePrices.js";
 import { orderingClosedReason } from "../utils/store-open.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD } from "../utils/stock.js";
 import { applyCouponToAmount } from "./coupon.service.js";
@@ -118,14 +119,6 @@ const resolveCartVariant = (product: ProductDocument, variantId = "", optionSign
   return variant;
 };
 
-const getSnapshotPrice = (product: ProductDocument, variant?: ProductVariantSnapshot | null) => {
-  if (variant && variant.price !== null && variant.price !== undefined) {
-    return variant.discountPrice ?? variant.price;
-  }
-
-  return product.discountPrice ?? product.price;
-};
-
 const getSnapshotImage = (product: ProductDocument, variant?: ProductVariantSnapshot | null) => {
   if (variant?.image) return variant.image;
 
@@ -173,7 +166,7 @@ const buildCheckoutItems = async (cart: Cart, session?: ClientSession) => {
       throw new ApiError(400, `Only ${availableStock} items available in stock for ${product.name}`);
     }
 
-    const price = getSnapshotPrice(product, variant);
+    const price = currentPrice(product, variant);
 
     items.push({
       product: product._id,

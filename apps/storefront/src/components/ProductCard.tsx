@@ -1,4 +1,4 @@
-import { responsiveImage } from "@shoppilot/shared";
+import { responsiveImage, savingsText } from "@shoppilot/shared";
 import { Link } from "react-router-dom";
 import { useState, useSyncExternalStore } from "react";
 import { addToBag } from "../lib/bag";
@@ -47,6 +47,7 @@ export function ProductCard({
   const [quickAddState, setQuickAddState] = useState<"idle" | "saving" | "added" | "error">("idle");
   const currentPrice = product.discountPrice ?? product.price;
   const hasDiscount = product.discountPrice !== null && product.discountPrice !== undefined;
+  const savings = savingsText(product.price, product.discountPrice);
   const showFeaturedBadge = product.isFeatured && product.saleLabel?.toLowerCase() !== "featured";
   const mainImage = productImage(product);
   const [brokenHoverImage, setBrokenHoverImage] = useState("");
@@ -67,7 +68,7 @@ export function ProductCard({
 
     setQuickAddState("saving");
     try {
-      await addToBag({ product: product._id, quantity: 1 });
+      await addToBag({ product: product._id, quantity: 1 }, { name: product.name, price: currentPrice });
       setQuickAddState("added");
       notifyCartUpdated();
       notifyCartAdded();
@@ -92,6 +93,7 @@ export function ProductCard({
         </Link>
         <div className={`absolute left-3 top-3 flex flex-col gap-2 ${isEditorial ? "!left-2 !top-2 sm:!left-3 sm:!top-3" : ""}`}>
           {product.saleLabel ? <span className={`w-fit bg-accent text-on-accent ${isEditorial ? "px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em]" : "rounded-full px-2.5 py-1 text-xs font-bold"}`}>{product.saleLabel}</span> : null}
+          {savings && showPrice ? <span className={`w-fit bg-white text-red-700 ${isEditorial ? "px-2 py-1 text-[11px] font-bold" : "rounded-full px-2.5 py-1 text-xs font-bold shadow-sm"}`}>{savings}</span> : null}
           {showFeaturedBadge && !isEditorial ? <span className="w-fit rounded-full bg-white/95 px-2.5 py-1 text-xs font-bold text-slate-950 shadow-sm backdrop-blur">Featured</span> : null}
         </div>
         {showWishlist ? <WishlistHeartButton productId={product._id} /> : null}

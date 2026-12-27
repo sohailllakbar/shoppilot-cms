@@ -77,7 +77,7 @@ const announcementItemBodySchema = z.object({
   endDate: z.coerce.date().nullable().optional().default(null),
   isHighlighted: z.boolean().optional().default(false),
   badgeText: optionalPlainTextSchema("Message badge", 24).default(""),
-  badgeBackgroundColor: hexColorSchema.optional().default("#ef4444"),
+  badgeBackgroundColor: hexColorSchema.optional().default("#dc2626"),
   badgeTextColor: hexColorSchema.optional().default("#ffffff")
 });
 

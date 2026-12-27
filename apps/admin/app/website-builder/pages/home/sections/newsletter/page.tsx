@@ -432,6 +432,7 @@ export default function NewsletterSectionBuilderPage() {
               ) : null}
 
               <SaveBar
+                words={form}
                 step={editorStepIndex}
                 steps={editorSteps.length}
                 onStep={(index) => setEditorStep(editorSteps[index]!.value)}

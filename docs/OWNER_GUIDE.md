@@ -22,6 +22,7 @@ On a phone, press **Menu** at the top to open the menu.
 | How people pay | **Settings → Store settings** | **Cash on delivery** and **Bank transfer**. For a bank transfer, write where the money goes. |
 | What delivery costs | **Settings → Delivery** | You can set a different price for some cities. Your store's **Delivery** page shows these prices by itself. |
 | Free delivery | **Settings → Store settings**, **Free delivery from** | Say the same amount here and on your announcement bar. |
+| Your ads on Facebook, Instagram, TikTok or Google | **Settings → Store settings**, **Ads and visitor numbers** | Paste the id each company gives you. Leave it empty if you do not advertise. The same place has the address of your product list, for a shop on Instagram or for Google. |
 | How many days for a return | **Settings → Store settings**, **Days to return an item** | 0 means: no returns. |
 | Your policies | **Your website → About, policies and more** | Delivery, returns, privacy. |
 | Products | **Products → Products** | See the next part. |
@@ -83,6 +84,7 @@ The hero has a draft. What you change is only for you until you publish it. The 
 
 ## Sell more
 
+- **Sales** (**Products → Sales**): make everything, one category or one collection cheaper, for example 20% until Sunday. You see the new prices before you start. When it is over, the old prices come back by themselves. Shoppers see "20% off" on the photo and the last day next to the price.
 - **Coupons** (**Products → Coupons**): for example EID10. Always set a last day.
 - **Announcement bar** (**Your website → Announcement bar**): the thin line at the very top. One short message is best. If a message opens a page that your store does not have, you see a yellow note there. Press **Choose a page** to fix it.
 - **Waiting for stock** (**Customers → Waiting for stock**): people who want something that was sold out. When it is back, one press writes to them on WhatsApp. These people want to buy, so do this first.
@@ -98,14 +100,18 @@ Open **Settings → Store settings**, **Open or closed**.
 
 ## People who help you
 
-The person who set up your shop can add your helpers. Each one gets a level:
+Open **Settings → Your team** and press **Add a helper**. You write a name and an email, and choose a level. Then you see a password for them, only once. Press **Copy as a message** and send it to them.
 
 | Level | May do |
 | --- | --- |
 | **Owner** | Everything |
 | **Manager** | Everything in the daily work, the website and the settings |
 | **Staff** | See orders and move them on, answer messages |
-| **Viewer** | Look, but change nothing |
+| **Can only look** | Look, but change nothing |
+
+On the same page you can change the level, make a new password when somebody forgot theirs, and switch a person off. A person who is switched off is signed out at once. Do this on the day somebody stops working for you.
+
+Your plan has a number of places, and you see on the page how many are used.
 
 Never share your own password. Give every helper their own.
 

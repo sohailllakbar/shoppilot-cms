@@ -185,7 +185,7 @@ export default function NavigationPage() {
       <AdminLayout>
         <div className="mx-auto w-full max-w-[900px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
           <header>
-            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Menu</h1>
+            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Menu and footer</h1>
             <p className="mt-3 max-w-2xl text-base leading-7 text-zinc-400">The links at the top and at the bottom of your store. Phones show the same links as computers.</p>
           </header>
           {error ? <p role="alert" className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}

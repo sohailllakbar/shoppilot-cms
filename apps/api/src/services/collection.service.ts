@@ -64,7 +64,7 @@ const ensureFilterCategoriesExist = async (categoryIds?: string[]) => {
   if (categoryCount !== categoryIds.length) throw new ApiError(400, "One or more filter categories do not exist");
 };
 
-const buildProductFilterForCollection = (collection: Collection): QueryFilter<Product> => {
+export const buildProductFilterForCollection = (collection: Collection): QueryFilter<Product> => {
   const filter: QueryFilter<Product> = { isActive: true };
 
   if (collection.sourceType === "category" && collection.linkedCategory) {

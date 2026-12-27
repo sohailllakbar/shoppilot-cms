@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { getShopperToken } from "../lib/bag";
+import { getShopperToken, isExpiredShopper } from "../lib/bag";
 import { requestStorefrontApi } from "../lib/storefront";
 
 type CartResponse = {
@@ -31,8 +31,9 @@ export function useCartCount() {
       try {
         const payload = await requestStorefrontApi<CartResponse>("/api/cart", {}, token);
         setCount(payload.data?.cart?.totalItems ?? 0);
-      } catch {
-        setCount(0);
+      } catch (error) {
+        // After a lost connection the bag still has what was in it.
+        if (isExpiredShopper(error)) setCount(0);
       }
     };
 

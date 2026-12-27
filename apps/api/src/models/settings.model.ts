@@ -120,8 +120,9 @@ const settingsSchema = new Schema(
     announcementLinkUrl: { type: String, default: "", trim: true },
     primaryColor: { type: String, required: true, trim: true },
     secondaryColor: { type: String, required: true, trim: true },
-    metaTitle: { type: String, required: true, trim: true },
-    metaDescription: { type: String, required: true, trim: true },
+    // Empty means the store's name, and no description.
+    metaTitle: { type: String, default: "", trim: true },
+    metaDescription: { type: String, default: "", trim: true },
     metaKeywords: { type: [String], default: [] },
     ogImage: { type: String, default: "", trim: true },
     ogImagePublicId: { type: String, default: "", trim: true },
@@ -151,6 +152,11 @@ const settingsSchema = new Schema(
     maintenanceMode: { type: Boolean, default: false },
     maintenanceMessage: { type: String, default: "", trim: true },
     isStoreActive: { type: Boolean, default: true },
+    // For owners who advertise. Empty: nothing is loaded from these companies.
+    metaPixelId: { type: String, default: "", trim: true },
+    tiktokPixelId: { type: String, default: "", trim: true },
+    googleAnalyticsId: { type: String, default: "", trim: true },
+    askBeforeTracking: { type: Boolean, default: false },
     copyrightText: { type: String, default: "", trim: true },
     privacyPolicyUrl: { type: String, default: "", trim: true },
     termsAndConditionsUrl: { type: String, default: "", trim: true },

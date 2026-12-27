@@ -129,15 +129,8 @@ export default function ProductsPage() {
           <section className="relative flex flex-col gap-6 overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-950 via-zinc-950 to-emerald-950/40 p-5 shadow-2xl sm:p-6 lg:p-7 xl:flex-row xl:items-end xl:justify-between">
             <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
             <div className="min-w-0">
-              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">
-                Catalog
-              </p>
-              <h1 className="font-admin-heading mt-2 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
-                Product Management
-              </h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
-                Create products, manage catalog data, pricing, SKU, stock, and visibility.
-              </p>
+              <h1 className="font-admin-heading text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">Products</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Everything you sell: photos, prices, sizes and stock.</p>
             </div>
             <div className="relative grid w-full gap-3 sm:grid-cols-2 xl:w-auto">
               <Link

@@ -274,7 +274,7 @@ function ImageLinkCard({ item, href, section, label }: { item: Pick<Category, "_
   const aspectClass = settings.aspectRatio === "3/4" ? "aspect-[3/4]" : settings.aspectRatio === "1/1" ? "aspect-square" : settings.aspectRatio === "4/3" ? "aspect-[4/3]" : "aspect-[4/5]";
   const radiusClass = settings.borderRadius === "small" ? "rounded-md" : settings.borderRadius === "large" ? "rounded-2xl" : "rounded-xl";
   const objectPosition = settings.imageFocalPoint === "top" ? "center top" : settings.imageFocalPoint === "bottom" ? "center bottom" : settings.imageFocalPoint === "left" ? "left center" : settings.imageFocalPoint === "right" ? "right center" : "center center";
-  const overlayClass = settings.overlayStrength === "dark" ? "from-black/85 via-black/25" : settings.overlayStrength === "light" ? "from-black/45 via-black/5" : "from-black/68 via-black/12";
+  const overlayClass = settings.overlayStrength === "dark" ? "from-black/85 via-black/25" : settings.overlayStrength === "light" ? "from-black/45 via-black/5" : "from-black/70 via-black/10";
   const effectiveShowTitle = cardStyle === "boutique" || showTitle;
   const isMinimal = cardStyle === "minimal";
   const isEditorial = cardStyle === "editorial";
@@ -300,10 +300,10 @@ function ImageLinkCard({ item, href, section, label }: { item: Pick<Category, "_
           ) : (
             <div className="h-full w-full bg-slate-200" aria-hidden="true" />
           )}
-          <div className={`pointer-events-none absolute inset-0 bg-gradient-to-b from-black/0 via-black/0 ${isMinimal ? "to-black/12" : "to-black/28"} transition duration-500 group-hover:to-black/45 group-focus-visible:to-black/45`} />
-          <div className={`pointer-events-none absolute inset-x-0 bottom-0 h-[78%] bg-gradient-to-t ${isMinimal ? "from-black/38 via-black/5" : overlayClass} to-transparent transition duration-500 group-hover:from-black/90 group-focus-visible:from-black/90`} />
+          <div className={`pointer-events-none absolute inset-0 bg-gradient-to-b from-black/0 via-black/0 ${isMinimal ? "to-black/10" : "to-black/30"} transition duration-500 group-hover:to-black/45 group-focus-visible:to-black/45`} />
+          <div className={`pointer-events-none absolute inset-x-0 bottom-0 h-[78%] bg-gradient-to-t ${isMinimal ? "from-black/40 via-black/5" : overlayClass} to-transparent transition duration-500 group-hover:from-black/90 group-focus-visible:from-black/90`} />
           <div className="absolute inset-x-0 bottom-0 flex translate-y-0 flex-col items-center gap-3 px-4 pb-5 text-center text-white sm:translate-y-5 sm:opacity-90 sm:transition sm:duration-500 sm:group-hover:translate-y-0 sm:group-hover:opacity-100 sm:group-focus-visible:translate-y-0 sm:group-focus-visible:opacity-100 lg:pb-8">
-            {effectiveShowTitle ? <h3 className={`max-w-[90%] truncate text-base font-black uppercase tracking-[0.16em] drop-shadow sm:text-lg ${hoverTitle && cardStyle !== "boutique" ? "sm:opacity-0 sm:transition sm:duration-500 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100" : ""}`}>{item.name}</h3> : null}
+            {effectiveShowTitle ? <h3 className={`line-clamp-2 max-w-full break-words text-sm font-black uppercase leading-snug tracking-[0.1em] drop-shadow sm:max-w-[90%] sm:text-lg sm:tracking-[0.16em] ${hoverTitle && cardStyle !== "boutique" ? "sm:opacity-0 sm:transition sm:duration-500 sm:group-hover:opacity-100 sm:group-focus-visible:opacity-100" : ""}`}>{item.name}</h3> : null}
             {showButton ? <span className={`max-w-[88%] truncate rounded-none border px-5 py-2.5 text-[11px] font-black uppercase tracking-[0.2em] shadow-[0_14px_32px_rgba(15,23,42,0.22)] transition duration-300 group-hover:-translate-y-0.5 group-hover:px-7 group-active:scale-95 sm:px-6 ${isMinimal ? "border-white/80 bg-transparent text-white group-hover:bg-white group-hover:text-slate-950" : "border-white bg-white text-slate-950 group-hover:bg-transparent group-hover:text-white"}`}>{buttonText}</span> : null}
           </div>
           {isEditorial ? <span className="absolute inset-x-5 bottom-2 h-px bg-white/50" /> : null}
@@ -409,7 +409,7 @@ function NewsletterSection({ section, settings }: { section: PageSection; settin
   const form = (
     <div className={split ? "w-full max-w-xl md:mx-0" : "mx-auto mt-5 max-w-xl"}>
       <NewsletterSignup placeholder={placeholder} buttonText={buttonText} source="website_footer" tags={["storefront", "home-newsletter"]} tone={light ? "dark" : "light"} />
-      <p className={`mt-2 text-xs font-semibold ${light ? "text-[#6e5e50]" : "text-white/58"}`}>{privacy}</p>
+      <p className={`mt-2 text-xs font-semibold ${light ? "text-[#6e5e50]" : "text-white/60"}`}>{privacy}</p>
     </div>
   );
 

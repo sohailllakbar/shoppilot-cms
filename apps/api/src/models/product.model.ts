@@ -87,6 +87,18 @@ const productVariantSchema = new Schema(
   { _id: false }
 );
 
+// The prices the owner typed. While a sale runs, the product itself has the sale's prices.
+const productSaleSchema = new Schema(
+  {
+    id: { type: Schema.Types.ObjectId, ref: "Sale", required: true },
+    name: { type: String, required: true },
+    percent: { type: Number, required: true },
+    discountPrice: { type: Number, default: null },
+    variants: { type: [new Schema({ id: { type: String, required: true }, discountPrice: { type: Number, default: null } }, { _id: false })], default: [] }
+  },
+  { _id: false }
+);
+
 const productSchema = new Schema(
   {
     storeId: {
@@ -132,6 +144,10 @@ const productSchema = new Schema(
       default: null,
       min: 0
     },
+    /** Only for the store team: see services/sale.service.ts. */
+    sale: { type: productSaleSchema, default: null, select: false },
+    /** The last moment of the sale that made this product cheaper. */
+    saleEndsAt: { type: Date, default: null },
     images: {
       type: [String],
       default: []
@@ -228,6 +244,8 @@ productSchema.index({ storeId: 1, sku: 1 }, { unique: true });
 // always implicitly storeId-scoped (tenant-scope.plugin.ts) on top of a
 // stock range filter.
 productSchema.index({ storeId: 1, stock: 1 });
+// Finds the few products a sale has changed.
+productSchema.index({ storeId: 1, "sale.id": 1 }, { partialFilterExpression: { "sale.id": { $exists: true } } });
 
 productSchema.plugin(tenantScopePlugin);
 

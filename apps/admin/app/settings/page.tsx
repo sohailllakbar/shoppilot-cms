@@ -1,6 +1,6 @@
 "use client";
 
-import { brandPalette, isHexColor, isTooLightForButtons, whatsappLink } from "@shoppilot/shared";
+import { brandPalette, isHexColor, isTooLightForButtons, readTrackingId, whatsappLink, type TrackingIds } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
@@ -10,6 +10,7 @@ import { PhotosField } from "../components/PhotosField";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import type { SettingsResponse, StoreSettings } from "./types";
 import { ask } from "../components/AskWindow";
+import { storefrontUrl } from "../lib/storefront";
 
 const emptySettingsForm = {
   storeName: "",
@@ -48,6 +49,10 @@ const emptySettingsForm = {
   isStoreActive: true,
   guestCheckoutEnabled: true,
   returnDays: "0",
+  metaPixelId: "",
+  tiktokPixelId: "",
+  googleAnalyticsId: "",
+  askBeforeTracking: false,
   copyrightText: "",
   privacyPolicyUrl: "",
   termsAndConditionsUrl: "",
@@ -116,6 +121,10 @@ const toForm = (settings: StoreSettings | null): SettingsForm => ({
   isStoreActive: settings?.isStoreActive ?? true,
   guestCheckoutEnabled: settings?.guestCheckoutEnabled ?? true,
   returnDays: String(settings?.returnDays ?? 0),
+  metaPixelId: settings?.metaPixelId ?? "",
+  tiktokPixelId: settings?.tiktokPixelId ?? "",
+  googleAnalyticsId: settings?.googleAnalyticsId ?? "",
+  askBeforeTracking: settings?.askBeforeTracking ?? false,
   copyrightText: settings?.copyrightText ?? "",
   privacyPolicyUrl: settings?.privacyPolicyUrl ?? "",
   termsAndConditionsUrl: settings?.termsAndConditionsUrl ?? "",
@@ -162,6 +171,10 @@ const toSettingsPayload = (form: SettingsForm) => ({
   isStoreActive: form.isStoreActive,
   guestCheckoutEnabled: form.guestCheckoutEnabled,
   returnDays: toNumber(form.returnDays),
+  metaPixelId: form.metaPixelId.trim(),
+  tiktokPixelId: form.tiktokPixelId.trim(),
+  googleAnalyticsId: form.googleAnalyticsId.trim(),
+  askBeforeTracking: form.askBeforeTracking,
   copyrightText: form.copyrightText.trim(),
   privacyPolicyUrl: form.privacyPolicyUrl.trim(),
   termsAndConditionsUrl: form.termsAndConditionsUrl.trim(),
@@ -252,9 +265,8 @@ export default function SettingsPage() {
           <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.16),transparent_34%),linear-gradient(135deg,#09090b_0%,#18181b_100%)] shadow-2xl">
             <div className="flex flex-col gap-5 p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div>
-              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">Settings</p>
-              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Store Settings</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Manage white-label identity, contact, branding, SEO, and commerce defaults.</p>
+              <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Store settings</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">The name, contact details, colours and prices for delivery of your store.</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 xl:flex xl:flex-wrap xl:items-center xl:justify-end">
               <span className={`inline-flex h-10 items-center justify-center rounded-2xl border px-3 text-xs font-bold ${isDirty ? "border-amber-500/30 bg-amber-500/10 text-amber-300" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"}`}>
@@ -323,9 +335,9 @@ export default function SettingsPage() {
                 <Link href="/announcement-bar" className="inline-flex min-h-11 items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-zinc-500 hover:bg-zinc-800">Edit announcement messages</Link>
               </SettingsSection>
 
-              <SettingsSection title="SEO" description="Default metadata for storefront pages and sharing previews.">
-                <Input label="Meta title" value={form.metaTitle} onChange={(value) => updateForm("metaTitle", value)} />
-                <Textarea label="Meta description" value={form.metaDescription} onChange={(value) => updateForm("metaDescription", value)} />
+              <SettingsSection title="Google and shared links" description="What people read when they find your home page on Google, or when somebody sends them a link.">
+                <Input label="Title" hint="Best left empty: then it is your store&apos;s name." value={form.metaTitle} onChange={(value) => updateForm("metaTitle", value)} />
+                <Textarea label="Short text under the title" value={form.metaDescription} onChange={(value) => updateForm("metaDescription", value)} />
               </SettingsSection>
 
               <SettingsSection id="commerce" title="Commerce" description="Currency, delivery and the ways customers can pay.">
@@ -376,6 +388,24 @@ export default function SettingsPage() {
                 </div>
               </SettingsSection>
 
+              <SettingsSection id="ads" title="Ads and visitor numbers" description="Only if you advertise. Each company then learns which products people look at, put in the bag and buy, so your ads reach people who shop.">
+                <div className="grid gap-4 lg:grid-cols-3">
+                  <TrackingInput kind="metaPixelId" label="Facebook and Instagram" where="Meta Events Manager, in Data sources. It is a long number." value={form.metaPixelId} onChange={(value) => updateForm("metaPixelId", value)} />
+                  <TrackingInput kind="tiktokPixelId" label="TikTok" where="TikTok Ads Manager, in Events. It has about 20 letters and digits." value={form.tiktokPixelId} onChange={(value) => updateForm("tiktokPixelId", value)} />
+                  <TrackingInput kind="googleAnalyticsId" label="Google Analytics" where="Google Analytics, in Admin, Data streams. It starts with G-." value={form.googleAnalyticsId} onChange={(value) => updateForm("googleAnalyticsId", value)} />
+                </div>
+                <div className="grid gap-3 sm:flex sm:flex-wrap">
+                  <Checkbox label="Ask visitors first" checked={form.askBeforeTracking} onChange={(value) => updateForm("askBeforeTracking", value)} />
+                </div>
+                <p className="text-sm leading-6 text-zinc-400">
+                  {form.askBeforeTracking
+                    ? "Visitors see a small question first. Nothing is sent before they say yes."
+                    : "Turn this on when you sell to people in Europe or the UK. The law there asks for it."}{" "}
+                  Names, emails, phone numbers and addresses are never sent. Mention these companies in your privacy policy.
+                </p>
+                <ProductLists />
+              </SettingsSection>
+
               <SettingsSection id="operations" title="Open or closed" description="Pause orders or close the website, for example during holidays.">
                 <div className="grid gap-3 sm:flex sm:flex-wrap">
                   <Checkbox label="Take orders" checked={form.isStoreActive} onChange={(value) => updateForm("isStoreActive", value)} />
@@ -389,7 +419,7 @@ export default function SettingsPage() {
                       : "After you save, customers can look around but cannot order. Your message below shows at the top of every page."}
                 </p>
                 <Textarea label="Message for customers while closed" value={form.maintenanceMessage} onChange={(value) => updateForm("maintenanceMessage", value)} />
-                <Input label="Copyright text" value={form.copyrightText} onChange={(value) => updateForm("copyrightText", value)} />
+                <Input label="Last line of your store" hint="Best left empty: then it shows this year and your store&apos;s name by itself." value={form.copyrightText} onChange={(value) => updateForm("copyrightText", value)} />
               </SettingsSection>
 
               <section className="flex flex-col gap-4 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 lg:flex-row lg:items-center lg:justify-between">
@@ -454,6 +484,50 @@ function Input({ label, value, onChange, type = "text", hint }: { label: string;
       />
       {hint ? <span className="mt-2 block text-sm leading-6 text-zinc-400">{hint}</span> : null}
     </label>
+  );
+}
+
+function TrackingInput({ kind, label, where, value, onChange }: { kind: keyof TrackingIds; label: string; where: string; value: string; onChange: (value: string) => void }) {
+  const isWrong = value.trim() !== "" && !readTrackingId(kind, value);
+  // Owners often copy the whole piece of code. The id is taken out of it.
+  return <Input label={label} value={value} onChange={(typed) => onChange(readTrackingId(kind, typed) || typed)} hint={isWrong ? `This does not look like the right id. Find it in ${where}` : `Find it in ${where} You can also paste the whole code.`} />;
+}
+
+/** The addresses only work on the store's own web server, so the owner gets a hint while it is not online yet. */
+function ProductLists() {
+  const [copied, setCopied] = useState("");
+  const lists = [
+    { name: "Facebook and Instagram", address: storefrontUrl("/products-meta.xml"), where: "Meta Commerce Manager: Catalog, Data sources, Data feed." },
+    { name: "Google", address: storefrontUrl("/products-google.xml"), where: "Google Merchant Center: Products, Add products from a file." }
+  ];
+  const isLocal = /^https?:\/\/([^/]*\.)?(localhost|127\.0\.0\.1)(:|\/|$)/.test(lists[0]!.address);
+  const copy = (address: string) => {
+    void navigator.clipboard.writeText(address).then(() => setCopied(address), () => setCopied(""));
+  };
+
+  return (
+    <div className="space-y-4 border-t border-zinc-800 pt-5">
+      <div>
+        <h3 className="text-base font-semibold text-white">Your product list</h3>
+        <p className="mt-1 text-sm leading-6 text-zinc-400">Give these companies the address once. They read it again by themselves, always with your prices, sales and stock of that moment. Hidden products and products without a photo are left out.</p>
+      </div>
+      <div className="grid gap-4 lg:grid-cols-2">
+        {lists.map(({ name, address, where }) => (
+          <div key={name}>
+            <label className="mb-2 block text-sm font-semibold text-zinc-300" htmlFor={address}>{name}</label>
+            <div className="flex gap-2">
+              <input id={address} readOnly value={address} onFocus={(event) => event.target.select()} className="h-11 min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-300 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15" />
+              <button type="button" onClick={() => copy(address)} aria-label={`Copy the address for ${name}`} className="h-11 shrink-0 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 hover:bg-zinc-900">
+                {copied === address ? "Copied" : "Copy"}
+              </button>
+            </div>
+            <p className="mt-2 text-sm leading-6 text-zinc-400">{where}</p>
+          </div>
+        ))}
+      </div>
+      <p role="status" className="sr-only">{copied ? "The address is copied." : ""}</p>
+      {isLocal ? <p className="text-sm leading-6 text-amber-200">Your store is only on this computer now. The addresses work when it is online.</p> : null}
+    </div>
   );
 }
 

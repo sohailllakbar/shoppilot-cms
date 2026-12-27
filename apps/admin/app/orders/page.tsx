@@ -178,15 +178,8 @@ export default function OrdersPage() {
           {/* Header */}
           <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.16),transparent_34%),linear-gradient(135deg,#09090b_0%,#18181b_100%)] p-5 shadow-2xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
             <div className="min-w-0">
-              <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">
-                Sales
-              </p>
-              <h1 className="font-admin-heading mt-2 text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                Order Management
-              </h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
-                Track customer orders, update fulfillment status, and monitor revenue.
-              </p>
+              <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Orders</h1>
+              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Every order, and where it is now: new, sent or delivered.</p>
             </div>
             <Link
               href="/dashboard"

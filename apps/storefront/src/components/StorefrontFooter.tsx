@@ -91,7 +91,9 @@ const formatSocialLabel = (name: string) => (name === "twitter" ? "X / Twitter" 
 
 const cleanCopyright = (value: string, storeName: string, year: number) => {
   const text = value.replace(/Â©/g, "©").trim();
-  return text || `© ${year} ${storeName}. All rights reserved.`;
+  const standard = `${storeName}. All rights reserved.`;
+  // Shops made before saved this line with the year of that day.
+  return text && text.replace(/^©\s*\d{4}\s+/, "") !== standard ? text : `© ${year} ${standard}`;
 };
 
 export function StorefrontFooter() {

@@ -10,10 +10,9 @@ import { apiFetch } from "../lib/api";
 import { endImpersonation, getImpersonatorSession, getStoredUser, logout } from "../lib/auth";
 import { storefrontUrl } from "../lib/storefront";
 import type { AdminNotification, NotificationListResponse } from "../notifications/types";
+import { levelName } from "../lib/levels";
 import { menuFor } from "./adminMenu";
 import { SideMenu } from "./SideMenu";
-
-const personLevels = { owner: "Owner", manager: "Manager", staff: "Staff", viewer: "Can only look" } as const;
 
 const relativeTime = (isoDate: string) => {
   const diffMs = Date.now() - new Date(isoDate).getTime();
@@ -483,7 +482,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                   {user?.name ?? "Admin"}
                 </p>
                 <p className="mt-1 max-w-40 truncate text-xs font-medium text-zinc-400">
-                  {isPlatformAdmin ? "Platform" : personLevels[user?.staffTier ?? "owner"]}
+                  {isPlatformAdmin ? "Platform" : levelName(user?.staffTier)}
                 </p>
               </div>
             </Link>

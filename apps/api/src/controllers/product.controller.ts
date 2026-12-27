@@ -8,6 +8,7 @@ import {
   listProducts,
   updateProduct
 } from "../services/product.service.js";
+import { isStaff } from "../middleware/public-read.middleware.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
 import type { ListProductsQuery, ProductFiltersQuery } from "../validators/product.validation.js";
@@ -44,7 +45,7 @@ export const createProductController: RequestHandler = async (req, res, next) =>
 
 export const listProductsController: RequestHandler = async (req, res, next) => {
   try {
-    const result = await listProducts(req.query as unknown as ListProductsQuery);
+    const result = await listProducts(req.query as unknown as ListProductsQuery, { forTeam: isStaff(req) });
 
     sendSuccess(res, 200, "Products fetched successfully", result);
   } catch (error) {

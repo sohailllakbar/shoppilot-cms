@@ -766,6 +766,7 @@ export default function HomeCategoriesSectionPage() {
               ) : null}
 
               <SaveBar
+                words={form}
                 step={editorStepIndex}
                 steps={editorSteps.length}
                 onStep={(index) => setEditorStep(editorSteps[index]!.value)}
@@ -1199,7 +1200,7 @@ function PreviewCard({
       ? "from-black/85 via-black/25"
       : form.overlayStrength === "light"
         ? "from-black/45 via-black/5"
-        : "from-black/68 via-black/12";
+        : "from-black/70 via-black/10";
   const showTitle =
     device === "mobile" || form.cardStyle === "boutique" || form.titleDisplayMode !== "hidden";
   const isMinimal = form.cardStyle === "minimal";

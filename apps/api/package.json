@@ -13,6 +13,8 @@
     "verify": "tsx src/scripts/verifyAll.ts",
     "migrate:multi-tenant": "tsx src/scripts/migrate-multi-tenant.ts",
     "create-admin": "tsx src/scripts/create-platform-admin.ts",
+    "demo-shop": "tsx src/scripts/demo-shop.ts",
+    "demo-shop:remove": "tsx src/scripts/demo-shop.ts --remove",
     "fresh-start": "tsx src/scripts/freshStart.ts"
   },
   "dependencies": {

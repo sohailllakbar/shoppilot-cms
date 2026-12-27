@@ -125,6 +125,10 @@ const run = async () => {
     ids["stock-requests"] = String((await StockRequestModel.collection.findOne({ storeId: a.store._id }))?._id);
     await add("/api/auth/register", { name: secret, email: person.customerEmail, password: `Shopper-${stamp}` }, false);
     ids.customers = idIn(await a.call("GET", `/api/customers/email/${person.customerEmail}`)) || String((await UserModel.collection.findOne({ storeId: a.store._id, role: "customer" }))?._id);
+    // Not running, so it leaves the prices of the other records alone.
+    bodies.sales = { name: secret, percent: 10, isActive: false };
+    ids.sales = await add("/api/sales", bodies.sales);
+    ids.team = idIn(await a.call("POST", "/api/team", { name: secret, email: `verify-borders-helper-${stamp}@example.invalid`, staffTier: "staff" }));
     await UserModel.collection.updateOne({ _id: a.owner._id }, { $set: { name: secret } });
 
     const owned = JSON.parse(await contentsOf(a.store._id)) as Array<[string, unknown[]]>;
@@ -132,7 +136,7 @@ const run = async () => {
     assert(leakedIn.flatMap(([, records]) => records).length === 1, "naming another store in a request puts nothing into it");
     assert(owned.filter(([, records]) => records.length).length >= 18, "the first store has a record of every kind");
     // Searches by the email and code, because an answer may repeat the searched word itself.
-    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
+    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
     const readable = async (store: typeof a) => {
       const answers = await Promise.all(listPaths.map((path) => store.call("GET", `/api/${path}`)));
       return listPaths.filter((_path, index) => answers[index]!.status !== 200 || answers[index]!.text.includes(secret));
@@ -166,7 +170,9 @@ const run = async () => {
       // Without its category, because that belongs to the first store too and would be refused before the product is looked up.
       const { category: _category, ...own } = bodies[name] ?? {};
       const isWholeRecord = path.endsWith("/:id") && Boolean(bodies[name]);
-      const answer = await b.call(method, url, { ...(isWholeRecord ? own : extra), ...(statusOf[name] ? { status: statusOf[name] } : {}) });
+      // This address refuses fields it does not know, before it looks for the person.
+      const sent = name === "team" ? { isActive: false } : { ...(isWholeRecord ? own : extra), ...(statusOf[name] ? { status: statusOf[name] } : {}) };
+      const answer = await b.call(method, url, sent);
       tried += 1;
       if (answer.text.includes(secret)) problems.push(`${method} ${path} showed the other store's words`);
       // A list for somebody else's order or customer may simply be empty.

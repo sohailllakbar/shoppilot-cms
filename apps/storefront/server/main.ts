@@ -7,6 +7,7 @@ import { resolveStoreSlugFromHost, storeSlugHeaderName } from "../src/lib/store-
 import { drawPage, fillPage, loadPages } from "./draw";
 import { withQuery } from "../src/lib/shortAddress";
 import { describePage, sitemapXml, type SeoPage } from "./html";
+import { productFeedXml, type FeedReader, type ProductFeed } from "./productFeed";
 
 // The storefront's production web server: `pnpm build`, then `pnpm start`. It serves the built app, draws
 // the first page a shopper opens, and describes each page to search engines and link previews. Everything
@@ -192,6 +193,9 @@ const readOrigin = (req: IncomingMessage) => {
   return { host, origin: `${protocol === "http" || protocol === "https" ? protocol : isLocal ? "http" : "https"}://${host}` };
 };
 
+/** The product lists that the owner gives to these companies. The admin shows the addresses under Settings. */
+const feedReaders: Record<string, FeedReader | undefined> = { "/products-google.xml": "google", "/products-meta.xml": "meta" };
+
 const handle = async (req: IncomingMessage, res: ServerResponse) => {
   const site = readOrigin(req);
   const [path = "", query] = (req.url ?? "/").split("?");
@@ -208,6 +212,14 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
     const sitemap = await readApi<{ entries: Array<{ path: string; updatedAt: string | null }> }>("/api/seo/sitemap", slug);
     if (!sitemap) return send(req, res, 503, contentTypes[".txt"]!, "The sitemap is not available right now\n", "no-store");
     return send(req, res, 200, contentTypes[".xml"]!, sitemapXml(sitemap.entries, site.origin), "public, max-age=3600");
+  }
+
+  const feedReader = feedReaders[path];
+  if (feedReader) {
+    // Never from memory: these companies compare the prices with the shop, and stop the ads when they differ.
+    const feed = (await askOnce("/api/seo/product-feed", slug)) as ProductFeed | null;
+    if (!feed) return send(req, res, 503, contentTypes[".txt"]!, "The product list is not available right now\n", "no-store");
+    return send(req, res, 200, contentTypes[".xml"]!, productFeedXml(feed, feedReader, site.origin), "no-cache");
   }
 
   const file = path === "/index.html" ? undefined : files.get(path);
@@ -232,7 +244,7 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
     res.writeHead(302, { Location: withQuery(seo.page.movedTo, query), "Cache-Control": cacheControl });
     return res.end();
   }
-  return send(req, res, seo.page.found ? 200 : 404, contentTypes[".html"]!, describePage(page, seo.page, site.origin, path), cacheControl);
+  return send(req, res, seo.page.found ? 200 : 404, contentTypes[".html"]!, describePage(page, seo.page, site.origin, path, new URLSearchParams(query).get("variant")), cacheControl);
 };
 
 const server = createServer((req, res) => {

@@ -180,7 +180,7 @@ export default function ShippingPage() {
       <AdminLayout>
         <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
           <header>
-            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Delivery by city</h1>
+            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Delivery</h1>
             <p className="mt-3 max-w-3xl text-base leading-7 text-zinc-400">
               Charge a different delivery fee in some cities. Every other city pays the normal fee
               {settings ? <>: <strong className="font-semibold text-white">{settings.deliveryFee ? money(settings.deliveryFee) : "free"}</strong>{storeFreeFrom && settings.deliveryFee ? `, free from ${money(storeFreeFrom)}` : ""}</> : null}.{" "}

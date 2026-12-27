@@ -1,8 +1,8 @@
 
-import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, responsiveImage, returnsSummary, shownSections, splitInfoBlocks, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
+import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productView, responsiveImage, returnsSummary, saleEndText, selectionOfVariant, shownSections, splitInfoBlocks, visibleAttributes, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
-import { Await, Link, useNavigate } from "react-router-dom";
+import { Await, Link, useNavigate, useSearchParams } from "react-router-dom";
 import type { ReactNode } from "react";
 import type { MouseEvent, PointerEvent } from "react";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
@@ -40,11 +40,13 @@ import {
 import { ShareButton } from "./ShareButton";
 import { StorePhoto } from "./StorePhoto";
 import { useDialogFocus } from "../lib/useDialogFocus";
+import { trackMoment } from "../lib/tracking";
 
 type DetailSettings = {
   storeName: string;
   currency: string;
   currencySymbol: string;
+  timezone?: string;
   deliveryFee?: number;
   freeDeliveryThreshold?: number;
   cashOnDeliveryEnabled?: boolean;
@@ -306,7 +308,11 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const navigate = useNavigate();
   const images = useMemo(() => (product.images?.length ? product.images : [noPhotoImage]), [product.images]);
   const [activeImage, setActiveImage] = useState(images[0] || noPhotoImage);
-  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
+  const productOptions = useMemo(() => normalizeProductOptions(product), [product]);
+  // An ad for one size leads to that size, with its price.
+  const linkedVariant = useSearchParams()[0].get("variant");
+  const firstChoices = useMemo(() => ({ ...buildInitialSelectedOptions(productOptions), ...selectionOfVariant(product, productOptions, linkedVariant) }), [product, productOptions, linkedVariant]);
+  const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>(firstChoices);
   const [quantity, setQuantity] = useState(1);
   const [isCartSaving, setIsCartSaving] = useState(false);
   const [isWishlistSaving, setIsWishlistSaving] = useState(false);
@@ -317,12 +323,19 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const purchaseButtonsRef = useRef<HTMLDivElement | null>(null);
 
   const currency = settings.currencySymbol || settings.currency || "PKR";
-  const productOptions = useMemo(() => normalizeProductOptions(product), [product]);
   const { chosen: selectedOptionSnapshots, variant: selectedVariant, canBuy, price: currentPrice, originalPrice, hasDiscount, savingsLabel, sku, stock, stockLabel, lowStockLabel } = useMemo(
     () => productView(product, productOptions, selectedOptions, settings),
     [product, productOptions, selectedOptions, settings]
   );
   const maxPurchasableQuantity = Math.max(stock, 1);
+
+  const viewedProduct = useRef("");
+  useEffect(() => {
+    // Once for each product, however often the page is drawn again.
+    if (viewedProduct.current === product._id) return;
+    viewedProduct.current = product._id;
+    trackMoment({ kind: "view", lines: [{ id: product._id, name: product.name, price: currentPrice, quantity: 1 }] });
+  }, [product, currentPrice]);
   const chosenText = selectedOptionSnapshots.map((option) => option.valueLabel).join(", ");
   const askOnWhatsapp = whatsappLink(settings.socialLinks?.whatsapp, {
     currency: settings.currency,
@@ -393,16 +406,16 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   }, [selectedVariant?.image]);
 
   useEffect(() => {
-    setSelectedOptions(buildInitialSelectedOptions(productOptions));
+    setSelectedOptions(firstChoices);
     setOptionError({ id: "", text: "" });
-  }, [product, productOptions]);
+  }, [firstChoices]);
 
   useEffect(() => {
     setQuantity((value) => Math.min(Math.max(1, value || 1), maxPurchasableQuantity));
   }, [maxPurchasableQuantity]);
 
-  // The phone buy bar appears once the main buttons have scrolled up out of view,
-  // and steps aside again at the footer so it never covers it.
+  // The phone buy bar is there whenever the main buttons are not on the screen, also before the shopper
+  // reaches them, and steps aside at the footer so it never covers it.
   useEffect(() => {
     let frame = 0;
     const update = () => {
@@ -410,9 +423,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
       const buttons = purchaseButtonsRef.current;
       if (!buttons) return;
       const footer = document.querySelector("footer");
-      const pastButtons = buttons.getBoundingClientRect().bottom < 0;
+      const place = buttons.getBoundingClientRect();
+      const buttonsSeen = place.top < window.innerHeight && place.bottom > 0;
       const atFooter = footer ? footer.getBoundingClientRect().top < window.innerHeight : false;
-      setShowStickyBuy(pastButtons && !atFooter);
+      setShowStickyBuy(!buttonsSeen && !atFooter);
     };
     const onScroll = () => {
       if (!frame) frame = window.requestAnimationFrame(update);
@@ -456,7 +470,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
 
     setIsCartSaving(true);
     try {
-      await addToBag({ product: product._id, quantity, selectedOptions: selectedOptionSnapshots, selectedVariantId: selectedVariant?.id ?? "" });
+      await addToBag({ product: product._id, quantity, selectedOptions: selectedOptionSnapshots, selectedVariantId: selectedVariant?.id ?? "" }, { name: product.name, price: currentPrice });
       notifyCartUpdated();
       setNotice({ tone: "success", text: "Added to your bag." });
       if (redirectTo) navigate(redirectTo);
@@ -504,6 +518,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
       canBuy={canBuy}
       currentPrice={currentPrice}
       currency={currency}
+      saleEnds={hasDiscount ? saleEndText(product.saleEndsAt, settings.timezone) : ""}
       hasDiscount={hasDiscount}
       originalPrice={originalPrice}
       sku={sku}
@@ -519,7 +534,7 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
       {isSizeGuideOpen && sizeChart ? <SizeGuideDialog chart={sizeChart} title={sizeGuideLabel} selectedSize={sizeOption?.choices.find((choice) => choice.id === selectedOptions[sizeOption.id])?.label ?? ""} onClose={() => setIsSizeGuideOpen(false)} /> : null}
       <ProductBreadcrumb productName={product.name} settings={settings} />
 
-      <section className={`mx-auto grid max-w-[1400px] items-start gap-8 px-4 py-6 sm:px-6 md:py-10 ${productGridClass} lg:gap-10 lg:px-8 lg:py-12`}>
+      <section className={`mx-auto grid max-w-[1400px] items-start gap-8 px-4 py-6 sm:px-6 md:grid-cols-2 md:gap-7 md:py-8 ${productGridClass} lg:gap-10 lg:px-8 lg:py-12`}>
         <ProductGallery
           activeImage={activeImage}
           images={images}
@@ -716,6 +731,7 @@ function ProductInfoBlockRenderer({
   canBuy,
   currentPrice,
   currency,
+  saleEnds,
   hasDiscount,
   originalPrice,
   sku,
@@ -731,6 +747,7 @@ function ProductInfoBlockRenderer({
   canBuy: boolean;
   currentPrice: number;
   currency: string;
+  saleEnds: string;
   hasDiscount: boolean;
   originalPrice: number;
   sku: string;
@@ -765,6 +782,7 @@ function ProductInfoBlockRenderer({
       <div className="flex flex-wrap items-end gap-3 border-t border-slate-200 pt-5">
         <p className="text-3xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-4xl">{formatMoney(currentPrice, currency)}</p>
         {hasDiscount ? <p className="pb-1 text-sm font-semibold text-slate-500 line-through">{formatMoney(originalPrice, currency)}</p> : null}
+        {saleEnds ? <p className="w-full text-sm font-semibold text-red-700">{saleEnds}</p> : null}
       </div>
     );
   }
@@ -925,7 +943,7 @@ function ProductGallery({
   const bottomThumbClass = !strips.bottom ? "flex lg:hidden" : !strips.phone ? "hidden lg:flex" : "flex";
   const canOpenLightbox = zoomMode !== "disabled";
   const canHoverZoom = zoomMode === "hover";
-  const aspectClass = imageAspectRatio === "square" ? "aspect-square" : imageAspectRatio === "landscape" ? "aspect-[4/3]" : imageAspectRatio === "natural" ? "aspect-auto min-h-[420px]" : "aspect-[4/5] md:aspect-[4/3] lg:aspect-[3/4]";
+  const aspectClass = imageAspectRatio === "square" ? "aspect-square" : imageAspectRatio === "landscape" ? "aspect-[4/3]" : imageAspectRatio === "natural" ? "aspect-auto min-h-[420px]" : "aspect-[4/5] md:aspect-[3/4]";
   const fitClass = imageFit === "contain" ? "object-contain" : "object-cover";
   const badgePositionClass = badgePosition === "top_right" ? "right-3 top-3 sm:right-4 sm:top-4" : badgePosition === "bottom_left" ? "bottom-3 left-3 sm:bottom-4 sm:left-4" : badgePosition === "bottom_right" ? "bottom-3 right-3 sm:bottom-4 sm:right-4" : "left-3 top-3 sm:left-4 sm:top-4";
   const activeIndex = Math.max(visibleImages.findIndex((image) => image === activeImage), 0);
@@ -1012,7 +1030,7 @@ function ProductGallery({
   }, [activeIndex, activeImage]);
 
   return (
-    <div className={`min-w-0 lg:sticky lg:top-24 lg:self-start ${strips.left ? "lg:grid lg:grid-cols-[92px_minmax(0,1fr)] lg:gap-2" : ""}`}>
+    <div className={`min-w-0 md:sticky md:top-24 md:self-start ${strips.left ? "lg:grid lg:grid-cols-[92px_minmax(0,1fr)] lg:gap-2" : ""}`}>
       {strips.left ? (
         <div className="order-first hidden max-h-[720px] flex-col gap-2.5 overflow-y-auto pr-0 lg:flex">
           {visibleImages.map((image, index) => (
@@ -1283,7 +1301,7 @@ function clamp(value: number, min: number, max: number) {
 }
 
 // On a phone 80vw is still about two dots per pixel, and half the file of the full width. Zoom loads the large one.
-const productPhoto = { widths: [480, 640, 828, 1080, 1600], sizes: "(min-width: 1024px) 45vw, (min-width: 640px) 100vw, 80vw", defaultWidth: 1080 };
+const productPhoto = { widths: [480, 640, 828, 1080, 1600], sizes: "(min-width: 768px) 45vw, (min-width: 640px) 100vw, 80vw", defaultWidth: 1080 };
 
 function getHighResolutionImageUrl(image: string) {
   if (!image) return noPhotoImage;

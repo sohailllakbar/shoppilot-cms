@@ -8,6 +8,8 @@ export type Store = {
   status: StoreStatus;
   plan: StorePlan;
   owner: string | null;
+  /** Made by the demo-shop command. */
+  isDemo?: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -128,6 +130,7 @@ export type AuditLogAction =
   | "store.reactivated"
   | "store.deleted"
   | "store.admin_created"
+  | "store.admin_updated"
   | "store.admin_password_reset"
   | "store.impersonation_started";
 

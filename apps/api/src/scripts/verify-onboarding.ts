@@ -37,7 +37,7 @@ const run = async () => {
 
       const initial = await getOnboardingStatus();
       assert(initial.dismissed === false, "a brand-new store's onboarding is not dismissed");
-      assert(initial.totalCount === 13, "there are 13 onboarding steps");
+      assert(initial.totalCount === 14, "there are 14 onboarding steps");
       assert(["add-product", "contact-email"].every((id) => stepDone(initial.steps, id) === false), "a brand-new store still has its placeholders to replace");
       assert(stepDone(initial.steps, "store-name") === true, "a brand-new store already has its own name");
 
