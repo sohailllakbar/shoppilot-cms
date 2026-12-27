@@ -13,21 +13,24 @@ import {
   optionLabel,
   ownWords,
   paymentOptions,
+  productParts,
   productView,
   returnsSummary,
   selectOption,
   shownSections,
+  sizeFinderFor,
   splitInfoBlocks,
-  visibleAttributes,
   visibleSizeChart,
   whatsappLink
 } from "@shoppilot/shared";
+import { ProductPartBand, ProductPoints } from "@shoppilot/shared/react";
 import { BadgeCheck, ChevronDown, CreditCard, Headset, Monitor, RotateCcw, ShieldCheck, Shirt, Smartphone, Tablet, Truck } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
 import { useMemo, useState } from "react";
 import { dressStyle } from "../../../lib/storeDress";
 import { useMoney } from "../../../lib/useMoney";
+import { useStoreType } from "../../../lib/useStoreType";
 import type { Product } from "../../../products/types";
 import type { StoreSettings } from "../../../settings/types";
 import { previewNotes } from "./previewNotes";
@@ -140,6 +143,7 @@ export function ProductPagePreview({
 }
 
 function PreviewCanvas({ product, form, settings, device }: { product: Product; form: ProductPageForm; settings: StoreSettings | null; device: PreviewDevice }) {
+  const kind = useStoreType();
   const { formatMoney } = useMoney();
   const zones = useDeliveryZones();
   const related = useRelatedProducts(product, form);
@@ -163,7 +167,8 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
 
   const hasSizes = options.some((option) => option.key === "size");
   const sizeChart = form.productPageShowSizeGuide && hasSizes && typeof product.category === "object" ? visibleSizeChart(product.category?.sizeChart) : null;
-  const hasSizeHelp = form.productPageShowSizeGuide && hasSizes && Boolean(sizeChart || form.productPageSizeGuideUrl);
+  const sizeFinder = form.productPageShowSizeGuide ? sizeFinderFor(options.find((option) => option.key === "size"), sizeChart, kind.id) : null;
+  const hasSizeHelp = form.productPageShowSizeGuide && hasSizes && Boolean(sizeChart || sizeFinder || form.productPageSizeGuideUrl);
 
   const rates = zones && settings ? deliveryRates(settings, zones) : [];
   const facts: Partial<Record<ProductPageTrustBlockId, string>> = {
@@ -175,15 +180,15 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
     .map((block) => ({ ...block, text: block.text || facts[block.id] || "" }))
     .filter((block) => block.enabled && block.text);
 
-  const attributes = visibleAttributes(product);
+  const answers = productParts(kind, product);
   const infoSections = normalizeInfoSections(form.productPageInfoSections);
   const returnsSection = infoSections.find((section) => section.id === "returns");
   const takesReturns = (settings?.returnDays ?? 0) > 0;
 
   const contentOf = (id: string, content: string, displayMode: string): ReactNode => {
-    if (id === "description") return product.description || product.shortDescription || content || "Product details will appear here when added in the admin catalog.";
+    if (id === "description") return product.description || product.shortDescription || content || null;
     if (id === "sizeGuide") {
-      if (!hasSizeHelp && !(form.productPageShowSizeGuide && hasSizes && content)) return null;
+      if (!form.productPageShowSizeGuide || !hasSizes || !(sizeChart || form.productPageSizeGuideUrl || content)) return null;
       return (
         <>
           {content ? <div className="mb-2">{content}</div> : null}
@@ -200,17 +205,23 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
       const words = [ownWords(content), takesReturns ? returnsSummary(settings?.returnDays) : ""].filter(Boolean).join(" ");
       return words || (settings?.returnPolicyUrl ? <span className="underline">View return policy</span> : null);
     }
-    if (id === "care") return form.productPageShowCareInfo ? content || form.productPageCareInfoText || "Follow the product label and handle delicate materials with care." : null;
+    if (id === "care") {
+      const words = ownWords(content) || ownWords(form.productPageCareInfoText);
+      if (!form.productPageShowCareInfo || (!answers.care.length && !words)) return null;
+      return <>{answers.care.map((line) => <div key={line}>• {line}</div>)}{words}</>;
+    }
     if (id === "specifications" || id === "dynamicAttributes") {
-      if (!form.productPageShowAttributes || !attributes.length) return null;
+      if (!form.productPageShowAttributes || !answers.table.length) return null;
       const isStacked = displayMode === "cards" || displayMode === "stacked" || (displayMode === "accordion" && form.productPageMobileAttributesMode === "stacked");
-      return <PreviewAttributes attributes={attributes} isStacked={isStacked} showGroups={form.productPageShowAttributeGroups} />;
+      return <PreviewAttributes attributes={answers.table} isStacked={isStacked} showGroups={form.productPageShowAttributeGroups} />;
     }
     return content || null;
   };
 
   const sections = shownSections(infoSections)
-    .map((section) => ({ ...section, label: section.label || productSectionName(section.id, form), body: contentOf(section.id, section.content ?? "", section.displayMode) }))
+    .map((section) => ({ ...section, id: section.id as string, label: section.label || productSectionName(section.id, form), body: contentOf(section.id, section.content ?? "", section.displayMode) }))
+    // As in the store: "All ingredients" and the like stand right after the description.
+    .flatMap((section) => (section.id === "description" ? [section, ...answers.texts.map((text) => ({ ...section, id: text.id, label: text.title, defaultOpen: false, body: <div className="whitespace-pre-line">{text.text}</div> }))] : [section]))
     .filter((section) => section.body);
   const hasTabs = sections.some((section) => section.displayMode === "tabs");
   const hasCards = !hasTabs && sections.some((section) => section.displayMode === "cards");
@@ -225,7 +236,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
         hasSizes,
         hasSizeHelp,
         categoryName,
-        attributeCount: attributes.length,
+        attributeCount: answers.points.length + answers.parts.length + answers.texts.length + answers.table.length,
         relatedCount: related ? related.length : null,
         returnsAreHidden: Boolean(settings) && !takesReturns && !settings?.returnPolicyUrl && !ownWords(returnsSection?.content) && Boolean(returnsSection?.enabled) && !trustBlocks.some((block) => block.id === "returns")
       });
@@ -281,6 +292,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
                 <InfoBlock key={block.id} block={block} product={product} view={view} savings={savings} categoryName={categoryName || "Catalog"} money={formatMoney} />
               ))}
             </div>
+            {form.productPageShowAttributes && answers.points.length ? <div className="mt-4"><ProductPoints points={answers.points} /></div> : null}
 
             {options.map((option) => (
               <div key={option.id} role="group" aria-label={optionLabel(option.name)} className="mt-4">
@@ -397,6 +409,8 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
             ) : null}
           </div>
         </div>
+
+        {answers.parts.map((part, index) => <ProductPartBand key={part.id} part={part} isSoft={index % 2 === 0} />)}
 
         {form.productPageShowRelatedProducts && (isExample || related?.length) ? (
           <RelatedProducts products={related ?? []} form={form} isDesktop={isDesktop} money={formatMoney} />

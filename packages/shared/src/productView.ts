@@ -52,7 +52,7 @@ export const productView = (
   };
 };
 
-type AttributeValue = {
+export type AttributeValue = {
   type: string;
   value?: string | number | boolean | string[] | null;
   measurement?: { value: number; unit: string } | null;

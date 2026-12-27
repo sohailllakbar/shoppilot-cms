@@ -36,6 +36,8 @@ export type StoreType = {
   /** Shoppers can open a table with measurements next to the sizes. */
   hasSizeChart: boolean;
   facts: ProductFact[];
+  /** The facts beside the price on the product page, the most important first. */
+  points: string[];
   /** The one fact below the name in a list of products: the first of these that is filled in. */
   cardFacts: string[];
   /** Its number in the list of kinds that Google and Meta share. Empty: they find out by themselves. */
@@ -87,6 +89,7 @@ export const storeTypes: StoreType[] = [
       { key: "season", label: "Season", kind: "choices", suggestions: ["Summer", "Winter", "All year"] },
       care("Machine wash cold", "Hand wash", "Dry clean only", "Do not bleach", "Iron on low heat")
     ],
+    points: ["fabric", "fit", "included", "stitching"],
     cardFacts: [],
     adsCategory: "166"
   },
@@ -119,6 +122,7 @@ export const storeTypes: StoreType[] = [
       { key: "certificate", label: "Certificate", kind: "text", example: "Comes with a stone certificate", hint: "Only if the piece really comes with one." },
       care("Keep away from water", "Keep away from perfume", "Clean with a soft cloth", "Store it in its box")
     ],
+    points: ["material", "stone", "stone-weight", "certificate"],
     cardFacts: ["material", "stone"],
     adsCategory: "188"
   },
@@ -144,6 +148,7 @@ export const storeTypes: StoreType[] = [
       afterOpening,
       warnings
     ],
+    points: ["skin-type", "helps-with", "when-to-use"],
     cardFacts: ["helps-with", "skin-type"],
     adsCategory: "567"
   },
@@ -168,6 +173,7 @@ export const storeTypes: StoreType[] = [
       afterOpening,
       warnings
     ],
+    points: ["hair-type", "helps-with"],
     cardFacts: ["helps-with", "hair-type"],
     adsCategory: "486"
   },
@@ -200,6 +206,7 @@ export const storeTypes: StoreType[] = [
       { key: "fits-inside", label: "What fits inside", kind: "text", example: "Phone, wallet, keys and a small bottle" },
       care("Wipe with a damp cloth", "Use leather cream", "Keep dry", "Do not machine wash")
     ],
+    points: ["material", "heel", "fits-inside"],
     cardFacts: ["material"],
     adsCategory: "166"
   },
@@ -225,6 +232,7 @@ export const storeTypes: StoreType[] = [
       { key: "for", label: "For", kind: "choice", suggestions: ["Women", "Men", "Everyone"] },
       { key: "amount", label: "Amount", kind: "text", example: "50 ml" }
     ],
+    points: ["scent", "lasts", "good-for"],
     cardFacts: ["scent"],
     adsCategory: "479"
   },
@@ -248,6 +256,7 @@ export const storeTypes: StoreType[] = [
       { key: "packing", label: "How it is packed", kind: "text", example: "In a strong box with paper filling" },
       care("Wipe with a dry cloth", "Safe in the dishwasher", "Wash by hand", "Keep out of strong sun")
     ],
+    points: ["measurements", "material", "packing"],
     cardFacts: ["measurements", "material"],
     adsCategory: "536"
   },
@@ -274,6 +283,7 @@ export const storeTypes: StoreType[] = [
       { key: "in-the-box", label: "In the box", kind: "long", example: "Two earbuds", hint: "One thing on each line." },
       { key: "warranty", label: "Warranty", kind: "choice", suggestions: ["No warranty", "6 months", "12 months", "24 months"], hint: "Only what you will really do for a customer." }
     ],
+    points: ["highlight", "battery", "connection", "warranty"],
     cardFacts: ["highlight", "battery", "power"],
     adsCategory: "222"
   },
@@ -295,6 +305,7 @@ export const storeTypes: StoreType[] = [
       { key: "included", label: "What you get", kind: "text" },
       { key: "good-to-know", label: "Good to know", kind: "long" }
     ],
+    points: ["material", "measurements", "included"],
     cardFacts: [],
     adsCategory: ""
   }
