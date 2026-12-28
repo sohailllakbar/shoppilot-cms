@@ -32,7 +32,7 @@ export function Who({ draft, problems, onChange }: WhoProps) {
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <div data-field="phone"><Input label="Phone" value={draft.phone} onChange={(phone) => type({ phone }, phone)} autoComplete="off" problem={problems.phone} /></div>
+        <div data-field="phone"><Input label="Phone" type="tel" value={draft.phone} onChange={(phone) => type({ phone }, phone)} autoComplete="off" problem={problems.phone} /></div>
         <div data-field="name"><Input label="Name" value={draft.name} onChange={(name) => type({ name }, name)} autoComplete="off" problem={problems.name} /></div>
       </div>
       <div aria-live="polite">

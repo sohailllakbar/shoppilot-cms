@@ -176,7 +176,7 @@ function NewOrder() {
           {problem?.text || sumProblem ? <p role="alert" className="mb-2 text-sm font-semibold leading-6 text-red-300">{problem?.text || sumProblem}</p> : null}
           <div className="flex items-center justify-between gap-4">
             <p aria-live="polite" className="min-w-0 text-sm leading-5 text-zinc-400">
-              {pieces ? <><strong className={`block text-lg font-semibold leading-6 text-strong transition-opacity ${isSettled ? "" : "opacity-60"}`}>{sum ? formatMoney(sum.totalAmount) : "…"}</strong>{sum?.cityNeeded ? "without delivery: write the city" : `${pieces} ${pieces === 1 ? "piece" : "pieces"}`}</> : "Nothing chosen yet"}
+              {pieces ? <><strong className={`block text-lg font-semibold leading-6 text-strong transition-opacity ${isSettled ? "" : "opacity-60"}`}>{sum ? formatMoney(sum.totalAmount) : "…"}</strong>{sum?.cityNeeded ? "without delivery" : `${pieces} ${pieces === 1 ? "piece" : "pieces"}`}</> : "Nothing chosen yet"}
             </p>
             <button type="submit" disabled={isSaving} className="min-h-12 shrink-0 rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:bg-zinc-800 disabled:text-zinc-400">{isSaving ? "Saving…" : isCounter ? "Paid and taken" : "Take the order"}</button>
           </div>

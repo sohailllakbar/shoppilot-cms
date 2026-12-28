@@ -14,7 +14,7 @@ import {
   selectOption
 } from "@shoppilot/shared";
 import { Check, Minus, Plus, X } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ListState, SearchBox } from "../../components/listParts";
 import { Input } from "../../components/simpleForm";
 import { SmallPhoto } from "../../components/SmallPhoto";
@@ -34,23 +34,31 @@ type ChooseProps = { lines: Line[]; onChange: (lines: Line[]) => void };
 export function ChooseProducts({ lines, onChange }: ChooseProps) {
   const [search, setSearch] = useState("");
   const [opened, setOpened] = useState("");
+  // A new, empty search box after each product.
+  const [round, setRound] = useState(0);
+  const chosen = useRef<HTMLDivElement>(null);
   const { data, error, isLoading, mutate } = useData<ProductListResponse>(`/api/products?page=1&limit=${search ? 12 : 6}&isActive=true${search ? `&search=${encodeURIComponent(search)}` : "&sort=newest"}`);
   const products = data?.items ?? [];
   const add = (line: Line) => {
     onChange(addLine(lines, line));
     setOpened("");
+    setSearch("");
+    setRound((now) => now + 1);
+    // The list below has gone, so the eye and a screen reader go to what is in the order now.
+    window.requestAnimationFrame(() => chosen.current?.focus());
   };
 
   return (
     <div className="space-y-4">
-      {lines.length ? <Lines lines={lines} onChange={onChange} /> : null}
-      <SearchBox label="Find a product" placeholder="Name, code or colour" onSearch={(next) => { setSearch(next); setOpened(""); }} />
-      <ListState error={error} problem="The products could not load. Please try again." onRetry={() => void mutate()} isLoading={!data} isChanging={isLoading} isEmpty={!products.length} empty={search ? `No product found for “${search}”.` : "Your store has no products yet. Add one first."}>
+      <div ref={chosen} tabIndex={-1} className="scroll-mt-24 outline-none empty:hidden">{lines.length ? <Lines lines={lines} onChange={onChange} /> : null}</div>
+      <SearchBox key={round} label={lines.length ? "Find another product" : "Find a product"} placeholder={lines.length ? "One more product?" : "Name, code or colour"} onSearch={(next) => { setSearch(next); setOpened(""); }} />
+      {/* Once something is chosen, the page stays short on a phone: the customer comes next. */}
+      {lines.length && !search ? null : <ListState error={error} problem="The products could not load. Please try again." onRetry={() => void mutate()} isLoading={!data} isChanging={isLoading} isEmpty={!products.length} empty={search ? `No product found for “${search}”.` : "Your store has no products yet. Add one first."}>
         {!search ? <p className="mb-2 text-sm text-zinc-400">Your newest products</p> : null}
         <ul className="divide-y divide-zinc-800 overflow-hidden rounded-2xl border border-zinc-800">
           {products.map((product) => <ProductRow key={product._id} product={product} lines={lines} isOpen={opened === product._id} onOpen={() => setOpened((now) => (now === product._id ? "" : product._id))} onAdd={add} />)}
         </ul>
-      </ListState>
+      </ListState>}
     </div>
   );
 }

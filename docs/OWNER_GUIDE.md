@@ -139,6 +139,23 @@ You get an email (if emails are set up), and the order is on top under **Orders 
 - **Bags left behind** (**Orders → Bags left behind**): people who were at the checkout and did not order. Switch it on first. From then on the checkout says that you may write once, and an hour after somebody leaves, they are in your list. Press **Write on WhatsApp**: the words and a link to their bag are ready, and you only press send. You can add a coupon. Each bag gets one message, and after 30 days the number is forgotten. The page tells you how many orders came back this way.
 - "Delivered" and "paid" are two things. With cash on delivery the courier often pays you days later. The line under **Orders** says how much you can still collect.
 
+## Write down an order
+
+Many people order by WhatsApp, by phone, or stand in front of you. Press **Orders → New order**, and it takes less than a minute, on your phone too.
+
+1. **Where it comes from:** WhatsApp, a phone call, a message, or at the counter.
+2. **What they want.** Type a part of the name, tap the product, choose the size. What is sold out cannot be chosen.
+3. **Who it is for.** Type a few digits of the phone. Somebody who ordered before is filled in with one tap, with the address of the last parcel. Ask whether it is still right.
+4. **How they pay.** Then press **Take the order**.
+
+- The prices, sales, offers, delivery and stock are the same as in your store, and the sum is at the bottom while you type. Say it to the customer before you press the button.
+- **Send it on WhatsApp** opens a message with everything once more: the pieces, the total, the address, and your bank details if they pay by transfer. A mistake is found before the parcel leaves.
+- **At the counter** means: paid and taken along. No name and no address are needed, nothing has to be packed, and the pieces leave your stock.
+- **A special price** is for you and your managers. Write why, and the customer reads it on the invoice.
+- An order without an email is fine. That person is in **Customers** too, by the phone number.
+- The order page and the list say where each order came from, and who wrote it down.
+- Did the phone ring in between? What you typed is still there when you come back, until you close the browser.
+
 ## A customer sends something back
 
 Open **Orders → Returns**. **To answer** shows who waits for you. Open one, and you see one step after the other:
