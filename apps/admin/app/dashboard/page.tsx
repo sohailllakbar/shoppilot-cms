@@ -66,6 +66,9 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
     }
   };
 
+  const setupList = setup.data && (!setup.data.dismissed || setup.data.requiredLeft > 0) ? setup.data : null;
+  // Before the first order, the setup list is the work of the day. After it, orders come first.
+  const isSelling = Boolean(setupList?.steps.some((step) => step.id === "first-order" && step.done));
   const summary = orders.data;
   const pending = summary?.pendingOrders ?? 0;
   const confirmed = summary?.confirmedOrders ?? 0;
@@ -81,7 +84,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
     { count: unpaid, text: countOf(unpaid, "delivered order not marked as paid", "delivered orders not marked as paid"), hint: `Did you receive ${formatMoney(summary?.deliveredUnpaidValue)}?`, href: "/orders?status=delivered&payment=outstanding" },
     { count: unread, text: countOf(unread, "message to read", "messages to read"), hint: "Customers wait for your answer.", href: "/contact" },
     { count: waiting, text: countOf(waiting, "review to check", "reviews to check"), hint: "Show it in your store or hide it.", href: "/reviews?status=pending" },
-    { count: soldOut, text: countOf(soldOut, "product is sold out", "products are sold out"), hint: "Add stock, so customers can buy again.", href: "/products?stock=sold_out" }
+    { count: soldOut, text: countOf(soldOut, "product is sold out", "products are sold out"), hint: "Add stock, so customers can buy again.", href: "/inventory?show=out" }
   ].filter((task) => task.count > 0);
 
   const lowStock = products.data?.lowStockList ?? [];
@@ -98,27 +101,30 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
         {canEdit ? <Link href="/products/new" className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 sm:w-auto">Add a product</Link> : null}
       </header>
 
-      {setup.data && (!setup.data.dismissed || setup.data.requiredLeft > 0) ? <OnboardingCard status={setup.data} onDismiss={() => void hideSetup()} dismissing={isHiding} /> : null}
+      {setupList && !isSelling ? <OnboardingCard status={setupList} onDismiss={() => void hideSetup()} dismissing={isHiding} /> : null}
 
       <div className={`grid items-start gap-6 ${seesSales ? "xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" : ""}`}>
-        <Panel title="To do now" error={orders.error} onRetry={() => void orders.mutate()} isLoading={!summary}>
-          {tasks.length ? (
-            <ul className="divide-y divide-zinc-800">
-              {tasks.map((task) => (
-                <li key={task.href}>
-                  <Link href={task.href} className="group flex min-h-16 items-center gap-4 px-4 py-3 transition hover:bg-zinc-900 focus-visible:bg-zinc-900 focus-visible:outline-none sm:px-5">
-                    <span className="grid h-11 min-w-11 shrink-0 place-items-center rounded-xl bg-amber-500/15 px-2 text-lg font-semibold text-amber-300">{task.count}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold leading-6 text-white">{task.text}</span>
-                      <span className="block text-sm leading-6 text-zinc-400">{task.hint}</span>
-                    </span>
-                    <ArrowRight aria-hidden className="h-5 w-5 shrink-0 text-zinc-500 transition group-hover:text-white" />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : <Nothing>Nothing is waiting for you. Well done!</Nothing>}
-        </Panel>
+        <div className="min-w-0 space-y-6">
+          <Panel title="To do now" error={orders.error} onRetry={() => void orders.mutate()} isLoading={!summary}>
+            {tasks.length ? (
+              <ul className="divide-y divide-zinc-800">
+                {tasks.map((task) => (
+                  <li key={task.href}>
+                    <Link href={task.href} className="group flex min-h-16 items-center gap-4 px-4 py-3 transition hover:bg-zinc-900 focus-visible:bg-zinc-900 focus-visible:outline-none sm:px-5">
+                      <span className="grid h-11 min-w-11 shrink-0 place-items-center rounded-xl bg-amber-500/15 px-2 text-lg font-semibold text-amber-300">{task.count}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-semibold leading-6 text-white">{task.text}</span>
+                        <span className="block text-sm leading-6 text-zinc-400">{task.hint}</span>
+                      </span>
+                      <ArrowRight aria-hidden className="h-5 w-5 shrink-0 text-zinc-500 transition group-hover:text-white" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : <Nothing>Nothing is waiting for you. Well done!</Nothing>}
+          </Panel>
+          {setupList && isSelling && setupList.steps.some((step) => !step.done) ? <OnboardingCard status={setupList} onDismiss={() => void hideSetup()} dismissing={isHiding} isFolded /> : null}
+        </div>
         {seesSales ? <SalesPanel link={["More numbers", "/analytics"]} /> : null}
       </div>
 
@@ -138,7 +144,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
             <Panel title="Best sellers" error={products.error} onRetry={() => void products.mutate()} isLoading={!products.data}>
               {bestSellers.length ? <ul className="divide-y divide-zinc-800">{bestSellers.map((product) => <ListRow key={product.product} image={product.image} title={product.name} text={`${product.totalSold} sold`} end={formatMoney(product.revenue)} />)}</ul> : <Nothing>Your most sold products will stand here.</Nothing>}
             </Panel>
-            <Panel title="Almost sold out" error={products.error} onRetry={() => void products.mutate()} isLoading={!products.data}>
+            <Panel title="Almost sold out" link={["Stock", "/inventory?show=low"]} error={products.error} onRetry={() => void products.mutate()} isLoading={!products.data}>
               {lowStock.length ? (
                 <ul className="divide-y divide-zinc-800">
                   {lowStock.slice(0, 5).map((product) => <ListRow key={product._id} href={`/products/${product._id}`} image={product.images[0] ?? ""} title={product.name} text={product.daysOfCover === null ? "Not sold in the last 30 days" : product.daysOfCover < 1 ? "May sell out today" : `Enough for about ${product.daysOfCover} ${countOf(product.daysOfCover, "day", "days")}`} end={<span className="text-amber-300">{product.stock} left</span>} />)}

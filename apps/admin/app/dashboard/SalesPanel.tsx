@@ -5,9 +5,9 @@ import { useMoney } from "../lib/useMoney";
 import { Panel } from "./Panel";
 import { TrendChart } from "./TrendChart";
 
-/** What the numbers are compared with, so nobody has to count days. */
+/** What the numbers are compared with, so nobody has to count days. Today is always compared up to the same time. */
 const before: Record<AnalyticsRangeKey, string> = {
-  today: "yesterday",
+  today: "yesterday at this time",
   yesterday: "the day before",
   last_7_days: "in the 7 days before",
   last_30_days: "in the 30 days before",

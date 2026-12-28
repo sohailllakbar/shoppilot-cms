@@ -25,7 +25,7 @@ export const analyticsRangeOptions = [
   { key: "yesterday", label: "Yesterday" },
   { key: "last_7_days", label: "Last 7 days" },
   { key: "last_30_days", label: "Last 30 days" },
-  { key: "month_to_date", label: "Month to date" },
+  { key: "month_to_date", label: "This month" },
   { key: "last_month", label: "Last month" }
 ] as const;
 

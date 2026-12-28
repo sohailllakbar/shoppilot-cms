@@ -20,7 +20,7 @@ export type SetupFacts = {
   hasCoupon: boolean;
   hasOrder: boolean;
   hasOwnName: boolean;
-  /** Addresses still on a placeholder such as support@example.com. */
+  /** Addresses that do not work: a sample such as support@example.com, or an empty one. */
   placeholderEmails: string[];
   hasPhone: boolean;
   hasLogo: boolean;
@@ -41,6 +41,9 @@ const listOf = (names: string[]) => {
   const shown = names.length > 4 ? [...names.slice(0, 3), `${names.length - 3} more`] : names;
   return shown.length > 1 ? `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}` : shown.join("");
 };
+
+const sampleEmailText = (samples: string[]) =>
+  samples.length ? `${samples.join(" and ")} ${samples.length > 1 ? "are only samples" : "is only a sample"}, so messages from customers never reach you.` : "Without one, customers cannot write to you, and you get no email about a new order.";
 
 /** Every step is worked out from real data, so it reopens by itself when something breaks later. */
 export const buildSetupSteps = (facts: SetupFacts): SetupStep[] => [
@@ -74,7 +77,7 @@ export const buildSetupSteps = (facts: SetupFacts): SetupStep[] => [
     id: "contact-email",
     label: "Add your real email address",
     description: facts.placeholderEmails.length
-      ? `${facts.placeholderEmails.join(" and ")} is only a sample, so messages from customers never reach you.`
+      ? sampleEmailText(facts.placeholderEmails.filter(Boolean))
       : "Customers and order alerts can reach you.",
     href: "/settings#identity",
     required: true,

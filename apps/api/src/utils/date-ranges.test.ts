@@ -18,14 +18,14 @@ describe("resolveAnalyticsRange", () => {
     vi.useRealTimers();
   });
 
-  it("today is the current local day, previous is the day before", () => {
+  it("today is the current local day, compared with yesterday until this time", () => {
     const { current, previous } = resolveAnalyticsRange("today", KARACHI);
 
     // 2026-08-21 00:00 Asia/Karachi == 2026-08-20T19:00:00.000Z
     expect(current.from.toISOString()).toBe("2026-08-20T19:00:00.000Z");
     expect(current.to.toISOString()).toBe("2026-08-21T19:00:00.000Z");
     expect(previous.from.toISOString()).toBe("2026-08-19T19:00:00.000Z");
-    expect(previous.to.toISOString()).toBe(current.from.toISOString());
+    expect(previous.to.toISOString()).toBe("2026-08-20T10:30:00.000Z");
   });
 
   it("yesterday is the day before today, previous is the day before that", () => {
@@ -36,37 +36,36 @@ describe("resolveAnalyticsRange", () => {
     expect(previous.from.toISOString()).toBe("2026-08-18T19:00:00.000Z");
   });
 
-  it("last_7_days excludes today (today-in-progress isn't mixed into a 'full days' window) and is exactly 7 days long", () => {
+  it("last_7_days ends with today, and is compared with the same days and time one week earlier", () => {
     const { current, previous } = resolveAnalyticsRange("last_7_days", KARACHI);
-    const currentLengthDays = (current.to.getTime() - current.from.getTime()) / 86_400_000;
-    const previousLengthDays = (previous.to.getTime() - previous.from.getTime()) / 86_400_000;
 
-    expect(current.to.toISOString()).toBe("2026-08-20T19:00:00.000Z"); // today's local midnight, i.e. today excluded
-    expect(currentLengthDays).toBe(7);
-    expect(previousLengthDays).toBe(7);
-    expect(previous.to.toISOString()).toBe(current.from.toISOString()); // back-to-back, no gap or overlap
+    expect(current.from.toISOString()).toBe("2026-08-14T19:00:00.000Z"); // Aug 15 local
+    expect(current.to.toISOString()).toBe("2026-08-21T19:00:00.000Z"); // the end of today
+    expect(previous.from.toISOString()).toBe("2026-08-07T19:00:00.000Z"); // Aug 8 local
+    expect(previous.to.toISOString()).toBe("2026-08-14T10:30:00.000Z"); // this time, one week ago
   });
 
-  it("last_30_days is exactly 30 days, comparison is the 30 days before that", () => {
+  it("last_30_days is 30 days with today, compared with the same days and time before", () => {
     const { current, previous } = resolveAnalyticsRange("last_30_days", KARACHI);
 
     expect((current.to.getTime() - current.from.getTime()) / 86_400_000).toBe(30);
-    expect((previous.to.getTime() - previous.from.getTime()) / 86_400_000).toBe(30);
-    expect(previous.to.toISOString()).toBe(current.from.toISOString());
+    expect(FIXED_NOW.getTime() - previous.to.getTime()).toBe(30 * 86_400_000);
+    expect(current.from.getTime() - previous.from.getTime()).toBe(30 * 86_400_000);
   });
 
-  it("month_to_date compares against the same day-count from the start of the previous month, not the whole previous month", () => {
-    // Aug 21 is the 21st day of an August-so-far window (Aug 1 through the
-    // end of Aug 21 inclusive = 21 days). The comparison must be exactly 21
-    // days from Jul 1, not all of July.
+  it("month_to_date compares with the same days and time of last month, not with all of it", () => {
     const { current, previous } = resolveAnalyticsRange("month_to_date", KARACHI);
-    const currentDays = (current.to.getTime() - current.from.getTime()) / 86_400_000;
-    const previousDays = (previous.to.getTime() - previous.from.getTime()) / 86_400_000;
 
     expect(current.from.toISOString()).toBe("2026-07-31T19:00:00.000Z"); // Aug 1 local
     expect(previous.from.toISOString()).toBe("2026-06-30T19:00:00.000Z"); // Jul 1 local
-    expect(currentDays).toBe(previousDays);
-    expect(currentDays).toBe(21);
+    expect((current.to.getTime() - current.from.getTime()) / 86_400_000).toBe(21);
+    expect(previous.to.toISOString()).toBe("2026-07-21T10:30:00.000Z");
+  });
+
+  it("month_to_date never compares with days of this month when last month was shorter", () => {
+    vi.setSystemTime(new Date("2026-03-30T10:30:00.000Z"));
+    const { current, previous } = resolveAnalyticsRange("month_to_date", KARACHI);
+    expect(previous.to.toISOString()).toBe(current.from.toISOString());
   });
 
   it("last_month is the full previous calendar month, comparison is the full month before that", () => {

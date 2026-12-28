@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { resolveScheduleBoundary, toLocalDateInput } from "./timezone.js";
+import { resolveScheduleBoundary, startOfDayInTimeZone, startOfHourInTimeZone, startOfMonthInTimeZone, toLocalDateInput } from "./timezone.js";
 
 const KARACHI = "Asia/Karachi"; // UTC+5, no DST — easy to reason about by hand.
 const NEW_YORK = "America/New_York"; // UTC-5/-4 — exercises DST.
+
+describe("the start of a day, hour and month", () => {
+  // The database cuts days at exactly .000. A midnight at 00:00:00.345 left the sales chart empty.
+  it("is exact, whatever the milliseconds are", () => {
+    for (const time of ["2026-12-27T20:51:37.345Z", "2026-12-27T20:51:37.999Z", "2026-12-27T20:51:37.000Z"]) {
+      expect(startOfDayInTimeZone(new Date(time), KARACHI).toISOString()).toBe("2026-12-27T19:00:00.000Z");
+      expect(startOfHourInTimeZone(new Date(time), KARACHI).toISOString()).toBe("2026-12-27T20:00:00.000Z");
+      expect(startOfMonthInTimeZone(new Date(time), KARACHI).toISOString()).toBe("2026-11-30T19:00:00.000Z");
+      expect(startOfDayInTimeZone(new Date(time), NEW_YORK).toISOString()).toBe("2026-12-27T05:00:00.000Z");
+    }
+  });
+});
 
 describe("resolveScheduleBoundary", () => {
   it("start: anchors the calendar date to local midnight, not UTC midnight", () => {

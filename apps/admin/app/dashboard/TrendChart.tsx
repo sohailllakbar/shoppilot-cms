@@ -25,7 +25,9 @@ export function TrendChart({
   currencySymbol: string;
   loading: boolean;
 }) {
-  const [metric, setMetric] = useState<Metric>("revenue");
+  const [chosen, setMetric] = useState<Metric | null>(null);
+  // New orders are not a sale yet. A flat line would hide them, so the chart shows the orders then.
+  const metric = chosen ?? (points.some((point) => point.revenue > 0) || !points.some((point) => point.orders > 0) ? "revenue" : "orders");
   const tableId = useId();
   const formatValue = (value: number) => (metric === "revenue" ? `${currencySymbol} ${compactNumber(value)}` : compactNumber(value));
   const hasData = points.some((point) => point.revenue > 0 || point.orders > 0);
@@ -70,7 +72,7 @@ export function TrendChart({
               </defs>
               <CartesianGrid stroke="#27272a" strokeDasharray="4 4" vertical={false} />
               <XAxis dataKey="label" stroke="#a1a1aa" fontSize={12} tickLine={false} axisLine={false} minTickGap={24} />
-              <YAxis stroke="#a1a1aa" fontSize={12} tickLine={false} axisLine={false} width={44} tickFormatter={(value: number) => compactNumber(value)} />
+              <YAxis stroke="#a1a1aa" fontSize={12} tickLine={false} axisLine={false} width={44} allowDecimals={false} tickFormatter={(value: number) => compactNumber(value)} />
               <Tooltip
                 cursor={{ stroke: "#3f3f46" }}
                 contentStyle={{ background: "#0d031b", border: "1px solid #27272a", borderRadius: 12, color: "#fff" }}

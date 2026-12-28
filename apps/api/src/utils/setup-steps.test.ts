@@ -39,6 +39,8 @@ describe("buildSetupSteps", () => {
 
   it("names the exact problem", () => {
     expect(open({ placeholderEmails: ["support@example.com"] })[0]?.description).toContain("support@example.com");
+    expect(open({ placeholderEmails: ["support@example.com", "hello@example.com"] })[0]?.description).toContain("support@example.com and hello@example.com are only samples");
+    expect(open({ placeholderEmails: [""] })[0]?.description).toBe("Without one, customers cannot write to you, and you get no email about a new order.");
     expect(open({ wrongDeliveryMessage: "Free delivery over Rs. 3000" })[0]?.description).toContain("Free delivery over Rs. 3000");
     expect(open({ tooBigOffer: { text: "Up to 40% off", href: "/announcement-bar" } })[0]).toMatchObject({ href: "/announcement-bar", description: 'Your store says "Up to 40% off", but the biggest discount is 20%.' });
     expect(open({ canSendEmail: false, emailLinksWork: false })[0]?.label).toBe("Set up order emails");
