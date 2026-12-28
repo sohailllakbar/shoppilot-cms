@@ -3,7 +3,7 @@ import { Agent, request } from "node:http";
 /** Where everything is, and the name that leads to the shop. */
 export type Place = { apiPort: number; storePort: number; slug: string };
 export type Asked = { port: number; path: string; method?: string; host?: string; headers?: Record<string, string>; body?: unknown; /** The words of the answer are needed, and not only how long it took. */ read?: boolean };
-export type Answered = { status: number; ms: number; text: string };
+export type Answered = { path: string; status: number; ms: number; /** Of that: until the line was open. 0 when it was open already. */ callingMs: number; text: string };
 
 const patienceMs = 30_000;
 
@@ -12,7 +12,8 @@ export const ask = (agent: Agent, { port, path, method = "GET", host = "localhos
   new Promise<Answered>((resolve) => {
     const startedAt = performance.now();
     let text = "";
-    const done = (status: number) => resolve({ status, ms: performance.now() - startedAt, text });
+    let callingMs = 0;
+    const done = (status: number) => resolve({ path, status, ms: performance.now() - startedAt, callingMs, text });
     const sent = body === undefined ? "" : JSON.stringify(body);
     const asked = request(
       {
@@ -29,6 +30,9 @@ export const ask = (agent: Agent, { port, path, method = "GET", host = "localhos
         answer.on("end", () => done(answer.statusCode ?? 0)).on("error", () => done(0));
       }
     );
+    asked.on("socket", (socket) => {
+      if (socket.connecting) socket.once("connect", () => (callingMs = performance.now() - startedAt));
+    });
     asked.on("error", () => done(0)).setTimeout(patienceMs, () => asked.destroy(new Error("too late")));
     asked.end(sent || undefined);
   });
@@ -40,6 +44,21 @@ export const waitsOf = (times: number[]) => {
   return { count: sorted.length, middle: at(0.5), most: at(0.95), nearlyAll: at(0.99) };
 };
 
+/** The addresses that shoppers waited for longest. Products and collections count as one address each. */
+export const slowestOf = (answers: Notes["answers"], count = 6) => {
+  const groups = new Map<string, Notes["answers"]>();
+  for (const answer of answers) {
+    const name = answer.path.replace(/[?&]_store=[^&]*/, "").replace(/(\/(?:slug|products|collections)\/)(?!slug\/|filters)[^/?]+/, "$1…").replace(/(category=)[^&]+/, "$1…");
+    const group = groups.get(name);
+    if (group) group.push(answer);
+    else groups.set(name, [answer]);
+  }
+  return [...groups]
+    .map(([name, all]) => ({ name, ...waitsOf(all.map(({ ms }) => ms)), calling: waitsOf(all.map(({ callingMs }) => callingMs)).most }))
+    .sort((one, other) => other.most - one.most)
+    .slice(0, count);
+};
+
 export const kinds = ["Page", "File of a page", "Next page", "Into the bag", "Sum at the checkout", "Order"] as const;
 export type Kind = (typeof kinds)[number];
 
@@ -47,12 +66,15 @@ export type Kind = (typeof kinds)[number];
 export const makeNotes = () => {
   const times = new Map<Kind, number[]>(kinds.map((kind) => [kind, []]));
   const faults = new Map<string, number>();
+  const answers: Array<Pick<Answered, "path" | "ms" | "callingMs">> = [];
   return {
     times,
     faults,
+    answers,
     /** What went wrong is counted, whatever it was: also a "please wait" or a page that is not there. */
     note: (kind: Kind, answer: Answered) => {
       times.get(kind)!.push(answer.ms);
+      answers.push({ path: answer.path, ms: answer.ms, callingMs: answer.callingMs });
       if (answer.status < 200 || answer.status >= 400) {
         const name = `${kind}: ${answer.status || "no answer"}`;
         faults.set(name, (faults.get(name) ?? 0) + 1);

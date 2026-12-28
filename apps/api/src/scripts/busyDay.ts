@@ -26,7 +26,7 @@ import { NotificationModel } from "../models/notification.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { StoreModel } from "../models/store.model.js";
-import { ask, crowd, fillBag, kinds, newVisitor, placeOrder, readPage, sleep, waitsOf, type Answered, type Piece } from "./busyDayShoppers.js";
+import { ask, crowd, fillBag, kinds, newVisitor, placeOrder, readPage, sleep, slowestOf, waitsOf, type Answered, type Piece } from "./busyDayShoppers.js";
 import { makeDemoShop, removeDemoShop } from "./demoShop.js";
 
 const apps = join(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -199,7 +199,7 @@ const run = async () => {
         const agent = new Agent({ keepAlive: true });
         for (; isOpen; await sleep(1000)) for (const path of ["/api/orders?page=1&limit=20", "/api/orders/summary", "/api/analytics/kpis?range=last_30_days"]) ownerWaits.push(await ask(agent, { port: place.apiPort, path, headers: asOwner }));
       })();
-      const { times, faults } = await crowd(shop, count, Number(seconds));
+      const { times, faults, answers } = await crowd(shop, count, Number(seconds));
       isOpen = false;
       await looking;
       lag.disable();
@@ -216,6 +216,7 @@ const run = async () => {
         const { count: many, middle, most, nearlyAll } = waitsOf(waits);
         say(`| ${name} | ${many} | ${middle} ms | ${most} ms | ${nearlyAll} ms |`);
       }
+      say(`\nThe slowest addresses, for 95 of 100: ${slowestOf(answers).map(({ name, most, calling, count: many }) => `\`${name}\` ${most} ms (${calling} ms until the line was open, ${many} times)`).join("; ")}.`);
       const work = (["store", "api", "database", "shoppers"] as const).map((who) => (workBefore[who] === null || workAfter[who] === null ? "" : `${who} ${Math.round(((workAfter[who] - workBefore[who]) / took) * 100)}%`)).filter(Boolean);
       say(`\nWork, where 100% is one processor: ${work.join(", ")}. The pretend shoppers themselves were held up by ${Math.round(lag.percentile(95) / 1e6)} ms.\n`);
       check(faults.size === 0 && ownerWaits.every(({ status }) => status === 200), `every one of the ${answered} answers was right${faults.size ? `, but: ${[...faults].map(([what, many]) => `${many} × ${what}`).join(", ")}` : ""}`);
