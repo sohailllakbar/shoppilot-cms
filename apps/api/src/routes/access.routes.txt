@@ -108,6 +108,10 @@ PATCH  /api/faqs/:id                                              manager owner
 GET    /api/faqs/:id                                              viewer staff manager owner
 PATCH  /api/faqs/:id/status                                       manager owner
 GET    /api/faqs/active                                           everybody
+GET    /api/finder                                                everybody
+PUT    /api/finder                                                manager owner
+GET    /api/finder/edit                                           viewer manager owner
+GET    /api/finder/products                                       everybody
 POST   /api/inventory                                             manager owner
 GET    /api/inventory                                             viewer manager owner
 DELETE /api/inventory/:id                                         manager owner

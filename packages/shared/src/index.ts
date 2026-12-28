@@ -39,6 +39,7 @@ export * from "./tracking";
 export * from "./offers";
 export * from "./setPrice";
 export * from "./discountLines";
+export * from "./finder";
 
 export * from "./homeSections";
 export * from "./productRow";

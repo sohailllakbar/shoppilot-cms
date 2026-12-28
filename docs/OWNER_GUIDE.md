@@ -186,6 +186,12 @@ The hero has a draft. What you change is only for you until you publish it. The 
 
 Open **Your website → Product page**. What you choose here is for all products, and beside it you see one of your own products. The page is good as it is, so change only what you want: where the photos are, the words on the buttons, and the promises below them, such as "Cash on delivery". Promise only what is true.
 
+## Questions that find the right product
+
+Many shoppers do not know what they need. Open **Your website → Find the right one** and press **Use the ready-made questions**: a skin care shop asks about the skin, a jeweller about the metal, a perfume shop about the scent. The answers come from what you wrote about your own products, so fill in those details first. You can change every word, add questions, and say what each answer stands for.
+
+At the end shoppers see only products that fit and are in stock, each with the reason. For skin and hair care they see a whole routine, one product for each step, with one button to buy all of it. They find the questions below every list of products, and you can put them in your menu.
+
 ## Pages, rules and questions
 
 - **About, policies and more** (**Your website**): the pages at the end of your shop. Press **Add a page**, choose what it is about, and you get a text to start with. Read it and make it yours.

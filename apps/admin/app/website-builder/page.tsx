@@ -20,6 +20,7 @@ const heroPath = "/website-builder/pages/home/sections/hero";
 
 const otherPages: Array<[title: string, text: string, href: string]> = [
   ["Product page", "Photos, sizes, delivery and what else one product shows", "/website-builder/pages/product-detail"],
+  ["Find the right one", "A few questions that lead a shopper to the right product", "/website-builder/finder"],
   ["Menu and footer", "The links at the top and at the bottom of every page", "/navigation"],
   ["About, policies and more", "Your story, delivery and return rules", "/pages"],
   ["Questions (FAQs)", "Answers customers read before they ask", "/faqs"],

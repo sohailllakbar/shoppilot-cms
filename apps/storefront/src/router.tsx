@@ -20,6 +20,7 @@ import { searchLoader } from "./pages/search/loader";
 import { faqsLoader } from "./pages/faqs/loader";
 import { deliveryLoader } from "./pages/delivery/loader";
 import { setsLoader } from "./pages/sets/loader";
+import { finderLoader } from "./pages/finder/loader";
 import { shortAddressLoader } from "./lib/shortAddress";
 
 // Each page's code is a file of its own. Its loader is not: it is small, and like this the data is
@@ -92,6 +93,13 @@ export const routes: RouteObject[] = [
                 path: "/search",
                 loader: searchLoader,
                 lazy: async () => ({ Component: (await import("./pages/search/Page")).default })
+              },
+              {
+                path: "/finder",
+                loader: finderLoader,
+                // The answers are in the address, and the questions stay the same.
+                shouldRevalidate: ({ currentUrl, nextUrl }) => currentUrl.pathname !== nextUrl.pathname,
+                lazy: async () => ({ Component: (await import("./pages/finder/Page")).default })
               },
               {
                 path: "/sets",

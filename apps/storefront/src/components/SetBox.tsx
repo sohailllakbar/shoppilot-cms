@@ -14,7 +14,19 @@ type Chosen = Record<string, string>;
 type CurrentProduct = { id: string; selected: Chosen; onSelect: (optionId: string, valueId: string) => void; ownText: string; onOwnText: (text: string) => void };
 
 /** Products that cost less together, each with its size, and one button for all of them. */
-export function SetBox({ set, currency, current, isLarge = false }: { set: ProductSet; currency: string; current?: CurrentProduct; /** On the page with all sets: photos beside each other first. */ isLarge?: boolean }) {
+type SetBoxProps = {
+  set: ProductSet;
+  currency: string;
+  current?: CurrentProduct;
+  /** On the page with all sets: photos beside each other first. */
+  isLarge?: boolean;
+  /** Only things to buy at once, such as a routine: they cost together what they cost one by one. */
+  isPlain?: boolean;
+  /** A line above and below the name of a product. */
+  notes?: Record<string, { above: string; below: string }>;
+};
+
+export function SetBox({ set, currency, current, isLarge = false, isPlain = false, notes = {} }: SetBoxProps) {
   const [chosen, setChosen] = useState<Record<string, Chosen>>(() => Object.fromEntries(set.products.map((product) => [product._id, buildInitialSelectedOptions(normalizeProductOptions(product))])));
   const [texts, setTexts] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
@@ -49,9 +61,9 @@ export function SetBox({ set, currency, current, isLarge = false }: { set: Produ
     };
   });
   const apart = parts.reduce((sum, part) => sum + part.price, 0);
-  const saving = setSaving(set, parts);
+  const saving = isPlain ? 0 : setSaving(set, parts);
   // A set that a sale has overtaken saves nothing any more.
-  if (saving <= 0) return null;
+  if (saving <= 0 && !isPlain) return null;
   const count = parts.length;
 
   const problemOf = ({ product, options, selected, variant, text }: (typeof parts)[number]) => {
@@ -82,10 +94,10 @@ export function SetBox({ set, currency, current, isLarge = false }: { set: Produ
   };
 
   return (
-    <section aria-label={`Set: ${set.name}`} className={`flex flex-col rounded-box border border-slate-300 bg-page p-4 sm:p-5 ${isLarge ? "h-full sm:p-6" : "mt-7"}`}>
+    <section aria-label={isPlain ? set.name : `Set: ${set.name}`} className={`flex flex-col rounded-box border border-slate-300 bg-page p-4 sm:p-5 ${isLarge ? "h-full sm:p-6" : "mt-7"}`}>
       <div className="flex items-start justify-between gap-4">
         <h2 className={isLarge ? "heading text-xl sm:text-2xl" : "text-[15px] font-semibold leading-6 text-slate-950"}>{set.name}</h2>
-        <p className="shrink-0 rounded-full bg-red-50 px-3 py-1 text-sm font-medium leading-5 text-red-700">Save {formatMoney(saving, currency)}</p>
+        {isPlain ? null : <p className="shrink-0 rounded-full bg-red-50 px-3 py-1 text-sm font-medium leading-5 text-red-700">Save {formatMoney(saving, currency)}</p>}
       </div>
 
       {isLarge ? (
@@ -107,9 +119,13 @@ export function SetBox({ set, currency, current, isLarge = false }: { set: Produ
                   <StorePhoto src={variant?.image || productImage(product)} widths={[160, 320]} defaultWidth={160} sizes="56px" alt="" loading="lazy" className="aspect-[4/5] w-full rounded-thumb bg-photo-ground object-cover" />
                 </Link>
               )}
-              <div className="flex min-w-0 flex-1 items-baseline justify-between gap-4">
+              <div className="min-w-0 flex-1">
+                {notes[product._id]?.above ? <p className="text-[13px] font-medium leading-5 text-slate-600">{notes[product._id]?.above}</p> : null}
+                <div className="flex items-baseline justify-between gap-4">
                 {current?.id === product._id ? <p className="text-sm leading-5 text-slate-950">{product.name}<span className="block text-slate-600">This product</span></p> : <Link to={`/products/${product.slug}`} className="py-1 text-sm leading-5 text-slate-950 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{product.name}</Link>}
                 <p className="shrink-0 text-sm text-slate-700">{formatMoney(price, currency)}</p>
+                </div>
+                {notes[product._id]?.below ? <p className="text-[13px] leading-5 text-slate-600">{notes[product._id]?.below}</p> : null}
               </div>
             </div>
             {options.length ? (
@@ -137,11 +153,11 @@ export function SetBox({ set, currency, current, isLarge = false }: { set: Produ
 
       <div className="border-t border-slate-200 pt-4">
         <p className="flex flex-wrap items-baseline justify-between gap-x-4">
-          <span className="text-sm text-slate-600">All {count} together</span>
-          <span className="flex items-baseline gap-2.5"><s className="text-sm text-slate-500"><span className="sr-only">One by one: </span>{formatMoney(apart, currency)}</s><span className="heading text-xl text-slate-950">{formatMoney(apart - saving, currency)}</span></span>
+          <span className="text-sm text-slate-600">{count === 1 ? "Price" : `All ${count} together`}</span>
+          <span className="flex items-baseline gap-2.5">{isPlain ? null : <s className="text-sm text-slate-500"><span className="sr-only">One by one: </span>{formatMoney(apart, currency)}</s>}<span className="heading text-xl text-slate-950">{formatMoney(apart - saving, currency)}</span></span>
         </p>
         {error && !error.product ? <div className="mt-3"><Notice tone="bad">{error.text}</Notice></div> : null}
-        <button type="button" disabled={isSaving} onClick={() => void addAll()} className={`btn mt-3.5 w-full ${isLarge ? "btn-primary" : "btn-outline"}`}>{isSaving ? "Adding…" : count === 2 ? "Add both to bag" : `Add all ${count} to bag`}</button>
+        <button type="button" disabled={isSaving} onClick={() => void addAll()} className={`btn mt-3.5 w-full ${isLarge || isPlain ? "btn-primary" : "btn-outline"}`}>{isSaving ? "Adding…" : count === 1 ? "Add to bag" : count === 2 ? "Add both to bag" : `Add all ${count} to bag`}</button>
       </div>
     </section>
   );

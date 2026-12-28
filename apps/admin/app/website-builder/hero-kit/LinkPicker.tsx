@@ -15,6 +15,7 @@ const builtInPages: Option[] = [
   { value: "/products?sort=newest", label: "Newest products first" },
   { value: "/categories", label: "All categories" },
   { value: "/sets", label: "Sets: products that cost less together" },
+  { value: "/finder", label: "Find the right one: your questions" },
   { value: "/reviews", label: "Customer reviews" },
   { value: "/faqs", label: "FAQs" },
   { value: "/contact", label: "Contact" },

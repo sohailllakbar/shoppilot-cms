@@ -85,7 +85,8 @@ type FilterableProduct = {
   variants?: Array<{ enabled?: boolean | null; stock?: number | null; optionValues: Array<{ optionLabel: string; valueLabel: string }> }> | null;
 };
 
-const readChoices = (product: FilterableProduct, kind: ChoiceKind): Array<{ label: string; hex: string }> => {
+/** The sizes or colours of a product that a shopper can really get. */
+export const readChoices = (product: Omit<FilterableProduct, "price">, kind: ChoiceKind): Array<{ label: string; hex: string }> => {
   const options = product.options ?? [];
   if (!options.length) return ((kind === "size" ? product.sizes : product.colors) ?? []).map((label) => ({ label, hex: "" }));
 

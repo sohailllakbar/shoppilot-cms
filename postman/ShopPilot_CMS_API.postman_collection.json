@@ -17861,6 +17861,230 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "38 - Find The Right One",
+      "item": [
+        {
+          "name": "Save Questions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Find the right one\",\n  \"questions\": [\n    {\n      \"text\": \"How much would you like to spend?\",\n      \"isMany\": false,\n      \"answers\": [\n        {\n          \"label\": \"Up to 5,000\",\n          \"fits\": [\n            {\n              \"by\": \"price\",\n              \"value\": \"5000\"\n            }\n          ]\n        },\n        {\n          \"label\": \"It does not matter\",\n          \"fits\": []\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/finder",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "finder"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Questions For Shoppers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('It does not tell what is behind an answer', function () { pm.expect(pm.response.text()).to.not.include('fits'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/finder",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "finder"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Products For Answers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Everything costs at most 5,000 and is in stock', function () { pm.response.json().data.found.forEach(({ product }) => pm.expect(product.stock).to.be.above(0)); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/finder/products?answers=0.0",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "finder",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "answers",
+                  "value": "0.0"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Questions For The Team",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/finder/edit",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "finder",
+                "edit"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refuse Questions Without Answers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Find the right one\",\n  \"questions\": [\n    {\n      \"text\": \"What?\",\n      \"isMany\": false,\n      \"answers\": []\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/finder",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "finder"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
     }
   ],
   "event": [

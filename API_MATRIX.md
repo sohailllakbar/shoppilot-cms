@@ -535,6 +535,17 @@ Somebody who wrote their phone number at the checkout and did not order within a
 | POST | `/api/left-bags/:id/written` | Store team: manager, owner | `markBagWrittenController` / `markBagWritten` | Address: `id`. Body: optional `written` (yes/no, yes at first) | Message only. 409 when somebody wrote already | access test, `verify left-bags` |
 | DELETE | `/api/left-bags/:id` | Store team: manager, owner | `forgetBagContactController` / `forgetBagContact` | Address: `id` | Message only. The number is forgotten, the bag stays | access test, `verify left-bags` |
 
+## P1: Find The Right One
+
+A few questions that lead a shopper to products, or to a routine with one product for each step. The owner writes them; what an answer stands for (a detail such as `skin-type`, a category, a size, a colour, a highest price) never leaves the server. Categories, sizes and prices have to be right. A product that says something else about a detail is left out, and one that fits more answers comes first. Only products in stock.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+| --- | --- | --- | --- | --- | --- | --- |
+| GET | `/api/finder` | Public | `getFinderController` / `getFinder` | None | `finder`: `title`, `text`, `result` (products / routine) and `questions` with their answers, or null | access test, `verify finder` |
+| GET | `/api/finder/products` | Public | `findProductsController` / `findProducts` | Query: optional `answers`, such as `0.1_2.0-3` (question 0 with answer 1, question 2 with two answers) | `found` (up to 8): `product`, `reasons`, and `label` of the step in a routine. 404 without questions | access test, `verify finder` |
+| GET | `/api/finder/edit` | Store team: viewer, manager, owner | `getFinderForTeamController` / `getFinderForTeam` | None | `finder` with everything, also a hidden one, or null | access test, `verify finder` |
+| PUT | `/api/finder` | Store team: manager, owner | `saveFinderController` / `saveFinder` | Body: `title`, `questions` (1 to 8: `text`, `isMany`, `answers` with `label` and `fits`); optional `text`, `result`, `steps` (`label`, `category`; needed for a routine), `isActive` (yes/no) | `finder` | access test, `verify finder` |
+
 ## P1: Wishlist
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
