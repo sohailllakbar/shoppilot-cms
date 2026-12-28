@@ -170,8 +170,8 @@ export const createReview = async (input: CreateReviewInput, { byStaff = false, 
   // Side effect of a committed review, not a precondition for one.
   try {
     await createSystemNotification({
-      title: "New review awaiting moderation",
-      message: `${input.customerName} left a ${input.rating}-star review.`,
+      title: `New review: ${input.rating} of 5 stars`,
+      message: `From ${input.customerName}. Read it, and show it in your store.`,
       category: "review",
       type: "info",
       actionUrl: `/reviews?status=pending`,

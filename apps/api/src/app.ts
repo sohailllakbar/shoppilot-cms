@@ -32,6 +32,7 @@ import { invoiceRoutes } from "./routes/invoice.routes.js";
 import { newsletterRoutes } from "./routes/newsletter.routes.js";
 import { navigationRoutes } from "./routes/navigation.routes.js";
 import { notificationRoutes } from "./routes/notification.routes.js";
+import { pushRoutes } from "./routes/push.routes.js";
 import { orderRoutes } from "./routes/order.routes.js";
 import { pageSectionRoutes } from "./routes/pageSection.routes.js";
 import { pageRoutes } from "./routes/page.routes.js";
@@ -113,6 +114,7 @@ export const createApp = () => {
   app.use("/api/newsletter", newsletterRoutes);
   app.use("/api/navigation", navigationRoutes);
   app.use("/api/notifications", notificationRoutes);
+  app.use("/api/push", pushRoutes);
   app.use("/api/orders", orderRoutes);
   app.use("/api/page-sections", pageSectionRoutes);
   app.use("/api/pages", pageRoutes);

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { logout, type AuthUser } from "../../lib/auth";
 import { levelName } from "../../lib/levels";
 import { usePopover } from "../../lib/usePopover";
+import { silenceThisDevice } from "../../lib/phoneNews";
 import { ThemeSwitch } from "./ThemeSwitch";
 
 const row = "flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-semibold text-zinc-200 transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400";
@@ -26,7 +27,7 @@ export function AccountMenu({ user }: { user: AuthUser | null }) {
           <ThemeSwitch />
           <div className="mt-2 border-t border-zinc-800 pt-2">
             <Link href="/my-password" onClick={() => setIsOpen(false)} className={row}><KeyRound aria-hidden="true" className="h-5 w-5 text-zinc-500" /> Change my password</Link>
-            <button type="button" onClick={logout} className={row}><LogOut aria-hidden="true" className="h-5 w-5 text-zinc-500" /> Sign out</button>
+            <button type="button" onClick={() => void silenceThisDevice().finally(logout)} className={row}><LogOut aria-hidden="true" className="h-5 w-5 text-zinc-500" /> Sign out</button>
           </div>
         </div>
       ) : null}

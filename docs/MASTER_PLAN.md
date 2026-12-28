@@ -185,7 +185,7 @@ the owner signs in to the real one.
 
 | | Task | Done when |
 | --- | --- | --- |
-| [ ] | **67. The admin as an app.** On the home screen with its own picture, and a sound when an order comes in. | It works on Android and iPhone without an app store and without a paid service. |
+| [x] | **67. The admin as an app.** On the home screen with its own picture, and a sound when an order comes in. | It works on Android and iPhone without an app store and without a paid service. |
 | [ ] | **68. A second step at sign-in.** A code from the phone, and a list of the devices that are signed in. | A stolen password is not enough. A lost phone does not lock anybody out. |
 | [ ] | **69. Everything can be taken along.** Products, customers and orders in files, and a copy of a whole shop for the platform owner. | A copy can be opened again as a shop and is the same. |
 

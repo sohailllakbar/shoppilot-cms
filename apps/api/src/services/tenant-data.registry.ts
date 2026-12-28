@@ -26,6 +26,7 @@ import { PaymentHistoryModel } from "../models/paymentHistory.model.js";
 import { PaymentTransactionModel } from "../models/paymentTransaction.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { AttributeGroupModel, AttributeDefinitionModel } from "../models/productAttribute.model.js";
+import { PushDeviceModel } from "../models/pushDevice.model.js";
 import { ReturnRequestModel } from "../models/returnRequest.model.js";
 import { ReturnRequestHistoryModel } from "../models/returnRequestHistory.model.js";
 import { ReviewModel } from "../models/review.model.js";
@@ -78,6 +79,7 @@ export const tenantScopedModels: Model<any>[] = [
   ProductModel,
   AttributeGroupModel,
   AttributeDefinitionModel,
+  PushDeviceModel,
   ReturnRequestModel,
   ReturnRequestHistoryModel,
   ReviewModel,

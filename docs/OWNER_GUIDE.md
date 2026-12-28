@@ -18,6 +18,18 @@ On a phone, press the three lines at the top left to open the menu.
 
 **Dark or light?** Press the round button at the top right and choose **Dark**, **Light** or **Auto**. Auto does the same as your phone or computer. Outside in the sun, light is easier to read.
 
+### ShopPilot on your phone, with a sound for every order
+
+You need no app store, and it costs nothing.
+
+**Android, or a computer with Chrome or Edge.** Press the bell at the top, then **Get a sound for new orders**, then **Turn it on for this phone**. Your phone asks once, and you say yes. **Put ShopPilot on the home screen** gives you a picture like every other app.
+
+**iPhone (iOS 16.4 or newer).** Apple gives a sound only to apps on the home screen. Open the admin in Safari, tap **Share**, then **Add to Home Screen**. Open ShopPilot from there, sign in, press the bell, and turn it on.
+
+Press **Try it** to hear it. Below, you choose what it tells you: orders, payments, messages, stock or reviews. A tap on the news opens the right page. It works for each person and each phone, so your helper can hear about orders on their own phone too.
+
+It goes quiet by itself when you sign out, and after a new password until you sign in again. A phone is lost? Open **Notifications** on another one and press **Turn off** beside it, then change your password.
+
 ## Your shop is already full. Why?
 
 A new shop starts with **sample products**, so you see how a finished shop looks. Nobody can order them, and your shop says **Ordering is paused** at the top.
@@ -121,7 +133,7 @@ Orders take their pieces away by themselves. A cancelled order puts them back.
 
 ## An order comes in
 
-You get an email (if emails are set up), and the order is on top under **Orders → Orders**. Each order has one green button: what comes next.
+Your phone makes a sound (if you turned it on), you get an email (if emails are set up), and the order is on top under **Orders → Orders**. Each order has one green button: what comes next.
 
 | The order is | What you do | Then press |
 | --- | --- | --- |

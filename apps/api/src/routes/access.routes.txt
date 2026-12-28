@@ -250,6 +250,12 @@ DELETE /api/products/samples                                      manager owner
 DELETE /api/products/several                                      manager owner
 PATCH  /api/products/several                                      manager owner
 GET    /api/products/slug/:slug                                   everybody
+GET    /api/push/devices                                          viewer staff manager owner
+POST   /api/push/devices                                          viewer staff manager owner
+DELETE /api/push/devices/:id                                      viewer staff manager owner
+PATCH  /api/push/devices/:id                                      viewer staff manager owner
+POST   /api/push/devices/:id/try                                  viewer staff manager owner
+POST   /api/push/devices/forget                                   viewer staff manager owner
 POST   /api/returns                                               manager owner
 GET    /api/returns                                               viewer staff manager owner
 DELETE /api/returns/:id                                           manager owner

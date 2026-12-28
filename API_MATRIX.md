@@ -706,6 +706,19 @@ The people who sign in to one store's admin. Only its owner, and only their own 
 | PATCH | `/api/notifications/:id` | Store team: manager, owner | `updateNotificationController` / `updateNotification` | Address: `id`. Body: optional `title`, `message`, `type` (info / success / warning / error / system), `category` (order / payment / product / stock / review / contact / newsletter / coupon / banner / page / settings / user / system / other), `priority` (low / normal / high / urgent), `recipientType` (all_admins / role_based / specific_user), `recipient`, `roles` (list), `actionUrl`, `actionLabel`, `entityType` (order / product / review / contact_message / newsletter_subscriber / coupon / banner / page / user / category / system / other), `entityId`, `metadata`, `expiresAt` | `notification` | access test |
 | DELETE | `/api/notifications/:id` | Store team: manager, owner | `deleteNotificationController` / `deleteNotification` | Address: `id` | Message only | access test |
 
+## P2: News On The Phone
+
+News from the bell on the phones and computers of the team (Web Push, sent by the browser makers, no paid service). Everybody sees and changes only their own devices. Kinds: order / payment / contact / stock / review. The keys come from `JWT_SECRET`: with another secret, a device asks again when the admin is opened there.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/push/devices` | Store team: every role | `listPushDevicesController` / `listPushDevices` | None | `publicKey`, `devices` | access test, `verify push` |
+| POST | `/api/push/devices` | Store team: every role, but not "View as Admin" | `savePushDeviceController` / `savePushDevice` | Body: `endpoint` (only the push services of browser makers), `p256dh`, `auth`; optional `name`, `kinds` (list) | `device` | access test, `verify push` |
+| POST | `/api/push/devices/forget` | Store team: every role | `forgetPushDeviceController` / `forgetPushDevice` | Body: `endpoint` | none: signing out | access test, `verify push` |
+| PATCH | `/api/push/devices/:id` | Store team: every role | `changePushDeviceController` / `changePushDevice` | Address: `id`. Body: `kinds` (list) | `device` | access test, `verify push`, `verify borders` |
+| DELETE | `/api/push/devices/:id` | Store team: every role | `removePushDeviceController` / `removePushDevice` | Address: `id` | none | access test, `verify push`, `verify borders` |
+| POST | `/api/push/devices/:id/try` | Store team: every role | `tryPushDeviceController` / `tryPushDevice` | Address: `id` | none: the device rings; 409 when it does not answer anymore | access test, `verify push`, `verify borders` |
+
 ## P2: Analytics
 
 Read only.

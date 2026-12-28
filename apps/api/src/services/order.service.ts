@@ -10,43 +10,14 @@ import { cameBackBefore } from "./cameBack.service.js";
 import { changeCouponUse } from "./coupon.service.js";
 import { withLink } from "./courier.service.js";
 import { cancelOpenInvoicesOfOrder } from "./invoice.service.js";
-import { createSystemNotification } from "./notification.service.js";
 import { sendOrderStatusUpdate } from "./orderEmail.service.js";
+import { tellLowStock, tellNewOrder } from "./shopNews.service.js";
 import type {
   CameBackInput,
   CreateOrderInput,
   ListOrdersQuery,
   UpdateOrderStatusInput
 } from "../validations/order.validation.js";
-
-const formatMoney = (amount: number) => `Rs ${Math.round(amount).toLocaleString("en-PK")}`;
-
-const notifyNewOrder = async (customerName: string, totalAmount: number, orderId: string) => {
-  await createSystemNotification({
-    title: "New order placed",
-    message: `${customerName} placed an order for ${formatMoney(totalAmount)}.`,
-    category: "order",
-    type: "success",
-    actionUrl: `/orders/${orderId}`,
-    actionLabel: "View order",
-    entityType: "order",
-    entityId: orderId
-  });
-};
-
-const notifyLowStockCrossing = async (productName: string, stockAfter: number, productId: Types.ObjectId) => {
-  await createSystemNotification({
-    title: "Product running low on stock",
-    message: `${productName} has ${stockAfter} unit${stockAfter === 1 ? "" : "s"} left after this order.`,
-    category: "stock",
-    type: "warning",
-    priority: "high",
-    actionUrl: `/products/${productId.toString()}`,
-    actionLabel: "Review stock",
-    entityType: "product",
-    entityId: productId.toString()
-  });
-};
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -270,14 +241,14 @@ export const createOrder = async (input: CreateOrderInput) => {
     // actually succeeded, and never let a notification failure surface as
     // an order-creation failure (the order is already real at this point).
     try {
-      await notifyNewOrder(order.customerName, order.totalAmount, order.id);
+      await tellNewOrder(order);
     } catch (error) {
       logger.error("Failed to create new-order notification", { error: error instanceof Error ? error.message : String(error), orderId: order.id });
     }
 
     for (const crossing of lowStockCrossings) {
       try {
-        await notifyLowStockCrossing(crossing.name, crossing.stockAfter, crossing.productId);
+        await tellLowStock(crossing.name, crossing.stockAfter, crossing.productId);
       } catch (error) {
         logger.error("Failed to create low-stock notification", { error: error instanceof Error ? error.message : String(error), productId: crossing.productId.toString() });
       }
