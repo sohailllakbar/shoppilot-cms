@@ -33,6 +33,9 @@ export const checkoutSummarySchema = z.object({
     gift: giftSchema,
     city: citySchema,
     paymentMethod: z.enum(paymentMethods, { invalid_type_error: "Payment method is invalid" }).optional(),
+    // Only to know whether it is a first order. They may still be half typed.
+    customerEmail: z.string().trim().toLowerCase().max(200).optional(),
+    customerPhone: z.string().trim().max(40).optional(),
     deliveryFee: deliveryFeeSchema
   })
 });

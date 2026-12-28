@@ -18,7 +18,7 @@ export function OrderItems({ items }: { items: OrderItem[] }) {
             <p className="text-slate-950"><span className="sr-only">{item.quantity} × </span>{item.name}</p>
             {item.selectedOptions?.length ? <p className="mt-0.5 text-slate-600">{optionsText(item.selectedOptions)}</p> : null}
           </div>
-          {item.total !== undefined ? <p className="whitespace-nowrap text-sm text-slate-950">{formatMoney(item.total)}</p> : null}
+          {item.total !== undefined ? <p className="whitespace-nowrap text-sm text-slate-950">{item.total === 0 ? "Free" : formatMoney(item.total)}</p> : null}
         </li>
       ))}
     </ul>

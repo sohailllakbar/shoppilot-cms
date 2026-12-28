@@ -31,7 +31,8 @@ vi.mock("../services/product.service.js", async (original) => ({
 // The product page also asks for the sets this product is in.
 vi.mock("../services/offer.service.js", async (original) => ({
   ...(await original<object>()),
-  getLiveSets: async () => [{ store: await askedStore() }]
+  getLiveSets: async () => [{ store: await askedStore() }],
+  getOffersOf: async () => []
 }));
 vi.mock("../services/shipping.service.js", async (original) => ({
   ...(await original<object>()),

@@ -16,6 +16,9 @@ export type BagLine = {
   variantId?: string;
 };
 
+/** Something that is nearly reached: one more piece, or a little more money. */
+export type BagHint = { offer: string; kind: "more" | "gift" | "first"; name: string; percent?: number; product?: string; missing?: number };
+
 export type Bag = {
   items: BagLine[];
   /** The products alone, before any offer. */
@@ -26,9 +29,11 @@ export type Bag = {
   discount: number;
   /** What is left to pay, before delivery. */
   total: number;
+  freeGift: { name: string; image: string } | null;
+  hints: BagHint[];
 };
 
-const emptyBag: Bag = { items: [], subtotal: 0, totalItems: 0, offers: [], discount: 0, total: 0 };
+const emptyBag: Bag = { items: [], subtotal: 0, totalItems: 0, offers: [], discount: 0, total: 0, freeGift: null, hints: [] };
 
 export const productIdOf = (line: BagLine) => (typeof line.product === "string" ? line.product : line.product._id);
 export const lineKey = (line: BagLine) => `${productIdOf(line)}-${line.optionSignature ?? "default"}`;

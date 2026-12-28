@@ -5,7 +5,8 @@ import { sendSuccess } from "../utils/api-response.js";
 
 export const checkoutSummaryController: RequestHandler = async (req, res, next) => {
   try {
-    const summary = await calculateCheckoutSummary(readShopper(req).id, req.body);
+    const shopper = readShopper(req);
+    const summary = await calculateCheckoutSummary(shopper.id, req.body, { isGuest: shopper.isGuest });
 
     sendSuccess(res, 200, "Checkout summary calculated successfully", summary);
   } catch (error) {

@@ -195,7 +195,12 @@ Open **Your website → Product page**. What you choose here is for all products
 
 - **Collections** (**Products → Collections**): a page of its own for some of your products, such as *Eid gifts*. Give it a name and say what is in it. You choose the products yourself and put them in order, or it fills itself: a category, the newest, or everything on sale. Then put it in your menu, so people find it.
 - **Sales** (**Products → Sales**): make everything, one category or one collection cheaper, for example 20% until Sunday. You see the new prices before you start. When it is over, the old prices come back by themselves. Shoppers see "20% off" on the photo and the last day next to the price.
-- **Sets** (**Products → Offers**): products that cost less together, such as a dress with its scarf, or cream, serum and cleanser. Choose 2 to 6 products and take some percent off, or give the whole set its own price. Shoppers see it on the page of each product in it, and all your sets are on `/sets`, which you can put in your menu. In the bag it is one clear line, and each product still leaves your stock by itself. When one of the products is sold out or hidden, the set hides by itself, and the list tells you why.
+- **Offers** (**Products → Offers**): good reasons to buy a little more. There are four kinds, and they can all run together.
+  - **A set:** 2 to 6 products that cost less together, such as a dress with its scarf. Take some percent off, or give the set its own price. All your sets are also on the page `/sets`, which you can put in your menu.
+  - **Buy more:** buy 2, get 1 free, or the third for half the price. For everything, one category, or products you choose.
+  - **A free gift** for orders from an amount. It goes into the bag by itself and leaves your stock.
+  - **First order:** a lower price for people who never ordered before. The checkout looks at the email and the phone.
+  Shoppers read about them on the product page, and the bag tells them when one more piece is worth it. Each piece counts for one offer only, so nothing gets cheaper twice; a coupon can be used on top. When something stands in the way, such as a product that is sold out, the list tells you.
 - **Coupons** (**Products → Coupons**): for example EID10. Always set a last day.
 - **Announcement bar** (**Your website → Announcement bar**): the thin line at the very top. One short message is best. If a message opens a page that your store does not have, you see a yellow note there. Press **Choose a page** to fix it.
 - **Waiting for stock** (**Customers → Waiting for stock**): people who want something that was sold out. When it is back, one press writes to them on WhatsApp. These people want to buy, so do this first.

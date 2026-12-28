@@ -2,6 +2,7 @@ import { ask } from "@shoppilot/shared/ask";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BagLines } from "../../components/bag/BagLines";
+import { BagHints } from "../../components/bag/BagHints";
 import { BagTotal } from "../../components/bag/BagTotal";
 import { FreeDeliveryBar } from "../../components/bag/FreeDeliveryBar";
 import { productIdOf, useBag } from "../../components/bag/useBag";
@@ -72,7 +73,7 @@ export default function CartPage() {
             </div>
 
             <aside aria-label="Summary" className="rounded-box bg-soft p-5 sm:p-7 lg:sticky lg:top-[calc(var(--header-height,5rem)+1.5rem)]">
-              <FreeDeliveryBar subtotal={bag.subtotal} />
+              <div className="space-y-3 empty:hidden"><FreeDeliveryBar subtotal={bag.subtotal} /><BagHints bag={bag} /></div>
               <div className="mt-6 first:mt-0"><BagTotal bag={bag} /></div>
               <p className="mt-1 text-sm leading-6 text-slate-600">{taxEnabled ? "Delivery, tax and discount codes" : "Delivery and discount codes"} come at checkout.</p>
               <Link to="/checkout" className="btn btn-primary mt-5 hidden w-full lg:inline-flex">Check out</Link>

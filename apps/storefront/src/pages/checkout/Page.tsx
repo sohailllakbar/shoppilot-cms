@@ -49,6 +49,10 @@ const emptySummary: CheckoutSummary = {
   delivery: { cityNeeded: false, cashOnDelivery: true, estimatedDays: "", problem: "", cities: [] }
 };
 
+/** Who orders, once both are complete: a first order can cost less. */
+const contactOf = ({ customerEmail, customerPhone }: { customerEmail: string; customerPhone: string }) =>
+  /^\S+@\S+\.\S+$/.test(customerEmail.trim()) && customerPhone.replace(/\D/g, "").length >= 7 ? { customerEmail: customerEmail.trim(), customerPhone: customerPhone.trim() } : {};
+
 const trackedLines = (items: Array<{ product: string; name: string; price: number; quantity: number }>) => items.map(({ product, name, price, quantity }) => ({ id: product, name, price, quantity }));
 
 export default function CheckoutPage() {
@@ -96,6 +100,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           couponCode: coupon || undefined,
           gift: giftOf(form, settings),
+          ...contactOf(form),
           city: form.city.trim() || undefined,
           paymentMethod: paymentMethod || undefined
         })
@@ -195,8 +200,8 @@ export default function CheckoutPage() {
 
   const feeDependsOnCity = summary.delivery.cities.length > 0;
   // Only the choices that change the total are sent again, and only when they really changed.
-  const priceKey = `${feeDependsOnCity || summary.tax.byCity ? city : ""}|${summary.tax.byPayment ? paymentMethod : ""}|${giftOf(form, settings)?.wrap ? "wrap" : ""}`;
-  const pricedKey = useRef("||");
+  const priceKey = `${feeDependsOnCity || summary.tax.byCity ? city : ""}|${summary.tax.byPayment ? paymentMethod : ""}|${giftOf(form, settings)?.wrap ? "wrap" : ""}|${summary.firstOrder ? Object.values(contactOf(form)).join() : ""}`;
+  const pricedKey = useRef("|||");
   useEffect(() => {
     if (!token || priceKey === pricedKey.current) return;
     const timer = window.setTimeout(() => {
@@ -401,7 +406,7 @@ export default function CheckoutPage() {
 
           <div className="space-y-4">
             {error && !loadFailed ? <Notice tone="bad">{error}</Notice> : null}
-            <button disabled={isSaving || isLoading || !hasItems || !paymentMethod || Boolean(delivery.problem)} className="btn btn-primary min-h-[3.75rem] w-full text-sm">
+            <button disabled={isSaving || isLoading || priceKey !== pricedKey.current || !hasItems || !paymentMethod || Boolean(delivery.problem)} className="btn btn-primary min-h-[3.75rem] w-full text-sm">
               {isSaving ? "Placing your order…" : hasItems && !summary.cityNeeded ? `Place order · ${formatMoney(summary.totalAmount)}` : "Place order"}
             </button>
             {returns ? <p className="flex items-center justify-center gap-2 text-sm text-slate-600"><LineIcon name="returns" className="h-5 w-5 shrink-0" /> Returns: {returns.charAt(0).toLowerCase() + returns.slice(1)}</p> : null}

@@ -165,7 +165,7 @@ export const getRealOffers = async () => {
   const [products, coupons, sets] = await Promise.all([
     ProductModel.find({ isActive: true, $or: [{ discountPrice: { $ne: null } }, { "variants.discountPrice": { $gte: 0 } }] }).select("price discountPrice variants.price variants.discountPrice variants.enabled").lean(),
     CouponModel.find({ ...isRunning, discountType: "percentage" }).select("discountValue").lean(),
-    OfferModel.find({ ...isRunning, percent: { $gt: 0 } }).select("percent").lean()
+    OfferModel.find({ ...isRunning, kind: { $in: ["set", "first"] }, percent: { $gt: 0 } }).select("percent").lean()
   ]);
   return { products: Math.max(biggestDiscount(products), ...sets.map(({ percent }) => percent ?? 0)), codes: Math.max(0, ...coupons.map((coupon) => coupon.discountValue)) };
 };

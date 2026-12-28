@@ -63,6 +63,9 @@ export type Product = {
 /** Products that cost less when they are bought together: so many percent off, or a price of their own. */
 export type ProductSet = { _id: string; name: string; percent: number | null; price: number | null; products: Product[] };
 
+/** Another offer that counts for this product, in the owner's words. */
+export type ProductOffer = { _id: string; kind: "more" | "gift" | "first"; name: string };
+
 export type ProductAttributeValue = {
   id: string;
   key: string;

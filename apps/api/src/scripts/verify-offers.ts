@@ -1,7 +1,7 @@
 /**
- * Buys a set the way shoppers do, over real HTTP: the price of the set in the bag, at checkout, on the
- * order and on the invoice, with a code on top, and the stock of each product in it. Every amount is
- * written out by hand. Works in its own temporary store and removes it afterwards.
+ * Buys with every kind of offer the way shoppers do, over real HTTP: a set, buy two get one, a free gift
+ * and a first order. The amounts have to be the same in the bag, at checkout, on the order and on the
+ * invoice, with a code on top, and each product has to leave its own stock. Every amount is written out by hand. Works in its own temporary store and removes it afterwards.
  *
  *   pnpm --filter @shoppilot/api run verify offers
  */
@@ -22,8 +22,8 @@ const same = (actual: unknown, expected: unknown, message: string) => {
 };
 
 type Line = { label: string; amount: number };
-type Bag = { subtotal: number; discount: number; total: number; totalItems: number; offers: Line[] };
-type Totals = { subtotal: number; discount: number; deliveryFee: number; totalAmount: number; discountLines: Line[] };
+type Bag = { subtotal: number; discount: number; total: number; totalItems: number; offers: Line[]; freeGift: { name: string } | null; hints: Array<{ kind: string; missing?: number; product?: string }> };
+type Totals = { subtotal: number; discount: number; deliveryFee: number; totalAmount: number; discountLines: Line[]; items: Array<{ name: string; price: number; quantity: number }>; firstOrder: { state: string } | null };
 type OfferAnswer = { offer: { _id: string; apart: number; together: number; status: string } };
 
 const run = async () => {
@@ -124,6 +124,58 @@ const run = async () => {
       await admin("PATCH", `/api/offers/${offer._id}`, { isActive: false });
       await admin("DELETE", `/api/offers/${offer._id}`);
       same((await admin<{ offers: unknown[] }>("GET", "/api/offers")).offers, [], "and can delete it");
+
+      // --- Buy two get one, a free gift, and a first order ---
+      const [ring, clip] = await ProductModel.create([
+        { name: "Ring", slug: "ring", category: category._id, price: 1000, stock: 20, sku: `O-R-${stamp}`, ...by },
+        { name: "Clip", slug: "clip", category: category._id, price: 300, stock: 1, sku: `O-C-${stamp}`, ...by }
+      ]);
+      const wrong = await Promise.all([
+        { kind: "more", name: "x", free: 1 },
+        { kind: "more", name: "x", buy: 2, free: 1, scope: "category" },
+        { kind: "gift", name: "x", products: [clip!.id] },
+        { kind: "gift", name: "x", amount: 100, products: [dress!.id] },
+        { kind: "first", name: "x" },
+        { kind: "first", name: "x", percent: 10, amount: 100 }
+      ].map((body) => send("POST", "/api/offers", body, ownerToken)));
+      same(wrong.map(({ status }) => status), [400, 400, 400, 400, 400, 400], "an offer without what it needs, or a gift with sizes, is refused");
+      await admin("POST", "/api/offers", { kind: "more", name: "Buy 2, get 1 free", buy: 2, free: 1, scope: "category", category: category.id });
+      await admin("POST", "/api/offers", { kind: "gift", name: "A clip from Rs 2,500", amount: 2500, products: [clip!.id] });
+      await admin("POST", "/api/offers", { kind: "first", name: "10% off your first order", percent: 10 });
+      same((await send("POST", "/api/offers", { kind: "first", name: "Another", amount: 100 }, ownerToken)).status, 409, "there is one offer for first orders at a time");
+      const told = async () => (await must<{ offers: Array<{ name: string }> }>("GET", "/api/products/slug/ring")).offers.map(({ name }) => name);
+      same(await told(), ["Buy 2, get 1 free", "A clip from Rs 2,500", "10% off your first order"], "the product page tells about all of them");
+
+      const hintsOf = (cart: Bag) => cart.hints.map(({ kind, missing }) => (missing ? `${kind} ${missing}` : kind));
+      const two = await send<{ cart: Bag; guestToken: string }>("POST", "/api/cart", { product: ring!.id, quantity: 2 });
+      const buyer = two.data.guestToken;
+      same([...money(two.data.cart), hintsOf(two.data.cart)], [2000, 0, 2000, [], ["more", "gift 500", "first"]], "with two, one more is worth it, and the gift is Rs 500 away");
+      const setRings = async (quantity: number) => (await must<{ cart: Bag }>("PATCH", `/api/cart/${ring!.id}`, { quantity }, buyer)).cart;
+      const three = await setRings(3);
+      same([...money(three), three.freeGift, hintsOf(three)], [3000, 1000, 2000, ["Buy 2, get 1 free 1000"], null, ["gift 500", "first"]], "the third is free, and what it saves does not count for the gift");
+      const four = await setRings(4);
+      same([...money(four), four.freeGift?.name, hintsOf(four)], [4000, 1000, 3000, ["Buy 2, get 1 free 1000"], "Clip", ["first"]], "now the gift comes too");
+
+      const buyerIs = { customerEmail: "sana@example.invalid", customerPhone: "0300 7654321" };
+      const summaryFor = (body: object) => must<Totals>("POST", "/api/checkout/summary", { city: "Lahore", ...body }, buyer);
+      const unknown = await summaryFor({});
+      same([unknown.firstOrder?.state, unknown.totalAmount - unknown.deliveryFee], ["ask", 3000], "nobody knows yet whether it is a first order");
+      const known = await summaryFor({ ...buyerIs, couponCode: "TENTH" });
+      const all = [{ label: "Buy 2, get 1 free", amount: 1000 }, { label: "10% off your first order", amount: 300 }, { label: "Code TENTH", amount: 270 }];
+      same([known.firstOrder?.state, known.totalAmount - known.deliveryFee, known.discountLines], ["yes", 2430, all], "a first order pays less, and each part works on what is left");
+      const stocks = async () => Promise.all([ring!, clip!].map(async ({ _id }) => (await ProductModel.findById(_id).lean())!.stock));
+      const { order: big } = await must<{ order: Totals & { _id: string } }>("POST", "/api/checkout", { ...buyerIs, customerName: "Sana", shippingAddress: "House 2", city: "Lahore", couponCode: "TENTH", expectedTotal: known.totalAmount, paymentMethod: "cash_on_delivery" }, buyer);
+      same([big.totalAmount, big.discountLines, big.items.map(({ name, price, quantity }) => [name, price, quantity])], [known.totalAmount, all, [["Ring", 1000, 4], ["Clip (free gift)", 0, 1]]], "the order has all of it, and the gift for nothing");
+      same(await stocks(), [16, 0], "the gift leaves the stock too");
+      same(await told(), ["Buy 2, get 1 free", "10% off your first order"], "a gift that is gone is not promised any more");
+      const { invoice: bigInvoice } = await admin<{ invoice: { grandTotal: number } }>("POST", `/api/invoices/order/${big._id}`);
+      same(bigInvoice.grandTotal, big.totalAmount, "and the invoice has the same total");
+
+      const again = await send<{ guestToken: string }>("POST", "/api/cart", { product: ring!.id, quantity: 1 });
+      const stateFor = async (who: object) => (await must<Totals>("POST", "/api/checkout/summary", { city: "Lahore", ...who }, again.data.guestToken)).firstOrder?.state;
+      same([await stateFor({ ...buyerIs, customerEmail: "other@example.invalid", customerPhone: "+92 300 7654321" }), await stateFor({ ...buyerIs, customerPhone: "0301 1111111" }), await stateFor({ customerEmail: "new@example.invalid", customerPhone: "0301 1111111" })], ["no", "no", "yes"], "the same phone or the same email is not a first order any more");
+      await admin("PATCH", `/api/orders/${big._id}/status`, { status: "cancelled" });
+      same([await stocks(), await stateFor(buyerIs)], [[20, 1], "yes"], "a cancelled order gives everything back, and does not count");
     });
   } finally {
     await removeTestStore(store);

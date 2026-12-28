@@ -11,9 +11,9 @@ import { toStoreDay } from "../lib/storeDay";
 import { storefrontUrl } from "../lib/storefront";
 import { useData } from "../lib/useData";
 import { useMoney, useStoreSettings } from "../lib/useMoney";
+import { OfferForm } from "./OfferForm";
 import { OfferRow } from "./OfferRow";
-import { SetForm, type SetPayload } from "./SetForm";
-import type { Offer } from "./types";
+import type { Offer, OfferPayload } from "./types";
 
 export default function OffersPage() {
   const { formatMoney } = useMoney();
@@ -40,11 +40,11 @@ export default function OffersPage() {
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  const save = async (payload: SetPayload) => {
+  const save = async (payload: OfferPayload) => {
     setIsSaving(true);
     setFormError("");
     try {
-      // An old set that runs again is switched on, whatever it was before.
+      // An old offer that runs again is switched on, whatever it was before.
       const body = JSON.stringify(editing && editing.status !== "ended" ? payload : { ...payload, isActive: true });
       await apiFetch(editing ? `/api/offers/${editing._id}` : "/api/offers", { method: editing ? "PATCH" : "POST", body });
       toast.success(editing ? `"${payload.name}" is saved.` : `"${payload.name}" is in your store now.`);
@@ -52,7 +52,7 @@ export default function OffersPage() {
       await mutate();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (cause) {
-      setFormError(getApiErrorMessage(cause, "This set could not be saved. Please try again."));
+      setFormError(getApiErrorMessage(cause, "This offer could not be saved. Please try again."));
     } finally {
       setIsSaving(false);
     }
@@ -65,7 +65,7 @@ export default function OffersPage() {
       if (editing?._id === offer._id) openForm(null);
       toast.success(done);
     } catch (cause) {
-      toast.error(getApiErrorMessage(cause, "This set could not be changed. Please try again."));
+      toast.error(getApiErrorMessage(cause, "This offer could not be changed. Please try again."));
     } finally {
       await mutate();
       setBusyId("");
@@ -73,7 +73,7 @@ export default function OffersPage() {
   };
 
   const remove = async (offer: Offer) => {
-    if (!(await ask({ title: `Delete "${offer.name}"?`, text: "Its products stay in your store and cost their normal price again. Old orders keep the price that was paid.", yes: "Delete", danger: true }))) return;
+    if (!(await ask({ title: `Delete "${offer.name}"?`, text: "Your products stay in the store and cost their normal price again. Old orders keep the price that was paid.", yes: "Delete", danger: true }))) return;
     void change(offer, () => apiFetch(`/api/offers/${offer._id}`, { method: "DELETE" }), `"${offer.name}" was deleted.`);
   };
 
@@ -81,12 +81,12 @@ export default function OffersPage() {
     <AuthGuard>
       <AdminLayout>
         <ListPage>
-          <PageHead title="Offers" store={["See them in your store", storefrontUrl("/sets")]} action={<button type="button" onClick={() => showForm(null)} className={`${primaryButton} lg:hidden`}>New set</button>}>
-            Products that cost less together, such as a dress with its scarf. Shoppers see a set on the page of each product in it. A coupon can be used on top.
+          <PageHead title="Offers" store={["See your sets", storefrontUrl("/sets")]} action={<button type="button" onClick={() => showForm(null)} className={`${primaryButton} lg:hidden`}>New offer</button>}>
+            Good reasons to buy a little more. Shoppers see them on the product page and in the bag. They can all run together: each piece counts for one offer only, and a coupon can be used on top.
           </PageHead>
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
             <section aria-label="Your offers">
-              <ListState error={error} problem="Your offers could not load. Please try again." onRetry={() => void mutate()} isLoading={!data} isEmpty={!data?.offers.length} empty="No sets yet. Choose two products that people like to buy together, and take 10% off.">
+              <ListState error={error} problem="Your offers could not load. Please try again." onRetry={() => void mutate()} isLoading={!data} isEmpty={!data?.offers.length} empty="No offers yet. A good first one: two products that people like to buy together, for 10% less.">
                 <ul className={listFrame}>
                   {data?.offers.map((offer) => (
                     <OfferRow
@@ -103,9 +103,9 @@ export default function OffersPage() {
                 </ul>
               </ListState>
             </section>
-            <section ref={formRef} aria-label={editing ? `Change ${editing.name}` : "New set"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
-              <h2 className="break-words text-xl font-semibold text-strong">{editing ? `Change "${editing.name}"` : "New set"}</h2>
-              <SetForm key={formNumber} offer={editing} today={toStoreDay(new Date().toISOString(), timeZone)} timeZone={timeZone} isSaving={isSaving} error={formError} formatMoney={formatMoney} onSave={(payload) => void save(payload)} onCancel={() => openForm(null)} />
+            <section ref={formRef} aria-label={editing ? `Change ${editing.name}` : "New offer"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
+              <h2 className="break-words text-xl font-semibold text-strong">{editing ? `Change "${editing.name}"` : "New offer"}</h2>
+              <OfferForm key={formNumber} offer={editing} today={toStoreDay(new Date().toISOString(), timeZone)} timeZone={timeZone} isSaving={isSaving} error={formError} formatMoney={formatMoney} onSave={(payload) => void save(payload)} onCancel={() => openForm(null)} />
             </section>
           </div>
         </ListPage>

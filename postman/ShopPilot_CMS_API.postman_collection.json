@@ -3188,7 +3188,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "pm.test('Each offer says what it costs apart and together', function () { pm.response.json().data.offers.forEach((offer) => pm.expect(offer.together).to.be.at.most(offer.apart)); });"
+                  "pm.test('Each set says what it costs apart and together', function () { pm.response.json().data.offers.filter((offer) => offer.kind === 'set').forEach((offer) => pm.expect(offer.together).to.be.at.most(offer.apart)); });"
                 ]
               }
             }
@@ -3288,6 +3288,113 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"The festive look\",\n  \"products\": [\n    \"{{product_id}}\",\n    \"{{second_product_id}}\"\n  ],\n  \"percent\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/offers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "offers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create Buy 2 Get 1 Free",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('offer_id', pm.response.json().data.offer._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"more\",\n  \"name\": \"Buy 2, get 1 free\",\n  \"buy\": 2,\n  \"free\": 1,\n  \"scope\": \"all\",\n  \"isActive\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/offers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "offers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Refuse A Gift Without An Amount",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 400', function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"gift\",\n  \"name\": \"A free gift\",\n  \"products\": [\n    \"{{product_id}}\"\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"

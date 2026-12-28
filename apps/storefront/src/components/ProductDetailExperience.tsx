@@ -11,6 +11,7 @@ import { ProductCard } from "./ProductCard";
 import { ProductRating, ProductReviews } from "./ProductReviews";
 import { BackInStock } from "./BackInStock";
 import { DeliveryRates } from "./DeliveryRates";
+import { ProductOffers } from "./ProductOffers";
 import { ProductOptionSelector } from "./ProductOptionSelector";
 import { productSizeChart, SizeGuideDialog, SizeTable } from "./SizeGuide";
 import { SkinTypeDialog } from "./guides/SkinTypeDialog";
@@ -25,6 +26,7 @@ import {
   formatMoney,
   paymentOptions,
   type Product,
+  type ProductOffer,
   type ProductSet,
   type ProductAttributeValue,
   siteOrigin
@@ -237,6 +239,7 @@ const normalizeProductInfoBlocks = (blocks: ProductInfoBlock[] | undefined, sett
 type ProductDetailExperienceProps = {
   product: Product;
   sets: ProductSet[];
+  offers: ProductOffer[];
   relatedProducts: Promise<Product[]>;
   settings: DetailSettings;
   zones: PublicDeliveryZone[] | null;
@@ -249,7 +252,7 @@ type Notice = {
 
 type AttributeDisplayMode = "table" | "stacked" | "accordion";
 
-export function ProductDetailExperience({ product, sets, relatedProducts, settings, zones }: ProductDetailExperienceProps) {
+export function ProductDetailExperience({ product, sets, offers, relatedProducts, settings, zones }: ProductDetailExperienceProps) {
   const navigate = useNavigate();
   // A colour's own photo is in the row too, also when the owner did not add it to the product's photos.
   const images = useMemo(() => {
@@ -589,6 +592,8 @@ export function ProductDetailExperience({ product, sets, relatedProducts, settin
                 stockLabel={selectedVariant ? `${selectedVariant.stock} in stock` : ""}
               />
             ) : null}
+
+            <ProductOffers offers={offers} />
 
             {lowStockLabel ? (
               <p className="mt-6 flex items-center gap-2 text-sm text-amber-800">

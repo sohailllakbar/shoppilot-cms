@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { openBagEvent } from "../lib/bagEvents";
 import { useStoreCurrency, useStoreStatus } from "../lib/storefront";
 import { useDialogFocus } from "../lib/useDialogFocus";
+import { BagHints } from "./bag/BagHints";
 import { BagLines } from "./bag/BagLines";
 import { BagTotal } from "./bag/BagTotal";
 import { FreeDeliveryBar } from "./bag/FreeDeliveryBar";
@@ -56,7 +57,7 @@ export function MiniCart() {
           </button>
         </div>
 
-        {bag.items.length ? <div className="shrink-0 border-b border-slate-200 px-5 py-4 empty:hidden"><FreeDeliveryBar subtotal={bag.subtotal} /></div> : null}
+        {bag.items.length ? <div className="shrink-0 border-b border-slate-200 space-y-3 px-5 py-4 empty:hidden"><FreeDeliveryBar subtotal={bag.subtotal} /><BagHints bag={bag} /></div> : null}
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5">
           {state === "loading" ? <p role="status" className="py-8 text-sm text-slate-600">Opening your bag…</p> : null}

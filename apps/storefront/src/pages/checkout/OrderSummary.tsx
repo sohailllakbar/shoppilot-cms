@@ -26,6 +26,8 @@ export type CheckoutSummary = {
   couponCode: string | null;
   /** Why it is cheaper: a set, a code. Together they are the discount. */
   discountLines?: DiscountLine[];
+  /** An offer for first orders. "ask" until the email and the phone are known. */
+  firstOrder?: { name: string; state: "ask" | "yes" | "no" } | null;
   totalAmount: number;
   /** The delivery fee or the tax depends on the city, and it is not known yet. */
   cityNeeded: boolean;
@@ -51,6 +53,12 @@ export function SummaryTotals({ summary, isWorking }: { summary: CheckoutSummary
   const { delivery, tax } = summary;
   return (
     <dl className={`space-y-2.5 text-sm transition-opacity ${isWorking ? "opacity-60" : ""}`}>
+      {summary.firstOrder && summary.firstOrder.state !== "yes" ? (
+        <div className="flex gap-2 pb-1 leading-5 text-slate-600">
+          <dt className="sr-only">Offer</dt>
+          <dd>{summary.firstOrder.state === "ask" ? `${summary.firstOrder.name}: write your email and phone, and it comes off here.` : `${summary.firstOrder.name} is only for a first order.`}</dd>
+        </div>
+      ) : null}
       <Row label="Subtotal" value={formatMoney(summary.subtotal)} />
       {discountLinesOf(summary).map(({ label, amount }) => <Row key={label} label={label} value={`-${formatMoney(amount)}`} />)}
       <Row label="Delivery" value={delivery.cityNeeded ? "Enter your city" : summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"} isQuiet={delivery.cityNeeded} />

@@ -17,7 +17,7 @@ import { orderingClosedReason } from "../utils/store-open.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD } from "../utils/stock.js";
 import { applyCouponToAmount } from "./coupon.service.js";
 import { createSystemNotification } from "./notification.service.js";
-import { readSavings } from "./offer.service.js";
+import { firstOrderSaving, isFirstOrder, readBagOffers, type FreeGift } from "./offer.service.js";
 import { readDeliveryRules } from "./shipping.service.js";
 import { quoteTax } from "./tax.service.js";
 import { sendNewOrderAlert, sendOrderConfirmation } from "./orderEmail.service.js";
@@ -201,14 +201,16 @@ export const calculateOrderTotal = (subtotal: number, deliveryFee: number, disco
 
 const calculateCheckoutTotals = async (
   items: CheckoutItem[],
-  input: CheckoutSummaryInput | CheckoutInput
+  input: CheckoutSummaryInput | CheckoutInput,
+  userId: string | null
 ) => {
   const subtotal = roundMoney(items.reduce((sum, item) => sum + item.total, 0));
-  const offers = await readSavings(items.map(({ product, price, quantity }) => ({ product: String(product), price, quantity })));
-  const saved = roundMoney(offers.reduce((sum, offer) => sum + offer.amount, 0));
-  // A code works on what is left after the offers, so the two never reduce the same money.
-  const couponResult = input.couponCode ? await applyCouponToAmount(input.couponCode, roundMoney(subtotal - saved)) : null;
-  const discountLines = [...offers.map(({ label, amount }) => ({ label, amount })), ...(couponResult?.discountAmount ? [{ label: `Code ${couponResult.code}`, amount: roundMoney(couponResult.discountAmount) }] : [])];
+  const { savings, saved, first, gift: freeGift } = await readBagOffers(items.map(({ product, price, quantity }) => ({ product: String(product), price, quantity })));
+  const firstOrder = first ? { name: first.name, state: await isFirstOrder({ email: input.customerEmail, phone: input.customerPhone, userId }) } : null;
+  const firstSaving = first && firstOrder?.state === "yes" ? firstOrderSaving(first, roundMoney(subtotal - saved)) : 0;
+  // Each works on what the ones before it have left, so nothing reduces the same money twice.
+  const couponResult = input.couponCode ? await applyCouponToAmount(input.couponCode, roundMoney(subtotal - saved - firstSaving)) : null;
+  const discountLines = [...savings.map(({ label, amount }) => ({ label, amount })), ...(first && firstSaving > 0 ? [{ label: first.name, amount: firstSaving }] : []), ...(couponResult?.discountAmount ? [{ label: `Code ${couponResult.code}`, amount: roundMoney(couponResult.discountAmount) }] : [])];
   const discount = roundMoney(discountLines.reduce((sum, line) => sum + line.amount, 0));
   const rules = await readDeliveryRules();
   const delivery = quoteDelivery({ ...rules, city: input.city, subtotal });
@@ -235,6 +237,8 @@ const calculateCheckoutTotals = async (
     discount,
     discountLines,
     gift,
+    freeGift,
+    firstOrder,
     subtotal,
     tax,
     /** Delivery or tax depends on the city, and it is not known yet. */
@@ -243,13 +247,18 @@ const calculateCheckoutTotals = async (
   };
 };
 
-export const calculateCheckoutSummary = async (userId: string, input: CheckoutSummaryInput) => {
+/** A free gift travels like everything else in the parcel: it leaves the stock, and comes back with a cancelled order. */
+const freeItem = ({ product, name, image, sku, stock, category }: FreeGift): CheckoutItem => ({ product, name: `${name} (free gift)`, image, price: 0, quantity: 1, total: 0, variantId: "", variantTitle: "", sku, selectedOptions: [], stockBeforeOrder: stock, category });
+
+export const calculateCheckoutSummary = async (userId: string, input: CheckoutSummaryInput, { isGuest = false } = {}) => {
   const cart = await getCartOrFail(userId);
   const items = await buildCheckoutItems(cart);
-  const totals = await calculateCheckoutTotals(items, input);
+  const totals = await calculateCheckoutTotals(items, input, isGuest ? null : userId);
 
   return {
-    items,
+    items: [...items, ...(totals.freeGift ? [freeItem(totals.freeGift)] : [])],
+    /** An offer for first orders, and whether this is one: "ask" until the email and phone are there. */
+    firstOrder: totals.firstOrder,
     subtotal: totals.subtotal,
     deliveryFee: totals.deliveryFee,
     discount: totals.discount,
@@ -289,8 +298,9 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
       // The database may run this more than once; only the last run counts.
       lowStockCrossings.length = 0;
       const cart = await getCartOrFail(userId, session);
-      const items = await buildCheckoutItems(cart, session);
-      const totals = await calculateCheckoutTotals(items, input);
+      const bought = await buildCheckoutItems(cart, session);
+      const totals = await calculateCheckoutTotals(bought, input, isGuest ? null : userId);
+      const items = [...bought, ...(totals.freeGift ? [freeItem(totals.freeGift)] : [])];
       assertDeliveryAllowed(totals, input);
       const [order] = await OrderModel.create(
         [
