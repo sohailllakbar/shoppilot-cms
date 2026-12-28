@@ -197,7 +197,7 @@ the owner signs in to the real one.
 | [x] | **71. Move in from another platform.** The product files of the two largest ones, with photos, sizes and descriptions. | A shop of a few hundred products is here within an hour, and nothing is lost without a word. |
 | [x] | **72. A second language.** English and Urdu or Arabic, with the page turned around. | Every word a shopper sees is there in both, and the page looks made for it. |
 | [x] | **73. A journal.** Articles with photos and the products they talk about. | An article is written like a page, and is found by search engines. |
-| [ ] | **74. What you really earn.** What a product costs you, what delivery and returns take away. | The profit of a month and of each product, with the same numbers as the orders. |
+| [x] | **74. What you really earn.** What a product costs you, what delivery and returns take away. | The profit of a month and of each product, with the same numbers as the orders. |
 | [ ] | **75. Gift cards and credit.** To give away, or instead of money back. | A balance is never wrong, also when two orders use it at once. |
 
 ## Phase 15: Proven

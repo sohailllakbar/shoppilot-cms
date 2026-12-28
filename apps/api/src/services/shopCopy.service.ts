@@ -25,7 +25,7 @@ export const shopItself = [
 ];
 /** What has happened in it, and with whom. */
 export const lifeOfShop = [
-  "Cart", "ContactMessage", "CustomerProfile", "DesignBackup", "InventoryHistory", "Invoice", "InvoiceHistory", "NewsletterSubscriber", "Notification", "Order",
+  "Cart", "ContactMessage", "CustomerProfile", "DesignBackup", "Expense", "InventoryHistory", "Invoice", "InvoiceHistory", "NewsletterSubscriber", "Notification", "Order",
   "PaymentHistory", "PaymentTransaction", "ReturnRequest", "ReturnRequestHistory", "Review", "StockRequest", "TaxCalculationLog", "User", "Wishlist"
 ];
 
@@ -129,7 +129,8 @@ export const settingsForSomebodyElse = {
   metaTitle: "", metaDescription: "", socialLinks: { facebook: "", instagram: "", twitter: "", linkedin: "", youtube: "", tiktok: "", whatsapp: "" },
   payTo: [], payNote: "", bankTransferDetails: "", bankTransferEnabled: false, metaPixelId: "", tiktokPixelId: "", googleAnalyticsId: "", copyrightText: "",
   // Like every new shop: people can look around, and order when the owner is ready.
-  isStoreActive: false, maintenanceMessage: "We open soon. You can look around already.", onboardingDismissedAt: null, updatedBy: null
+  isStoreActive: false, maintenanceMessage: "We open soon. You can look around already.", onboardingDismissedAt: null, updatedBy: null,
+  parcelCosts: { parcel: null, back: null }
 };
 
 /** Opens a copy as a new shop, beside the old one or instead of it. */
@@ -188,6 +189,8 @@ export const openShopCopy = async (file: Readable, { name, slug, withLife }: Ope
         if (record.password === uselessPassword) withoutPassword += 1;
       }
       if (modelName === "Settings") record = { ...record, ...(withLife ? {} : settingsForSomebodyElse), ...(withLife && name === head.store.name ? {} : { storeName: name }) };
+      // What this shop pays, and whom, is nobody else's business.
+      if (modelName === "Inventory" && !withLife) record = { ...record, costPrice: 0, supplierName: "", supplierContact: "" };
       if (modelName === "Coupon" && !withLife) record = { ...record, usedCount: 0 };
 
       const batch = waiting.get(modelName) ?? [];

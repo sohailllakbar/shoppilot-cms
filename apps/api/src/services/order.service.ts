@@ -7,6 +7,7 @@ import { roundMoney } from "../utils/money.js";
 import { phonePattern } from "../utils/phone-search.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD, releaseProductStock, reserveProductStock } from "../utils/stock.js";
 import { cameBackBefore } from "./cameBack.service.js";
+import { rememberCostsLater } from "./costs.service.js";
 import { changeCouponUse } from "./coupon.service.js";
 import { withLink } from "./courier.service.js";
 import { cancelOpenInvoicesOfOrder } from "./invoice.service.js";
@@ -235,6 +236,7 @@ export const createOrder = async (input: CreateOrderInput) => {
     }
 
     const order = createdOrder as HydratedDocument<Order>;
+    rememberCostsLater(order);
 
     // Notifications are a side effect of a committed order, never a
     // precondition for one — fire them only after the transaction has

@@ -124,6 +124,15 @@ GET    /api/designs                                               viewer manager
 POST   /api/designs/back                                          manager owner
 POST   /api/designs/try                                           manager owner
 GET    /api/designs/try/:token                                    everybody
+GET    /api/earnings                                              viewer manager owner
+PUT    /api/earnings/costs                                        manager owner
+GET    /api/earnings/costs                                        viewer manager owner
+POST   /api/earnings/expenses                                     manager owner
+DELETE /api/earnings/expenses/:id                                 manager owner
+PATCH  /api/earnings/expenses/:id                                 manager owner
+PUT    /api/earnings/orders/:id                                   manager owner
+GET    /api/earnings/orders/:id                                   viewer manager owner
+PUT    /api/earnings/parcels                                      manager owner
 GET    /api/faqs                                                  everybody
 POST   /api/faqs                                                  manager owner
 DELETE /api/faqs/:id                                              manager owner

@@ -4,12 +4,12 @@ import type { Category, Product } from "../types";
 
 // Reads and writes the products file (CSV) that owners edit in Excel or Google Sheets.
 
-const columns = ["SKU", "Name", "Category", "Price", "Sale price", "Stock", "Visible", "Short description", "Description", "Sizes", "Colours", "Tags", "Image links"] as const;
+const columns = ["SKU", "Name", "Category", "Price", "Sale price", "Cost", "Stock", "Visible", "Short description", "Description", "Sizes", "Colours", "Tags", "Image links"] as const;
 type Column = (typeof columns)[number];
 
 // Other names people, and other shop systems, give the same columns.
 const otherNames: Record<string, Column> = {
-  "product name": "Name", title: "Name", "regular price": "Price", "discount price": "Sale price", quantity: "Stock", qty: "Stock",
+  "product name": "Name", title: "Name", "regular price": "Price", "discount price": "Sale price", "cost per item": "Cost", "cost price": "Cost", "cost of goods": "Cost", quantity: "Stock", qty: "Stock",
   published: "Visible", active: "Visible", size: "Sizes", colour: "Colours", color: "Colours", colors: "Colours", images: "Image links", image: "Image links", "image link": "Image links"
 };
 
@@ -29,6 +29,8 @@ export type FileRow = {
   problems: string[];
   /** The stock in the file, when it differs from the shop's. */
   stockChange: null | { from: number; to: number };
+  /** What the owner pays for one piece. It is saved apart from the product, because shoppers never see it. */
+  costChange: null | number;
 };
 
 /** Excel separates cells with ";" in some countries, and pasted sheets use tabs. */
@@ -86,7 +88,10 @@ export const decodeFile = (bytes: ArrayBuffer) => {
 
 const categoryIdOf = (product: Product) => (typeof product.category === "string" ? product.category : product.category?._id ?? "");
 
-export const productsToCsv = (products: Product[], categories: Category[]) =>
+/** What one piece costs the owner, by the id of the product. */
+export type Costs = Map<string, number>;
+
+export const productsToCsv = (products: Product[], categories: Category[], costs: Costs = new Map()) =>
   toCsv([
     [...columns],
     ...products.map((product) => [
@@ -95,6 +100,7 @@ export const productsToCsv = (products: Product[], categories: Category[]) =>
       categories.find((category) => category._id === categoryIdOf(product))?.name ?? "",
       product.price,
       product.discountPrice ?? "",
+      costs.get(product._id) ?? "",
       product.stock,
       product.isActive ? "yes" : "no",
       product.shortDescription ?? "",
@@ -109,7 +115,7 @@ export const productsToCsv = (products: Product[], categories: Category[]) =>
 export const exampleCsv = (categoryName: string, { productExample, size, color }: Pick<StoreType, "productExample" | "size" | "color"> = storeType()) =>
   toCsv([
     [...columns],
-    ["ITEM-001", productExample, categoryName, 4590, 3990, 12, "yes", "One short sentence about it", "Everything a shopper wants to know, in two or three sentences.", size?.suggestions.slice(0, 3).join(", ") ?? "", color?.suggestions.slice(0, 2).join(", ") ?? "", "summer, gift", "https://example.com/front.jpg https://example.com/back.jpg"]
+    ["ITEM-001", productExample, categoryName, 4590, 3990, 2100, 12, "yes", "One short sentence about it", "Everything a shopper wants to know, in two or three sentences.", size?.suggestions.slice(0, 3).join(", ") ?? "", color?.suggestions.slice(0, 2).join(", ") ?? "", "summer, gift", "https://example.com/front.jpg https://example.com/back.jpg"]
   ]);
 
 /** "Rs 4,590" and "1,00,000" are fine. "12,5" is not: it could mean 12.5 or 125. */
@@ -127,7 +133,7 @@ const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace
 const sameText = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const isLink = (value: string) => /^https?:\/\/[^\s/]+\.[^\s/]+/i.test(value) && URL.canParse(value);
 
-export const readProductFile = (text: string, products: Product[], categories: Category[]): { rows: FileRow[]; fileProblem: string } => {
+export const readProductFile = (text: string, products: Product[], categories: Category[], costs: Costs = new Map()): { rows: FileRow[]; fileProblem: string } => {
   const [heading, ...lines] = parseCsv(text);
   if (!heading) return { rows: [], fileProblem: "This file is empty." };
 
@@ -226,6 +232,11 @@ export const readProductFile = (text: string, products: Product[], categories: C
     const finalSalePrice = changes.discountPrice !== undefined ? changes.discountPrice : known?.discountPrice ?? null;
     if (finalPrice !== undefined && finalSalePrice !== null && finalSalePrice > finalPrice) problems.push(`Sale price ${finalSalePrice} is higher than the price ${finalPrice}.`);
 
+    const cost = number("Cost");
+    const oldCost = known ? costs.get(known._id) ?? null : null;
+    const costChange = cost && cost !== oldCost ? cost : null;
+    if (known && costChange) notes.push(`It costs you: ${oldCost ?? "not known"} → ${costChange}`);
+
     const visible = read("Visible").toLowerCase();
     if (/^(yes|y|true|1|active|visible)$/.test(visible)) change("isActive", true, known?.isActive, "Shown in the shop");
     else if (/^(no|n|false|0|inactive|hidden|draft)$/.test(visible)) change("isActive", false, known?.isActive, "Hidden from the shop");
@@ -254,8 +265,8 @@ export const readProductFile = (text: string, products: Product[], categories: C
       changes.sku = sku;
       changes.slug = freeSlug(read("Name"), sku);
     }
-    const action = problems.length ? "problem" : !known ? "create" : Object.keys(changes).length ? "update" : "same";
-    return { line, name: read("Name") || known?.name || "", sku, action, productId: known?._id ?? "", changes, notes, problems, stockChange };
+    const action = problems.length ? "problem" : !known ? "create" : Object.keys(changes).length || costChange ? "update" : "same";
+    return { line, name: read("Name") || known?.name || "", sku, action, productId: known?._id ?? "", changes, notes, problems, stockChange, costChange };
   });
 
   return { rows, fileProblem: "" };

@@ -12,6 +12,8 @@ export type OldVariant = {
   price: number | null;
   /** What it costs in a sale. */
   salePrice: number | null;
+  /** What the owner pays for one. */
+  cost: number | null;
   /** Null: the file does not say how many there are. */
   stock: number | null;
   image: string;
@@ -192,6 +194,7 @@ const readRowsPlatform = ({ titles, rows }: Table, counted: Counted | null): Old
         sku: row.read("variant sku"),
         price: isReduced ? before : now,
         salePrice: isReduced ? now : null,
+        cost: readPrice(row.read("cost per item")),
         // Something that is always for sale has no number there, or one that says nothing.
         stock: !isCounted || (goesOn && !pieces) ? null : pieces,
         image: readLink(row.read("variant image"))
@@ -289,10 +292,11 @@ const readParentsPlatform = ({ titles, rows }: Table, now: Date): OldProduct[] =
           sku: child.read("sku"),
           price: pricesOf(child).price,
           salePrice: pricesOf(child).salePrice,
+          cost: readPrice(child.read("cost of goods")) ?? readPrice(read("cost of goods")),
           stock: child.read("published") === "0" ? 0 : stockOf(child),
           image: linksFrom(child.read("images"))[0] ?? ""
         }))
-      : [{ values: [], sku: read("sku"), price: own.price, salePrice: own.salePrice, stock: stockOf(row), image: "" }];
+      : [{ values: [], sku: read("sku"), price: own.price, salePrice: own.salePrice, cost: readPrice(read("cost of goods")), stock: stockOf(row), image: "" }];
 
     const paths = splitNames(read("categories")).map((path) => path.split(">").map((name) => name.trim()).filter(Boolean)).filter((path) => !same(path.join(), "uncategorized"));
     const main = paths.reduce<string[]>((best, path) => (path.length > best.length ? path : best), []);
@@ -343,8 +347,8 @@ const readParentsPlatform = ({ titles, rows }: Table, now: Date): OldProduct[] =
 
 // Read, or of no use in another shop.
 const usedColumns: Record<"rows" | "parents", RegExp> = {
-  rows: /^(handle|title|body \(html\)|product category|type|tags|published|status|variant sku|option\d (name|value|linked to)|variant (price|compare at price|inventory (tracker|qty|policy)|fulfillment service|requires shipping|taxable|image|weight unit)|image (src|position)|gift card|seo (title|description)|charge tax|weight unit for display|requires shipping|fulfillment service|google shopping \/ (custom product|condition)|packed product dimension unit)$/,
-  parents: /^(id|type|sku|name|published|is featured\?|visibility in catalog|short description|description|date sale price (starts|ends)|tax status|in stock\?|stock|low stock amount|backorders allowed\?|sold individually\?|allow customer reviews\?|sale price|regular price|categories|brands|tags|images|download limit|download expiry days|parent|grouped products|external url|button text|position|attribute \d+ (name|value\(s\)|visible|global|default)|meta: _.*)$/
+  rows: /^(cost per item|handle|title|body \(html\)|product category|type|tags|published|status|variant sku|option\d (name|value|linked to)|variant (price|compare at price|inventory (tracker|qty|policy)|fulfillment service|requires shipping|taxable|image|weight unit)|image (src|position)|gift card|seo (title|description)|charge tax|weight unit for display|requires shipping|fulfillment service|google shopping \/ (custom product|condition)|packed product dimension unit)$/,
+  parents: /^(cost of goods|id|type|sku|name|published|is featured\?|visibility in catalog|short description|description|date sale price (starts|ends)|tax status|in stock\?|stock|low stock amount|backorders allowed\?|sold individually\?|allow customer reviews\?|sale price|regular price|categories|brands|tags|images|download limit|download expiry days|parent|grouped products|external url|button text|position|attribute \d+ (name|value\(s\)|visible|global|default)|meta: _.*)$/
 };
 
 const leftOutOf = ({ titles, rows }: Table, kind: "rows" | "parents") => {

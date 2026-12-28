@@ -56,6 +56,18 @@ describe("the products file", () => {
     expect(one("SKU,Stock,Sizes\nK-1,9,XL", [withSizes])).toMatchObject({ action: "same", changes: {}, stockChange: null });
   });
 
+  it("keeps what a piece costs apart, because everybody can read a product", () => {
+    const costs = new Map([[product._id, 2000]]);
+    const file = productsToCsv([product], categories, costs);
+    expect(readProductFile(file, [product], categories, costs).rows[0]).toMatchObject({ action: "same", costChange: null });
+    const [row] = readProductFile("SKU,Cost\nK-1,\"2,150\"", [product], categories, costs).rows;
+    expect(row).toMatchObject({ action: "update", changes: {}, costChange: 2150, notes: ["It costs you: 2000 → 2150"] });
+    // An empty cell changes nothing, and neither does a file from before this column.
+    expect(readProductFile("SKU,Cost\nK-1,", [product], categories, costs).rows[0]).toMatchObject({ action: "same", costChange: null });
+    expect(one("SKU,Cost\nK-1,cheap").problems.join()).toContain("not a number");
+    expect(read(exampleCsv("women"), []).rows[0].costChange).toBe(2100);
+  });
+
   it("explains what is wrong in a row and never sends it", () => {
     const problems = (line: string) => one(`SKU,Name,Category,Price,Sale price,Stock,Visible,Image links\n${line}`).problems.join(" ");
     expect(problems(",Shirt,Women,10,,1,yes,")).toMatch("SKU is missing");

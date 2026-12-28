@@ -133,7 +133,7 @@ Open **Products → Products**.
 - The switch takes a product out of the store, and brings it back.
 - Tick several products. A bar appears at the bottom: hide them, change their prices by a percentage, move them to another category, or delete them.
 
-For many changes at once, use Excel or Google Sheets: **Add or change many with a spreadsheet**, at the end of the page. You see every change before anything is saved.
+For many changes at once, use Excel or Google Sheets: **Add or change many with a spreadsheet**, at the end of the page. You see every change before anything is saved. The column **Cost** is what one piece costs you. Your shoppers never see it.
 
 ### Bring everything from your old shop
 
@@ -142,7 +142,7 @@ You have a shop at another shop platform already? You do not have to write your 
 1. In your old shop, open the list of products and press **Export**. Take all products, as CSV. We know the files of the two largest platforms.
 2. Here, open **Products → Products** and tap **Move in from another shop** at the end of the page. Choose the file.
 3. Look at what we found: how many products, one price, what has no place here, and which category each one goes to.
-4. Press **Bring … products here** and keep the page open. The photos are copied to your new shop too, so they stay when the old one closes.
+4. Press **Bring … products here** and keep the page open. What each piece costs you comes along too, when it is in the file. The photos are copied to your new shop too, so they stay when the old one closes.
 
 Does it stop, for example because the internet is gone? Choose the same file again: it goes on where it stopped. At the end you see each product, and what is different here. When you also bring [your own web address](#your-own-name-on-the-internet), the old links to your products lead to the new ones.
 
@@ -243,6 +243,32 @@ Your sales become smaller by the money you gave back. You do not have to count a
 - **"I have paid."** Somebody who pays by transfer writes the number of the transfer on the page of the order. You see it on the **Dashboard**, and at the top of that order: how much, to which account, and the number. Look in your account, then press **The money is here** or **It is not there**. They read your answer on the same page, and in an email. Nobody has to send pictures by WhatsApp. If somebody writes a number that was already used for another order, the page warns you.
 - **Payments** (**Orders → Payments**): money that came in, and money you gave back. **To check** is for bank transfers: look in your bank account first, then press **The money is here**.
 - **Invoices** (**Orders → Invoices**): you make an invoice on the page of an order. Press **Print or save as PDF** to print it or to send it. When the order is paid, the invoice is paid too.
+
+## See what you really earn
+
+A shop can sell a lot and still earn nothing. **What you earn**, in the menu, shows what is left of a month after everything is paid. Only owners, managers and people who can only look see this page. Shoppers never see any of it.
+
+Tell it three things once:
+
+1. **What your products cost you.** Tap **What your products cost** and write one number for each product: the price of your supplier, or cloth and sewing together. Does a large size cost more? Tap **Do sizes cost different amounts?** You can also write the cost on the page of a product, or in the column **Cost** of the [spreadsheet](#change-prices-or-many-products-at-once).
+2. **What a parcel costs you**: what the courier takes from you, and what the way back costs when nobody takes the parcel. This is not the delivery price your customers pay.
+3. **Other costs**: adverts, rent, wages, boxes. Say **I pay this every month** for the rent, and it counts by itself from then on. When you stop paying it, press **Stop**: the months before keep it.
+
+How it counts:
+
+- An order counts in the month it was made, once it is delivered. The sales are the same number as in **Analytics**. Orders on their way are named below, and count when they arrive.
+- Money you gave back is taken off. A piece that you can sell again costs you nothing, so only its parcel stays.
+- A parcel that came back costs the way there and the way back, and its pieces too when you cannot sell them again.
+- Tax is not yours, so it is taken off.
+- An order that was sold in your shop has no parcel.
+
+**Your products** shows which ones bring the money. A red number means that you lose money with it: raise the price, or find a better supplier.
+
+**Your supplier has a new price?** Write the new number. New orders count with it, and the orders before keep the old one, because that is what you paid then. Was the old number simply wrong? Then press **Yes, change the old orders too**. An order from before you wrote any cost down uses the cost of today.
+
+The page of each order has the same numbers for this one order. Did the courier take more for a heavy parcel? Press **Change** next to **Parcel** there.
+
+This page helps you to decide. It does not replace your accountant.
 
 ## Take everything along
 
@@ -415,6 +441,8 @@ A helper with a [second step](#keep-thieves-out) has lost their phone and their 
 2. The **Dashboard** shows payments to look for: has the money arrived?
 3. Messages, **Messages of the day**, and people waiting for stock.
 4. **Products → Stock → Running low**: what do you have to order again?
+
+And once a month: **What you earn**. Write down the adverts and other costs of the month, and see [what is left](#see-what-you-really-earn).
 
 ## Your shop checks itself
 

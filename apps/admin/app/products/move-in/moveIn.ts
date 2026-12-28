@@ -6,7 +6,7 @@ import type { OldProduct, OldVariant } from "./oldShopFile";
 // Turns a product of another platform into one of ours. What does not fit is said in words, never dropped in silence.
 
 export type MovedProduct = ReturnType<typeof productPayload>;
-export type Moving = { payload: MovedProduct; notes: string[] };
+export type Moving = { payload: MovedProduct; /** What the owner pays. It is kept apart from the product, because shoppers never see it. */ costs: Array<{ variantId: string; cost: number }>; notes: string[] };
 /** What is used already, in the shop and by the products before this one. */
 export type Taken = { slugs: Set<string>; codes: Set<string> };
 
@@ -61,6 +61,15 @@ const findOld = (old: OldProduct, variant: ProductVariant, options: ProductOptio
     .sort((a, b) => b.values.filter(Boolean).length - a.values.filter(Boolean).length)[0];
 
 const paidFor = ({ price, salePrice }: OldVariant) => salePrice ?? price ?? 0;
+
+/** What the owner pays: one number for the whole product, or one for each size that differs. */
+const costsOf = (old: OldProduct, variants: ProductVariant[], options: ProductOption[]) => {
+  const each = variants.flatMap((variant) => { const cost = findOld(old, variant, options)?.cost; return cost ? [{ variantId: variant.id, cost }] : []; });
+  const known = old.variants.flatMap(({ cost }) => (cost ? [cost] : []));
+  if (!known.length) return [];
+  // Sizes that are counted together have one cost. The highest one does not promise too much.
+  return variants.length && new Set(known).size > 1 ? each : [{ variantId: "", cost: Math.max(...known) }];
+};
 
 const detailsOf = (old: OldProduct): ProductAttributeValue[] => {
   const keys = new Set<string>();
@@ -163,7 +172,7 @@ export const moveProduct = (old: OldProduct, { categoryId, pieces, isHidden }: M
     isFeatured: old.isFeatured,
     isActive: old.isVisible && !isHidden && Boolean(cheapest)
   });
-  return { payload: { ...payload, tags: [...new Set(old.tags.map((tag) => short(tag, 80)).filter(Boolean))] }, notes };
+  return { payload: { ...payload, tags: [...new Set(old.tags.map((tag) => short(tag, 80)).filter(Boolean))] }, costs: costsOf(old, variants, options), notes };
 };
 
 /** Links to the old shop die with it, so every photo gets an address here. One that could not be copied goes. */

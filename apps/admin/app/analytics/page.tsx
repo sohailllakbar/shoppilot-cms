@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AdminLayout } from "../components/AdminLayout";
@@ -41,7 +42,7 @@ function Analytics() {
 
   return (
     <ListPage>
-      <PageHead title="Analytics">How your store is doing over time.</PageHead>
+      <PageHead title="Analytics" action={<Link href="/earnings" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-zinc-700 px-5 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900">What you earn</Link>}>How your store is doing over time.</PageHead>
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <SalesPanel />
         <YearPanel />

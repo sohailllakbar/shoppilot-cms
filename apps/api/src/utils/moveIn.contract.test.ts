@@ -6,6 +6,7 @@ import { isOldShopFile, readOldShop } from "../../../admin/app/products/move-in/
 import { ApiClientError } from "../../../admin/app/lib/api";
 import { exampleCsv } from "../../../admin/app/products/spreadsheet/productFile";
 import type { Category, Product } from "../../../admin/app/products/types";
+import { saveCostsSchema } from "../validations/earnings.validation.js";
 import { createProductSchema } from "../validators/product.validation.js";
 
 const now = new Date("2026-12-28T10:00:00Z");
@@ -70,8 +71,19 @@ describe("the file with a row for each size", () => {
   });
 
   it("says what has no place here", () => {
-    expect(read(csv(oldNames, [...kurta, cup])).leftOut).toEqual(["Grams", "Cost per item"]);
-    expect(read(csv(oldNames, kurta)).leftOut).toEqual(["Vendor (the same everywhere)", "Grams", "Cost per item"]);
+    expect(read(csv(oldNames, [...kurta, cup])).leftOut).toEqual(["Grams"]);
+    expect(read(csv(oldNames, kurta)).leftOut).toEqual(["Vendor (the same everywhere)", "Grams"]);
+  });
+
+  it("brings what the owner pays: one number, or one for each size that differs", () => {
+    const rows = kurta.slice(0, 3).map(({ "Cost per item": _known, ...row }: Record<string, string | number>) => row);
+    const costs = (...numbers: string[]) => move(csv(oldNames, rows.map((row, index) => ({ ...row, "Cost per item": numbers[index] ?? "" }))))[0].costs;
+    expect(costs()).toEqual([]);
+    expect(costs("1500.00", "1500.00", "1500.00")).toEqual([{ variantId: "", cost: 1500 }]);
+    const [small, blue, medium] = first.payload.variants.map(({ id }) => id);
+    expect(costs("1500", "1500", "1800")).toEqual([{ variantId: small, cost: 1500 }, { variantId: blue, cost: 1500 }, { variantId: medium, cost: 1800 }]);
+    // The cost is no part of the product, which everybody can read.
+    expect(JSON.stringify(move(csv(oldNames, rows.map((row) => ({ ...row, "Cost per item": "1234.5" }))))[0].payload)).not.toContain("1234.5");
   });
 
   it("reads the new names of the same columns", () => {
@@ -246,6 +258,17 @@ describe("bringing the products in", () => {
     expect(JSON.stringify(products)).not.toContain("cdn.example.com");
     for (const body of products) expect(createProductSchema.safeParse({ body }).success).toBe(true);
     expect(new Set(products.map(({ category }) => category)).size).toBe(2);
+  });
+
+  it("keeps the product when only its cost is lost, and says so", async () => {
+    const withIds = (asked: Asked) => (asked.path === "/api/products" ? { product: { _id: "f".repeat(24) } } : goodAnswer(asked));
+    const good = await bring(withIds);
+    const costs = good.sent("/api/earnings/costs");
+    expect(costs).toHaveLength(1);
+    expect(saveCostsSchema.safeParse({ body: costs[0] }).success).toBe(true);
+    expect(good.done.flatMap(([, { notes }]) => notes).join()).not.toContain("costs you");
+    const bad = await bring((asked) => (asked.path === "/api/earnings/costs" ? new ApiClientError("no", 400) : withIds(asked)));
+    expect(bad.done.find(([name]) => name === "Lawn Kurta")?.[1]).toMatchObject({ state: "saved", notes: [expect.stringContaining("What it costs you did not come along")] });
   });
 
   it("goes on without a photo that is gone, and names it", async () => {

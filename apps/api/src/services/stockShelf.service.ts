@@ -72,7 +72,7 @@ export const listStockShelf = async ({ search, show, page, limit }: ListStockShe
 };
 
 /** The record behind a line, made by itself the first time somebody changes the number. */
-const recordOf = async (productId: string, variantId: string, userId: string) => {
+export const stockRecordOf = async (productId: string, variantId: string, userId: string) => {
   const existing = await InventoryModel.exists({ product: productId, variantId });
   if (existing) return String(existing._id);
 
@@ -98,7 +98,7 @@ const recordOf = async (productId: string, variantId: string, userId: string) =>
  */
 export const setStock = async ({ product, variantId, from, to }: SetStockInput, userId: string) => {
   const change = to - from;
-  if (change) await adjustStock(await recordOf(product, variantId, userId), { quantityChanged: change, reason: "Changed in the stock list", note: "", source: "admin", referenceType: "manual", referenceId: null }, userId);
+  if (change) await adjustStock(await stockRecordOf(product, variantId, userId), { quantityChanged: change, reason: "Changed in the stock list", note: "", source: "admin", referenceType: "manual", referenceId: null }, userId);
   const [now, waiting] = await Promise.all([
     ProductModel.findById(product).select("stock variants.id variants.stock variants.enabled").lean(),
     // Customers who asked for a message when it is back.

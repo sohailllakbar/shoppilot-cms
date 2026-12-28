@@ -45,10 +45,10 @@ const each = async <T,>(items: T[], atOnce: number, work: (item: T) => Promise<v
  * When it stops, the same file goes on later: what is here already is left out.
  */
 export const runMove = async ({ products, here, categories, pieces, isHidden, send, pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), isStopped, onDone, onPhoto }: Move) => {
-  const post = async <TData,>(path: string, body: unknown): Promise<TData> => {
+  const post = async <TData,>(path: string, body: unknown, method = "POST"): Promise<TData> => {
     for (let attempt = 1; ; attempt += 1) {
       try {
-        return (await send<TData>(path, { method: "POST", body: JSON.stringify(body) })).data as TData;
+        return (await send<TData>(path, { method, body: JSON.stringify(body) })).data as TData;
       } catch (cause) {
         const status = statusOf(cause);
         // The answer to the first try was lost, but the product had been saved.
@@ -101,8 +101,10 @@ export const runMove = async ({ products, here, categories, pieces, isHidden, se
         else lost.push(link);
       });
       if (stopped) return;
-      await post("/api/products", withPhotos(moved.payload, copied));
-      onDone(product, { state: "saved", notes: [...moved.notes, ...(lost.length ? [`${lost.length === 1 ? "One photo" : `${lost.length} photos`} could not be copied: ${lost.join(" ")}`] : [])] });
+      const saved = await post<{ product: Product } | undefined>("/api/products", withPhotos(moved.payload, copied));
+      // The product is here now, whatever happens to its cost.
+      const isCostLost = moved.costs.length > 0 && !(saved && (await post("/api/earnings/costs", { costs: moved.costs.map((cost) => ({ product: saved.product._id, ...cost })) }, "PUT").then(() => true, () => false)));
+      onDone(product, { state: "saved", notes: [...moved.notes, ...(isCostLost ? ["What it costs you did not come along. You can write it under “What you earn”."] : []), ...(lost.length ? [`${lost.length === 1 ? "One photo" : `${lost.length} photos`} could not be copied: ${lost.join(" ")}`] : [])] });
     } catch (cause) {
       if (cause instanceof MoveStopped) stopped = cause;
       else onDone(product, { state: "failed", notes: [getApiErrorMessage(cause, "This product was not saved.")] });

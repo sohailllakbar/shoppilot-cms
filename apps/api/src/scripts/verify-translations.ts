@@ -98,7 +98,7 @@ const run = async () => {
     same([await buy("?_lang=ur"), await buy("")], [["ur", "Silk scarf"], ["", "Silk scarf"]], "an order knows the language of its shopper");
 
     await noor.send("PUT", "/api/translations", { items: [{ source: "Mint green", text: "" }] });
-    same((await list("kind=products")).map(({ source }) => source), ["Soft lawn for hot days.", "Mint green"], "an empty text takes a translation away");
+    same((await list("kind=products")).map(({ source }) => source), ["Silk scarf", "Soft lawn for hot days.", "Mint green"], "an empty text takes a translation away");
     same(await TranslationModel.countDocuments({ storeId: noor.store._id }).setOptions({ skipTenantScope: true }), 2, "two are left");
   } finally {
     for (const { store } of shops) await removeTestStore(store);

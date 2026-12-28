@@ -9,8 +9,10 @@ import { RowButton, Toggle } from "../../components/simpleForm";
 import { useStoreType } from "../../lib/useStoreType";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { downloadCsv } from "../../lib/csv";
-import { loadCatalog } from "./loadCatalog";
+import { saveCosts, type NewCost } from "../../earnings/costText";
+import { loadCatalog, loadCosts } from "./loadCatalog";
 import { isOldShopFile } from "../move-in/oldShopFile";
+import type { ProductDetailResponse } from "../types";
 import { decodeFile, exampleCsv, productsToCsv, readProductFile, type FileRow } from "./productFile";
 
 const maxFileBytes = 5 * 1024 * 1024;
@@ -38,6 +40,8 @@ export default function ProductSpreadsheetPage() {
   const [useStock, setUseStock] = useState(false);
   const [outcomes, setOutcomes] = useState<Record<number, Outcome>>({});
   const stopRequested = useRef(false);
+  /** New products that are in the shop already, by their row. When only the cost failed, they are not made twice. */
+  const made = useRef(new Map<number, string>());
 
   const stockRows = rows.filter((row) => row.stockChange && row.action !== "problem");
   const actionOf = (row: FileRow) => (row.action === "same" && useStock && row.stockChange ? "update" : row.action);
@@ -71,8 +75,8 @@ export default function ProductSpreadsheetPage() {
 
   const downloadProducts = () =>
     run("download", async () => {
-      const { products, categories } = await loadCatalog();
-      downloadCsv(`products-${new Date().toLocaleDateString("en-CA")}.csv`, productsToCsv(products, categories));
+      const [{ products, categories }, costs] = await Promise.all([loadCatalog(), loadCosts()]);
+      downloadCsv(`products-${new Date().toLocaleDateString("en-CA")}.csv`, productsToCsv(products, categories, costs));
     });
 
   const downloadExample = () =>
@@ -85,6 +89,7 @@ export default function ProductSpreadsheetPage() {
     run("read", async () => {
       setRows([]);
       setOutcomes({});
+      made.current.clear();
       setUseStock(false);
       setFileName(file.name);
       if (file.size > maxFileBytes) throw new Error("This file is larger than 5 MB. Please split it into smaller files.");
@@ -92,8 +97,8 @@ export default function ProductSpreadsheetPage() {
       const isForeign = isOldShopFile(text);
       setIsFromOldShop(isForeign);
       if (isForeign) return;
-      const { products, categories } = await loadCatalog();
-      const result = readProductFile(text, products, categories);
+      const [{ products, categories }, costs] = await Promise.all([loadCatalog(), loadCosts()]);
+      const result = readProductFile(text, products, categories, costs);
       if (result.fileProblem) throw new Error(result.fileProblem);
       setRows(result.rows);
     });
@@ -104,12 +109,22 @@ export default function ProductSpreadsheetPage() {
     setBusy("save");
     setError("");
     setOutcomes((current) => Object.fromEntries(Object.entries(current).filter(([, outcome]) => outcome.state === "saved")));
+    const costs: Array<NewCost & { line: number }> = [];
     const work = async () => {
       for (let row = queue.shift(); row && !stopRequested.current; row = queue.shift()) {
-        const body = JSON.stringify({ ...row.changes, ...(useStock && row.stockChange ? { stock: row.stockChange.to } : {}) });
+        const changes = { ...row.changes, ...(useStock && row.stockChange ? { stock: row.stockChange.to } : {}) };
         let outcome: Outcome = { state: "saved" };
         try {
-          await apiFetch(row.productId ? `/api/products/${row.productId}` : "/api/products", { method: row.productId ? "PATCH" : "POST", body });
+          let productId = row.productId || made.current.get(row.line) || "";
+          if (!productId) {
+            productId = (await apiFetch<ProductDetailResponse>("/api/products", { method: "POST", body: JSON.stringify(changes) })).data?.product._id ?? "";
+            made.current.set(row.line, productId);
+          } else if (row.productId && Object.keys(changes).length) await apiFetch(`/api/products/${productId}`, { method: "PATCH", body: JSON.stringify(changes) });
+          if (row.costChange && productId) {
+            costs.push({ line: row.line, product: productId, variantId: "", cost: row.costChange });
+            // Its row is done when the cost is saved too.
+            continue;
+          }
         } catch (cause) {
           outcome = { state: "failed", reason: getApiErrorMessage(cause, "This product was not saved.") };
         }
@@ -118,6 +133,12 @@ export default function ProductSpreadsheetPage() {
       }
     };
     await Promise.all(Array.from({ length: savesAtOnce }, work));
+    // All costs in a few requests. Whoever stops still gets the costs of the products that were saved.
+    for (let start = 0; start < costs.length; start += 200) {
+      const some = costs.slice(start, start + 200);
+      const outcome = await saveCosts(some.map(({ product, variantId, cost }) => ({ product, variantId, cost }))).then((): Outcome => ({ state: "saved" }), (cause: unknown): Outcome => ({ state: "failed", reason: `The product is saved, but not what it costs you. ${getApiErrorMessage(cause, "Please try again.")}` }));
+      setOutcomes((current) => ({ ...current, ...Object.fromEntries(some.map(({ line }) => [line, outcome])) }));
+    }
     setBusy("");
   };
 

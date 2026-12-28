@@ -90,6 +90,8 @@ const run = async () => {
       faqs: { question: `${secret} question?`, answer: `${secret} answer` },
       navigation: { label: secret, location: "header", type: "custom", linkType: "custom", linkValue: "/only-a" },
       pages: { title: secret, slug: "only-a", content: `${secret} content` },
+      articles: { title: secret, slug: "only-a", content: `${secret} content` },
+      "earnings/expenses": { label: secret, amount: 100, month: "2026-12" },
       "page-sections": { pageKey: "home", type: "newsletter", title: secret },
       "announcement-bar/items": { text: secret, message: secret, startDate: "2030-01-01", endDate: "2030-02-01" },
       notifications: { title: secret, message: secret },
@@ -149,6 +151,7 @@ const run = async () => {
     ids["auth/sessions"] = String((await AdminSessionModel.create({ user: a.owner._id, storeId: a.store._id, device: secret }))._id);
     // Its id is an order.
     ids["day-messages"] = ids.orders;
+    ids["earnings/orders"] = ids.orders;
     await UserModel.collection.updateOne({ _id: a.owner._id }, { $set: { name: secret } });
 
     const owned = JSON.parse(await contentsOf(a.store._id)) as Array<[string, unknown[]]>;
@@ -156,7 +159,7 @@ const run = async () => {
     assert(leakedIn.flatMap(([, records]) => records).length === 1, "naming another store in a request puts nothing into it");
     assert(owned.filter(([, records]) => records.length).length >= 18, "the first store has a record of every kind");
     // Searches by the email and code, because an answer may repeat the searched word itself.
-    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "offers", "left-bags", "day-messages", "push/devices", "auth/safety", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
+    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "offers", "left-bags", "day-messages", "push/devices", "auth/safety", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "articles", "earnings", "earnings/costs", "orders?search=only-a", "customers?search=only-a"];
     const readable = async (store: typeof a) => {
       const answers = await Promise.all(listPaths.map((path) => store.call("GET", `/api/${path}`)));
       return listPaths.filter((_path, index) => answers[index]!.status !== 200 || answers[index]!.text.includes(secret));
@@ -191,7 +194,7 @@ const run = async () => {
       const { category: _category, ...own } = bodies[name] ?? {};
       const isWholeRecord = path.endsWith("/:id") && Boolean(bodies[name]);
       // These refuse fields they do not know, before they look for the record.
-      const sent = name === "team" ? { isActive: false } : name === "push/devices" ? { kinds: ["order"] } : { ...(isWholeRecord ? own : extra), ...(statusOf[name] ? { status: statusOf[name] } : {}), ...(path.endsWith("/came-back") ? { reason: "refused" } : {}), ...(name === "day-messages" ? { kind: "review" } : {}) };
+      const sent = name === "team" ? { isActive: false } : name === "push/devices" ? { kinds: ["order"] } : { ...(isWholeRecord ? own : extra), ...(statusOf[name] ? { status: statusOf[name] } : {}), ...(path.endsWith("/came-back") ? { reason: "refused" } : {}), ...(name === "day-messages" ? { kind: "review" } : {}), ...(name === "earnings/orders" ? { parcel: 1 } : {}) };
       const answer = await b.call(method, url, sent);
       tried += 1;
       if (answer.text.includes(secret)) problems.push(`${method} ${path} showed the other store's words`);
@@ -218,6 +221,7 @@ const run = async () => {
       b.call("POST", "/api/orders", { ...person, shippingAddress: "x", items: [line], deliveryFee: 0, discount: 0, paymentMethod: "cash_on_delivery" }),
       b.call("POST", "/api/inventory", bodies.inventory),
       b.call("PATCH", "/api/inventory/shelf", { product: ids.products, from: 9, to: 3 }),
+      b.call("PUT", "/api/earnings/costs", { costs: [{ product: ids.products, cost: 5 }] }),
       b.call("POST", "/api/reviews/staff", bodies.reviews),
       b.call("POST", "/api/offers", bodies.offers),
       b.call("POST", "/api/payments", bodies.payments),

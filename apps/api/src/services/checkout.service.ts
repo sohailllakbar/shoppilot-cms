@@ -17,6 +17,7 @@ import { currentPrice } from "../utils/salePrices.js";
 import { orderingClosedReason } from "../utils/store-open.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD } from "../utils/stock.js";
 import { forgetContact } from "./cart.service.js";
+import { rememberCostsLater } from "./costs.service.js";
 import { applyCouponToAmount } from "./coupon.service.js";
 import { firstOrderSaving, isFirstOrder, readBagOffers, type FreeGift } from "./offer.service.js";
 import { readDeliveryRules } from "./shipping.service.js";
@@ -225,7 +226,7 @@ export const calculateCheckoutTotals = async (
     items: items.map((item) => ({ productId: String(item.product), categoryId: item.category, price: item.price, quantity: item.quantity }))
   });
   // Wrapping is one more line under the products, so every page, email and invoice already shows it.
-  const tax = gift?.price ? { ...charged, lines: [...charged.lines, { label: "Gift wrapping", amount: gift.price, included: false }], added: roundMoney(charged.added + gift.price) } : charged;
+  const tax = gift?.price ? { ...charged, lines: [...charged.lines, { label: "Gift wrapping", amount: gift.price, included: false, isTax: false }], added: roundMoney(charged.added + gift.price) } : charged;
   const totalAmount = calculateOrderTotal(subtotal, deliveryFee, discount, tax.added);
 
   return {
@@ -394,6 +395,7 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
       type PlacedOrder = Parameters<typeof sendNewOrderAlert>[0];
       const order = createdOrder as PlacedOrder & { _id: Types.ObjectId; toObject: () => PlacedOrder };
 
+      rememberCostsLater(order as unknown as Parameters<typeof rememberCostsLater>[0]);
       // Not awaited: a slow mail server must not keep the shopper waiting on "Place order".
       void sendOrderConfirmation(order.toObject()).catch((error: unknown) => {
         logger.error("Failed to send order confirmation", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });

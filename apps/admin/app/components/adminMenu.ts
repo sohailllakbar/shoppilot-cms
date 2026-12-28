@@ -38,7 +38,8 @@ import {
   Star,
   Tag,
   Truck,
-  Users
+  Users,
+  Wallet
 } from "lucide-react";
 import type { ComponentType } from "react";
 import type { AuthUser } from "../lib/auth";
@@ -113,6 +114,7 @@ const storeMenu: MenuEntry[] = [
       { label: "Upload photos", href: "/uploads", icon: Images, words: "images pictures" }
     ]
   },
+  { label: "What you earn", href: "/earnings", icon: Wallet, words: "profit margin cost money expenses adverts rent earnings" },
   { label: "Analytics", href: "/analytics", icon: BarChart3, words: "reports statistics" },
   {
     id: "settings",

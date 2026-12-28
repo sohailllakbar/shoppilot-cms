@@ -205,7 +205,7 @@ const orderSchema = new Schema(
     },
     /** Taxes and extra charges as the customer saw them. "included" ones were already in the prices. */
     taxLines: {
-      type: [new Schema({ label: { type: String, required: true }, amount: { type: Number, required: true, min: 0 }, included: { type: Boolean, default: false } }, { _id: false })],
+      type: [new Schema({ label: { type: String, required: true }, amount: { type: Number, required: true, min: 0 }, included: { type: Boolean, default: false }, /** A tax belongs to the state, a fee to the shop. Missing on older orders. */ isTax: { type: Boolean } }, { _id: false })],
       default: []
     },
     /** The part of taxLines that was added to totalAmount. */
@@ -268,6 +268,20 @@ const orderSchema = new Schema(
     dayMessages: {
       type: [new Schema({ kind: { type: String, enum: dayMessageKinds, required: true }, products: { type: [{ type: Schema.Types.ObjectId, ref: "Product" }], default: [] }, at: { type: Date, required: true }, by: { type: Schema.Types.ObjectId, ref: "User" }, /** Left out on purpose. */ isSkipped: { type: Boolean, default: false } }, { _id: false })],
       default: undefined,
+      select: false
+    },
+    /**
+     * What this order costs the shop, as it was on that day. Never for shoppers, so it is only read by name.
+     * Whoever wrote no costs down until later gets the ones of today instead (earnings.service.ts).
+     */
+    costs: {
+      type: new Schema({
+        lines: { type: [new Schema({ product: { type: Schema.Types.ObjectId, ref: "Product", required: true }, variantId: { type: String, default: "" }, cost: { type: Number, required: true, min: 0 } }, { _id: false })], default: undefined },
+        parcel: { type: Number, min: 0 },
+        back: { type: Number, min: 0 },
+        /** What the courier really took for this one, all together. */
+        paid: { type: Number, min: 0 }
+      }, { _id: false }),
       select: false
     },
     /** What the customer needs to follow the parcel with the courier. */

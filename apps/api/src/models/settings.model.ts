@@ -184,6 +184,8 @@ const settingsSchema = new Schema(
     payNote: { type: String, default: "", trim: true },
     /** The same in plain words, made from the two above. Bank transfer is not offered while this is empty. */
     bankTransferDetails: { type: String, default: "", trim: true },
+    /** What the courier takes for one parcel, and for the way back when nobody takes it. Never for shoppers, so it is only read by name. */
+    parcelCosts: { type: new Schema({ parcel: { type: Number, default: null, min: 0 }, back: { type: Number, default: null, min: 0 } }, { _id: false }), select: false },
     maintenanceMode: { type: Boolean, default: false },
     maintenanceMessage: { type: String, default: "", trim: true },
     isStoreActive: { type: Boolean, default: true },

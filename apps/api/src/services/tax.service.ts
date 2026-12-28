@@ -185,7 +185,7 @@ export const quoteTax = async ({ isEnabled, paymentMethod, ...input }: QuoteTaxI
     paymentMethod: paymentMethod && (taxPaymentNames[paymentMethod] ?? paymentMethod)
   });
   return {
-    lines: tax.lines.map(({ label, amount, included }) => ({ label, amount, included })),
+    lines: tax.lines.map(({ rule, label, amount, included }) => ({ label, amount, included, isTax: rule.feeType !== "fee" })),
     added: tax.added,
     /** The checkout page asks again when one of these changes. */
     byCity: rules.some((rule) => Boolean(rule.city)),

@@ -802,6 +802,22 @@ Read only.
 | GET | `/api/analytics/customers` | Store team: viewer, manager, owner | `customerOverviewController` / `getCustomerOverview` | None | `totalCustomers`, `purchasers`, `repeatCustomerRate`, `averageLifetimeValue`, `topCustomers` | access test |
 | GET | `/api/analytics/onboarding` | Store team: viewer, manager, owner | `onboardingStatusController` / `getOnboardingStatus` | None | `steps` (`id`, `label`, `description`, `href`, `required`, `done` and sometimes `also`, a second way out; also what the shop finds in itself: dead links, template words, a row that stands twice, products without a photo or with the same one), `completedCount`, `totalCount`, `requiredLeft`, `dismissed` | access test |
 
+## P2: What You Earn
+
+What a shop pays, and what is left of its sales. Never for shoppers. The sales are the same number as in Analytics: delivered orders of the month, without what was given back. A new order keeps the costs of its day; an order from before a cost was written down uses the one of today.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+|---|---|---|---|---|---|---|
+| GET | `/api/earnings` | Store team: viewer, manager, owner | `getMonthEarningsController` / `getMonthEarnings` | Query: optional `month` (2026-12; empty is this month) | `sales`, `refunded`, `fromProducts`, `fromDelivery`, `taxes`, `goods`, `parcels`, `cameBack`, `other`, `profit`, `count`, `products` (one row each, best first), `expenses`, `onTheWay`, `before` (the month before), `isComplete` (no cost is missing), `isRunning`, `firstMonth`, `parcelCosts` | `verify earnings` |
+| GET | `/api/earnings/costs` | Store team: viewer, manager, owner | `listCostsController` / `listCosts` | Query: optional `page`, `limit`, `search`, `show` (all / missing), `product` (id) | `products` (`price`, `cost`, `sizes` with their own `cost`), `counts` (`all`, `missing`), `pagination` | `verify earnings` |
+| PUT | `/api/earnings/costs` | Store team: manager, owner | `saveCostsController` / `saveCosts` | Body: `costs` (up to 300: `product`, optional `variantId`, `cost` or null); optional `forOldOrders` (the old number was wrong, so older orders get the new one too) | `saved`, `changed` (costs that were different before) | `verify earnings` |
+| PUT | `/api/earnings/parcels` | Store team: manager, owner | `saveParcelCostsController` / `saveParcelCosts` | Body: `parcel` and `back` (what the courier takes for one parcel, and for its way back; or null); optional `forOldOrders` | `parcel`, `back`, `hadOther` | `verify earnings` |
+| GET | `/api/earnings/orders/:id` | Store team: viewer, manager, owner | `getOrderEarningsController` / `getOrderEarnings` | Address: `id` | `state` (expected / arrived / cameBack / cancelled), `sales`, `taxes`, `goods`, `parcel`, `left`, `missing` (names without a cost), `parcelPaid` | `verify earnings` |
+| PUT | `/api/earnings/orders/:id` | Store team: manager, owner | `saveOrderParcelController` / `saveOrderParcel` | Address: `id`. Body: `parcel` (what the courier really took for this order, or null for the usual cost) | The same as the row above | `verify earnings` |
+| POST | `/api/earnings/expenses` | Store team: manager, owner | `createExpenseController` / `createExpense` | Body: `label`, `amount`, `month`; optional `isMonthly` (counts in every month from this one on) | `expense` (201) | `verify earnings` |
+| PATCH | `/api/earnings/expenses/:id` | Store team: manager, owner | `updateExpenseController` / `updateExpense` | Address: `id`. Body: `label`, `amount`, `month` (a cost of every month gets the new amount from this month on) | `expense` | `verify earnings` |
+| DELETE | `/api/earnings/expenses/:id` | Store team: manager, owner | `deleteExpenseController` / `deleteExpense` | Address: `id`. Query: optional `month` (a cost of every month ends before this one; empty takes it away everywhere) | `ended` (its last month, or null) | `verify earnings` |
+
 ## P1: Ready-Made Designs
 
 Puts the design of one of the nine kinds of shop on a shop that is already there. `mode` is `design` (look, colours, hero, home page, menu and missing pages around the shop's own products) or `samples` (the whole sample shop; the shop's own products, categories and collections rest, hidden, and the shop takes no orders while there are samples). How the shop looked before is saved each time (the last five), and going back puts every record back as it was. Orders and customers are never touched.

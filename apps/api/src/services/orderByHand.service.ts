@@ -13,6 +13,7 @@ import { escapeRegex } from "../utils/search.js";
 import type { QuoteByHandInput, TakeByHandInput } from "../validations/orderByHand.validation.js";
 import { notTestOrderFilter } from "./analytics.service.js";
 import { assertDeliveryAllowed, buildCheckoutItems, calculateCheckoutTotals, tellAboutLowStock, writeOrder, type BagLine, type ByHand } from "./checkout.service.js";
+import { rememberCostsLater } from "./costs.service.js";
 import { sendOrderConfirmation } from "./orderEmail.service.js";
 import { markOrderAsPaid } from "./payment.service.js";
 
@@ -103,6 +104,7 @@ export const takeOrderByHand = async (input: TakeByHandInput, { userId, staffTie
   }
 
   const { order, lowStock } = written as unknown as { order: HydratedDocument<Order>; lowStock: Parameters<typeof tellAboutLowStock>[0] };
+  rememberCostsLater(order);
   if (order.customerEmail) {
     void sendOrderConfirmation(order.toObject()).catch((error: unknown) => logger.error("Failed to send order confirmation", { error: error instanceof Error ? error.message : String(error), orderId: order.id }));
   }

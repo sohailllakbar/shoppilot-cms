@@ -20,6 +20,7 @@ import { useMoney } from "../../lib/useMoney";
 import { cameFrom, orderNumber, when } from "../steps";
 import type { Order, OrderDetailResponse } from "../types";
 import { OrderCustomer } from "./OrderCustomer";
+import { OrderEarnings } from "./OrderEarnings";
 import { OrderPayment } from "./OrderPayment";
 import { OrderSteps } from "./OrderSteps";
 import { SaysPaid } from "./SaysPaid";
@@ -137,6 +138,7 @@ function OrderDetail() {
             <div className="min-w-0 space-y-6">
               <OrderCustomer order={order} />
               <OrderPayment order={order} mayMoney={may.money} onSaved={keep} />
+              {tier === "staff" ? null : <OrderEarnings key={`earnings ${order._id}`} id={order._id} version={`${order.status} ${order.paymentStatus} ${order.updatedAt}`} may={may.money} />}
               {may.money ? <RowButton danger disabled={isDeleting} onClick={() => void remove()}>{isDeleting ? "Deleting…" : "Delete this order"}</RowButton> : null}
             </div>
           </div>
