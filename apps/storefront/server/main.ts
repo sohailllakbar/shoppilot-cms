@@ -3,10 +3,10 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { extname, join, relative, sep } from "node:path";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 import { closedBarCookie, closedBarValue, firstPageAt } from "../src/lib/firstAnswers";
-import { noShop, resolveStoreSlugFromHost, shopOfPage, storeSlugHeaderName } from "../src/lib/store-slug";
+import { resolveStoreSlugFromHost, shopOfPage, storeSlugHeaderName } from "../src/lib/store-slug";
 import { drawPage, fillPage, loadPages } from "./draw";
 import { withQuery } from "../src/lib/shortAddress";
-import { describePage, sitemapXml, type SeoPage } from "./html";
+import { describePage, noShopPage, sitemapXml, type SeoPage } from "./html";
 import { productFeedXml, type FeedReader, type ProductFeed } from "./productFeed";
 
 // The storefront's production web server: `pnpm build`, then `pnpm start`. It serves the built app, draws
@@ -200,11 +200,9 @@ const readOrigin = (req: IncomingMessage) => {
 type ShopAt = { slug: string | null; goTo: string | null; isUnknown: boolean };
 
 /** Most shops are at "noor.example.com", and some at an address of their own. Only the API knows those. */
-const findShop = async (host: string): Promise<{ slug: string | null; goTo: string | null }> => {
-  const name = host.split(":")[0]!.toLowerCase();
-  const named = resolveStoreSlugFromHost(host);
-  const at = await readApi<ShopAt>(`/api/own-address/shop?host=${encodeURIComponent(name)}`, null, addressPatienceMs);
-  return { slug: at?.slug ?? named ?? (at?.isUnknown ? noShop : null), goTo: at?.goTo ?? null };
+const findShop = async (host: string): Promise<ShopAt> => {
+  const at = await readApi<ShopAt>(`/api/own-address/shop?host=${encodeURIComponent(host.split(":")[0]!.toLowerCase())}`, null, addressPatienceMs);
+  return { slug: at?.slug ?? resolveStoreSlugFromHost(host), goTo: at?.goTo ?? null, isUnknown: at?.isUnknown ?? false };
 };
 
 /** The product lists that the owner gives to these companies. The admin shows the addresses under Settings. */
@@ -222,7 +220,9 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
   // Also for a name that nobody has proven yet: this is how it is proven.
   if (path === helloPath) return send(req, res, 200, contentTypes[".json"]!, JSON.stringify({ shoppilot: site.host.split(":")[0]!.toLowerCase() }), "no-store");
 
-  const { slug, goTo } = await findShop(site.host);
+  const { slug, goTo, isUnknown } = await findShop(site.host);
+  // Not kept: a minute after the owner has proven the name, the shop is here.
+  if (isUnknown) return send(req, res, 404, contentTypes[".html"]!, noShopPage, "no-store");
   // Search engines and saved links follow the shop. A browser keeps this for an hour only, because an owner can take it back.
   if (goTo && !files.has(path)) {
     res.writeHead(301, { Location: `${goTo}${req.url}`, "Cache-Control": "public, max-age=3600" });

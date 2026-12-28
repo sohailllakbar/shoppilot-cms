@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { isIP } from "node:net";
 import type { Types } from "mongoose";
 import { env } from "../config/env.js";
 import { requireStoreId, tenantContextStorage } from "../context/tenant-context.js";
@@ -32,16 +33,22 @@ export const canHaveOwnAddress = () => env.storefrontUrl.includes("{slug}") && !
 
 const claimOf = (host: string) => StoreModel.findOne({ "ownAddress.key": keyOf(host), "ownAddress.provenAt": { $ne: null } }).select("slug status ownAddress").lean<Shop & Pick<Store, "status">>();
 
+/** The free address of a hosting company, such as "noor.some-host.com", opens the shop "noor". */
+const isNamedAfterShop = async (host: string) => {
+  const [first] = splitAddress(host).front.split(".");
+  return Boolean(first && first !== "www" && (await StoreModel.exists({ slug: first })));
+};
+
 /**
  * Which shop is at this address, and where shoppers should go instead. `isUnknown`: this name leads to us, but
- * belongs to nobody. The store then shows no shop, instead of the main one under a strange name.
+ * belongs to nobody. The store then says so, instead of showing the main shop under a strange name.
  */
 export const findShopAt = async (host: string): Promise<{ slug: string | null; goTo: string | null; isUnknown: boolean }> => {
   const name = host.toLowerCase();
   const claimed = await claimOf(name);
   const slug = slugInOurs(name, env.storefrontUrl);
   const shop = claimed && namesOf(claimed.ownAddress!.name).includes(name) ? claimed : slug ? await StoreModel.findOne({ slug }).select("slug ownAddress").lean<Shop>() : null;
-  if (!shop) return { slug: null, goTo: null, isUnknown: canHaveOwnAddress() && !isOurs(name, env.storefrontUrl) };
+  if (!shop) return { slug: null, goTo: null, isUnknown: canHaveOwnAddress() && !isOurs(name, env.storefrontUrl) && !isIP(name) && !(await isNamedAfterShop(name)) };
   const own = shop.ownAddress;
   return { slug: shop.slug, goTo: own?.liveSince && own.name !== name ? `https://${own.name}` : null, isUnknown: false };
 };

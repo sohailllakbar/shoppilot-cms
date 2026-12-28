@@ -73,7 +73,7 @@ const run = async () => {
     same((await check(noor)).state, "elsewhere", "another website at this name is noticed");
     net.visit[name] = "works";
     same((await check(noor)).state, "open", "when everything is right, it is open");
-    same([await at(name), await at(`www.${name}`), await at(targetOf(noor)), await at(targetOf(other)), await at(`shop.${name}`), await at("shops.example.com")], [[noor.slug, null, false], [noor.slug, `https://${name}`, false], [noor.slug, `https://${name}`, false], [other.slug, null, false], [null, null, true], [null, null, false]], "the old address and www lead to the new one, and other shops stay where they are");
+    same([await at(name), await at(`www.${name}`), await at(targetOf(noor)), await at(targetOf(other)), await at(`shop.${name}`), await at("shops.example.com"), await at(`${other.slug}.some-host.com`), await at("10.0.0.1")], [[noor.slug, null, false], [noor.slug, `https://${name}`, false], [noor.slug, `https://${name}`, false], [other.slug, null, false], [null, null, true], [null, null, false], [null, null, false], [null, null, false]], "the old address and www lead to the new one, and other shops stay where they are");
     same(await urlOf(noor), `https://${name}`, "emails use the new address");
     await check(noor);
     same(await as(noor, () => NotificationModel.countDocuments({ title: new RegExp(`at ${name}`) })), 1, "the owner is told, once");

@@ -87,3 +87,28 @@ export const sitemapXml = (entries: Array<{ path: string; updatedAt: string | nu
     "</urlset>",
     ""
   ].join("\n");
+
+/** For a name that leads to this server and belongs to no shop. It asks for nothing else, so it always opens. */
+export const noShopPage = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>No shop here</title>
+    <style>
+      body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #faf9f7; color: #1c1917; font: 16px/1.6 system-ui, sans-serif; }
+      main { max-width: 30rem; padding: 2rem 1.5rem; text-align: center; }
+      h1 { margin: 0 0 0.75rem; font-size: 1.75rem; line-height: 1.2; }
+      p { margin: 0 0 0.75rem; color: #57534e; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>There is no shop at this address</h1>
+      <p>Please check how the address is written.</p>
+      <p>Is it yours? Open your admin, then Settings, then Web address, and press “Look now”.</p>
+    </main>
+  </body>
+</html>
+`;
