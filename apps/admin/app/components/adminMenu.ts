@@ -2,6 +2,7 @@ import {
   BarChart3,
   BadgePercent,
   Bell,
+  Bike,
   Boxes,
   Building2,
   Compass,
@@ -53,6 +54,7 @@ const storeMenu: MenuEntry[] = [
     icon: ShoppingBag,
     links: [
       { label: "Orders", href: "/orders", icon: ShoppingBag, staff: true },
+      { label: "Courier", href: "/courier", icon: Bike, staff: true },
       { label: "Bags left behind", href: "/left-bags", icon: ShoppingBasket },
       { label: "Returns", href: "/returns", icon: RotateCcw, staff: true },
       { label: "Payments", href: "/payments", icon: CreditCard, staff: true },

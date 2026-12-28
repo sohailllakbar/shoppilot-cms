@@ -92,12 +92,12 @@ function OrderDetail() {
         back={["All orders", listAddress]}
         action={order ? (
           <div className="flex flex-wrap gap-2">
-            <Link href={`/orders/print?id=${order._id}`} className="inline-flex min-h-11 items-center rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900">Packing slip</Link>
+            {order.source === "counter" ? null : <Link href={`/orders/print?id=${order._id}`} className="inline-flex min-h-11 items-center rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900">Packing slip</Link>}
             <RowButton disabled={isOpeningInvoice} onClick={() => void openInvoice()}>{isOpeningInvoice ? "Opening…" : "Invoice"}</RowButton>
           </div>
         ) : undefined}
       >
-        {order ? [when(order.createdAt), order.customerName, formatMoney(order.totalAmount), cameFrom(order) === order.customerName ? "" : cameFrom(order)].filter(Boolean).join(" · ") : null}
+        {order ? [when(order.createdAt), order.customerName === cameFrom(order, true) ? "" : order.customerName, formatMoney(order.totalAmount), cameFrom(order)].filter(Boolean).join(" · ") : null}
       </PageHead>
 
       <ListState error={error} problem="This order could not load. Please try again." onRetry={() => void mutate()} isLoading={!order} isEmpty={false} empty={null}>
@@ -105,7 +105,7 @@ function OrderDetail() {
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
             <div className="min-w-0 space-y-6">
               <OrderSteps key={order._id} order={order} may={may} onSaved={keep} />
-              <Panel title={pieces === 1 ? "1 piece to pack" : `${pieces} pieces to pack`}>
+              <Panel title={`${pieces} ${pieces === 1 ? "piece" : "pieces"}${order.status === "pending" || order.status === "confirmed" ? " to pack" : ""}`}>
                 <ul className="divide-y divide-zinc-800">
                   {order.items.map((item, index) => (
                     <li key={`${item.product}-${index}`} className="flex gap-3 p-4 sm:p-5">

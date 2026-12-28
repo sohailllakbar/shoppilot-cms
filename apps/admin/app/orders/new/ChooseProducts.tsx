@@ -14,7 +14,7 @@ import {
   selectOption
 } from "@shoppilot/shared";
 import { Check, Minus, Plus, X } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ListState, SearchBox } from "../../components/listParts";
 import { Input } from "../../components/simpleForm";
 import { SmallPhoto } from "../../components/SmallPhoto";
@@ -37,6 +37,10 @@ export function ChooseProducts({ lines, onChange }: ChooseProps) {
   // A new, empty search box after each product.
   const [round, setRound] = useState(0);
   const chosen = useRef<HTMLDivElement>(null);
+  // The list has gone with the last tap, so the eye and a screen reader go to what is in the order now.
+  useEffect(() => {
+    if (round) chosen.current?.focus();
+  }, [round]);
   const { data, error, isLoading, mutate } = useData<ProductListResponse>(`/api/products?page=1&limit=${search ? 12 : 6}&isActive=true${search ? `&search=${encodeURIComponent(search)}` : "&sort=newest"}`);
   const products = data?.items ?? [];
   const add = (line: Line) => {
@@ -44,8 +48,7 @@ export function ChooseProducts({ lines, onChange }: ChooseProps) {
     setOpened("");
     setSearch("");
     setRound((now) => now + 1);
-    // The list below has gone, so the eye and a screen reader go to what is in the order now.
-    window.requestAnimationFrame(() => chosen.current?.focus());
+
   };
 
   return (

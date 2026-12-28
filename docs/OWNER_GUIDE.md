@@ -139,6 +139,21 @@ You get an email (if emails are set up), and the order is on top under **Orders 
 - **Bags left behind** (**Orders → Bags left behind**): people who were at the checkout and did not order. Switch it on first. From then on the checkout says that you may write once, and an hour after somebody leaves, they are in your list. Press **Write on WhatsApp**: the words and a link to their bag are ready, and you only press send. You can add a coupon. Each bag gets one message, and after 30 days the number is forgotten. The page tells you how many orders came back this way.
 - "Delivered" and "paid" are two things. With cash on delivery the courier often pays you days later. The line under **Orders** says how much you can still collect.
 
+## The courier's day
+
+**Orders → Courier** does the whole day in one go. You do not open a single order.
+
+**In the morning: send.** Everything that waits is in the list, the oldest first.
+
+1. Write who brings the parcels. It is still there tomorrow.
+2. **File for the courier** gives you a file (CSV) with every name, phone, address, city and the cash to collect. Couriers let you upload such a file on their website, so nobody types an address twice. Upload it as it is: if you save it in Excel first, Excel takes the 0 off the phone numbers.
+3. Type the tracking numbers. A barcode scanner works too, and jumps to the next parcel by itself. Or open **Fill in many numbers at once** and paste the courier's list, or their file.
+4. Press **They are sent**. All customers get their email, with the number.
+
+**The link to follow a parcel.** The first time you use a courier, open one of your parcels on their website and paste that address. From then on, your shop makes the link for every parcel of this courier.
+
+**When the courier pays you: Money from the courier.** The page says how much of your money they still have, and since when. Paste their list. The parcels are ticked by themselves, and the ones with another amount are shown to you. Compare the sum at the bottom with what you got, and press **Money received**.
+
 ## Write down an order
 
 Many people order by WhatsApp, by phone, or stand in front of you. Press **Orders → New order**, and it takes less than a minute, on your phone too.

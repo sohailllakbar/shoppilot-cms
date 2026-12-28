@@ -2,14 +2,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAdminToast } from "../components/AdminToast";
 import { ChosenBar } from "../components/listParts";
-import { getApiErrorMessage } from "../lib/api";
+import { problemText, saveAll } from "../courier/saveAll";
 import { useMoney } from "../lib/useMoney";
 import { askForMoney, saveStep } from "./saveStep";
-import { nextStep, orderNumber } from "./steps";
+import { nextStep } from "./steps";
 import type { Order } from "./types";
-
-/** A few at a time: quicker than one by one, and gentle on the store. */
-const atOnce = 3;
 
 /** The same next step for all orders that are ticked, and their packing slips. */
 export function OrdersBar({ chosen, may, onDone, onClear }: { chosen: Order[]; may: { move: boolean; money: boolean }; onDone: () => void; onClear: () => void }) {
@@ -23,22 +20,10 @@ export function OrdersBar({ chosen, may, onDone, onClear }: { chosen: Order[]; m
 
   const takeAll = async () => {
     if (!step || (step.to === "paid" && !(await askForMoney(chosen, formatMoney)))) return;
-    const waiting = [...chosen];
-    const problems: string[] = [];
-    let count = 0;
     setSaved(0);
-    await Promise.all(Array.from({ length: atOnce }, async () => {
-      for (let order = waiting.shift(); order; order = waiting.shift()) {
-        try {
-          await saveStep(order, step.to);
-          setSaved((count += 1));
-        } catch (cause) {
-          problems.push(`${orderNumber(order)}: ${getApiErrorMessage(cause, "please try again")}`);
-        }
-      }
-    }));
+    const { count, problems } = await saveAll(chosen, (order) => saveStep(order, step.to), setSaved);
     if (count) toast.success(`${count} ${count === 1 ? "order" : "orders"}: ${step.done.toLowerCase()}.`);
-    if (problems.length) toast.error(`Not saved: ${problems.slice(0, 3).join(". ")}${problems.length > 3 ? `, and ${problems.length - 3} more` : ""}`);
+    if (problems.length) toast.error(problemText(problems));
     onDone();
   };
 

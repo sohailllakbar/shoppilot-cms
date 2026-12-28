@@ -32,6 +32,8 @@ export type Order = {
   customerEmail: string;
   customerPhone: string;
   shippingAddress: string;
+  /** Missing on older orders. There it is only in the address. */
+  city?: string;
   source?: OrderSource;
   /** Who wrote it down, when it did not come from the store. */
   takenBy?: { name: string } | null;

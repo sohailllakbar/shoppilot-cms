@@ -32,7 +32,8 @@ export function OrderSteps({ order, may, onSaved }: { order: Order; may: { move:
   const day = (status: OrderStatus) => order.statusHistory?.filter((entry) => entry.status === status).at(-1)?.at ?? (status === "pending" ? order.createdAt : "");
   const { courier, number, url } = order.tracking ?? {};
   const hasTracking = Boolean(courier || number || url);
-  const isOnTheWay = order.status === "shipped" || order.status === "delivered";
+  const isCounter = order.source === "counter" && order.status === "delivered";
+  const isOnTheWay = !isCounter && (order.status === "shipped" || order.status === "delivered");
 
   const take = async (to: OrderStatus | "paid", tracking?: Tracking) => {
     if (to === "paid" && !(await askForMoney([order], formatMoney))) return;
@@ -52,7 +53,7 @@ export function OrderSteps({ order, may, onSaved }: { order: Order; may: { move:
 
   return (
     <section aria-label="Next step" className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 sm:p-6">
-      {order.status === "cancelled" ? <p className="text-lg font-semibold text-red-300">Cancelled</p> : (
+      {isCounter ? <p className="text-lg font-semibold text-strong">Sold at the counter</p> : order.status === "cancelled" ? <p className="text-lg font-semibold text-red-300">Cancelled</p> : (
         <ol className="flex">
           {road.map((status, index) => {
             const isDone = index < at || order.status === "delivered";
@@ -71,7 +72,7 @@ export function OrderSteps({ order, may, onSaved }: { order: Order; may: { move:
         </ol>
       )}
 
-      <p className="mt-5 text-base leading-7 text-zinc-300">{step?.to === "paid" ? (order.paymentMethod === "cash_on_delivery" ? "It has arrived. Has the courier given you the cash?" : "It has arrived, but it is not paid yet.") : hints[order.status]}</p>
+      <p className="mt-5 text-base leading-7 text-zinc-300">{step?.to === "paid" ? (order.paymentMethod === "cash_on_delivery" ? "It has arrived. Has the courier given you the cash?" : "It has arrived, but it is not paid yet.") : isCounter ? "It is paid and taken along. The pieces have left your stock." : hints[order.status]}</p>
 
       {step && (step.to === "paid" ? may.money : may.move) ? (
         step.to === "shipped" ? <div className="mt-4"><TrackingForm tracking={order.tracking} button="It is sent" isBusy={isBusy} onSave={(tracking) => void take("shipped", tracking)} /></div>

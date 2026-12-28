@@ -4,8 +4,8 @@ import { orderNumber } from "./steps";
 import type { Order, OrderDetailResponse, OrderStatus, Tracking } from "./types";
 
 /** Moves an order on, or writes down that its money is there. Answers with the order as it is now. */
-export const saveStep = async (order: Order, to: OrderStatus | "paid", tracking?: Tracking) => {
-  const [path, body] = to === "paid" ? ["mark-paid", {}] : ["status", { status: to, ...(tracking ? { tracking } : {}) }];
+export const saveStep = async (order: Order, to: OrderStatus | "paid", tracking?: Tracking, paymentReference = "") => {
+  const [path, body] = to === "paid" ? ["mark-paid", { paymentReference }] : ["status", { status: to, ...(tracking ? { tracking } : {}) }];
   const { data } = await apiFetch<OrderDetailResponse>(`/api/orders/${order._id}/${path}`, { method: "PATCH", body: JSON.stringify(body) });
   if (!data?.order) throw new Error("The store sent an empty answer. Please look at the order again.");
   return data.order;

@@ -36,7 +36,7 @@ const channels = Object.keys(channelName) as Channel[];
 const lastChannel = "order-by-hand-from";
 const readChannel = () => channels.find((channel) => channel === window.localStorage.getItem(lastChannel)) ?? "whatsapp";
 const atCounter = [{ value: "cash", label: "Cash" }, { value: "card", label: "Card" }, { value: "bank_transfer", label: "Bank transfer" }];
-const choice = (isOn: boolean) => `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${isOn ? "border-emerald-500 bg-emerald-500 text-zinc-950" : "border-zinc-700 text-zinc-200 hover:border-zinc-500 hover:bg-zinc-900"}`;
+const choice = (isOn: boolean) => `inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${isOn ? "border-emerald-500 bg-emerald-500 text-zinc-950" : "border-zinc-700 text-zinc-200 hover:border-zinc-500 hover:bg-zinc-900"}`;
 
 function NewOrder() {
   const tier = getStoredUser()?.staffTier ?? "owner";
@@ -110,7 +110,7 @@ function NewOrder() {
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
           <div className="min-w-0 space-y-6">
-            <div role="radiogroup" aria-label="Where does it come from?" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div role="radiogroup" aria-label="Where does it come from?" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:[&>*]:flex-1">
               {channels.map((channel) => {
                 const Icon = icons[channel];
                 return <button key={channel} type="button" role="radio" aria-checked={draft.from === channel} onClick={() => change({ from: channel })} className={choice(draft.from === channel)}><Icon aria-hidden="true" className="h-4 w-4 shrink-0" />{channelName[channel]}</button>;
@@ -145,7 +145,7 @@ function NewOrder() {
 
             <FormSection title={isCounter ? "How do they pay?" : "How will they pay?"}>
               {ways.length ? (
-                <div role="radiogroup" aria-label="Way to pay" className={`grid gap-2 ${ways.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
+                <div role="radiogroup" aria-label="Way to pay" className="flex flex-wrap gap-2 [&>*]:flex-1">
                   {ways.map(({ value, label }) => <button key={value} type="button" role="radio" aria-checked={pay === value} onClick={() => change({ pay: value })} className={choice(pay === value)}>{label}</button>)}
                 </div>
               ) : store ? <p className="text-sm leading-6 text-amber-300">Your store has no way to pay yet. Choose one in Settings → Store settings.</p> : null}

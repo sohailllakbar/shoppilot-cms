@@ -11,6 +11,7 @@ import {
   undoOrderPaymentController,
   updateOrderStatusController
 } from "../controllers/order.controller.js";
+import { listCouriersController } from "../controllers/courier.controller.js";
 import { findPeopleController, quoteByHandController, takeByHandController } from "../controllers/orderByHand.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { requirePermission } from "../middleware/permission.middleware.js";
@@ -46,6 +47,7 @@ orderRoutes.post("/track/return", rateLimit({ limit: 10, windowMs: 10 * 60 * 100
 orderRoutes.post("/", ...canManage, validate(createOrderSchema), createOrderController);
 orderRoutes.get("/", ...canView, validate(listOrdersSchema), listOrdersController);
 orderRoutes.get("/summary", ...canView, orderSummaryController);
+orderRoutes.get("/couriers", ...canView, listCouriersController);
 // Orders that somebody in the shop writes down. The server works out every amount, so everybody who packs may do it.
 orderRoutes.get("/by-hand/people", ...canUpdateStatus, validate(findPeopleSchema), findPeopleController);
 orderRoutes.post("/by-hand/quote", ...canUpdateStatus, validate(quoteByHandSchema), quoteByHandController);

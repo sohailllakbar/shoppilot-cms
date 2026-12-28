@@ -2828,6 +2828,35 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Couriers of the shop",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/orders/couriers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "couriers"
+              ]
+            }
+          },
+          "response": []
         }
       ]
     },

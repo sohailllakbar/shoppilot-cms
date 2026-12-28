@@ -7,6 +7,7 @@ import { roundMoney } from "../utils/money.js";
 import { phonePattern } from "../utils/phone-search.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD, releaseProductStock, reserveProductStock } from "../utils/stock.js";
 import { changeCouponUse } from "./coupon.service.js";
+import { withLink } from "./courier.service.js";
 import { cancelOpenInvoicesOfOrder } from "./invoice.service.js";
 import { createSystemNotification } from "./notification.service.js";
 import { sendOrderStatusUpdate } from "./orderEmail.service.js";
@@ -342,6 +343,7 @@ const returnOrderStock = async (order: HydratedDocument<Order>, session: ClientS
 };
 
 export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInput) => {
+  const tracking = input.tracking ? await withLink(input.tracking) : null;
   const session = await mongoose.startSession();
   let changed: HydratedDocument<Order> | null = null;
   let current: HydratedDocument<Order> | null = null;
@@ -354,8 +356,8 @@ export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInpu
       current = order;
 
       const sameStatus = order.status === input.status;
-      const newTracking = input.tracking && (["courier", "number", "url"] as const).some((key) => (order.tracking?.[key] ?? "") !== input.tracking![key]);
-      if (newTracking) order.tracking = input.tracking;
+      const newTracking = tracking && (["courier", "number", "url"] as const).some((key) => (order.tracking?.[key] ?? "") !== tracking[key]);
+      if (newTracking) order.tracking = tracking;
       if (sameStatus) {
         if (!newTracking) return;
         await order.save({ session });
