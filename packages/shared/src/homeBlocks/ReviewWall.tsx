@@ -46,7 +46,7 @@ const css =
   ".hb-reviews__item{flex:0 0 84%;display:flex;min-width:0;scroll-snap-align:start}" +
   ".hb-reviews__item:only-child{flex-basis:100%}" +
   ".hb-review{display:flex;flex-direction:column;width:100%;margin:0;padding:20px;background:var(--hb-card);border-radius:var(--radius-box,4px);color:inherit;text-align:left}" +
-  ".hb-review__stars{display:flex;gap:2px;font-size:15px;line-height:1;color:#d97706}.hb-review__stars i{font-style:normal;color:currentColor;opacity:.25}.hb-review__stars i.is-on{opacity:1}" +
+  ".hb-review__stars{display:flex;gap:2px;font-size:15px;line-height:1;color:#c26a05}.hb-review__stars i{font-style:normal;color:currentColor;opacity:.25}.hb-review__stars i.is-on{opacity:1}" +
   ".hb-reviews--dark .hb-review__stars{color:#fbbf24}" +
   ".hb-host .hb-review__title{margin:12px 0 0;font-size:15px;font-weight:600;line-height:1.4;color:inherit}" +
   ".hb-host .hb-review__text{margin:10px 0 0;font-size:15px;line-height:1.6;color:inherit;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden;overflow-wrap:break-word}" +

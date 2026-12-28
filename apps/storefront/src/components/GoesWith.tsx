@@ -29,7 +29,7 @@ function Row({ product, currency }: { product: Product; currency: string }) {
         <StorePhoto src={productImage(product)} widths={[160, 320]} defaultWidth={160} sizes="64px" alt="" loading="lazy" className="aspect-[4/5] w-full rounded-thumb bg-photo-ground object-cover" />
       </Link>
       <div className="min-w-0 flex-1">
-        <Link to={`/products/${product.slug}`} className="line-clamp-2 text-sm leading-5 text-slate-950 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{product.name}</Link>
+        <Link to={`/products/${product.slug}`} className="-my-1 line-clamp-2 py-1 text-sm leading-5 text-slate-950 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{product.name}</Link>
         <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm">
           <span className={isReduced ? "text-red-700" : "text-slate-700"}>{formatMoney(product.discountPrice ?? product.price, currency)}</span>
           {isReduced ? <s className="text-[13px] text-slate-500"><span className="sr-only">Old price: </span>{formatMoney(product.price, currency)}</s> : null}

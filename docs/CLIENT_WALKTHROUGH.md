@@ -22,19 +22,23 @@ Most of their customers will come on a phone, so show that first.
 1. **Home page.** Scroll slowly. "This is your shop. You can change every photo and every word yourself."
 2. **A category.** Tap a colour dot, a heart and one filter. "Your customers find the right one in a few taps."
 3. **A product.** Make the photo big. Show what is special for their trade: ring sizes for a jeweller, ingredients for creams, the size finder for clothes, what is in the box for electronics.
-4. **The bag and checkout.** Order something with cash on delivery. "No account needed. Name, phone, address, done."
-5. **The order page.** "Your customer sees where the order is, and gets an email."
+4. **Better together.** Some products have a set below the button. Put both in the bag. "Your customers buy more, and they see what they save."
+5. **The bag and checkout.** Say that it is a gift, and write a card. Order with cash on delivery. "No account needed. Name, phone, address, done."
+6. **The order page.** "Your customer sees where the order is, and gets an email."
 
 ## The admin (5 minutes)
 
 1. **Dashboard.** Your order is there. "This is what you see every morning."
-2. **The order.** Confirm it. Show the packing slip and the invoice.
+2. **The order.** Confirm it. Show the packing slip with the card to cut out, and the invoice.
 3. **Add a product.** Take a photo on your phone and write a name and a price. Show it in the shop a moment later. This one always works best.
 4. **Your website → Look and colours.** Choose another look, and watch the whole shop change. Do not save it.
 5. **Your website → Home page.** Move one part up.
 
 ## If there is time
 
+- Questions that find the right product: **Your website → Find the right one**. Press **Use the ready-made questions**, save, and answer them on the phone. For creams and hair care this is the best moment of the whole visit.
+- Buy 2, get 1 free: **Products → Offers**.
+- People who left at the checkout: **Orders → Bags left behind**.
 - A sale with an end date: **Products → Sales**.
 - A message at the top of every page: **Your website → Announcement bar**.
 - Helpers with fewer rights: **Settings → Your team**.

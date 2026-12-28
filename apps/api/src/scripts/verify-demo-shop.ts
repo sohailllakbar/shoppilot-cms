@@ -12,6 +12,7 @@ import { UserModel } from "../models/user.model.js";
 import { getAnalyticsKpis, getAnalyticsTrend, getOnboardingStatus } from "../services/analytics.service.js";
 import { getPublicHeroSection } from "../services/heroSection.service.js";
 import { getOrderSummary } from "../services/order.service.js";
+import { getLiveSets } from "../services/offer.service.js";
 import { listSales } from "../services/sale.service.js";
 import { tenantScopedModels } from "../services/tenant-data.registry.js";
 import type { StoreTypeId } from "../models/settings.model.js";
@@ -62,6 +63,8 @@ const run = async () => {
         check(settings.storeType === type && settings.storeLook === kit.look && settings.storeName === "Verify Demo", `${type}: it has the words and the look of its trade`);
         check(Boolean(hero?.textOverImage ?? hero?.split), `${type}: its hero is published`);
         check(sales[0]?.status === "running" && sales[0].productCount === kit.demo.sale.collection.products.length, `${type}: its sale is running`);
+        const [set] = await getLiveSets();
+        check(set?.products.length === 2 && settings.giftsEnabled === true, `${type}: it has a set for a lower price, and sends gifts`);
         const saleRow = home.sections.find((section) => section.dataSource === "sale_products");
         check(!saleRow || saleRow.linkedProducts.length === kit.demo.sale.collection.products.length, `${type}: the sale row shows what is cheaper, and nothing else`);
         check(home.sections.length === kit.home.length, `${type}: its home page has all parts`);

@@ -43,3 +43,44 @@ Looked at again on 27 December 2026: home, one collection and one product on a p
 | Previous and next product | "You may also like" shows products that fit. The next one in the list is chance. |
 | Uploading videos into the store | Video storage costs the owner money every month. YouTube, TikTok and Instagram are free. |
 | Buy bar on laptops | The buttons are already on the first screen. Phones have the bar. |
+
+# Compared with a big platform
+
+Checked on 28 December 2026 against Shopify's own help pages and app store (links below). Prices are examples from that day and can change.
+
+## What a ShopPilot store has without an extra app
+
+| Point | Here | There |
+| --- | --- | --- |
+| Questions that find the right product | Ready for nine kinds of shop, made from the owner's own products. A list, or a whole routine | An app. Some have a small free plan; others cost about 5 to 50 dollars a month |
+| A card with the shopper's words, and gift wrapping | One switch. The words are on the order, the email and the packing slip, with a card to cut out | A free or cheap app, or changes in the theme's code |
+| A set with its own price | Yes, also with percent off, and a dearer size adds its difference | Simple sets are free there too, with their own app. Mix and match needs another app |
+| Buy 2, get 1 free | Yes. Runs together with sets, a gift, a first order price and a code | Built in too. A code for the same products takes its place, except on the most expensive plan |
+| A free gift that goes into the bag by itself | Yes, and it leaves the stock | A buy-and-get discount works, but the shopper adds the gift. By itself: an app |
+| Somebody left at the checkout | A WhatsApp message by hand, one for each bag, with a link that opens the bag | Automatic emails are included. WhatsApp costs money for each message |
+| Cash on delivery | The first way to pay, with a price for each city, money to collect on the slip, and a line that says how much is still to come | Possible as a manual way to pay. The daily work around it needs apps |
+| A finished shop for a trade | Nine kinds, with pages, sample products, product questions, size charts and an own look | Themes with sample photos. The rest is done by hand |
+| Engraving, photos before and after, a story in photos, back in stock, sizes found with a ruler | Included | Mostly apps |
+| A fee for each order | None | On the smallest plan 2 percent, when its own payment service is not used. Guides for Pakistan say that this service is not offered there |
+
+## Where the big platform is clearly better
+
+An owner should know these before choosing.
+
+| Point | What it means |
+| --- | --- |
+| **Paying by card** | Works there on the first day in many countries, and through payment companies in others. Here it needs a contract with a payment company and a developer. |
+| **Years of proof** | It carries the busiest sales days of very large shops. ShopPilot has never had a real rush, and was never tested on one. |
+| **Help day and night** | A support team there. Here it is the person who set up the shop. |
+| **Apps** | Thousands there, for almost anything. Here a new wish is a job for a developer. |
+| **Selling elsewhere** | A cash register in the shop, marketplaces and social media are connected there. Here there are only product lists for Google and Meta. |
+| **Many countries** | Several languages and currencies in one shop there. Here it is one language and one currency. |
+| **Messages that send themselves** | Emails after a visit, a birthday or a purchase. Here only order emails send themselves, and WhatsApp is always by hand. |
+| **Couriers** | Labels and tracking come from many couriers by themselves there. Here the tracking number is typed in. |
+| **An app for the phone** | There is one for owners. Here the admin is a website that works well on a phone. |
+
+## What decides
+
+For one shop in one country that sells mostly with cash on delivery and talks to its customers on WhatsApp, ShopPilot has more of what it needs from the first day, and nothing to pay for each order or each app. A shop that needs card payments today, sells in many countries, or has very busy sales days is better served by a big platform.
+
+Sources: [bundles](https://help.shopify.com/en/manual/products/bundles/shopify-bundles), [buy X get Y](https://help.shopify.com/en/manual/discounts/discount-types/buy-x-get-y), [combining discounts](https://help.shopify.com/en/manual/discounts/discount-combinations), [unfinished checkouts](https://help.shopify.com/manual/orders/abandoned-checkouts), [messages by email, SMS and WhatsApp](https://help.shopify.com/en/manual/promoting-marketing/create-marketing/shopify-messaging/marketing-automations), [prices](https://www.shopify.com/pk-ur/pricing), [gift wrapping](https://help.shopify.com/en/manual/online-store/themes/themes-by-shopify/vintage-themes/customizing-vintage-themes/add-gift-wrap-option), and the quiz and gift apps in the [app store](https://apps.shopify.com/).
