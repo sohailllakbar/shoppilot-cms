@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 import { addTeamMemberSchema, updateTeamMemberSchema } from "../validations/team.validation.js";
+import * as sessions from "./adminSession.service.js";
 import * as auditLog from "./audit-log.service.js";
 import * as planLimit from "./plan-limit.service.js";
 import * as stores from "./store.service.js";
@@ -12,7 +13,7 @@ const owner = { userId: "665f1a2b3c4d5e6f7a8b9c05" };
 const helperId = "665f1a2b3c4d5e6f7a8b9c03";
 
 const helper = (values: object = {}) => {
-  const member = { email: "helper@example.invalid", staffTier: "staff", isActive: true, save: vi.fn(async () => undefined), toSafeUser: () => ({ staffTier: member.staffTier, isActive: member.isActive }), ...values };
+  const member = { id: helperId, email: "helper@example.invalid", staffTier: "staff", isActive: true, save: vi.fn(async () => undefined), toSafeUser: () => ({ staffTier: member.staffTier, isActive: member.isActive }), ...values };
   return member;
 };
 const setUp = (member: ReturnType<typeof helper> | null) => {
@@ -21,7 +22,8 @@ const setUp = (member: ReturnType<typeof helper> | null) => {
   vi.spyOn(StoreModel, "findById").mockReturnValue({ select: async () => ({ slug: "my-shop" }) } as never);
   const limit = vi.spyOn(planLimit, "assertStaffLimitNotReached").mockResolvedValue(undefined);
   const log = vi.spyOn(auditLog, "recordAuditLog").mockResolvedValue(undefined);
-  return { findOne, limit, log };
+  const ended = vi.spyOn(sessions, "endSessions").mockResolvedValue(undefined);
+  return { findOne, limit, log, ended };
 };
 
 describe("changing a helper", () => {
@@ -39,9 +41,10 @@ describe("changing a helper", () => {
   });
 
   it("needs a free place to switch somebody on again, but not to switch them off", async () => {
-    const { limit } = setUp(helper());
+    const { limit, ended } = setUp(helper());
     await updateTeamMember(storeId, helperId, { isActive: false }, owner);
     expect(limit).not.toHaveBeenCalled();
+    expect(ended).toHaveBeenCalledWith(helperId);
 
     const away = helper({ isActive: false });
     setUp(away).limit.mockRejectedValue(new Error("the plan is full"));

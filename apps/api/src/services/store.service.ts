@@ -11,9 +11,11 @@ import { passwordResetEmail, storeAdminWelcomeEmail } from "../utils/email-templ
 import { signAuthToken } from "../utils/jwt.js";
 import { logger } from "../utils/logger.js";
 import { sendEmail } from "../utils/mailer.js";
+import { endSessions } from "./adminSession.service.js";
 import { recordAuditLog } from "./audit-log.service.js";
 import { getOrderSummary } from "./order.service.js";
 import { assertStaffLimitNotReached, getPlanUsage } from "./plan-limit.service.js";
+import { clearSecondStepOf } from "./secondStep.service.js";
 import { getStoreSettings } from "./settings.service.js";
 import { tenantScopedModels } from "./tenant-data.registry.js";
 import type {
@@ -284,7 +286,7 @@ export const getStoreOverview = async (id: string) => {
       ProductModel.countDocuments(),
       UserModel.countDocuments({ role: "customer" }),
       UserModel.find({ role: { $in: ["super_admin", "store_admin"] } })
-        .select("name email staffTier isActive lastLoginAt createdAt")
+        .select("name email staffTier isActive lastLoginAt createdAt secondStepSince")
         .sort({ createdAt: 1 }),
       getPlanUsage(id),
       SettingsModel.findOne().select("currencySymbol").lean()
@@ -322,6 +324,7 @@ export const resetStoreAdminPassword = async (storeId: string, adminUserId: stri
   if (!store || !admin) {
     throw new ApiError(404, "Store admin not found");
   }
+  await endSessions(admin.id);
 
   const emailed = await sendEmail({
     to: admin.email,
@@ -339,6 +342,27 @@ export const resetStoreAdminPassword = async (storeId: string, adminUserId: stri
   });
 
   return { admin: admin.toSafeUser(), newPassword, emailed };
+};
+
+/** Somebody has lost their phone and their spare codes. The password stays as it is. */
+export const removeSecondStep = async (storeId: string, adminUserId: string, actor: Actor) => {
+  const [store, admin] = await Promise.all([
+    StoreModel.findById(storeId).select("slug"),
+    runAsStore(storeId, async () => await UserModel.findOne({ _id: adminUserId, role: { $in: ["super_admin", "store_admin"] } }))
+  ]);
+  if (!store || !admin) throw new ApiError(404, "Store admin not found");
+  if (!admin.secondStepSince) throw new ApiError(409, "The second step is off already");
+
+  await clearSecondStepOf(admin);
+  await recordAuditLog({
+    action: "store.admin_second_step_removed",
+    actorId: actor.userId,
+    actorEmail: await resolveActorEmail(actor),
+    storeId: store.id,
+    storeSlug: store.slug,
+    metadata: { targetAdminEmail: admin.email, ...viaPlatform(actor) }
+  });
+  return { ...admin.toSafeUser(), hasSecondStep: false };
 };
 
 export const impersonateStore = async (storeId: string, adminId: string | undefined, actor: Actor) => {

@@ -17,11 +17,11 @@ import { orderingClosedReason } from "../utils/store-open.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD } from "../utils/stock.js";
 import { forgetContact } from "./cart.service.js";
 import { applyCouponToAmount } from "./coupon.service.js";
-import { createSystemNotification } from "./notification.service.js";
 import { firstOrderSaving, isFirstOrder, readBagOffers, type FreeGift } from "./offer.service.js";
 import { readDeliveryRules } from "./shipping.service.js";
 import { quoteTax } from "./tax.service.js";
 import { sendNewOrderAlert, sendOrderConfirmation } from "./orderEmail.service.js";
+import { tellLowStock, tellNewOrder } from "./shopNews.service.js";
 import type { CheckoutInput, CheckoutSummaryInput } from "../validations/checkout.validation.js";
 
 type ProductDocument = Product & {
@@ -82,35 +82,6 @@ export type ByHand = {
 };
 
 type LowStock = { name: string; productId: Types.ObjectId; stockAfter: number };
-
-const formatMoney = (amount: number) => `Rs ${Math.round(amount).toLocaleString("en-PK")}`;
-
-const notifyNewOrder = async (customerName: string, totalAmount: number, orderId: Types.ObjectId) => {
-  await createSystemNotification({
-    title: "New order placed",
-    message: `${customerName} placed an order for ${formatMoney(totalAmount)}.`,
-    category: "order",
-    type: "success",
-    actionUrl: `/orders/${orderId.toString()}`,
-    actionLabel: "View order",
-    entityType: "order",
-    entityId: orderId.toString()
-  });
-};
-
-const notifyLowStockCrossing = async (productName: string, stockAfter: number, productId: Types.ObjectId) => {
-  await createSystemNotification({
-    title: "Product running low on stock",
-    message: `${productName} has ${stockAfter} unit${stockAfter === 1 ? "" : "s"} left after this order.`,
-    category: "stock",
-    type: "warning",
-    priority: "high",
-    actionUrl: `/products/${productId.toString()}`,
-    actionLabel: "Review stock",
-    entityType: "product",
-    entityId: productId.toString()
-  });
-};
 
 const getCartOrFail = async (userId: string, session?: ClientSession) => {
   const query = CartModel.findOne({ user: userId }).select("+remindedAt");
@@ -381,7 +352,7 @@ export const writeOrder = async (bought: CheckoutItem[], totals: CheckoutTotals,
 export const tellAboutLowStock = async (lowStock: LowStock[]) => {
   for (const { name, stockAfter, productId } of lowStock) {
     try {
-      await notifyLowStockCrossing(name, stockAfter, productId);
+      await tellLowStock(name, stockAfter, productId);
     } catch (error) {
       logger.error("Failed to create low-stock notification", { error: error instanceof Error ? error.message : String(error), productId: productId.toString() });
     }
@@ -430,7 +401,7 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
       });
 
       try {
-        await notifyNewOrder(order.customerName, order.totalAmount, order._id);
+        await tellNewOrder(order);
       } catch (error) {
         logger.error("Failed to create new-order notification", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
       }

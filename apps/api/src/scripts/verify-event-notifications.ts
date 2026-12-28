@@ -70,7 +70,7 @@ const run = async () => {
       const afterOrderNotif = await NotificationModel.countDocuments({ category: "order" });
       assert(afterOrderNotif === beforeOrderNotif + 1, "createOrder (guest/public path) fires exactly one new-order notification");
       const orderNotif = await latestNotification("order");
-      assert(orderNotif?.title === "New order placed" && orderNotif.message.includes("Guest Buyer"), "the new-order notification names the real customer");
+      assert(orderNotif?.title === "New order: Rs 1,000" && orderNotif.message.includes("Guest Buyer"), "the new-order notification names the real customer");
 
       // 2. New review.
       const beforeReviewNotif = await NotificationModel.countDocuments({ category: "review" });
@@ -116,7 +116,7 @@ const run = async () => {
       assert(afterStockNotif === beforeStockNotif + 1, "completeCheckout fires exactly one low-stock notification when a line crosses the threshold");
 
       const stockNotif = await latestNotification("stock");
-      assert(stockNotif?.message.includes("4 units left") ?? false, `low-stock notification reports the correct remaining stock (6 - 2 = 4), got: "${stockNotif?.message}"`);
+      assert(stockNotif?.title === "Only 4 left", `low-stock notification reports the correct remaining stock (6 - 2 = 4), got: "${stockNotif?.title}"`);
       assert(stockNotif?.priority === "high", "low-stock notification is priority: high");
 
       const updatedProduct = await ProductModel.findById(product._id);

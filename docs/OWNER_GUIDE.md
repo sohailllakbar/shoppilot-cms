@@ -8,7 +8,7 @@ Words in **bold** are exactly what you see on the screen.
 
 Open the admin address you got, for example `admin.example.com`, and sign in with your email and password.
 
-1. Press the round button with your first letter at the top right, then **Change my password**. Choose a password that only you know.
+1. Press the round button with your first letter at the top right, then **Password and safety**. Choose a password that only you know, and switch on the [second step](#keep-thieves-out).
 2. Look at the **Dashboard**. The list **Fix these first** shows what your shop still needs. Do it from top to bottom. When the list is empty, you are ready.
 3. Press **See your store** at the bottom of the menu. This is what your customers see. Look at it often.
 
@@ -17,6 +17,33 @@ On a phone, press the three lines at the top left to open the menu.
 **Find anything.** Type two letters in **Search** at the top: a product, an order number, a customer, or a page such as *delivery*. It works on a phone too.
 
 **Dark or light?** Press the round button at the top right and choose **Dark**, **Light** or **Auto**. Auto does the same as your phone or computer. Outside in the sun, light is easier to read.
+
+### ShopPilot on your phone, with a sound for every order
+
+You need no app store, and it costs nothing.
+
+**Android, or a computer with Chrome or Edge.** Press the bell at the top, then **Get a sound for new orders**, then **Turn it on for this phone**. Your phone asks once, and you say yes. **Put ShopPilot on the home screen** gives you a picture like every other app.
+
+**iPhone (iOS 16.4 or newer).** Apple gives a sound only to apps on the home screen. Open the admin in Safari, tap **Share**, then **Add to Home Screen**. Open ShopPilot from there, sign in, press the bell, and turn it on.
+
+Press **Try it** to hear it. Below, you choose what it tells you: orders, payments, messages, stock or reviews. A tap on the news opens the right page. It works for each person and each phone, so your helper can hear about orders on their own phone too.
+
+It goes quiet by itself when you sign out there.
+
+### Keep thieves out
+
+Your admin holds the names, addresses and phone numbers of your customers. A password can be guessed, or seen over your shoulder. With the **second step**, a stolen password alone is worth nothing: we also ask for a code from your phone.
+
+1. Get a free code app: Google Authenticator or Microsoft Authenticator. On an iPhone, **Passwords** can do it too.
+2. Press the round button at the top right, then **Password and safety**, then **Switch it on**.
+3. Point the app at the picture. If you work on the phone itself, press **Open my code app**.
+4. Type the 6 numbers. Then you get ten **spare codes**. Write them on paper, and keep them where you keep your papers.
+
+From then on you type your password, and then the 6 numbers. They change every half minute.
+
+**Your phone is lost or broken?** Press **I do not have my phone** when you sign in, and type a spare code. Then open **Password and safety**: sign the lost phone out, choose a new password, switch the second step off, and set it up again on the new phone. No spare codes either? Another owner of your shop can help under **Settings → Your team → Lost their phone**. If you are the only owner, ask the person who set up your shop.
+
+**Where am I signed in?** The same page shows every phone and computer. Do you not know one? Press **Sign out** beside it, then choose a new password. A device that nobody uses for two weeks signs itself out.
 
 ## Your shop is already full. Why?
 
@@ -106,6 +133,8 @@ Open **Products → Products**.
 - The switch takes a product out of the store, and brings it back.
 - Tick several products. A bar appears at the bottom: hide them, change their prices by a percentage, move them to another category, or delete them.
 
+For many changes at once, use Excel or Google Sheets: **Add or change many with a spreadsheet**, at the end of the page. You see every change before anything is saved.
+
 A lower price for some days only? Do not change the prices. Make a sale under **Products → Sales**: the old prices come back by themselves.
 
 ## How many do you have?
@@ -121,7 +150,7 @@ Orders take their pieces away by themselves. A cancelled order puts them back.
 
 ## An order comes in
 
-You get an email (if emails are set up), and the order is on top under **Orders → Orders**. Each order has one green button: what comes next.
+Your phone makes a sound (if you turned it on), you get an email (if emails are set up), and the order is on top under **Orders → Orders**. Each order has one green button: what comes next.
 
 | The order is | What you do | Then press |
 | --- | --- | --- |
@@ -201,6 +230,14 @@ Your sales become smaller by the money you gave back. You do not have to count a
 - **"I have paid."** Somebody who pays by transfer writes the number of the transfer on the page of the order. You see it on the **Dashboard**, and at the top of that order: how much, to which account, and the number. Look in your account, then press **The money is here** or **It is not there**. They read your answer on the same page, and in an email. Nobody has to send pictures by WhatsApp. If somebody writes a number that was already used for another order, the page warns you.
 - **Payments** (**Orders → Payments**): money that came in, and money you gave back. **To check** is for bank transfers: look in your bank account first, then press **The money is here**.
 - **Invoices** (**Orders → Invoices**): you make an invoice on the page of an order. Press **Print or save as PDF** to print it or to send it. When the order is paid, the invoice is paid too.
+
+## Take everything along
+
+**Settings → Your data as files** gives you your orders, customers, products and newsletter list, as files for Excel or Google Sheets.
+
+- For your accountant: choose **Last month**, or the days you need. Each order is one line, with the money that came in and what you gave back.
+- To see what sells: choose one line for each **Product in an order**.
+- Only owners and managers can do this. The files hold the names and phones of real people, so do not leave them lying around.
 
 ## Your customers
 
@@ -309,6 +346,8 @@ On the same page you can change the level, make a new password when somebody for
 Your plan has a number of places, and you see on the page how many are used.
 
 Never share your own password. Give every helper their own.
+
+A helper with a [second step](#keep-thieves-out) has lost their phone and their spare codes? Call them first, to be sure that it is really them. Then press **Lost their phone**: their password alone is enough again, and the lost phone is signed out.
 
 ## Every day, five minutes
 

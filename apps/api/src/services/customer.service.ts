@@ -143,6 +143,14 @@ export const listCustomers = async (query: ListCustomersQuery) => {
   };
 };
 
+/** For the file with all people, in the order of their emails, so that no part misses or repeats somebody. */
+export const listEverybody = async (page: number, atOnce: number) => {
+  const found = await OrderModel.aggregate<Person>([...people(), { $sort: { _id: 1 } }, { $skip: (page - 1) * atOnce }, { $limit: atOnce }]);
+  const profiles = await CustomerProfileModel.find({ email: { $in: found.map(({ _id }) => _id) } }).select("email phone tags").lean();
+  const profileOf = new Map(profiles.map((profile) => [profile.email, profile]));
+  return found.map((person) => describePerson(person, profileOf.get(person._id)));
+};
+
 const mostOrders = 50;
 
 /** An invoice only knows the phone of somebody whose earlier order had an email. */

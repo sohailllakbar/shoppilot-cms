@@ -1,5 +1,6 @@
 import type { Model } from "mongoose";
-import { AnnouncementBarSettingsModel } from "../models/announcementBar.model.js";
+import { AdminSessionModel } from "../models/adminSession.model.js";
+import { AnnouncementBarSettingsModel, AnnouncementItemModel } from "../models/announcementBar.model.js";
 import { BannerModel } from "../models/banner.model.js";
 import { CartModel } from "../models/cart.model.js";
 import { CategoryModel } from "../models/category.model.js";
@@ -26,6 +27,7 @@ import { PaymentHistoryModel } from "../models/paymentHistory.model.js";
 import { PaymentTransactionModel } from "../models/paymentTransaction.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { AttributeGroupModel, AttributeDefinitionModel } from "../models/productAttribute.model.js";
+import { PushDeviceModel } from "../models/pushDevice.model.js";
 import { ReturnRequestModel } from "../models/returnRequest.model.js";
 import { ReturnRequestHistoryModel } from "../models/returnRequestHistory.model.js";
 import { ReviewModel } from "../models/review.model.js";
@@ -50,7 +52,9 @@ import { WishlistModel } from "../models/wishlist.model.js";
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- heterogeneous document shapes; only .deleteMany() is ever called against these.
 export const tenantScopedModels: Model<any>[] = [
+  AdminSessionModel,
   AnnouncementBarSettingsModel,
+  AnnouncementItemModel,
   BannerModel,
   CartModel,
   CategoryModel,
@@ -78,6 +82,7 @@ export const tenantScopedModels: Model<any>[] = [
   ProductModel,
   AttributeGroupModel,
   AttributeDefinitionModel,
+  PushDeviceModel,
   ReturnRequestModel,
   ReturnRequestHistoryModel,
   ReviewModel,

@@ -9,7 +9,8 @@ import { listFrame, ListPage, ListState, PageHead, Pager, primaryButton, SearchB
 import { Input, RowButton } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { getStoredUser } from "../lib/auth";
-import { downloadCsv, toCsv } from "../lib/csv";
+import { newsletterToCsv } from "../files/shopFiles";
+import { downloadCsv } from "../lib/csv";
 import { useData } from "../lib/useData";
 import { when } from "../orders/steps";
 import type { NewsletterSubscriber, SubscriberListResponse, SubscriberStatus } from "./types";
@@ -79,7 +80,7 @@ function Subscribers() {
               type="button"
               disabled={isBusy}
               className={`${primaryButton} disabled:opacity-60`}
-              onClick={() => void run(async () => downloadCsv("newsletter-list.csv", toCsv([["Email", "Name", "Phone"], ...(await everybody()).map(({ email, name, phone }) => [email, name, phone])])), "Your list is in your downloads.", "The list could not be read. Please try again.")}
+              onClick={() => void run(async () => downloadCsv("newsletter-list.csv", newsletterToCsv(await everybody())), "Your list is in your downloads.", "The list could not be read. Please try again.")}
             >
               Download the list
             </button>

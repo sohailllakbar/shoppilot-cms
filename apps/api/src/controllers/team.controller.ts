@@ -1,5 +1,5 @@
 import type { Request, RequestHandler } from "express";
-import { addTeamMember, giveNewPassword, listTeam, updateTeamMember } from "../services/team.service.js";
+import { addTeamMember, giveNewPassword, helpWithSecondStep, listTeam, updateTeamMember } from "../services/team.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
 
@@ -31,6 +31,15 @@ export const updateTeamMemberController: RequestHandler = async (req, res, next)
   try {
     const { storeId, actor } = readSession(req);
     sendSuccess(res, 200, "Person changed successfully", { member: await updateTeamMember(storeId, readId(req), req.body, actor) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const helpWithSecondStepController: RequestHandler = async (req, res, next) => {
+  try {
+    const { storeId, actor } = readSession(req);
+    sendSuccess(res, 200, "The second step is off", await helpWithSecondStep(storeId, readId(req), actor));
   } catch (error) {
     next(error);
   }

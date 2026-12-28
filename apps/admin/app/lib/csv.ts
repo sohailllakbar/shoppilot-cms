@@ -8,6 +8,11 @@ const writeCell = (value: string | number) => {
   return /[",;\t\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
+/** Excel makes a number of "00123" and loses the zeros, and the end of a very long one. The same quote mark stops that. */
+export const keepDigits = (text: string) => (/^(0\d+|\d{16,})$/.test(text) ? `'${text}` : text);
+/** "0300 1234567". With a space it stays a text, and is easier to read. */
+export const spacedPhone = (phone: string) => phone.trim().replace(/^(\d{3,})(\d{7})$/, "$1 $2");
+
 export const toCsv = (rows: (string | number)[][]) => `\uFEFF${rows.map((row) => row.map(writeCell).join(",")).join("\r\n")}\r\n`;
 
 /** Gives the owner a file for Excel or Google Sheets. */

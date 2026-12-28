@@ -19,6 +19,7 @@ import { addressOfStore } from "../../../lib/storefront";
 import { refreshData, useData } from "../../../lib/useData";
 import { openAsOwner } from "../../openAsOwner";
 import { day, money, planName, statusText } from "../../storeText";
+import { downloadCopy } from "../shopCopy";
 import type { ResetPasswordResponse, StoreAdminResponse, StoreOverviewAdmin, StoreOverviewResponse, StorePlan } from "../../types";
 
 const linkButton = "inline-flex min-h-11 items-center rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900";
@@ -104,6 +105,15 @@ function Shop({ shop: { store, overview, admins, planUsage }, reload }: { shop: 
     }, "The password could not be changed. Please try again.");
   };
 
+  const helpWithPhone = async (admin: StoreOverviewAdmin) => {
+    if (!(await ask({ title: `Has ${admin.name} lost their phone?`, text: "Then their password alone is enough to sign in, until they set up a new phone. All their devices are signed out now. First make sure that it is really them who asks: call them.", yes: "Let them in without a code", danger: true }))) return;
+    void act(async () => {
+      await apiFetch(`/api/stores/${store._id}/admins/${admin._id}/second-step`, { method: "DELETE" });
+      await reload();
+      toast.success(`${admin.name} can sign in with only the password now.`);
+    }, "This could not be changed. Please try again.");
+  };
+
   return (
     <div className="space-y-6">
       {signIn ? <SignInDetails key={signIn.password} {...signIn} onClose={() => setSignIn(null)} /> : null}
@@ -111,6 +121,7 @@ function Shop({ shop: { store, overview, admins, planUsage }, reload }: { shop: 
       <div className="flex flex-wrap gap-2">
         {isOpen && address ? <a href={address} target="_blank" rel="noopener noreferrer" className={linkButton}>See the shop</a> : null}
         <Link href={`/platform/audit-log?storeId=${store._id}`} className={linkButton}>What was done here</Link>
+        <RowButton disabled={isBusy} onClick={() => void act(async () => { await downloadCopy(store); toast.success("The copy is in your downloads. Keep it where only you can open it."); }, "The copy could not be made. Please try again.")}>{isBusy ? "One moment…" : "Take a copy"}</RowButton>
         <RowButton danger={isOpen} disabled={isBusy} onClick={() => void switchShop()}>{isOpen ? "Switch off" : "Switch on"}</RowButton>
       </div>
 
@@ -137,11 +148,12 @@ function Shop({ shop: { store, overview, admins, planUsage }, reload }: { shop: 
               <div className="min-w-0 flex-1 basis-60 text-sm leading-6">
                 <p className="break-words text-base font-semibold text-strong">{admin.name}</p>
                 <p className="break-all text-zinc-400">{admin.email}</p>
-                <p className="text-zinc-400">{admin.isActive ? levelName(admin.staffTier) : <span className="text-amber-300">Switched off</span>}, {admin.lastLoginAt ? `last signed in on ${day(admin.lastLoginAt)}` : "has not signed in yet"}</p>
+                <p className="text-zinc-400">{admin.isActive ? levelName(admin.staffTier) : <span className="text-amber-300">Switched off</span>}, {admin.lastLoginAt ? `last signed in on ${day(admin.lastLoginAt)}` : "has not signed in yet"}{admin.secondStepSince ? ", with a code from the phone" : ""}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <RowButton disabled={isBusy || !admin.isActive || !isOpen} onClick={() => open(admin)}>Open as {admin.name.split(" ")[0]}</RowButton>
                 <RowButton disabled={isBusy} onClick={() => void newPassword(admin)}>New password</RowButton>
+                {admin.secondStepSince ? <RowButton disabled={isBusy} onClick={() => void helpWithPhone(admin)}>Lost their phone</RowButton> : null}
               </div>
             </li>
           ))}
@@ -241,7 +253,7 @@ function DeleteShop({ storeId, slug, name }: { storeId: string; slug: string; na
     <details className="rounded-3xl border border-red-900/60 bg-zinc-950">
       <summary className="flex min-h-14 cursor-pointer items-center px-4 text-base font-semibold text-red-300 sm:px-6">Delete this shop</summary>
       <form onSubmit={(event) => void remove(event)} className="space-y-4 px-4 pb-6 sm:px-6">
-        <p className="text-sm leading-6 text-zinc-300">Everything goes with it: products, orders, customers, pages and the sign-ins of its people. Nothing can bring it back. If you only want to close it, switch it off.</p>
+        <p className="text-sm leading-6 text-zinc-300">Everything goes with it: products, orders, customers, pages and the sign-ins of its people. Please press “Take a copy” above first: only with that file can you bring it back. If you only want to close the shop, switch it off.</p>
         <Input label={`Write “${slug}” to go on`} autoComplete="off" value={typed} onChange={setTyped} />
         <button type="submit" disabled={isBusy || typed.trim() !== slug} className="min-h-12 rounded-xl bg-red-600 px-6 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">{isBusy ? "Deleting…" : "Delete for ever"}</button>
       </form>

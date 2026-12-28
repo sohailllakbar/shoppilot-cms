@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 import { setTenantContext } from "../context/tenant-context.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
+import { findSession, isSessionAlive, touchSession } from "../services/adminSession.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { verifyAuthToken } from "../utils/jwt.js";
 import { logger } from "../utils/logger.js";
@@ -43,9 +44,10 @@ const resolveAuthenticatedUser = async (req: Parameters<RequestHandler>[0]) => {
   }
 
   const payload = verifyAuthToken(token);
-  const user = await UserModel.findById(payload.userId)
-    .select("_id email role staffTier isActive storeId passwordChangedAt")
-    .setOptions({ skipTenantScope: true });
+  const [user, session] = await Promise.all([
+    UserModel.findById(payload.userId).select("_id email role staffTier isActive storeId passwordChangedAt sessionsEndedAt").setOptions({ skipTenantScope: true }),
+    payload.sessionId ? findSession(payload.userId, payload.sessionId) : null
+  ]);
 
   if (!user || !user.isActive) {
     throw new ApiError(401, "Authentication required");
@@ -53,6 +55,14 @@ const resolveAuthenticatedUser = async (req: Parameters<RequestHandler>[0]) => {
 
   // A password reset signs out every session that was started before it.
   if (user.passwordChangedAt && (payload.iat ?? 0) < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
+    throw new ApiError(401, "Authentication required");
+  }
+
+  // Signed out from another device, or not used for two weeks.
+  if (payload.sessionId) {
+    if (!isSessionAlive(session)) throw new ApiError(401, "Authentication required");
+    touchSession(session!);
+  } else if (user.sessionsEndedAt && !payload.impersonatedBy && (payload.iat ?? 0) < Math.floor(user.sessionsEndedAt.getTime() / 1000)) {
     throw new ApiError(401, "Authentication required");
   }
 
@@ -76,7 +86,8 @@ const resolveAuthenticatedUser = async (req: Parameters<RequestHandler>[0]) => {
     userId: user.id,
     email: user.email,
     storeId,
-    impersonatedBy: payload.impersonatedBy ?? null
+    impersonatedBy: payload.impersonatedBy ?? null,
+    sessionId: payload.sessionId ?? null
   };
 };
 

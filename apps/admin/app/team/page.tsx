@@ -15,7 +15,7 @@ import { getStoredUser, getToken } from "../lib/auth";
 import { levelName, type Level } from "../lib/levels";
 import { useStoreSettings } from "../lib/useMoney";
 
-type Member = { id: string; name: string; email: string; staffTier: Level | null; isActive: boolean; lastLoginAt: string | null };
+type Member = { id: string; name: string; email: string; staffTier: Level | null; isActive: boolean; hasSecondStep: boolean; lastLoginAt: string | null };
 type Team = { members: Member[]; places: { used: number; limit: number | null } };
 type SignIn = { member: Member; password: string; emailed: boolean };
 
@@ -113,6 +113,14 @@ export default function TeamPage() {
     void change(member, async () => show((await apiFetch<SignIn>(`/api/team/${member.id}/new-password`, { method: "POST" })).data));
   };
 
+  const helpWithPhone = async (member: Member) => {
+    if (!(await ask({ title: `Has ${member.name} lost their phone?`, text: "Then their password alone is enough to sign in, until they set up a new phone. The lost phone and all their other devices are signed out now. First make sure that it is really them who asks: call them.", yes: "Let them in without a code", danger: true }))) return;
+    void change(member, async () => {
+      await apiFetch(`/api/team/${member.id}/second-step`, { method: "DELETE" });
+      toast.success(`${member.name} can sign in with only the password now.`);
+    });
+  };
+
   const loadProblem = !team.error ? "" : team.error instanceof ApiClientError && team.error.status === 403 ? "Only an owner of the store can open this page." : getApiErrorMessage(team.error, "Your team could not be loaded. Please reload the page.");
 
   return (
@@ -139,7 +147,7 @@ export default function TeamPage() {
                           <p className={`shrink-0 text-sm font-semibold leading-7 ${member.isActive ? "text-emerald-300" : "text-amber-300"}`}>{member.isActive ? levelName(member.staffTier) : "Switched off"}</p>
                         </div>
                         <p className="mt-1 break-all text-sm leading-6 text-zinc-400">{member.email}</p>
-                        <p className="mt-1 text-sm leading-6 text-zinc-400">{member.lastLoginAt ? `Last signed in on ${day(member.lastLoginAt)}` : "Has not signed in yet"}</p>
+                        <p className="mt-1 text-sm leading-6 text-zinc-400">{member.lastLoginAt ? `Last signed in on ${day(member.lastLoginAt)}` : "Has not signed in yet"}{member.hasSecondStep ? ", with a code from the phone" : ""}</p>
                         {isMe ? null : changing?.id === member.id ? (
                           <div className="mt-4 space-y-4">
                             <LevelChoice name={`level-${member.id}`} value={changing.level} onChange={(level) => setChanging({ id: member.id, level })} />
@@ -154,6 +162,7 @@ export default function TeamPage() {
                               <>
                                 <RowButton disabled={isBusy} onClick={() => setChanging({ id: member.id, level: member.staffTier ?? "viewer" })}>What they may do</RowButton>
                                 <RowButton disabled={isBusy} onClick={() => void newPassword(member)}>New password</RowButton>
+                                {member.hasSecondStep ? <RowButton disabled={isBusy} onClick={() => void helpWithPhone(member)}>Lost their phone</RowButton> : null}
                                 <RowButton danger disabled={isBusy} onClick={() => void switchOff(member)}>Switch off</RowButton>
                               </>
                             ) : (

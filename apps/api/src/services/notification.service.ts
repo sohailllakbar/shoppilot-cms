@@ -8,6 +8,7 @@ import {
   type notificationTypes
 } from "../models/notification.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { logger } from "../utils/logger.js";
 import type {
   ClearReadNotificationsQuery,
   CreateNotificationInput,
@@ -17,6 +18,7 @@ import type {
   MarkAllNotificationsReadQuery,
   UpdateNotificationInput
 } from "../validations/notification.validation.js";
+import { pushNews } from "./push.service.js";
 
 type AuthContext = {
   userId: string;
@@ -169,7 +171,7 @@ export type SystemNotificationInput = {
  * try/catch and log-only on failure.
  */
 export const createSystemNotification = async (input: SystemNotificationInput) => {
-  return NotificationModel.create({
+  const notice = await NotificationModel.create({
     title: input.title,
     message: input.message,
     type: input.type ?? "info",
@@ -185,6 +187,11 @@ export const createSystemNotification = async (input: SystemNotificationInput) =
     createdBy: null,
     updatedBy: null
   });
+  // Nobody waits for the phones.
+  void pushNews(notice).catch((error: unknown) => {
+    logger.error("News did not go out to the phones", { error: error instanceof Error ? error.message : String(error) });
+  });
+  return notice;
 };
 
 export const listNotifications = async (query: ListNotificationsQuery) => {

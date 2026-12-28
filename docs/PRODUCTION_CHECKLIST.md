@@ -7,6 +7,7 @@ Run through this before pointing a real domain at a client store. [GOING_LIVE.md
 - [ ] `NODE_ENV=production` on the API (turns on HSTS and production error handling).
 - [ ] `JWT_SECRET` is a long random value, different from development.
 - [ ] `pnpm --filter @shoppilot/api run create-admin` was run on the live database. It also switches off the old admin whose password is in the public code.
+- [ ] The platform admin has switched on the second step under **Password and safety**: this account opens every shop. Lost the phone and the spare codes? Run `create-admin` again with the same email.
 - [ ] `MONGODB_URI` points at the production database (with backups enabled at the host).
 - [ ] `CORS_ORIGIN` lists exactly the storefront and admin origins, nothing else. `https://*.example.com` stands for every shop on that domain.
 - [ ] `TRUST_PROXY` is set if the API sits behind a proxy or load balancer (the number of proxies; `true` counts as 1). Without it, rate limiting counts every visitor as the proxy's IP. With too high a number, a visitor can make up an address and is never stopped.

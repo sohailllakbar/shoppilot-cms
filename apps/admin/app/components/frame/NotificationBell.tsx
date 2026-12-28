@@ -1,7 +1,10 @@
-import { Bell } from "lucide-react";
+import { Bell, BellRing } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect } from "react";
 import { apiFetch } from "../../lib/api";
+import { getImpersonatorSession, getStoredUser } from "../../lib/auth";
+import { canHearNews, isApplePhone, isInstalled, keepNews } from "../../lib/phoneNews";
 import { useData } from "../../lib/useData";
 import { usePopover } from "../../lib/usePopover";
 import { bellPath, type AdminNotification, type NotificationListResponse } from "../../notifications/types";
@@ -17,6 +20,30 @@ export function NotificationBell() {
 
   // Nobody has to wait for these. If one fails, the news only stays new.
   const seen = (path: string) => void apiFetch(`/api/notifications/${path}`, { method: "PATCH" }).then(() => mutate()).catch(() => undefined);
+
+  // Somebody tapped on this piece of news on their phone, so they have seen it.
+  const pathname = usePathname();
+  useEffect(() => {
+    const address = new URL(window.location.href);
+    const id = address.searchParams.get("news");
+    if (!id) return;
+    address.searchParams.delete("news");
+    window.history.replaceState(window.history.state, "", address);
+    if (/^[a-f\d]{24}$/.test(id)) void apiFetch(`/api/notifications/${id}/read`, { method: "PATCH" }).then(() => mutate()).catch(() => undefined);
+  }, [pathname, mutate]);
+
+  useEffect(() => {
+    void keepNews(getStoredUser()?.id ?? "").catch(() => undefined);
+  }, []);
+
+  // The small number on the picture of the app.
+  useEffect(() => {
+    if (!data || !isInstalled()) return;
+    void (unread ? navigator.setAppBadge?.(unread) : navigator.clearAppBadge?.())?.catch(() => undefined);
+  }, [data, unread]);
+
+  const canTurnOn = isOpen && !getImpersonatorSession() && (canHearNews() ? Notification.permission === "default" : isApplePhone() && !isInstalled());
+
   const open = (notification: AdminNotification) => {
     setIsOpen(false);
     if (!notification.isRead) seen(`${notification._id}/read`);
@@ -47,6 +74,11 @@ export function NotificationBell() {
               </button>
             )) : <p className="px-4 py-10 text-center text-sm text-zinc-400">Nothing new.</p>}
           </div>
+          {canTurnOn ? (
+            <Link href="/notifications" onClick={() => setIsOpen(false)} className="flex min-h-12 items-center gap-3 border-t border-zinc-800 bg-emerald-500/10 px-4 py-2 text-sm font-semibold leading-6 text-emerald-300 transition hover:bg-emerald-500/20">
+              <BellRing aria-hidden="true" className="h-5 w-5 shrink-0" /> Get a sound for new orders
+            </Link>
+          ) : null}
           <Link href="/notifications" onClick={() => setIsOpen(false)} className="flex min-h-12 items-center justify-center border-t border-zinc-800 text-sm font-semibold text-emerald-400 transition hover:bg-zinc-900">See all of them</Link>
         </div>
       ) : null}

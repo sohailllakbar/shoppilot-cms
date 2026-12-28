@@ -1,5 +1,5 @@
 import { storeType, type StoreType } from "@shoppilot/shared";
-import { toCsv } from "../../lib/csv";
+import { keepDigits, toCsv } from "../../lib/csv";
 import type { Category, Product } from "../types";
 
 // Reads and writes the products file (CSV) that owners edit in Excel or Google Sheets.
@@ -90,7 +90,7 @@ export const productsToCsv = (products: Product[], categories: Category[]) =>
   toCsv([
     [...columns],
     ...products.map((product) => [
-      product.sku,
+      keepDigits(product.sku),
       product.name,
       categories.find((category) => category._id === categoryIdOf(product))?.name ?? "",
       product.price,
@@ -152,7 +152,7 @@ export const readProductFile = (text: string, products: Product[], categories: C
   };
 
   const rows = lines.map(({ line, cells }): FileRow => {
-    const read = (column: Column) => (cells[position.get(column) ?? -1] ?? "").trim().replace(/^'(?=[=+\-@\t])/, "");
+    const read = (column: Column) => (cells[position.get(column) ?? -1] ?? "").trim().replace(/^'(?=[=+\-@\t]|0\d+$|\d{16,}$)/, "");
     const problems: string[] = [];
     const notes: string[] = [];
     const changes: ProductChanges = {};

@@ -11,6 +11,7 @@ import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { getStoredUser } from "../lib/auth";
 import { refreshData, useData } from "../lib/useData";
 import { when } from "../orders/steps";
+import { PhoneNews } from "./PhoneNews";
 import { bellPath, type AdminNotification, type NotificationListResponse } from "./types";
 
 export default function NotificationsPage() {
@@ -56,6 +57,8 @@ function Notifications() {
       <PageHead title="Notifications" action={summary?.unread ? <button type="button" disabled={isBusy} onClick={() => void run(() => apiFetch("/api/notifications/mark-all-read", { method: "PATCH" }))} className={`${primaryButton} disabled:opacity-60`}>I have seen them all</button> : null}>
         New orders, stock that runs out, new reviews and messages. Your whole team sees these.
       </PageHead>
+
+      <PhoneNews />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs<"new" | "all">

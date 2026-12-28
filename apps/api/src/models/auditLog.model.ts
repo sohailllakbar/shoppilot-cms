@@ -11,6 +11,10 @@ export const auditLogActions = [
   // Another level, or switched off or on again, by the owner of the store.
   "store.admin_updated",
   "store.admin_password_reset",
+  // Somebody lost their phone and their spare codes.
+  "store.admin_second_step_removed",
+  "store.copy_made",
+  "store.copy_opened",
   "store.impersonation_started",
   // RBAC Phase 4 (see the "Staff Permission Tiers" spec) — a staff
   // member's tier being granted is already captured as metadata on the

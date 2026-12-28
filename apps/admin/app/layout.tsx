@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import Script from "next/script";
 import { themeScript } from "./lib/adminTheme";
 import { AdminToastProvider } from "./components/AdminToast";
+import { AppHelper } from "./components/AppHelper";
 import { AskWindow } from "./components/AskWindow";
 import "./globals.css";
 import "@fontsource-variable/playfair-display";
@@ -26,10 +27,10 @@ export const metadata: Metadata = {
   },
   description:
     "Products, orders and the website of your shop in one place.",
-  applicationName: "ShopPilot CMS",
+  applicationName: "ShopPilot",
   appleWebApp: {
     capable: true,
-    title: "ShopPilot Admin",
+    title: "ShopPilot",
   },
 };
 
@@ -73,6 +74,7 @@ export default function RootLayout({
         </Script>
         <AdminToastProvider>{children}</AdminToastProvider>
         <AskWindow />
+        <AppHelper />
       </body>
     </html>
   );

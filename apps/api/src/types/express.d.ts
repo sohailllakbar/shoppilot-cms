@@ -10,6 +10,8 @@ declare global {
         staffTier: StaffTier | null;
         storeId: string | null;
         impersonatedBy?: { userId: string; email: string } | null;
+        /** The device in the list of signed-in devices. Shoppers and "View as Admin" have none. */
+        sessionId?: string | null;
       };
       /** Whose bag this is: a signed-in user or a guest. Set by shopper.middleware.ts. */
       shopper?: {

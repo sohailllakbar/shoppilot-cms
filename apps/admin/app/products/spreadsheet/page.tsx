@@ -8,33 +8,15 @@ import { RowButton, Toggle } from "../../components/simpleForm";
 import { useStoreType } from "../../lib/useStoreType";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { downloadCsv } from "../../lib/csv";
-import { withOwnPrices } from "../productData";
-import type { Category, CategoryListResponse, Product, ProductListResponse } from "../types";
+import { loadCatalog } from "./loadCatalog";
 import { decodeFile, exampleCsv, productsToCsv, readProductFile, type FileRow } from "./productFile";
 
-const pageSize = 100;
 const maxFileBytes = 5 * 1024 * 1024;
 const shownRows = 200;
 /** A few at a time: quicker than one by one, and gentle on the store. */
 const savesAtOnce = 3;
 
 type Outcome = { state: "saved" } | { state: "failed"; reason: string };
-
-const readAll = async <TItem,>(path: string, readPage: (query: string) => Promise<{ items: TItem[]; pagination: { totalPages: number } } | undefined>) => {
-  const first = await readPage(`${path}?page=1&limit=${pageSize}`);
-  if (!first) throw new Error("The store sent an empty answer. Please try again.");
-  const others = await Promise.all(Array.from({ length: Math.max(0, first.pagination.totalPages - 1) }, (_, index) => readPage(`${path}?page=${index + 2}&limit=${pageSize}`)));
-  return [first, ...others].flatMap((page) => page?.items ?? []);
-};
-
-const loadCatalog = async () => {
-  const [products, categories] = await Promise.all([
-    readAll<Product>("/api/products", async (path) => (await apiFetch<ProductListResponse>(path)).data),
-    readAll<Category>("/api/categories", async (path) => (await apiFetch<CategoryListResponse>(path)).data)
-  ]);
-  // The file holds the owner's own prices, so saving it back after a sale does not make the sale permanent.
-  return { products: products.map(withOwnPrices), categories };
-};
 
 const count = (number: number, one: string, many = `${one}s`) => `${number} ${number === 1 ? one : many}`;
 const badges: Record<FileRow["action"], [label: string, colours: string]> = {

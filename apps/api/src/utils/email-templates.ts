@@ -66,6 +66,13 @@ export const passwordResetEmail = ({
   };
 };
 
+/** About somebody's own sign-in, without anything secret in it. */
+export const accountNoticeEmail = ({ title, text }: { title: string; text: string }) => ({
+  subject: title,
+  html: wrapHtml(title, `<p>${escapeHtml(text)}</p><p>Sign in at <a href="${env.adminUrl}/login">${env.adminUrl}/login</a>.</p>`),
+  text: `${text}\n\nSign in at ${env.adminUrl}/login`
+});
+
 export const customerPasswordResetEmail = ({ storeName, url, minutes }: { storeName: string; url: string; minutes: number }) => ({
   subject: `Reset your ${storeName} password`,
   html: wrapHtml("Reset your password", `

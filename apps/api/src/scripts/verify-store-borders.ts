@@ -5,9 +5,11 @@
  *
  *   pnpm --filter @shoppilot/api run verify borders
  */
+import { createECDH } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { connectDatabase, disconnectDatabase } from "../config/database.js";
 import { tenantContextStorage } from "../context/tenant-context.js";
+import { AdminSessionModel } from "../models/adminSession.model.js";
 import { CartModel } from "../models/cart.model.js";
 import { StockRequestModel } from "../models/stockRequest.model.js";
 import { StoreModel } from "../models/store.model.js";
@@ -76,7 +78,7 @@ const run = async () => {
     // Also names the other store as the owner of each record, which must be ignored.
     const add = async (path: string, body: Record<string, unknown>, signedIn = true) => {
       const answer = await a.call("POST", path, { ...body, storeId: b.store.id }, signedIn);
-      if (answer.status !== 201) throw new Error(`FAILED: could not prepare ${path}: ${answer.status} ${answer.text.slice(0, 300)}`);
+      if (answer.status >= 300) throw new Error(`FAILED: could not prepare ${path}: ${answer.status} ${answer.text.slice(0, 300)}`);
       return idIn(answer);
     };
 
@@ -140,6 +142,11 @@ const run = async () => {
     await a.call("POST", "/api/cart/contact", { customerName: secret, customerPhone: person.customerPhone });
     await CartModel.collection.updateOne({ storeId: a.store._id }, { $set: { updatedAt: new Date(Date.now() - 2 * 60 * 60 * 1000), "contact.phone": "0309 9999999" } });
     ids["left-bags"] = String((await CartModel.collection.findOne({ storeId: a.store._id }))?._id);
+    // A phone that hears about nothing, so this check rings nowhere.
+    const phoneKey = createECDH("prime256v1");
+    phoneKey.generateKeys();
+    ids["push/devices"] = await add("/api/push/devices", { endpoint: "https://fcm.googleapis.com/fcm/send/verify", p256dh: phoneKey.getPublicKey().toString("base64url"), auth: "c2l4dGVlbiBieXRlcyBvaw", name: secret, kinds: [] });
+    ids["auth/sessions"] = String((await AdminSessionModel.create({ user: a.owner._id, storeId: a.store._id, device: secret }))._id);
     // Its id is an order.
     ids["day-messages"] = ids.orders;
     await UserModel.collection.updateOne({ _id: a.owner._id }, { $set: { name: secret } });
@@ -149,7 +156,7 @@ const run = async () => {
     assert(leakedIn.flatMap(([, records]) => records).length === 1, "naming another store in a request puts nothing into it");
     assert(owned.filter(([, records]) => records.length).length >= 18, "the first store has a record of every kind");
     // Searches by the email and code, because an answer may repeat the searched word itself.
-    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "offers", "left-bags", "day-messages", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
+    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "offers", "left-bags", "day-messages", "push/devices", "auth/safety", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
     const readable = async (store: typeof a) => {
       const answers = await Promise.all(listPaths.map((path) => store.call("GET", `/api/${path}`)));
       return listPaths.filter((_path, index) => answers[index]!.status !== 200 || answers[index]!.text.includes(secret));
@@ -183,8 +190,8 @@ const run = async () => {
       // Without its category, because that belongs to the first store too and would be refused before the product is looked up.
       const { category: _category, ...own } = bodies[name] ?? {};
       const isWholeRecord = path.endsWith("/:id") && Boolean(bodies[name]);
-      // This address refuses fields it does not know, before it looks for the person.
-      const sent = name === "team" ? { isActive: false } : { ...(isWholeRecord ? own : extra), ...(statusOf[name] ? { status: statusOf[name] } : {}), ...(path.endsWith("/came-back") ? { reason: "refused" } : {}), ...(name === "day-messages" ? { kind: "review" } : {}) };
+      // These refuse fields they do not know, before they look for the record.
+      const sent = name === "team" ? { isActive: false } : name === "push/devices" ? { kinds: ["order"] } : { ...(isWholeRecord ? own : extra), ...(statusOf[name] ? { status: statusOf[name] } : {}), ...(path.endsWith("/came-back") ? { reason: "refused" } : {}), ...(name === "day-messages" ? { kind: "review" } : {}) };
       const answer = await b.call(method, url, sent);
       tried += 1;
       if (answer.text.includes(secret)) problems.push(`${method} ${path} showed the other store's words`);
