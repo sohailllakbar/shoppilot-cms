@@ -1,4 +1,5 @@
 import type { Order } from "../orders/types";
+import type { ReturnRequest } from "../returns/types";
 
 /** Somebody who bought here, or has an account. */
 export type Customer = {
@@ -28,7 +29,7 @@ export type CustomerListResponse = {
 export type CustomerResponse = {
   customer: Customer & { notes: string };
   orders: Order[];
-  returns: Array<{ _id: string; requestNumber: string; requestType: string; requestStatus: string; createdAt: string }>;
+  returns: Array<Pick<ReturnRequest, "_id" | "requestNumber" | "requestType" | "requestStatus" | "refundStatus" | "returnStatus" | "approvedRefundAmount" | "createdAt">>;
   reviews: Array<{ _id: string; rating: number; title?: string; comment?: string; status: string; createdAt: string }>;
   messages: Array<{ _id: string; subject: string; message: string; status: string; createdAt: string }>;
 };

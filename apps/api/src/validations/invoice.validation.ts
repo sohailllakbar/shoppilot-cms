@@ -67,6 +67,7 @@ export const listInvoicesSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
     search: z.string().trim().max(120).optional(),
+    folder: z.enum(["unpaid", "paid", "cancelled"]).optional(),
     invoiceStatus: z.enum(invoiceStatuses).optional(),
     paymentStatus: z.enum(invoicePaymentStatuses).optional(),
     paymentMethod: z.enum(invoicePaymentMethods).optional(),

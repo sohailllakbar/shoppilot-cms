@@ -144,7 +144,7 @@ export const getCustomerByEmail = async (address: string) => {
     OrderModel.aggregate<Person>(people(email)),
     CustomerProfileModel.findOne({ email }).select("phone tags internalNotes").lean(),
     OrderModel.find({ ...notTestOrderFilter, customerEmail: email }).sort({ createdAt: -1 }).limit(mostOrders).lean(),
-    ReturnRequestModel.find({ customerEmail: email }).sort({ createdAt: -1 }).limit(10).select("requestNumber requestType requestStatus createdAt").lean(),
+    ReturnRequestModel.find({ customerEmail: email }).sort({ createdAt: -1 }).limit(10).select("requestNumber requestType requestStatus refundStatus returnStatus approvedRefundAmount createdAt").lean(),
     ReviewModel.find({ customerEmail: email }).sort({ createdAt: -1 }).limit(10).select("rating title comment status createdAt").lean(),
     ContactMessageModel.find({ email }).sort({ createdAt: -1 }).limit(10).select("subject message status createdAt").lean()
   ]);

@@ -11,6 +11,7 @@ import { useData } from "../../lib/useData";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
 import { orderNumber, statusName, statusTone, when } from "../../orders/steps";
 import { itemLine } from "../../orders/whatsappMessage";
+import { returnState, wishText } from "../../returns/returnText";
 import { greeting, ordersText } from "../customerText";
 import type { CustomerResponse } from "../types";
 import { CustomerNotes } from "./CustomerNotes";
@@ -26,7 +27,6 @@ export default function CustomerPage() {
 }
 
 const contact = "inline-flex min-h-12 items-center justify-center rounded-xl border px-5 text-sm font-semibold transition";
-const words = (value: string) => value.replaceAll("_", " ").replace(/^./, (letter) => letter.toUpperCase());
 
 function CustomerDetail() {
   const email = decodeURIComponent(useParams<{ email: string }>().email);
@@ -75,7 +75,7 @@ function CustomerDetail() {
 
               {answer.returns.length ? (
                 <Panel title="Sent back" link={["Returns", "/returns"]}>
-                  <ul className="divide-y divide-zinc-800">{answer.returns.map((each) => <ListRow key={each._id} href={`/returns/${each._id}`} title={words(each.requestType)} text={`${when(each.createdAt)} · ${each.requestNumber}`} end={words(each.requestStatus)} />)}</ul>
+                  <ul className="divide-y divide-zinc-800">{answer.returns.map((each) => <ListRow key={each._id} href={`/returns/${each._id}`} title={wishText(each.requestType)} text={`${when(each.createdAt)} · ${each.requestNumber}`} end={<span className={returnState(each).tone}>{returnState(each).text}</span>} />)}</ul>
                 </Panel>
               ) : null}
               {answer.messages.length ? (

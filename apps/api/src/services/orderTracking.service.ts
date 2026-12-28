@@ -106,7 +106,7 @@ export const requestReturn = async (input: RequestReturnInput) => {
       condition: "unknown" as const,
       requestedRefundAmount: refund,
       approvedRefundAmount: 0,
-      snapshot: {}
+      snapshot: { image: line.image ?? "" }
     };
   });
 

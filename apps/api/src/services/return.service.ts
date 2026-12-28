@@ -8,6 +8,7 @@ import { ApiError } from "../utils/api-error.js";
 import { nextDocumentNumber, saveWithNumber } from "../utils/document-number.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
+import { phonePattern } from "../utils/phone-search.js";
 import { releaseProductStock } from "../utils/stock.js";
 import { sendReturnDecision } from "./orderEmail.service.js";
 import { markPaymentAsRefunded } from "./payment.service.js";
@@ -129,10 +130,23 @@ export const createReturnRequest = async (input: CreateReturnRequestInput, userI
   return request;
 };
 
+/** What the owner still has to do: answer it, wait for the parcel or give money back, or nothing any more. */
+const folders: Record<NonNullable<ListReturnRequestsQuery["folder"]>, ReturnRequest["requestStatus"][]> = {
+  open: ["pending", "under_review"],
+  waiting: ["approved", "item_received", "refund_processing"],
+  finished: ["rejected", "refunded", "completed", "cancelled", "closed"]
+};
+
+const countFolders = async () => {
+  const [open, waiting, finished] = await Promise.all([folders.open, folders.waiting, folders.finished].map((statuses) => ReturnRequestModel.countDocuments({ requestStatus: { $in: statuses } })));
+  return { open, waiting, finished };
+};
+
 const buildFilter = (query: ListReturnRequestsQuery): QueryFilter<ReturnRequest> => {
   const filter: QueryFilter<ReturnRequest> = {};
   if (query.requestType) filter.requestType = query.requestType;
   if (query.requestStatus) filter.requestStatus = query.requestStatus;
+  else if (query.folder) filter.requestStatus = { $in: folders[query.folder] };
   if (query.refundStatus) filter.refundStatus = query.refundStatus;
   if (query.returnStatus) filter.returnStatus = query.returnStatus;
   if (query.reason) filter.reason = query.reason;
@@ -143,7 +157,7 @@ const buildFilter = (query: ListReturnRequestsQuery): QueryFilter<ReturnRequest>
   if (query.minAmount || query.maxAmount) filter.requestedRefundAmount = { ...(query.minAmount ? { $gte: query.minAmount } : {}), ...(query.maxAmount ? { $lte: query.maxAmount } : {}) };
   if (query.search) {
     const pattern = new RegExp(escapeRegex(query.search), "i");
-    filter.$or = [{ requestNumber: pattern }, { customerName: pattern }, { customerEmail: pattern }, { customerPhone: pattern }, { reasonDetails: pattern }, { customerNotes: pattern }, { adminNotes: pattern }, { refundReference: pattern }];
+    filter.$or = [{ requestNumber: pattern }, { customerName: pattern }, { customerEmail: pattern }, { customerPhone: phonePattern(query.search) ?? pattern }, { reasonDetails: pattern }, { customerNotes: pattern }, { adminNotes: pattern }, { refundReference: pattern }];
   }
   return filter;
 };
@@ -170,12 +184,13 @@ export const listReturnRequests = async (query: ListReturnRequestsQuery) => {
   const filter = buildFilter(query);
   const skip = (query.page - 1) * query.limit;
   const sort: Record<string, SortOrder> = { [query.sortBy]: query.sortOrder === "asc" ? 1 : -1 };
-  const [requests, total, summary] = await Promise.all([
+  const [requests, total, summary, folderCounts] = await Promise.all([
     ReturnRequestModel.find(filter).sort(sort).skip(skip).limit(query.limit),
     ReturnRequestModel.countDocuments(filter),
-    getSummary(filter)
+    getSummary(filter),
+    countFolders()
   ]);
-  return { requests, pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) }, summary };
+  return { requests, pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) }, summary, folders: folderCounts };
 };
 
 export const getReturnRequestById = (id: string) => getRequestOrThrow(id);
@@ -297,7 +312,7 @@ const refundOnPayment = async (request: HydratedDocument<ReturnRequest>, amount:
 
 export const markRefundProcessed = async (id: string, input: MarkReturnRefundedInput, userId: string) => {
   const request = await getRequestOrThrow(id);
-  if (!["approved", "refund_processing"].includes(request.requestStatus)) throw new ApiError(400, "Request must be approved before refund is processed");
+  if (!["approved", "item_received", "refund_processing"].includes(request.requestStatus)) throw new ApiError(400, "Request must be approved before refund is processed");
   if (input.refundedAmount > request.approvedRefundAmount) throw new ApiError(400, "Refunded amount cannot exceed approved refund amount");
   const oldRequest = snapshotReturnRequest(request);
   const newlyRefunded = roundMoney(input.refundedAmount - request.refundedAmount);

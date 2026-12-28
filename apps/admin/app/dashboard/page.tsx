@@ -8,6 +8,7 @@ import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
 import type { ContactMessagesSummary } from "../contact/types";
+import type { ReturnRequestListResponse } from "../returns/types";
 import { apiFetch } from "../lib/api";
 import { getStoredUser } from "../lib/auth";
 import { useData } from "../lib/useData";
@@ -48,6 +49,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
   const orders = useData<OrderSummaryResponse>("/api/orders/summary", 60);
   const latest = useData<OrderListResponse>("/api/orders?page=1&limit=5", 60);
   const messages = useData<{ summary: ContactMessagesSummary }>("/api/contact/messages?page=1&limit=1", 60);
+  const returns = useData<ReturnRequestListResponse>("/api/returns?page=1&limit=1", 60);
   const reviews = useData<{ summary: { pending: number } }>(seesSales ? "/api/reviews?page=1&limit=1" : null);
   const products = useData<ProductAnalytics>(seesSales ? "/api/analytics/products?lowStockThreshold=5" : null);
   const setup = useData<OnboardingStatus>(seesSales ? "/api/analytics/onboarding" : null);
@@ -75,6 +77,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
   const processing = summary?.processingOrders ?? 0;
   const unpaid = summary?.deliveredUnpaidOrders ?? 0;
   const toAnswer = messages.data?.summary.open ?? 0;
+  const toDecide = returns.data?.folders.open ?? 0;
   const waiting = reviews.data?.summary.pending ?? 0;
   const soldOut = products.data?.outOfStockProducts ?? 0;
   const tasks: Task[] = [
@@ -83,6 +86,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
     { count: processing, text: countOf(processing, "order to send", "orders to send"), hint: "Give it to the courier.", href: "/orders?status=processing" },
     { count: unpaid, text: countOf(unpaid, "delivered order not marked as paid", "delivered orders not marked as paid"), hint: `Did you receive ${formatMoney(summary?.deliveredUnpaidValue)}?`, href: "/orders?status=delivered&payment=outstanding" },
     { count: toAnswer, text: countOf(toAnswer, "message to answer", "messages to answer"), hint: "Customers wait for your answer.", href: "/contact" },
+    { count: toDecide, text: countOf(toDecide, "return to answer", "returns to answer"), hint: "Somebody wants to send something back.", href: "/returns" },
     { count: waiting, text: countOf(waiting, "review to check", "reviews to check"), hint: "Show it in your store or hide it.", href: "/reviews?status=pending" },
     { count: soldOut, text: countOf(soldOut, "product is sold out", "products are sold out"), hint: "Add stock, so customers can buy again.", href: "/inventory?show=out" }
   ].filter((task) => task.count > 0);

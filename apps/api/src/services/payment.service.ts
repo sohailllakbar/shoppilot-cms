@@ -8,6 +8,7 @@ import { ApiError } from "../utils/api-error.js";
 import { escapeRegex } from "../utils/search.js";
 import { nextDocumentNumber, saveWithNumber } from "../utils/document-number.js";
 import { roundMoney } from "../utils/money.js";
+import { phonePattern } from "../utils/phone-search.js";
 import type {
   CreatePaymentInput,
   DeletePaymentQuery,
@@ -202,9 +203,23 @@ export const createPaymentTransaction = async (input: CreatePaymentInput, userId
   return payment;
 };
 
+/** Is the money there? What the owner has to look at first is "check". */
+const folders: Record<NonNullable<ListPaymentsQuery["folder"]>, PaymentTransaction["paymentStatus"][]> = {
+  check: ["pending", "authorized"],
+  received: ["paid", "verified"],
+  returned: ["refunded", "partially_refunded"],
+  failed: ["failed", "cancelled"]
+};
+
+const countFolders = async () => {
+  const [check, received, returned, failed] = await Promise.all([folders.check, folders.received, folders.returned, folders.failed].map((statuses) => PaymentTransactionModel.countDocuments({ paymentStatus: { $in: statuses } })));
+  return { check, received, returned, failed };
+};
+
 const buildFilter = (query: ListPaymentsQuery): QueryFilter<PaymentTransaction> => {
   const filter: QueryFilter<PaymentTransaction> = {};
   if (query.paymentStatus) filter.paymentStatus = query.paymentStatus;
+  else if (query.folder) filter.paymentStatus = { $in: folders[query.folder] };
   if (query.paymentMethod) filter.paymentMethod = query.paymentMethod;
   if (query.paymentProvider) filter.paymentProvider = query.paymentProvider;
   if (query.customerEmail) filter.customerEmail = query.customerEmail;
@@ -218,7 +233,7 @@ const buildFilter = (query: ListPaymentsQuery): QueryFilter<PaymentTransaction> 
       { transactionNumber: pattern },
       { customerName: pattern },
       { customerEmail: pattern },
-      { customerPhone: pattern },
+      { customerPhone: phonePattern(query.search) ?? pattern },
       { paymentReference: pattern },
       { gatewayTransactionId: pattern },
       { notes: pattern },
@@ -249,12 +264,13 @@ export const listPaymentTransactions = async (query: ListPaymentsQuery) => {
   const filter = buildFilter(query);
   const skip = (query.page - 1) * query.limit;
   const sort: Record<string, SortOrder> = { [query.sortBy]: query.sortOrder === "asc" ? 1 : -1 };
-  const [payments, total, summary] = await Promise.all([
+  const [payments, total, summary, folderCounts] = await Promise.all([
     PaymentTransactionModel.find(filter).sort(sort).skip(skip).limit(query.limit),
     PaymentTransactionModel.countDocuments(filter),
-    getListSummary(filter)
+    getListSummary(filter),
+    countFolders()
   ]);
-  return { payments, pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) }, summary };
+  return { payments, pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) }, summary, folders: folderCounts };
 };
 
 export const getPaymentTransactionById = (id: string) => getPaymentOrThrow(id);
