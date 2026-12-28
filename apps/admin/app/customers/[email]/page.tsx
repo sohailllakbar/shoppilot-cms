@@ -35,7 +35,8 @@ function CustomerDetail() {
   const store = useStoreSettings();
   const { data, error, mutate } = useData<CustomerResponse>(`/api/customers/email/${encodeURIComponent(email)}`);
   // While another person loads, the last one must not be shown under their address.
-  const answer = data?.customer.email === email.toLowerCase() ? data : null;
+  const isAsked = data && (data.customer.key === email.toLowerCase() || (/^\d+$/.test(email) && data.customer.phone.replace(/\D/g, "").endsWith(email)));
+  const answer = isAsked ? data : null;
   const customer = answer?.customer;
   const whatsapp = customer && store ? whatsappLink(customer.phone, { currency: store.currency, text: greeting(customer.name, store.storeName) }) : "";
   const phone = customer?.phone.replace(/[^\d+]/g, "");
@@ -53,7 +54,7 @@ function CustomerDetail() {
               <div className="grid gap-2 sm:flex sm:flex-wrap">
                 {whatsapp ? <a href={whatsapp} target="_blank" rel="noopener noreferrer" className={`${contact} border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/10`}>Write on WhatsApp</a> : null}
                 {phone ? <a href={`tel:${phone}`} className={`${contact} border-zinc-700 text-zinc-200 hover:border-zinc-500 hover:bg-zinc-900`}>Call {customer.phone}</a> : null}
-                <a href={`mailto:${customer.email}`} className={`${contact} break-all border-zinc-700 text-zinc-200 hover:border-zinc-500 hover:bg-zinc-900`}>{customer.email}</a>
+                {customer.email ? <a href={`mailto:${customer.email}`} className={`${contact} break-all border-zinc-700 text-zinc-200 hover:border-zinc-500 hover:bg-zinc-900`}>{customer.email}</a> : null}
               </div>
 
               <Panel title="What they bought">

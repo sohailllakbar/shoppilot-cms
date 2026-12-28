@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { invoicePaymentMethods, invoicePaymentStatuses, invoiceStatuses } from "../models/invoice.model.js";
-import { paginationQuerySchema } from "../validators/common.validation.js";
+import { emailOrNothing, paginationQuerySchema } from "../validators/common.validation.js";
 
 const objectIdRegex = /^[a-f\d]{24}$/i;
 const optionalObjectId = (message: string) => z.string().trim().regex(objectIdRegex, message).nullable().optional();
@@ -38,7 +38,7 @@ export const createInvoiceSchema = z.object({
     customerId: optionalObjectId("Invalid customer ID"),
     userId: optionalObjectId("Invalid user ID"),
     customerName: z.string({ required_error: "Customer name is required" }).trim().min(2),
-    customerEmail: z.string({ required_error: "Valid customer email is required" }).trim().email("Valid customer email is required").transform((email) => email.toLowerCase()),
+    customerEmail: emailOrNothing,
     customerPhone: z.string().trim().optional().default(""),
     billingAddress: addressSchema,
     shippingAddress: addressSchema.nullable().optional().default(null),
@@ -91,7 +91,7 @@ export const updateInvoiceSchema = z.object({
   params: invoiceIdSchema.shape.params,
   body: z.object({
     customerName: z.string().trim().min(2).optional(),
-    customerEmail: z.string().trim().email("Valid customer email is required").transform((email) => email.toLowerCase()).optional(),
+    customerEmail: emailOrNothing.optional(),
     customerPhone: z.string().trim().optional(),
     billingAddress: addressSchema.optional(),
     shippingAddress: addressSchema.nullable().optional(),

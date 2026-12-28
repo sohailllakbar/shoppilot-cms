@@ -63,7 +63,6 @@ const personOf = async (phone: string) => {
   return before?.customerEmail || before?.person || key;
 };
 
-const isSameTicket = (error: unknown) => (error as { code?: number } | null)?.code === 11000 && JSON.stringify((error as { keyPattern?: object }).keyPattern ?? {}).includes("ticket");
 
 export const takeOrderByHand = async (input: TakeByHandInput, { userId, staffTier }: Staff) => {
   const isCounter = input.from === "counter";
@@ -95,8 +94,8 @@ export const takeOrderByHand = async (input: TakeByHandInput, { userId, staffTie
       );
     });
   } catch (error) {
-    // Two taps at the same moment: the other one was quicker.
-    const twin = isSameTicket(error) ? await findTicket() : null;
+    // Two taps at the same moment: the other one was quicker, and may have taken the last piece for this very order.
+    const twin = await findTicket();
     if (twin) return twin;
     throw error;
   } finally {

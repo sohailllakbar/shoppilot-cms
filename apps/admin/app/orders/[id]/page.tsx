@@ -17,7 +17,7 @@ import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { getStoredUser } from "../../lib/auth";
 import { refreshData, useData } from "../../lib/useData";
 import { useMoney } from "../../lib/useMoney";
-import { orderNumber, when } from "../steps";
+import { cameFrom, orderNumber, when } from "../steps";
 import type { Order, OrderDetailResponse } from "../types";
 import { OrderCustomer } from "./OrderCustomer";
 import { OrderPayment } from "./OrderPayment";
@@ -97,7 +97,7 @@ function OrderDetail() {
           </div>
         ) : undefined}
       >
-        {order ? `${when(order.createdAt)} · ${order.customerName} · ${formatMoney(order.totalAmount)}` : null}
+        {order ? [when(order.createdAt), order.customerName, formatMoney(order.totalAmount), cameFrom(order) === order.customerName ? "" : cameFrom(order)].filter(Boolean).join(" · ") : null}
       </PageHead>
 
       <ListState error={error} problem="This order could not load. Please try again." onRetry={() => void mutate()} isLoading={!order} isEmpty={false} empty={null}>

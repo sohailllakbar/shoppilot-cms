@@ -8,10 +8,8 @@ import { Panel } from "../../dashboard/Panel";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { useMoney } from "../../lib/useMoney";
 import type { PaymentTransaction } from "../../payments/types";
-import { isMoneyMissing, paymentText } from "../steps";
+import { isMoneyMissing, methodName, paymentText } from "../steps";
 import type { Order, OrderDetailResponse } from "../types";
-
-const methodName = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card" };
 
 /** What the customer pays, and whether the money is there. */
 export function OrderPayment({ order, mayMoney, onSaved }: { order: Order; mayMoney: boolean; onSaved: (order: Order) => void }) {

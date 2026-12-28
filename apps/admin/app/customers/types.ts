@@ -3,6 +3,9 @@ import type { ReturnRequest } from "../returns/types";
 
 /** Somebody who bought here, or has an account. */
 export type Customer = {
+  /** The email, or the digits of the phone for somebody who never gave one. */
+  key: string;
+  /** Empty when nobody asked for it. */
   email: string;
   name: string;
   phone: string;

@@ -8,7 +8,7 @@ import { SmallPhoto } from "../components/SmallPhoto";
 import { getApiErrorMessage } from "../lib/api";
 import { useMoney, useStoreSettings } from "../lib/useMoney";
 import { askForMoney, saveStep } from "./saveStep";
-import { nextStep, orderNumber, paymentText, statusName, statusTone, when } from "./steps";
+import { cameFrom, nextStep, orderNumber, paymentText, statusName, statusTone, when } from "./steps";
 import { TrackingForm } from "./TrackingForm";
 import type { Order, Tracking } from "./types";
 import { itemLine, orderWhatsappMessage } from "./whatsappMessage";
@@ -76,7 +76,7 @@ export function OrderRow({ order, may, isChosen, onChoose, onSaved, onSeen }: Or
         </span>
         <div className="min-w-0">
           <Link href={`/orders/${order._id}`} className="flex min-h-11 items-center font-semibold leading-6 text-strong underline-offset-4 hover:underline"><span className="min-w-0 break-words">{order.customerName || order.customerEmail || "Customer"}</span></Link>
-          <p className="text-sm leading-6 text-zinc-400"><span className="whitespace-nowrap">{number}</span> · <span className="whitespace-nowrap">{when(order.createdAt)}</span></p>
+          <p className="text-sm leading-6 text-zinc-400"><span className="whitespace-nowrap">{number}</span> · <span className="whitespace-nowrap">{when(order.createdAt)}</span>{cameFrom(order, true) ? <> · <span className="whitespace-nowrap text-zinc-300">{cameFrom(order, true)}</span></> : null}</p>
           <p className="line-clamp-2 break-words text-sm leading-6 text-zinc-300">{order.items.map(itemLine).join(", ")}</p>
           {order.gift ? <p className="text-sm leading-6 text-violet-300">Gift{order.gift.isWrapped ? ", to wrap" : ""}{order.gift.message ? ", with a card" : ""}</p> : null}
           {order.deliveryNote ? <p className="line-clamp-1 text-sm leading-6 text-amber-200">Note: {order.deliveryNote}</p> : null}

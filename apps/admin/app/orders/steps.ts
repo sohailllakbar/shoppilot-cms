@@ -1,10 +1,20 @@
-import type { Order, OrderStatus } from "./types";
+import type { Order, OrderSource, OrderStatus, PaymentMethod } from "./types";
 
 export const orderNumber = (order: Pick<Order, "_id">) => `ORD-${order._id.slice(-6).toUpperCase()}`;
 
 /** The words for where an order is. They say what is left to do, not what a computer calls it. */
 export const statusName: Record<OrderStatus, string> = { pending: "New", confirmed: "To pack", processing: "To send", shipped: "On its way", delivered: "Delivered", cancelled: "Cancelled" };
 export const statusTone: Record<OrderStatus, string> = { pending: "text-amber-300", confirmed: "text-sky-300", processing: "text-sky-300", shipped: "text-violet-300", delivered: "text-emerald-300", cancelled: "text-zinc-400" };
+export const methodName: Record<PaymentMethod, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card", cash: "Cash" };
+const sourceName: Partial<Record<OrderSource, string>> = { whatsapp: "WhatsApp", phone: "Phone call", social: "Message", counter: "At the counter" };
+/** "WhatsApp, written down by Sami". Empty for an order from the store. */
+export const cameFrom = ({ source, takenBy }: Pick<Order, "source" | "takenBy">, isShort = false) => {
+  const name = source ? sourceName[source] : "";
+  return name && !isShort && takenBy?.name ? `${name}, written down by ${takenBy.name}` : name ?? "";
+};
+/** Under which address the customer list has the person of an order. Empty for a sale to nobody the shop knows. */
+export const personOf = ({ customerEmail, person }: Pick<Order, "customerEmail" | "person">) => person || customerEmail;
+
 /** The road of an order. A cancelled one has left it. */
 export const road: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", "delivered"];
 

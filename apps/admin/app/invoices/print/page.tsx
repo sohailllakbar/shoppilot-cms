@@ -72,7 +72,7 @@ function PrintInvoice() {
               <p className="break-words">{invoice.customerName}</p>
               {place.map((line) => <p key={line} className="whitespace-pre-wrap break-words">{line}</p>)}
               <p className="break-words">{invoice.customerPhone}</p>
-              <p className="break-words">{invoice.customerEmail}</p>
+              {invoice.customerEmail ? <p className="break-words">{invoice.customerEmail}</p> : null}
             </section>
 
             <table className="mt-8 w-full border-collapse text-left">

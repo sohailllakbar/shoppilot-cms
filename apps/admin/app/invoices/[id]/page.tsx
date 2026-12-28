@@ -11,7 +11,7 @@ import { AuthGuard } from "../../components/AuthGuard";
 import { ListPage, ListState, PageHead, primaryButton } from "../../components/listParts";
 import { NotesBox } from "../../components/NotesBox";
 import { Area, Input, RowButton } from "../../components/simpleForm";
-import { customerAddress } from "../../customers/customerText";
+import { addressOf } from "../../customers/customerText";
 import { ListRow, Panel } from "../../dashboard/Panel";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { getStoredUser } from "../../lib/auth";
@@ -111,7 +111,7 @@ function InvoiceDetail() {
               <Panel title="It belongs to">
                 <ul className="divide-y divide-zinc-800">
                   {invoice.orderId ? <ListRow href={`/orders/${invoice.orderId}`} title="The order" text="Write down there when the money comes. The invoice follows." end="See it" /> : null}
-                  <ListRow href={customerAddress(invoice.customerEmail)} title={invoice.customerName} text={invoice.customerEmail} end="See more" />
+                  <ListRow href={addressOf(invoice) || undefined} title={invoice.customerName} text={invoice.customerEmail || invoice.customerPhone} end={addressOf(invoice) ? "See more" : null} />
                 </ul>
               </Panel>
               {mayChange ? <NotesBox key={invoice._id} value={invoice.internalNotes} placeholder="Sent again on Monday." isBusy={isBusy} onSave={(internalNotes) => send("", { internalNotes }, "Saved.")} /> : null}

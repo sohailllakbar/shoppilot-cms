@@ -4,7 +4,11 @@ export type OrderStatus = "pending" | "confirmed" | "processing" | "shipped" | "
 
 export type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
 
-export type PaymentMethod = "cash_on_delivery" | "bank_transfer" | "card";
+/** "cash" is money over the counter. */
+export type PaymentMethod = "cash_on_delivery" | "bank_transfer" | "card" | "cash";
+
+/** Where an order came from. Older orders have none, which means the store. */
+export type OrderSource = "website" | "admin" | "whatsapp" | "phone" | "social" | "counter";
 
 /** What the customer needs to follow the parcel. */
 export type Tracking = { courier?: string; number?: string; url?: string };
@@ -24,9 +28,15 @@ export type OrderItem = {
 export type Order = {
   _id: string;
   customerName: string;
+  /** Empty when nobody asked for one, on an order somebody in the shop wrote down. */
   customerEmail: string;
   customerPhone: string;
   shippingAddress: string;
+  source?: OrderSource;
+  /** Who wrote it down, when it did not come from the store. */
+  takenBy?: { name: string } | null;
+  /** Under which address the customer list has somebody without an email. */
+  person?: string;
   /** What the shopper wrote for the courier. Missing on older orders. */
   deliveryNote?: string;
   items: OrderItem[];

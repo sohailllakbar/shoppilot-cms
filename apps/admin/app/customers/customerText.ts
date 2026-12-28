@@ -1,6 +1,14 @@
 import type { Customer } from "./types";
 
-export const customerAddress = (email: string) => `/customers/${encodeURIComponent(email)}`;
+/** The page of a customer: by the email, or by the digits of the phone. */
+export const customerAddress = ({ key }: Pick<Customer, "key">) => `/customers/${encodeURIComponent(key)}`;
+
+/** The same from a record that only knows how to reach them. Empty for a sale to nobody the shop knows. */
+export const addressOf = ({ customerEmail, customerPhone }: { customerEmail: string; customerPhone: string }) => {
+  const digits = customerPhone.replace(/\D/g, "").slice(-10);
+  const key = customerEmail || (digits.length >= 7 ? digits : "");
+  return key ? customerAddress({ key }) : "";
+};
 
 /** "3 orders, 1 still open" */
 export const ordersText = ({ orders, open, cancelled }: Pick<Customer, "orders" | "open" | "cancelled">) =>

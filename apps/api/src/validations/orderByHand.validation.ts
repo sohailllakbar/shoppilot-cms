@@ -1,12 +1,13 @@
 import { z } from "zod";
 import { paymentMethods } from "../models/order.model.js";
 import { comparablePhone } from "../utils/phone-search.js";
+import { emailOrNothing } from "../validators/common.validation.js";
 import { cartItemSchema } from "./cart.validation.js";
 
 /** Where an order by hand came from. "counter": paid and taken along, there is no parcel. */
 export const handChannels = ["whatsapp", "phone", "social", "counter"] as const;
 
-const emailSchema = z.string().trim().toLowerCase().max(200).email("Please check the email address").or(z.literal("")).optional().default("");
+const emailSchema = emailOrNothing.optional().default("");
 
 const askedSchema = z.object({
   from: z.enum(handChannels, { required_error: "Please say where the order came from", invalid_type_error: "Please say where the order came from" }),

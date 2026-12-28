@@ -114,7 +114,7 @@ export default function OrderSuccessPage() {
   );
 }
 
-const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card" };
+const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card", cash: "Cash" };
 
 function Amount({ label, value }: { label: string; value: string }) {
   return (

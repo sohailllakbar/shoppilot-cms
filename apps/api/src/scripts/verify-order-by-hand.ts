@@ -56,6 +56,7 @@ const run = async () => {
       const send = async <T>(method: string, path: string, body?: unknown, user: { id: string } = owner) => {
         const response = await fetch(`${API_BASE_URL}/api/orders/by-hand${path}`, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${tokenOf(user)}` }, body: body ? JSON.stringify(body) : undefined });
         const answer = (await response.json()) as { message?: string; data?: T };
+        if (response.status >= 400) console.log(`  ${method} ${path || "/"}: ${response.status} ${answer.message ?? ""}`);
         return { status: response.status, message: answer.message ?? "", data: answer.data as T };
       };
       const stockOf = async (id: unknown) => (await ProductModel.findById(id).lean())!;

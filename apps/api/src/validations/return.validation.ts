@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { returnItemConditions, returnReasons, returnRefundMethods, returnRefundStatuses, returnItemStatuses, returnRequestStatuses, returnRequestTypes } from "../models/returnRequest.model.js";
-import { paginationQuerySchema } from "../validators/common.validation.js";
+import { emailOrNothing, paginationQuerySchema } from "../validators/common.validation.js";
 
 const objectIdRegex = /^[a-f\d]{24}$/i;
 const optionalObjectId = (message: string) => z.string().trim().regex(objectIdRegex, message).nullable().optional();
@@ -36,7 +36,7 @@ export const createReturnRequestSchema = z.object({
     customerId: optionalObjectId("Invalid customer ID"),
     userId: optionalObjectId("Invalid user ID"),
     customerName: z.string({ required_error: "Customer name is required" }).trim().min(2),
-    customerEmail: z.string({ required_error: "Valid customer email is required" }).trim().email("Valid customer email is required").transform((email) => email.toLowerCase()),
+    customerEmail: emailOrNothing,
     customerPhone: z.string().trim().optional().default(""),
     requestType: z.enum(returnRequestTypes, { required_error: "Request type is required" }),
     reason: z.enum(returnReasons, { required_error: "Reason is required" }),

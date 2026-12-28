@@ -9,7 +9,7 @@ import { AuthGuard } from "../../components/AuthGuard";
 import { ListPage, ListState, PageHead, primaryButton } from "../../components/listParts";
 import { NotesBox } from "../../components/NotesBox";
 import { Input, RowButton } from "../../components/simpleForm";
-import { customerAddress } from "../../customers/customerText";
+import { addressOf } from "../../customers/customerText";
 import { ListRow, Panel } from "../../dashboard/Panel";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { getStoredUser } from "../../lib/auth";
@@ -103,7 +103,7 @@ function PaymentDetail() {
                 <ul className="divide-y divide-zinc-800">
                   {payment.orderId ? <ListRow href={`/orders/${payment.orderId}`} title="The order" text={`ORD-${payment.orderId.slice(-6).toUpperCase()}`} end="See it" /> : null}
                   {payment.invoiceId ? <ListRow href={`/invoices/${payment.invoiceId}`} title="The invoice" text="" end="See it" /> : null}
-                  <ListRow href={customerAddress(payment.customerEmail)} title={payment.customerName || "The customer"} text={payment.customerEmail} end="See more" />
+                  <ListRow href={addressOf(payment) || undefined} title={payment.customerName || "The customer"} text={payment.customerEmail || payment.customerPhone} end={addressOf(payment) ? "See more" : null} />
                 </ul>
               </Panel>
               {mayChange ? <NotesBox key={payment._id} value={payment.internalNotes || payment.notes} placeholder="Paid by the brother, from his own account." isBusy={isBusy} onSave={(internalNotes) => send("", { internalNotes }, "Saved.")} /> : null}

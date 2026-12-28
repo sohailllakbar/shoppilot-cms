@@ -53,7 +53,7 @@ type OrderItem = {
 type CustomerOrder = {
   _id: string;
   status: "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled";
-  paymentMethod: "cash_on_delivery" | "bank_transfer" | "card";
+  paymentMethod: "cash_on_delivery" | "bank_transfer" | "card" | "cash";
   paymentStatus: "unpaid" | "paid" | "failed" | "refunded";
   totalAmount: number;
   subtotal: number;
@@ -87,7 +87,8 @@ const emptyStats: CustomerStats = {
 const paymentLabels: Record<CustomerOrder["paymentMethod"], string> = {
   cash_on_delivery: "Cash on delivery",
   bank_transfer: "Bank transfer",
-  card: "Card"
+  card: "Card",
+  cash: "Cash"
 };
 
 const formatDate = (value?: string | null) => {
