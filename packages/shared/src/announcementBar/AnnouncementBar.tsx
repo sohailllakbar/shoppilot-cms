@@ -1,3 +1,4 @@
+import { t } from "../words";
 import { Fragment, useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { defaultRenderLink, type HeroLinkRenderProps } from "../heroCore/react";
@@ -58,8 +59,8 @@ const css = `
 .sp-bar__row{display:flex;align-items:center;justify-content:center;width:100%;min-height:40px;padding:4px 8px;box-sizing:border-box}
 .sp-bar--compact .sp-bar__row{min-height:32px}.sp-bar--large .sp-bar__row{min-height:48px}
 .sp-bar--narrow .sp-bar__row{max-width:80rem;margin-inline:auto}
-.sp-bar--one .sp-bar__row{padding-right:52px;padding-left:52px}.sp-bar--two .sp-bar__row{padding-right:92px}
-.sp-bar--marquee .sp-bar__row{justify-content:flex-start}.sp-bar--marquee.sp-bar--one .sp-bar__row{padding-left:8px}
+.sp-bar--one .sp-bar__row{padding-inline:52px}.sp-bar--two .sp-bar__row{padding-inline-end:92px}
+.sp-bar--marquee .sp-bar__row{justify-content:flex-start}.sp-bar--marquee.sp-bar--one .sp-bar__row{padding-inline-start:8px}
 .sp-bar__clip{min-width:0;flex:1;overflow:hidden}
 .sp-bar__track{display:flex;white-space:nowrap;width:max-content;min-width:max-content;animation:sp-bar-scroll var(--sp-bar-seconds) linear infinite}
 .sp-bar__track--right{animation-direction:reverse}
@@ -78,10 +79,10 @@ const css = `
 .sp-bar__icon{font-size:1.25em;line-height:1;letter-spacing:0}
 .sp-bar__badge{flex-shrink:0;border-radius:999px;padding:3px 9px;font-size:10px;line-height:1.3;font-weight:800;letter-spacing:.12em}
 .sp-bar__text--strong{text-decoration:underline;text-underline-offset:4px}
-.sp-bar__separator{margin-left:10px;opacity:.5}
+.sp-bar__separator{margin-inline-start:10px;opacity:.5}
 .sp-bar__timer{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700}
 .sp-bar__unit{border-radius:4px;background:color-mix(in srgb,currentColor 16%,transparent);padding:3px 6px;font-variant-numeric:tabular-nums}
-.sp-bar__buttons{position:absolute;right:4px;top:50%;display:flex;transform:translateY(-50%)}
+.sp-bar__buttons{position:absolute;inset-inline-end:4px;top:50%;display:flex;transform:translateY(-50%)}
 .sp-bar__button{display:grid;place-items:center;width:40px;height:40px;padding:0;border:0;border-radius:999px;background:none;color:inherit;cursor:pointer;opacity:.8}
 .sp-bar__button:hover{opacity:1}
 .sp-bar--text-large .sp-bar__item,.sp-bar--text-large .sp-bar__timer{font-size:14px}
@@ -91,7 +92,8 @@ const css = `
 .sp-bar__item{padding-inline:22px}
 }
 @container (max-width:639px){.sp-bar__slot--first{display:none}.sp-bar__item{letter-spacing:.06em}}
-@keyframes sp-bar-scroll{to{transform:translateX(-50%)}}
+@keyframes sp-bar-scroll{to{transform:translateX(var(--sp-way,-50%))}}
+[dir=rtl] .sp-bar{--sp-way:50%}
 @keyframes sp-bar-fade{from{opacity:0;transform:translateY(2px)}}
 @media (prefers-reduced-motion:reduce){.sp-bar__track,.sp-bar__fade--shown{animation:none}.sp-bar__clip{overflow-x:auto}.sp-bar__group--copy{display:none}}
 `;
@@ -112,7 +114,7 @@ export function AnnouncementBar({ settings, items, renderLink = defaultRenderLin
 
   return (
     <section
-      aria-label="Store announcements"
+      aria-label={t("Store announcements")}
       style={{ backgroundColor: settings.backgroundColor, color: settings.textColor }}
       className={`sp-bar sp-bar--${layout} sp-bar--${settings.barHeight} sp-bar--text-${settings.fontSize}${settings.isFullWidth === false ? " sp-bar--narrow" : ""}${buttons ? ` sp-bar--${buttons === 1 ? "one" : "two"}` : ""}`}
     >
@@ -136,12 +138,12 @@ export function AnnouncementBar({ settings, items, renderLink = defaultRenderLin
       {buttons ? (
         <div className="sp-bar__buttons">
           {isMoving ? (
-            <button type="button" className="sp-bar__button" aria-label={isPaused ? "Let the announcements move" : "Stop the moving announcements"} onClick={() => setIsPaused(!isPaused)}>
+            <button type="button" className="sp-bar__button" aria-label={isPaused ? t("Let the announcements move") : t("Stop the moving announcements")} onClick={() => setIsPaused(!isPaused)}>
               <svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d={isPaused ? "M8 5v14l11-7z" : "M7 5h3v14H7zM14 5h3v14h-3z"} /></svg>
             </button>
           ) : null}
           {onDismiss ? (
-            <button type="button" className="sp-bar__button" aria-label="Close announcements" onClick={onDismiss}>
+            <button type="button" className="sp-bar__button" aria-label={t("Close announcements")} onClick={onDismiss}>
               <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
             </button>
           ) : null}
@@ -201,14 +203,15 @@ function Countdown({ settings, items, renderLink }: LayoutProps) {
     return () => window.clearInterval(timer);
   }, [end]);
   const left = Math.floor((end - now) / 1000);
-  const units: Array<[number, string, string]> = [[Math.floor(left / 86400), "d", "days"], [Math.floor(left / 3600) % 24, "h", "hours"], [Math.floor(left / 60) % 60, "m", "minutes"], [left % 60, "s", "seconds"]];
+  const [days, hours, minutes] = [Math.floor(left / 86400), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60];
+  const units: Array<[number, string]> = [[days, "{n}d"], [hours, "{n}h"], [minutes, "{n}m"], [left % 60, "{n}s"]];
   return (
     <div className="sp-bar__row sp-bar__wrap">
       {items[0] ? <Message item={items[0]} renderLink={renderLink} /> : null}
       {left > 0 ? (
-        <div className="sp-bar__timer" role="timer" aria-label={`${settings.countdownLabel ?? ""} ${units.slice(0, 3).map(([value, , word]) => `${value} ${word}`).join(" ")}`.trim()} suppressHydrationWarning>
+        <div className="sp-bar__timer" role="timer" aria-label={`${settings.countdownLabel ?? ""} ${t("{days} days {hours} hours {minutes} minutes", { days, hours, minutes })}`.trim()} suppressHydrationWarning>
           {settings.countdownLabel ? <span>{settings.countdownLabel}</span> : null}
-          {units.map(([value, letter]) => <span key={letter} className="sp-bar__unit" suppressHydrationWarning>{String(value).padStart(2, "0")}{letter}</span>)}
+          {units.map(([value, unit]) => <span key={unit} className="sp-bar__unit" suppressHydrationWarning>{t(unit, { n: String(value).padStart(2, "0") })}</span>)}
         </div>
       ) : null}
     </div>

@@ -1,6 +1,7 @@
-import { whatsappLink } from "@shoppilot/shared";
+import { ltr, t, tn, whatsappLink } from "@shoppilot/shared";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { pageLanguage } from "../lib/language";
 import { closedBarCookie, closedBarValue } from "../lib/firstAnswers";
 import { navHref, useNavigationLinks, type NavigationItem } from "../lib/navigation";
 import { getStorefrontStorageItem, setStorefrontStorageItem, useAnswer, type Category } from "../lib/storefront";
@@ -12,10 +13,11 @@ import { openBag, useCartCount } from "../lib/bagEvents";
 import { useStoreLook } from "../lib/look";
 import { useSavedIds } from "../lib/wishlist";
 import { BrandLink } from "./BrandLink";
+import { LanguageLink } from "./LanguageLink";
 import { LineIcon, type LineIconName } from "./LineIcon";
 import { StorePhoto } from "./StorePhoto";
 
-const isSale = (label: string) => /\bsale\b/i.test(label);
+const isSale = (label: string) => /\bsale\b/i.test(label) || label === t("Sale");
 const linkTarget = (item: NavigationItem) => (item.opensInNewTab ? { target: "_blank", rel: "noreferrer" } : {});
 
 type HeaderSettings = {
@@ -36,7 +38,7 @@ type HeaderSettings = {
 export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
   const loadedSettings = useAnswer<{ settings?: Partial<Omit<HeaderSettings, "whatsapp">> & { currency?: string; socialLinks?: { whatsapp?: string } } }>("/api/settings")?.settings;
   const settings: HeaderSettings = {
-    storeName: loadedSettings?.storeName || "Store",
+    storeName: loadedSettings?.storeName || t("Store"),
     storeTagline: loadedSettings?.storeTagline || label,
     logo: loadedSettings?.logo || "",
     headerLogoEnabled: loadedSettings?.headerLogoEnabled ?? true,
@@ -45,7 +47,7 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
     headerAccountEnabled: loadedSettings?.headerAccountEnabled ?? true,
     headerWishlistEnabled: loadedSettings?.headerWishlistEnabled ?? true,
     headerCartEnabled: loadedSettings?.headerCartEnabled ?? true,
-    headerCartLabel: loadedSettings?.headerCartLabel || "Bag",
+    headerCartLabel: t(loadedSettings?.headerCartLabel || "Bag"),
     storePhone: loadedSettings?.storePhone?.trim() || "",
     whatsapp: whatsappLink(loadedSettings?.socialLinks?.whatsapp ?? "", { currency: loadedSettings?.currency })
   };
@@ -88,9 +90,9 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
 
   const topItems = navigationItems.filter((item) => !item.parentId);
   const fallbackItems: Array<{ label: string; href: string; target?: string }> = [
-    { label: "Shop", href: "/products" },
-    { label: "Categories", href: "/categories" },
-    { label: "Support", href: "/contact" }
+    { label: t("Shop"), href: "/products" },
+    { label: t("Categories"), href: "/categories" },
+    { label: t("Support"), href: "/contact" }
   ];
   const mobileNavItems = topItems.length ? topItems : fallbackItems.map((item, index) => ({
     _id: `fallback-${index}`,
@@ -129,21 +131,22 @@ export function StorefrontHeader({ label = "Storefront" }: { label?: string }) {
         ) : null}
         {/* On a phone the two sides are equally wide, so the name of the store stands in the real middle. */}
         <div className={`mx-auto grid min-h-[3.75rem] max-w-[1500px] grid-cols-[minmax(5.5rem,1fr)_minmax(0,auto)_minmax(5.5rem,1fr)] items-center gap-1 px-2 sm:px-4 lg:gap-6 lg:px-10 ${isNameInMiddle ? "lg:min-h-[4.5rem] lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:pt-2" : "lg:min-h-[4.75rem] lg:grid-cols-[auto_minmax(0,1fr)_auto]"}`}>
-          <div className={`flex items-center ${isNameInMiddle ? "lg:-ml-3" : "lg:hidden"}`}>
-            <button type="button" aria-label="Open menu" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)} className={`grid lg:hidden ${iconButton}`}>
+          <div className={`flex items-center ${isNameInMiddle ? "lg:-ms-3" : "lg:hidden"}`}>
+            <button type="button" aria-label={t("Open menu")} aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(true)} className={`grid lg:hidden ${iconButton}`}>
               <LineIcon name="menu" />
             </button>
-            {settings.headerSearchEnabled ? <HeaderActionLink href="/search" label="Search" icon="search" onOpen={openSearchPanel} /> : null}
+            {settings.headerSearchEnabled ? <HeaderActionLink href="/search" label={t("Search")} icon="search" onOpen={openSearchPanel} /> : null}
           </div>
 
           <BrandLink settings={settings} isInMiddle={isNameInMiddle} />
 
           {isNameInMiddle ? null : navigation}
-          <nav aria-label="Shortcuts" className="flex items-center justify-end lg:gap-1">
-            {settings.headerSearchEnabled ? <HeaderActionLink href="/search" label="Search" icon="search" className={isNameInMiddle ? "hidden" : "hidden lg:grid"} onOpen={openSearchPanel} /> : null}
-            {settings.headerAccountEnabled ? <HeaderActionLink href="/account" label="Account" icon="account" className="hidden md:grid" /> : null}
-            {settings.headerWishlistEnabled ? <HeaderActionLink href="/wishlist" label="Wishlist" icon="heart" count={wishlistCount} /> : null}
-            {settings.headerCartEnabled ? <HeaderActionLink href="/cart" label={settings.headerCartLabel || "Bag"} icon="bag" count={cartCount} onOpen={pathname === "/cart" ? undefined : openBag} /> : null}
+          <nav aria-label={t("Shortcuts")} className="flex items-center justify-end lg:gap-1">
+            {settings.headerSearchEnabled ? <HeaderActionLink href="/search" label={t("Search")} icon="search" className={isNameInMiddle ? "hidden" : "hidden lg:grid"} onOpen={openSearchPanel} /> : null}
+            <LanguageLink className="me-1 hidden h-11 items-center px-2 text-[15px] text-slate-900 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 lg:inline-flex" />
+            {settings.headerAccountEnabled ? <HeaderActionLink href="/account" label={t("Account")} icon="account" className="hidden md:grid" /> : null}
+            {settings.headerWishlistEnabled ? <HeaderActionLink href="/wishlist" label={t("Wishlist")} icon="heart" count={wishlistCount} /> : null}
+            {settings.headerCartEnabled ? <HeaderActionLink href="/cart" label={t(settings.headerCartLabel || "Bag")} icon="bag" count={cartCount} onOpen={pathname === "/cart" ? undefined : openBag} /> : null}
           </nav>
         </div>
         {isNameInMiddle ? navigation : null}
@@ -172,23 +175,23 @@ const iconButton = "h-11 w-11 shrink-0 place-items-center rounded-full text-slat
 
 /** A thin line grows under the link, and stays under the page that is open. */
 const desktopLinkClass = (label: string, active: boolean) =>
-  `relative inline-flex h-11 items-center gap-1 whitespace-nowrap text-[15px] after:absolute after:inset-x-0 after:bottom-2 after:h-px after:origin-left after:bg-current after:transition-transform after:duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${active ? "after:scale-x-100" : "after:scale-x-0 hover:after:scale-x-100"} ${isSale(label) ? "text-red-700" : "text-slate-900"}`;
+  `relative inline-flex h-11 items-center gap-1 whitespace-nowrap text-[15px] after:absolute after:inset-x-0 after:bottom-2 after:h-px after:origin-left rtl:after:origin-right after:bg-current after:transition-transform after:duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 ${active ? "after:scale-x-100" : "after:scale-x-0 hover:after:scale-x-100"} ${isSale(label) ? "text-red-700" : "text-slate-900"}`;
 
 function DesktopNavigation({ items, navigationItems, fallbackItems }: { items: NavigationItem[]; navigationItems: NavigationItem[]; fallbackItems: Array<{ label: string; href: string; target?: string }> }) {
   return (
-    <nav aria-label="Main" className="hidden min-w-0 flex-wrap items-center justify-center gap-x-6 lg:flex xl:gap-x-8">
+    <nav aria-label={t("Main")} className="hidden min-w-0 flex-wrap items-center justify-center gap-x-6 lg:flex xl:gap-x-8">
       {items.length ? items.slice(0, 7).map((item) => {
         const children = navigationItems.filter((child) => child.parentId === item._id);
         return (
           <div key={item._id} className="group relative">
             {item.linkType === "dropdown" ? (
               <button type="button" aria-haspopup="true" className={desktopLinkClass(item.label, false)}>
-                {item.label}
+                {t(item.label)}
                 {children.length ? <ChevronIcon /> : null}
               </button>
             ) : (
               <NavLink to={navHref(item)} end {...linkTarget(item)} className={({ isActive }) => desktopLinkClass(item.label, isActive)}>
-                {item.label}
+                {t(item.label)}
                 {children.length ? <ChevronIcon /> : null}
               </NavLink>
             )}
@@ -197,7 +200,7 @@ function DesktopNavigation({ items, navigationItems, fallbackItems }: { items: N
         );
       }) : fallbackItems.map((item) => (
         <NavLink key={item.href} to={item.href} className={({ isActive }) => desktopLinkClass(item.label, isActive)}>
-          {item.label}
+          {t(item.label)}
         </NavLink>
       ))}
     </nav>
@@ -211,7 +214,7 @@ function DesktopDropdown({ childrenItems }: { childrenItems: NavigationItem[] })
       <div className="border border-slate-200 bg-page py-2">
         {childrenItems.map((child) => (
           <Link key={child._id} to={navHref(child)} {...linkTarget(child)} className={`block px-5 py-2.5 text-sm transition hover:bg-slate-50 hover:underline hover:underline-offset-4 ${isSale(child.label) ? "text-red-700" : "text-slate-700"}`}>
-            {child.label}
+            {t(child.label)}
           </Link>
         ))}
       </div>
@@ -245,22 +248,22 @@ function MobileMenu({ isOpen, onClose, settings, items, navigationItems }: { isO
 
   // Only closing waits for the slide: a menu that is still hidden cannot take the focus.
   return (
-    <div className={`fixed inset-0 z-50 lg:hidden ${isOpen ? "visible" : "pointer-events-none invisible transition-[visibility] duration-300"}`} role="dialog" aria-modal="true" aria-label="Menu" aria-hidden={!isOpen}>
-      <button type="button" aria-label="Close menu" tabIndex={-1} onClick={onClose} className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ${isOpen ? "opacity-100" : "opacity-0"}`} />
-      <aside ref={panelRef} className={`absolute left-0 top-0 flex h-dvh w-[min(88vw,400px)] flex-col bg-page transition-transform duration-300 ease-out ${isOpen ? "translate-x-0" : "-translate-x-full"}`}>
-        <div className="flex min-h-[3.75rem] shrink-0 items-center justify-between border-b border-slate-200 pl-5 pr-2">
+    <div className={`fixed inset-0 z-50 lg:hidden ${isOpen ? "visible" : "pointer-events-none invisible transition-[visibility] duration-300"}`} role="dialog" aria-modal="true" aria-label={t("Menu")} aria-hidden={!isOpen}>
+      <button type="button" aria-label={t("Close menu")} tabIndex={-1} onClick={onClose} className={`absolute inset-0 bg-black/50 transition-opacity duration-300 ${isOpen ? "opacity-100" : "opacity-0"}`} />
+      <aside ref={panelRef} className={`absolute start-0 top-0 flex h-dvh w-[min(88vw,400px)] flex-col bg-page transition-transform duration-300 ease-out ${isOpen ? "translate-x-0" : "-translate-x-full rtl:translate-x-full"}`}>
+        <div className="flex min-h-[3.75rem] shrink-0 items-center justify-between border-b border-slate-200 ps-5 pe-2">
           <p className="heading truncate text-lg">{settings.storeName}</p>
-          <button ref={closeRef} type="button" aria-label="Close menu" onClick={onClose} className={`grid ${iconButton}`}>
+          <button ref={closeRef} type="button" aria-label={t("Close menu")} onClick={onClose} className={`grid ${iconButton}`}>
             <LineIcon name="close" />
           </button>
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          <nav aria-label="Main" className="py-2">
+          <nav aria-label={t("Main")} className="py-2">
             {items.map((item) => {
               const children = navigationItems.filter((child) => child.parentId === item._id);
               const photo = photoOf(item);
-              const label = <span className={`text-[17px] ${isSale(item.label) ? "text-red-700" : "text-slate-950"}`}>{item.label}</span>;
+              const label = <span className={`text-[17px] ${isSale(item.label) ? "text-red-700" : "text-slate-950"}`}>{t(item.label)}</span>;
               return children.length ? (
                 <details key={item._id} className="group">
                   <summary className="flex min-h-[3.5rem] cursor-pointer list-none items-center justify-between gap-3 px-5 [&::-webkit-details-marker]:hidden">
@@ -268,9 +271,9 @@ function MobileMenu({ isOpen, onClose, settings, items, navigationItems }: { isO
                     <LineIcon name="plus" className="h-5 w-5 text-slate-500 transition-transform duration-200 group-open:rotate-45" />
                   </summary>
                   <div className="pb-3">
-                    {item.linkType !== "dropdown" ? <Link to={navHref(item)} {...linkTarget(item)} onClick={onClose} className="flex min-h-11 items-center px-8 text-[15px] text-slate-700">All {item.label}</Link> : null}
+                    {item.linkType !== "dropdown" ? <Link to={navHref(item)} {...linkTarget(item)} onClick={onClose} className="flex min-h-11 items-center px-8 text-[15px] text-slate-700">{t("All {label}", { label: item.label })}</Link> : null}
                     {children.map((child) => (
-                      <Link key={child._id} to={navHref(child)} {...linkTarget(child)} onClick={onClose} className="flex min-h-11 items-center px-8 text-[15px] text-slate-700">{child.label}</Link>
+                      <Link key={child._id} to={navHref(child)} {...linkTarget(child)} onClick={onClose} className="flex min-h-11 items-center px-8 text-[15px] text-slate-700">{t(child.label)}</Link>
                     ))}
                   </div>
                 </details>
@@ -284,11 +287,12 @@ function MobileMenu({ isOpen, onClose, settings, items, navigationItems }: { isO
           </nav>
 
           <ul className="border-t border-slate-200 py-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {settings.headerAccountEnabled ? <MenuExtra icon="account"><Link to="/account" onClick={onClose} className={menuExtraLink}>Your account</Link></MenuExtra> : null}
-            <MenuExtra icon="parcel"><Link to="/track-order" onClick={onClose} className={menuExtraLink}>Track your order</Link></MenuExtra>
-            <MenuExtra icon="mail"><Link to="/contact" onClick={onClose} className={menuExtraLink}>Contact us</Link></MenuExtra>
-            {settings.whatsapp ? <MenuExtra icon="chat"><a href={settings.whatsapp} target="_blank" rel="noopener noreferrer" className={menuExtraLink}>WhatsApp</a></MenuExtra> : null}
-            {phone ? <MenuExtra icon="phone"><a href={`tel:${phone}`} className={menuExtraLink}>{settings.storePhone}</a></MenuExtra> : null}
+            {settings.headerAccountEnabled ? <MenuExtra icon="account"><Link to="/account" onClick={onClose} className={menuExtraLink}>{t("Your account")}</Link></MenuExtra> : null}
+            <MenuExtra icon="parcel"><Link to="/track-order" onClick={onClose} className={menuExtraLink}>{t("Track your order")}</Link></MenuExtra>
+            <MenuExtra icon="mail"><Link to="/contact" onClick={onClose} className={menuExtraLink}>{t("Contact us")}</Link></MenuExtra>
+            {settings.whatsapp ? <MenuExtra icon="chat"><a href={settings.whatsapp} target="_blank" rel="noopener noreferrer" className={menuExtraLink}>{t("WhatsApp")}</a></MenuExtra> : null}
+            {pageLanguage().other ? <MenuExtra icon="globe"><LanguageLink className={menuExtraLink} /></MenuExtra> : null}
+            {phone ? <MenuExtra icon="phone"><a href={`tel:${phone}`} className={menuExtraLink}>{ltr(settings.storePhone)}</a></MenuExtra> : null}
           </ul>
         </div>
       </aside>
@@ -315,9 +319,9 @@ function HeaderActionLink({ href, label, icon, count, className = "grid", onOpen
     onOpen();
   };
   return (
-    <Link to={href} onClick={openPanel} aria-label={typeof count === "number" ? `${label}, ${count} item${count === 1 ? "" : "s"}` : label} title={label} className={`relative ${iconButton} ${className}`}>
+    <Link to={href} onClick={openPanel} aria-label={typeof count === "number" ? `${label}, ${tn(count, "{n} item", "{n} items")}` : label} title={label} className={`relative ${iconButton} ${className}`}>
       <LineIcon name={icon} />
-      {count ? <span className="absolute right-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[11px] font-semibold leading-none text-on-brand">{count > 99 ? "99+" : count}</span> : null}
+      {count ? <span className="absolute end-0.5 top-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[11px] font-semibold leading-none text-on-brand">{count > 99 ? "99+" : count}</span> : null}
     </Link>
   );
 }

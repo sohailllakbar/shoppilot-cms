@@ -1,3 +1,4 @@
+import { formatDate, t } from "@shoppilot/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { requestStorefrontApi } from "../lib/storefront";
 import { useStoreType } from "../lib/storeKind";
@@ -34,7 +35,7 @@ const progress: Record<string, string> = {
   closed: "This request is closed."
 };
 
-const formatDay = (value: string) => new Intl.DateTimeFormat("en-PK", { day: "numeric", month: "long" }).format(new Date(value));
+const formatDay = (value: string) => formatDate(value, { day: "numeric", month: "long" });
 
 /** Where a shopper's request stands, and the form to ask for one while the shop still accepts it. */
 export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { orderNumber: string; phone: string; items: ReturnItem[]; returns: OrderReturns; onSent: (returns: OrderReturns) => void }) {
@@ -60,8 +61,8 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!Object.keys(chosen).length) return setError("Please choose the item you want to send back.");
-    if (!requestType) return setError("Please choose an exchange or your money back.");
+    if (!Object.keys(chosen).length) return setError(t("Please choose the item you want to send back."));
+    if (!requestType) return setError(t("Please choose an exchange or your money back."));
     setIsSending(true);
     setError("");
     try {
@@ -73,7 +74,7 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
       setJustSent(true);
       onSent({ canAsk: false, until: null, request: { number: response.data?.requestNumber ?? "", type: requestType, status: "pending", rejectionReason: "" } });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "We could not send your request. Please try again.");
+      setError(cause instanceof Error ? cause.message : t("We could not send your request. Please try again."));
     } finally {
       setIsSending(false);
     }
@@ -81,8 +82,8 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
 
   const status = request ? (
     <div ref={statusRef} role="status" className="rounded-box bg-soft px-4 py-3 text-sm leading-6 text-slate-700">
-      <p className="font-medium text-slate-950">{request.type === "exchange" ? "Exchange" : "Return"} {request.number}</p>
-      <p>{progress[request.status] ?? "The store is working on your request."}</p>
+      <p className="font-medium text-slate-950">{request.type === "exchange" ? t("Exchange") : t("Return")} {request.number}</p>
+      <p>{t(progress[request.status] ?? "The store is working on your request.")}</p>
       {request.rejectionReason ? <p className="mt-1 break-words">{request.rejectionReason}</p> : null}
     </div>
   ) : null;
@@ -93,18 +94,18 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
     return (
       <div className="space-y-4">
         {status}
-        <button type="button" onClick={() => setIsOpen(true)} className="btn btn-outline w-full">Return or exchange an item</button>
-        {returns.until ? <p className="text-center text-sm text-slate-600">You can ask until {formatDay(returns.until)}.</p> : null}
+        <button type="button" onClick={() => setIsOpen(true)} className="btn btn-outline w-full">{t("Return or exchange an item")}</button>
+        {returns.until ? <p className="text-center text-sm text-slate-600">{t("You can ask until {day}.", { day: formatDay(returns.until) })}</p> : null}
       </div>
     );
   }
 
   return (
     <form onSubmit={submit} aria-labelledby="return-title" className="space-y-5 border-t border-slate-200 pt-6">
-      <h3 id="return-title" className="heading text-xl">Return or exchange an item</h3>
+      <h3 id="return-title" className="heading text-xl">{t("Return or exchange an item")}</h3>
 
       <fieldset>
-        <legend className="mb-1 text-[15px] font-medium text-slate-950">Which item?</legend>
+        <legend className="mb-1 text-[15px] font-medium text-slate-950">{t("Which item?")}</legend>
         {items.map((item, index) => {
           const isChosen = index in chosen;
           return (
@@ -118,12 +119,12 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
                 />
                 <span className="min-w-0 text-sm text-slate-950">
                   {item.name}
-                  {item.selectedOptions?.length ? <span className="block text-slate-600">{item.selectedOptions.map((option) => option.valueLabel).join(" · ")}</span> : null}
+                  {item.selectedOptions?.length ? <span className="block text-slate-600">{item.selectedOptions.map((option) => t(option.valueLabel)).join(" · ")}</span> : null}
                 </span>
               </label>
               {isChosen && item.quantity > 1 ? (
-                <select aria-label={`How many of ${item.name}`} value={chosen[index]} onChange={(event) => setChosen({ ...chosen, [index]: Number(event.target.value) })} className="min-h-11 rounded-control border border-slate-300 bg-white px-3 text-base sm:text-sm">
-                  {Array.from({ length: item.quantity }, (_, count) => <option key={count} value={count + 1}>{count + 1} of {item.quantity}</option>)}
+                <select aria-label={t("How many of {name}", { name: item.name })} value={chosen[index]} onChange={(event) => setChosen({ ...chosen, [index]: Number(event.target.value) })} className="min-h-11 rounded-control border border-slate-300 bg-white px-3 text-base sm:text-sm">
+                  {Array.from({ length: item.quantity }, (_, count) => <option key={count} value={count + 1}>{t("{count} of {quantity}", { count: count + 1, quantity: item.quantity })}</option>)}
                 </select>
               ) : null}
             </div>
@@ -132,9 +133,9 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-[15px] font-medium text-slate-950">What would you like?</legend>
+        <legend className="mb-2 text-[15px] font-medium text-slate-950">{t("What would you like?")}</legend>
         <div className="grid grid-cols-2 gap-3">
-          {([["exchange", "Exchange it"], ["return", "Money back"]] as const).map(([value, label]) => (
+          {([["exchange", t("Exchange it")], ["return", t("Money back")]] as const).map(([value, label]) => (
             <label key={value} className={`flex min-h-12 cursor-pointer items-center justify-center rounded-control border px-3 text-center text-[15px] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-slate-950 has-[:focus-visible]:ring-offset-2 ${requestType === value ? "border-brand-ink bg-brand text-on-brand" : "border-slate-300 text-slate-700 hover:border-slate-950"}`}>
               <input type="radio" name="request-type" value={value} checked={requestType === value} onChange={() => setRequestType(value)} className="sr-only" />
               {label}
@@ -143,15 +144,15 @@ export function ReturnRequest({ orderNumber, phone, items, returns, onSent }: { 
         </div>
       </fieldset>
 
-      <SelectField label="Why?" value={reason} onChange={setReason} options={shownReasons} placeholder="Choose a reason" required />
-      <TextField label={requestType === "exchange" ? "What would you like instead?" : "Anything else? (optional)"} value={details} onChange={setDetails} rows={3} maxLength={1000} missing="Please tell us what you would like instead." required={requestType === "exchange"} />
+      <SelectField label={t("Why?")} value={reason} onChange={setReason} options={shownReasons} placeholder={t("Choose a reason")} required />
+      <TextField label={requestType === "exchange" ? t("What would you like instead?") : t("Anything else? (optional)")} value={details} onChange={setDetails} rows={3} maxLength={1000} missing={t("Please tell us what you would like instead.")} required={requestType === "exchange"} />
 
       {error ? <Notice tone="bad">{error}</Notice> : null}
       <div className="space-y-2">
-        <button disabled={isSending} className="btn btn-primary w-full">{isSending ? "Sending…" : "Send request"}</button>
-        <button type="button" onClick={() => setIsOpen(false)} className="link-quiet w-full justify-center underline">Not now</button>
+        <button disabled={isSending} className="btn btn-primary w-full">{isSending ? t("Sending…") : t("Send request")}</button>
+        <button type="button" onClick={() => setIsOpen(false)} className="link-quiet w-full justify-center underline">{t("Not now")}</button>
       </div>
-      <p className="text-sm leading-5 text-slate-600">Please keep the item until the store replies.</p>
+      <p className="text-sm leading-5 text-slate-600">{t("Please keep the item until the store replies.")}</p>
     </form>
   );
 }

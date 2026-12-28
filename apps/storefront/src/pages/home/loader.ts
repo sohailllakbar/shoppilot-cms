@@ -1,4 +1,5 @@
 import type { PayToAccount } from "@shoppilot/shared";
+import { hasQuestions, homeQuestionsPath } from "../../lib/firstAnswers";
 import { fetchStorefrontApi, loadStorefrontApi } from "../../lib/storefront";
 import type { PublicHero } from "../../components/HeroSection";
 import type { Category, Collection, Product } from "../../lib/storefront";
@@ -190,8 +191,7 @@ export async function homeLoader(): Promise<HomeLoaderData> {
     fetchStorefrontApi<{ reviews: Testimonial[] }>("/api/reviews/testimonials?limit=6", { reviews: [] })
   ]);
 
-  const hasQuestions = sectionsData.sections.some((section) => section.type === "faqs");
-  const { faqs: questions } = hasQuestions ? await fetchStorefrontApi<{ faqs: Question[] }>("/api/faqs/active?limit=100", { faqs: [] }) : { faqs: [] };
+  const { faqs: questions } = hasQuestions(sectionsData) ? await fetchStorefrontApi<{ faqs: Question[] }>(homeQuestionsPath, { faqs: [] }) : { faqs: [] };
 
   return { settingsResponse, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData, questions };
 }

@@ -5,6 +5,11 @@
 // exist and fails the admin's production build.
 export { heroBandMaxAspect } from "./hero";
 
+export * from "./words";
+export * from "./answerWords";
+export * from "./languages";
+export * from "./direction";
+
 export * from "./heroTextOverImage/index";
 
 export * from "./heroCore/index";

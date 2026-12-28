@@ -1,6 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { drawPage, fillPage, loadPages } from "../../../storefront/server/draw";
+import { drawPage, fillPage, loadPages, translateAnswers } from "../../../storefront/server/draw";
 import { firstPageAt } from "../../../storefront/src/lib/firstAnswers";
+import { loadWords, readPageLanguage } from "../../../storefront/src/lib/language";
 import { categoryDetailLoader } from "../../../storefront/src/pages/categories/detailLoader";
 import { collectionDetailLoader } from "../../../storefront/src/pages/collections/loader";
 import { deliveryLoader } from "../../../storefront/src/pages/delivery/loader";
@@ -84,7 +85,7 @@ describe("the answers that come with the first page", () => {
 });
 
 describe("the first page as the store's server draws it", () => {
-  const draw = (path: string, settings?: Record<string, unknown>) => drawPage(path, { origin: "https://store.test", answers: answersFor(path, "", settings) });
+  const draw = (path: string, settings?: Record<string, unknown>) => drawPage(path, { origin: "https://store.test", answers: answersFor(path, "", settings), language: readPageLanguage("/", undefined) });
 
   // The store's server does this before it opens.
   beforeAll(() => loadPages(), 30_000);
@@ -125,7 +126,35 @@ describe("the first page as the store's server draws it", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const answers = answersFor("/products");
     delete answers["/api/products/filters"];
-    expect(await drawPage("/products", { origin: "https://store.test", answers })).toBeNull();
+    expect(await drawPage("/products", { origin: "https://store.test", answers, language: readPageLanguage("/", undefined) })).toBeNull();
+  });
+
+  it("draws a home page that shows the questions of the shop", async () => {
+    const page = firstPageAt("/")!;
+    const home = { sections: [{ _id: "s1", type: "faqs", title: "Good to know", isActive: true }], savedTypes: ["faqs"] };
+    const answers: Record<string, unknown> = { ...answersFor("/"), "/api/page-sections/active?pageKey=home": home };
+    const alsoAsked = page.then!(answers);
+    expect(alsoAsked).toEqual(["/api/faqs/active?limit=100"]);
+    answers[alsoAsked[0]!] = { faqs: [{ _id: "f1", question: "Do you deliver to Quetta?", answer: "Yes, in four days." }] };
+    expect(await drawPage("/", { origin: "https://store.test", answers, language: readPageLanguage("/", undefined) })).toContain("Do you deliver to Quetta?");
+  });
+
+  it("draws the page in the shop's second language, beside one in the first", async () => {
+    const settings = { language: "en", secondLanguage: "ur" };
+    const language = readPageLanguage("/ur/products/lawn-suit", settings);
+    const standard = (await loadWords(language))!;
+    const drawing = { origin: "https://store.test", answers: structuredClone(answersFor("/products/lawn-suit", "", settings)), language, words: { ...standard, list: { ...standard.list, "Lawn suit": "لان سوٹ" } } };
+    translateAnswers(drawing);
+    const [urdu, english] = await Promise.all([drawPage("/ur/products/lawn-suit", drawing), draw("/products/lawn-suit", settings)]);
+    expect(urdu).toContain("لان سوٹ");
+    expect(urdu).toContain("ٹوکری میں ڈالیں");
+    expect(urdu).not.toMatch(/Lawn suit|Add to bag/);
+    expect(urdu).toContain('href="/ur/products"');
+    // The way to the same page in the other language.
+    expect(urdu).toMatch(/href="\/products\/lawn-suit"[^>]*hrefLang="en"|hrefLang="en"[^>]*href="\/products\/lawn-suit"/i);
+    expect(english).toContain("Lawn suit");
+    expect(english).toContain("Add to bag");
+    expect(english).not.toMatch(/لان سوٹ|href="\/ur\/products"/);
   });
 
   it("lets the main photo go before the app's code, and starts the app in every other case", () => {

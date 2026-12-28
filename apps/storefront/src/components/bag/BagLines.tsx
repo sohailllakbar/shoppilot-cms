@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { Link } from "react-router-dom";
 import { optionsText } from "../../lib/productOptions";
 import { formatMoney } from "../../lib/storefront";
@@ -14,8 +15,8 @@ export function BagLines({ used, isLarge = false }: { used: UsedBag; isLarge?: b
       {error ? <div className="pt-4"><Notice tone="bad">{error}</Notice></div> : null}
       {removed ? (
         <p role="status" className="mt-4 flex flex-wrap items-center justify-between gap-x-4 rounded-box bg-soft px-4 py-1 text-sm text-slate-800">
-          <span className="py-2">{removed.isInWishlist ? `${removed.line.name} is in your wishlist now.` : `${removed.line.name} is out of your bag.`}</span>
-          <button type="button" disabled={busy === "undo"} onClick={() => void undo()} className="link-quiet underline">Undo</button>
+          <span className="py-2">{removed.isInWishlist ? t("{name} is in your wishlist now.", { name: removed.line.name }) : t("{name} is out of your bag.", { name: removed.line.name })}</span>
+          <button type="button" disabled={busy === "undo"} onClick={() => void undo()} className="link-quiet underline">{t("Undo")}</button>
         </p>
       ) : null}
       <ul className="divide-y divide-slate-200">
@@ -25,9 +26,9 @@ export function BagLines({ used, isLarge = false }: { used: UsedBag; isLarge?: b
             <StorePhoto src={bag.freeGift.image} widths={[160, 320]} defaultWidth={160} sizes="88px" alt="" className={`aspect-[var(--card-ratio)] shrink-0 rounded-thumb bg-slate-100 object-cover ${isLarge ? "w-24 sm:w-[8.5rem]" : "w-[5.5rem]"}`} />
             <div className="min-w-0 flex-1">
               <h3 className="text-[15px] leading-5 text-slate-950">{bag.freeGift.name}</h3>
-              <p className="mt-1 text-sm text-slate-600">Your free gift</p>
+              <p className="mt-1 text-sm text-slate-600">{t("Your free gift")}</p>
             </div>
-            <p className="text-[15px] text-red-700">Free</p>
+            <p className="text-[15px] text-red-700">{t("Free")}</p>
           </li>
         ) : null}
       </ul>
@@ -54,19 +55,19 @@ function Line({ line, used, isLarge }: { line: BagLine; used: UsedBag; isLarge: 
               {slug ? <Link to={`/products/${slug}`} className="underline-offset-4 hover:underline">{line.name}</Link> : line.name}
             </h3>
             {line.selectedOptions?.length ? <p className="mt-1 text-sm text-slate-600">{optionsText(line.selectedOptions)}</p> : null}
-            {line.quantity > 1 ? <p className="mt-1 text-sm text-slate-600">{formatMoney(line.price)} each</p> : null}
+            {line.quantity > 1 ? <p className="mt-1 text-sm text-slate-600">{t("{amount} each", { amount: formatMoney(line.price) })}</p> : null}
           </div>
           <p className={`whitespace-nowrap text-[15px] text-slate-950 ${isLarge ? "sm:text-base" : ""}`}>{formatMoney(line.total)}</p>
         </div>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-3">
           <div className="inline-flex items-center rounded-control border border-slate-300">
-            <button type="button" disabled={isBusy || line.quantity <= 1} onClick={() => void used.setQuantity(line, line.quantity - 1)} aria-label={`One less of ${line.name}`} className={step}><LineIcon name="minus" className="h-4 w-4" /></button>
-            <span aria-live="polite" className="min-w-7 text-center text-[15px] text-slate-950"><span className="sr-only">Quantity </span>{line.quantity}</span>
-            <button type="button" disabled={isBusy} onClick={() => void used.setQuantity(line, line.quantity + 1)} aria-label={`One more of ${line.name}`} className={step}><LineIcon name="plus" className="h-4 w-4" /></button>
+            <button type="button" disabled={isBusy || line.quantity <= 1} onClick={() => void used.setQuantity(line, line.quantity - 1)} aria-label={t("One less of {name}", { name: line.name })} className={step}><LineIcon name="minus" className="h-4 w-4" /></button>
+            <span aria-live="polite" className="min-w-7 text-center text-[15px] text-slate-950"><span className="sr-only">{t("Quantity")} </span>{line.quantity}</span>
+            <button type="button" disabled={isBusy} onClick={() => void used.setQuantity(line, line.quantity + 1)} aria-label={t("One more of {name}", { name: line.name })} className={step}><LineIcon name="plus" className="h-4 w-4" /></button>
           </div>
           <div className="flex flex-wrap gap-x-5">
-            {isLarge ? <button type="button" disabled={isBusy} onClick={() => void used.moveToWishlist(line)} className={quiet}>Move to wishlist</button> : null}
-            <button type="button" disabled={isBusy} onClick={() => void used.remove(line)} aria-label={`Remove ${line.name}`} className={quiet}>Remove</button>
+            {isLarge ? <button type="button" disabled={isBusy} onClick={() => void used.moveToWishlist(line)} className={quiet}>{t("Move to wishlist")}</button> : null}
+            <button type="button" disabled={isBusy} onClick={() => void used.remove(line)} aria-label={t("Remove {name}", { name: line.name })} className={quiet}>{t("Remove")}</button>
           </div>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { t } from "../words";
 import { useState, type CSSProperties } from "react";
 import { promiseIcons, type PromiseLineSettings } from "./blockSettings";
 import { lineColour, pageColour, softColour, textFont } from "./blockLook";
@@ -17,7 +18,7 @@ const css =
   // Something that moves by itself needs a way to stop it.
   ".hb-line__stop{position:absolute;inset:0 0 0 auto;display:grid;place-items:center;width:44px;border:0;padding:0;background:var(--hb-back);color:inherit;cursor:pointer}" +
   ".hb-line__stop svg{width:14px;height:14px;fill:currentColor}.hb-line__stop:focus-visible{outline:2px solid currentColor;outline-offset:-6px}" +
-  "@keyframes hb-line{to{transform:translateX(-50%)}}" +
+  "@keyframes hb-line{to{transform:translateX(var(--hb-way,-50%))}}[dir=rtl] .hb-line{--hb-way:50%}" +
   "@media (prefers-reduced-motion:reduce){.hb-line__track{animation:none;width:auto}.hb-line .hb-line__group{width:100%;min-width:0;flex-wrap:wrap;justify-content:center;row-gap:8px}.hb-line .hb-line__group[aria-hidden],.hb-line__stop{display:none}}";
 
 /** A quiet line of promises that moves by: "Free delivery · Easy returns · Made in Lahore". */
@@ -41,14 +42,14 @@ export function PromiseLine({ items, tone, speed }: PromiseLineSettings) {
   );
 
   return (
-    <section className="hb-host" aria-label="Good to know">
+    <section className="hb-host" aria-label={t("Good to know")}>
       <style>{css}</style>
       <div className={`hb-line hb-line--${tone}${isStill ? " hb-line--still" : ""}`} style={{ "--hb-time": `${time}s` } as CSSProperties}>
         <div className="hb-line__track">
           {group(false)}
           {group(true)}
         </div>
-        <button type="button" className="hb-line__stop" aria-label={isStill ? "Let the line move" : "Stop the moving line"} onClick={() => setIsStill(!isStill)}>
+        <button type="button" className="hb-line__stop" aria-label={isStill ? t("Let the line move") : t("Stop the moving line")} onClick={() => setIsStill(!isStill)}>
           <svg aria-hidden="true" viewBox="0 0 14 14"><path d={isStill ? "M3 1.5v11l9-5.5z" : "M3 2h3v10H3zM8 2h3v10H8z"} /></svg>
         </button>
       </div>

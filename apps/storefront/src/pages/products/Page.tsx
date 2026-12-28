@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { useLoaderData } from "react-router-dom";
 import { shopLinks } from "../../components/catalog/CatalogLinks";
@@ -7,7 +8,7 @@ import { fallbackSettings, type ProductsLoaderData } from "./loader";
 export default function ProductsPage() {
   const { params, settingsData, productsData, categoriesData, filterOptions } = useLoaderData() as ProductsLoaderData;
   const isSale = params.sale === "true";
-  useDocumentMeta({ title: isSale ? "Sale" : "All products" });
+  useDocumentMeta({ title: isSale ? t("Sale") : t("All products") });
 
   const settings = { ...fallbackSettings, ...settingsData.settings };
   const categories = categoriesData.items.filter((category) => category.isActive !== false);
@@ -16,9 +17,9 @@ export default function ProductsPage() {
     <>
       <CatalogPageShell
         context="products"
-        label="Catalog"
-        title={isSale ? "Sale" : "All products"}
-        description={`Explore active products from ${settings.storeName}. Filter by category, price, availability, tags, and product attributes.`}
+        label={t("Catalog")}
+        title={isSale ? t("Sale") : t("All products")}
+        description={t("Explore active products from {storeName}. Filter by category, price, availability, tags, and product attributes.", { storeName: settings.storeName })}
         basePath="/products"
         params={params}
         products={productsData.items}

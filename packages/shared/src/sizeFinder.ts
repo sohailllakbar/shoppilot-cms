@@ -1,3 +1,4 @@
+import { t } from "./words";
 import type { NormalizedProductOption } from "./productOptions";
 import type { SizeChart } from "./sizeChart";
 
@@ -74,9 +75,9 @@ export const findSize = (kind: FinderKind, measure: number, sizes: string[], cha
 /** What the finder needs to know about each size, when the shop has no chart of its own. */
 export const usualRingChart = (sizes: string[]): SizeChart => ({
   unit: "",
-  columns: ["Inside, across (mm)", "Around the finger (mm)"],
+  columns: [t("Inside, across (mm)"), t("Around the finger (mm)")],
   rows: numbersOf(sizes).sort((first, second) => first - second).map((size) => ({ size: String(size), values: [ringAcross(size).toFixed(1), ringAround(size).toFixed(1)] })),
-  note: "These are US sizes."
+  note: t("These are US sizes.")
 });
 
 export const skinQuestions = [

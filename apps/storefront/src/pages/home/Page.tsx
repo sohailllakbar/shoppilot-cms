@@ -1,4 +1,4 @@
-import { questionsOf, readBeforeAfter, readNeedLinks, readProductRow, readPromiseLine, readQuestions, readStory, readTextBlock, standardHomeSections } from "@shoppilot/shared";
+import { questionsOf, readBeforeAfter, readNeedLinks, readProductRow, readPromiseLine, readQuestions, readStory, readTextBlock, standardHomeSections, t } from "@shoppilot/shared";
 import { BeforeAfter, NeedLinks, NewsletterBand, PhotoLinks, PromiseLine, PromoBanner, Questions, ReviewWall, SectionHeading, Story, TextBlock } from "@shoppilot/shared/react";
 import type { ReactNode } from "react";
 import { Link, useLoaderData } from "react-router-dom";
@@ -34,7 +34,7 @@ export default function HomePage() {
     categoriesWithPhoto: categories.length,
     products: latestProducts.length,
     reviews: testimonials.length
-  }).map((type) => standardSections[type]);
+  }).map((type) => standardSections()[type]);
   const sections = [...savedSections, ...automaticSections].sort((left, right) => left.sortOrder - right.sortOrder);
 
   return (
@@ -57,16 +57,16 @@ const shopBlocks = {
 
 function DynamicSection({ section, settings, categories, collections, products, latestProducts, featuredProducts, testimonials, questions }: { section: PageSection; settings: Settings; categories: Category[]; collections: Collection[]; products: Product[]; latestProducts: Product[]; featuredProducts: Product[]; testimonials: Testimonial[]; questions: Question[] }) {
   if (section.type === "promise_line") return <PromiseLine {...readPromiseLine(section.settings)} />;
-  if (section.type === "need_links") return <NeedLinks {...readNeedLinks(section.settings)} heading={wordsOf(section, "What are you looking for?")} renderLink={renderRouterLink} />;
-  if (section.type === "before_after") return <BeforeAfter {...readBeforeAfter(section.settings)} heading={wordsOf(section, "See the difference")} />;
+  if (section.type === "need_links") return <NeedLinks {...readNeedLinks(section.settings)} heading={wordsOf(section, t("What are you looking for?"))} renderLink={renderRouterLink} />;
+  if (section.type === "before_after") return <BeforeAfter {...readBeforeAfter(section.settings)} heading={wordsOf(section, t("See the difference"))} />;
   if (section.type === "story") {
-    const { eyebrow, title } = wordsOf(section, "Our story");
+    const { eyebrow, title } = wordsOf(section, t("Our story"));
     return <Story {...readStory(section.settings)} eyebrow={eyebrow} title={title} text={section.description ?? ""} image={section.image} buttonText={section.buttonText} renderLink={renderRouterLink} />;
   }
 
   if (section.type === "faqs") {
     const { shown, hasMore } = questionsOf(questions, readQuestions(section.settings));
-    return <Questions heading={wordsOf(section, "Questions and answers")} items={shown.map(({ _id, question, answer }) => ({ id: _id, question, answer }))} allHref={hasMore ? "/faqs" : undefined} renderLink={renderRouterLink} />;
+    return <Questions heading={wordsOf(section, t("Questions and answers"))} items={shown.map(({ _id, question, answer }) => ({ id: _id, question, answer }))} allHref={hasMore ? "/faqs" : undefined} renderLink={renderRouterLink} />;
   }
 
   if (section.type === "category_grid" || section.type === "collection_grid") {
@@ -76,10 +76,10 @@ function DynamicSection({ section, settings, categories, collections, products, 
     if (!items.length) return null;
     return (
       <PhotoLinks
-        heading={headingOf(section, isCollections ? "Shop by Collection" : "Shop by Category")}
+        heading={headingOf(section, isCollections ? t("Shop by Collection") : t("Shop by Category"))}
         items={items.map((item) => ({ id: item._id, name: item.name, image: item.coverImage, href: `/${isCollections ? "collections" : "categories"}/${item.slug}` }))}
         look={section.settings}
-        buttonText={section.buttonText || "Shop now"}
+        buttonText={section.buttonText || t("Shop now")}
         renderLink={renderRouterLink}
       />
     );
@@ -124,7 +124,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
           {/* Three columns keep a centred heading in the middle of the page, whatever the link beside it says. */}
           <div className={headingCentered ? "sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-end sm:gap-4" : "sm:flex sm:items-end sm:justify-between sm:gap-6"}>
             <div className={headingCentered ? "sm:col-start-2" : ""}>
-              <SectionHeading {...headingOf(section, "New Arrivals")} />
+              <SectionHeading {...headingOf(section, t("New Arrivals"))} />
             </div>
             {section.buttonText && section.buttonLink ? (
               <SmartLink href={section.buttonLink} className="link-quiet hidden shrink-0 justify-self-end font-medium underline sm:inline-flex">
@@ -168,7 +168,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
 
   if (section.type === "shop_look" || section.type === "product_tabs" || section.type === "shop_videos") {
     const [Block, title] = shopBlocks[section.type];
-    return <Block section={section} heading={<div className="px-4 sm:px-6"><SectionHeading {...headingOf(section, title)} align="center" /></div>} currency={settings.currencySymbol || settings.currency} />;
+    return <Block section={section} heading={<div className="px-4 sm:px-6"><SectionHeading {...headingOf(section, t(title))} align="center" /></div>} currency={settings.currencySymbol || settings.currency} />;
   }
 
   if (section.type === "reviews") {
@@ -177,7 +177,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
       <ReviewWall
         heading={{
           eyebrow: section.subtitle?.trim(),
-          title: section.title?.trim() || "What our customers say",
+          title: section.title?.trim() || t("What our customers say"),
           description: look.showDescription === false ? undefined : section.description?.trim(),
           align: look.headingAlign === "left" ? "left" : "center"
         }}
@@ -185,7 +185,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
           const text = review.comment?.trim() || review.title?.trim();
           const product = typeof review.product === "object" ? review.product : null;
           return text
-            ? { id: review._id, name: review.customerName?.trim() || "Customer", rating: review.rating, title: review.title?.trim(), text, product: product?.slug ? { name: product.name, href: `/products/${product.slug}`, photo: productImage(product) } : null }
+            ? { id: review._id, name: review.customerName?.trim() || t("Customer"), rating: review.rating, title: review.title?.trim(), text, product: product?.slug ? { name: product.name, href: `/products/${product.slug}`, photo: productImage(product) } : null }
             : [];
         })}
         look={{ layout: look.testimonialLayout, motion: look.testimonialMotion, tone: look.testimonialTone, speed: look.testimonialSpeed, limit: look.testimonialLimit }}
@@ -202,13 +202,13 @@ function DynamicSection({ section, settings, categories, collections, products, 
     return (
       <NewsletterBand
         eyebrow={section.subtitle?.trim()}
-        title={section.title?.trim() || "Be the first to know"}
-        description={section.description?.trim() || `New arrivals and private offers from ${settings.storeName}, sent with care.`}
+        title={section.title?.trim() || t("Be the first to know")}
+        description={section.description?.trim() || t("New arrivals and private offers from {storeName}, sent with care.", { storeName: settings.storeName })}
         incentive={look.showIncentive === false ? undefined : look.incentiveText?.trim()}
-        privacy={look.privacyText?.trim() || "No spam. Only news from our shop."}
+        privacy={look.privacyText?.trim() || t("No spam. Only news from our shop.")}
         layout={look.newsletterLayout}
         tone={look.newsletterTone}
-        form={<NewsletterSignup placeholder={look.emailPlaceholder || "Your email address"} buttonText={look.submitButtonText || section.buttonText || "Subscribe"} source="website_footer" tags={["storefront", "home-newsletter"]} tone={isDark ? "light" : "dark"} />}
+        form={<NewsletterSignup placeholder={look.emailPlaceholder || t("Your email address")} buttonText={look.submitButtonText || section.buttonText || t("Subscribe")} source="website_footer" tags={["storefront", "home-newsletter"]} tone={isDark ? "light" : "dark"} />}
       />
     );
   }
@@ -287,15 +287,15 @@ function ServiceStrip({ settings }: { settings: Settings }) {
   const payments = paymentWords(settings);
   const email = shopEmail(settings);
   const items = [
-    settings.freeDeliveryThreshold ? { title: "Free delivery", text: `On orders over ${formatMoney(settings.freeDeliveryThreshold, settings)}`, icon: "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" } : null,
-    payments ? { title: "Easy payment", text: payments, icon: "M3 6h18v12H3zM3 10h18M7 15h3" } : null,
-    email ? { title: "Here to help", text: email, icon: "M4 6h16v12H4zM4 7l8 6 8-6" } : null
+    settings.freeDeliveryThreshold ? { title: t("Free delivery"), text: t("On orders over {amount}", { amount: formatMoney(settings.freeDeliveryThreshold, settings) }), icon: "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" } : null,
+    payments ? { title: t("Easy payment"), text: payments, icon: "M3 6h18v12H3zM3 10h18M7 15h3" } : null,
+    email ? { title: t("Here to help"), text: email, icon: "M4 6h16v12H4zM4 7l8 6 8-6" } : null
   ].filter((item) => item !== null);
 
   if (!items.length) return null;
 
   return (
-    <section aria-label="Delivery, payment and support" className="border-t border-slate-200 bg-page">
+    <section aria-label={t("Delivery, payment and support")} className="border-t border-slate-200 bg-page">
       <ul className="mx-auto grid max-w-[1400px] gap-5 px-5 py-9 sm:grid-flow-col sm:auto-cols-auto sm:justify-around sm:gap-8 sm:px-6 sm:py-10 lg:px-10">
         {items.map((item) => (
           <li key={item.title} className="flex min-w-0 items-center gap-4">

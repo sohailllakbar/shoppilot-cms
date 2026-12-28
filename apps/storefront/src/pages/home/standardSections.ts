@@ -1,4 +1,4 @@
-import { standardHomeSectionPlace, type StandardHomeSection } from "@shoppilot/shared";
+import { standardHomeSectionPlace, t, type StandardHomeSection } from "@shoppilot/shared";
 import type { PageSection } from "./loader";
 
 const base = {
@@ -13,14 +13,14 @@ const base = {
 };
 
 /** What the home page shows until the owner saves their own section of that type. See standardHomeSections in @shoppilot/shared. */
-export const standardSections: Record<StandardHomeSection, PageSection> = {
+export const standardSections = (): Record<StandardHomeSection, PageSection> => ({
   category_grid: {
     ...base,
     _id: "standard-home-categories",
     type: "category_grid",
-    title: "Shop by Category",
+    title: t("Shop by Category"),
     subtitle: "",
-    buttonText: "Shop Now",
+    buttonText: t("Shop Now"),
     dataSource: "categories",
     layout: "grid",
     sortOrder: standardHomeSectionPlace.category_grid,
@@ -30,9 +30,9 @@ export const standardSections: Record<StandardHomeSection, PageSection> = {
     ...base,
     _id: "standard-home-new-arrivals",
     type: "product_grid",
-    title: "New Arrivals",
+    title: t("New Arrivals"),
     subtitle: "",
-    buttonText: "View all",
+    buttonText: t("View all"),
     buttonLink: "/products",
     dataSource: "latest_products",
     layout: "carousel",
@@ -43,7 +43,7 @@ export const standardSections: Record<StandardHomeSection, PageSection> = {
     ...base,
     _id: "standard-home-reviews",
     type: "reviews",
-    title: "What our customers say",
+    title: t("What our customers say"),
     subtitle: "",
     description: "",
     dataSource: "reviews",
@@ -63,10 +63,10 @@ export const standardSections: Record<StandardHomeSection, PageSection> = {
     ...base,
     _id: "standard-home-newsletter",
     type: "newsletter",
-    title: "Be the first to know",
+    title: t("Be the first to know"),
     subtitle: "",
-    description: "New arrivals and offers, sent with care.",
-    buttonText: "Subscribe",
+    description: t("New arrivals and offers, sent with care."),
+    buttonText: t("Subscribe"),
     dataSource: "manual",
     layout: "split",
     sortOrder: standardHomeSectionPlace.newsletter,
@@ -74,10 +74,10 @@ export const standardSections: Record<StandardHomeSection, PageSection> = {
       newsletterLayout: "editorial",
       newsletterTone: "dark",
       incentiveText: "",
-      privacyText: "No spam. Only news from our shop.",
-      emailPlaceholder: "Your email address",
-      submitButtonText: "Subscribe",
+      privacyText: t("No spam. Only news from our shop."),
+      emailPlaceholder: t("Your email address"),
+      submitButtonText: t("Subscribe"),
       showIncentive: false
     }
   }
-};
+});

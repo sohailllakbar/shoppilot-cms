@@ -1,3 +1,5 @@
+import { t } from "./words";
+
 export type DiscountLine = { label: string; amount: number };
 type Discounted = { discount: number; couponCode?: string | null; discountLines?: DiscountLine[] | null };
 
@@ -9,5 +11,5 @@ export const discountLinesOf = ({ discount, couponCode, discountLines }: Discoun
   if (!(discount > 0)) return [];
   const lines = discountLines ?? [];
   const known = lines.reduce((sum, line) => sum + line.amount, 0);
-  return lines.length && Math.abs(known - discount) < 0.005 ? lines : [{ label: couponCode ? `Discount (${couponCode})` : "Discount", amount: discount }];
+  return lines.length && Math.abs(known - discount) < 0.005 ? lines.map((line) => ({ ...line, label: t(line.label) })) : [{ label: couponCode ? t("Discount ({code})", { code: couponCode }) : t("Discount"), amount: discount }];
 };

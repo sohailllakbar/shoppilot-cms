@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { fetchStorefrontApi, getStorefrontStorageItem, setStorefrontStorageItem, type Product } from "../lib/storefront";
 import { ProductCard } from "./ProductCard";
@@ -52,7 +53,7 @@ export function RecentlyViewed({ currentSlug, currency }: { currentSlug: string;
   return (
     <section aria-labelledby="recently-viewed-title" className="border-t border-slate-200 bg-page">
       <div className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
-        <h2 id="recently-viewed-title" className="heading text-2xl text-slate-950 sm:text-3xl">Recently viewed</h2>
+        <h2 id="recently-viewed-title" className="heading text-2xl text-slate-950 sm:text-3xl">{t("Recently viewed")}</h2>
         <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-7 sm:gap-x-5 lg:grid-cols-4">
           {products.map((product) => (
             <ProductCard key={product._id} product={product} currency={currency} showQuickAdd={false} showSwatches={false} />

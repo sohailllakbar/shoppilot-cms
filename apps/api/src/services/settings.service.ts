@@ -89,6 +89,7 @@ export const defaultSettings = {
   country: "Pakistan",
   timezone: "Asia/Karachi",
   language: "en",
+  secondLanguage: "" as const,
   deliveryFee: 200,
   freeDeliveryThreshold: 5000,
   taxEnabled: false,

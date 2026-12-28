@@ -1,3 +1,4 @@
+import { t } from "../words";
 import type { ReactNode } from "react";
 import { defaultRenderLink, type HeroLinkRenderProps } from "../heroCore/react";
 import { buttonLook, lineColour, pageColour, quietText, textFont } from "./blockLook";
@@ -15,7 +16,7 @@ const css =
   `.hb-host .hb-faq__all{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:10px 24px;border:1px solid currentColor;${buttonLook};color:inherit;line-height:20px;text-decoration:none}` +
   ".hb-host .hb-faq__all:focus-visible{outline:2px solid currentColor;outline-offset:3px}.hb-faq__more{text-align:center}" +
   "@container hb (width >= 640px){.hb-faq{padding:64px 24px}}" +
-  "@container hb (width >= 900px){.hb-faq{grid-template-columns:minmax(0,5fr) minmax(0,8fr);column-gap:64px;padding:80px 32px}.hb-faq__list{grid-column:2;grid-row:1 / span 2}.hb-faq__more{align-self:start;text-align:left}.hb-faq{grid-template-rows:auto 1fr}}" +
+  "@container hb (width >= 900px){.hb-faq{grid-template-columns:minmax(0,5fr) minmax(0,8fr);column-gap:64px;padding:80px 32px}.hb-faq__list{grid-column:2;grid-row:1 / span 2}.hb-faq__more{align-self:start;text-align:start}.hb-faq{grid-template-rows:auto 1fr}}" +
   "@media (prefers-reduced-motion:reduce){.hb-faq__q svg{transition:none}}";
 
 export type QuestionsItem = { id: string; question: string; answer: string };
@@ -33,7 +34,7 @@ type QuestionsProps = {
 /** The first questions of the shop, each opens with a tap. On a large screen the title stands beside them. */
 export function Questions({ heading, items, allHref, isPreview = false, renderLink = defaultRenderLink }: QuestionsProps) {
   if (!items.length) return null;
-  const all = { className: "hb-faq__all", children: "All questions" };
+  const all = { className: "hb-faq__all", children: t("All questions") };
 
   return (
     <section className="hb-host" aria-label={heading.title}>

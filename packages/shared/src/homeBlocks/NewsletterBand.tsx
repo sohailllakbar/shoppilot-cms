@@ -26,7 +26,7 @@ const css =
   ".hb-host .hb-news__small{margin:12px 0 0;font-size:13px;line-height:1.5;color:inherit;opacity:.8}" +
   "@container hb (width >= 640px){.hb-news{padding:64px 24px}.hb-news--minimal{padding-block:44px}}" +
   "@container hb (width >= 1024px){.hb-news{padding:80px 32px}.hb-news--minimal{padding-block:52px}}" +
-  "@container hb (width >= 768px){.hb-news--split .hb-news__in{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:56px;max-width:1160px;text-align:left}.hb-news--split .hb-news__form{margin-top:0}}";
+  "@container hb (width >= 768px){.hb-news--split .hb-news__in{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:56px;max-width:1160px;text-align:start}.hb-news--split .hb-news__form{margin-top:0}}";
 
 export function NewsletterBand({ eyebrow, title, description, incentive, privacy, layout = "editorial", tone = "dark", form }: NewsletterBandProps) {
   const isMinimal = layout === "minimal";

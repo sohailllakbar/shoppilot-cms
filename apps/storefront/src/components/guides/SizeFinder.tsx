@@ -1,5 +1,6 @@
-import { findSize, type FinderKind, type SizeChart } from "@shoppilot/shared";
+import { type FinderKind, findSize, type SizeChart, t } from "@shoppilot/shared";
 import { useId, useState, type ReactNode } from "react";
+import { Say } from "../Say";
 
 type Way = { id: string; name: string; steps: string[]; label: string; unit: "mm" | "cm"; example: string; drawing: ReactNode; read: (value: number) => number };
 
@@ -55,30 +56,30 @@ export function SizeFinder({ kind, sizes, chart, onChoose }: { kind: FinderKind;
   return (
     <div>
       {ways[kind].length > 1 ? (
-        <div role="group" aria-label="How would you like to measure?" className="mb-5 grid gap-2 sm:grid-cols-2">
+        <div role="group" aria-label={t("How would you like to measure?")} className="mb-5 grid gap-2 sm:grid-cols-2">
           {ways[kind].map(({ id, name }) => (
-            <button key={id} type="button" aria-pressed={id === way.id} onClick={() => { setWayId(id); setText(""); }} className={`min-h-12 rounded-control border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 ${id === way.id ? "border-slate-950 font-medium ring-1 ring-inset ring-slate-950" : "border-slate-300 text-slate-700 hover:border-slate-950"}`}>{name}</button>
+            <button key={id} type="button" aria-pressed={id === way.id} onClick={() => { setWayId(id); setText(""); }} className={`min-h-12 rounded-control border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 ${id === way.id ? "border-slate-950 font-medium ring-1 ring-inset ring-slate-950" : "border-slate-300 text-slate-700 hover:border-slate-950"}`}>{t(name)}</button>
           ))}
         </div>
       ) : null}
       <div className="grid items-center gap-5 sm:grid-cols-[13rem_minmax(0,1fr)] sm:gap-8">
         <div className="grid place-items-center rounded-box bg-soft py-4 text-slate-700"><svg aria-hidden="true" viewBox="0 0 160 112" className="h-32 w-44 sm:h-40 sm:w-full" {...line}>{way.drawing}</svg></div>
         <div>
-          <ol className="list-decimal space-y-1.5 pl-5 text-[15px] leading-6 text-slate-700 marker:text-slate-500">{way.steps.map((step) => <li key={step}>{step}</li>)}</ol>
-          <label htmlFor={inputId} className="mt-5 block text-sm font-medium">{way.label}, in {way.unit}</label>
-          <input id={inputId} inputMode="decimal" autoComplete="off" value={text} placeholder={`For example ${way.example}`} onChange={(event) => setText(event.target.value.replace(/[^\d.,]/g, "").slice(0, 6))} className="mt-2 h-12 w-full max-w-[14rem] rounded-control border border-slate-300 bg-white px-3.5 text-base tabular-nums outline-none focus:border-slate-950 focus:ring-1 focus:ring-slate-950" />
+          <ol className="list-decimal space-y-1.5 ps-5 text-[15px] leading-6 text-slate-700 marker:text-slate-500">{way.steps.map((step) => <li key={step}>{t(step)}</li>)}</ol>
+          <label htmlFor={inputId} className="mt-5 block text-sm font-medium">{t("{label}, in {unit}", { label: t(way.label), unit: t(way.unit) })}</label>
+          <input id={inputId} inputMode="decimal" autoComplete="off" value={text} placeholder={t("For example {example}", { example: way.example })} onChange={(event) => setText(event.target.value.replace(/[^\d.,]/g, "").slice(0, 6))} className="mt-2 h-12 w-full max-w-[14rem] rounded-control border border-slate-300 bg-white px-3.5 text-base tabular-nums outline-none focus:border-slate-950 focus:ring-1 focus:ring-slate-950" />
         </div>
       </div>
       <div role="status" className="mt-5 empty:hidden">
         {found?.size ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-box bg-soft p-4">
-            <p className="text-[15px]">Your size is <strong className="font-semibold">{found.size}</strong></p>
-            <button type="button" onClick={() => onChoose(found.size)} className="btn btn-primary">Choose size {found.size}</button>
+            <p className="text-[15px]"><Say text="Your size is {size}" parts={{ size: <strong className="font-semibold">{found.size}</strong> }} /></p>
+            <button type="button" onClick={() => onChoose(found.size)} className="btn btn-primary">{t("Choose size {size}", { size: found.size })}</button>
           </div>
         ) : found ? (
-          <p className="rounded-box bg-soft p-4 text-[15px] leading-6">Your size is about {found.reads}. This product does not come in it.</p>
+          <p className="rounded-box bg-soft p-4 text-[15px] leading-6">{t("Your size is about {size}. This product does not come in it.", { size: found.reads })}</p>
         ) : text.trim().replace(/\D/g, "").length > 1 ? (
-          <p className="rounded-box bg-soft p-4 text-[15px] leading-6">This does not look right. Please measure once more, in {way.unit}.</p>
+          <p className="rounded-box bg-soft p-4 text-[15px] leading-6">{t("This does not look right. Please measure once more, in {unit}.", { unit: t(way.unit) })}</p>
         ) : null}
       </div>
     </div>

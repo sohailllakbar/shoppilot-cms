@@ -1,7 +1,8 @@
-import { whatsappLink, type PayToAccount } from "@shoppilot/shared";
+import { ltr, type PayToAccount, t, whatsappLink } from "@shoppilot/shared";
 import { Link, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
 import { paymentNames, shopEmail, useAnswer } from "../lib/storefront";
+import { LanguageLink } from "./LanguageLink";
 import { NewsletterSignup } from "./NewsletterSignup";
 import { navHref, useNavigationLinks } from "../lib/navigation";
 import { logoSource } from "./StorePhoto";
@@ -94,7 +95,7 @@ const cleanCopyright = (value: string, storeName: string, year: number) => {
   const text = value.replace(/Â©/g, "©").trim();
   const standard = `${storeName}. All rights reserved.`;
   // Shops made before saved this line with the year of that day.
-  return text && text.replace(/^©\s*\d{4}\s+/, "") !== standard ? text : `© ${year} ${standard}`;
+  return text && text.replace(/^©\s*\d{4}\s+/, "") !== standard ? text : `© ${year} ${t("{name}. All rights reserved.", { name: storeName })}`;
 };
 
 export function StorefrontFooter() {
@@ -107,9 +108,9 @@ export function StorefrontFooter() {
   const { pathname } = useLocation();
 
   const policyLinks = [
-    { label: "Privacy policy", href: settings.privacyPolicyUrl },
-    { label: "Returns & exchanges", href: settings.returnPolicyUrl },
-    { label: "Terms of service", href: settings.termsAndConditionsUrl }
+    { label: t("Privacy policy"), href: settings.privacyPolicyUrl },
+    { label: t("Returns & exchanges"), href: settings.returnPolicyUrl },
+    { label: t("Terms of service"), href: settings.termsAndConditionsUrl }
   ].filter((item) => item.href);
 
   const socialLinks = Object.entries(settings.socialLinks)
@@ -118,7 +119,7 @@ export function StorefrontFooter() {
   const paymentMethods = paymentNames(settings);
   const email = shopEmail(settings);
   const address = [settings.storeAddress, settings.country].filter(Boolean).join(", ");
-  const shopLinks: FooterLink[] = [{ label: "All products", href: "/products" }, ...categories];
+  const shopLinks: FooterLink[] = [{ label: t("All products"), href: "/products" }, ...categories];
   // A link the owner made replaces the standard one to the same page.
   const isNotOwn = (link: FooterLink) => !ownLinks.some((own) => own.href === link.href);
   const informationLinks = [...helpLinks.filter(isNotOwn), ...ownLinks, ...policyLinks.filter(isNotOwn)];
@@ -139,13 +140,13 @@ export function StorefrontFooter() {
           <ul className="mt-6 space-y-1 text-sm text-white/80">
             {address ? <ContactRow icon={<><path d="M12 21s7-5.800 7-11a7 7 0 1 0-14 0c0 5.200 7 11 7 11Z" /><circle cx="12" cy="10" r="2.500" /></>}>{address}</ContactRow> : null}
             {email ? <ContactRow icon={<><rect x="3" y="5" width="18" height="14" rx="1.500" /><path d="m3.500 6.500 8.500 6.500 8.500-6.500" /></>}><a href={`mailto:${email}`} className="inline-block break-all py-1.5 transition hover:text-white">{email}</a></ContactRow> : null}
-            {settings.storePhone ? <ContactRow icon={<path d="M5 4h3.500l1.500 4.500-2 1.500a11 11 0 0 0 6 6l1.500-2 4.500 1.500V19a1.500 1.500 0 0 1-1.500 1.500C10.500 20.500 3.500 13.500 3.500 5.500A1.500 1.500 0 0 1 5 4Z" />}><a href={`tel:${settings.storePhone.replace(/[^\d+]/g, "")}`} className="inline-block py-1.5 transition hover:text-white">{settings.storePhone}</a></ContactRow> : null}
+            {settings.storePhone ? <ContactRow icon={<path d="M5 4h3.500l1.500 4.500-2 1.500a11 11 0 0 0 6 6l1.500-2 4.500 1.500V19a1.500 1.500 0 0 1-1.500 1.500C10.500 20.500 3.500 13.500 3.500 5.500A1.500 1.500 0 0 1 5 4Z" />}><a href={`tel:${settings.storePhone.replace(/[^\d+]/g, "")}`} className="inline-block py-1.5 transition hover:text-white">{ltr(settings.storePhone)}</a></ContactRow> : null}
           </ul>
 
           {socialLinks.length ? (
             <div className="mt-5 flex flex-wrap gap-2">
               {socialLinks.map(({ name, href }) => (
-                <a key={name} href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${formatSocialLabel(name)}`} className="grid h-11 w-11 place-items-center rounded-full border border-white/20 text-white/80 transition hover:border-white hover:bg-white hover:text-black">
+                <a key={name} href={href} target="_blank" rel="noopener noreferrer" aria-label={t("Open {name}", { name: formatSocialLabel(name) })} className="grid h-11 w-11 place-items-center rounded-full border border-white/20 text-white/80 transition hover:border-white hover:bg-white hover:text-black">
                   <FooterIcon className="h-5 w-5">{socialIconPaths[name]}</FooterIcon>
                 </a>
               ))}
@@ -153,13 +154,13 @@ export function StorefrontFooter() {
           ) : null}
         </div>
 
-        <FooterLinkGroup title="Shop" links={shopLinks} />
-        <FooterLinkGroup title="Information" links={informationLinks} />
+        <FooterLinkGroup title={t("Shop")} links={shopLinks} />
+        <FooterLinkGroup title={t("Information")} links={informationLinks} />
 
         {showSignup ? (
           <div className="col-span-2 lg:col-span-1">
-            <h2 className="heading text-lg">Stay in the loop</h2>
-            <p className="mb-4 mt-3 text-sm leading-6 text-white/70">Be the first to hear about new arrivals and offers.</p>
+            <h2 className="heading text-lg">{t("Stay in the loop")}</h2>
+            <p className="mb-4 mt-3 text-sm leading-6 text-white/70">{t("Be the first to hear about new arrivals and offers.")}</p>
             <NewsletterSignup source="website_footer" tags={["storefront", "footer"]} tone="light" stacked />
           </div>
         ) : null}
@@ -168,8 +169,9 @@ export function StorefrontFooter() {
       <div className="border-t border-white/10">
         <div className="mx-auto flex max-w-[1500px] flex-col items-center gap-4 px-5 py-5 text-xs text-white/65 sm:px-8 md:flex-row md:justify-between lg:px-10">
           <p className="text-center">{cleanCopyright(settings.copyrightText, settings.storeName, new Date().getFullYear())}</p>
+          <LanguageLink className="inline-flex min-h-11 items-center px-3 text-sm text-white/80 underline underline-offset-4 hover:text-white md:min-h-9" />
           {paymentMethods.length ? (
-            <ul aria-label="Accepted payment methods" className="flex flex-wrap justify-center gap-2">
+            <ul aria-label={t("Accepted payment methods")} className="flex flex-wrap justify-center gap-2">
               {paymentMethods.map((method) => (
                 <li key={method} className="rounded-control border border-white/20 px-2.5 py-1 text-white/80">{method}</li>
               ))}
@@ -209,9 +211,9 @@ function FooterLinkGroup({ title, links }: { title: string; links: FooterLink[] 
           return (
             <li key={`${link.label}-${link.href}`}>
               {/^https?:\/\//i.test(link.href) ? (
-                <a href={link.href} {...newTab} className={className}>{link.label}</a>
+                <a href={link.href} {...newTab} className={className}>{t(link.label)}</a>
               ) : (
-                <Link to={link.href} {...newTab} className={className}>{link.label}</Link>
+                <Link to={link.href} {...newTab} className={className}>{t(link.label)}</Link>
               )}
             </li>
           );

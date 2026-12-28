@@ -1,3 +1,5 @@
+import { joinWords, listWords, t } from "./words";
+
 /**
  * What a shop sells decides which questions its owner is asked, and which words the shop uses.
  * docs/STORE_TYPES.md says why. A kind of store is only a list of words and settings: the pages are the
@@ -337,9 +339,9 @@ export const cardFact = (type: StoreType, attributes: Fact[] | undefined): strin
   for (const key of type.cardFacts) {
     const found = attributes?.find((attribute) => attribute.key === key && attribute.showOnStorefront !== false);
     const many = Array.isArray(found?.value) ? found.value.slice(0, 2).map(String) : [];
-    const text = many.length ? many.join(", ") : typeof found?.value === "string" ? found.value.trim() : "";
+    const text = many.length ? listWords(many.map((value) => t(value))) : typeof found?.value === "string" ? t(found.value.trim()) : "";
     // "Dryness" alone below a cream would say that it makes the skin dry.
-    if (text) return key === "helps-with" && many.length ? `For ${many.join(" and ").toLowerCase()}` : text;
+    if (text) return key === "helps-with" && many.length ? t("For {needs}", { needs: joinWords(many.map((value) => t(value))).toLowerCase() }) : text;
   }
   return "";
 };

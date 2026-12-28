@@ -1,4 +1,5 @@
 import { responsiveImage } from "@shoppilot/shared";
+import { htmlLanguage, languageLinks, type PageLanguage } from "../src/lib/language";
 
 /** The answer of GET /api/seo/page. */
 export type SeoPage = {
@@ -55,7 +56,7 @@ const productData = (product: NonNullable<SeoPage["product"]>, page: SeoPage, or
  * link previews of WhatsApp and Facebook, which do not run the app. The app then updates the very
  * same tags as the shopper moves around (see src/lib/useDocumentMeta.ts).
  */
-export const describePage = (indexHtml: string, page: SeoPage, origin: string, path: string, variantId?: string | null) => {
+export const describePage = (indexHtml: string, page: SeoPage, origin: string, path: string, variantId?: string | null, languages: Array<{ language: string; href: string }> = []) => {
   const url = `${origin}${path}`;
   const image = page.image ? absolute(responsiveImage(page.image, [previewImageWidth], previewImageWidth).src, origin) : "";
   const meta = (kind: "name" | "property", key: string, value: string) => (value ? `<meta ${kind}="${key}" content="${escapeHtml(value)}" />` : "");
@@ -71,20 +72,30 @@ export const describePage = (indexHtml: string, page: SeoPage, origin: string, p
     meta("name", "twitter:card", image ? "summary_large_image" : "summary"),
     page.noindex ? meta("name", "robots", "noindex, nofollow") : "",
     `<link rel="canonical" href="${escapeHtml(url)}" />`,
+    ...(page.noindex || !page.found ? [] : languages.map(({ language, href }) => `<link rel="alternate" hreflang="${language}" href="${escapeHtml(href)}" />`)),
     // "<" is escaped so that a product name can never close the script.
     page.product && !page.noindex ? `<script type="application/ld+json">${JSON.stringify(productData(page.product, page, origin, url, page.product.variants?.find((variant) => variant.id === variantId))).replace(/</g, "\\u003c")}</script>` : ""
   ].filter(Boolean);
-  const language = /^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(page.language) ? page.language : "en";
 
   // Functions, because "$&" in a product name would mean something in a replacement string.
-  return indexHtml.replace(/<html lang="[^"]*"/, () => `<html lang="${language}"`).replace(/<title>[^<]*<\/title>/, () => tags.join("\n    "));
+  return indexHtml.replace(/<title>[^<]*<\/title>/, () => tags.join("\n    "));
 };
 
-export const sitemapXml = (entries: Array<{ path: string; updatedAt: string | null }>, origin: string) =>
+/** Browsers read a page aloud, break its lines and turn it around by this. `first` is what the owner chose as the first language. */
+export const pageInLanguage = (html: string, language: Pick<PageLanguage, "code" | "prefix">, first = "", isRtl = false) =>
+  html.replace(/<html lang="[^"]*"/, () => `<html lang="${htmlLanguage(language, first)}"${isRtl ? ' dir="rtl"' : ""}`);
+
+/** With a second language each page is listed at both addresses, and each names the other. */
+export const sitemapXml = (entries: Array<{ path: string; updatedAt: string | null }>, origin: string, language?: PageLanguage) =>
   [
     '<?xml version="1.0" encoding="UTF-8"?>',
-    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...entries.map(({ path, updatedAt }) => `  <url><loc>${escapeHtml(origin + path)}</loc>${updatedAt ? `<lastmod>${updatedAt.slice(0, 10)}</lastmod>` : ""}</url>`),
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"${language?.other ? ' xmlns:xhtml="http://www.w3.org/1999/xhtml"' : ""}>`,
+    ...entries.flatMap(({ path, updatedAt }) => {
+      const links = language ? languageLinks(origin, path, language) : [];
+      const inOther = links.map((link) => `<xhtml:link rel="alternate" hreflang="${link.language}" href="${escapeHtml(link.href)}" />`).join("");
+      const addresses = links.length ? links.filter((link) => link.language !== "x-default").map((link) => link.href) : [origin + path];
+      return addresses.map((address) => `  <url><loc>${escapeHtml(address)}</loc>${updatedAt ? `<lastmod>${updatedAt.slice(0, 10)}</lastmod>` : ""}${inOther}</url>`);
+    }),
     "</urlset>",
     ""
   ].join("\n");

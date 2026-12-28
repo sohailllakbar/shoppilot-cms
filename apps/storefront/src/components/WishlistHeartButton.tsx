@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { saveProduct, useIsSaved } from "../lib/wishlist";
 
@@ -14,12 +15,12 @@ export function WishlistHeartButton({ productId, name, onTap }: { productId: str
   }, [hasFailed]);
 
   return (
-    <div className="absolute right-1 top-1 z-10 flex flex-row-reverse items-center gap-1 sm:right-2 sm:top-2">
+    <div className="absolute end-1 top-1 z-10 flex flex-row-reverse items-center gap-1 sm:end-2 sm:top-2">
       <button
         type="button"
         aria-pressed={isSaved}
-        aria-label={`Save ${name} to your wishlist`}
-        title={isSaved ? "Saved" : "Save"}
+        aria-label={t("Save {name} to your wishlist", { name })}
+        title={isSaved ? t("Saved") : t("Save")}
         onClick={() => {
           if (onTap) {
             onTap();
@@ -37,7 +38,7 @@ export function WishlistHeartButton({ productId, name, onTap }: { productId: str
           </svg>
         </span>
       </button>
-      <span role="status" className={hasFailed ? "rounded-control bg-white px-2 py-1 text-xs font-medium text-red-700" : "sr-only"}>{hasFailed ? "Not saved. Try again." : ""}</span>
+      <span role="status" className={hasFailed ? "rounded-control bg-white px-2 py-1 text-xs font-medium text-red-700" : "sr-only"}>{hasFailed ? t("Not saved. Try again.") : ""}</span>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import type { ReactNode } from "react";
 import { optionLabel, type NormalizedProductOption } from "../lib/productOptions";
 import { StorePhoto } from "./StorePhoto";
@@ -25,7 +26,7 @@ export function ProductOptionSelector({
   photoOf?: Map<string, string>;
   id?: string;
 }) {
-  const name = optionLabel(option.name);
+  const name = t(optionLabel(option.name));
   const choices = option.choices.filter((choice) => choice.enabled !== false);
   const chosen = choices.find((choice) => choice.id === selectedValue)?.label ?? "";
 
@@ -33,7 +34,7 @@ export function ProductOptionSelector({
     <div id={id} role="group" aria-label={name}>
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-slate-600">
-          <span className="font-medium text-slate-950">{name}{chosen ? ":" : ""}</span> {chosen}
+          <span className="font-medium text-slate-950">{name}{chosen ? ":" : ""}</span> {t(chosen)}
         </p>
         {helper}
       </div>
@@ -44,10 +45,10 @@ export function ProductOptionSelector({
           onChange={(event) => onSelect(event.target.value)}
           className="mt-2.5 min-h-12 w-full rounded-control border border-slate-300 bg-white px-3.5 text-sm outline-none transition focus:border-slate-950 focus:ring-1 focus:ring-slate-950"
         >
-          <option value="">Choose {name.toLowerCase()}</option>
+          <option value="">{t("Choose {option}", { option: name.toLowerCase() })}</option>
           {choices.map((choice) => (
             <option key={choice.id} value={choice.id} disabled={isChoiceDisabled(choice.id)}>
-              {choice.label}{isChoiceDisabled(choice.id) ? " (unavailable)" : ""}
+              {t(choice.label)}{isChoiceDisabled(choice.id) ? ` (${t("unavailable")})` : ""}
             </option>
           ))}
         </select>
@@ -63,9 +64,9 @@ export function ProductOptionSelector({
               <button
                 key={choice.id}
                 type="button"
-                title={look === "word" ? undefined : choice.label}
+                title={look === "word" ? undefined : t(choice.label)}
                 aria-pressed={isSelected}
-                aria-label={`${isDisabled ? "Unavailable" : "Select"} ${choice.label} for ${name}`}
+                aria-label={isDisabled ? t("{name} {choice}, unavailable", { name, choice: t(choice.label) }) : t("Select {name} {choice}", { name, choice: t(choice.label) })}
                 disabled={isDisabled}
                 onClick={() => onSelect(choice.id)}
                 className={`relative transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 disabled:cursor-not-allowed ${choiceClass[look]} ${isSelected ? chosenClass[look] : look === "colour" ? "border-transparent hover:border-slate-300" : isDisabled ? "border-slate-200 text-slate-400" : "border-slate-300 text-slate-800 hover:border-slate-950"}`}

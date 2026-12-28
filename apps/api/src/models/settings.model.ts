@@ -2,6 +2,7 @@ import { Schema, model, type InferSchemaType, type Types } from "mongoose";
 import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 import { payToKinds } from "../utils/pay-to.js";
 import { firstDayMessageRules } from "../utils/day-messages.js";
+import { shopLanguageCodes } from "../utils/shop-language.js";
 
 const socialLinksSchema = new Schema(
   {
@@ -147,6 +148,8 @@ const settingsSchema = new Schema(
     country: { type: String, required: true, trim: true },
     timezone: { type: String, required: true, trim: true },
     language: { type: String, required: true, trim: true },
+    /** The store can also be read in this one, at addresses that begin with "/ur" or "/ar". Empty: one language. */
+    secondLanguage: { type: String, enum: ["", ...shopLanguageCodes], default: "" },
     deliveryFee: { type: Number, default: 0, min: 0 },
     freeDeliveryThreshold: { type: Number, default: 0, min: 0 },
     /** Off until the owner turns it on, so rules left over from setup never charge anybody. */

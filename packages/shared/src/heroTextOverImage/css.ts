@@ -194,6 +194,8 @@ const staticCss =
   ".toi__overlay{position:absolute;inset:0;z-index:1;pointer-events:none}" +
   ".toi__ratio{grid-area:1/1;width:100%;pointer-events:none}" +
   ".toi__inner{grid-area:1/1;position:relative;z-index:2;display:flex;min-width:0}" +
+  // The owner chose the place of the words for this photo, so it stays there in a language that is read from the right.
+  "[dir=rtl] .toi__inner{direction:ltr}[dir=rtl] .toi__content{direction:rtl}" +
   ".toi__content{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere}" +
   ".toi__eyebrow,.toi__heading,.toi__desc{margin:0}" +
   // `pre-line` keeps the line breaks a merchant types (Enter in the heading or
@@ -213,10 +215,10 @@ const staticCss =
   ".toi__countdown-unit small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.8}" +
   ".toi__countdown--boxes .toi__countdown-unit{padding:.55em .5em;border-radius:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22)}" +
   ".toi__countdown--inline .toi__countdown-unit{flex-direction:row;align-items:baseline;gap:3px;min-width:0}" +
-  ".toi__countdown--inline .toi__countdown-unit+.toi__countdown-unit::before{content:':';margin-right:5px;opacity:.6}" +
+  ".toi__countdown--inline .toi__countdown-unit+.toi__countdown-unit::before{content:':';margin-inline-end:5px;opacity:.6}" +
   ".toi__countdown--inline .toi__countdown-unit small{display:none}" +
   ".toi__trust{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;font-size:13px;font-weight:600}" +
-  ".toi__trust li::before{content:'\\2713';margin-right:6px;font-weight:800}" +
+  ".toi__trust li::before{content:'\\2713';margin-inline-end:6px;font-weight:800}" +
   // The button shell, its focus ring and the "which words show at this width"
   // switch are the same for every hero style (see heroCore/css).
   sharedWordsCss("toi", "toi") +

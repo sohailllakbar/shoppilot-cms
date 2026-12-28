@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import type { Category } from "../../lib/storefront";
@@ -6,8 +7,8 @@ export type CatalogLink = { label: string; to: string };
 
 /** Everything, the sale when there is one, and each category that has something in it. */
 export const shopLinks = (categories: Category[], { hasSale = false }: { hasSale?: boolean } = {}): CatalogLink[] => [
-  { label: "All", to: "/products" },
-  ...(hasSale ? [{ label: "Sale", to: "/products?sale=true" }] : []),
+  { label: t("All"), to: "/products" },
+  ...(hasSale ? [{ label: t("Sale"), to: "/products?sale=true" }] : []),
   ...categories.filter((category) => category.liveProductCount !== 0).map((category) => ({ label: category.name, to: `/categories/${category.slug}` }))
 ];
 

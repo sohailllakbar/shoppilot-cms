@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { toSendNow, type SaysPaid } from "@shoppilot/shared";
+import { type SaysPaid, t, toSendNow } from "@shoppilot/shared";
 import { OrderItems } from "../../components/OrderItems";
 import { OrderProgress, type OrderProgressData } from "../../components/OrderProgress";
 import { PayNow } from "../../components/PayNow";
@@ -37,7 +37,7 @@ const rememberedPhone = (orderNumber: string) => {
 };
 
 export default function TrackOrderPage() {
-  useDocumentMeta({ title: "Track your order", noindex: true });
+  useDocumentMeta({ title: t("Track your order"), noindex: true });
   useStoreCurrency(); // re-render once the store currency has loaded
   const [searchParams] = useSearchParams();
   const [orderNumber, setOrderNumber] = useState(searchParams.get("order") ?? "");
@@ -53,7 +53,7 @@ export default function TrackOrderPage() {
       const response = await requestStorefrontApi<{ order: TrackedOrder }>("/api/orders/track", { method: "POST", body: JSON.stringify({ orderNumber, phone }) });
       setOrder(response.data?.order ?? null);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to find this order");
+      setError(loadError instanceof Error ? loadError.message : t("Unable to find this order"));
     } finally {
       setIsLoading(false);
     }
@@ -72,36 +72,36 @@ export default function TrackOrderPage() {
 
   return (
     <>
-      <PageBanner title="Track your order" description={order ? undefined : "See where your order is right now."} />
+      <PageBanner title={t("Track your order")} description={order ? undefined : t("See where your order is right now.")} />
       {order ? (
         <section className="mx-auto max-w-xl px-4 pb-14 pt-4 sm:px-6 sm:pb-20">
           <div className="rounded-box border border-slate-200">
             <div className="flex items-baseline justify-between gap-4 border-b border-slate-200 bg-soft px-4 py-4 sm:px-6">
               <h2 className="heading text-xl">{order.orderNumber}</h2>
-              <p className="text-right">
+              <p className="text-end">
                 <span className="heading block whitespace-nowrap text-lg">{formatMoney(order.totalAmount)}</span>
-                {order.paymentStatus === "paid" ? <span className="text-sm text-emerald-800">Paid</span> : order.paidSoFar ? <span className="text-sm text-emerald-800">{formatMoney(order.paidSoFar)} is paid</span> : null}
+                {order.paymentStatus === "paid" ? <span className="text-sm text-emerald-800">{t("Paid")}</span> : order.paidSoFar ? <span className="text-sm text-emerald-800">{t("{amount} is paid", { amount: formatMoney(order.paidSoFar) })}</span> : null}
               </p>
             </div>
             <div className="space-y-7 px-4 py-6 sm:px-6">
               <OrderProgress order={order} />
               {toSend ? <PayNow orderNumber={order.orderNumber} phone={phone} amount={toSend} rest={order.totalAmount - (order.paidSoFar ?? 0) - toSend} saysPaid={order.saysPaid} onSaid={(saysPaid) => setOrder({ ...order, saysPaid })} /> : null}
               <OrderItems items={order.items} />
-              {order.rateCode ? <Link to={`/rate/${order.rateCode}`} className="btn btn-outline w-full">How is it? Give stars</Link> : null}
+              {order.rateCode ? <Link to={`/rate/${order.rateCode}`} className="btn btn-outline w-full">{t("How is it? Give stars")}</Link> : null}
               {order.returns ? <ReturnRequest orderNumber={order.orderNumber} phone={phone} items={order.items} returns={order.returns} onSent={(returns) => setOrder({ ...order, returns })} /> : null}
             </div>
           </div>
           <div className="mt-4 flex flex-wrap justify-center gap-x-8">
-            <button type="button" onClick={() => setOrder(null)} className="link-quiet underline">Track another order</button>
-            <Link to="/contact" className="link-quiet underline">Need help?</Link>
+            <button type="button" onClick={() => setOrder(null)} className="link-quiet underline">{t("Track another order")}</button>
+            <Link to="/contact" className="link-quiet underline">{t("Need help?")}</Link>
           </div>
         </section>
       ) : (
         <form onSubmit={submit} className="mx-auto max-w-[420px] space-y-3 px-5 pb-16 pt-2 sm:pb-24">
-          <TextField label="Order number" autoComplete="off" value={orderNumber} onChange={setOrderNumber} hint="It starts with ORD. It is on your thank-you page and in our emails." missing="Please enter your order number." required />
-          <TextField label="Phone number you ordered with" type="tel" autoComplete="tel" value={phone} onChange={setPhone} missing="Please enter the phone number you ordered with." required />
+          <TextField label={t("Order number")} autoComplete="off" value={orderNumber} onChange={setOrderNumber} hint={t("It starts with ORD. It is on your thank-you page and in our emails.")} missing={t("Please enter your order number.")} required />
+          <TextField label={t("Phone number you ordered with")} type="tel" autoComplete="tel" value={phone} onChange={setPhone} missing={t("Please enter the phone number you ordered with.")} required />
           {error ? <Notice tone="bad">{error}</Notice> : null}
-          <button disabled={isLoading} className="btn btn-primary w-full">{isLoading ? "Looking…" : "Find my order"}</button>
+          <button disabled={isLoading} className="btn btn-primary w-full">{isLoading ? t("Looking…") : t("Find my order")}</button>
         </form>
       )}
     </>

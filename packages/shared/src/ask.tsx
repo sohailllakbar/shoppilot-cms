@@ -1,3 +1,4 @@
+import { t } from "./words";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export type Question = {
@@ -77,7 +78,7 @@ export function AskWindow({ page, classes }: AskWindowProps) {
         <h2 id="ask-title" className={classes.title}>{question?.title}</h2>
         <p id="ask-text" className={classes.text}>{question?.text}</p>
         <div className={classes.buttons}>
-          <button type="button" onClick={() => finish(false)} className={classes.no}>{question?.no ?? "Cancel"}</button>
+          <button type="button" onClick={() => finish(false)} className={classes.no}>{question?.no ?? t("Cancel")}</button>
           <button ref={yesRef} type="button" onClick={() => finish(true)} className={question?.danger ? classes.danger : classes.yes}>{question?.yes}</button>
         </div>
       </div>

@@ -1,5 +1,5 @@
 
-import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productParts, productPromises, productView, returnsSummary, saleEndText, selectionOfVariant, shownSections, sizeFinderFor, splitInfoBlocks, whatsappLink, type DeliveryRate, type PayToAccount, type ProductPromise, type PublicDeliveryZone } from "@shoppilot/shared";
+import { attributeText, type DeliveryRate, deliveryRates, deliverySummary, galleryStrips, listWords, ownWords, type PayToAccount, productParts, type ProductPromise, productPromises, productView, type PublicDeliveryZone, returnsSummary, saleEndText, selectionOfVariant, shownSections, sizeFinderFor, splitInfoBlocks, t, whatsappLink } from "@shoppilot/shared";
 import { BeforeAfter, PhotoStory, ProductPartBand, ProductPoints } from "@shoppilot/shared/react";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
@@ -46,6 +46,8 @@ import {
 import { ShareButton } from "./ShareButton";
 import { ProductGallery } from "./ProductGallery";
 import { trackMoment } from "../lib/tracking";
+import { Say } from "./Say";
+import { pageAddress } from "../lib/language";
 
 type DetailSettings = {
   storeName: string;
@@ -292,16 +294,16 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
     viewedProduct.current = product._id;
     trackMoment({ kind: "view", lines: [{ id: product._id, name: product.name, price: currentPrice, quantity: 1 }] });
   }, [product, currentPrice]);
-  const chosenText = selectedOptionSnapshots.map((option) => option.valueLabel).join(", ");
+  const chosenText = listWords(selectedOptionSnapshots.map((option) => t(option.valueLabel)));
   const askOnWhatsapp = whatsappLink(settings.socialLinks?.whatsapp, {
     currency: settings.currency,
-    text: `Hello, I have a question about ${product.name}${chosenText ? ` (${chosenText})` : ""}.\n${siteOrigin()}/products/${product.slug}`
+    text: `${t("Hello, I have a question about {name}.", { name: `${product.name}${chosenText ? ` (${chosenText})` : ""}` })}\n${siteOrigin()}${pageAddress(`/products/${product.slug}`)}`
   });
   const category = categoryName(product.category);
-  const primaryCtaLabel = settings.productPagePrimaryCtaLabel || "Add to bag";
-  const buyNowLabel = settings.productPageBuyNowLabel || "Buy it now";
-  const wishlistLabel = settings.productPageWishlistLabel || "Wishlist";
-  const soldOutLabel = settings.productPageSoldOutLabel || "Sold out";
+  const primaryCtaLabel = t(settings.productPagePrimaryCtaLabel || "Add to bag");
+  const buyNowLabel = t(settings.productPageBuyNowLabel || "Buy it now");
+  const wishlistLabel = t(settings.productPageWishlistLabel || "Wishlist");
+  const soldOutLabel = t(settings.productPageSoldOutLabel || "Sold out");
   // A sold-out product has "Tell me when it is back" in this place.
   const showBuyNow = settings.productPageShowBuyNow !== false && product.stock > 0;
   const showWishlistButton = settings.productPageShowWishlistButton !== false;
@@ -309,20 +311,20 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
   const cartFeedbackStyle = settings.productPageCartFeedbackStyle || "inline";
   const purchaseButtonLayout = settings.productPagePurchaseButtonLayout || "stacked";
   const purchaseButtonSize = settings.productPagePurchaseButtonSize || "standard";
-  const cartButtonLabel = isCartSaving ? "Adding..." : canBuy ? primaryCtaLabel : soldOutLabel;
+  const cartButtonLabel = isCartSaving ? t("Adding…") : canBuy ? primaryCtaLabel : soldOutLabel;
   const hasVariants = productOptions.length > 0;
   const template = settings.productPageTemplate || "balanced";
   const strips = galleryStrips(settings, images.length);
   const showTrustNotes = settings.productPageShowTrustNotes !== false;
   const rates = zones && settings.deliveryFee !== undefined ? deliveryRates(settings, zones) : [];
   const promiseFacts: Partial<Record<ProductPromise["id"], string>> = {
-    delivery: rates.length ? deliverySummary(rates, (amount) => formatMoney(amount, currency)) : "The price for your city is shown at checkout.",
+    delivery: rates.length ? deliverySummary(rates, (amount) => formatMoney(amount, currency)) : t("The price for your city is shown at checkout."),
     returns: returnsSummary(settings.returnDays),
     payment: paymentWords(settings)
   };
   // Without the owner's words and without a fact there is nothing true to say.
   const trustBlocks = productPromises(settings.productPageTrustBlocks, settings)
-    .map((promise) => ({ ...promise, text: promise.text || promiseFacts[promise.id] || "" }))
+    .map((promise) => ({ ...promise, title: t(promise.title), text: t(promise.text) || promiseFacts[promise.id] || "" }))
     .filter((promise) => promise.enabled && promise.text);
   const trustBlockLayout = settings.productPageTrustBlockLayout || "compact";
   const showRelatedProducts = settings.productPageShowRelatedProducts !== false;
@@ -338,17 +340,17 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
   const facts = useMemo(() => productParts(kind, product), [kind, product]);
   const sizeOption = productOptions.find((option) => option.key === "size");
   const sizeChart = settings.productPageShowSizeGuide !== false && sizeOption ? productSizeChart(product) : null;
-  const sizeGuideLabel = settings.productPageSizeGuideLabel?.trim() || "Size guide";
+  const sizeGuideLabel = t(settings.productPageSizeGuideLabel?.trim() || "Size guide");
   const sizeGuideUrl = settings.productPageShowSizeGuide !== false ? settings.productPageSizeGuideUrl : "";
   const sizeFinder = settings.productPageShowSizeGuide !== false ? sizeFinderFor(sizeOption, sizeChart, kind.id) : null;
   const showCareInfo = settings.productPageShowCareInfo !== false;
   const showShippingInfo = settings.productPageShowShippingInfo !== false;
   const infoBlocks = splitInfoBlocks(normalizeProductInfoBlocks(settings.productPageInfoBlocks, settings).filter((block) => block.enabled && (showWishlistButton || block.id !== "wishlist")));
   const showAttributes = settings.productPageShowAttributes !== false;
-  const attributesTitle = settings.productPageAttributesTitle?.trim() || "Specifications";
+  const attributesTitle = t(settings.productPageAttributesTitle?.trim() || "Specifications");
   const showAttributeGroups = settings.productPageShowAttributeGroups !== false;
   const showVariantSummary = settings.productPageShowVariantSummary === true;
-  const variantSummaryLabel = settings.productPageVariantSummaryLabel?.trim() || "Selected options";
+  const variantSummaryLabel = t(settings.productPageVariantSummaryLabel?.trim() || "Selected options");
   const mobileAttributesMode = settings.productPageMobileAttributesMode || "accordion";
   const infoSections = shownSections(normalizeInfoSections(settings.productPageInfoSections));
   const productGridClass = template === "editorial" ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(360px,1fr)]" : template === "compact" ? "lg:grid-cols-[minmax(0,1fr)_minmax(380px,1fr)]" : "lg:grid-cols-[minmax(0,1.3fr)_minmax(370px,1fr)]";
@@ -415,26 +417,26 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
     setNotice(null);
 
     if (!canBuy) {
-      setNotice({ tone: "error", text: "This product is currently out of stock." });
+      setNotice({ tone: "error", text: t("This product is currently out of stock.") });
       return false;
     }
 
     const missingOption = firstMissingOption(productOptions, selectedOptions);
     if (missingOption) {
       // The phone buy bar can be tapped far below the options, so bring the shopper back to them.
-      setOptionError({ id: missingOption.id, text: `Please choose a ${optionLabel(missingOption.name).toLowerCase()}.` });
+      setOptionError({ id: missingOption.id, text: t("Please choose a {option}.", { option: t(optionLabel(missingOption.name)).toLowerCase() }) });
       const group = document.getElementById(`product-option-${missingOption.id}`);
       group?.scrollIntoView({ block: "center" });
       group?.querySelector<HTMLElement>("button:not([disabled]), select")?.focus({ preventScroll: true });
       return false;
     }
     if (hasVariantMatrix(product) && !selectedVariant) {
-      setNotice({ tone: "error", text: "This option combination is not available." });
+      setNotice({ tone: "error", text: t("This option combination is not available.") });
       return false;
     }
 
     if (offer?.isRequired && !ownText.trim()) {
-      setTextProblem("Please write it here first.");
+      setTextProblem(t("Please write it here first."));
       const place = document.getElementById("product-own-text");
       place?.scrollIntoView({ block: "center" });
       place?.querySelector("input")?.focus({ preventScroll: true });
@@ -445,12 +447,12 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
     try {
       await addToBag({ product: product._id, quantity, selectedOptions: [...selectedOptionSnapshots, ...personalTextChoice(offer, ownText)], selectedVariantId: selectedVariant?.id ?? "" }, { name: product.name, price: currentPrice });
       notifyCartUpdated();
-      setNotice({ tone: "success", text: "Added to your bag." });
+      setNotice({ tone: "success", text: t("Added to your bag.") });
       if (redirectTo) navigate(redirectTo);
       else notifyCartAdded();
       return true;
     } catch (error) {
-      setNotice({ tone: "error", text: error instanceof Error ? error.message : "Unable to add this product to your bag." });
+      setNotice({ tone: "error", text: error instanceof Error ? error.message : t("Unable to add this product to your bag.") });
       return false;
     } finally {
       setIsCartSaving(false);
@@ -467,7 +469,7 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
     try {
       await saveProduct(product._id, !isSaved);
     } catch (error) {
-      setNotice({ tone: "error", text: error instanceof Error ? error.message : "Unable to save this product." });
+      setNotice({ tone: "error", text: error instanceof Error ? error.message : t("Unable to save this product.") });
     }
   };
 
@@ -477,7 +479,7 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
 
   // It stands beside the price. The owner can switch it off, or put own words before it.
   const savingsBlock = infoBlocks.above.find((block) => block.id === "discountBadge");
-  const savingsText = savingsBlock && savingsLabel ? [savingsBlock.customLabel === "Save" ? "" : savingsBlock.customLabel, savingsLabel].filter(Boolean).join(" ") : "";
+  const savingsText = savingsBlock && savingsLabel ? [savingsBlock.customLabel === "Save" || savingsBlock.customLabel === t("Save") ? "" : t(savingsBlock.customLabel), savingsLabel].filter(Boolean).join(" ") : "";
   const infoBlock = (block: (typeof infoBlocks.above)[number]) => (
     <ProductInfoBlockRenderer
       key={block.id}
@@ -511,7 +513,7 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
           onChoose={(size) => {
             const choice = sizeOption.choices.find((item) => item.label === size);
             if (choice && !isChoiceUnavailable(product, productOptions, selectedOptions, sizeOption.id, choice.id)) choose(sizeOption.id, choice.id);
-            else setNotice({ tone: "error", text: `Size ${size} is sold out at the moment.` });
+            else setNotice({ tone: "error", text: t("Size {size} is sold out at the moment.", { size }) });
             setOpenGuide(null);
           }}
           onClose={() => setOpenGuide(null)}
@@ -544,7 +546,7 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
               <div className="mt-5">
                 <ProductPoints
                   points={facts.points}
-                  helpers={{ "skin-type": <button type="button" aria-haspopup="dialog" onClick={() => setOpenGuide("skin")} className={`ml-3 ${optionHelpClass}`}>What is mine?</button> }}
+                  helpers={{ "skin-type": <button type="button" aria-haspopup="dialog" onClick={() => setOpenGuide("skin")} className={`ms-3 ${optionHelpClass}`}>{t("What is mine?")}</button> }}
                 />
               </div>
             ) : null}
@@ -590,7 +592,7 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
               <VariantSummary
                 label={variantSummaryLabel}
                 selectedOptions={selectedOptionSnapshots}
-                stockLabel={selectedVariant ? `${selectedVariant.stock} in stock` : ""}
+                stockLabel={selectedVariant ? t("{stock} in stock", { stock: selectedVariant.stock }) : ""}
               />
             ) : null}
 
@@ -607,10 +609,10 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
               {/* One row, so a shopper reaches the button without scrolling past a row for the number alone. */}
               <div className="flex gap-2.5">
                 {showQuantitySelector ? (
-                  <div role="group" aria-label="Quantity" className={`flex ${purchaseButtonHeightClass} shrink-0 items-center overflow-hidden rounded-control border border-slate-300 bg-white`}>
-                    <button type="button" aria-label="One less" disabled={!canBuy || quantity <= 1} onClick={() => setQuantity((value) => clampQuantity(value - 1))} className={quantityButtonClass}>−</button>
+                  <div role="group" aria-label={t("Quantity")} className={`flex ${purchaseButtonHeightClass} shrink-0 items-center overflow-hidden rounded-control border border-slate-300 bg-white`}>
+                    <button type="button" aria-label={t("One less")} disabled={!canBuy || quantity <= 1} onClick={() => setQuantity((value) => clampQuantity(value - 1))} className={quantityButtonClass}>−</button>
                     <span aria-live="polite" className="min-w-6 text-center text-sm font-medium tabular-nums text-slate-950">{quantity}</span>
-                    <button type="button" aria-label="One more" disabled={!canBuy || quantity >= maxPurchasableQuantity} onClick={() => setQuantity((value) => clampQuantity(value + 1))} className={quantityButtonClass}>+</button>
+                    <button type="button" aria-label={t("One more")} disabled={!canBuy || quantity >= maxPurchasableQuantity} onClick={() => setQuantity((value) => clampQuantity(value + 1))} className={quantityButtonClass}>+</button>
                   </div>
                 ) : null}
                 <button
@@ -640,7 +642,7 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
               {askOnWhatsapp ? (
                 <a href={askOnWhatsapp} target="_blank" rel="noopener noreferrer" className="link-quiet">
                   <WhatsappIcon />
-                  Ask on WhatsApp
+                  {t("Ask on WhatsApp")}
                 </a>
               ) : null}
               {infoBlocks.below.filter(({ id }) => linkBlocks.has(id)).map(infoBlock)}
@@ -650,7 +652,7 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
             {notice ? <NoticeBox notice={notice} floating={cartFeedbackStyle === "toast"} signInUrl={`/account?next=/products/${product.slug}`} /> : null}
 
             {shownSets.map((set) => <SetBox key={`${product._id}-${set._id}`} set={set} currency={currency} current={{ id: product._id, selected: selectedOptions, onSelect: choose, ownText, onOwnText: (text) => { setOwnText(text); setTextProblem(""); } }} />)}
-            <GoesWith title={kind.togetherTitle} products={(product.goesWith ?? []).filter((item): item is Product => typeof item === "object" && !inSets.has(item._id))} currency={currency} />
+            <GoesWith title={t(kind.togetherTitle)} products={(product.goesWith ?? []).filter((item): item is Product => typeof item === "object" && !inSets.has(item._id))} currency={currency} />
 
             {showTrustNotes && trustBlocks.length ? (
               <ProductTrustBlocks blocks={trustBlocks} layout={trustBlockLayout} />
@@ -678,11 +680,11 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
 
       {facts.parts.map((part, index) => <ProductPartBand key={part.id} part={part} isSoft={index % 2 === 0} />)}
       <PhotoStory rows={product.photoStory ?? []} />
-      {product.beforeAfter ? <BeforeAfter heading={{ title: "Before and after", description: product.beforeAfter.note }} {...product.beforeAfter} note="" beforeLabel="" afterLabel="" ratio={1} /> : null}
+      {product.beforeAfter ? <BeforeAfter heading={{ title: t("Before and after"), description: product.beforeAfter.note }} {...product.beforeAfter} note="" beforeLabel="" afterLabel="" ratio={1} /> : null}
 
       <section id="reviews" aria-labelledby="reviews-title" className="border-t border-slate-200">
         <div className="mx-auto max-w-[1400px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-          <h2 id="reviews-title" className="heading mb-6 text-2xl text-slate-950 sm:text-[1.75rem]">Customer reviews</h2>
+          <h2 id="reviews-title" className="heading mb-6 text-2xl text-slate-950 sm:text-[1.75rem]">{t("Customer reviews")}</h2>
           <ProductReviews key={product._id} productId={product._id} />
         </div>
       </section>
@@ -692,10 +694,10 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl">
               {ownWords(settings.productPageRelatedEyebrow) ? <p className="caps text-slate-500">{settings.productPageRelatedEyebrow}</p> : null}
-              <h2 className="heading text-2xl text-slate-950 sm:text-[1.75rem]">{settings.productPageRelatedTitle || "You may also like"}</h2>
+              <h2 className="heading text-2xl text-slate-950 sm:text-[1.75rem]">{t(settings.productPageRelatedTitle || "You may also like")}</h2>
               {ownWords(settings.productPageRelatedDescription) ? <p className="mt-2 text-sm leading-6 text-slate-500">{settings.productPageRelatedDescription}</p> : null}
             </div>
-            {settings.productPageRelatedShowViewAll !== false ? <Link to="/products" className="link-quiet w-fit font-medium underline">View all</Link> : null}
+            {settings.productPageRelatedShowViewAll !== false ? <Link to="/products" className="link-quiet w-fit font-medium underline">{t("View all")}</Link> : null}
           </div>
           <div className={relatedLayout === "carousel" ? "mt-8 flex snap-x gap-4 overflow-x-auto pb-3" : `mt-8 grid ${relatedGridClass} gap-4 sm:gap-5`}>
             {related.map((item) => (
@@ -784,7 +786,7 @@ function ProductInfoBlockRenderer({
   onWishlist: () => void;
 }) {
   const definition = productInfoBlockDefinitionMap.get(block.id);
-  const label = block.customLabel || definition?.defaultLabel || "";
+  const label = t(block.customLabel || definition?.defaultLabel || "");
 
   if (block.id === "productLabel" && label) {
     return <p className="caps text-slate-500">{label}</p>;
@@ -833,7 +835,7 @@ function ProductInfoBlockRenderer({
   if (block.id === "tags") {
     if (!product.tags?.length) return null;
     return (
-      <p className="text-sm text-slate-500">{label}: <span className="text-slate-800">{product.tags.join(", ")}</span></p>
+      <p className="text-sm text-slate-500">{label}: <span className="text-slate-800">{listWords(product.tags.map((tag) => t(tag)))}</span></p>
     );
   }
 
@@ -859,7 +861,7 @@ function ProductInfoBlockRenderer({
     return (
       <Link to={`/contact?product=${encodeURIComponent(product.name)}`} className="link-quiet">
         <QuestionIcon />
-        {label || "Ask about this product"}
+        {label || t("Ask about this product")}
       </Link>
     );
   }
@@ -869,18 +871,18 @@ function ProductInfoBlockRenderer({
 
 function ProductBreadcrumb({ productName, settings }: { productName: string; settings: DetailSettings }) {
   const style = settings.productPageBreadcrumbStyle || "minimal";
-  const productLabel = settings.productPageProductLabel || "Product detail";
-  const backLabel = settings.productPageBackLinkLabel || "Back to products";
+  const productLabel = t(settings.productPageProductLabel || "Product detail");
+  const backLabel = t(settings.productPageBackLinkLabel || "Back to products");
 
   if (style === "minimal") {
     return (
       <section className="bg-page">
         <div className="mx-auto max-w-[1400px] px-4 pt-3 sm:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="flex min-w-0 items-center justify-between gap-4">
+          <nav aria-label={t("Breadcrumb")} className="flex min-w-0 items-center justify-between gap-4">
             <ol className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap text-[13px] text-slate-500">
-              <li><Link to="/" className="inline-block py-2 text-slate-500 transition hover:text-slate-950">Home</Link></li>
+              <li><Link to="/" className="inline-block py-2 text-slate-500 transition hover:text-slate-950">{t("Home")}</Link></li>
               <li><BreadcrumbArrow /></li>
-              <li><Link to="/products" className="inline-block py-2 text-slate-500 transition hover:text-slate-950">Products</Link></li>
+              <li><Link to="/products" className="inline-block py-2 text-slate-500 transition hover:text-slate-950">{t("Products")}</Link></li>
               <li><BreadcrumbArrow /></li>
               <li className="min-w-0"><span className="block max-w-[48vw] truncate text-slate-950 sm:max-w-[520px]" title={productName}>{productName}</span></li>
             </ol>
@@ -896,18 +898,18 @@ function ProductBreadcrumb({ productName, settings }: { productName: string; set
   const crumb = "inline-block py-2 text-slate-600 underline-offset-4 transition-colors hover:text-slate-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950";
   return (
     <section className={style === "boutique" ? "bg-soft" : "border-b border-slate-200 bg-page"}>
-      <nav aria-label="Breadcrumb" className="mx-auto flex max-w-[1400px] items-center gap-2 px-4 py-1.5 text-[13px] sm:gap-4 sm:px-6 lg:px-8">
+      <nav aria-label={t("Breadcrumb")} className="mx-auto flex max-w-[1400px] items-center gap-2 px-4 py-1.5 text-[13px] sm:gap-4 sm:px-6 lg:px-8">
         <Link to="/products" aria-label={backLabel} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-slate-800 transition-colors hover:bg-slate-200/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
           <BackArrowIcon />
         </Link>
         <ol className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
-          <li><Link to="/" className={crumb}>Home</Link></li>
+          <li><Link to="/" className={crumb}>{t("Home")}</Link></li>
           <li><BreadcrumbArrow /></li>
-          <li><Link to="/products" className={crumb}>Products</Link></li>
+          <li><Link to="/products" className={crumb}>{t("Products")}</Link></li>
           <li><BreadcrumbArrow /></li>
           <li className="min-w-0"><span aria-current="page" className="block truncate text-slate-950" title={productName}>{productName}</span></li>
         </ol>
-        <p className="ml-auto hidden shrink-0 text-slate-600 md:block">{productLabel}</p>
+        <p className="ms-auto hidden shrink-0 text-slate-600 md:block">{productLabel}</p>
       </nav>
     </section>
   );
@@ -953,7 +955,7 @@ function QuestionIcon() {
 function VariantSummary({ label, selectedOptions, stockLabel }: { label: string; selectedOptions: SelectedOptionSnapshot[]; stockLabel: string }) {
   return (
     <p role="status" className="mt-5 text-sm leading-6 text-slate-600">
-      {label}: <span className="font-semibold text-slate-950">{selectedOptions.map((option) => option.valueLabel).join(", ")}</span>
+      {label}: <span className="font-semibold text-slate-950">{listWords(selectedOptions.map((option) => t(option.valueLabel)))}</span>
       {stockLabel ? ` · ${stockLabel}` : ""}
     </p>
   );
@@ -1000,7 +1002,7 @@ function ProductLongFormSections({
         <div className="space-y-3 text-sm leading-6 text-slate-600">
           {section.content ? <p className="whitespace-pre-line">{section.content}</p> : null}
           {chart ? <SizeTable chart={chart} /> : null}
-          {!chart && settings.productPageSizeGuideUrl ? <Link to={settings.productPageSizeGuideUrl} className="font-medium text-slate-950 underline underline-offset-4">{settings.productPageSizeGuideLabel || "Open size guide"}</Link> : null}
+          {!chart && settings.productPageSizeGuideUrl ? <Link to={settings.productPageSizeGuideUrl} className="font-medium text-slate-950 underline underline-offset-4">{settings.productPageSizeGuideLabel || t("Open size guide")}</Link> : null}
         </div>
       );
     }
@@ -1026,11 +1028,10 @@ function ProductLongFormSections({
           {words ? <p className="whitespace-pre-line">{words}</p> : null}
           {takesReturns ? (
             <p>
-              You can ask for a return or an exchange within {settings.returnDays} {settings.returnDays === 1 ? "day" : "days"} after delivery, on the page{" "}
-              <Link to="/track-order" className="font-medium text-slate-950 underline underline-offset-4">Track your order</Link>.
+              {returnsSummary(settings.returnDays)} <Say text="Ask for it on the page {page}." parts={{ page: <Link to="/track-order" className="font-medium text-slate-950 underline underline-offset-4">{t("Track your order")}</Link> }} />
             </p>
           ) : null}
-          {settings.returnPolicyUrl ? <Link to={settings.returnPolicyUrl} className="font-medium text-slate-950 underline underline-offset-4">View return policy</Link> : null}
+          {settings.returnPolicyUrl ? <Link to={settings.returnPolicyUrl} className="font-medium text-slate-950 underline underline-offset-4">{t("View return policy")}</Link> : null}
         </div>
       );
     }
@@ -1040,7 +1041,7 @@ function ProductLongFormSections({
       if (!showCareInfo || (!facts.care.length && !words)) return null;
       return (
         <div className="space-y-3 text-sm leading-7 text-slate-600">
-          {facts.care.length ? <ul className="list-disc space-y-1 pl-5 marker:text-slate-400">{facts.care.map((line) => <li key={line}>{line}</li>)}</ul> : null}
+          {facts.care.length ? <ul className="list-disc space-y-1 ps-5 marker:text-slate-400">{facts.care.map((line) => <li key={line}>{line}</li>)}</ul> : null}
           {words ? <p className="whitespace-pre-line">{words}</p> : null}
         </div>
       );
@@ -1070,10 +1071,10 @@ function ProductLongFormSections({
       ...section,
       key: "key" in section ? section.key : section.id,
       label:
-        section.id === "shipping" ? section.label || ownWords(settings.productPageShippingInfoTitle) || "Delivery" :
-        section.id === "care" ? section.label || settings.productPageCareInfoTitle || "Care instructions" :
-        section.id === "specifications" || section.id === "dynamicAttributes" ? section.label || attributesTitle :
-        section.label || "Product information",
+        section.id === "shipping" ? t(section.label || ownWords(settings.productPageShippingInfoTitle) || "Delivery") :
+        section.id === "care" ? t(section.label || settings.productPageCareInfoTitle || "Care instructions") :
+        section.id === "specifications" || section.id === "dynamicAttributes" ? t(section.label || attributesTitle) :
+        t(section.label || "Product information"),
       content: section.id === "text" ? <p className="whitespace-pre-line text-sm leading-7 text-slate-600">{section.content}</p> : renderSectionContent(section)
     }))
     .filter((section) => section.content);
@@ -1119,7 +1120,7 @@ function ProductLongFormSections({
 
 function ProductAttributesSection({ attributes, displayMode, showGroups }: { attributes: NonNullable<Product["attributes"]>; displayMode: AttributeDisplayMode; showGroups: boolean }) {
   const groups = attributes.reduce<Array<{ label: string; attributes: typeof attributes }>>((collection, attribute) => {
-    const label = showGroups ? attribute.groupLabel?.trim() || "Product details" : "Product details";
+    const label = showGroups ? attribute.groupLabel?.trim() || t("Product details") : t("Product details");
     const existing = collection.find((group) => group.label === label);
     if (existing) {
       existing.attributes.push(attribute);
@@ -1132,18 +1133,18 @@ function ProductAttributesSection({ attributes, displayMode, showGroups }: { att
     <div className="space-y-5">
       {groups.map((group) => (
         <section key={group.label}>
-          {showGroups ? <h3 className="caps text-slate-500">{group.label}</h3> : null}
+          {showGroups ? <h3 className="caps text-slate-500">{t(group.label)}</h3> : null}
           <dl className={displayMode === "stacked" ? "mt-3 grid gap-3 sm:grid-cols-2" : "mt-3 divide-y divide-slate-200 overflow-hidden rounded-box border border-slate-200"}>
             {group.attributes.map((attribute) => {
               const value = attributeText(attribute);
               if (!value) return null;
               return (
                 <div key={attribute.id} className={displayMode === "stacked" ? "rounded-box border border-slate-200 bg-soft px-4 py-3" : "grid gap-1 bg-white px-4 py-3 sm:grid-cols-[160px_minmax(0,1fr)] sm:gap-4"}>
-                  <dt className={displayMode === "stacked" ? "caps text-slate-500" : "text-sm font-medium text-slate-700"}>{attribute.label}</dt>
+                  <dt className={displayMode === "stacked" ? "caps text-slate-500" : "text-sm font-medium text-slate-700"}>{t(attribute.label)}</dt>
                   <dd className="min-w-0 whitespace-pre-wrap break-words text-sm leading-6 text-slate-600">
                     {attribute.type === "url" && typeof attribute.value === "string" ? (
                       <Link to={attribute.value} className="font-medium text-slate-950 underline underline-offset-4" target={attribute.value.startsWith("http") ? "_blank" : undefined} rel={attribute.value.startsWith("http") ? "noreferrer" : undefined}>
-                        Open link
+                        {t("Open link")}
                       </Link>
                     ) : value}
                   </dd>
@@ -1165,8 +1166,8 @@ function NoticeBox({ notice, floating = false, signInUrl }: { notice: Notice; fl
   };
 
   return (
-    <div role="status" className={`${floating ? "fixed left-4 right-4 top-4 z-50 mx-auto max-w-md shadow-xl" : "mt-4"} rounded-box border px-4 py-3 text-sm font-medium ${styles[notice.tone]}`}>
-      {notice.text} {notice.tone === "warning" ? <Link to={signInUrl} className="underline underline-offset-4">Sign in</Link> : null}{notice.tone === "success" && /cart|bag|basket/i.test(notice.text) ? <Link to="/cart" className="ml-1 font-semibold underline underline-offset-4">View bag</Link> : null}
+    <div role="status" className={`${floating ? "fixed start-4 end-4 top-4 z-50 mx-auto max-w-md shadow-xl" : "mt-4"} rounded-box border px-4 py-3 text-sm font-medium ${styles[notice.tone]}`}>
+      {notice.text} {notice.tone === "warning" ? <Link to={signInUrl} className="underline underline-offset-4">{t("Sign in")}</Link> : null}{notice.tone === "success" ? <Link to="/cart" className="ms-1 font-semibold underline underline-offset-4">{t("View bag")}</Link> : null}
     </div>
   );
 }

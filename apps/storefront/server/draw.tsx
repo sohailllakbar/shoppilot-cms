@@ -1,17 +1,24 @@
-import { dressCssVariables, storeLook, type StoreDress } from "@shoppilot/shared";
+import { dressCssVariables, inShopperLanguage, storeLook, type StoreDress } from "@shoppilot/shared";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { createStaticHandler, createStaticRouter, StaticRouterProvider } from "react-router-dom";
 import { appReadyEvent, firstAnswersId, type FirstAnswers } from "../src/lib/firstAnswers";
+import { setPageLanguage } from "../src/lib/language";
 import { setDrawing, type Drawing } from "../src/lib/storefront";
 import { routes } from "../src/router";
 
 // Several shoppers, also of different stores, are served at the same moment. Each page only sees its own answers.
 const drawing = new AsyncLocalStorage<Drawing>();
 setDrawing(() => drawing.getStore());
+setPageLanguage(() => drawing.getStore()?.language, () => drawing.getStore()?.words);
 
-const { query, dataRoutes } = createStaticHandler(routes);
+const handlers = new Map<string, ReturnType<typeof createStaticHandler>>();
+const handlerFor = (prefix: string) => {
+  const handler = handlers.get(prefix) ?? createStaticHandler(routes, prefix ? { basename: prefix } : undefined);
+  handlers.set(prefix, handler);
+  return handler;
+};
 const patienceMs = 1000;
 
 /** Loads the code of every page, so the first shopper after a start does not have to wait for it. */
@@ -19,10 +26,14 @@ export const loadPages = async (pages = routes): Promise<void> => {
   await Promise.all(pages.flatMap((page) => [typeof page.lazy === "function" ? page.lazy() : undefined, page.children ? loadPages(page.children) : undefined]));
 };
 
+/** The answers with the owner's texts in the language of this page. */
+export const translateAnswers = (page: Drawing) => drawing.run(page, () => (page.words ? inShopperLanguage(page.answers) : page.answers));
+
 /** The page's HTML, or null when it cannot be drawn. The shopper's browser then draws it, as it does with every next page. */
 export const drawPage = (address: string, page: Drawing): Promise<string | null> =>
   drawing.run(page, async () => {
     let timer: NodeJS.Timeout | undefined;
+    const { query, dataRoutes } = handlerFor(page.language.prefix);
     try {
       // Every answer is already here. Waiting longer means the page asked for something it did not get.
       const tooLate = new Promise<never>((_, reject) => {
@@ -97,13 +108,13 @@ const beforeTheApp = `function (files, patienceMs) {
 }`.replace(/\n\s*/g, " ");
 
 /** Puts into index.html what the page needs first: links to its code, the drawn page, and its data for the app (src/lib/firstAnswers.ts). */
-export const fillPage = (indexHtml: string, answers: Record<string, unknown>, codeFiles: string[], drawn: string | null) => {
+export const fillPage = (indexHtml: string, answers: Record<string, unknown>, codeFiles: string[], drawn: string | null, words?: Record<string, string>) => {
   const app = /<script type="module"[^>]*\ssrc="([^"]+)"[^>]*><\/script>/;
   const appFile = drawn && /<img[^>]*fetchpriority="high"/i.test(drawn) ? app.exec(indexHtml)?.[1] : undefined;
   const preloads = appFile ? [] : codeFiles.map((file) => `<link rel="modulepreload" crossorigin fetchpriority="low" href="/${file}" />`);
   const dress = dressOf(answers);
   const head = [dress ? lookStyle(dress) : "", ...preloads].filter(Boolean).join("\n    ");
-  const content: FirstAnswers = { at: Date.now(), answers };
+  const content: FirstAnswers = { at: Date.now(), answers, ...(words && Object.keys(words).length ? { words } : {}) };
   // "<" is escaped so that no text from the store can close the script.
   const data = `<script type="application/json" id="${firstAnswersId}">${JSON.stringify(content).replace(/</g, "\\u003c")}</script>`;
   const html = drawn ? indexHtml.replace(/<div id="root">[\s\S]*<!-- end of the first look -->\s*<\/div>/, () => `<div id="root" data-drawn>${drawn}</div>`) : indexHtml;

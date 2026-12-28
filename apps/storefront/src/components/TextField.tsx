@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { LineIcon } from "./LineIcon";
 
@@ -27,13 +28,13 @@ type TextFieldProps = {
 type Box = HTMLInputElement | HTMLTextAreaElement;
 
 const lower = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
-const phoneProblem = (value: string) => (value.trim() && value.replace(/\D/g, "").length < 7 ? "This phone number looks too short." : "");
+const phoneProblem = (value: string) => (value.trim() && value.replace(/\D/g, "").length < 7 ? t("This phone number looks too short.") : "");
 
 const whatIsWrong = (box: Box, label: string, missing?: string) => {
   const { validity } = box;
-  if (validity.valueMissing) return missing ?? `Please enter your ${lower(label)}.`;
-  if (validity.typeMismatch) return "Please enter the whole email, such as name@example.com.";
-  if (validity.tooShort) return `Please use at least ${box.minLength} characters.`;
+  if (validity.valueMissing) return missing ?? t("Please enter your {field}.", { field: lower(label) });
+  if (validity.typeMismatch) return t("Please enter the whole email, such as name@example.com.");
+  if (validity.tooShort) return t("Please use at least {count} characters.", { count: box.minLength });
   return box.validationMessage;
 };
 
@@ -81,7 +82,7 @@ export function TextField({ label, value, onChange, type = "text", required = fa
       event.preventDefault();
       onEnter();
     },
-    className: `peer block w-full rounded-control border bg-white px-4 pb-2 pt-[1.625rem] text-base text-slate-950 outline-none transition-colors focus:ring-1 ${isPassword ? "pr-20" : ""} ${message ? "border-red-600 focus:border-red-600 focus:ring-red-600" : "border-slate-300 hover:border-slate-500 focus:border-slate-950 focus:ring-slate-950"}`
+    className: `peer block w-full rounded-control border bg-white px-4 pb-2 pt-[1.625rem] text-base text-slate-950 outline-none transition-colors focus:ring-1 ${isPassword ? "pe-20" : ""} ${message ? "border-red-600 focus:border-red-600 focus:ring-red-600" : "border-slate-300 hover:border-slate-500 focus:border-slate-950 focus:ring-slate-950"}`
   };
 
   return (
@@ -92,10 +93,10 @@ export function TextField({ label, value, onChange, type = "text", required = fa
         ) : (
           <input ref={(node) => { box.current = node; }} type={isPassword && isShown ? "text" : type} list={suggestions.length ? `${id}-list` : undefined} {...shared} />
         )}
-        <label htmlFor={id} className="pointer-events-none absolute left-4 right-4 top-2 truncate text-xs text-slate-600 transition-all duration-150 peer-placeholder-shown:top-[1.0625rem] peer-placeholder-shown:text-base peer-focus:top-2 peer-focus:text-xs peer-autofill:top-2 peer-autofill:text-xs">{label}</label>
+        <label htmlFor={id} className="pointer-events-none absolute start-4 end-4 top-2 truncate text-xs text-slate-600 transition-all duration-150 peer-placeholder-shown:top-[1.0625rem] peer-placeholder-shown:text-base peer-focus:top-2 peer-focus:text-xs peer-autofill:top-2 peer-autofill:text-xs">{label}</label>
         {isPassword ? (
-          <button type="button" aria-pressed={isShown} aria-label="Show the password" onClick={() => setIsShown((current) => !current)} className="absolute inset-y-0 right-0 min-w-16 px-4 text-sm text-slate-600 underline-offset-4 hover:text-slate-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
-            {isShown ? "Hide" : "Show"}
+          <button type="button" aria-pressed={isShown} aria-label={t("Show the password")} onClick={() => setIsShown((current) => !current)} className="absolute inset-y-0 end-0 min-w-16 px-4 text-sm text-slate-600 underline-offset-4 hover:text-slate-950 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+            {isShown ? t("Hide") : t("Show")}
           </button>
         ) : null}
         {suggestions.length ? <datalist id={`${id}-list`}>{suggestions.map((name) => <option key={name} value={name} />)}</datalist> : null}
@@ -128,15 +129,15 @@ export function SelectField({ label, value, onChange, options, required = false,
             setIsMissing(true);
             if (list.form?.querySelector("select:invalid, input:invalid, textarea:invalid") === list) list.focus();
           }}
-          className={`block w-full appearance-none rounded-control border bg-white pb-2 pl-4 pr-11 pt-[1.625rem] text-base text-slate-950 outline-none transition-colors focus:ring-1 ${isMissing ? "border-red-600 focus:border-red-600 focus:ring-red-600" : "border-slate-300 hover:border-slate-500 focus:border-slate-950 focus:ring-slate-950"}`}
+          className={`block w-full appearance-none rounded-control border bg-white pb-2 ps-4 pe-11 pt-[1.625rem] text-base text-slate-950 outline-none transition-colors focus:ring-1 ${isMissing ? "border-red-600 focus:border-red-600 focus:ring-red-600" : "border-slate-300 hover:border-slate-500 focus:border-slate-950 focus:ring-slate-950"}`}
         >
           {placeholder ? <option value="" disabled>{placeholder}</option> : null}
           {options.map(([key, name, isOff]) => <option key={key} value={key} disabled={isOff}>{name}</option>)}
         </select>
-        <label htmlFor={id} className="pointer-events-none absolute left-4 right-11 top-2 truncate text-xs text-slate-600">{label}</label>
-        <LineIcon name="down" className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+        <label htmlFor={id} className="pointer-events-none absolute start-4 end-11 top-2 truncate text-xs text-slate-600">{label}</label>
+        <LineIcon name="down" className="pointer-events-none absolute end-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
       </div>
-      {isMissing ? <p id={`${id}-about`} role="alert" className="mt-1.5 text-sm leading-5 text-red-700">Please choose one.</p> : null}
+      {isMissing ? <p id={`${id}-about`} role="alert" className="mt-1.5 text-sm leading-5 text-red-700">{t("Please choose one.")}</p> : null}
     </div>
   );
 }

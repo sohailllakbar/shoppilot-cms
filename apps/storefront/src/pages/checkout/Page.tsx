@@ -1,4 +1,4 @@
-import { returnsSummary, type PayToAccount } from "@shoppilot/shared";
+import { type PayToAccount, returnsSummary, t } from "@shoppilot/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { notifyCartUpdated } from "../../lib/bagEvents";
@@ -59,7 +59,7 @@ const contactOf = ({ customerEmail, customerPhone }: { customerEmail: string; cu
 const trackedLines = (items: Array<{ product: string; name: string; price: number; quantity: number }>) => items.map(({ product, name, price, quantity }) => ({ id: product, name, price, quantity }));
 
 export default function CheckoutPage() {
-  useDocumentMeta({ title: "Checkout", noindex: true });
+  useDocumentMeta({ title: t("Checkout"), noindex: true });
   const navigate = useNavigate();
   useStoreCurrency(); // re-render once the store currency has loaded
   const storeStatus = useStoreStatus();
@@ -130,7 +130,7 @@ export default function CheckoutPage() {
         await loadSummary(authToken, appliedCoupon.current);
         if (request + 1 !== latestRequest.current) return;
       }
-      const reason = summaryError instanceof Error ? summaryError.message : "We could not work out the total. Please try again.";
+      const reason = summaryError instanceof Error ? summaryError.message : t("We could not work out the total. Please try again.");
       if (coupon !== appliedCoupon.current) setCouponProblem(reason);
       else setError(reason);
       // Whatever was already shown stays: a rejected coupon or a dropped connection must not make the bag look empty.
@@ -230,7 +230,7 @@ export default function CheckoutPage() {
     event.preventDefault();
     if (!token) return;
     if (!paymentMethod) {
-      setError("Please choose an available payment method.");
+      setError(t("Please choose an available payment method."));
       return;
     }
     setIsSaving(true);
@@ -267,7 +267,7 @@ export default function CheckoutPage() {
         setToken("");
         return;
       }
-      setError(checkoutError instanceof Error ? checkoutError.message : "Unable to place order");
+      setError(checkoutError instanceof Error ? checkoutError.message : t("Unable to place order"));
     } finally {
       setIsSaving(false);
     }
@@ -280,12 +280,12 @@ export default function CheckoutPage() {
 
   const hasItems = summary.items.length > 0;
 
-  if (isLoading && !token) return <p className="px-5 py-20 text-center text-sm text-slate-600">Opening the checkout…</p>;
+  if (isLoading && !token) return <p className="px-5 py-20 text-center text-sm text-slate-600">{t("Opening the checkout…")}</p>;
   if (!token || mustSignIn || (hasSummary && !hasItems && !isLoading)) {
     return (
-      <EmptyNote level={1} icon={mustSignIn ? "account" : "bag"} title={mustSignIn ? "Sign in to check out" : "Your bag is empty"} text={mustSignIn ? "Your bag is saved. Sign in or create an account, and we bring you straight back here." : "Add something you love, then come back here to order."}>
-        <Link to={mustSignIn ? "/account?next=/checkout" : "/products"} className="btn btn-primary">{mustSignIn ? "Sign in or register" : "Start shopping"}</Link>
-        {mustSignIn ? <Link to="/cart" className="link-quiet underline">Back to the bag</Link> : isGuest ? <Link to="/account?next=/checkout" className="link-quiet underline">Sign in to see a saved bag</Link> : null}
+      <EmptyNote level={1} icon={mustSignIn ? "account" : "bag"} title={mustSignIn ? t("Sign in to check out") : t("Your bag is empty")} text={mustSignIn ? t("Your bag is saved. Sign in or create an account, and we bring you straight back here.") : t("Add something you love, then come back here to order.")}>
+        <Link to={mustSignIn ? "/account?next=/checkout" : "/products"} className="btn btn-primary">{mustSignIn ? t("Sign in or register") : t("Start shopping")}</Link>
+        {mustSignIn ? <Link to="/cart" className="link-quiet underline">{t("Back to the bag")}</Link> : isGuest ? <Link to="/account?next=/checkout" className="link-quiet underline">{t("Sign in to see a saved bag")}</Link> : null}
       </EmptyNote>
     );
   }
@@ -303,7 +303,7 @@ export default function CheckoutPage() {
   const returns = returnsSummary(storeStatus.settings.returnDays);
 
   const items = loadFailed ? (
-    <p className="text-sm leading-6 text-slate-600">Your bag is safe, but we could not load it just now.</p>
+    <p className="text-sm leading-6 text-slate-600">{t("Your bag is safe, but we could not load it just now.")}</p>
   ) : !hasSummary ? (
     <div aria-hidden="true" className="flex items-center gap-4">
       <div className="aspect-[var(--card-ratio)] w-16 animate-pulse bg-slate-200" />
@@ -325,8 +325,8 @@ export default function CheckoutPage() {
       <details className="group border-b border-slate-200 bg-soft lg:hidden">
         <summary className="mx-auto flex min-h-[3.75rem] max-w-[560px] cursor-pointer list-none items-center justify-between gap-4 px-4 text-[15px] sm:px-6 [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-2">
-            <span className="group-open:hidden">Show your order</span>
-            <span className="hidden group-open:inline">Hide your order</span>
+            <span className="group-open:hidden">{t("Show your order")}</span>
+            <span className="hidden group-open:inline">{t("Hide your order")}</span>
             {itemCount ? <span className="text-slate-600">({itemCount})</span> : null}
             <LineIcon name="down" className="h-4 w-4 transition-transform group-open:rotate-180" />
           </span>
@@ -338,50 +338,50 @@ export default function CheckoutPage() {
         </div>
       </details>
 
-      <div className="mx-auto w-full max-w-[560px] px-4 pb-10 pt-7 sm:px-6 lg:mr-0 lg:pb-16 lg:pr-14 lg:pt-12">
+      <div className="mx-auto w-full max-w-[560px] px-4 pb-10 pt-7 sm:px-6 lg:me-0 lg:pb-16 lg:pe-14 lg:pt-12">
         <form onSubmit={submitCheckout} className="space-y-9">
-          <h1 className="heading text-[1.75rem] leading-tight sm:text-[2rem]">Checkout</h1>
+          <h1 className="heading text-[1.75rem] leading-tight sm:text-[2rem]">{t("Checkout")}</h1>
 
           {loadFailed ? (
             <div className="space-y-4">
-              <Notice tone="bad">{error || "We could not load your bag just now."} Your bag is safe.</Notice>
-              <button type="button" onClick={loadAgain} className="btn btn-primary">Try again</button>
+              <Notice tone="bad"><span className="block">{error || t("We could not load your bag just now.")}</span> {t("Your bag is safe.")}</Notice>
+              <button type="button" onClick={loadAgain} className="btn btn-primary">{t("Try again")}</button>
             </div>
           ) : null}
 
           <section aria-labelledby="checkout-contact">
             <div className="flex flex-wrap items-center justify-between gap-x-4">
-              <h2 id="checkout-contact" className="heading text-xl">Contact</h2>
-              {isGuest ? <Link to="/account?next=/checkout" className="link-quiet underline">Have an account? Sign in</Link> : signedInAs ? <p className="min-w-0 truncate py-2.5 text-sm text-slate-600">Signed in as {signedInAs}</p> : null}
+              <h2 id="checkout-contact" className="heading text-xl">{t("Contact")}</h2>
+              {isGuest ? <Link to="/account?next=/checkout" className="link-quiet underline">{t("Have an account? Sign in")}</Link> : signedInAs ? <p className="min-w-0 truncate py-2.5 text-sm text-slate-600">{t("Signed in as {email}", { email: signedInAs })}</p> : null}
             </div>
             <div className="mt-3 space-y-3">
-              <TextField label="Email" type="email" autoComplete="email" value={form.customerEmail} onChange={set("customerEmail")} hint="For news about your order." required />
-              <TextField label="Phone" type="tel" autoComplete="tel" value={form.customerPhone} onChange={set("customerPhone")} hint={settings?.bagRemindersEnabled ? "The courier may call this number. If you do not finish, we may write to you once about your bag." : "The courier may call this number."} missing="Please enter your phone number." required />
+              <TextField label={t("Email")} type="email" autoComplete="email" value={form.customerEmail} onChange={set("customerEmail")} hint={t("For news about your order.")} required />
+              <TextField label={t("Phone")} type="tel" autoComplete="tel" value={form.customerPhone} onChange={set("customerPhone")} hint={settings?.bagRemindersEnabled ? t("The courier may call this number. If you do not finish, we may write to you once about your bag.") : t("The courier may call this number.")} missing={t("Please enter your phone number.")} required />
             </div>
           </section>
 
           <section aria-labelledby="checkout-delivery">
-            <h2 id="checkout-delivery" className="heading text-xl">Delivery</h2>
+            <h2 id="checkout-delivery" className="heading text-xl">{t("Delivery")}</h2>
             <div className="mt-3 space-y-3">
-              <TextField label="Full name" autoComplete="name" value={form.customerName} onChange={set("customerName")} required />
-              <TextField label="House number, street and area" autoComplete="street-address" value={form.shippingAddress} onChange={set("shippingAddress")} missing="Please enter your address." required />
-              <TextField label="City" autoComplete="address-level2" value={form.city} onChange={set("city")} suggestions={delivery.cities.map((name) => name.replace(/(^|\s)\S/g, (letter) => letter.toUpperCase()))} required />
+              <TextField label={t("Full name")} autoComplete="name" value={form.customerName} onChange={set("customerName")} required />
+              <TextField label={t("House number, street and area")} autoComplete="street-address" value={form.shippingAddress} onChange={set("shippingAddress")} missing={t("Please enter your address.")} required />
+              <TextField label={t("City")} autoComplete="address-level2" value={form.city} onChange={set("city")} suggestions={delivery.cities.map((name) => name.replace(/(^|\s)\S/g, (letter) => letter.toUpperCase()))} required />
               {delivery.problem ? (
                 <Notice tone="bad">{delivery.problem}</Notice>
               ) : feeDependsOnCity && city && !delivery.cityNeeded ? (
                 <p role="status" className={`flex items-center gap-3 rounded-box bg-soft px-4 py-3 text-sm leading-6 text-slate-700 transition-opacity ${isLoading ? "opacity-60" : ""}`}>
                   <LineIcon name="truck" className="h-5 w-5 shrink-0" />
-                  <span>Delivery to {city}: <span className="font-medium text-slate-950">{summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"}</span>{delivery.estimatedDays ? `, ${delivery.estimatedDays}` : ""}</span>
+                  <span>{t("Delivery to {city}", { city })}: <span className="font-medium text-slate-950">{summary.deliveryFee ? formatMoney(summary.deliveryFee) : t("Free")}</span>{delivery.estimatedDays ? `, ${delivery.estimatedDays}` : ""}</span>
                 </p>
               ) : null}
               {showNote || form.deliveryNote ? (
-                <TextField label="Note for the courier (optional)" value={form.deliveryNote} onChange={set("deliveryNote")} rows={2} maxLength={300} hint="Such as a landmark, or a good time to come." />
+                <TextField label={t("Note for the courier (optional)")} value={form.deliveryNote} onChange={set("deliveryNote")} rows={2} maxLength={300} hint={t("Such as a landmark, or a good time to come.")} />
               ) : (
-                <button type="button" onClick={() => setShowNote(true)} className="link-quiet underline">Add a note for the courier</button>
+                <button type="button" onClick={() => setShowNote(true)} className="link-quiet underline">{t("Add a note for the courier")}</button>
               )}
               <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-700">
                 <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="h-5 w-5 shrink-0 accent-brand-ink" />
-                Remember my details on this device
+                {t("Remember my details on this device")}
               </label>
             </div>
           </section>
@@ -389,7 +389,7 @@ export default function CheckoutPage() {
           <Gift value={form} onChange={(change) => setForm((current) => ({ ...current, ...change }))} settings={settings} />
 
           <fieldset>
-            <legend className="heading text-xl">Payment</legend>
+            <legend className="heading text-xl">{t("Payment")}</legend>
             <div className="mt-3 divide-y divide-slate-300 overflow-hidden rounded-control border border-slate-300">
               {methods.map((method) => {
                 const about = aboutPayment[method.value];
@@ -398,8 +398,8 @@ export default function CheckoutPage() {
                   <label key={method.value} className="flex cursor-pointer gap-3 px-4 py-4 transition-colors has-[:checked]:bg-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-slate-950">
                     <input type="radio" name="paymentMethod" value={method.value} checked={isChosen} onChange={() => setForm((current) => ({ ...current, paymentMethod: method.value }))} className="mt-0.5 h-5 w-5 shrink-0 accent-brand-ink outline-none" />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-base leading-6 text-slate-950">{method.label}</span>
-                      {isChosen && about ? <span className="mt-0.5 block text-sm leading-5 text-slate-600">{about.text}</span> : null}
+                      <span className="block text-base leading-6 text-slate-950">{t(method.label)}</span>
+                      {isChosen && about ? <span className="mt-0.5 block text-sm leading-5 text-slate-600">{t(about.text)}</span> : null}
                     </span>
                     {about ? <LineIcon name={about.icon} className="h-6 w-6 shrink-0 text-slate-500" /> : null}
                   </label>
@@ -407,13 +407,13 @@ export default function CheckoutPage() {
               })}
               {!methods.length ? (
                 <p className="px-4 py-4 text-sm leading-6 text-red-700">
-                  {delivery.cashOnDelivery ? "No payment method is available right now." : `Cash on delivery is not available in ${city}.`}{" "}
-                  <Link to="/contact" className="underline underline-offset-4">Contact us to order</Link>
+                  {delivery.cashOnDelivery ? t("No payment method is available right now.") : t("Cash on delivery is not available in {city}.", { city })}{" "}
+                  <Link to="/contact" className="underline underline-offset-4">{t("Contact us to order")}</Link>
                 </p>
               ) : null}
             </div>
-            {giftOf(form, settings) && paymentMethod === "cash_on_delivery" ? <p role="status" className="mt-3 text-sm leading-6 text-slate-600">The courier asks for the money at the door, so whoever opens it pays.{methods.length > 1 ? " Does the gift go straight to somebody else? Then choose another way to pay." : ""}</p> : null}
-            {!delivery.cashOnDelivery && methods.length ? <p className="mt-3 text-sm leading-6 text-slate-600">Cash on delivery is not available in {city}.</p> : null}
+            {giftOf(form, settings) && paymentMethod === "cash_on_delivery" ? <p role="status" className="mt-3 text-sm leading-6 text-slate-600">{t("The courier asks for the money at the door, so whoever opens it pays.")}{methods.length > 1 ? ` ${t("Does the gift go straight to somebody else? Then choose another way to pay.")}` : ""}</p> : null}
+            {!delivery.cashOnDelivery && methods.length ? <p className="mt-3 text-sm leading-6 text-slate-600">{t("Cash on delivery is not available in {city}.", { city })}</p> : null}
           </fieldset>
 
           {/* The phone folds the order away, so the money is also shown next to the button. */}
@@ -422,17 +422,17 @@ export default function CheckoutPage() {
           <div className="space-y-4">
             {error && !loadFailed ? <Notice tone="bad">{error}</Notice> : null}
             <button disabled={isSaving || isLoading || priceKey !== pricedKey.current || !hasItems || !paymentMethod || Boolean(delivery.problem)} className="btn btn-primary min-h-[3.75rem] w-full text-sm">
-              {isSaving ? "Placing your order…" : hasItems && !summary.cityNeeded ? `Place order · ${formatMoney(summary.totalAmount)}` : "Place order"}
+              {isSaving ? t("Placing your order…") : hasItems && !summary.cityNeeded ? t("Place order · {amount}", { amount: formatMoney(summary.totalAmount) }) : t("Place order")}
             </button>
-            {returns ? <p className="flex items-center justify-center gap-2 text-sm text-slate-600"><LineIcon name="returns" className="h-5 w-5 shrink-0" /> Returns: {returns.charAt(0).toLowerCase() + returns.slice(1)}</p> : null}
+            {returns ? <p className="flex items-center justify-center gap-2 text-sm text-slate-600"><LineIcon name="returns" className="h-5 w-5 shrink-0" /> {t("Returns")}: {returns.charAt(0).toLowerCase() + returns.slice(1)}</p> : null}
           </div>
         </form>
       </div>
 
-      <aside aria-label="Your order" className="hidden border-l border-slate-200 bg-soft lg:block">
-        <div className="sticky top-0 max-h-screen max-w-[560px] overflow-y-auto pb-12 pl-14 pr-6 pt-12">
+      <aside aria-label={t("Your order")} className="hidden border-s border-slate-200 bg-soft lg:block">
+        <div className="sticky top-0 max-h-screen max-w-[560px] overflow-y-auto pb-12 ps-14 pe-6 pt-12">
           <div className="mb-5 flex items-center justify-between gap-4">
-            <h2 className="heading text-xl">Your order{itemCount ? ` (${itemCount})` : ""}</h2>
+            <h2 className="heading text-xl">{t("Your order")}{itemCount ? ` (${itemCount})` : ""}</h2>
             <EditBagLink />
           </div>
           {items}

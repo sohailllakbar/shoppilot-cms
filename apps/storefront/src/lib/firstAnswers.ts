@@ -7,7 +7,7 @@ export const firstAnswersId = "first-answers";
 export const appReadyEvent = "app-ready";
 
 /** `at` is when they were read. */
-export type FirstAnswers = { at: number; answers: Record<string, unknown> };
+export type FirstAnswers = { at: number; answers: Record<string, unknown>; words?: Record<string, string> };
 
 /** The announcement bar a shopper closed for good. */
 export const closedBarCookie = "closed-announcement";
@@ -28,6 +28,10 @@ const ownPages: Record<string, string> = { account: "account/Page", cart: "cart/
 
 /** The other collections, one tap away from the one that is open. */
 export const collectionLinksPath = "/api/collections?page=1&limit=20&isActive=true";
+
+/** Only asked for when the home page has the part for them. */
+export const homeQuestionsPath = "/api/faqs/active?limit=100";
+export const hasQuestions = (home: { sections?: Array<{ type?: string }> } | undefined) => home?.sections?.some((section) => section.type === "faqs") ?? false;
 
 const everyPage = ["/api/settings", "/api/navigation/active?location=header", "/api/navigation/active?location=footer", "/api/cms/announcement-bar", "/api/categories?page=1&limit=6&isActive=true"];
 
@@ -56,15 +60,20 @@ export const firstPageAt = (path: string, search = ""): FirstPage | null => {
   const known = (file: string, asks: string[], then?: FirstPage["then"]): FirstPage => ({ file: `src/pages/${file}.tsx`, asks: [...everyPage, ...asks], then, isSame: true });
 
   if (!section) {
-    return known("home/Page", [
-      "/api/categories?page=1&limit=8",
-      "/api/collections?page=1&limit=8&isActive=true",
-      "/api/products?page=1&limit=40&isActive=true",
-      "/api/products?page=1&limit=40&isActive=true&isFeatured=true",
-      "/api/page-sections/active?pageKey=home",
-      "/api/cms/public/pages/home/sections/hero",
-      "/api/reviews/testimonials?limit=6"
-    ]);
+    const sections = "/api/page-sections/active?pageKey=home";
+    return known(
+      "home/Page",
+      [
+        "/api/categories?page=1&limit=8",
+        "/api/collections?page=1&limit=8&isActive=true",
+        "/api/products?page=1&limit=40&isActive=true",
+        "/api/products?page=1&limit=40&isActive=true&isFeatured=true",
+        sections,
+        "/api/cms/public/pages/home/sections/hero",
+        "/api/reviews/testimonials?limit=6"
+      ],
+      (answers) => (hasQuestions(answers[sections] as Parameters<typeof hasQuestions>[0]) ? [homeQuestionsPath] : [])
+    );
   }
   if (section === "products" && slug) return known("products/DetailPage", ["/api/shipping/zones/active", `/api/products/slug/${encodeURIComponent(slug)}`]);
   if (section === "products") return known("products/Page", [...lists(), "/api/categories?page=1&limit=100", "/api/products/filters"]);
@@ -93,13 +102,18 @@ export const firstPageAt = (path: string, search = ""): FirstPage | null => {
 // An old copy of the page, such as one the browser kept, must not bring back old prices.
 const maxAgeMs = 2 * 60 * 1000;
 
-/** The answers that came with this page, or nothing when there are none or they are too old. */
-export const readFirstAnswers = (): Record<string, unknown> => {
-  if (typeof document === "undefined") return {};
+const readScript = (): Pick<FirstAnswers, "answers" | "words"> => {
+  if (typeof document === "undefined") return { answers: {} };
   try {
-    const { at, answers } = JSON.parse(document.getElementById(firstAnswersId)?.textContent ?? "null") as FirstAnswers;
-    return Math.abs(Date.now() - at) < maxAgeMs ? answers : {};
+    const first = JSON.parse(document.getElementById(firstAnswersId)?.textContent ?? "null") as FirstAnswers;
+    return Math.abs(Date.now() - first.at) < maxAgeMs ? first : { answers: {} };
   } catch {
-    return {};
+    return { answers: {} };
   }
 };
+
+/** The answers that came with this page, or nothing when there are none or they are too old. */
+export const readFirstAnswers = () => readScript().answers;
+
+/** The owner's words in those answers, in the shop's second language. */
+export const readFirstWords = () => readScript().words;

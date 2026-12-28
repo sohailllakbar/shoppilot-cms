@@ -45,13 +45,13 @@ const partCss =
   ".hb-part--steps .hb-part__lines{gap:20px}.hb-part--steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start}" +
   `.hb-part .hb-part__number{display:grid;place-items:center;width:44px;height:44px;border:1px solid rgba(17,24,39,.3);border-radius:999px;${headingFont};font-size:18px;line-height:1}.hb-part--steps .hb-part__text{padding-top:9px}` +
   // How it smells
-  ".hb-part--trail li{position:relative;padding:0 0 24px 30px;border-left:1px solid rgba(17,24,39,.3);margin-left:6px!important}.hb-part--trail li:last-child{padding-bottom:0;border-color:transparent}" +
-  ".hb-part--trail li:before{content:'';position:absolute;top:5px;left:-6.5px;width:12px;height:12px;border-radius:999px;background:currentColor}" +
+  ".hb-part--trail li{position:relative;padding-block:0 24px;padding-inline:30px 0;border-inline-start:1px solid rgba(17,24,39,.3);margin-inline-start:6px!important}.hb-part--trail li:last-child{padding-bottom:0;border-color:transparent}" +
+  ".hb-part--trail li:before{content:'';position:absolute;top:5px;inset-inline-start:-6.5px;width:12px;height:12px;border-radius:999px;background:currentColor}" +
   `.hb-part .hb-part__when{margin:0 0 3px;font-size:14px;line-height:20px;color:${quietText}}.hb-part--trail .hb-part__name{font-size:22px}` +
   // In the box
   ".hb-part--list .hb-part__lines{gap:12px 40px}.hb-part--list li{display:flex;gap:12px;align-items:flex-start}.hb-part--list svg{flex:none;width:22px;height:22px;margin-top:2px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}" +
   "@container hb (width >= 640px){.hb-part{padding:56px 24px}.hb-part--pairs .hb-part__lines,.hb-part--list .hb-part__lines{grid-template-columns:1fr 1fr;column-gap:48px}" +
-  ".hb-part--trail .hb-part__lines{grid-template-columns:repeat(var(--n),minmax(0,1fr))}.hb-part--trail li,.hb-part--trail li:last-child{margin-left:0!important;padding:26px 24px 0 0;border-left:0;border-top:1px solid rgba(17,24,39,.3)}.hb-part--trail li:last-child{border-color:transparent}.hb-part--trail li:before{top:-6.5px;left:0}}" +
+  ".hb-part--trail .hb-part__lines{grid-template-columns:repeat(var(--n),minmax(0,1fr))}.hb-part--trail li,.hb-part--trail li:last-child{margin-inline-start:0!important;padding-block:26px 0;padding-inline:0 24px;border-inline-start:0;border-top:1px solid rgba(17,24,39,.3)}.hb-part--trail li:last-child{border-color:transparent}.hb-part--trail li:before{top:-6.5px;inset-inline-start:0}}" +
   "@container hb (width >= 900px){.hb-part{padding:76px 32px}.hb-part__in{grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:64px}.hb-part--steps .hb-part__lines{grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:32px}.hb-part--steps li{grid-template-columns:minmax(0,1fr);align-content:start}.hb-part--steps .hb-part__text{padding-top:0}}";
 
 /** Below the photos: one answer of the owner, large enough to read while scrolling. */

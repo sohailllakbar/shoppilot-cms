@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { buildInitialSelectedOptions, buildSelectedOptionSnapshots, firstMissingOption, hasVariantMatrix, isChoiceUnavailable, isPurchasable, normalizeProductOptions, optionLabel, personalTextChoice, resolveVariantForSelection, selectOption } from "../lib/productOptions";
@@ -55,15 +56,15 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
     setError("");
     const missing = firstMissingOption(options, selected);
     if (missing) {
-      setError(`Please choose a ${optionLabel(missing.name).toLowerCase()}.`);
+      setError(t("Please choose a {option}.", { option: t(optionLabel(missing.name)).toLowerCase() }));
       return;
     }
     if (hasVariantMatrix(product) && !variant) {
-      setError("This combination is not available. Please try another.");
+      setError(t("This combination is not available. Please try another."));
       return;
     }
     if (offer?.isRequired && !ownText.trim()) {
-      setTextProblem("Please write it here first.");
+      setTextProblem(t("Please write it here first."));
       return;
     }
     setIsSaving(true);
@@ -73,7 +74,7 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
       notifyCartUpdated();
       notifyCartAdded();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Unable to add this to your bag.");
+      setError(cause instanceof Error ? cause.message : t("Unable to add this to your bag."));
       setIsSaving(false);
     }
   };
@@ -82,14 +83,14 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
     <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-6">
       <div aria-hidden="true" className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div ref={panelRef} role="dialog" aria-modal="true" aria-labelledby="quick-add-title" className="quick-add-panel relative flex max-h-[88dvh] w-full flex-col bg-page text-slate-950 sm:max-w-[760px] sm:flex-row">
-        <button ref={closeRef} type="button" aria-label="Close" onClick={onClose} className="absolute right-2 top-2 z-10 grid h-11 w-11 place-items-center rounded-full bg-white transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+        <button ref={closeRef} type="button" aria-label={t("Close")} onClick={onClose} className="absolute end-2 top-2 z-10 grid h-11 w-11 place-items-center rounded-full bg-white transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
           <LineIcon name="close" />
         </button>
         <StorePhoto src={image} widths={[480, 800]} defaultWidth={800} sizes="340px" alt="" className="hidden w-[340px] shrink-0 bg-slate-100 object-cover sm:block" />
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 pt-4 sm:px-7 sm:pt-8">
-            <div className="flex gap-4 pr-11">
+            <div className="flex gap-4 pe-11">
               <StorePhoto src={image} widths={[160, 320]} defaultWidth={160} sizes="72px" alt="" className="h-24 w-[72px] shrink-0 bg-slate-100 object-cover sm:hidden" />
               <div className="min-w-0">
                 <h2 id="quick-add-title" className="heading text-lg leading-6 sm:text-2xl">{product.name}</h2>
@@ -97,7 +98,7 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
                   <span className={price < originalPrice ? "text-red-700" : ""}>{formatMoney(price, currency)}</span>
                   {price < originalPrice ? <s className="text-sm text-slate-600">{formatMoney(originalPrice, currency)}</s> : null}
                 </p>
-                <Link to={`/products/${product.slug}`} onClick={onClose} className="link-quiet underline">See everything about it</Link>
+                <Link to={`/products/${product.slug}`} onClick={onClose} className="link-quiet underline">{t("See everything about it")}</Link>
               </div>
             </div>
 
@@ -121,7 +122,7 @@ function QuickAddDialog({ product, onClose }: { product: Product; onClose: () =>
           <div className="shrink-0 border-t border-slate-200 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 sm:px-7 sm:pb-6">
             {error ? <div className="mb-3"><Notice tone="bad">{error}</Notice></div> : null}
             <button type="button" disabled={isSaving || soldOut} onClick={() => void submit()} className="btn btn-primary w-full">
-              {soldOut ? "Sold out" : isSaving ? "Adding…" : "Add to bag"}
+              {soldOut ? t("Sold out") : isSaving ? t("Adding…") : t("Add to bag")}
             </button>
           </div>
         </div>

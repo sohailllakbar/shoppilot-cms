@@ -1,4 +1,4 @@
-import { deliveryRates, ownWords, paymentWords } from "@shoppilot/shared";
+import { deliveryRates, ownWords, paymentWords, returnsSummary, t } from "@shoppilot/shared";
 import type { ReactNode } from "react";
 import { Link, useLoaderData } from "react-router-dom";
 import { DeliveryRates } from "../../components/DeliveryRates";
@@ -6,10 +6,11 @@ import { LineIcon, type LineIconName } from "../../components/LineIcon";
 import { PageBanner } from "../../components/PageBanner";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import type { DeliveryLoaderData } from "./loader";
+import { Say } from "../../components/Say";
 
 /** What delivery costs, how to pay and how to return, straight from the store's settings: the same as checkout does. */
 export default function DeliveryPage() {
-  useDocumentMeta({ title: "Delivery", description: "What delivery costs, how you can pay and how to follow your order." });
+  useDocumentMeta({ title: t("Delivery"), description: t("What delivery costs, how you can pay and how to follow your order.") });
   const { settings, zones } = useLoaderData() as DeliveryLoaderData;
   const words = ownWords(settings.productPageShippingInfoText);
   const payments = paymentWords(settings);
@@ -17,21 +18,21 @@ export default function DeliveryPage() {
 
   return (
     <article className="bg-page">
-      <PageBanner title="Delivery" description="What it costs, how you pay, and how to follow your order." />
+      <PageBanner title={t("Delivery")} description={t("What it costs, how you pay, and how to follow your order.")} />
       <div className="mx-auto max-w-2xl divide-y divide-slate-200 px-4 pb-14 sm:px-6 sm:pb-20">
-        <Part icon="truck" title="What it costs">
+        <Part icon="truck" title={t("What it costs")}>
           <DeliveryRates rates={deliveryRates(settings, zones)} currency={settings.currencySymbol || settings.currency || ""} />
           {words ? <p className="whitespace-pre-line">{words}</p> : null}
         </Part>
-        {payments ? <Part icon="cash" title="How you can pay"><p>{payments}. You choose at checkout.</p></Part> : null}
+        {payments ? <Part icon="cash" title={t("How you can pay")}><p>{t("{payments}. You choose at checkout.", { payments })}</p></Part> : null}
         {returnDays > 0 || settings.returnPolicyUrl ? (
-          <Part icon="returns" title="Returns and exchanges">
-            {returnDays > 0 ? <p>You can ask for a return or an exchange within {returnDays} {returnDays === 1 ? "day" : "days"} after delivery, on the page <TextLink to="/track-order">Track your order</TextLink>.</p> : null}
-            {settings.returnPolicyUrl ? <p><TextLink to={settings.returnPolicyUrl}>Read the return policy</TextLink></p> : null}
+          <Part icon="returns" title={t("Returns and exchanges")}>
+            {returnDays > 0 ? <p>{returnsSummary(returnDays)} <Say text="Ask for it on the page {page}." parts={{ page: <TextLink to="/track-order">{t("Track your order")}</TextLink> }} /></p> : null}
+            {settings.returnPolicyUrl ? <p><TextLink to={settings.returnPolicyUrl}>{t("Read the return policy")}</TextLink></p> : null}
           </Part>
         ) : null}
-        <Part icon="parcel" title="Where is my order?">
-          <p>See it any time on the page <TextLink to="/track-order">Track your order</TextLink>. Something else? <TextLink to="/contact">Ask us</TextLink>.</p>
+        <Part icon="parcel" title={t("Where is my order?")}>
+          <p><Say text="See it any time on the page {page}." parts={{ page: <TextLink to="/track-order">{t("Track your order")}</TextLink> }} /> {t("Something else?")} <TextLink to="/contact">{t("Ask us")}</TextLink>.</p>
         </Part>
       </div>
     </article>

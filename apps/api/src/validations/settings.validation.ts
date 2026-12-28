@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { storeLookIds, storeTypeIds } from "../models/settings.model.js";
 import { payToKinds } from "../utils/pay-to.js";
+import { shopLanguageCodes } from "../utils/shop-language.js";
 
 const optionalNonEmptyString = (message: string) => z.string().trim().min(1, message).optional();
 
@@ -117,6 +118,7 @@ export const updateSettingsSchema = z.object({
       country: optionalString,
       timezone: optionalString,
       language: optionalNonEmptyString("Language cannot be empty"),
+      secondLanguage: z.enum(["", ...shopLanguageCodes], { message: "Please choose the second language from the list" }).optional(),
       deliveryFee: z.number().min(0, "Delivery fee cannot be negative").optional(),
       freeDeliveryThreshold: z.number().min(0, "Free delivery threshold cannot be negative").optional(),
       taxEnabled: z.boolean().optional(),

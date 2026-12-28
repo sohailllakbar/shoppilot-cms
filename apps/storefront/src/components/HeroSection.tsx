@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, FocusEvent, PointerEvent } from "react";
-import { normalizeBannerConfig, normalizeConfig, normalizeSliderConfig, normalizeSplitConfig } from "@shoppilot/shared";
+import { normalizeBannerConfig, normalizeConfig, normalizeSliderConfig, normalizeSplitConfig, t } from "@shoppilot/shared";
 import { BannerHero, SliderHero, SplitHero, TextOverImageHero } from "@shoppilot/shared/react";
 import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
 import { renderRouterLink } from "./renderRouterLink";
@@ -236,9 +236,9 @@ const positionClasses = {
 };
 
 const alignClasses = {
-  left: "text-left items-start",
+  left: "text-start items-start",
   center: "text-center items-center",
-  right: "text-right items-end"
+  right: "text-end items-end"
 };
 
 const gradientToCss = (hero: PublicHero) => {
@@ -467,7 +467,7 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
     const bannerFrameClass = `block w-full overflow-hidden ${hasPhoneBanner ? "hb-phone-natural " : ""}${isFullWidth ? "" : radiusClasses[hero.design.borderRadius]}`;
     const bannerFrameStyle = { aspectRatio: designedBannerAspectRatio(hero), maxHeight: "85vh" };
     const bannerImageEl = (
-      <WidePhoto src={desktopImage} phoneSrc={mobileImage} pictureClassName="block h-full w-full" alt={hero.media.imageAlt || hero.content.title || "Store hero"} className={`block h-full w-full bg-slate-100 ${imageFitClass}`} style={{ objectPosition: heroObjectPosition(hero) }} decoding="async" fetchPriority="high" />
+      <WidePhoto src={desktopImage} phoneSrc={mobileImage} pictureClassName="block h-full w-full" alt={hero.media.imageAlt || hero.content.title || t("Store hero")} className={`block h-full w-full bg-slate-100 ${imageFitClass}`} style={{ objectPosition: heroObjectPosition(hero) }} decoding="async" fetchPriority="high" />
     );
     return (
       <section className={`bg-page ${isFullWidth ? "w-full overflow-hidden" : ""} ${sectionPadding} ${deviceVisibilityClass(hero.deviceVisibility)}`}>
@@ -485,7 +485,7 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
               to={hero.buttons.primary.link}
               target={hero.buttons.primary.target === "new_tab" ? "_blank" : undefined}
               rel={hero.buttons.primary.target === "new_tab" ? "noopener noreferrer" : undefined}
-              aria-label={hero.buttons.ariaLabel || hero.content.title || "Shop hero promotion"}
+              aria-label={hero.buttons.ariaLabel || hero.content.title || t("Shop hero promotion")}
               className={bannerFrameClass}
               style={bannerFrameStyle}
             >
@@ -550,8 +550,8 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
   // is only read out as it changes while nothing is rotating it automatically.
   const sliderProps = isSlider
     ? {
-        "aria-roledescription": "carousel",
-        "aria-label": "Featured offers",
+        "aria-roledescription": t("carousel"),
+        "aria-label": t("Featured offers"),
         onPointerEnter: (event: PointerEvent<HTMLElement>) => {
           if (event.pointerType === "mouse") setPointerInside(true);
         },
@@ -566,7 +566,7 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
   return (
     <section className={`bg-slate-950 ${deviceVisibilityClass(hero.deviceVisibility)}`} {...sliderProps}>
       <div className={`${hero.contentWidth === "contained" ? "mx-auto max-w-7xl sm:px-6 lg:px-8 xl:max-w-[90rem]" : ""}`}>
-        <div className={`relative flex overflow-hidden ${heroHeightClass(hero)} ${positionClasses[hero.textPosition]} ${radiusClasses[hero.design.borderRadius]}`} style={{ backgroundColor: hero.design.backgroundColor, ...heroFrameStyle(hero) }}>
+        <div className={`relative flex overflow-hidden rtl:[direction:ltr] ${heroHeightClass(hero)} ${positionClasses[hero.textPosition]} ${radiusClasses[hero.design.borderRadius]}`} style={{ backgroundColor: hero.design.backgroundColor, ...heroFrameStyle(hero) }}>
           {isSlider ? (
             slides.map((slide, index) => <SlideBackground key={slide.id ?? index} hero={hero} slide={slide} index={index} activeIndex={activeIndex} />)
           ) : (
@@ -591,7 +591,7 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
                 onPlay={() => setVideoPausedByEvent(false)}
                 onPause={() => setVideoPausedByEvent(true)}
               />
-              <button type="button" aria-label={videoPaused ? "Play background video" : "Pause background video"} onClick={toggleVideo} className={`absolute bottom-5 left-5 ${heroControlClass}`}>
+              <button type="button" aria-label={videoPaused ? t("Play background video") : t("Pause background video")} onClick={toggleVideo} className={`absolute bottom-5 left-5 ${heroControlClass}`}>
                 {videoPaused ? <PlayIcon /> : <PauseIcon />}
               </button>
             </>
@@ -601,7 +601,7 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
           <div className="relative w-full px-4 py-10 sm:px-8 sm:py-12 md:px-10 lg:px-12 xl:px-16 2xl:px-20" aria-live={isSlider ? (autoplayActive ? "off" : "polite") : undefined}>
             <div
               className={`flex h-full ${positionClasses[hero.textPosition]}`}
-              {...(isSlider ? { role: "group", "aria-roledescription": "slide", "aria-label": `${activeIndex + 1} of ${slides.length}` } : {})}
+              {...(isSlider ? { role: "group", "aria-roledescription": t("slide"), "aria-label": t("{activeIndex} of {length}", { activeIndex: activeIndex + 1, length: slides.length }) } : {})}
             >
               {imageOnlySlide ? null : <HeroCopy hero={hero} slide={activeSlide} />}
             </div>
@@ -609,18 +609,18 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
           {isSlider ? (
             <>
               {hero.slider.autoSlide && !reducedMotion ? (
-                <button type="button" aria-label={autoplayPaused ? "Play hero slideshow" : "Pause hero slideshow"} onClick={() => setAutoplayPaused((paused) => !paused)} className={`absolute bottom-5 left-5 ${heroControlClass}`}>
+                <button type="button" aria-label={autoplayPaused ? t("Play hero slideshow") : t("Pause hero slideshow")} onClick={() => setAutoplayPaused((paused) => !paused)} className={`absolute bottom-5 left-5 ${heroControlClass}`}>
                   {autoplayPaused ? <PlayIcon /> : <PauseIcon />}
                 </button>
               ) : null}
               {hero.slider.showArrows ? (
                 <div className="absolute bottom-5 right-5 flex gap-2">
-                  <button type="button" aria-label="Previous hero slide" onClick={() => setActiveSlideIndex((current) => (current - 1 + slides.length) % slides.length)} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/90 text-slate-950 shadow-lg backdrop-blur transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                  <button type="button" aria-label={t("Previous hero slide")} onClick={() => setActiveSlideIndex((current) => (current - 1 + slides.length) % slides.length)} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/90 text-slate-950 shadow-lg backdrop-blur transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="m15 18-6-6 6-6" />
                     </svg>
                   </button>
-                  <button type="button" aria-label="Next hero slide" onClick={() => setActiveSlideIndex((current) => (current + 1) % slides.length)} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/90 text-slate-950 shadow-lg backdrop-blur transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                  <button type="button" aria-label={t("Next hero slide")} onClick={() => setActiveSlideIndex((current) => (current + 1) % slides.length)} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/30 bg-white/90 text-slate-950 shadow-lg backdrop-blur transition hover:-translate-y-0.5 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="m9 6 6 6-6 6" />
                     </svg>
@@ -630,7 +630,7 @@ export function HeroSection({ hero }: { hero: PublicHero | null }) {
               {hero.slider.showDots ? (
                 <div className="absolute bottom-6 left-1/2 flex -translate-x-1/2 gap-2">
                   {slides.map((slide, index) => (
-                    <button key={slide.id ?? index} type="button" aria-label={`Show hero slide ${index + 1}`} onClick={() => setActiveSlideIndex(index)} className={`h-2.5 rounded-full shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${activeSlideIndex === index ? "w-8 bg-white" : "w-2.5 bg-white/50"}`} />
+                    <button key={slide.id ?? index} type="button" aria-label={t("Show hero slide {index}", { index: index + 1 })} onClick={() => setActiveSlideIndex(index)} className={`h-2.5 rounded-full shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${activeSlideIndex === index ? "w-8 bg-white" : "w-2.5 bg-white/50"}`} />
                   ))}
                 </div>
               ) : null}
@@ -700,7 +700,7 @@ function HeroCopy({ hero, slide = null }: { hero: PublicHero; slide?: PublicHero
   const Heading = hero.content.headingTag;
 
   return (
-    <div className={`flex max-w-3xl flex-col xl:max-w-4xl 2xl:max-w-5xl ${alignClasses[hero.textAlign]}`} style={{ color: hero.content.textColor }}>
+    <div className={`flex max-w-3xl flex-col rtl:[direction:rtl] xl:max-w-4xl 2xl:max-w-5xl ${alignClasses[hero.textAlign]}`} style={{ color: hero.content.textColor }}>
       {badge ? <span className="caps mb-4 rounded-control px-3 py-1.5" style={{ backgroundColor: hero.content.badgeColor, color: hero.content.badgeTextColor }}>{badge}</span> : null}
       {eyebrow ? <p className="caps opacity-85">{eyebrow}</p> : null}
       <Heading className={`heading mt-3 leading-[1.05] ${headingClasses[hero.content.headingSize]}`}>

@@ -1,3 +1,4 @@
+import { t } from "../words";
 import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import type { HeroDevice, HeroVideo } from "./types";
@@ -90,7 +91,7 @@ export function HeroVideoButton({ controller }: { controller: HeroVideoControlle
   if (!controller.show) return null;
   const { paused, toggle } = controller;
   return (
-    <button type="button" className="toi__vbtn" onClick={toggle} aria-label={paused ? "Play background video" : "Pause background video"}>
+    <button type="button" className="toi__vbtn" onClick={toggle} aria-label={paused ? t("Play background video") : t("Pause background video")}>
       {paused ? (
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
       ) : (

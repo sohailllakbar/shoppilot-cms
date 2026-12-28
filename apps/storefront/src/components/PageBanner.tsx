@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { Link } from "react-router-dom";
 import type { ReactNode } from "react";
 import { WidePhoto } from "./StorePhoto";
@@ -24,9 +25,9 @@ export function PageBanner({
 }) {
   const crumb = image ? "text-white/85 hover:text-white" : "text-slate-600 hover:text-slate-950";
   const where = (
-    <nav aria-label="Breadcrumb" className="text-xs sm:text-[13px]">
+    <nav aria-label={t("Breadcrumb")} className="text-xs sm:text-[13px]">
       <ol className={`flex flex-wrap items-center gap-x-2 ${image ? "" : "justify-center"}`}>
-        <li><Link to="/" className={`inline-block py-1 ${crumb}`}>Home</Link></li>
+        <li><Link to="/" className={`inline-block py-1 ${crumb}`}>{t("Home")}</Link></li>
         {parent ? (
           <li className="flex items-center gap-x-2">
             <span aria-hidden="true" className="opacity-60">/</span>

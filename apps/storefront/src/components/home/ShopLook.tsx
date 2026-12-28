@@ -1,4 +1,4 @@
-import { readLookPoints, readLookRatio } from "@shoppilot/shared";
+import { readLookPoints, readLookRatio, t } from "@shoppilot/shared";
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { formatMoney, productImage } from "../../lib/storefront";
@@ -24,7 +24,7 @@ export function ShopLook({ section, heading, currency }: { section: PageSection;
       <div className={`mx-auto mt-7 grid max-w-[1600px] gap-6 px-3 sm:mt-10 sm:px-6 lg:gap-10 lg:px-8 ${isWide ? "" : "lg:grid-cols-2 lg:items-center"}`}>
         <div className="mx-auto w-full" style={{ maxWidth: `${Math.round(860 * ratio)}px` }}>
           <div className="relative overflow-hidden rounded-photo bg-slate-100" style={{ aspectRatio: ratio }}>
-            <WidePhoto src={section.image} sizes={isWide ? "(min-width: 1500px) 1440px, 95vw" : "(min-width: 1024px) 48vw, 95vw"} alt={section.settings?.imageAlt || section.title || "A complete look"} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+            <WidePhoto src={section.image} sizes={isWide ? "(min-width: 1500px) 1440px, 95vw" : "(min-width: 1024px) 48vw, 95vw"} alt={section.settings?.imageAlt || section.title || t("A complete look")} loading="lazy" decoding="async" className="h-full w-full object-cover" />
             {points.map((point) => {
               const product = products.find((item) => item._id === point.product)!;
               const isOpen = openId === product._id;
@@ -32,7 +32,7 @@ export function ShopLook({ section, heading, currency }: { section: PageSection;
                 <button
                   key={product._id}
                   type="button"
-                  aria-label={`Show ${product.name}`}
+                  aria-label={t("Show {name}", { name: product.name })}
                   aria-pressed={isOpen}
                   onClick={() => setOpenId(isOpen ? "" : product._id)}
                   style={{ left: `${point.x}%`, top: `${point.y}%` }}
@@ -55,12 +55,12 @@ export function ShopLook({ section, heading, currency }: { section: PageSection;
                     <Link to={`/products/${open.slug}`} className="block truncate py-1 text-sm font-medium text-slate-950 hover:underline">{open.name}</Link>
                     <p className="text-sm text-slate-950">{formatMoney(open.discountPrice ?? open.price, currency)}</p>
                   </div>
-                  <button type="button" disabled={open.stock <= 0} aria-label={open.stock > 0 ? `Add ${open.name} to bag` : undefined} onClick={() => openQuickAdd(open)} className="btn btn-primary min-h-11 shrink-0 px-4">
-                    {open.stock > 0 ? "Add to bag" : "Sold out"}
+                  <button type="button" disabled={open.stock <= 0} aria-label={open.stock > 0 ? t("Add {name} to bag", { name: open.name }) : undefined} onClick={() => openQuickAdd(open)} className="btn btn-primary min-h-11 shrink-0 px-4">
+                    {open.stock > 0 ? t("Add to bag") : t("Sold out")}
                   </button>
                 </>
               ) : (
-                <p className="w-full text-center text-sm text-slate-600">Choose a dot to see the product.</p>
+                <p className="w-full text-center text-sm text-slate-600">{t("Choose a dot to see the product.")}</p>
               )}
             </div>
           ) : null}

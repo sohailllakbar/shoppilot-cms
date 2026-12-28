@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { t } from "../words";
 import type { HeroPromoParts } from "./promo";
 
 type Remaining = { days: number; hours: number; minutes: number; seconds: number; ended: boolean };
@@ -39,12 +40,12 @@ export function HeroCountdown({ countdown, prefix = "toi" }: { countdown: HeroPr
   if (left.ended && countdown.hideWhenEnded) return null;
 
   const parts: Array<[string, string]> = [
-    [String(left.days), "days"],
-    [two(left.hours), "hrs"],
-    [two(left.minutes), "min"],
-    [two(left.seconds), "sec"]
+    [String(left.days), t("days")],
+    [two(left.hours), t("hrs")],
+    [two(left.minutes), t("min")],
+    [two(left.seconds), t("sec")]
   ];
-  const spoken = `${left.days} days ${left.hours} hours ${left.minutes} minutes`;
+  const spoken = t("{days} days {hours} hours {minutes} minutes", { days: left.days, hours: left.hours, minutes: left.minutes });
 
   return (
     <div className={`${prefix}__countdown ${prefix}__countdown--${countdown.style}`} role="timer" aria-label={`${countdown.label} ${spoken}`} suppressHydrationWarning>

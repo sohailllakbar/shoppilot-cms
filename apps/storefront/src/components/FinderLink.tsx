@@ -1,3 +1,4 @@
+import { t, tn } from "@shoppilot/shared";
 import { Link } from "react-router-dom";
 import type { ShopFinder } from "../pages/finder/loader";
 import { useAnswer } from "../lib/storefront";
@@ -12,9 +13,9 @@ export function FinderLink() {
       <LineIcon name="help" className="h-7 w-7 shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="heading block text-lg leading-6 sm:text-xl">{finder.title}</span>
-        <span className="mt-0.5 block text-sm leading-5 text-slate-600 sm:text-[15px]">{finder.text || `${finder.questions.length} short questions`}</span>
+        <span className="mt-0.5 block text-sm leading-5 text-slate-600 sm:text-[15px]">{finder.text || tn(finder.questions.length, "{n} short question", "{n} short questions")}</span>
       </span>
-      <span className="shrink-0 text-sm font-medium underline underline-offset-4">Start</span>
+      <span className="shrink-0 text-sm font-medium underline underline-offset-4">{t("Start")}</span>
     </Link>
   );
 }

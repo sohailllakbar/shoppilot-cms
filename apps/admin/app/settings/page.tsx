@@ -1,6 +1,6 @@
 "use client";
 
-import { countries, readTrackingId, storeType, storeTypes, whatsappLink, type TrackingIds } from "@shoppilot/shared";
+import { countries, readLanguage, readTrackingId, shopLanguages, storeType, storeTypes, whatsappLink, type TrackingIds } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { AdminLayout } from "../components/AdminLayout";
@@ -21,8 +21,9 @@ import { changesIn, findProblem, formFromSettings, type SettingsForm } from "./s
 import type { SettingsResponse, StoreSettings } from "./types";
 
 /** The parts of this page. Other pages link to them by these names. */
-const parts = [["identity", "Your shop"], ["contact", "Contact"], ["branding", "Logo"], ["commerce", "Paying"], ["delivery", "Delivery"], ["gifts", "Gifts"], ["place", "Country"], ["operations", "Open or closed"], ["policies", "Rules"], ["ads", "Google and ads"]] as const;
+const parts = [["identity", "Your shop"], ["contact", "Contact"], ["branding", "Logo"], ["commerce", "Paying"], ["delivery", "Delivery"], ["gifts", "Gifts"], ["place", "Country"], ["languages", "Languages"], ["operations", "Open or closed"], ["policies", "Rules"], ["ads", "Google and ads"]] as const;
 
+const languageOptions = Object.entries(shopLanguages).map(([code, { name, inEnglish }]): [string, string] => [code, name === inEnglish ? name : `${inEnglish} (${name})`]);
 const textLink = "font-semibold text-emerald-400 underline-offset-4 hover:underline";
 
 export default function SettingsPage() {
@@ -214,8 +215,22 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
         <Input label="Currency" hint="Its three letters, such as PKR." value={form.currency} onChange={(currency) => change({ currency: currency.toUpperCase() })} />
         <Input label="Sign in front of prices" value={form.currencySymbol} onChange={(currencySymbol) => change({ currencySymbol })} />
         <Input label="Time zone" hint="Such as Asia/Karachi. Sales begin and end by this clock." value={form.timezone} onChange={(timezone) => change({ timezone })} />
-        <Input label="Language of your store" hint="Two letters, such as en or ur." value={form.language} onChange={(language) => change({ language })} />
       </MoreSettings>
+
+      <Part id="languages">
+        <FormSection title="Languages of your store" text="The buttons, the checkout and every message to shoppers are ready in each of these.">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Select
+              label="Your first language"
+              hint="The one you write your products in."
+              value={readLanguage(form.language) ?? form.language}
+              onChange={(language) => change({ language, ...(readLanguage(form.secondLanguage) === language ? { secondLanguage: "" } : {}) })}
+              options={[...(readLanguage(form.language) ? [] : [[form.language, form.language || "Please choose"] as [string, string]]), ...languageOptions]}
+            />
+            <Select label="A second language" hint="Shoppers change it at the top of your store." value={form.secondLanguage} onChange={(secondLanguage) => change({ secondLanguage })} options={[["", "No second language"], ...languageOptions.filter(([code]) => code !== readLanguage(form.language))]} />
+          </div>
+        </FormSection>
+      </Part>
 
       <Part id="operations">
         <FormSection title="Open or closed" text="For holidays, or when you need a break.">
