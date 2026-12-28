@@ -26,6 +26,8 @@ export type SeoPage = {
     /** Every size and colour. Not there when the API is an older version. */
     variants?: Array<{ id: string; price: number; inStock: boolean }>;
   };
+  /** An article of the journal. Not there when the API is an older version. */
+  article?: null | { name: string; photo: string; author: string; publishedAt: string; updatedAt: string };
 };
 
 export const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -53,6 +55,19 @@ const productData = (product: NonNullable<SeoPage["product"]>, page: SeoPage, or
   ...(product.rating ? { aggregateRating: { "@type": "AggregateRating", ratingValue: product.rating.average, reviewCount: product.rating.count } } : {})
 });
 
+const articleData = (article: NonNullable<SeoPage["article"]>, page: SeoPage, origin: string, url: string) => ({
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: article.name,
+  ...(page.description ? { description: page.description } : {}),
+  ...(article.photo ? { image: [absolute(article.photo, origin)] } : {}),
+  datePublished: article.publishedAt,
+  dateModified: article.updatedAt > article.publishedAt ? article.updatedAt : article.publishedAt,
+  author: article.author ? { "@type": "Person", name: article.author } : { "@type": "Organization", name: page.storeName, url: origin },
+  publisher: { "@type": "Organization", name: page.storeName },
+  mainEntityOfPage: url
+});
+
 /**
  * Puts a page's title, description and photo into the empty index.html, for search engines and the
  * link previews of WhatsApp and Facebook, which do not run the app. The app then updates the very
@@ -62,21 +77,23 @@ export const describePage = (indexHtml: string, page: SeoPage, origin: string, p
   const url = `${origin}${path}`;
   const image = page.image ? absolute(responsiveImage(page.image, [previewImageWidth], previewImageWidth).src, origin) : "";
   const meta = (kind: "name" | "property", key: string, value: string) => (value ? `<meta ${kind}="${key}" content="${escapeHtml(value)}" />` : "");
+  // "<" is escaped so that a name can never close the script.
+  const data = (content: object) => `<script type="application/ld+json">${JSON.stringify(content).replace(/</g, "\\u003c")}</script>`;
   const tags = [
     `<title>${escapeHtml(page.title)}</title>`,
     meta("name", "description", page.description),
     meta("property", "og:title", page.title),
     meta("property", "og:description", page.description),
     meta("property", "og:site_name", page.storeName),
-    meta("property", "og:type", "website"),
+    meta("property", "og:type", page.article ? "article" : "website"),
     meta("property", "og:url", url),
     meta("property", "og:image", image),
     meta("name", "twitter:card", image ? "summary_large_image" : "summary"),
     page.noindex ? meta("name", "robots", "noindex, nofollow") : "",
     `<link rel="canonical" href="${escapeHtml(url)}" />`,
     ...(page.noindex || !page.found ? [] : languages.map(({ language, href }) => `<link rel="alternate" hreflang="${language}" href="${escapeHtml(href)}" />`)),
-    // "<" is escaped so that a product name can never close the script.
-    page.product && !page.noindex ? `<script type="application/ld+json">${JSON.stringify(productData(page.product, page, origin, url, page.product.variants?.find((variant) => variant.id === variantId))).replace(/</g, "\\u003c")}</script>` : ""
+    page.product && !page.noindex ? data(productData(page.product, page, origin, url, page.product.variants?.find((variant) => variant.id === variantId))) : "",
+    page.article && !page.noindex ? data(articleData(page.article, page, origin, url)) : ""
   ].filter(Boolean);
 
   // Functions, because "$&" in a product name would mean something in a replacement string.

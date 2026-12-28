@@ -1,4 +1,4 @@
-import type { PublicDeliveryZone } from "@shoppilot/shared";
+import type { JournalArticle, PublicDeliveryZone } from "@shoppilot/shared";
 import { fetchStorefrontApi, type Product, type ProductOffer, type ProductSet, loadStorefrontApi } from "../../lib/storefront";
 
 export type ProductPageTrustBlock = {
@@ -44,6 +44,7 @@ export type ProductPageInfoSection = {
 };
 
 export type DetailSettings = {
+  timezone?: string;
   storeName: string;
   storeTagline: string;
   logo: string;
@@ -218,6 +219,8 @@ export type ProductDetailLoaderData = {
   /** Sets with this product in them that can be bought now. */
   sets: ProductSet[];
   offers: ProductOffer[];
+  /** The newest that talk about this product. */
+  articles: JournalArticle[];
   /** Arrives later: the product itself must not wait for the suggestions under it. */
   relatedProducts: Promise<Product[]>;
   settings: DetailSettings;
@@ -227,11 +230,11 @@ export type ProductDetailLoaderData = {
 
 export async function productDetailLoader({ params }: { params: { slug?: string } }): Promise<ProductDetailLoaderData> {
   const slug = params.slug ?? "";
-  const [settingsData, { zones }, { product, sets = [], offers = [] }] = await Promise.all([
+  const [settingsData, { zones }, { product, sets = [], offers = [], articles = [] }] = await Promise.all([
     fetchStorefrontApi<SettingsResponse>("/api/settings", { settings: fallbackSettings }),
     // Null means unknown: then the page names no delivery price at all.
     fetchStorefrontApi<{ zones: PublicDeliveryZone[] | null }>("/api/shipping/zones/active", { zones: null }),
-    loadStorefrontApi<{ product: Product | null; sets?: ProductSet[]; offers?: ProductOffer[] }>(`/api/products/slug/${encodeURIComponent(slug)}`, { product: null })
+    loadStorefrontApi<{ product: Product | null; sets?: ProductSet[]; offers?: ProductOffer[]; articles?: JournalArticle[] }>(`/api/products/slug/${encodeURIComponent(slug)}`, { product: null })
   ]);
   const settings = { ...fallbackSettings, ...settingsData.settings };
 
@@ -250,5 +253,5 @@ export async function productDetailLoader({ params }: { params: { slug?: string 
     pagination: { page: 1, limit: relatedLimit + 1, total: 0, totalPages: 1 }
   }).then((data) => data.items.filter((item) => item._id !== product._id).slice(0, relatedLimit));
 
-  return { product, sets, offers, relatedProducts, settings, zones };
+  return { product, sets, offers, articles, relatedProducts, settings, zones };
 }

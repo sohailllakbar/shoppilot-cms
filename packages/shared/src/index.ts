@@ -22,6 +22,7 @@ export * from "./brand";
 export * from "./storeLook";
 export * from "./storeTypes";
 export * from "./textBlocks";
+export * from "./journal";
 export * from "./countries";
 export * from "./findStoreType";
 

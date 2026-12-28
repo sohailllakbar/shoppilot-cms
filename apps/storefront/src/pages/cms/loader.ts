@@ -19,7 +19,7 @@ export type CmsPage = {
 };
 
 const loadCmsPage = async (slug: string) => {
-  const data = await loadStorefrontApi<{ page: CmsPage | null }>(`/api/pages/slug/${slug}`, {
+  const data = await loadStorefrontApi<{ page: CmsPage | null }>(`/api/pages/slug/${encodeURIComponent(slug)}`, {
     page: null
   });
   const page = data.page;

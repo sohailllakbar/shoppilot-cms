@@ -22,5 +22,8 @@ export const oldShopPath = (path: string): { paths: string[]; isForGood: boolean
   if (section === "shop" && parts.length === 1) return moved(["/products"], false);
   if (section === "my-account" || (section === "account" && name)) return moved(["/account"], false);
   if (section === "policies" && name) return moved([`/pages/${name}`, ...(name === "shipping-policy" ? ["/delivery"] : [])], false);
+  // ".../blogs/news/how-to-wash-lawn", "/blog/how-to-wash-lawn" or "/2024/05/how-to-wash-lawn".
+  if ((section === "blogs" && parts.length === 3) || (section === "blog" && name) || (/^(?:19|20)\d\d$/.test(section ?? "") && parts.length > 2)) return moved([`/journal/${last}`]);
+  if (section === "blogs") return moved(["/journal"], false);
   return moved([]);
 };

@@ -16,6 +16,7 @@ import { categoriesLoader } from "./pages/categories/loader";
 import { categoryDetailLoader } from "./pages/categories/detailLoader";
 import { collectionDetailLoader } from "./pages/collections/loader";
 import { cmsPageLoader } from "./pages/cms/loader";
+import { articleLoader, journalLoader } from "./pages/journal/loader";
 import { searchLoader } from "./pages/search/loader";
 import { faqsLoader } from "./pages/faqs/loader";
 import { deliveryLoader } from "./pages/delivery/loader";
@@ -88,6 +89,16 @@ export const routes: RouteObject[] = [
                 path: "/pages/:slug",
                 loader: cmsPageLoader,
                 lazy: async () => ({ Component: (await import("./pages/cms/Page")).default })
+              },
+              {
+                path: "/journal",
+                loader: journalLoader,
+                lazy: async () => ({ Component: (await import("./pages/journal/Page")).default })
+              },
+              {
+                path: "/journal/:slug",
+                loader: articleLoader,
+                lazy: async () => ({ Component: (await import("./pages/journal/ArticlePage")).default })
               },
               {
                 path: "/search",

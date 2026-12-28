@@ -75,7 +75,7 @@ const run = async () => {
     same([urdu.data.product.name, urdu.words?.["Mint kurta"], urdu.words?.["Mint green"]], ["Mint kurta", "پودینہ کرتا", "پودینہ سبز"], "a shopper gets the words along with the product");
     same([(await noor.send("GET", "/api/products/slug/mint-kurta", undefined, null)).words, (await other.send("GET", "/api/products/slug/mint-kurta?_lang=ur", undefined, null)).words], [null, null], "not in the first language, and not in another shop");
 
-    const search = async (words: string, language = "&_lang=ur") => (await noor.send<{ products: Array<{ name: string }> }>("GET", `/api/products?search=${encodeURIComponent(words)}${language}`, undefined, null)).data.products.map(({ name }) => name);
+    const search = async (words: string, language = "&_lang=ur") => (await noor.send<{ items: Array<{ name: string }> }>("GET", `/api/products?search=${encodeURIComponent(words)}${language}`, undefined, null)).data.items.map(({ name }) => name);
     // The last one has the Arabic letters of another keyboard.
     same([await search("کرتا"), await search("لان"), await search("پودينه كرتا"), await search("جوتے")], [["Mint kurta"], ["Mint kurta"], ["Mint kurta"], []], "a shopper finds it with Urdu words, also by its category");
     same([await search("kurta"), await search("کرتا", "")], [["Mint kurta"], []], "English words still work, and the English shop stays as it was");

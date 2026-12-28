@@ -27,6 +27,15 @@ describe("describing a page to search engines and link previews", () => {
     expect(readData(html).aggregateRating).toMatchObject({ ratingValue: 4.5, reviewCount: 2 });
   });
 
+  it("tells who wrote an article, and when", () => {
+    const article = { name: "How to wash lawn </script>", photo: "/lawn.jpg", author: "Sana", publishedAt: "2026-12-27T19:00:00.000Z", updatedAt: "2026-12-20T19:00:00.000Z" };
+    const html = describeIt({ product: null, article });
+    expect(html).toContain('<meta property="og:type" content="article" />');
+    expect(readData(html)).toMatchObject({ "@type": "BlogPosting", headline: article.name, image: ["https://demo.pk/lawn.jpg"], author: { "@type": "Person", name: "Sana" }, publisher: { name: "Demo" }, datePublished: article.publishedAt, dateModified: article.publishedAt });
+    expect(readData(describeIt({ product: null, article: { ...article, photo: "", author: "" } }))).toMatchObject({ author: { "@type": "Organization", name: "Demo" } });
+    expect(describeIt({ product: null, article, noindex: true })).not.toContain("ld+json");
+  });
+
   it("never lets a product name change the page", () => {
     const name = `</script><script>alert(1)</script> "$&" $'`;
     const html = describeIt({ title: name, description: name, product: { ...page.product!, name } });

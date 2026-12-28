@@ -7,6 +7,12 @@ GET    /api/analytics/products                                    viewer manager
 GET    /api/analytics/recent-activity                             viewer manager owner
 GET    /api/analytics/sales                                       viewer manager owner
 GET    /api/analytics/trend                                       viewer manager owner
+GET    /api/articles                                              everybody
+POST   /api/articles                                              manager owner
+DELETE /api/articles/:id                                          manager owner
+PATCH  /api/articles/:id                                          manager owner
+GET    /api/articles/:id                                          viewer staff manager owner
+GET    /api/articles/slug/:slug                                   everybody
 POST   /api/auth/forgot-password                                  everybody
 POST   /api/auth/login                                            everybody
 POST   /api/auth/login/code                                       everybody

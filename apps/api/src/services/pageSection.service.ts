@@ -14,6 +14,7 @@ import type {
   UpdatePageSectionInput,
   UpdatePageSectionStatusInput
 } from "../validations/pageSection.validation.js";
+import { chosenProducts, liveProducts } from "./productCards.service.js";
 
 const populateSectionRelations = [
   { path: "linkedCategory", select: "name slug image isActive" },
@@ -84,23 +85,10 @@ export const listPageSections = async (query: ListPageSectionsQuery) => {
   };
 };
 
-// What a product card and its size picker need.
-const cardFields = "name slug images price discountPrice stock isActive isFeatured saleLabel shortDescription category sizes colors options variants personalText attributes";
-
-const liveProducts = async (filter: QueryFilter<Product>, limit: number, sort: Record<string, SortOrder> = { isFeatured: -1, createdAt: -1 }) => {
-  const products = await ProductModel.find({ ...filter, isActive: true }).select(cardFields).populate("category", "name slug").sort(sort).limit(limit);
-  // A card shows one short fact, such as the metal. A list of ingredients would only make the page heavy.
-  for (const product of products) product.set("attributes", product.attributes.filter((fact) => fact.type !== "textarea"));
-  return products;
-};
-
 /** The live products a section shows. Newest and featured ones are not here: the home page already has those. */
 const productsOf = async (section: PageSection): Promise<unknown[]> => {
   if (section.linkedProducts.length) {
-    const ids = section.linkedProducts.map(String);
-    const products = await liveProducts({ _id: { $in: ids } }, ids.length);
-    // In the order the owner chose.
-    return products.sort((first, second) => ids.indexOf(String(first._id)) - ids.indexOf(String(second._id)));
+    return chosenProducts(section.linkedProducts);
   }
   if (section.type !== "product_grid") return [];
   const { productsPerRow, carouselRows } = (section.settings ?? {}) as Record<string, unknown>;

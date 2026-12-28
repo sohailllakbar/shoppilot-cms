@@ -13,6 +13,10 @@ describe("links in the form of another platform", () => {
     ["/shop/page/3", ["/products"]],
     ["/my-account/orders", ["/account"]],
     ["/account/login", ["/account"]],
+    ["/blogs/news/How-To-Wash-Lawn", ["/journal/how-to-wash-lawn"]],
+    ["/blog/how-to-wash-lawn", ["/journal/how-to-wash-lawn"]],
+    ["/2024/05/how-to-wash-lawn", ["/journal/how-to-wash-lawn"]],
+    ["/blogs/news", ["/journal"]],
     ["/policies/shipping-policy", ["/pages/shipping-policy", "/delivery"]]
   ])("%s", (path, paths) => {
     expect(oldShopPath(path).paths).toEqual(paths);

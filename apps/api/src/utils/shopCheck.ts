@@ -98,9 +98,12 @@ export const collectLinks = (content: unknown, name = ""): ShopLink[] => {
   });
 };
 
-/** The links in the text of a page. */
-export const linksInText = (html: string | null | undefined): ShopLink[] =>
-  [...(html ?? "").matchAll(/<a\b[^>]*\bhref=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)].flatMap(([, href = "", words = ""]) => {
+/** The links in the text of a page or an article: <a href="/sale">Sale</a> or [Sale](/sale). A photo has a "!" in front. */
+export const linksInText = (text: string | null | undefined): ShopLink[] =>
+  [
+    ...(text ?? "").matchAll(/<a\b[^>]*\bhref=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi),
+    ...[...(text ?? "").matchAll(/(?<!!)\[([^\]\n]+)\]\(([^()\s]+)\)/g)].map(([all, words, href]) => [all, href, words])
+  ].flatMap(([, href = "", words = ""]) => {
     const path = inside(href.trim());
     return path ? [{ name: plain(words), path }] : [];
   });

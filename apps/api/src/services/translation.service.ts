@@ -1,5 +1,6 @@
 import { requireStoreId } from "../context/tenant-context.js";
 import { AnnouncementBarSettingsModel, AnnouncementItemModel } from "../models/announcementBar.model.js";
+import { ArticleModel } from "../models/article.model.js";
 import { BannerModel } from "../models/banner.model.js";
 import { CategoryModel } from "../models/category.model.js";
 import { CollectionModel } from "../models/collection.model.js";
@@ -52,7 +53,14 @@ const readers: Record<TextKind, () => Promise<Part[]>> = {
     ]);
     return [...categories, ...collections].map((record) => ({ where: record.name, record }));
   },
-  pages: async () => (await PageModel.find({ status: "published" }).select("title excerpt content metaTitle metaDescription").sort({ sortOrder: 1 }).lean()).map((record) => ({ where: record.title, record })),
+  pages: async () => {
+    const fields = "title excerpt content metaTitle metaDescription";
+    const [pages, articles] = await Promise.all([
+      PageModel.find({ status: "published" }).select(fields).sort({ sortOrder: 1 }).lean(),
+      ArticleModel.find({ status: "published" }).select(`${fields} topic`).sort({ publishedAt: -1 }).lean()
+    ]);
+    return [...pages, ...articles].map((record) => ({ where: record.title, record }));
+  },
   questions: async () => (await FAQModel.find({ isActive: true }).select("question answer").sort({ sortOrder: 1 }).lean()).map((record) => ({ where: record.question, record })),
   offers: async () => {
     const [offers, sales, finder] = await Promise.all([OfferModel.find().select("name").sort({ createdAt: -1 }).lean(), SaleModel.find().select("name").sort({ createdAt: -1 }).lean(), FinderModel.findOne().lean()]);

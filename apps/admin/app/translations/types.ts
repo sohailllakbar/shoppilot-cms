@@ -10,7 +10,7 @@ export const kindNames: Record<TextKind, string> = {
   menu: "Menus",
   products: "Products",
   groups: "Categories and collections",
-  pages: "Pages",
+  pages: "Pages and articles",
   questions: "Questions",
   offers: "Offers",
   shop: "Your shop"

@@ -293,6 +293,7 @@ Under **Add a part** you find more:
 | **Promotional banner** | A sale or a new season |
 | **Customer reviews** | What happy customers wrote |
 | **Questions and answers** | The first questions of your list. A shopper who knows is a shopper who buys. |
+| **From the journal** | Your newest articles. A new one takes its place by itself. |
 | **Newsletter sign-up** | Customers leave their email |
 | **Text** | Your own words, with a heading and a button if you like |
 
@@ -315,8 +316,23 @@ At the end shoppers see only products that fit and are in stock, each with the r
 ## Pages, rules and questions
 
 - **About, policies and more** (**Your website**): the pages at the end of your shop. Press **Add a page**, choose what it is about, and you get a text to start with. Read it and make it yours.
+- **Journal** (**Your website**): articles about your products. More about it below.
 - **Questions (FAQs)** (**Your website**): write the questions people really ask on WhatsApp. The first ones can stand on your home page too.
 - **Menu and footer** (**Your website**): what stands at the top and at the end of every page.
+
+## Write articles that bring people
+
+People ask Google things like "how to wash lawn" or "gifts for Eid under 5,000". When you answer such a question in your journal, they find your shop, also when they have never heard of it.
+
+1. Open **Your website → Journal** and press **Write an article**. Choose one of the three beginnings, or start with an empty page.
+2. Give it a title, one line below it and a photo. Then write, the way you answer a customer in your shop.
+3. Above the text are buttons. **Heading**, **Points** and **Steps** make it easy to read. **Photo** puts a photo between your words. **Link** leads to a product, a category or another page: you choose it from a list.
+4. Choose the **products** you talk about. Shoppers see them below the text, and on the page of each of these products they see your article.
+5. Press **Add this article**. Do you want it to come out on Friday? Choose that day, and it waits until then.
+
+Two things to do once: put **Journal** in your menu or footer (**Your website → Menu and footer**), and add the part **From the journal** to your home page.
+
+One good article in a month is better than ten thin ones. A **topic**, such as "Care" or "Gifts", keeps them in order when there are many.
 
 ## Sell more
 

@@ -1,5 +1,5 @@
-import { questionsOf, readBeforeAfter, readNeedLinks, readProductRow, readPromiseLine, readQuestions, readStory, readTextBlock, standardHomeSections, t } from "@shoppilot/shared";
-import { BeforeAfter, NeedLinks, NewsletterBand, PhotoLinks, PromiseLine, PromoBanner, Questions, ReviewWall, SectionHeading, Story, TextBlock } from "@shoppilot/shared/react";
+import { articleCard, questionsOf, readBeforeAfter, readJournal, readNeedLinks, readProductRow, readPromiseLine, readQuestions, readStory, readTextBlock, standardHomeSections, t } from "@shoppilot/shared";
+import { ArticleCards, BeforeAfter, NeedLinks, NewsletterBand, PhotoLinks, PromiseLine, PromoBanner, Questions, ReviewWall, SectionHeading, Story, TextBlock } from "@shoppilot/shared/react";
 import type { ReactNode } from "react";
 import { Link, useLoaderData } from "react-router-dom";
 import { HeroSection, hasMainHeading } from "../../components/HeroSection";
@@ -17,7 +17,7 @@ import { renderRouterLink } from "../../components/renderRouterLink";
 const formatMoney = (value: number, settings: Settings) => `${settings.currencySymbol || settings.currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
 
 export default function HomePage() {
-  const { settingsResponse, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData, questions } = useLoaderData() as HomeLoaderData;
+  const { settingsResponse, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData, questions, journal } = useLoaderData() as HomeLoaderData;
 
   const settings = { ...fallbackSettings, ...settingsResponse.settings };
   const latestProducts = productsData.items;
@@ -42,7 +42,7 @@ export default function HomePage() {
       {hasMainHeading(heroData.hero) ? null : <h1 className="sr-only">{settings.storeName}</h1>}
       <HeroSection hero={heroData.hero} />
       {sections.map((section) => (
-        <DynamicSection key={section._id} section={section} settings={settings} categories={categories} collections={collections} products={products} latestProducts={latestProducts} featuredProducts={featuredProducts} testimonials={testimonials} questions={questions} />
+        <DynamicSection key={section._id} section={section} settings={settings} categories={categories} collections={collections} products={products} latestProducts={latestProducts} featuredProducts={featuredProducts} testimonials={testimonials} questions={questions} journal={journal} />
       ))}
       <ServiceStrip settings={settings} />
     </div>
@@ -55,7 +55,7 @@ const shopBlocks = {
   shop_videos: [ShopVideos, "Watch & Shop"]
 } as const;
 
-function DynamicSection({ section, settings, categories, collections, products, latestProducts, featuredProducts, testimonials, questions }: { section: PageSection; settings: Settings; categories: Category[]; collections: Collection[]; products: Product[]; latestProducts: Product[]; featuredProducts: Product[]; testimonials: Testimonial[]; questions: Question[] }) {
+function DynamicSection({ section, settings, categories, collections, products, latestProducts, featuredProducts, testimonials, questions, journal }: { section: PageSection; settings: Settings; categories: Category[]; collections: Collection[]; products: Product[]; latestProducts: Product[]; featuredProducts: Product[]; testimonials: Testimonial[]; questions: Question[]; journal: HomeLoaderData["journal"] }) {
   if (section.type === "promise_line") return <PromiseLine {...readPromiseLine(section.settings)} />;
   if (section.type === "need_links") return <NeedLinks {...readNeedLinks(section.settings)} heading={wordsOf(section, t("What are you looking for?"))} renderLink={renderRouterLink} />;
   if (section.type === "before_after") return <BeforeAfter {...readBeforeAfter(section.settings)} heading={wordsOf(section, t("See the difference"))} />;
@@ -67,6 +67,12 @@ function DynamicSection({ section, settings, categories, collections, products, 
   if (section.type === "faqs") {
     const { shown, hasMore } = questionsOf(questions, readQuestions(section.settings));
     return <Questions heading={wordsOf(section, t("Questions and answers"))} items={shown.map(({ _id, question, answer }) => ({ id: _id, question, answer }))} allHref={hasMore ? "/faqs" : undefined} renderLink={renderRouterLink} />;
+  }
+
+  if (section.type === "journal") {
+    // With one topic here, the journal itself has more to read.
+    const hasMore = journal.total > journal.articles.length || Boolean(readJournal(section.settings).topic);
+    return <ArticleCards heading={wordsOf(section, t("From the journal"))} items={journal.articles.map((article) => articleCard(article, settings.timezone))} allHref={hasMore ? "/journal" : undefined} renderLink={renderRouterLink} />;
   }
 
   if (section.type === "category_grid" || section.type === "collection_grid") {

@@ -12,7 +12,7 @@ const partsOf: Record<string, RegExp> = {
   personalText: /^(?:label|hint)$/,
   sizeChart: /^(?:columns|size|note)$/
 };
-const shownLists = new Set(["sizes", "colors", "tags", "cities", "estimatedDeliveryDays"]);
+const shownLists = new Set(["sizes", "colors", "tags", "cities", "estimatedDeliveryDays", "topic", "topics"]);
 const neverShown = new Set(["variants", "selectedOptions", "payTo", "history", "draft", "socialLinks", "metaKeywords"]);
 
 const notWords = /^(?:https?:|\/|#[\da-f]{3,8}$|data:|[\da-f]{24}$|\d{4}-\d\d-\d\dT|\S+@\S+$)/i;

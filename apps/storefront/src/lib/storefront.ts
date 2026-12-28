@@ -214,7 +214,9 @@ export const shopEmail = (settings: Pick<SiteSettings, "supportEmail" | "storeEm
   [settings.supportEmail, settings.storeEmail].find((email) => email && !/@example\.com$/i.test(email)) ?? "";
 
 let siteSettingsRequest: Promise<SiteSettings> | null = null;
+/** Remembered for as long as the page is open. The store's server draws pages of many shops, so it remembers nothing. */
 export const loadSiteSettings = (): Promise<SiteSettings> => {
+  if (currentDrawing()) return fetchStorefrontApi<{ settings?: SiteSettings }>("/api/settings", {}, 0).then(({ settings = {} }) => settings);
   siteSettingsRequest ??= fetchStorefrontApi<{ settings?: SiteSettings }>("/api/settings", {}, 0)
     .then((payload) => payload.settings ?? {})
     .catch(() => {

@@ -1,4 +1,6 @@
+import { journalPath, readJournal } from "@shoppilot/shared";
 import { buildCollectionCatalogQuery, buildProductCatalogQuery, listParts, readCatalogParams } from "../components/catalog/query";
+import { journalListPath } from "./journal";
 
 /** The id of the script in the page that holds the answers. */
 export const firstAnswersId = "first-answers";
@@ -31,7 +33,13 @@ export const collectionLinksPath = "/api/collections?page=1&limit=20&isActive=tr
 
 /** Only asked for when the home page has the part for them. */
 export const homeQuestionsPath = "/api/faqs/active?limit=100";
-export const hasQuestions = (home: { sections?: Array<{ type?: string }> } | undefined) => home?.sections?.some((section) => section.type === "faqs") ?? false;
+type HomeParts = { sections?: Array<{ type?: string; settings?: unknown }> } | undefined;
+export const hasQuestions = (home: HomeParts) => home?.sections?.some((section) => section.type === "faqs") ?? false;
+/** The articles that the home page shows. Empty when it has no part for them. */
+export const homeArticlesPath = (home: HomeParts) => {
+  const part = home?.sections?.find((section) => section.type === "journal");
+  return part ? journalPath(readJournal(part.settings)) : "";
+};
 
 const everyPage = ["/api/settings", "/api/navigation/active?location=header", "/api/navigation/active?location=footer", "/api/cms/announcement-bar", "/api/categories?page=1&limit=6&isActive=true"];
 
@@ -72,7 +80,10 @@ export const firstPageAt = (path: string, search = ""): FirstPage | null => {
         "/api/cms/public/pages/home/sections/hero",
         "/api/reviews/testimonials?limit=6"
       ],
-      (answers) => (hasQuestions(answers[sections] as Parameters<typeof hasQuestions>[0]) ? [homeQuestionsPath] : [])
+      (answers) => {
+        const home = answers[sections] as HomeParts;
+        return [hasQuestions(home) ? homeQuestionsPath : "", homeArticlesPath(home)].filter(Boolean);
+      }
     );
   }
   if (section === "products" && slug) return known("products/DetailPage", ["/api/shipping/zones/active", `/api/products/slug/${encodeURIComponent(slug)}`]);
@@ -92,6 +103,8 @@ export const firstPageAt = (path: string, search = ""): FirstPage | null => {
       return category ? [...lists(category), `/api/products/filters?category=${category}`] : [];
     });
   }
+  if (section === "journal") return slug ? known("journal/ArticlePage", [`/api/articles/slug/${encodeURIComponent(slug)}`]) : known("journal/Page", [journalListPath(search)]);
+  if (section === "pages" && slug) return known("cms/Page", [`/api/pages/slug/${encodeURIComponent(slug)}`]);
   if (section === "sets" && !slug) return known("sets/Page", ["/api/offers/sets"]);
   if (section === "finder" && !slug) return known("finder/Page", ["/api/finder"]);
   if (section === "delivery" && !slug) return known("delivery/Page", ["/api/shipping/zones/active"]);

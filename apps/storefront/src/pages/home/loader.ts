@@ -1,5 +1,5 @@
-import type { PayToAccount } from "@shoppilot/shared";
-import { hasQuestions, homeQuestionsPath } from "../../lib/firstAnswers";
+import type { JournalArticle, PayToAccount } from "@shoppilot/shared";
+import { hasQuestions, homeArticlesPath, homeQuestionsPath } from "../../lib/firstAnswers";
 import { fetchStorefrontApi, loadStorefrontApi } from "../../lib/storefront";
 import type { PublicHero } from "../../components/HeroSection";
 import type { Category, Collection, Product } from "../../lib/storefront";
@@ -24,6 +24,7 @@ export type Settings = {
   secondaryColor: string;
   currency: string;
   currencySymbol: string;
+  timezone?: string;
   deliveryFee: number;
   freeDeliveryThreshold: number;
   cashOnDeliveryEnabled: boolean;
@@ -66,7 +67,7 @@ export type Testimonial = {
 
 export type PageSection = {
   _id: string;
-  type: "hero" | "collection_grid" | "category_grid" | "product_grid" | "banner" | "content" | "reviews" | "faqs" | "newsletter" | "shop_look" | "product_tabs" | "shop_videos" | "promise_line" | "need_links" | "before_after" | "story";
+  type: "hero" | "collection_grid" | "category_grid" | "product_grid" | "banner" | "content" | "reviews" | "faqs" | "newsletter" | "shop_look" | "product_tabs" | "shop_videos" | "promise_line" | "need_links" | "before_after" | "story" | "journal";
   title: string;
   subtitle: string;
   description: string;
@@ -177,6 +178,7 @@ export type HomeLoaderData = {
   testimonialsData: { reviews: Testimonial[] };
   /** Only when the page has the part for them. */
   questions: Question[];
+  journal: { articles: JournalArticle[]; total: number };
 };
 
 export async function homeLoader(): Promise<HomeLoaderData> {
@@ -191,7 +193,11 @@ export async function homeLoader(): Promise<HomeLoaderData> {
     fetchStorefrontApi<{ reviews: Testimonial[] }>("/api/reviews/testimonials?limit=6", { reviews: [] })
   ]);
 
-  const { faqs: questions } = hasQuestions(sectionsData) ? await fetchStorefrontApi<{ faqs: Question[] }>(homeQuestionsPath, { faqs: [] }) : { faqs: [] };
+  const articlesPath = homeArticlesPath(sectionsData);
+  const [{ faqs: questions }, { articles, pagination }] = await Promise.all([
+    hasQuestions(sectionsData) ? fetchStorefrontApi<{ faqs: Question[] }>(homeQuestionsPath, { faqs: [] }) : { faqs: [] },
+    articlesPath ? fetchStorefrontApi<{ articles: JournalArticle[]; pagination?: { total: number } }>(articlesPath, { articles: [] }) : { articles: [], pagination: undefined }
+  ]);
 
-  return { settingsResponse, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData, questions };
+  return { settingsResponse, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData, questions, journal: { articles, total: pagination?.total ?? articles.length } };
 }

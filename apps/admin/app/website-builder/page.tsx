@@ -25,6 +25,7 @@ const otherPages: Array<[title: string, text: string, href: string]> = [
   ["Menu and footer", "The links at the top and at the bottom of every page", "/navigation"],
   ["About, policies and more", "Your story, delivery and return rules", "/pages"],
   ["Questions (FAQs)", "Answers customers read before they ask", "/faqs"],
+  ["Journal", "Articles that shoppers read, and that Google finds", "/journal"],
   ["Look and colours", "The letters, colours, corners and photo shapes of every page", "/website-builder/look"],
   ["Name and logo", "Also your phone number, address and email", "/settings#identity"]
 ];

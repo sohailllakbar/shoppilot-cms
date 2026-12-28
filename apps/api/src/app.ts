@@ -12,6 +12,7 @@ import { tenantContextMiddleware } from "./middleware/tenant-context.middleware.
 import { analyticsRoutes } from "./routes/analytics.routes.js";
 import { announcementBarRoutes } from "./routes/announcementBar.routes.js";
 import { authRouter } from "./routes/auth.routes.js";
+import { articleRoutes } from "./routes/article.routes.js";
 import { bannerRoutes } from "./routes/banner.routes.js";
 import { cartRoutes } from "./routes/cart.routes.js";
 import { categoryRouter } from "./routes/category.routes.js";
@@ -100,6 +101,7 @@ export const createApp = () => {
   app.use("/api/cms/announcement-bar", announcementBarRoutes);
   app.use("/api/cms", heroSectionRoutes);
   app.use("/api/auth", authRouter);
+  app.use("/api/articles", articleRoutes);
   app.use("/api/banners", bannerRoutes);
   app.use("/api/cart", cartRoutes);
   app.use("/api/categories", categoryRouter);

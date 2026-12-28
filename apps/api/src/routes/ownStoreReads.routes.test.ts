@@ -29,11 +29,15 @@ vi.mock("../services/product.service.js", async (original) => ({
   getLiveProductBySlug: async () => ({ store: await askedStore() }),
   getProductFilters: async () => ({ store: await askedStore() })
 }));
-// The product page also asks for the sets this product is in.
+// The product page also asks for the sets this product is in, and for the articles about it.
 vi.mock("../services/offer.service.js", async (original) => ({
   ...(await original<object>()),
   getLiveSets: async () => [{ store: await askedStore() }],
   getOffersOf: async () => []
+}));
+vi.mock("../services/article.service.js", async (original) => ({
+  ...(await original<object>()),
+  articlesAbout: async () => []
 }));
 vi.mock("../services/shipping.service.js", async (original) => ({
   ...(await original<object>()),

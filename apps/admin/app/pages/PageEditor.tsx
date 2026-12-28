@@ -8,12 +8,12 @@ import { ask } from "../components/AskWindow";
 import { FormSection, MoreSettings, SaveBar } from "../components/formParts";
 import { PhotosField } from "../components/PhotosField";
 import { Area, Input, RowButton, Toggle } from "../components/simpleForm";
+import { TextEditor, TextPreview } from "../components/TextEditor";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { storefrontUrl } from "../lib/storefront";
 import { refreshData } from "../lib/useData";
 import { useLeaveWarning } from "../lib/useLeaveWarning";
 import { findProblem, formFromPage, pagePayload, starters, unfinished, type PageForm } from "./pageData";
-import { PagePreview, PageText } from "./PageText";
 import type { CmsPage, PageDetailResponse } from "./types";
 
 /** Writes a page with text, or changes one when it is given. */
@@ -83,11 +83,11 @@ export function PageEditor({ page }: { page?: CmsPage }) {
       <FormSection title="The page">
         <Input label="Title" placeholder="For example: About us" value={form.title} onChange={(title) => change({ title })} />
         <Input label="One line below the title (optional)" value={form.excerpt} onChange={(excerpt) => change({ excerpt })} />
-        <PageText value={form.content} onChange={(content) => change({ content })} />
+        <TextEditor value={form.content} onChange={(content) => change({ content })} />
         {gaps.length ? <p className="text-sm leading-6 text-amber-300">Still to fill in: {gaps.slice(0, 4).join(" ")}{gaps.length > 4 ? " and more" : ""}</p> : null}
       </FormSection>
 
-      {form.content.trim() ? <FormSection title="How it will look"><PagePreview title={form.title} excerpt={form.excerpt} content={form.content} /></FormSection> : null}
+      {form.content.trim() ? <FormSection title="How it will look"><TextPreview title={form.title} excerpt={form.excerpt} photo={form.featuredImage} content={form.content} /></FormSection> : null}
 
       <FormSection title="In your store">
         <Toggle label="Show this page in the store" checked={form.isShown} onChange={(isShown) => change({ isShown })} />
