@@ -19,6 +19,7 @@ import { cmsPageLoader } from "./pages/cms/loader";
 import { searchLoader } from "./pages/search/loader";
 import { faqsLoader } from "./pages/faqs/loader";
 import { deliveryLoader } from "./pages/delivery/loader";
+import { setsLoader } from "./pages/sets/loader";
 import { shortAddressLoader } from "./lib/shortAddress";
 
 // Each page's code is a file of its own. Its loader is not: it is small, and like this the data is
@@ -91,6 +92,11 @@ export const routes: RouteObject[] = [
                 path: "/search",
                 loader: searchLoader,
                 lazy: async () => ({ Component: (await import("./pages/search/Page")).default })
+              },
+              {
+                path: "/sets",
+                loader: setsLoader,
+                lazy: async () => ({ Component: (await import("./pages/sets/Page")).default })
               },
               {
                 path: "/faqs",

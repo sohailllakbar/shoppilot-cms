@@ -1,4 +1,5 @@
 import { env } from "../config/env.js";
+import { discountLinesOf, type DiscountLine } from "./discountLines.js";
 
 const escapeHtml = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -80,6 +81,8 @@ export type OrderEmailDetails = {
   subtotal: number;
   deliveryFee: number;
   discount: number;
+  couponCode?: string | null;
+  discountLines?: DiscountLine[] | null;
   taxLines?: Array<{ label: string; amount: number; included: boolean }> | null;
   totalAmount: number;
   paymentMethod: string;
@@ -99,7 +102,7 @@ const moneyIn = (currency: string) => (value: number) => `${currency} ${new Intl
 
 const orderTotals = (order: OrderEmailDetails, money: (value: number) => string): Array<[string, string]> => [
   ["Subtotal", money(order.subtotal)],
-  ...(order.discount > 0 ? [["Discount", `-${money(order.discount)}`] as [string, string]] : []),
+  ...discountLinesOf(order).map(({ label, amount }): [string, string] => [label, `-${money(amount)}`]),
   ["Delivery", order.deliveryFee > 0 ? money(order.deliveryFee) : "Free"],
   ...(order.taxLines ?? []).filter((line) => !line.included).map((line): [string, string] => [line.label, money(line.amount)]),
   ["Total", money(order.totalAmount)],

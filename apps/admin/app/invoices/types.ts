@@ -1,3 +1,5 @@
+import type { DiscountLine } from "@shoppilot/shared";
+
 export type InvoiceStatus = "draft" | "issued" | "sent" | "paid" | "partially_paid" | "overdue" | "cancelled" | "refunded" | "void";
 
 export type InvoicePaymentStatus = "unpaid" | "pending" | "paid" | "partially_paid" | "refunded" | "failed" | "cancelled";
@@ -39,6 +41,8 @@ export type Invoice = {
   items: InvoiceItem[];
   subtotal: number;
   discountAmount: number;
+  /** The reasons for the discount, as on the order. */
+  discountLines?: DiscountLine[];
   shippingFee: number;
   taxAmount: number;
   serviceFee: number;

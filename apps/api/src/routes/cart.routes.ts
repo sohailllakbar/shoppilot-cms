@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   addProductToCartController,
+  addSeveralToCartController,
   clearCartController,
   getCartController,
   mergeGuestCartController,
@@ -12,6 +13,7 @@ import { identifyOrStartShopper, identifyShopper } from "../middleware/shopper.m
 import { validate } from "../middleware/validate.middleware.js";
 import {
   addCartItemSchema,
+  addCartItemsSchema,
   mergeCartSchema,
   removeCartItemSchema,
   updateCartItemSchema
@@ -20,7 +22,9 @@ import {
 export const cartRoutes = Router();
 
 // Anyone can start a bag, so one visitor must not be able to fill the database with them.
-cartRoutes.post("/", rateLimit({ limit: 120, windowMs: 10 * 60 * 1000 }), identifyOrStartShopper, validate(addCartItemSchema), addProductToCartController);
+const notTooOften = rateLimit({ limit: 120, windowMs: 10 * 60 * 1000 });
+cartRoutes.post("/", notTooOften, identifyOrStartShopper, validate(addCartItemSchema), addProductToCartController);
+cartRoutes.post("/together", notTooOften, identifyOrStartShopper, validate(addCartItemsSchema), addSeveralToCartController);
 
 cartRoutes.use(identifyShopper);
 

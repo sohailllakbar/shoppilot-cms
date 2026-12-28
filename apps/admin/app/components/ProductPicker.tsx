@@ -7,7 +7,7 @@ import { apiFetch } from "../lib/api";
 import { getToken } from "../lib/auth";
 import type { Product, ProductListResponse } from "../products/types";
 
-export type PickedProduct = Pick<Product, "_id" | "name" | "images" | "isActive">;
+export type PickedProduct = Pick<Product, "_id" | "name" | "images" | "isActive"> & { /** The price of its cheapest size, for places that count money. */ lowest?: number };
 
 export function ProductPhoto({ product, className = "h-14 w-11" }: { product: PickedProduct; className?: string }) {
   const photo = product.images[0];
@@ -16,7 +16,7 @@ export function ProductPhoto({ product, className = "h-14 w-11" }: { product: Pi
 }
 
 /** Finds a product by its name. It looks through the whole shop, not only through the newest ones. */
-export function ProductPicker({ label, chosenIds, onPick }: { label: string; chosenIds: string[]; onPick: (product: PickedProduct) => void }) {
+export function ProductPicker({ label, chosenIds, onPick }: { label: string; chosenIds: string[]; onPick: (product: Product) => void }) {
   const [words, setWords] = useState("");
   const search = useDeferredValue(words.trim());
   // The token is part of the key: another store has other products.
@@ -27,7 +27,7 @@ export function ProductPicker({ label, chosenIds, onPick }: { label: string; cho
   );
 
   return (
-    <div role="group" aria-label={label} className="overflow-hidden rounded-2xl border border-zinc-800">
+    <div role="group" aria-label={label} className="overflow-hidden rounded-2xl border border-zinc-800 @container">
       <label className="flex h-12 items-center gap-3 border-b border-zinc-800 bg-zinc-900 px-4 focus-within:ring-2 focus-within:ring-inset focus-within:ring-emerald-500">
         <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" />
         <span className="sr-only">Search products</span>
@@ -50,7 +50,7 @@ export function ProductPicker({ label, chosenIds, onPick }: { label: string; cho
       ) : !list.data ? (
         <p role="status" className="p-4 text-sm text-zinc-400">Loading your products…</p>
       ) : list.data.length ? (
-        <ul className="grid max-h-80 overflow-y-auto sm:grid-cols-2">
+        <ul className="grid max-h-80 overflow-y-auto @lg:grid-cols-2">
           {list.data.map((product) => {
             const isChosen = chosenIds.includes(product._id);
             return (

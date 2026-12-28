@@ -24,8 +24,8 @@ export type BagItem = {
   selectedVariantId?: string;
 };
 
-const sendItem = async (item: BagItem) => {
-  const send = () => requestStorefrontApi<{ guestToken?: string }>("/api/cart", { method: "POST", body: JSON.stringify(item) }, getShopperToken());
+const sendToBag = async (path: string, body: unknown) => {
+  const send = () => requestStorefrontApi<{ guestToken?: string }>(path, { method: "POST", body: JSON.stringify(body) }, getShopperToken());
   const response = await send().catch((cause: unknown) => {
     if (!isExpiredShopper(cause) || !getShopperToken()) throw cause;
     // Carry on as a guest rather than stopping somebody who wants to buy.
@@ -36,17 +36,21 @@ const sendItem = async (item: BagItem) => {
 };
 
 let lastAdd: Promise<unknown> = Promise.resolve();
+type About = { name: string; price: number };
 
-/**
- * Works with or without an account. One at a time, so two quick taps cannot start two guest bags.
- * With the name and price, the owner's ads learn that it was added.
- */
-export const addToBag = (item: BagItem, about?: { name: string; price: number }) => {
-  const add = lastAdd.then(() => sendItem(item));
+/** Works with or without an account. One at a time, so two quick taps cannot start two guest bags. */
+const addInTurn = (path: string, body: unknown, added: Array<{ item: BagItem; about: About }>) => {
+  const add = lastAdd.then(() => sendToBag(path, body));
   lastAdd = add.catch(() => undefined);
-  if (about) void add.then(() => trackMoment({ kind: "add", lines: [{ id: item.product, quantity: item.quantity, ...about }] }), () => undefined);
+  // With the name and price, the owner's ads learn that it was added.
+  if (added.length) void add.then(() => trackMoment({ kind: "add", lines: added.map(({ item, about }) => ({ id: item.product, quantity: item.quantity, ...about })) }), () => undefined);
   return add;
 };
+
+export const addToBag = (item: BagItem, about?: About) => addInTurn("/api/cart", item, about ? [{ item, about }] : []);
+
+/** A set, or a few products at once: all of them are added, or none. */
+export const addSeveralToBag = (added: Array<{ item: BagItem; about: About }>) => addInTurn("/api/cart/together", { items: added.map(({ item }) => item) }, added);
 
 /** Saves the sign-in and moves what the shopper collected as a guest into their account. */
 export const startCustomerSession = async (token: string) => {

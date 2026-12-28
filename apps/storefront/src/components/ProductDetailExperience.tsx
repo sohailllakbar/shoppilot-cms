@@ -15,6 +15,7 @@ import { ProductOptionSelector } from "./ProductOptionSelector";
 import { productSizeChart, SizeGuideDialog, SizeTable } from "./SizeGuide";
 import { SkinTypeDialog } from "./guides/SkinTypeDialog";
 import { GoesWith } from "./GoesWith";
+import { productsInSets, SetBox } from "./SetBox";
 import { PersonalTextField } from "./PersonalTextField";
 import { saveProduct, useIsSaved } from "../lib/wishlist";
 import { useStoreType } from "../lib/storeKind";
@@ -24,6 +25,7 @@ import {
   formatMoney,
   paymentOptions,
   type Product,
+  type ProductSet,
   type ProductAttributeValue,
   siteOrigin
 } from "../lib/storefront";
@@ -234,6 +236,7 @@ const normalizeProductInfoBlocks = (blocks: ProductInfoBlock[] | undefined, sett
 
 type ProductDetailExperienceProps = {
   product: Product;
+  sets: ProductSet[];
   relatedProducts: Promise<Product[]>;
   settings: DetailSettings;
   zones: PublicDeliveryZone[] | null;
@@ -246,7 +249,7 @@ type Notice = {
 
 type AttributeDisplayMode = "table" | "stacked" | "accordion";
 
-export function ProductDetailExperience({ product, relatedProducts, settings, zones }: ProductDetailExperienceProps) {
+export function ProductDetailExperience({ product, sets, relatedProducts, settings, zones }: ProductDetailExperienceProps) {
   const navigate = useNavigate();
   // A colour's own photo is in the row too, also when the owner did not add it to the product's photos.
   const images = useMemo(() => {
@@ -464,6 +467,10 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
     }
   };
 
+  // One below the other would push everything else down the page. The others are on the page with all sets.
+  const shownSets = sets.slice(0, 2);
+  const inSets = productsInSets(shownSets);
+
   // It stands beside the price. The owner can switch it off, or put own words before it.
   const savingsBlock = infoBlocks.above.find((block) => block.id === "discountBadge");
   const savingsText = savingsBlock && savingsLabel ? [savingsBlock.customLabel === "Save" ? "" : savingsBlock.customLabel, savingsLabel].filter(Boolean).join(" ") : "";
@@ -636,7 +643,8 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
 
             {notice ? <NoticeBox notice={notice} floating={cartFeedbackStyle === "toast"} signInUrl={`/account?next=/products/${product.slug}`} /> : null}
 
-            <GoesWith title={kind.togetherTitle} products={(product.goesWith ?? []).filter((item): item is Product => typeof item === "object")} currency={currency} />
+            {shownSets.map((set) => <SetBox key={`${product._id}-${set._id}`} set={set} currency={currency} current={{ id: product._id, selected: selectedOptions, onSelect: choose, ownText, onOwnText: (text) => { setOwnText(text); setTextProblem(""); } }} />)}
+            <GoesWith title={kind.togetherTitle} products={(product.goesWith ?? []).filter((item): item is Product => typeof item === "object" && !inSets.has(item._id))} currency={currency} />
 
             {showTrustNotes && trustBlocks.length ? (
               <ProductTrustBlocks blocks={trustBlocks} layout={trustBlockLayout} />

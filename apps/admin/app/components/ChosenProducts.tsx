@@ -1,3 +1,4 @@
+import { lowestPrice } from "@shoppilot/shared";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useState } from "react";
 import { ProductPhoto, ProductPicker, type PickedProduct } from "./ProductPicker";
@@ -43,9 +44,10 @@ export function ChosenProducts({ label, value, onChange, max = 100, isOrdered = 
         <ProductPicker
           label={label}
           chosenIds={value.map(({ _id }) => _id)}
-          onPick={({ _id, name, images, isActive }) => {
+          onPick={(product) => {
+            const { _id, name, images, isActive } = product;
             setIsPicking(true);
-            onChange([...value, { _id, name, images, isActive }]);
+            onChange([...value, { _id, name, images, isActive, lowest: lowestPrice(product) }]);
           }}
         />
       )}

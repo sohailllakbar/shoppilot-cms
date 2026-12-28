@@ -1,3 +1,4 @@
+import { discountLinesOf, type DiscountLine } from "@shoppilot/shared";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { LineIcon } from "../../components/LineIcon";
@@ -23,6 +24,8 @@ export type CheckoutSummary = {
   deliveryFee: number;
   discount: number;
   couponCode: string | null;
+  /** Why it is cheaper: a set, a code. Together they are the discount. */
+  discountLines?: DiscountLine[];
   totalAmount: number;
   /** The delivery fee or the tax depends on the city, and it is not known yet. */
   cityNeeded: boolean;
@@ -49,7 +52,7 @@ export function SummaryTotals({ summary, isWorking }: { summary: CheckoutSummary
   return (
     <dl className={`space-y-2.5 text-sm transition-opacity ${isWorking ? "opacity-60" : ""}`}>
       <Row label="Subtotal" value={formatMoney(summary.subtotal)} />
-      {summary.discount > 0 ? <Row label={summary.couponCode ? `Discount (${summary.couponCode})` : "Discount"} value={`-${formatMoney(summary.discount)}`} /> : null}
+      {discountLinesOf(summary).map(({ label, amount }) => <Row key={label} label={label} value={`-${formatMoney(amount)}`} />)}
       <Row label="Delivery" value={delivery.cityNeeded ? "Enter your city" : summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"} isQuiet={delivery.cityNeeded} />
       {tax.lines.filter((line) => !line.included).map((line, index) => <Row key={index} label={line.label} value={formatMoney(line.amount)} />)}
       <div className="flex items-baseline justify-between gap-4 pt-2 text-slate-950">

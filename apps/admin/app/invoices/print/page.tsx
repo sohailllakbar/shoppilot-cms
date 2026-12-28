@@ -1,5 +1,6 @@
 "use client";
 
+import { discountLinesOf } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AuthGuard } from "../../components/AuthGuard";
@@ -101,7 +102,7 @@ function PrintInvoice() {
 
             <dl className="ml-auto mt-4 max-w-xs break-inside-avoid space-y-1">
               <Row label="Subtotal" value={money(invoice.subtotal)} />
-              {invoice.discountAmount > 0 ? <Row label="Discount" value={`-${money(invoice.discountAmount)}`} /> : null}
+              {discountLinesOf({ discount: invoice.discountAmount, discountLines: invoice.discountLines }).map((line) => <Row key={line.label} label={line.label} value={`-${money(line.amount)}`} />)}
               <Row label="Delivery" value={invoice.shippingFee > 0 ? money(invoice.shippingFee) : "Free"} />
               {taxLines.map((line, index) => <Row key={index} label={line.included ? `Includes ${line.label}` : line.label} value={money(line.amount)} />)}
               {!taxLines.length && invoice.taxAmount > 0 ? <Row label="Tax" value={money(invoice.taxAmount)} /> : null}

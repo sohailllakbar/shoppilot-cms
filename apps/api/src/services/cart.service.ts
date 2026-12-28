@@ -131,19 +131,21 @@ const getOrCreateCart = async (userId: string, isGuest = false) => {
   });
 };
 
-export const addProductToCart = async (userId: string, input: AddCartItemInput, { isGuest = false, capToStock = false }: CartOptions = {}) => {
+/** Whether this product can be bought like this. Nothing is saved yet. */
+const checkItem = async (input: AddCartItemInput) => {
   const product = await readProduct(input.product);
   assertOptionsChosen(product, input.selectedOptions);
   const selectedOptions = checkPersonalText(product, input.selectedOptions);
-  const selectedVariant = resolveSelectedVariant(product, selectedOptions, input.selectedVariantId);
-  // After the checks, so a refused product does not leave an empty bag behind.
-  const cart = await getOrCreateCart(userId, isGuest);
+  return { input, product, selectedOptions, selectedVariant: resolveSelectedVariant(product, selectedOptions, input.selectedVariantId) };
+};
+
+const putInCart = (cart: Cart, { input, product, selectedOptions, selectedVariant }: Awaited<ReturnType<typeof checkItem>>, capToStock = false) => {
   const signature = lineSignature(selectedOptions);
   const existingItem = cart.items.find((item) => item.product.toString() === input.product && item.optionSignature === signature);
   const alreadyInCart = countInCart(cart, input.product, selectedVariant?.id);
   const stock = selectedVariant?.stock ?? product.stock;
   const quantity = capToStock ? Math.min(input.quantity, stock - alreadyInCart) : input.quantity;
-  if (quantity <= 0) return cart;
+  if (quantity <= 0) return;
 
   ensureStockAvailable(stock, alreadyInCart + quantity, product.name);
 
@@ -173,12 +175,22 @@ export const addProductToCart = async (userId: string, input: AddCartItemInput, 
       sku: selectedVariant?.sku || product.sku
     });
   }
+};
 
+/** Puts one or several products in the bag: all of them, or none when one cannot be bought. */
+export const addToCart = async (userId: string, inputs: AddCartItemInput[], { isGuest = false, capToStock = false }: CartOptions = {}) => {
+  const items = [];
+  for (const input of inputs) items.push(await checkItem(input));
+  // After the checks, so a refused product does not leave an empty bag behind.
+  const cart = await getOrCreateCart(userId, isGuest);
+  for (const item of items) putInCart(cart, item, capToStock);
   recalculateCart(cart);
   await cart.save();
 
   return cart;
 };
+
+export const addProductToCart = (userId: string, input: AddCartItemInput, options: CartOptions = {}) => addToCart(userId, [input], options);
 
 type PricedCartProduct = Pick<ProductDocument, "price" | "discountPrice"> & { variants?: Array<Pick<ProductVariantSnapshot, "id" | "optionSignature" | "price" | "discountPrice">> };
 

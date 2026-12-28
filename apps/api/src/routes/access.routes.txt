@@ -26,6 +26,7 @@ POST   /api/cart                                                  everybody
 DELETE /api/cart/:productId                                       customer viewer staff manager owner platform
 PATCH  /api/cart/:productId                                       customer viewer staff manager owner platform
 POST   /api/cart/merge                                            customer viewer staff manager owner platform
+POST   /api/cart/together                                         everybody
 GET    /api/categories                                            everybody
 POST   /api/categories                                            manager owner
 DELETE /api/categories/:id                                        manager owner
@@ -162,6 +163,11 @@ PATCH  /api/notifications/mark-all-read                           viewer staff m
 GET    /api/notifications/my                                      viewer staff manager owner
 DELETE /api/notifications/read/clear                              manager owner
 GET    /api/notifications/unread                                  viewer staff manager owner
+POST   /api/offers                                                manager owner
+GET    /api/offers                                                viewer manager owner
+DELETE /api/offers/:id                                            manager owner
+PATCH  /api/offers/:id                                            manager owner
+GET    /api/offers/sets                                           everybody
 POST   /api/orders                                                manager owner
 GET    /api/orders                                                viewer staff manager owner
 DELETE /api/orders/:id                                            manager owner

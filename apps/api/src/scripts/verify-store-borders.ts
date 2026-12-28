@@ -103,6 +103,9 @@ const run = async () => {
     const person = { customerName: secret, customerEmail: "only-a@example.invalid", customerPhone: "0300 0000000" };
     bodies.products = { name: secret, slug: "only-a", category: ids.categories, price: 1000, stock: 9, sku: "ONLY-A" };
     ids.products = await add("/api/products", bodies.products);
+    const partner = await add("/api/products", { ...bodies.products, slug: "only-a-2", sku: "ONLY-A-2" });
+    bodies.offers = { name: secret, products: [ids.products, partner], percent: 10 };
+    ids.offers = await add("/api/offers", bodies.offers);
     const line = { product: ids.products, name: secret, price: 1000, quantity: 1, image: "" };
     ids.orders = await add("/api/orders", { ...person, shippingAddress: secret, items: [line], deliveryFee: 0, discount: 0, paymentMethod: "cash_on_delivery" });
     bodies.inventory = { product: ids.products, quantity: 9, warehouseLocation: secret };
@@ -137,7 +140,7 @@ const run = async () => {
     assert(leakedIn.flatMap(([, records]) => records).length === 1, "naming another store in a request puts nothing into it");
     assert(owned.filter(([, records]) => records.length).length >= 18, "the first store has a record of every kind");
     // Searches by the email and code, because an answer may repeat the searched word itself.
-    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
+    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "offers", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
     const readable = async (store: typeof a) => {
       const answers = await Promise.all(listPaths.map((path) => store.call("GET", `/api/${path}`)));
       return listPaths.filter((_path, index) => answers[index]!.status !== 200 || answers[index]!.text.includes(secret));
@@ -200,6 +203,7 @@ const run = async () => {
       b.call("POST", "/api/inventory", bodies.inventory),
       b.call("PATCH", "/api/inventory/shelf", { product: ids.products, from: 9, to: 3 }),
       b.call("POST", "/api/reviews/staff", bodies.reviews),
+      b.call("POST", "/api/offers", bodies.offers),
       b.call("POST", "/api/payments", bodies.payments),
       b.call("POST", "/api/returns", bodies.returns),
       b.call("POST", "/api/cart", { product: ids.products, quantity: 1 }),

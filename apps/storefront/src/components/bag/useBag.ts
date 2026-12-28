@@ -16,9 +16,19 @@ export type BagLine = {
   variantId?: string;
 };
 
-export type Bag = { items: BagLine[]; subtotal: number; totalItems: number };
+export type Bag = {
+  items: BagLine[];
+  /** The products alone, before any offer. */
+  subtotal: number;
+  totalItems: number;
+  /** What the offers of the store take off, such as a set. */
+  offers: Array<{ offer: string; label: string; amount: number }>;
+  discount: number;
+  /** What is left to pay, before delivery. */
+  total: number;
+};
 
-const emptyBag: Bag = { items: [], subtotal: 0, totalItems: 0 };
+const emptyBag: Bag = { items: [], subtotal: 0, totalItems: 0, offers: [], discount: 0, total: 0 };
 
 export const productIdOf = (line: BagLine) => (typeof line.product === "string" ? line.product : line.product._id);
 export const lineKey = (line: BagLine) => `${productIdOf(line)}-${line.optionSignature ?? "default"}`;

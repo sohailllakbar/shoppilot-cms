@@ -60,6 +60,9 @@ export type Product = {
   personalText?: PersonalText | null;
 };
 
+/** Products that cost less when they are bought together: so many percent off, or a price of their own. */
+export type ProductSet = { _id: string; name: string; percent: number | null; price: number | null; products: Product[] };
+
 export type ProductAttributeValue = {
   id: string;
   key: string;

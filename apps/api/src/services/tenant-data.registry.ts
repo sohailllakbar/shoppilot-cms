@@ -16,6 +16,7 @@ import { InvoiceHistoryModel } from "../models/invoiceHistory.model.js";
 import { NavigationItemModel } from "../models/navigation.model.js";
 import { NewsletterSubscriberModel } from "../models/newsletter.model.js";
 import { NotificationModel } from "../models/notification.model.js";
+import { OfferModel } from "../models/offer.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { PageModel } from "../models/page.model.js";
 import { PageSectionModel } from "../models/pageSection.model.js";
@@ -64,6 +65,7 @@ export const tenantScopedModels: Model<any>[] = [
   NavigationItemModel,
   NewsletterSubscriberModel,
   NotificationModel,
+  OfferModel,
   OrderModel,
   PageModel,
   PageSectionModel,

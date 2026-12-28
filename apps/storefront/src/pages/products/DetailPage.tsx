@@ -5,12 +5,12 @@ import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import type { ProductDetailLoaderData } from "./detailLoader";
 
 export default function ProductDetailPage() {
-  const { product, relatedProducts, settings, zones } = useLoaderData() as ProductDetailLoaderData;
+  const { product, sets, relatedProducts, settings, zones } = useLoaderData() as ProductDetailLoaderData;
   useDocumentMeta({ title: product.name, description: product.shortDescription || product.description, image: product.images?.[0] });
 
   return (
     <>
-      <ProductDetailExperience product={product} relatedProducts={relatedProducts} settings={settings} zones={zones} />
+      <ProductDetailExperience product={product} sets={sets} relatedProducts={relatedProducts} settings={settings} zones={zones} />
       <RecentlyViewed currentSlug={product.slug} currency={settings.currencySymbol || settings.currency} />
     </>
   );

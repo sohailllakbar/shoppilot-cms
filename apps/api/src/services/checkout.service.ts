@@ -16,6 +16,7 @@ import { orderingClosedReason } from "../utils/store-open.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD } from "../utils/stock.js";
 import { applyCouponToAmount } from "./coupon.service.js";
 import { createSystemNotification } from "./notification.service.js";
+import { readSavings } from "./offer.service.js";
 import { readDeliveryRules } from "./shipping.service.js";
 import { quoteTax } from "./tax.service.js";
 import { sendNewOrderAlert, sendOrderConfirmation } from "./orderEmail.service.js";
@@ -202,8 +203,12 @@ const calculateCheckoutTotals = async (
   input: CheckoutSummaryInput | CheckoutInput
 ) => {
   const subtotal = roundMoney(items.reduce((sum, item) => sum + item.total, 0));
-  const couponResult = input.couponCode ? await applyCouponToAmount(input.couponCode, subtotal) : null;
-  const discount = roundMoney(couponResult?.discountAmount ?? 0);
+  const offers = await readSavings(items.map(({ product, price, quantity }) => ({ product: String(product), price, quantity })));
+  const saved = roundMoney(offers.reduce((sum, offer) => sum + offer.amount, 0));
+  // A code works on what is left after the offers, so the two never reduce the same money.
+  const couponResult = input.couponCode ? await applyCouponToAmount(input.couponCode, roundMoney(subtotal - saved)) : null;
+  const discountLines = [...offers.map(({ label, amount }) => ({ label, amount })), ...(couponResult?.discountAmount ? [{ label: `Code ${couponResult.code}`, amount: roundMoney(couponResult.discountAmount) }] : [])];
+  const discount = roundMoney(discountLines.reduce((sum, line) => sum + line.amount, 0));
   const rules = await readDeliveryRules();
   const delivery = quoteDelivery({ ...rules, city: input.city, subtotal });
   const deliveryFee = delivery.fee;
@@ -224,6 +229,7 @@ const calculateCheckoutTotals = async (
     deliveryCities: [...new Set(rules.zones.flatMap((zone) => zone.cities.map(normalizeCity)))].sort(),
     deliveryFee,
     discount,
+    discountLines,
     subtotal,
     tax,
     /** Delivery or tax depends on the city, and it is not known yet. */
@@ -242,6 +248,7 @@ export const calculateCheckoutSummary = async (userId: string, input: CheckoutSu
     subtotal: totals.subtotal,
     deliveryFee: totals.deliveryFee,
     discount: totals.discount,
+    discountLines: totals.discountLines,
     couponCode: totals.couponResult?.code ?? input.couponCode ?? null,
     totalAmount: totals.totalAmount,
     cityNeeded: totals.cityNeeded,
@@ -294,6 +301,7 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
             deliveryFee: totals.deliveryFee,
             discount: totals.discount,
             couponCode: totals.couponResult?.code ?? "",
+            discountLines: totals.discountLines,
             taxLines: totals.tax.lines,
             taxTotal: totals.tax.added,
             totalAmount: totals.totalAmount,

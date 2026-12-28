@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { openBagEvent } from "../lib/bagEvents";
-import { formatMoney, useStoreCurrency, useStoreStatus } from "../lib/storefront";
+import { useStoreCurrency, useStoreStatus } from "../lib/storefront";
 import { useDialogFocus } from "../lib/useDialogFocus";
 import { BagLines } from "./bag/BagLines";
+import { BagTotal } from "./bag/BagTotal";
 import { FreeDeliveryBar } from "./bag/FreeDeliveryBar";
 import { useBag } from "./bag/useBag";
 import { LineIcon } from "./LineIcon";
@@ -72,10 +73,7 @@ export function MiniCart() {
 
         {bag.items.length ? (
           <div className="shrink-0 border-t border-slate-200 px-5 pb-[max(1rem,env(safe-area-inset-bottom))] pt-4">
-            <div className="flex items-baseline justify-between gap-4">
-              <span className="heading text-lg">Subtotal</span>
-              <span className="heading text-lg">{formatMoney(bag.subtotal)}</span>
-            </div>
+            <BagTotal bag={bag} />
             <p className="mt-0.5 text-sm text-slate-600">{taxEnabled ? "Delivery and tax are" : "Delivery is"} worked out at checkout.</p>
             <Link to="/checkout" className="btn btn-primary mt-4 w-full">Check out</Link>
             <p className="mt-1 text-center"><Link to="/cart" className="link-quiet underline">See the whole bag</Link></p>

@@ -174,6 +174,11 @@ const orderSchema = new Schema(
       default: "",
       trim: true
     },
+    /** Why it is cheaper, one line for each reason; together they are the discount. Empty on older orders. */
+    discountLines: {
+      type: [new Schema({ label: { type: String, required: true }, amount: { type: Number, required: true, min: 0 } }, { _id: false })],
+      default: []
+    },
     /** Taxes and extra charges as the customer saw them. "included" ones were already in the prices. */
     taxLines: {
       type: [new Schema({ label: { type: String, required: true }, amount: { type: Number, required: true, min: 0 }, included: { type: Boolean, default: false } }, { _id: false })],

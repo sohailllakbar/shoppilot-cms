@@ -1,5 +1,5 @@
 import type { PublicDeliveryZone } from "@shoppilot/shared";
-import { fetchStorefrontApi, type Product, loadStorefrontApi } from "../../lib/storefront";
+import { fetchStorefrontApi, type Product, type ProductSet, loadStorefrontApi } from "../../lib/storefront";
 
 export type ProductPageTrustBlock = {
   id: "delivery" | "returns" | "secureCheckout" | "support" | "guarantee" | "payment";
@@ -215,6 +215,8 @@ const categoryId = (category: Product["category"]) => (typeof category === "stri
 
 export type ProductDetailLoaderData = {
   product: Product;
+  /** Sets with this product in them that can be bought now. */
+  sets: ProductSet[];
   /** Arrives later: the product itself must not wait for the suggestions under it. */
   relatedProducts: Promise<Product[]>;
   settings: DetailSettings;
@@ -224,11 +226,11 @@ export type ProductDetailLoaderData = {
 
 export async function productDetailLoader({ params }: { params: { slug?: string } }): Promise<ProductDetailLoaderData> {
   const slug = params.slug ?? "";
-  const [settingsData, { zones }, { product }] = await Promise.all([
+  const [settingsData, { zones }, { product, sets = [] }] = await Promise.all([
     fetchStorefrontApi<SettingsResponse>("/api/settings", { settings: fallbackSettings }),
     // Null means unknown: then the page names no delivery price at all.
     fetchStorefrontApi<{ zones: PublicDeliveryZone[] | null }>("/api/shipping/zones/active", { zones: null }),
-    loadStorefrontApi<{ product: Product | null }>(`/api/products/slug/${encodeURIComponent(slug)}`, { product: null })
+    loadStorefrontApi<{ product: Product | null; sets?: ProductSet[] }>(`/api/products/slug/${encodeURIComponent(slug)}`, { product: null })
   ]);
   const settings = { ...fallbackSettings, ...settingsData.settings };
 
@@ -247,5 +249,5 @@ export async function productDetailLoader({ params }: { params: { slug?: string 
     pagination: { page: 1, limit: relatedLimit + 1, total: 0, totalPages: 1 }
   }).then((data) => data.items.filter((item) => item._id !== product._id).slice(0, relatedLimit));
 
-  return { product, relatedProducts, settings, zones };
+  return { product, sets, relatedProducts, settings, zones };
 }

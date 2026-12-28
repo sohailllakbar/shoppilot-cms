@@ -7,6 +7,7 @@ import {
   CreditCard,
   FileText,
   FolderTree,
+  Gift,
   HelpCircle,
   Home,
   Image,
@@ -64,6 +65,7 @@ const storeMenu: MenuEntry[] = [
       { label: "Collections", href: "/collections", icon: Images },
       { label: "Stock", href: "/inventory", icon: Boxes },
       { label: "Sales", href: "/sales", icon: BadgePercent },
+      { label: "Offers", href: "/offers", icon: Gift },
       { label: "Coupons", href: "/coupons", icon: Tag }
     ]
   },

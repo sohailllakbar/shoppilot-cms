@@ -469,6 +469,7 @@ A visitor needs no account: the first item starts a bag and gives a guest token.
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | POST | `/api/cart` | Public: starts a guest bag; 120 per 10 minutes | `addProductToCartController` / `addProductToCart` | Body: `product`, `quantity`; optional `selectedOptions` (list; the buyer's own words have `optionId` `own.text` and the words in `valueLabel`), `selectedVariantId` | `cart`; for a new visitor also `guestToken`, which the browser sends back as its bearer token (201) | access test |
+| POST | `/api/cart/together` | Public: starts a guest bag; 120 per 10 minutes, shared with `/api/cart` | `addSeveralToCartController` / `addToCart` | Body: `items` (1 to 12, each like the body of `/api/cart`) | `cart`; for a new visitor also `guestToken`. All products are added, or none | access test, `verify offers` |
 | POST | `/api/cart/merge` | Shopper: a sign-in or the guest token of the bag | `mergeGuestCartController` / `mergeGuestCart` | Body: `guestToken` | `cart` | access test |
 | GET | `/api/cart` | Shopper: a sign-in or the guest token of the bag | `getCartController` / `getCart` | None | `cart` | access test |
 | DELETE | `/api/cart` | Shopper: a sign-in or the guest token of the bag | `clearCartController` / `clearCart` | None | `cart` | access test |
@@ -481,7 +482,7 @@ Prices, stock, coupon, tax and delivery are always worked out by the API. `deliv
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
-| POST | `/api/checkout/summary` | Shopper: a sign-in or the guest token of the bag | `checkoutSummaryController` / `calculateCheckoutSummary` | Body: optional `couponCode`, `city`, `paymentMethod` (cash_on_delivery / bank_transfer / card), `deliveryFee` | `items`, `subtotal`, `deliveryFee`, `discount`, `couponCode`, `tax`, `totalAmount`, `cityNeeded`, `delivery` with its `cities` | access test |
+| POST | `/api/checkout/summary` | Shopper: a sign-in or the guest token of the bag | `checkoutSummaryController` / `calculateCheckoutSummary` | Body: optional `couponCode`, `city`, `paymentMethod` (cash_on_delivery / bank_transfer / card), `deliveryFee` | `items`, `subtotal`, `deliveryFee`, `discount`, `discountLines`, `couponCode`, `tax`, `totalAmount`, `cityNeeded`, `delivery` with its `cities` | access test |
 | POST | `/api/checkout` | Shopper: a sign-in or the guest token of the bag; 20 per 10 minutes | `checkoutController` / `completeCheckout` | Body: `customerName`, `customerEmail`, `customerPhone`, `shippingAddress`, `paymentMethod` (cash_on_delivery / bank_transfer / card); optional `city`, `deliveryNote` (for the courier, max 300), `couponCode`, `expectedTotal`, `deliveryFee` | `order` (201) | access test |
 
 ## P1: Coupons
@@ -502,11 +503,23 @@ One sale on many products. While it runs, `discountPrice` of a product (and of i
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | GET | `/api/sales` | Store team: viewer, manager, owner | `listSalesController` / `listSales` | None | `sales` (newest 50) with `status` (running / scheduled / ended / off), `targetName`, `productCount` | access test, `verify sales` |
-| GET | `/api/sales/offers` | Store team with marketing view | `getRealOffersController` / sale service | None | `offers`: `products` (biggest price cut in percent among live products and sizes) and `codes` (biggest percent of a code that works today). The admin compares banners and messages with it | working |
+| GET | `/api/sales/offers` | Store team with marketing view | `getRealOffersController` / sale service | None | `offers`: `products` (biggest price cut in percent among live products, sizes and sets) and `codes` (biggest percent of a code that works today). The admin compares banners and messages with it | working |
 | POST | `/api/sales/preview` | Store team: viewer, manager, owner | `previewSaleController` / `previewSale` | Body: `percent`; optional `scope`, `target` | `productCount`, `cheaperAlready`, `examples`. Changes nothing | access test, `verify sales` |
 | POST | `/api/sales` | Store team: manager, owner | `createSaleController` / `createSale` | Body: `name`, `percent` (1 to 90); optional `scope` (all / category / collection), `target`, `startDate`, `endDate`, `isActive` (yes/no) | `sale` (201) | access test, `verify sales` |
 | PATCH | `/api/sales/:id` | Store team: manager, owner | `updateSaleController` / `updateSale` | Address: `id`. Body: optional `name`, `percent` (1 to 90), `scope` (all / category / collection), `target` (the category or collection), `startDate`, `endDate`, `isActive` (yes/no) | `sale` | access test, `verify sales` |
 | DELETE | `/api/sales/:id` | Store team: manager, owner | `deleteSaleController` / `deleteSale` | Address: `id` | Message only. The old prices come back first | access test, `verify sales` |
+
+## P1: Offers
+
+A set is a few products that cost less together. It stays normal products in the bag, so sizes, stock and returns work as always; only one line, such as "Set: The festive look", takes money off. Every answer with a `cart` has `offers` (`offer`, `label`, `amount`), `discount` and `total`. At checkout, on the order and on the invoice the same lines are in `discountLines`, together with the code. A code works on what is left after the offers.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+| --- | --- | --- | --- | --- | --- | --- |
+| GET | `/api/offers` | Store team: viewer, manager, owner | `listOffersController` / `listOffers` | None | `offers` (newest 100) with `status` (running / scheduled / ended / off), `products`, `missing` (deleted ones), `apart`, `together` | access test, `verify offers` |
+| GET | `/api/offers/sets` | Public | `getLiveSetsController` / `getLiveSets` | None | `sets` that can be bought now, with their products. `/api/products/slug/:slug` has the same for one product | access test, `verify offers` |
+| POST | `/api/offers` | Store team: manager, owner | `createOfferController` / `createOffer` | Body: `name`, `products` (2 to 6), and either `percent` (1 to 90) or `price` (for the cheapest sizes; a dearer size adds its difference); optional `startDate`, `endDate`, `isActive` (yes/no) | `offer` (201). 400 when the set saves nothing | access test, `verify offers` |
+| PATCH | `/api/offers/:id` | Store team: manager, owner | `updateOfferController` / `updateOffer` | Address: `id`. Body: any of the fields above; send `percent` and `price` together, one of them `null` | `offer` | access test, `verify offers` |
+| DELETE | `/api/offers/:id` | Store team: manager, owner | `deleteOfferController` / `deleteOffer` | Address: `id` | Message only. Old orders keep their price | access test, `verify offers` |
 
 ## P1: Wishlist
 

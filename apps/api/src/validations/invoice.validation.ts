@@ -45,6 +45,7 @@ export const createInvoiceSchema = z.object({
     items: z.array(itemSchema).min(1, "At least one invoice item is required"),
     subtotal: z.number().min(0).optional(),
     discountAmount: z.number().min(0).optional().default(0),
+    discountLines: z.array(z.object({ label: z.string().trim().min(1).max(200), amount: z.number().min(0) })).max(30).optional().default([]),
     shippingFee: z.number().min(0).optional().default(0),
     taxAmount: z.number().min(0).optional().default(0),
     serviceFee: z.number().min(0).optional().default(0),

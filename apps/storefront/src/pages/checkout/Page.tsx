@@ -292,7 +292,7 @@ export default function CheckoutPage() {
   // Asked for in both places, because a phone and a computer show the money in different ones.
   const money = hasSummary ? (
     <div className="space-y-4">
-      <DiscountCode value={couponCode} onChange={(value) => { setCouponCode(value); setCouponProblem(""); }} applied={summary.discount > 0 ? summary.couponCode : null} problem={couponProblem} onApply={applyCoupon} onRemove={removeCoupon} />
+      <DiscountCode value={couponCode} onChange={(value) => { setCouponCode(value); setCouponProblem(""); }} applied={summary.couponCode} problem={couponProblem} onApply={applyCoupon} onRemove={removeCoupon} />
       <SummaryTotals summary={summary} isWorking={isLoading} />
     </div>
   ) : null;

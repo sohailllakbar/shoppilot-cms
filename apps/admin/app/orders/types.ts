@@ -1,3 +1,5 @@
+import type { DiscountLine } from "@shoppilot/shared";
+
 export type OrderStatus = "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled";
 
 export type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
@@ -32,6 +34,8 @@ export type Order = {
   deliveryFee: number;
   discount: number;
   couponCode?: string;
+  /** Why it is cheaper: a set, a code. Missing on older orders. */
+  discountLines?: DiscountLine[];
   /** Given back so far, after a return or a refund. */
   refundedAmount?: number;
   isGuest?: boolean;

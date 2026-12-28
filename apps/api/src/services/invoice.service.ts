@@ -5,6 +5,7 @@ import { OrderModel, type Order } from "../models/order.model.js";
 import { PaymentTransactionModel } from "../models/paymentTransaction.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { discountLinesOf } from "../utils/discountLines.js";
 import { nextDocumentNumber, saveWithNumber } from "../utils/document-number.js";
 import { roundMoney } from "../utils/money.js";
 import { phonePattern } from "../utils/phone-search.js";
@@ -145,6 +146,7 @@ export const invoiceInputFromOrder = (order: Order, { currency, received }: { cu
     }),
     subtotal: order.subtotal,
     discountAmount: order.discount,
+    discountLines: discountLinesOf(order).map(({ label, amount }) => ({ label, amount })),
     shippingFee: order.deliveryFee,
     taxAmount: order.taxTotal ?? 0,
     serviceFee: 0,

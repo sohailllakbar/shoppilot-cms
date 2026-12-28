@@ -1,5 +1,6 @@
 "use client";
 
+import { discountLinesOf } from "@shoppilot/shared";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -96,7 +97,7 @@ function InvoiceDetail() {
                   {invoice.items.map((item, index) => <ListRow key={`${item.sku}-${index}`} title={item.name} text={`${item.quantity} × ${money(item.unitPrice)}`} end={money(item.total)} />)}
                 </ul>
                 <dl className="space-y-1.5 border-t border-zinc-800 p-4 text-sm leading-6 text-zinc-400 sm:p-5">
-                  {invoice.discountAmount > 0 ? <Sum label="Discount" value={`− ${money(invoice.discountAmount)}`} /> : null}
+                  {discountLinesOf({ discount: invoice.discountAmount, discountLines: invoice.discountLines }).map((line) => <Sum key={line.label} label={line.label} value={`− ${money(line.amount)}`} />)}
                   <Sum label="Delivery" value={invoice.shippingFee > 0 ? money(invoice.shippingFee) : "Free"} />
                   {invoice.taxAmount > 0 ? <Sum label="Tax" value={money(invoice.taxAmount)} /> : null}
                   <div className="flex justify-between gap-3 pt-2 text-base font-semibold text-strong"><dt>Total</dt><dd>{money(invoice.grandTotal)}</dd></div>

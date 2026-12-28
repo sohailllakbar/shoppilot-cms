@@ -1,3 +1,4 @@
+import { discountLinesOf, type DiscountLine } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BankTransferDetails } from "../../components/BankTransferDetails";
@@ -18,6 +19,7 @@ type OrderSnapshot = {
   deliveryFee: number;
   discount: number;
   couponCode?: string;
+  discountLines?: DiscountLine[];
   isGuest?: boolean;
   /** Missing on orders saved in the browser before taxes were shown. */
   taxLines?: Array<{ label: string; amount: number; included: boolean }>;
@@ -90,7 +92,7 @@ export default function OrderSuccessPage() {
           <OrderItems items={order.items} />
           <dl className="mt-6 space-y-2.5 border-t border-slate-300 pt-5 text-sm">
             <Amount label="Subtotal" value={formatMoney(order.subtotal)} />
-            {order.discount > 0 ? <Amount label={order.couponCode ? `Discount (${order.couponCode})` : "Discount"} value={`-${formatMoney(order.discount)}`} /> : null}
+            {discountLinesOf(order).map(({ label, amount }) => <Amount key={label} label={label} value={`-${formatMoney(amount)}`} />)}
             <Amount label="Delivery" value={order.deliveryFee ? formatMoney(order.deliveryFee) : "Free"} />
             {order.taxLines?.map((line, index) => <Amount key={index} label={line.included ? `Includes ${line.label}` : line.label} value={formatMoney(line.amount)} />)}
             <Amount label="Payment" value={paymentLabels[order.paymentMethod] ?? order.paymentMethod} />
