@@ -12,9 +12,9 @@ export const countSampleProducts = () => ProductModel.countDocuments(onlySamples
 
 type Point = { product?: unknown };
 
-/** Takes the samples away, and every place that showed them. The owner's own products are never touched. */
-export const removeSampleProducts = async () => {
-  const ids = (await ProductModel.find(onlySamples).select("_id").lean()).map(({ _id }) => _id);
+/** Takes the samples away, all or only those with such article numbers, and every place that showed them. The owner's own products are never touched. */
+export const removeSampleProducts = async (sku?: string) => {
+  const ids = (await ProductModel.find({ ...onlySamples, ...(sku ? { sku: { $regex: `^${sku}-` } } : {}) }).select("_id").lean()).map(({ _id }) => _id);
   if (!ids.length) return { removed: 0 };
 
   // The mark is asked again here: a sample that the owner saved a moment ago is theirs.
@@ -25,7 +25,8 @@ export const removeSampleProducts = async () => {
 
   const showing = await PageSectionModel.find({ linkedProducts: { $in: gone } });
   await Promise.all([
-    CollectionModel.updateMany({ linkedProducts: { $in: gone } }, { $pull: { linkedProducts: { $in: gone } } }),
+    // Not a change that the owner made, so it leaves their dates alone.
+    CollectionModel.updateMany({ linkedProducts: { $in: gone } }, { $pull: { linkedProducts: { $in: gone } } }, { timestamps: false }),
     ProductModel.updateMany({ goesWith: { $in: gone } }, { $pull: { goesWith: { $in: gone } } }),
     OfferModel.deleteMany({ products: { $in: gone } }),
     InventoryModel.deleteMany({ product: { $in: gone } }),

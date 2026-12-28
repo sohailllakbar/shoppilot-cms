@@ -18,8 +18,8 @@ import { getStoreSettings } from "./settings.service.js";
  * Fills an empty shop with everything its trade needs: look, categories with size charts, products,
  * collections, home page, menu, pages and questions. It runs as the store it fills, like every request.
  */
-export const fillShop = async (kit: ShopKit, options: { ownerId: string; sku?: string; /** Marked as samples, which the owner can take away together. */ areSamples?: boolean; /** Between two products, so that "newest first" has an order. */ minutesApart?: number; sale?: KitCollection }) => {
-  const { ownerId, sku, areSamples = false, minutesApart = 1, sale } = options;
+export const fillShop = async (kit: ShopKit, options: { ownerId: string; sku?: string; /** Marked as samples, which the owner can take away together. */ areSamples?: boolean; /** Pages and questions that the shop has already, by their address. They stay. */ has?: { pages: string[]; questions: string[] }; /** Between two products, so that "newest first" has an order. */ minutesApart?: number; sale?: KitCollection }) => {
+  const { ownerId, sku, areSamples = false, minutesApart = 1, sale, has = { pages: [], questions: [] } } = options;
   const userId = new Types.ObjectId(ownerId);
   const by = { createdBy: userId, updatedBy: userId };
   await getStoreSettings();
@@ -61,9 +61,9 @@ export const fillShop = async (kit: ShopKit, options: { ownerId: string; sku?: s
     CollectionModel.create([...kit.collections, ...(sale ? [sale] : [])].map(({ products: names, ...collection }, sortOrder) => ({ ...collection, sourceType: "manual" as const, linkedProducts: names.map(idOf), sortOrder, ...by }))),
     hero.style === "split" ? publishSplit("home", hero.config, ownerId) : publishTextOverImage("home", hero.config, ownerId),
     PageSectionModel.create(homeSections(kit, idOf).map((section) => ({ ...section, ...by }))),
-    PageModel.create(kit.pages.map((page) => ({ ...page, status: "published" as const, ...by }))),
+    PageModel.create(kit.pages.filter(({ slug }) => !has.pages.includes(slug)).map((page) => ({ ...page, status: "published" as const, ...by }))),
     NavigationItemModel.create(menuLinks(kit, sale).map((link) => ({ ...link, ...by }))),
-    FAQModel.create(kit.faqs.map(([question, answer, category], sortOrder) => ({ question, answer, category, slug: slugify(question), sortOrder, ...by })))
+    FAQModel.create(kit.faqs.filter(([question]) => !has.questions.includes(slugify(question))).map(([question, answer, category], sortOrder) => ({ question, answer, category, slug: slugify(question), sortOrder, ...by })))
   ]);
 
   return { categories, products, collections, idOf };

@@ -25,9 +25,9 @@ export const signAuthToken = (payload: AuthTokenPayload, options?: { expiresIn?:
 };
 
 export const verifyAuthToken = (token: string) => {
-  const payload = jwt.verify(token, env.jwtSecret) as AuthTokenPayload & { guestId?: string };
-  // A guest bag is signed with the same secret, but it must never count as a sign-in.
-  if (payload.guestId) throw new jwt.JsonWebTokenError("Not a sign-in token");
+  const payload = jwt.verify(token, env.jwtSecret) as AuthTokenPayload & { guestId?: string; design?: string };
+  // A guest bag and a design to look at are signed with the same secret, but must never count as a sign-in.
+  if (payload.guestId || payload.design) throw new jwt.JsonWebTokenError("Not a sign-in token");
   return payload;
 };
 
@@ -44,6 +44,20 @@ export const readGuestToken = (token: string): GuestTokenPayload | null => {
   try {
     const { guestId, storeId } = jwt.verify(token, env.jwtSecret) as Partial<GuestTokenPayload>;
     return guestId && storeId ? { guestId, storeId } : null;
+  } catch {
+    return null;
+  }
+};
+
+/** A design that somebody may look at in the store for a while, before it is put on. */
+export type TriedDesignPayload = { storeId: string; design: string; mode: string };
+
+export const signTriedDesign = (payload: TriedDesignPayload) => jwt.sign(payload, env.jwtSecret, { expiresIn: "2h" });
+
+export const readTriedDesign = (token: string): TriedDesignPayload | null => {
+  try {
+    const { storeId, design, mode } = jwt.verify(token, env.jwtSecret) as Partial<TriedDesignPayload>;
+    return storeId && design && mode ? { storeId, design, mode } : null;
   } catch {
     return null;
   }

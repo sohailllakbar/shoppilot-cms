@@ -147,7 +147,7 @@ const publicSlide = (slide: HeroSection["slides"][number]) => ({
   sortOrder: slide.sortOrder
 });
 
-const publicHero = (hero: HeroSection) => ({
+export const publicHero = (hero: HeroSection) => ({
   pageKey: hero.pageKey,
   sectionKey: hero.sectionKey,
   isEnabled: hero.isEnabled,

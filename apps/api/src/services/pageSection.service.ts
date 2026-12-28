@@ -134,19 +134,19 @@ const tabsOf = async (section: PageSection) => {
   return tabs.filter((tab) => tab.products.length);
 };
 
+/** A section as shoppers get it, with the live products that stand in it. */
+export const withProducts = async (section: PageSection) => {
+  const [linkedProducts, tabs] = await Promise.all([productsOf(section), section.type === "product_tabs" ? tabsOf(section) : undefined]);
+  return { ...section, linkedProducts, ...(tabs ? { tabs } : {}) };
+};
+
 export const listActivePageSections = async (query: ListActivePageSectionsQuery) => {
   const pageKey = query.pageKey.toLowerCase();
   const [saved, savedTypes] = await Promise.all([
     PageSectionModel.find({ pageKey, isActive: true }).populate(publicRelations).sort({ sortOrder: 1, createdAt: -1 }),
     PageSectionModel.distinct("type", { pageKey })
   ]);
-  const sections = await Promise.all(
-    saved.map(async (document) => {
-      const section = document.toObject();
-      const [linkedProducts, tabs] = await Promise.all([productsOf(section), section.type === "product_tabs" ? tabsOf(section) : undefined]);
-      return { ...section, linkedProducts, ...(tabs ? { tabs } : {}) };
-    })
-  );
+  const sections = await Promise.all(saved.map((document) => withProducts(document.toObject())));
   // savedTypes includes hidden sections, so the storefront knows not to show its standard one instead.
   return { sections, savedTypes };
 };
