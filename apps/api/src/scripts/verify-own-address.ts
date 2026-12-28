@@ -4,6 +4,9 @@
  *
  *   pnpm --filter @shoppilot/api run verify own-address
  */
+import type { Look } from "../utils/address-check.js";
+
+// Before anything reads it.
 process.env.STOREFRONT_URL = "https://{slug}.shops.example.com";
 
 const { connectDatabase, disconnectDatabase } = await import("../config/database.js");
@@ -13,7 +16,6 @@ const { StoreModel } = await import("../models/store.model.js");
 const service = await import("../services/ownAddress.service.js");
 const { shopUrlOf } = await import("../utils/shop-url.js");
 const { removeTestStore } = await import("./removeTestStore.js");
-type Look = import("../utils/address-check.js").Look;
 
 const same = (actual: unknown, expected: unknown, message: string) => {
   if (JSON.stringify(actual) !== JSON.stringify(expected)) throw new Error(`FAILED: ${message}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
@@ -76,7 +78,7 @@ const run = async () => {
     same([await at(name), await at(`www.${name}`), await at(targetOf(noor)), await at(targetOf(other)), await at(`shop.${name}`), await at("shops.example.com"), await at(`${other.slug}.some-host.com`), await at("10.0.0.1")], [[noor.slug, null, false], [noor.slug, `https://${name}`, false], [noor.slug, `https://${name}`, false], [other.slug, null, false], [null, null, true], [null, null, false], [null, null, false], [null, null, false]], "the old address and www lead to the new one, and other shops stay where they are");
     same(await urlOf(noor), `https://${name}`, "emails use the new address");
     await check(noor);
-    same(await as(noor, () => NotificationModel.countDocuments({ title: new RegExp(`at ${name}`) })), 1, "the owner is told, once");
+    same(await as(noor, async () => await NotificationModel.countDocuments({ title: new RegExp(`at ${name}`) })), 1, "the owner is told, once");
 
     // --- It dies, and comes back ---
     const passes = async (hours: number) => {
@@ -94,7 +96,7 @@ const run = async () => {
     same([(await as(noor, () => service.getOwnAddress(look))).own!.state, await urlOf(noor)], ["silent", `https://${name}`], "a name that is silent for a moment keeps the shop");
     await passes(4);
     same([await urlOf(noor), (await at(targetOf(noor)))[1], (await as(noor, () => service.getOwnAddress(look))).own!.hasStopped], [old, null, true], "after some hours shoppers go to the old address again");
-    same(await as(noor, () => NotificationModel.countDocuments({ title: `${name} does not open any more`, priority: "urgent" })), 1, "and the owner is told");
+    same(await as(noor, async () => await NotificationModel.countDocuments({ title: `${name} does not open any more`, priority: "urgent" })), 1, "and the owner is told");
     net.visit[name] = "works";
     await passes(25);
     same(await urlOf(noor), `https://${name}`, "when it works again, the shop goes back there by itself");
