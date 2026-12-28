@@ -1,4 +1,4 @@
-import { toCsv } from "../lib/csv";
+import { keepDigits, spacedPhone, toCsv } from "../lib/csv";
 import { toStoreDay } from "../lib/storeDay";
 import type { Customer } from "../customers/types";
 import { cameFrom, methodName, orderNumber, paymentText, stateName } from "../orders/steps";
@@ -34,12 +34,12 @@ export const ordersToCsv = (orders: FileOrder[], symbol: string, timeZone?: stri
   toCsv([
     ["Order", "Date", "Where it is", "Money", "How they pay", "Name", "Phone", "Email", "City", "Address", "Pieces", "What", `Products (${symbol})`, `Discount (${symbol})`, "Coupon", `Delivery (${symbol})`, `Tax and charges (${symbol})`, `Total (${symbol})`, `Received (${symbol})`, `Given back (${symbol})`, "Courier", "Parcel number", "Came from", "Note for the courier"],
     ...orders.map((order) => [
-      orderNumber(order), momentOf(order.createdAt, timeZone), stateName(order), paymentText(order).text, methodName[order.paymentMethod], order.customerName, order.customerPhone, order.customerEmail, order.city ?? "", order.shippingAddress,
+      orderNumber(order), momentOf(order.createdAt, timeZone), stateName(order), paymentText(order).text, methodName[order.paymentMethod], order.customerName, spacedPhone(order.customerPhone), order.customerEmail, order.city ?? "", order.shippingAddress,
       order.items.reduce((sum, { quantity }) => sum + quantity, 0), order.items.map((item) => `${item.quantity} x ${nameOf(item)}`).join("; "),
       order.subtotal, order.discount, order.couponCode ?? "", order.deliveryFee, order.taxTotal ?? 0, order.totalAmount,
       // Orders from before payments were written down one by one only say "paid".
       order.paidSoFar || (order.paymentStatus === "paid" || order.paymentStatus === "refunded" ? order.totalAmount : 0), order.refundedAmount ?? 0,
-      order.tracking?.courier ?? "", order.tracking?.number ?? "", cameFrom(order, true) || "Your store", order.deliveryNote ?? ""
+      order.tracking?.courier ?? "", keepDigits(order.tracking?.number ?? ""), cameFrom(order, true) || "Your store", order.deliveryNote ?? ""
     ])
   ]);
 
@@ -47,11 +47,14 @@ export const ordersToCsv = (orders: FileOrder[], symbol: string, timeZone?: stri
 export const soldToCsv = (orders: FileOrder[], symbol: string, timeZone?: string) =>
   toCsv([
     ["Order", "Date", "Where it is", "Name", "City", "Product", "Choice", "SKU", "Pieces", `Price (${symbol})`, `Total (${symbol})`],
-    ...orders.flatMap((order) => order.items.map((item) => [orderNumber(order), momentOf(order.createdAt, timeZone), stateName(order), order.customerName, order.city ?? "", item.name, item.variantTitle ?? "", item.sku ?? "", item.quantity, item.price, item.total]))
+    ...orders.flatMap((order) => order.items.map((item) => [orderNumber(order), momentOf(order.createdAt, timeZone), stateName(order), order.customerName, order.city ?? "", item.name, item.variantTitle ?? "", keepDigits(item.sku ?? ""), item.quantity, item.price, item.total]))
   ]);
+
+/** The people who want news. */
+export const newsletterToCsv = (people: Array<{ email: string; name: string; phone: string }>) => toCsv([["Email", "Name", "Phone"], ...people.map(({ email, name, phone }) => [email, name, spacedPhone(phone)])]);
 
 export const customersToCsv = (customers: FileCustomer[], symbol: string, timeZone?: string) =>
   toCsv([
     ["Name", "Phone", "Email", "Orders", `Bought (${symbol})`, "Cancelled", "Came back", "Last order", "Account since", "Tags", "Your notes"],
-    ...customers.map((person) => [person.name, person.phone, person.email, person.orders, person.spent, person.cancelled, person.cameBack ?? 0, toStoreDay(person.lastOrderAt, timeZone), toStoreDay(person.joinedAt, timeZone), person.tags.join(", "), person.notes])
+    ...customers.map((person) => [person.name, spacedPhone(person.phone), person.email, person.orders, person.spent, person.cancelled, person.cameBack ?? 0, toStoreDay(person.lastOrderAt, timeZone), toStoreDay(person.joinedAt, timeZone), person.tags.join(", "), person.notes])
   ]);

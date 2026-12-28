@@ -8,13 +8,13 @@ import { AuthGuard } from "../components/AuthGuard";
 import { FormPage, FormSection } from "../components/formParts";
 import { DateInput, RowButton, Select } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
-import { downloadCsv, toCsv } from "../lib/csv";
+import { downloadCsv } from "../lib/csv";
 import { toStoreDay } from "../lib/storeDay";
 import { useStoreSettings } from "../lib/useMoney";
 import type { NewsletterSubscriber } from "../newsletter/types";
 import { loadCatalog } from "../products/spreadsheet/loadCatalog";
 import { productsToCsv } from "../products/spreadsheet/productFile";
-import { customersToCsv, daysOf, ordersToCsv, periodNames, soldToCsv, type FileCustomer, type FileOrder, type Period } from "./shopFiles";
+import { customersToCsv, daysOf, newsletterToCsv, ordersToCsv, periodNames, soldToCsv, type FileCustomer, type FileOrder, type Period } from "./shopFiles";
 
 const many = (count: number, one: string, more = `${one}s`) => `${new Intl.NumberFormat("en-GB").format(count)} ${count === 1 ? one : more}`;
 
@@ -91,7 +91,7 @@ function Files() {
   const newsletter = () =>
     run("newsletter", async () => {
       const all = (await apiFetch<{ subscribers: Pick<NewsletterSubscriber, "email" | "name" | "phone">[] }>("/api/newsletter/subscribers/active?limit=10000")).data?.subscribers ?? [];
-      return all.length ? { text: toCsv([["Email", "Name", "Phone"], ...all.map(({ email, name, phone }) => [email, name, phone])]), done: many(all.length, "address", "addresses") } : "Nobody is on your list yet.";
+      return all.length ? { text: newsletterToCsv(all), done: many(all.length, "address", "addresses") } : "Nobody is on your list yet.";
     }, `newsletter-${today}`);
 
   const button = (name: string, start: () => unknown) => <RowButton disabled={Boolean(busy)} onClick={() => void start()}>{busy === name ? (count ? `${many(count, "line")} so far…` : "One moment…") : "Download"}</RowButton>;

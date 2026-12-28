@@ -150,7 +150,13 @@ const run = async () => {
     same(Boolean((await StoreModel.findById(rescued.data.store._id).lean())!.owner) === Boolean(old.head.store.owner), true, "and is the owner again");
 
     // --- What must not work ---
-    const shops = await StoreModel.countDocuments({});
+    // Only what is mine: other checks open shops on the same database in the meantime.
+    const mine = async () => [
+      await StoreModel.countDocuments({ slug: new RegExp(`^verify-copy-.*${stamp}$`) }),
+      await UserModel.countDocuments({ email: mail("shopper") }).setOptions(everywhere),
+      await OrderModel.countDocuments({ customerEmail: mail("shopper") }).setOptions(everywhere)
+    ];
+    const before = await mine();
     const lines = gunzipSync(first.file).toString("utf8").trim().split("\n");
     const pack = (all: string[]) => gzipSync(all.join("\n"));
     const king = lines.map((line) => (line.startsWith('["User"') ? line.replace(/"role":"[a-z_]+"/, '"role":"platform_admin"') : line));
@@ -165,7 +171,7 @@ const run = async () => {
       await open(first.file, "Not An Address!")
     ];
     same(refused.map(({ status }) => status), [409, 400, 400, 400, 400, 400, 400, 400], "a taken address, a wrong or cut file, a missing record and a made-up platform owner are refused");
-    same(await StoreModel.countDocuments({}), shops, "and leave no half shop behind");
+    same(await mine(), before, "and leave no half shop behind, with nobody and nothing of it");
     same(await AuditLogModel.countDocuments({ actorId: platform._id, action: { $in: ["store.copy_made", "store.copy_opened"] } }), 5, "the log knows about every copy");
     const ownerToken = signAuthToken({ userId: String((await UserModel.findOne({ email: mail("owner") }).setOptions(everywhere))!._id), role: "store_admin", storeId: rescued.data.store._id });
     same((await fetch(`${API_BASE_URL}/api/stores/${rescued.data.store._id}/copy`, { headers: { Authorization: `Bearer ${ownerToken}` } })).status, 403, "only the platform owner makes copies");

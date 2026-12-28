@@ -21,6 +21,13 @@ describe("the products file", () => {
     expect(one(file.replace(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/g, ";"))).toMatchObject({ action: "same" });
   });
 
+  it("keeps the zeros of an SKU, which Excel would drop", () => {
+    const zeros = { ...product, sku: "00123" };
+    const file = productsToCsv([zeros], categories);
+    expect(file).toContain("'00123,");
+    expect(one(file, [zeros])).toMatchObject({ action: "same", problems: [] });
+  });
+
   it("makes new products that the API accepts", () => {
     const { rows } = read(exampleCsv("women"), []);
     expect(rows[0]).toMatchObject({ action: "create", changes: { slug: "embroidered-lawn-suit", category: categoryId, price: 4590, discountPrice: 3990, stock: 12, sizes: ["XS", "S", "M"], isActive: true } });
