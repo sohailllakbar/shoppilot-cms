@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { RowButton } from "../components/simpleForm";
+import { SmallPhoto } from "../components/SmallPhoto";
 
 type PanelProps = { title: string; hint?: string; link?: [label: string, href: string]; action?: ReactNode; error?: unknown; onRetry?: () => void; isLoading?: boolean; className?: string; children: ReactNode };
 
@@ -34,8 +35,7 @@ export const Nothing = ({ children }: { children: ReactNode }) => <p className="
 export function ListRow({ href, image, title, text, end }: { href?: string; image?: string; title: string; text: ReactNode; end: ReactNode }) {
   const content = (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      {image === undefined ? null : image ? <img src={image} alt="" loading="lazy" className="h-14 w-11 shrink-0 rounded-lg object-cover" /> : <span className="h-14 w-11 shrink-0 rounded-lg bg-zinc-900" />}
+      {image === undefined ? null : <SmallPhoto src={image} />}
       <span className="min-w-0 flex-1">
         <span className="line-clamp-2 break-words font-semibold leading-6 text-white">{title}</span>
         <span className="mt-0.5 block break-words text-sm leading-6 text-zinc-400">{text}</span>

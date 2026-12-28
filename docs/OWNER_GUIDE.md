@@ -79,6 +79,17 @@ Not what you wanted? Press **Go back to …** at the top. Your products, photos 
 
 **A product is finished?** Do not delete it. Switch off **Show this product in the store**. Old orders keep working.
 
+## How many do you have?
+
+Open **Products → Stock**. Every product is there, with every size and colour.
+
+- Press **+** or **−**, or type the new number. It is saved by itself.
+- Ten new pieces arrived? Type **+10**.
+- **Running low** and **Sold out** show only what needs you.
+- **Who changed it** shows which helper changed a number, and when.
+
+Orders take their pieces away by themselves. A cancelled order puts them back.
+
 ## An order comes in
 
 You get an email (if emails are set up), and the order is on top under **Orders → Orders**.
@@ -163,7 +174,7 @@ Never share your own password. Give every helper their own.
 1. New orders: confirm them.
 2. **Money to Collect**: what has arrived?
 3. Messages and people waiting for stock.
-4. **Almost sold out** on the dashboard: what do you have to order again?
+4. **Products → Stock → Running low**: what do you have to order again?
 
 ## If something is wrong
 

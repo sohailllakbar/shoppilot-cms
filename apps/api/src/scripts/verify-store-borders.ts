@@ -136,7 +136,7 @@ const run = async () => {
     assert(leakedIn.flatMap(([, records]) => records).length === 1, "naming another store in a request puts nothing into it");
     assert(owned.filter(([, records]) => records.length).length >= 18, "the first store has a record of every kind");
     // Searches by the email and code, because an answer may repeat the searched word itself.
-    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
+    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
     const readable = async (store: typeof a) => {
       const answers = await Promise.all(listPaths.map((path) => store.call("GET", `/api/${path}`)));
       return listPaths.filter((_path, index) => answers[index]!.status !== 200 || answers[index]!.text.includes(secret));
@@ -197,6 +197,7 @@ const run = async () => {
       b.call("POST", "/api/products", { ...bodies.products, slug: "b-product", sku: "B-1" }),
       b.call("POST", "/api/orders", { ...person, shippingAddress: "x", items: [line], deliveryFee: 0, discount: 0, paymentMethod: "cash_on_delivery" }),
       b.call("POST", "/api/inventory", bodies.inventory),
+      b.call("PATCH", "/api/inventory/shelf", { product: ids.products, from: 9, to: 3 }),
       b.call("POST", "/api/reviews/staff", bodies.reviews),
       b.call("POST", "/api/payments", bodies.payments),
       b.call("POST", "/api/returns", bodies.returns),

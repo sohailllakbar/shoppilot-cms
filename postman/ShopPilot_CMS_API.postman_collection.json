@@ -3916,6 +3916,162 @@
           "response": []
         },
         {
+          "name": "Stock List",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "const { products, counts } = pm.response.json().data;",
+                  "pm.test('Every product has at least one line', function () { products.forEach(function (product) { pm.expect(product.lines.length).to.be.at.least(1); }); });",
+                  "pm.test('It counts what is low and sold out', function () { pm.expect(counts).to.have.all.keys('all', 'low', 'out'); });",
+                  "if (products[0]) { pm.collectionVariables.set('shelf_product', products[0]._id); pm.collectionVariables.set('shelf_variant', products[0].lines[0].variantId); pm.collectionVariables.set('shelf_stock', products[0].lines[0].stock); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/inventory/shelf?show=all&page=1&limit=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "inventory",
+                "shelf"
+              ],
+              "query": [
+                {
+                  "key": "show",
+                  "value": "all"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Change Stock",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('It answers with the number on the shelf', function () { pm.expect(pm.response.json().data.stock).to.be.a('number'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product\": \"{{shelf_product}}\",\n  \"variantId\": \"{{shelf_variant}}\",\n  \"from\": {{shelf_stock}},\n  \"to\": {{shelf_stock}}\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/inventory/shelf",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "inventory",
+                "shelf"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Stock Changes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Changes is a list', function () { pm.expect(pm.response.json().data.changes).to.be.an('array'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/inventory/shelf/{{shelf_product}}/changes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "inventory",
+                "shelf",
+                "{{shelf_product}}",
+                "changes"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Low Stock Inventory",
           "event": [
             {

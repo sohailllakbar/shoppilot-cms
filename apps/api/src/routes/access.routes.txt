@@ -127,6 +127,9 @@ PATCH  /api/inventory/:id/status                                  manager owner
 GET    /api/inventory/low-stock                                   viewer manager owner
 GET    /api/inventory/out-of-stock                                viewer manager owner
 GET    /api/inventory/product/:productId                          viewer manager owner
+PATCH  /api/inventory/shelf                                       manager owner
+GET    /api/inventory/shelf                                       viewer manager owner
+GET    /api/inventory/shelf/:productId/changes                    viewer manager owner
 POST   /api/invoices                                              manager owner
 GET    /api/invoices                                              viewer staff manager owner
 DELETE /api/invoices/:id                                          manager owner

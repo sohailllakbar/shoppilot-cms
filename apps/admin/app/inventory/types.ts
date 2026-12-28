@@ -1,3 +1,20 @@
+export type Show = "all" | "low" | "out";
+
+/** One product on the shelf. Every size or colour that is for sale is a line. */
+export type ShelfProduct = { _id: string; name: string; sku: string; image: string; isActive: boolean; lines: Array<{ variantId: string; label: string; stock: number }> };
+
+export type Shelf = {
+  /** What this list was asked for. While the next one loads, the last one is still shown. */
+  show: Show;
+  search: string;
+  products: ShelfProduct[];
+  counts: Record<Show, number>;
+  lowStockFrom: number;
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+};
+
+export type StockChanges = { recordId: string | null; changes: Array<{ _id: string; at: string; who: string; label: string; before: number; after: number }> };
+
 export type StockStatus = "in_stock" | "low_stock" | "out_of_stock" | "discontinued";
 
 export type InventoryProduct = {
@@ -46,27 +63,6 @@ export type InventoryHistory = {
   source: string;
   referenceType: string;
   createdAt: string;
-};
-
-export type InventoryListResponse = {
-  inventory: InventoryRecord[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-  summary: {
-    total: number;
-    inStock: number;
-    lowStock: number;
-    outOfStock: number;
-    discontinued: number;
-    missingProducts?: number;
-    totalQuantity: number;
-    totalReserved: number;
-    totalAvailable: number;
-  };
 };
 
 export type InventoryDetailResponse = {
