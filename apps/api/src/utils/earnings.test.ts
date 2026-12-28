@@ -7,7 +7,7 @@ const order = (more: Partial<SoldOrder> = {}): SoldOrder => {
   const items = more.items ?? [piece("dress", 1000, 2)];
   const subtotal = items.reduce((sum, { total }) => sum + total, 0);
   return {
-    cameBack: null, isCounter: false, items, subtotal, discount: 0, taxLines: [], refunded: 0, sentBack: [], parcel: 250,
+    cameBack: null, isCounter: false, items, subtotal, discount: 0, taxLines: [], refunded: 0, sentBack: [], parcel: 250, presents: 0,
     totalAmount: subtotal - (more.discount ?? 0) + 200,
     costOf: (product, variantId) => costs[`${product}/${variantId}`] ?? costs[product] ?? null,
     ...more
@@ -30,6 +30,11 @@ describe("what one order leaves", () => {
     const earned = earnedWith(order({ items: [piece("scarf", 500)], parcel: null }));
     expect(earned).toMatchObject({ goods: 0, parcel: 0, isParcelMissing: true });
     expect(earned.lines[0]!.isCostMissing).toBe(true);
+  });
+  it("counts a gift card that the shop gave away as a cost, because no money ever came for it", () => {
+    expect(earnedWith(order({ presents: 500 }))).toMatchObject({ sales: 2200, presents: 500, left: 250 });
+    expect(earnedWith(order({ presents: 500, refunded: 2200 }))).toMatchObject({ sales: 0, presents: 0 });
+    expect(addUp([order({ presents: 500 }), order()], 100)).toMatchObject({ sales: 4400, presents: 500, profit: 900 });
   });
   it("needs no parcel at the counter", () => {
     expect(earnedWith(order({ isCounter: true, parcel: null, totalAmount: 2000 }))).toMatchObject({ parcel: 0, isParcelMissing: false, left: 800 });

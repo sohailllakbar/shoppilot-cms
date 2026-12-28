@@ -25,7 +25,7 @@ export const shopItself = [
 ];
 /** What has happened in it, and with whom. */
 export const lifeOfShop = [
-  "Cart", "ContactMessage", "CustomerProfile", "DesignBackup", "Expense", "InventoryHistory", "Invoice", "InvoiceHistory", "NewsletterSubscriber", "Notification", "Order",
+  "Cart", "ContactMessage", "CustomerProfile", "DesignBackup", "Expense", "GiftCard", "InventoryHistory", "Invoice", "InvoiceHistory", "NewsletterSubscriber", "Notification", "Order",
   "PaymentHistory", "PaymentTransaction", "ReturnRequest", "ReturnRequestHistory", "Review", "StockRequest", "TaxCalculationLog", "User", "Wishlist"
 ];
 

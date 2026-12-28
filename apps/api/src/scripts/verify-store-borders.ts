@@ -91,6 +91,7 @@ const run = async () => {
       navigation: { label: secret, location: "header", type: "custom", linkType: "custom", linkValue: "/only-a" },
       pages: { title: secret, slug: "only-a", content: `${secret} content` },
       articles: { title: secret, slug: "only-a", content: `${secret} content` },
+      "gift-cards": { amount: 100, kind: "present", name: secret, message: secret },
       "earnings/expenses": { label: secret, amount: 100, month: "2026-12" },
       "page-sections": { pageKey: "home", type: "newsletter", title: secret },
       "announcement-bar/items": { text: secret, message: secret, startDate: "2030-01-01", endDate: "2030-02-01" },
@@ -159,7 +160,7 @@ const run = async () => {
     assert(leakedIn.flatMap(([, records]) => records).length === 1, "naming another store in a request puts nothing into it");
     assert(owned.filter(([, records]) => records.length).length >= 18, "the first store has a record of every kind");
     // Searches by the email and code, because an answer may repeat the searched word itself.
-    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "offers", "left-bags", "day-messages", "push/devices", "auth/safety", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "articles", "earnings", "earnings/costs", "orders?search=only-a", "customers?search=only-a"];
+    const listPaths = ["products", "orders", "gift-cards?show=all", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "offers", "left-bags", "day-messages", "push/devices", "auth/safety", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "articles", "earnings", "earnings/costs", "orders?search=only-a", "customers?search=only-a"];
     const readable = async (store: typeof a) => {
       const answers = await Promise.all(listPaths.map((path) => store.call("GET", `/api/${path}`)));
       return listPaths.filter((_path, index) => answers[index]!.status !== 200 || answers[index]!.text.includes(secret));

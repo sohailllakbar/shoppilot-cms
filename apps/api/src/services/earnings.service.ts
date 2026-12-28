@@ -5,14 +5,15 @@ import { TaxRuleModel } from "../models/taxRule.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { addUp, countsIn, earnedWith, monthBefore, type SentBack, type SoldOrder } from "../utils/earnings.js";
 import { roundMoney } from "../utils/money.js";
+import { creditMoney } from "../utils/order-credits.js";
 import { startOfMonthInTimeZone, toLocalDateInput } from "../utils/timezone.js";
 import type { CreateExpenseInput, UpdateExpenseInput } from "../validations/earnings.validation.js";
 import { notTestOrderFilter } from "./analytics.service.js";
 import { readCosts, readParcelCosts, type CostOf } from "./costs.service.js";
 import { getStoreTimeZone } from "./settings.service.js";
 
-type EarningOrder = Pick<Order, "_id" | "items" | "subtotal" | "discount" | "taxLines" | "totalAmount" | "paymentStatus" | "refundedAmount" | "status" | "source" | "cameBack" | "costs" | "createdAt">;
-const orderFields = "items.product items.variantId items.name items.image items.quantity items.total subtotal discount taxLines totalAmount paymentStatus refundedAmount status source cameBack costs createdAt";
+type EarningOrder = Pick<Order, "_id" | "items" | "subtotal" | "discount" | "taxLines" | "totalAmount" | "paymentStatus" | "refundedAmount" | "status" | "source" | "cameBack" | "costs" | "credits" | "createdAt">;
+const orderFields = "items.product items.variantId items.name items.image items.quantity items.total subtotal discount taxLines totalAmount paymentStatus refundedAmount status source cameBack costs credits createdAt";
 
 type Known = { costOf: CostOf; parcel: number | null; back: number | null; taxNames: string[]; returns: Map<string, SentBack[]> };
 
@@ -32,6 +33,7 @@ const toSoldOrder = (order: EarningOrder, known: Known): SoldOrder => {
     totalAmount: order.totalAmount,
     refunded: order.paymentStatus === "refunded" ? order.totalAmount : order.refundedAmount ?? 0,
     sentBack: known.returns.get(String(order._id)) ?? [],
+    presents: creditMoney(order).presents,
     parcel: order.costs?.paid ?? (parcel === null ? null : roundMoney(parcel + (order.cameBack ? back ?? 0 : 0))),
     costOf: (product, variantId) => own.get(`${product}/${variantId}`) ?? known.costOf(product, variantId)
   };

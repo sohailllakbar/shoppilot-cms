@@ -10,8 +10,11 @@ import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
 import { phonePattern } from "../utils/phone-search.js";
 import { releaseProductStock } from "../utils/stock.js";
+import { GiftCardModel } from "../models/giftCard.model.js";
+import { showGiftCards } from "./giftCard.service.js";
+import { assertPaidInMoney, giveAsCredit } from "./orderCredits.service.js";
 import { sendReturnDecision } from "./orderEmail.service.js";
-import { markPaymentAsRefunded } from "./payment.service.js";
+import { markPaymentAsRefunded, syncInvoicesOfOrder, syncOrderMoney } from "./payment.service.js";
 import type {
   ApproveReturnRequestInput,
   CreateReturnRequestInput,
@@ -101,9 +104,9 @@ const getRequestOrThrow = async (id: string, session: ClientSession | null = nul
 };
 
 /** Not awaited: the decision is saved, and a slow mail server must not hold up the admin. */
-const tellCustomer = (request: HydratedDocument<ReturnRequest>, before: ReturnRequestHistorySnapshot) => {
+const tellCustomer = (request: HydratedDocument<ReturnRequest>, before: ReturnRequestHistorySnapshot, credits: Array<{ code: string; amount: number }> = []) => {
   if (request.requestStatus === before.requestStatus) return;
-  void sendReturnDecision(request.toObject()).catch((error: unknown) => {
+  void sendReturnDecision(request.toObject(), credits).catch((error: unknown) => {
     logger.error("Failed to send return decision email", { error: error instanceof Error ? error.message : String(error), requestId: request.id });
   });
 };
@@ -305,17 +308,48 @@ const refundOnPayment = async (request: HydratedDocument<ReturnRequest>, amount:
     .sort({ createdAt: -1 })
     .select("amount refundedAmount")
     .lean();
-  const payment = payments.find((candidate) => roundMoney(candidate.amount - candidate.refundedAmount) >= amount);
-  if (!payment) return;
-  await markPaymentAsRefunded(String(payment._id), { refundedAmount: amount, refundReference: request.refundReference, note: `Return ${request.requestNumber}` }, userId);
+  const leftOf = (payment: { amount: number; refundedAmount: number }) => roundMoney(payment.amount - payment.refundedAmount);
+  const whole = payments.find((candidate) => leftOf(candidate) >= amount);
+  // A part in advance and the rest later are two payments, and together they may be enough.
+  if (!whole && roundMoney(payments.reduce((sum, payment) => sum + leftOf(payment), 0)) < amount) return;
+  let open = amount;
+  for (const payment of whole ? [whole] : payments) {
+    const part = Math.min(open, leftOf(payment));
+    if (part <= 0) continue;
+    await markPaymentAsRefunded(String(payment._id), { refundedAmount: part, refundReference: request.refundReference, note: `Return ${request.requestNumber}` }, userId);
+    open = roundMoney(open - part);
+  }
 };
 
 export const markRefundProcessed = async (id: string, input: MarkReturnRefundedInput, userId: string) => {
-  const request = await getRequestOrThrow(id);
+  const session = await mongoose.startSession();
+  try {
+    // In one piece: two clicks at the same moment must not give the credit twice.
+    const { request, oldRequest, newlyRefunded, given } = await session.withTransaction(() => writeRefund(id, input, userId, session));
+    if (given.length) {
+      await showGiftCards();
+      if (request.orderId) await syncInvoicesOfOrder(request.orderId, userId);
+    } else {
+      await refundOnPayment(request, newlyRefunded, userId);
+    }
+    const history = await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "mark_refunded", performedBy: userId, note: input.note });
+    const cards = given.length ? await GiftCardModel.find({ _id: { $in: given.map(({ card }) => card) } }).select("+code").lean() : [];
+    tellCustomer(request, oldRequest, given.map(({ card, amount }) => ({ code: cards.find((each) => each._id.equals(card))?.code ?? "", amount })));
+    return { request, history };
+  } finally {
+    await session.endSession();
+  }
+};
+
+const writeRefund = async (id: string, input: MarkReturnRefundedInput, userId: string, session: ClientSession) => {
+  const request = await getRequestOrThrow(id, session);
   if (!["approved", "item_received", "refund_processing"].includes(request.requestStatus)) throw new ApiError(400, "Request must be approved before refund is processed");
   if (input.refundedAmount > request.approvedRefundAmount) throw new ApiError(400, "Refunded amount cannot exceed approved refund amount");
   const oldRequest = snapshotReturnRequest(request);
   const newlyRefunded = roundMoney(input.refundedAmount - request.refundedAmount);
+  const isCredit = (input.refundMethod ?? request.refundMethod) === "store_credit" && newlyRefunded > 0;
+  if (!isCredit && request.orderId && newlyRefunded > 0) await assertPaidInMoney(request.orderId, newlyRefunded, session);
+  const given = isCredit ? await giveAsCredit(request, newlyRefunded, userId, session) : [];
   request.refundedAmount = roundMoney(input.refundedAmount);
   request.refundStatus = request.refundedAmount === request.approvedRefundAmount ? "refunded" : "partially_refunded";
   request.requestStatus = request.refundStatus === "refunded" ? "refunded" : "refund_processing";
@@ -326,11 +360,9 @@ export const markRefundProcessed = async (id: string, input: MarkReturnRefundedI
   request.refundReference = input.refundReference || request.refundReference;
   request.adminNotes = input.adminNotes || request.adminNotes;
   request.set({ updatedBy: userId });
-  await request.save();
-  await refundOnPayment(request, newlyRefunded, userId);
-  const history = await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "mark_refunded", performedBy: userId, note: input.note });
-  tellCustomer(request, oldRequest);
-  return { request, history };
+  await request.save({ session });
+  if (isCredit && request.orderId) await syncOrderMoney(request.orderId, session);
+  return { request, oldRequest, newlyRefunded, given };
 };
 
 export const getReturnRequestSummary = async (query: { dateFrom?: Date; dateTo?: Date }) => {

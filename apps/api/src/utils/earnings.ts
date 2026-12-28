@@ -19,6 +19,8 @@ export type SoldOrder = {
   /** What was given back in all. */
   refunded: number;
   sentBack: SentBack[];
+  /** Paid with gift cards that the shop gave away. No money ever came for that part. */
+  presents: number;
   /** What the courier takes for this order in all, or null when nobody wrote it down. */
   parcel: number | null;
   /** What one piece costs the shop, or null when nobody wrote it down. */
@@ -26,7 +28,7 @@ export type SoldOrder = {
 };
 
 type Line = Piece & { /** Pieces that are not back on the shelf. */ gone: number; money: number; cost: number; isCostMissing: boolean };
-export type OrderEarnings = { sales: number; fromProducts: number; fromDelivery: number; taxes: number; goods: number; parcel: number; isParcelMissing: boolean; left: number; lines: Line[] };
+export type OrderEarnings = { sales: number; fromProducts: number; fromDelivery: number; taxes: number; goods: number; parcel: number; isParcelMissing: boolean; presents: number; left: number; lines: Line[] };
 
 const sum = (numbers: number[]) => numbers.reduce((all, number) => all + number, 0);
 const isSame = (piece: { product: string; variantId: string }) => (other: { product: string; variantId: string }) => piece.product === other.product && piece.variantId === other.variantId;
@@ -73,7 +75,8 @@ export const earnedWith = (order: SoldOrder): OrderEarnings => {
   const taxes = roundMoney((sum(stayed) * taxInPrices + taxIn(false)) * share);
   const goods = roundMoney(sum(lines.map(({ cost }) => cost)));
   const parcel = order.isCounter ? 0 : roundMoney(order.parcel ?? 0);
-  return { sales, fromProducts, taxes, fromDelivery: roundMoney(sales - fromProducts - taxes), goods, parcel, isParcelMissing: !order.isCounter && order.parcel === null, left: roundMoney(sales - taxes - goods - parcel), lines };
+  const presents = isBack ? 0 : Math.min(order.presents, sales);
+  return { sales, fromProducts, taxes, fromDelivery: roundMoney(sales - fromProducts - taxes), goods, parcel, isParcelMissing: !order.isCounter && order.parcel === null, presents, left: roundMoney(sales - taxes - goods - parcel - presents), lines };
 };
 
 export type ProductEarnings = { product: string; name: string; image: string; pieces: number; money: number; cost: number; left: number; /** Pieces without a cost make the product look better than it is. */ isCostMissing: boolean };
@@ -81,7 +84,7 @@ export type ProductEarnings = { product: string; name: string; image: string; pi
 /** All orders of a month together. Newest first, so a product has its newest name. */
 export const addUp = (orders: SoldOrder[], otherCosts: number) => {
   const products = new Map<string, ProductEarnings>();
-  const total = { sales: 0, refunded: 0, fromProducts: 0, taxes: 0, goods: 0, parcels: 0, lostParcels: 0, lostGoods: 0 };
+  const total = { sales: 0, refunded: 0, fromProducts: 0, taxes: 0, goods: 0, parcels: 0, lostParcels: 0, lostGoods: 0, presents: 0 };
   const count = { arrived: 0, parcels: 0, cameBack: 0, withoutParcelCost: 0 };
 
   for (const order of orders) {
@@ -99,6 +102,7 @@ export const addUp = (orders: SoldOrder[], otherCosts: number) => {
     total.refunded += Math.min(order.refunded, order.totalAmount);
     total.taxes += earned.taxes;
     total.parcels += earned.parcel;
+    total.presents += earned.presents;
     for (const line of earned.lines) {
       const row = products.get(line.product) ?? { product: line.product, name: line.name, image: line.image, pieces: 0, money: 0, cost: 0, left: 0, isCostMissing: false };
       products.set(line.product, { ...row, pieces: row.pieces + line.gone, money: row.money + line.money, cost: row.cost + line.cost, isCostMissing: row.isCostMissing || line.isCostMissing });
@@ -110,11 +114,11 @@ export const addUp = (orders: SoldOrder[], otherCosts: number) => {
     const [money, cost] = [roundMoney(row.money), roundMoney(row.cost)];
     return { ...row, money, cost, left: roundMoney(money - cost) };
   }).sort((a, b) => b.left - a.left || a.name.localeCompare(b.name));
-  const [sales, taxes, parcels, lostParcels, lostGoods] = [total.sales, total.taxes, total.parcels, total.lostParcels, total.lostGoods].map(roundMoney) as [number, number, number, number, number];
+  const [sales, taxes, parcels, lostParcels, lostGoods, presents] = [total.sales, total.taxes, total.parcels, total.lostParcels, total.lostGoods, total.presents].map(roundMoney) as [number, number, number, number, number, number];
   const fromProducts = roundMoney(sum(rows.map(({ money }) => money)));
   const goods = roundMoney(sum(rows.map(({ cost }) => cost)));
   const other = roundMoney(otherCosts);
-  const profit = roundMoney(sales - taxes - goods - parcels - lostParcels - lostGoods - other);
+  const profit = roundMoney(sales - taxes - goods - parcels - lostParcels - lostGoods - presents - other);
   return {
     sales,
     refunded: roundMoney(total.refunded),
@@ -125,6 +129,8 @@ export const addUp = (orders: SoldOrder[], otherCosts: number) => {
     goods,
     parcels,
     cameBack: roundMoney(lostParcels + lostGoods),
+    /** Gift cards that the shop gave away, as far as somebody has spent them. */
+    presents,
     other,
     profit,
     count,

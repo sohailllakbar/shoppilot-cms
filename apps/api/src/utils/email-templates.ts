@@ -2,6 +2,7 @@ import { env } from "../config/env.js";
 import { discountLinesOf, type DiscountLine } from "./discountLines.js";
 import { speaker, type EmailSentence, type Speaker } from "./email-words.js";
 import { roundMoney } from "./money.js";
+import { cardsInUse, type CreditLine } from "./order-credits.js";
 
 const escapeHtml = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -97,8 +98,9 @@ export type OrderEmailDetails = {
   discountLines?: DiscountLine[] | null;
   taxLines?: Array<{ label: string; amount: number; included: boolean }> | null;
   totalAmount: number;
-  /** What was paid in advance. */
+  /** What was paid in advance, or with gift cards. */
   paidSoFar?: number | null;
+  credits?: CreditLine[] | null;
   paymentMethod: string;
   shippingAddress: string;
   deliveryNote?: string | null;
@@ -116,7 +118,7 @@ const orderLine = (item: OrderEmailDetails["items"][number], speak: Speaker) => 
   options: (item.selectedOptions ?? []).map((option) => `${speak.name(option.optionLabel.replace(/^(select|choose)\s+/i, ""))}: ${speak.name(option.valueLabel)}`).join(speak.isRtl ? "، " : ", ")
 });
 
-const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card", cash: "Cash" };
+const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card", cash: "Cash", store_credit: "Gift card" };
 
 /** For the shopper, or for the person who packs it. */
 /** What a person typed. An English address in an Urdu email keeps its own direction, and with it the place of its full stop. */
@@ -141,13 +143,25 @@ const discountName = (label: string, speak: Speaker) => {
 
 type TotalLine = [label: string, amount: string, isTotal?: true];
 
+/** What gift cards pay, and what they leave. */
+const creditLines = (order: OrderEmailDetails, money: (value: number) => string, speak: Speaker): TotalLine[] => {
+  const used = cardsInUse(order);
+  if (!used.length) return [];
+  const minus = (amount: number) => (speak.isRtl ? `\u2066-${money(amount)}\u2069` : `-${money(amount)}`);
+  return [
+    ...used.map(({ end, amount }): TotalLine => [speak.say("Gift card …{end}", { end }), minus(amount)]),
+    [speak.say("Left to pay"), money(roundMoney(used.reduce((left, { amount }) => left - amount, order.totalAmount))), true]
+  ];
+};
+
 const orderTotals = (order: OrderEmailDetails, money: (value: number) => string, speak: Speaker): TotalLine[] => [
   [speak.name("Subtotal"), money(order.subtotal)],
   ...discountLinesOf(order).map(({ label, amount }): TotalLine => [discountName(label, speak), speak.isRtl ? `\u2066-${money(amount)}\u2069` : `-${money(amount)}`]),
   [speak.name("Delivery"), order.deliveryFee > 0 ? money(order.deliveryFee) : speak.name("Free")],
   ...(order.taxLines ?? []).filter((line) => !line.included).map((line): TotalLine => [speak.name(line.label), money(line.amount)]),
   [speak.name("Total"), money(order.totalAmount), true],
-  ...(order.taxLines ?? []).filter((line) => line.included).map((line): TotalLine => [speak.say("Includes {tax}", { tax: speak.name(line.label) }), money(line.amount)])
+  ...(order.taxLines ?? []).filter((line) => line.included).map((line): TotalLine => [speak.say("Includes {tax}", { tax: speak.name(line.label) }), money(line.amount)]),
+  ...creditLines(order, money, speak)
 ];
 
 const tableRow = (name: string, amount: string, isRtl: boolean, style = "") =>
@@ -198,7 +212,7 @@ export const orderConfirmationEmail = ({
   const lines = order.items.map((item) => ({ ...orderLine(item, speak), total: money(item.total) }));
   const totals = orderTotals(order, money, speak);
   const payment = speak.name(paymentLabels[order.paymentMethod] ?? order.paymentMethod);
-  const transfer = order.paymentMethod === "bank_transfer" && bankDetails ? { intro: say("Please send {amount} to:", { amount: money(order.totalAmount) }), note: say("Write {number} as the payment note, so we know it is yours. When you have sent it, open your order with the button below and write the number of the transfer there. Then we can look for it at once.", { number: order.orderNumber }) } : null;
+  const transfer = order.paymentMethod === "bank_transfer" && bankDetails ? { intro: say("Please send {amount} to:", { amount: money(roundMoney(order.totalAmount - (order.paidSoFar ?? 0))) }), note: say("Write {number} as the payment note, so we know it is yours. When you have sent it, open your order with the button below and write the number of the transfer there. Then we can look for it at once.", { number: order.orderNumber }) } : null;
   const help = helpLine(supportEmail, speak);
 
   return {
@@ -362,6 +376,40 @@ export const newOrderAlertEmail = ({
   };
 };
 
+/** The code stands alone in its own line and from left to right, so it can be copied and read out. */
+const codeBox = (code: string, amount: string) => `<div dir="ltr" style="border: 1px dashed #94a3b8; border-radius: 12px; padding: 16px; margin: 16px 0; text-align: center;"><span style="font-size: 14px; color: #64748b;">${escapeHtml(amount)}</span><br><strong style="font-size: 20px; letter-spacing: 1px; white-space: nowrap;">${escapeHtml(code)}</strong></div>`;
+
+export const giftCardEmail = ({ storeName, currency, supportEmail, card, until, url, speak = speaker() }: {
+  storeName: string;
+  currency: string;
+  supportEmail: string;
+  card: { code: string; left: number; message: string; /** Money that they get back, and no present. */ isCredit: boolean };
+  /** Its last day in words, or empty. */
+  until: string;
+  url: string;
+  speak?: Speaker;
+}) => {
+  const { say } = speak;
+  const amount = moneyIn(currency)(card.left);
+  const title = say(card.isCredit ? "Your credit is ready" : "A gift card for you");
+  const lines = [say("Type the code at the checkout. What you do not spend stays on it."), until ? say("You can use it until {date}.", { date: until }) : ""].filter(Boolean).join(" ");
+  const intro = say("You have {amount} to spend at {store}.", { amount, store: storeName });
+  const help = helpLine(supportEmail, speak);
+
+  return {
+    subject: speak.subject(card.isCredit ? "Your credit at {store}" : "A gift card from {store}", { store: storeName }),
+    html: wrapHtml(title, `
+      ${card.message ? `<p><em>${typed(card.message, speak)}</em></p>` : ""}
+      <p>${escapeHtml(intro)}</p>
+      ${codeBox(card.code, amount)}
+      <p>${escapeHtml(lines)}</p>
+      <p style="margin: 24px 0;"><a href="${escapeHtml(url)}" style="background: #0f172a; color: #ffffff; padding: 12px 24px; border-radius: 999px; text-decoration: none;">${speak.html("Open your gift card")}</a></p>
+      ${help ? `<p>${escapeHtml(help)}</p>` : ""}
+    `, storeName, speak),
+    text: [title, card.message, intro, card.code, lines, `${say("Open your gift card")}: ${url}`, help].filter(Boolean).join("\n\n")
+  };
+};
+
 const returnMessages = {
   approved: { subject: { return: "Your {store} return {number} is accepted", exchange: "Your {store} exchange {number} is accepted" }, title: "Your request is accepted", text: "We have accepted your request. We will contact you about how to send the item back. Please keep it until then." },
   rejected: { subject: { return: "Your {store} return {number} could not be accepted", exchange: "Your {store} exchange {number} could not be accepted" }, title: "We could not accept your request", text: "We have looked at your request and could not accept it." },
@@ -378,6 +426,7 @@ export const returnDecisionEmail = ({
   orderLink,
   request,
   decision,
+  credits = [],
   speak = speaker()
 }: {
   storeName: string;
@@ -386,20 +435,27 @@ export const returnDecisionEmail = ({
   orderLink: OrdersLink | null;
   request: { requestNumber: string; requestType: string; rejectionReason?: string; refundedAmount: number; items: Array<{ name: string; quantity: number }> };
   decision: EmailedReturnDecision;
+  /** Credit instead of money: the codes, and what came on each. */
+  credits?: Array<{ code: string; amount: number }>;
   speak?: Speaker;
 }) => {
   const { say, html } = speak;
+  const money = moneyIn(currency);
   const message = returnMessages[decision];
+  const asCredit = decision === "refunded" && credits.length > 0;
+  const title = say(asCredit ? "Your credit is ready" : message.title);
+  const text = asCredit ? say("We have given you {amount} as credit. Type the code at the checkout. What you do not spend stays on it.", { amount: money(roundMoney(credits.reduce((sum, { amount }) => sum + amount, 0))) }) : say(message.text);
   const kind = request.requestType === "exchange" ? "exchange" : "return";
   const lines = request.items.map((item) => `${itemName(item.name, speak)} × ${item.quantity}`);
   const reason = decision === "rejected" ? request.rejectionReason?.trim() ?? "" : "";
-  const amount = decision === "refunded" && request.refundedAmount > 0 ? say("Refund: {amount}", { amount: moneyIn(currency)(request.refundedAmount) }) : "";
+  const amount = decision === "refunded" && !asCredit && request.refundedAmount > 0 ? say("Refund: {amount}", { amount: money(request.refundedAmount) }) : "";
   const help = helpLine(supportEmail, speak);
 
   return {
     subject: speak.subject(message.subject[kind], { store: storeName, number: request.requestNumber }),
-    html: wrapHtml(say(message.title), `
-      <p>${html(message.text)}</p>
+    html: wrapHtml(title, `
+      <p>${escapeHtml(text)}</p>
+      ${asCredit ? credits.map((credit) => codeBox(credit.code, money(credit.amount))).join("") : ""}
       ${reason ? `<p style="white-space: pre-line;"><strong>${html("Reason")}:</strong> ${typed(reason, speak)}</p>` : ""}
       ${amount ? `<p><strong>${escapeHtml(amount)}</strong></p>` : ""}
       <p style="margin-bottom: 4px;"><strong>${html("Request {number}", { number: escapeHtml(request.requestNumber) })}</strong></p>
@@ -407,6 +463,6 @@ export const returnDecisionEmail = ({
       ${orderLink ? ordersButton(orderLink, speak) : ""}
       ${help ? `<p>${escapeHtml(help)}</p>` : ""}
     `, storeName, speak),
-    text: [say(message.text), reason ? `${say("Reason")}: ${reason}` : "", amount, `${say("Request {number}", { number: request.requestNumber })}\n${lines.join("\n")}`, orderLink ? `${say(orderLink.label)}: ${orderLink.url}` : "", help].filter(Boolean).join("\n\n")
+    text: [text, asCredit ? credits.map((credit) => `${credit.code}: ${money(credit.amount)}`).join("\n") : "", reason ? `${say("Reason")}: ${reason}` : "", amount, `${say("Request {number}", { number: request.requestNumber })}\n${lines.join("\n")}`, orderLink ? `${say(orderLink.label)}: ${orderLink.url}` : "", help].filter(Boolean).join("\n\n")
   };
 };

@@ -8,6 +8,7 @@ import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { normalizeCity, quoteDelivery } from "../utils/delivery.js";
 import { readGift } from "../utils/gift.js";
+import { sortCodes } from "../utils/gift-code.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
 import { availablePaymentMethods } from "../utils/payment-methods.js";
@@ -19,7 +20,9 @@ import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD } from "../utils/
 import { forgetContact } from "./cart.service.js";
 import { rememberCostsLater } from "./costs.service.js";
 import { applyCouponToAmount } from "./coupon.service.js";
+import { planCredits, type PlannedCredit } from "./giftCard.service.js";
 import { firstOrderSaving, isFirstOrder, readBagOffers, type FreeGift } from "./offer.service.js";
+import { creditsOfNewOrder, takeCredits } from "./orderCredits.service.js";
 import { readDeliveryRules } from "./shipping.service.js";
 import { quoteTax } from "./tax.service.js";
 import { sendNewOrderAlert, sendOrderConfirmation } from "./orderEmail.service.js";
@@ -123,16 +126,13 @@ const getSnapshotImage = (product: ProductDocument, variant?: ProductVariantSnap
   return product.images[0] ?? "";
 };
 
-const assertCanOrder = async (paymentMethod: CheckoutInput["paymentMethod"], isGuest: boolean) => {
+const assertCanOrder = async (isGuest: boolean) => {
   const settings = await SettingsModel.findOne({}).lean();
   // The storefront hides checkout too, but a page opened before the store closed can still send an order.
   const closedReason = orderingClosedReason(settings);
   if (closedReason) throw new ApiError(409, closedReason);
   if (isGuest && settings?.guestCheckoutEnabled === false) throw new ApiError(403, "Please sign in to place your order");
-
-  if (!availablePaymentMethods(settings).includes(paymentMethod)) {
-    throw new ApiError(400, "Selected payment method is not available");
-  }
+  return availablePaymentMethods(settings);
 };
 
 const readProductForCheckout = async (productId: string, session?: ClientSession) => {
@@ -196,7 +196,7 @@ export const calculateOrderTotal = (subtotal: number, deliveryFee: number, disco
 
 export const calculateCheckoutTotals = async (
   items: CheckoutItem[],
-  input: Pick<CheckoutSummaryInput, "customerEmail" | "customerPhone" | "couponCode" | "city" | "gift" | "paymentMethod">,
+  input: Pick<CheckoutSummaryInput, "customerEmail" | "customerPhone" | "couponCode" | "city" | "gift"> & { paymentMethod?: Order["paymentMethod"] },
   userId: string | null,
   byHand?: ByHand
 ) => {
@@ -247,13 +247,36 @@ export const calculateCheckoutTotals = async (
   };
 };
 
+type Asked = Parameters<typeof calculateCheckoutTotals>[1] & { giftCodes?: string[] };
+type WithCredit = Awaited<ReturnType<typeof calculateCheckoutTotals>> & { credits: PlannedCredit[]; /** What the gift cards leave to pay. */ toPay: number; paymentMethod: Asked["paymentMethod"] };
+
+/**
+ * The totals, and what gift cards pay of them. Cards that pay for everything leave nothing for the
+ * courier, so a charge for cash on delivery does not count then either.
+ */
+export const totalsWithCredit = async (items: CheckoutItem[], input: Asked, userId: string | null, byHand?: ByHand, session?: ClientSession): Promise<WithCredit> => {
+  const { giftCodes, couponCode } = sortCodes(input);
+  const asked = { ...input, couponCode };
+  const planFor = async (totals: Awaited<ReturnType<typeof calculateCheckoutTotals>>) => {
+    const credits = await planCredits(giftCodes, totals.totalAmount, session);
+    return { credits, toPay: roundMoney(credits.reduce((left, { amount }) => left - amount, totals.totalAmount)) };
+  };
+  if (giftCodes.length) {
+    const totals = await calculateCheckoutTotals(items, { ...asked, paymentMethod: "store_credit" }, userId, byHand);
+    const plan = await planFor(totals);
+    if (!plan.toPay) return { ...totals, ...plan, paymentMethod: "store_credit" };
+  }
+  const totals = await calculateCheckoutTotals(items, asked, userId, byHand);
+  return { ...totals, ...(await planFor(totals)), paymentMethod: input.paymentMethod };
+};
+
 /** A free gift travels like everything else in the parcel: it leaves the stock, and comes back with a cancelled order. */
 const freeItem = ({ product, name, image, sku, stock, category }: FreeGift): CheckoutItem => ({ product, name: `${name} (free gift)`, image, price: 0, quantity: 1, total: 0, variantId: "", variantTitle: "", sku, selectedOptions: [], stockBeforeOrder: stock, category });
 
 export const calculateCheckoutSummary = async (userId: string, input: CheckoutSummaryInput, { isGuest = false } = {}) => {
   const cart = await getCartOrFail(userId);
   const items = await buildCheckoutItems(cart.items);
-  const totals = await calculateCheckoutTotals(items, input, isGuest ? null : userId);
+  const totals = await totalsWithCredit(items, input, isGuest ? null : userId);
 
   return {
     items: [...items, ...(totals.freeGift ? [freeItem(totals.freeGift)] : [])],
@@ -263,8 +286,11 @@ export const calculateCheckoutSummary = async (userId: string, input: CheckoutSu
     deliveryFee: totals.deliveryFee,
     discount: totals.discount,
     discountLines: totals.discountLines,
-    couponCode: totals.couponResult?.code ?? input.couponCode ?? null,
+    couponCode: totals.couponResult?.code ?? null,
     totalAmount: totals.totalAmount,
+    /** Gift cards: what each one pays, and what is on it. */
+    credits: totals.credits.map(({ code, end, amount, left }) => ({ code, end, amount, left })),
+    toPay: totals.toPay,
     cityNeeded: totals.cityNeeded,
     gift: totals.gift,
     tax: totals.tax,
@@ -272,26 +298,26 @@ export const calculateCheckoutSummary = async (userId: string, input: CheckoutSu
   };
 };
 
-type CheckoutTotals = Awaited<ReturnType<typeof calculateCheckoutTotals>>;
-
 /** Refuses an order the delivery rules do not allow, or whose total is not the one the shopper agreed to. */
-export const assertDeliveryAllowed = (totals: CheckoutTotals, input: Pick<CheckoutInput, "gift" | "paymentMethod" | "city" | "expectedTotal">) => {
+export const assertDeliveryAllowed = (totals: WithCredit, input: Pick<CheckoutInput, "gift" | "city" | "expectedTotal" | "expectedToPay">) => {
   const { delivery } = totals;
   if (totals.cityNeeded) throw new ApiError(400, "Please enter your city, so we can work out the total");
   if (input.gift && !totals.gift) throw new ApiError(409, "This store does not send gifts at the moment. Please check your order, then place it again.");
   if (delivery.problem) throw new ApiError(400, delivery.problem);
-  if (input.paymentMethod === "cash_on_delivery" && !delivery.cashOnDelivery) {
+  if (totals.paymentMethod === "cash_on_delivery" && !delivery.cashOnDelivery) {
     throw new ApiError(400, `Cash on delivery is not available in ${input.city}. Please choose another way to pay.`);
   }
-  if (input.expectedTotal !== undefined && roundMoney(input.expectedTotal) !== totals.totalAmount) {
+  const isOther = (expected: number | undefined, real: number) => expected !== undefined && roundMoney(expected) !== real;
+  // The same gift card may have paid for another order a moment ago.
+  if (isOther(input.expectedTotal, totals.totalAmount) || isOther(input.expectedToPay, totals.toPay)) {
     throw new ApiError(409, "The total of your order has changed. Please check the new total, then place your order again.");
   }
 };
 
 type WhoAndWhere = Pick<CheckoutInput, "customerName" | "customerEmail" | "customerPhone" | "shippingAddress" | "city" | "deliveryNote" | "paymentMethod">;
 
-/** Writes the order and takes its pieces out of the stock. Only inside a transaction, so both happen or neither. */
-export const writeOrder = async (bought: CheckoutItem[], totals: CheckoutTotals, input: WhoAndWhere, more: Partial<Order>, session: ClientSession) => {
+/** Writes the order, takes its pieces out of the stock and its money off the gift cards. Only inside a transaction, so all of it happens or nothing. */
+export const writeOrder = async (bought: CheckoutItem[], totals: WithCredit, input: WhoAndWhere, more: Partial<Order>, session: ClientSession) => {
   const items = [...bought, ...(totals.freeGift ? [freeItem(totals.freeGift)] : [])];
   const [order] = await OrderModel.create(
     [
@@ -313,8 +339,9 @@ export const writeOrder = async (bought: CheckoutItem[], totals: CheckoutTotals,
         taxLines: totals.tax.lines,
         taxTotal: totals.tax.added,
         totalAmount: totals.totalAmount,
-        paymentMethod: input.paymentMethod,
+        paymentMethod: totals.paymentMethod ?? input.paymentMethod,
         paymentStatus: "unpaid",
+        ...creditsOfNewOrder(totals.credits, totals.toPay),
         status: "pending",
         shopperLanguage: getTenantContext()?.language ?? "",
         ...more
@@ -323,6 +350,7 @@ export const writeOrder = async (bought: CheckoutItem[], totals: CheckoutTotals,
     { session }
   );
 
+  await takeCredits(order!._id, totals.credits, session);
   const lowStock: LowStock[] = [];
   for (const item of items) {
     if (item.variantId) {
@@ -363,7 +391,7 @@ export const tellAboutLowStock = async (lowStock: LowStock[]) => {
 };
 
 export const completeCheckout = async (userId: string, input: CheckoutInput, { isGuest = false } = {}) => {
-  await assertCanOrder(input.paymentMethod, isGuest);
+  const ways = await assertCanOrder(isGuest);
   const session = await mongoose.startSession();
 
   try {
@@ -373,8 +401,10 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
     await session.withTransaction(async () => {
       const cart = await getCartOrFail(userId, session);
       const bought = await buildCheckoutItems(cart.items, session);
-      const totals = await calculateCheckoutTotals(bought, input, isGuest ? null : userId);
+      const totals = await totalsWithCredit(bought, input, isGuest ? null : userId, undefined, session);
       assertDeliveryAllowed(totals, input);
+      const covered = totals.credits.length > 0 && !totals.toPay;
+      if (!covered && !ways.includes(input.paymentMethod)) throw new ApiError(400, "Selected payment method is not available");
       const written = await writeOrder(bought, totals, input, { customer: isGuest ? null : new mongoose.Types.ObjectId(userId), isGuest, ...(cart.remindedAt ? { broughtBack: true } : {}) }, session);
       // The database may run this more than once; only the last run counts.
       createdOrder = written.order;

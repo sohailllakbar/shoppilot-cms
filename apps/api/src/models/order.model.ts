@@ -1,6 +1,7 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
 import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 import { dayMessageKinds } from "../utils/day-messages.js";
+import { creditReasons } from "../utils/order-credits.js";
 import { shopLanguageCodes } from "../utils/shop-language.js";
 
 export const orderStatuses = [
@@ -14,8 +15,10 @@ export const orderStatuses = [
 
 export const paymentStatuses = ["unpaid", "paid", "failed", "refunded"] as const;
 
-/** "cash" is for the counter of the shop. The store never offers it. */
-export const paymentMethods = ["cash_on_delivery", "bank_transfer", "card", "cash"] as const;
+/** What somebody can choose. "cash" is for the counter of the shop. The store never offers it. */
+export const waysToPay = ["cash_on_delivery", "bank_transfer", "card", "cash"] as const;
+/** "store_credit": gift cards pay for all of it. Only the server says so, after it has taken the money off them. */
+export const paymentMethods = [...waysToPay, "store_credit"] as const;
 
 /**
  * "test" is never set by checkout — nothing creates it yet, deliberately.
@@ -243,7 +246,12 @@ const orderSchema = new Schema(
       required: true,
       index: true
     },
-    /** Money received so far, added up from the order's payments. Before the rest is paid, it is a part in advance. */
+    /** What gift cards pay for, and what was given back as credit. See utils/order-credits.ts. */
+    credits: {
+      type: [new Schema({ card: { type: Schema.Types.ObjectId, ref: "GiftCard", required: true }, end: { type: String, required: true }, amount: { type: Number, required: true }, why: { type: String, enum: creditReasons, required: true }, isPresent: { type: Boolean, default: false }, at: { type: Date, required: true } }, { _id: false })],
+      default: []
+    },
+    /** Received so far: the order's payments and its gift cards. Before the rest is paid, it is a part in advance. */
     paidSoFar: {
       type: Number,
       default: 0,

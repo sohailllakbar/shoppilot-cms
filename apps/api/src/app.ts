@@ -21,6 +21,7 @@ import { checkoutRoutes } from "./routes/checkout.routes.js";
 import { collectionRoutes } from "./routes/collection.routes.js";
 import { contactRoutes } from "./routes/contact.routes.js";
 import { couponRoutes } from "./routes/coupon.routes.js";
+import { giftCardRoutes } from "./routes/giftCard.routes.js";
 import { saleRoutes } from "./routes/sale.routes.js";
 import { offerRoutes } from "./routes/offer.routes.js";
 import { designRoutes } from "./routes/design.routes.js";
@@ -111,6 +112,7 @@ export const createApp = () => {
   app.use("/api/collections", collectionRoutes);
   app.use("/api/contact", contactRoutes);
   app.use("/api/coupons", couponRoutes);
+  app.use("/api/gift-cards", giftCardRoutes);
   app.use("/api/sales", saleRoutes);
   app.use("/api/offers", offerRoutes);
   app.use("/api/left-bags", leftBagRoutes);

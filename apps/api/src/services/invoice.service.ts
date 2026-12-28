@@ -8,6 +8,7 @@ import { ApiError } from "../utils/api-error.js";
 import { discountLinesOf } from "../utils/discountLines.js";
 import { nextDocumentNumber, saveWithNumber } from "../utils/document-number.js";
 import { roundMoney } from "../utils/money.js";
+import { creditMoney } from "../utils/order-credits.js";
 import { phonePattern } from "../utils/phone-search.js";
 import type {
   CancelInvoiceInput,
@@ -104,7 +105,7 @@ export const createInvoice = async (input: CreateInvoiceInput, userId: string) =
   return invoice;
 };
 
-const invoicePaymentMethodOf = { cash_on_delivery: "cod", bank_transfer: "bank_transfer", card: "card", cash: "cash" } as const;
+const invoicePaymentMethodOf = { cash_on_delivery: "cod", bank_transfer: "bank_transfer", card: "card", cash: "cash", store_credit: "other" } as const;
 
 /** An invoice that says exactly what the order says. */
 export const invoiceInputFromOrder = (order: Order, { currency, received }: { currency: string; received: number }): CreateInvoiceInput => {
@@ -179,7 +180,7 @@ export const createInvoiceForOrder = async (orderId: string, userId: string) => 
     PaymentTransactionModel.find({ orderId, paymentStatus: { $in: ["paid", "verified", "partially_refunded"] } }).select("amount invoiceId").lean(),
     SettingsModel.findOne().select("currency").lean()
   ]);
-  const received = order.paymentStatus === "paid" ? order.totalAmount : payments.reduce((sum, payment) => sum + payment.amount, 0);
+  const received = order.paymentStatus === "paid" ? order.totalAmount : payments.reduce((sum, payment) => sum + payment.amount, creditMoney(order).paid);
   const invoice = await createInvoice(invoiceInputFromOrder(order, { currency: settings?.currency || "PKR", received }), userId);
 
   // So a refund of this money later reaches the invoice too.
@@ -189,9 +190,9 @@ export const createInvoiceForOrder = async (orderId: string, userId: string) => 
 };
 
 /** Nobody pays for a cancelled order. An invoice with money on it stays, because that money has to go back first. */
-export const cancelOpenInvoicesOfOrder = async (orderId: Types.ObjectId, session: ClientSession) => {
+export const cancelOpenInvoicesOfOrder = async (orderId: Types.ObjectId, session: ClientSession, /** What went back to gift cards. */ creditBack = 0) => {
   await InvoiceModel.updateMany(
-    { orderId, amountPaid: 0, invoiceStatus: { $in: ["draft", "issued", "sent", "overdue"] } },
+    { orderId, amountPaid: { $lte: creditBack }, invoiceStatus: { $in: ["draft", "issued", "sent", "overdue", ...(creditBack ? (["paid", "partially_paid"] as const) : [])] } },
     { invoiceStatus: "cancelled", paymentStatus: "cancelled", isCancelled: true, cancelledAt: new Date(), cancellationReason: "Order cancelled" },
     { session }
   );

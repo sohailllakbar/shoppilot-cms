@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { paginationQuerySchema } from "../validators/common.validation.js";
-import { comeBackReasons, orderStatuses, paymentMethods, paymentStatuses } from "../models/order.model.js";
+import { comeBackReasons, orderStatuses, paymentStatuses, waysToPay } from "../models/order.model.js";
 
 const positiveNumber = (fieldName: string) =>
   z
@@ -88,7 +88,7 @@ export const createOrderSchema = z.object({
     deliveryFee: nonNegativeNumber("Delivery fee").optional().default(0),
     discount: nonNegativeNumber("Discount").optional().default(0),
     totalAmount: positiveNumber("Total amount").optional(),
-    paymentMethod: z.enum(paymentMethods, {
+    paymentMethod: z.enum(waysToPay, {
       required_error: "Payment method is required",
       invalid_type_error: "Payment method is invalid"
     }),

@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { paymentMethods } from "../models/order.model.js";
+import { waysToPay } from "../models/order.model.js";
 import { maxCardLetters } from "../utils/gift.js";
+import { giftCodesSchema } from "./giftCard.validation.js";
 
 const couponCodeSchema = z
   .string({
@@ -30,9 +31,10 @@ const deliveryFeeSchema = z
 export const checkoutSummarySchema = z.object({
   body: z.object({
     couponCode: couponCodeSchema,
+    giftCodes: giftCodesSchema,
     gift: giftSchema,
     city: citySchema,
-    paymentMethod: z.enum(paymentMethods, { invalid_type_error: "Payment method is invalid" }).optional(),
+    paymentMethod: z.enum(waysToPay, { invalid_type_error: "Payment method is invalid" }).optional(),
     // Only to know whether it is a first order. They may still be half typed.
     customerEmail: z.string().trim().toLowerCase().max(200).optional(),
     customerPhone: z.string().trim().max(40).optional(),
@@ -74,10 +76,13 @@ export const checkoutSchema = z.object({
     city: citySchema,
     deliveryNote: z.string({ invalid_type_error: "Delivery note must be a string" }).trim().max(300, "Delivery note cannot be more than 300 characters").optional(),
     couponCode: couponCodeSchema,
+    giftCodes: giftCodesSchema,
     gift: giftSchema,
     expectedTotal: z.number({ invalid_type_error: "Expected total must be a number" }).min(0).optional(),
+    /** What gift cards leave to pay, as the shopper saw it. */
+    expectedToPay: z.number({ invalid_type_error: "Expected amount must be a number" }).min(0).optional(),
     deliveryFee: deliveryFeeSchema,
-    paymentMethod: z.enum(paymentMethods, {
+    paymentMethod: z.enum(waysToPay, {
       required_error: "Payment method is required",
       invalid_type_error: "Payment method is invalid"
     })

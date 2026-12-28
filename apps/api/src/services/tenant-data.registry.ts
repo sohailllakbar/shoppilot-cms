@@ -13,6 +13,7 @@ import { CustomerProfileModel } from "../models/customerProfile.model.js";
 import { DesignBackupModel } from "../models/designBackup.model.js";
 import { FAQModel } from "../models/faq.model.js";
 import { FinderModel } from "../models/finder.model.js";
+import { GiftCardModel } from "../models/giftCard.model.js";
 import { HeroSectionModel } from "../models/heroSection.model.js";
 import { InventoryModel } from "../models/inventory.model.js";
 import { InventoryHistoryModel } from "../models/inventoryHistory.model.js";
@@ -70,6 +71,7 @@ export const tenantScopedModels: Model<any>[] = [
   ExpenseModel,
   FAQModel,
   FinderModel,
+  GiftCardModel,
   HeroSectionModel,
   InventoryModel,
   InventoryHistoryModel,

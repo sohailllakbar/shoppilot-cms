@@ -4,12 +4,13 @@ import { OrderModel } from "../models/order.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
-import { isEmailedReturnDecision, isEmailedStatus, newOrderAlertEmail, orderConfirmationEmail, orderStatusEmail, paymentAnswerEmail, returnDecisionEmail, type OrderEmailDetails } from "../utils/email-templates.js";
+import { giftCardEmail, isEmailedReturnDecision, isEmailedStatus, newOrderAlertEmail, orderConfirmationEmail, orderStatusEmail, paymentAnswerEmail, returnDecisionEmail, type OrderEmailDetails } from "../utils/email-templates.js";
 import { speaker, type Speaker } from "../utils/email-words.js";
 import { sendEmail } from "../utils/mailer.js";
 import { roundMoney } from "../utils/money.js";
 import { languageFor } from "../utils/shop-language.js";
 import { shopUrlOf } from "../utils/shop-url.js";
+import { safeTimeZone } from "../utils/timezone.js";
 import { ownWordsIn } from "./ownWords.service.js";
 
 export type ConfirmableOrder = Omit<OrderEmailDetails, "orderNumber"> & {
@@ -26,7 +27,7 @@ export const realAddress = (email?: string | null) => (email && !/@example\.com$
 
 const loadStore = async (storeId: Types.ObjectId | string, wanted?: string | null) => {
   const [settings, store] = await Promise.all([
-    SettingsModel.findOne({}).select("storeName currencySymbol supportEmail storeEmail bankTransferDetails language secondLanguage").lean(),
+    SettingsModel.findOne({}).select("storeName currencySymbol supportEmail storeEmail bankTransferDetails language secondLanguage timezone").lean(),
     StoreModel.findById(storeId).select("name slug ownAddress")
   ]);
   if (!store) return null;
@@ -39,7 +40,8 @@ const loadStore = async (storeId: Types.ObjectId | string, wanted?: string | nul
     currency: settings?.currencySymbol || "Rs",
     supportEmail: realAddress(settings?.supportEmail),
     storeEmail: realAddress(settings?.storeEmail),
-    bankDetails: settings?.bankTransferDetails?.trim() ?? ""
+    bankDetails: settings?.bankTransferDetails?.trim() ?? "",
+    timeZone: safeTimeZone(settings?.timezone)
   };
 };
 
@@ -108,14 +110,27 @@ type DecidedReturn = {
 };
 
 /** Tells the shopper that the shop has accepted, rejected or refunded a return. Other steps send nothing. */
-export const sendReturnDecision = async (request: DecidedReturn) => {
+export const sendReturnDecision = async (request: DecidedReturn, credits: Array<{ code: string; amount: number }> = []) => {
   if (!isEmailedReturnDecision(request.requestStatus)) return false;
   const order = request.orderId ? await OrderModel.findById(request.orderId).select("shopperLanguage").lean() : null;
   const shop = await loadStore(request.storeId, order?.shopperLanguage);
   if (!shop) return false;
   // The tracking page shows the request and works with or without an account.
   const orderLink = request.orderId ? trackingLink(shop.shopUrl, shortNumber(request.orderId)) : null;
-  return deliver(request.customerEmail, shop.supportEmail, returnDecisionEmail({ ...shop, speak: await speakerFor(shop.language, request.items), orderLink, request, decision: request.requestStatus }));
+  return deliver(request.customerEmail, shop.supportEmail, returnDecisionEmail({ ...shop, speak: await speakerFor(shop.language, request.items), orderLink, request, decision: request.requestStatus, credits }));
+};
+
+type EmailedCard = { storeId: Types.ObjectId | string; code: string; left: number; kind: string; message?: string | null; email: string; validUntil?: Date | null };
+
+const dayIn = { en: "en-GB", ur: "ur-PK-u-nu-latn", ar: "ar-u-nu-latn" } as const;
+
+/** Sends the code to the person it is for. The link opens the card in the store; the part after # never reaches a server. */
+export const sendGiftCard = async (card: EmailedCard) => {
+  const shop = await loadStore(card.storeId);
+  if (!shop) return false;
+  const until = card.validUntil ? new Intl.DateTimeFormat(dayIn[shop.language], { day: "numeric", month: "long", year: "numeric", timeZone: shop.timeZone }).format(card.validUntil) : "";
+  const about = { code: card.code, left: card.left, message: card.message?.trim() ?? "", isCredit: card.kind === "return" };
+  return deliver(card.email, shop.supportEmail, giftCardEmail({ ...shop, speak: speaker(shop.language), card: about, until, url: `${shop.shopUrl}/gift-card#${card.code}` }));
 };
 
 /**

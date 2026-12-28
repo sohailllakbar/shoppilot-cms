@@ -146,6 +146,13 @@ GET    /api/finder                                                everybody
 PUT    /api/finder                                                manager owner
 GET    /api/finder/edit                                           viewer manager owner
 GET    /api/finder/products                                       everybody
+POST   /api/gift-cards                                            manager owner
+GET    /api/gift-cards                                            viewer manager owner
+PATCH  /api/gift-cards/:id                                        manager owner
+GET    /api/gift-cards/:id                                        viewer manager owner
+POST   /api/gift-cards/:id/change                                 manager owner
+POST   /api/gift-cards/:id/email                                  manager owner
+POST   /api/gift-cards/look                                       everybody
 POST   /api/inventory                                             manager owner
 GET    /api/inventory                                             viewer manager owner
 DELETE /api/inventory/:id                                         manager owner
