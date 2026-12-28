@@ -1,5 +1,6 @@
 import { Types } from "mongoose";
 import { describe, expect, it } from "vitest";
+import { OrderModel } from "../models/order.model.js";
 import { cardsInUse, cardsOfCancelled, creditMoney, type CreditLine } from "./order-credits.js";
 
 const [first, second] = [new Types.ObjectId(), new Types.ObjectId()];
@@ -29,6 +30,11 @@ describe("gift cards of an order", () => {
     expect(creditMoney({ credits: again })).toEqual({ paid: 600, returned: 0, presents: 600 });
     expect(amounts(cardsInUse({ credits: again }))).toEqual([["first", 600]]);
     expect(amounts(cardsOfCancelled({ credits: again }))).toEqual([["first", 400]]);
+  });
+
+  it("read an order from the database like a plain one", () => {
+    const order = new OrderModel({ credits: [line(first, 1000, "paid", true), line(first, -1000, "cancelled", true)].map((each) => ({ ...each, at: new Date() })) });
+    expect(cardsOfCancelled(order).map(({ card, end, amount, isPresent }) => [String(card), end, amount, isPresent])).toEqual([[String(first), "4HTR", 1000, true]]);
   });
 
   it("know what a return gave back, on the old card and on a new one", () => {

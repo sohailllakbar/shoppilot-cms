@@ -35,6 +35,7 @@ export const cardsInUse = ({ credits }: WithCredits) => {
 
 /** What went back to cards because the order was cancelled, and is not used again. */
 export const cardsOfCancelled = ({ credits }: WithCredits) => {
-  const back = (credits ?? []).filter(({ why }) => why === "cancelled").map((line) => ({ ...line, amount: -line.amount }));
+  // Field by field: a line that comes from the database loses everything when it is spread.
+  const back = (credits ?? []).filter(({ why }) => why === "cancelled").map(({ card, end, amount, why, isPresent }): CreditLine => ({ card, end, amount: -amount, why, isPresent }));
   return cardsInUse({ credits: back });
 };
