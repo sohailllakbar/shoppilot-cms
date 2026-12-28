@@ -69,7 +69,7 @@ const storeMenu: MenuEntry[] = [
     label: "Products",
     icon: Package,
     links: [
-      { label: "Products", href: "/products", icon: Package, words: "items add" },
+      { label: "Products", href: "/products", icon: Package, words: "items add import move" },
       { label: "Categories", href: "/categories", icon: FolderTree },
       { label: "Collections", href: "/collections", icon: Images },
       { label: "Stock", href: "/inventory", icon: Boxes, words: "inventory quantity" },

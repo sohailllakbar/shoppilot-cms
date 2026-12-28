@@ -13906,6 +13906,57 @@
             "description": "Negative check: with no Authorization header the upload endpoint must answer 401 and store nothing. A file can be selected or left empty; the request is refused before the file is read."
           },
           "response": []
+        },
+        {
+          "name": "Copy a photo - only public web addresses",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('A file on the server is refused with 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Nothing was copied', function () { pm.expect((pm.response.json().data || {}).url).to.be.undefined; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"url\": \"/etc/passwd\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/uploads/copy",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "uploads",
+                "copy"
+              ]
+            },
+            "description": "Copies a photo of the owner's old shop into the store's own folder. This request sends a wrong address on purpose, so that a test run stores nothing. With a public link of a photo it answers 201 and the new address."
+          },
+          "response": []
         }
       ]
     },

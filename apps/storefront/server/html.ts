@@ -5,6 +5,7 @@ export type SeoPage = {
   found: boolean;
   /** A short address such as /sale leads to this page. Not there when the API is an older version. */
   movedTo?: string;
+  movedForGood?: boolean;
   storeName: string;
   language: string;
   title: string;

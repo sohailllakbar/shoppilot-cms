@@ -2,11 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CategoryModel } from "../models/category.model.js";
 import { CollectionModel } from "../models/collection.model.js";
 import { PageModel } from "../models/page.model.js";
+import { ProductModel } from "../models/product.model.js";
+import { ReviewModel } from "../models/review.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { getSeoPage } from "./seo.service.js";
 
 /** What the shop has. Hidden collections and drafts must not count, so the question itself is checked too. */
-const shopHas = (has: { collections?: string[]; categories?: string[]; pages?: string[] }) => {
+const shopHas = (has: { collections?: string[]; categories?: string[]; pages?: string[]; products?: string[] }) => {
   const answer = (slugs: string[] = [], live: Record<string, unknown>) => ((filter: Record<string, unknown>) => {
     expect(filter).toMatchObject(live);
     return Promise.resolve(slugs.includes(filter.slug as string) ? { _id: "1" } : null);
@@ -14,6 +16,15 @@ const shopHas = (has: { collections?: string[]; categories?: string[]; pages?: s
   vi.spyOn(CollectionModel, "exists").mockImplementation(answer(has.collections, { isActive: true }));
   vi.spyOn(CategoryModel, "exists").mockImplementation(answer(has.categories, { isActive: true }));
   vi.spyOn(PageModel, "exists").mockImplementation(answer(has.pages, { status: "published" }));
+  const record = (slugs: string[] = [], live: Record<string, unknown>) => ((filter: Record<string, unknown>) => {
+    expect(filter).toMatchObject(live);
+    return { select: () => ({ lean: async () => (slugs.includes(filter.slug as string) ? { _id: "1", name: "X", title: "X", images: [], variants: [], stock: 1, price: 1 } : null) }) };
+  }) as never;
+  vi.spyOn(CollectionModel, "findOne").mockImplementation(record(has.collections, { isActive: true }));
+  vi.spyOn(CategoryModel, "findOne").mockImplementation(record(has.categories, { isActive: true }));
+  vi.spyOn(PageModel, "findOne").mockImplementation(record(has.pages, { status: "published" }));
+  vi.spyOn(ProductModel, "findOne").mockImplementation(record(has.products, { isActive: true }));
+  vi.spyOn(ReviewModel, "aggregate").mockResolvedValue([] as never);
 };
 
 describe("a short address, as owners write in a banner", () => {
@@ -46,6 +57,18 @@ describe("a short address, as owners write in a banner", () => {
   it("is a missing page for everything else", async () => {
     shopHas({ collections: ["eid"] });
     for (const path of ["/nothing-here", "/constructor", "/sale/eid", "/shop/eid", "//evil.com", "/%2F%2Fevil.com"]) expect(await leadsTo(path)).toBe("");
+  });
+
+  it("follows links of the shop's old platform, when the page exists here", async () => {
+    shopHas({ products: ["lawn-kurta"], categories: ["kurtas"], collections: ["eid"] });
+    expect(await getSeoPage("/product/lawn-kurta/")).toMatchObject({ found: true, movedTo: "/products/lawn-kurta", movedForGood: true });
+    expect(await getSeoPage("/collections/kurtas")).toMatchObject({ found: true, movedTo: "/categories/kurtas", movedForGood: false });
+    expect(await leadsTo("/collections/eid/products/lawn-kurta")).toBe("/products/lawn-kurta");
+    expect(await leadsTo("/product-category/clothing/eid")).toBe("/collections/eid");
+    expect(await leadsTo("/shop")).toBe("/products");
+    for (const path of ["/product/sold-long-ago", "/collections/nothing", "/product-category/nothing"]) expect(await leadsTo(path)).toBe("");
+    // A real collection stays what it is.
+    expect(await getSeoPage("/collections/eid")).toMatchObject({ found: true, movedTo: "", movedForGood: false });
   });
 
   it("never replaces a real page", async () => {

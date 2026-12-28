@@ -75,6 +75,7 @@ All responses carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` a
 | `POST /api/auth/login`, `POST /api/auth/register` | 20 per 15 minutes, and at most 30 sign-in attempts per 15 minutes for one email, from all visitors together |
 | `POST /api/auth/login/code` | Counts together with signing in. After 10 wrong codes in a row no code of the app is looked at for 12 hours, only spare codes |
 | `POST /api/uploads/image` | 200 per 10 minutes |
+| `POST /api/uploads/copy` | 1,500 per 10 minutes |
 | `POST /api/contact/messages` | 8 per 10 minutes |
 | `POST /api/newsletter/subscribe` | 10 per 10 minutes |
 | `POST /api/reviews` | 10 per 10 minutes |
@@ -433,6 +434,7 @@ Product create/update now accepts structured `attributes`, customer-selectable `
 | POST | `/api/cms/pages/:pageKey/sections/hero/slider/history/:versionId/restore` | Admin: `super_admin`, `store_admin` + `websiteBuilder.manage` | `restoreSliderVersionController` / hero Slider service | Params: `pageKey`, `versionId`; body: `{ expectedRevision? }`. Loads the version into the **draft only**; the published copy and the public site are untouched | Updated state (as GET); `404` if the version is gone, `409` on stale revision | untested |
 | GET | `/api/cms/media/site-images` | Admin: `super_admin`, `store_admin` + `websiteBuilder.view` | `listSiteImagesController` / site images service | none | `{ images: [{ url, source }] }` — image URLs already used by this store's products, categories, collections, banners, page sections and heroes (store-scoped; no shared media library exists) | untested |
 | POST | `/api/uploads/image` | Admin: `super_admin`, `store_admin` + `products.manage` (owner, manager) | `uploadImageController` | multipart `image` (JPG/PNG/WEBP, max 5 MB). Stored in the signed-in store's own Cloudinary folder `shoppilot/stores/:storeId/uploads` | `url`, `publicId`, `width`, `height`; `400` when the file is not really a JPG, PNG or WEBP photo, whatever its name says; `401` without a valid token, `403` for other roles | untested (route unit-tested; live Postman run pending) |
+| POST | `/api/uploads/copy` | Admin: `super_admin`, `store_admin` + `products.manage` (owner, manager) | `copyImageController` | Body: `{ url }`, a public `http(s)` link of a photo. The photo service fetches it (this server never opens the link), makes it at most 2,400 px and keeps it in the store's own folder. For products that move in from another platform | `url`, `publicId`, `width`, `height`; `400` for anything that is not a public web address, `422` when this photo cannot be fetched, `503` when the photo service does not answer or is not set up | unit-tested with a stand-in for the photo service; refusals verified in CI (`verify move-in`) |
 
 ## P1: Navigation Builder
 
@@ -484,7 +486,7 @@ Read by the storefront web server (`apps/storefront/server`) to build page title
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
-| GET | `/api/seo/page` | Public. A signed-in owner gets their own store | `getSeoPageController` / SEO service | Query: `path` (required, starts with `/`, max 300) | `page`: found, movedTo, storeName, language, title, description, image, noindex, product. `movedTo` is where a short address such as `/sale` leads: the live collection, category or page of that name, else what the word means (`/products?sale=true`, `/products?sort=newest`, `/delivery`) | untested |
+| GET | `/api/seo/page` | Public. A signed-in owner gets their own store | `getSeoPageController` / SEO service | Query: `path` (required, starts with `/`, max 300) | `page`: found, movedTo, storeName, language, title, description, image, noindex, product, movedForGood. `movedTo` is where a short address such as `/sale` leads: the live collection, category or page of that name, else what the word means (`/products?sale=true`, `/products?sort=newest`, `/delivery`). A link in the form of the owner's old platform (`/product/x`, `/collections/y/products/x`, `/product-category/a/b`, `/shop`, `/my-account`) leads to our page of that name when it exists; `movedForGood` says that search engines may forget the old one (the store answers 301 instead of 302) | verified in CI (`verify move-in`) |
 | GET | `/api/seo/product-feed` | Public | `getProductFeedController` / SEO service | None | `storeName`, `currency`, `isOpen` and every live product with its sizes, prices and stock. The storefront web server turns it into `/products-google.xml` and `/products-meta.xml` | working |
 | GET | `/api/seo/sitemap` | Public | `getSitemapController` / SEO service | None | `entries`: path and updatedAt for public pages | untested |
 

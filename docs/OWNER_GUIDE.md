@@ -135,6 +135,19 @@ Open **Products → Products**.
 
 For many changes at once, use Excel or Google Sheets: **Add or change many with a spreadsheet**, at the end of the page. You see every change before anything is saved.
 
+### Bring everything from your old shop
+
+You have a shop at another shop platform already? You do not have to write your products again.
+
+1. In your old shop, open the list of products and press **Export**. Take all products, as CSV. We know the files of the two largest platforms.
+2. Here, open **Products → Products** and tap **Move in from another shop** at the end of the page. Choose the file.
+3. Look at what we found: how many products, one price, what has no place here, and which category each one goes to.
+4. Press **Bring … products here** and keep the page open. The photos are copied to your new shop too, so they stay when the old one closes.
+
+Does it stop, for example because the internet is gone? Choose the same file again: it goes on where it stopped. At the end you see each product, and what is different here. When you also bring [your own web address](#your-own-name-on-the-internet), the old links to your products lead to the new ones.
+
+Orders and customers do not come along. Export them in your old shop and keep the files. Close the old shop last.
+
 A lower price for some days only? Do not change the prices. Make a sale under **Products → Sales**: the old prices come back by themselves.
 
 ## How many do you have?

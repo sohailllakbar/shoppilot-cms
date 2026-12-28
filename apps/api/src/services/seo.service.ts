@@ -6,6 +6,7 @@ import { ProductModel } from "../models/product.model.js";
 import { ReviewModel } from "../models/review.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel } from "../models/store.model.js";
+import { oldShopPath } from "../utils/old-shop-path.js";
 import { currentPrice } from "../utils/salePrices.js";
 import { getFinder } from "./finder.service.js";
 import { getLiveSets } from "./offer.service.js";
@@ -15,6 +16,8 @@ export type SeoPage = {
   found: boolean;
   /** For a short address such as /sale: the page it leads to. Empty for every other address. */
   movedTo: string;
+  /** The old address can never mean anything else, so search engines may forget it. */
+  movedForGood: boolean;
   storeName: string;
   language: string;
   title: string;
@@ -134,6 +137,13 @@ const readShortAddress = async (path: string): Promise<string> => {
   return section ? `/${section}/${encodeURIComponent(slug)}` : usualWords.get(slug) ?? "";
 };
 
+/** A link in the form of the owner's old platform: the page of ours that has the same name. */
+const readOldAddress = async (path: string) => {
+  const { paths, isForGood } = oldShopPath(path);
+  for (const each of paths) if (await readContent(each)) return { movedTo: each, isForGood };
+  return null;
+};
+
 /** Whether a shopper finds something behind an address of the shop, such as "/collections/eid" or "/sale". */
 export const isKnownAddress = async (path: string) => (await readContent(path)) !== null || (await readShortAddress(path)) !== "";
 
@@ -148,11 +158,14 @@ export const getSeoPage = async (requestedPath: string): Promise<SeoPage> => {
   ]);
   const storeName = settings?.storeName?.trim() || "Store";
   // A new shop takes no orders while it is full of samples, and Google should not learn those.
-  const [movedTo, hasSamples] = await Promise.all([content ? "" : readShortAddress(path), settings?.isStoreActive === false ? ProductModel.exists({ isSample: true }) : null]);
+  const [shortAddress, oldAddress, hasSamples] = await Promise.all([content ? "" : readShortAddress(path), content ? null : readOldAddress(path), settings?.isStoreActive === false ? ProductModel.exists({ isSample: true }) : null]);
+
+  const movedTo = shortAddress || oldAddress?.movedTo || "";
 
   return {
     found: content !== null || movedTo !== "",
     movedTo,
+    movedForGood: !shortAddress && Boolean(oldAddress?.isForGood),
     storeName,
     language: settings?.language || "en",
     title: content?.title ? `${content.title} | ${storeName}` : content ? settings?.metaTitle?.trim() || storeName : `Page not found | ${storeName}`,

@@ -166,9 +166,9 @@ export const routes: RouteObject[] = [
               // "/sale" or "/eid", as people write in a banner: leads to the collection, category or page of
               // that name, and is a 404 when there is none.
               { path: "/:word", loader: shortAddressLoader, element: null },
-              // Anything else is a branded 404 inside the normal header/footer, never the router's
-              // developer error screen.
-              { path: "*", element: <CmsPageNotFound /> }
+              // Anything else can be a link of the owner's old platform, such as "/product/lawn-kurta". Without a
+              // page of that name it is a branded 404 inside the normal header/footer, like above.
+              { path: "*", loader: shortAddressLoader, element: null }
             ]
           }
         ]

@@ -264,9 +264,9 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
   // Always checked again, so a new version of the shop is seen at once.
   const cacheControl = "no-cache";
   if (!seo) return send(req, res, 200, contentTypes[".html"]!, page, cacheControl);
-  // Not for good: the owner may make a real page with this address tomorrow.
+  // A short address is not for good: the owner may make a real page with it tomorrow.
   if (seo.page.movedTo) {
-    res.writeHead(302, { Location: withQuery(seo.page.movedTo, query), "Cache-Control": cacheControl });
+    res.writeHead(seo.page.movedForGood ? 301 : 302, { Location: withQuery(seo.page.movedTo, query), "Cache-Control": seo.page.movedForGood ? "public, max-age=3600" : cacheControl });
     return res.end();
   }
   return send(req, res, seo.page.found ? 200 : 404, contentTypes[".html"]!, describePage(page, seo.page, site.origin, path, new URLSearchParams(query).get("variant")), cacheControl);

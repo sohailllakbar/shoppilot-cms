@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
@@ -9,6 +10,7 @@ import { useStoreType } from "../../lib/useStoreType";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { downloadCsv } from "../../lib/csv";
 import { loadCatalog } from "./loadCatalog";
+import { isOldShopFile } from "../move-in/oldShopFile";
 import { decodeFile, exampleCsv, productsToCsv, readProductFile, type FileRow } from "./productFile";
 
 const maxFileBytes = 5 * 1024 * 1024;
@@ -31,6 +33,7 @@ export default function ProductSpreadsheetPage() {
   const [busy, setBusy] = useState<"" | "download" | "example" | "read" | "save">("");
   const [error, setError] = useState("");
   const [fileName, setFileName] = useState("");
+  const [isFromOldShop, setIsFromOldShop] = useState(false);
   const [rows, setRows] = useState<FileRow[]>([]);
   const [useStock, setUseStock] = useState(false);
   const [outcomes, setOutcomes] = useState<Record<number, Outcome>>({});
@@ -86,6 +89,9 @@ export default function ProductSpreadsheetPage() {
       setFileName(file.name);
       if (file.size > maxFileBytes) throw new Error("This file is larger than 5 MB. Please split it into smaller files.");
       const text = decodeFile(await file.arrayBuffer());
+      const isForeign = isOldShopFile(text);
+      setIsFromOldShop(isForeign);
+      if (isForeign) return;
       const { products, categories } = await loadCatalog();
       const result = readProductFile(text, products, categories);
       if (result.fileProblem) throw new Error(result.fileProblem);
@@ -149,6 +155,7 @@ export default function ProductSpreadsheetPage() {
               />
             </label>
             {fileName ? <p className="mt-3 break-words text-sm text-zinc-400">{fileName}</p> : null}
+            {isFromOldShop ? <p role="status" className="mt-3 rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm leading-6 text-sky-100">This file comes from another shop platform. <Link href="/products/move-in" className="font-semibold text-strong underline underline-offset-4">Move in from another shop</Link> can read it, with all photos and sizes.</p> : null}
             {error ? <p role="alert" className="mt-3 rounded-xl border border-red-900/70 bg-red-950/40 px-4 py-3 text-sm leading-6 text-red-300">{error}</p> : null}
           </section>
 
