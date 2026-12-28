@@ -73,7 +73,7 @@ const run = async () => {
       try {
         await createOrder({ ...baseOrderInput, items: orderItems(product.id, product.name, 999) });
       } catch (error) {
-        oversellRejected = error instanceof Error && /available in stock/i.test(error.message);
+        oversellRejected = error instanceof Error && /left of|sold out/i.test(error.message);
       }
       assert(oversellRejected, "ordering more than available stock is rejected with a clear error");
 

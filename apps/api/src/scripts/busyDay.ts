@@ -197,7 +197,7 @@ const run = async () => {
       let isOpen = true;
       const looking = (async () => {
         const agent = new Agent({ keepAlive: true });
-        for (; isOpen; await sleep(1000)) for (const path of ["/api/orders?page=1&limit=20", "/api/orders/summary", "/api/analytics/kpis?range=30d"]) ownerWaits.push(await ask(agent, { port: place.apiPort, path, headers: asOwner }));
+        for (; isOpen; await sleep(1000)) for (const path of ["/api/orders?page=1&limit=20", "/api/orders/summary", "/api/analytics/kpis?range=last_30_days"]) ownerWaits.push(await ask(agent, { port: place.apiPort, path, headers: asOwner }));
       })();
       const { times, faults } = await crowd(shop, count, Number(seconds));
       isOpen = false;

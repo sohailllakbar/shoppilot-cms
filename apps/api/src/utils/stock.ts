@@ -17,6 +17,9 @@ export const didCrossLowStockThreshold = (stockBefore: number, quantity: number,
   return stockBefore > threshold && stockAfter <= threshold;
 };
 
+/** A shopper reads this at the worst moment, so it says plainly what is left. */
+export const notEnoughLeft = (name: string, left: number) => new ApiError(400, left > 0 ? `Only ${left} left of ${name}` : `Sorry, ${name} is sold out`);
+
 type ProductDocument = Product & { _id: Types.ObjectId };
 
 type ProductVariantSnapshot = {
@@ -80,7 +83,7 @@ export const reserveProductStock = async (
   const availableStock = getAvailableStock(product, variant);
 
   if (quantity > availableStock) {
-    throw new ApiError(400, `Only ${availableStock} items available in stock for ${product.name}`);
+    throw notEnoughLeft(product.name, availableStock);
   }
 
   if (variant) {

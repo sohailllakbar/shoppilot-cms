@@ -33,6 +33,12 @@ const needsChoice = (product: Product) =>
 
 export type FreeGift = { product: Types.ObjectId; name: string; image: string; sku: string; stock: number; category: string };
 
+/** The products that go into parcels for free at the moment. */
+export const readGiftProducts = async () => {
+  const gifts = await OfferModel.find({ ...runningNow(), kind: "gift" }).select("products").lean();
+  return gifts.flatMap(({ products }) => products.map(String));
+};
+
 /** What the offers do with these lines. Works it out from today's prices, never from what a browser says. */
 export const readBagOffers = async (lines: BagLine[]) => {
   const nothing = { savings: [] as Saving[], saved: 0, gift: null as FreeGift | null, hints: [] as object[], first: null as Offer | null };

@@ -76,6 +76,48 @@ describe("sharing public answers", () => {
     expect(await ask("/api/products")).not.toBe(before);
   });
 
+  it("keeps what has no stock in it when an order is placed", async () => {
+    const { ask } = await start();
+    const [settings, page] = [await ask("/api/settings"), await ask("/api/seo/page?path=/products/kurta")];
+    await ask("/api/checkout", { method: "POST" });
+    expect(await ask("/api/settings")).toBe(settings);
+    expect(await ask("/api/seo/page?path=/products/kurta")).not.toBe(page);
+  });
+
+  it("reads once for everybody who asks at the same moment", async () => {
+    const { ask, whileReading } = await start();
+    let open: () => void = () => undefined;
+    whileReading(() => new Promise<void>((resolve) => (open = resolve)));
+    const crowd = Array.from({ length: 20 }, () => ask("/api/products"));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    open();
+    expect(new Set(await Promise.all(crowd))).toEqual(new Set([1]));
+  });
+
+  it("does not let anybody wait for an answer from before a change", async () => {
+    const { ask, whileReading } = await start();
+    let open: () => void = () => undefined;
+    whileReading(() => new Promise<void>((resolve) => (open = resolve)));
+    const before = ask("/api/products");
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await ask("/api/checkout", { method: "POST" });
+    expect(await ask("/api/products")).toBe(2);
+    open();
+    expect(await before).toBe(1);
+    expect(await ask("/api/products")).toBe(2);
+  });
+
+  it("lets everybody ask for themselves when the first one gets an error", async () => {
+    const { ask, answerWith, whileReading } = await start();
+    let open: () => void = () => undefined;
+    whileReading(() => new Promise<void>((resolve) => (open = resolve)));
+    const crowd = Array.from({ length: 4 }, () => ask("/api/products"));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    answerWith(500);
+    open();
+    expect((await Promise.all(crowd)).sort()).toEqual([1, 2, 3, 4]);
+  });
+
   it("does not keep an answer that was read while something was saved, or an error", async () => {
     const { ask, answerWith, whileReading } = await start();
     whileReading(() => ask("/api/products/1", { method: "PATCH" }));

@@ -6,6 +6,7 @@ import { roundMoney } from "../utils/money.js";
 import { checkPersonalText, lineSignature, variantSignature } from "../utils/personal-text.js";
 import { assertOptionsChosen } from "../utils/product-options.js";
 import { currentPrice } from "../utils/salePrices.js";
+import { notEnoughLeft } from "../utils/stock.js";
 import type { AddCartItemInput, UpdateCartItemInput } from "../validations/cart.validation.js";
 
 type ProductDocument = Product & {
@@ -70,7 +71,7 @@ const readProduct = async (productId: string) => {
 
 const ensureStockAvailable = (availableStock: number, quantity: number, productName: string) => {
   if (quantity > availableStock) {
-    throw new ApiError(400, `Only ${availableStock} items available in stock for ${productName}`);
+    throw notEnoughLeft(productName, availableStock);
   }
 };
 

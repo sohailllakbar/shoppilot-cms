@@ -48,12 +48,12 @@ describe("a bag with engraved rings", () => {
 
   it("counts all lines of one size against the same pile", async () => {
     await put(2, size("7"), words("Ali"));
-    await expect(put(2, size("7"), words("Sana"))).rejects.toThrow("Only 3 items available");
+    await expect(put(2, size("7"), words("Sana"))).rejects.toThrow("Only 3 left of Silver ring");
     await put(1, size("7"), words("Sana"));
     // Another size has its own pile.
     await put(2, size("8"));
     const [ali, sana] = state.cart!.items as Array<{ optionSignature: string }>;
-    await expect(updateCartItemQuantity("shopper", id, { quantity: 2, optionSignature: sana!.optionSignature })).rejects.toThrow("Only 3 items available");
+    await expect(updateCartItemQuantity("shopper", id, { quantity: 2, optionSignature: sana!.optionSignature })).rejects.toThrow("Only 3 left of Silver ring");
     await updateCartItemQuantity("shopper", id, { quantity: 1, optionSignature: ali!.optionSignature });
     await updateCartItemQuantity("shopper", id, { quantity: 2, optionSignature: sana!.optionSignature });
     expect(lines().map(([quantity]) => quantity)).toEqual([1, 2, 2]);
