@@ -105,7 +105,7 @@ export default function ContactPage() {
             <TextField label={t("Phone (optional)")} type="tel" autoComplete="tel" value={form.phone} onChange={set("phone")} />
             <SelectField label={t("What is it about?")} value={form.category} onChange={set("category")} options={topics.map(([value, label]) => [value, t(label)] as const)} />
           </div>
-          <TextField label={t("Subject")} value={form.subject} onChange={set("subject")} minLength={2} missing={t("Please write a few words about your question.")} required />
+          <TextField label={t("Subject")} value={form.subject} onChange={set("subject")} minLength={3} missing={t("Please write a few words about your question.")} required />
           <TextField label={t("Your message")} value={form.message} onChange={set("message")} rows={7} minLength={10} maxLength={5000} missing={t("Please write your message.")} hint={t("About an order? Add its number. About a product? Add its name, size and colour.")} required />
           {success ? <Notice tone="good">{success}</Notice> : null}
           {error ? <Notice tone="bad">{error}</Notice> : null}

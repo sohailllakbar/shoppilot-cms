@@ -16,12 +16,13 @@ import { checkPersonalText, variantSignature } from "../utils/personal-text.js";
 import { assertOptionsChosen } from "../utils/product-options.js";
 import { currentPrice } from "../utils/salePrices.js";
 import { orderingClosedReason } from "../utils/store-open.js";
-import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD } from "../utils/stock.js";
+import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD, notEnoughLeft } from "../utils/stock.js";
+import { takeTurns } from "../utils/take-turns.js";
 import { forgetContact } from "./cart.service.js";
 import { rememberCostsLater } from "./costs.service.js";
 import { applyCouponToAmount } from "./coupon.service.js";
 import { planCredits, type PlannedCredit } from "./giftCard.service.js";
-import { firstOrderSaving, isFirstOrder, readBagOffers, type FreeGift } from "./offer.service.js";
+import { firstOrderSaving, isFirstOrder, readBagOffers, readGiftProducts, type FreeGift } from "./offer.service.js";
 import { creditsOfNewOrder, takeCredits } from "./orderCredits.service.js";
 import { readDeliveryRules } from "./shipping.service.js";
 import { quoteTax } from "./tax.service.js";
@@ -166,7 +167,7 @@ export const buildCheckoutItems = async (lines: BagLine[], session?: ClientSessi
     const availableStock = stock - (taken.get(pile) ?? 0);
 
     if (cartItem.quantity > availableStock) {
-      throw new ApiError(400, `Only ${stock} items available in stock for ${product.name}`);
+      throw notEnoughLeft(product.name, stock);
     }
     taken.set(pile, (taken.get(pile) ?? 0) + cartItem.quantity);
 
@@ -316,6 +317,16 @@ export const assertDeliveryAllowed = (totals: WithCredit, input: Pick<CheckoutIn
 
 type WhoAndWhere = Pick<CheckoutInput, "customerName" | "customerEmail" | "customerPhone" | "shippingAddress" | "city" | "deliveryNote" | "paymentMethod">;
 
+/**
+ * What others may want at the same moment: the same pieces, the same free gift, a code that is for so many
+ * people, and a gift card. Orders for the same things are written one after the other.
+ */
+export const wantedBy = async (products: string[], input: { couponCode?: string; giftCodes?: string[] }) => {
+  const { couponCode, giftCodes } = sortCodes(input);
+  const shop = getTenantContext()?.storeId ?? "";
+  return [...products, ...(products.length ? await readGiftProducts() : []), ...[couponCode, ...giftCodes].filter(Boolean).map((code) => `${shop} ${code}`)];
+};
+
 /** Writes the order, takes its pieces out of the stock and its money off the gift cards. Only inside a transaction, so all of it happens or nothing. */
 export const writeOrder = async (bought: CheckoutItem[], totals: WithCredit, input: WhoAndWhere, more: Partial<Order>, session: ClientSession) => {
   const items = [...bought, ...(totals.freeGift ? [freeItem(totals.freeGift)] : [])];
@@ -391,14 +402,16 @@ export const tellAboutLowStock = async (lowStock: LowStock[]) => {
 };
 
 export const completeCheckout = async (userId: string, input: CheckoutInput, { isGuest = false } = {}) => {
-  const ways = await assertCanOrder(isGuest);
+  const [ways, bag] = await Promise.all([assertCanOrder(isGuest), CartModel.findOne({ user: userId }).select("items.product").lean()]);
+  const things = await wantedBy((bag?.items ?? []).map(({ product }) => String(product)), input);
   const session = await mongoose.startSession();
 
   try {
-    let createdOrder = null;
+    // Written inside the transaction, so TypeScript would otherwise think that it stays null.
+    let createdOrder = null as Awaited<ReturnType<typeof writeOrder>>["order"] | null;
     let lowStock: LowStock[] = [];
 
-    await session.withTransaction(async () => {
+    const writeAll = async () => {
       const cart = await getCartOrFail(userId, session);
       const bought = await buildCheckoutItems(cart.items, session);
       const totals = await totalsWithCredit(bought, input, isGuest ? null : userId, undefined, session);
@@ -415,7 +428,8 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
       cart.totalItems = 0;
       forgetContact(cart);
       await cart.save({ session });
-    });
+    };
+    await takeTurns(things, () => session.withTransaction(writeAll));
 
     // Notifications are a side effect of a committed order, never a
     // precondition for one — fire them only after the transaction has

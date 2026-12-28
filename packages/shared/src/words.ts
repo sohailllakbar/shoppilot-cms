@@ -62,7 +62,7 @@ export const tn = (count: number, one: string, many: string, values?: Values): s
   return found ? fill(found, all, words.isRtl) : fill(count === 1 ? one : many, all, words?.isRtl ?? false);
 };
 
-/** A message that the API has already filled in, such as "Only 3 items available in stock for Silk scarf". */
+/** A message that the API has already filled in, such as "Only 3 left of Silk scarf". */
 export const tMessage = (message: string): string => {
   const words = readWords();
   if (!words || findWord(words.list, message)) return t(message);

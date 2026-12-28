@@ -6,6 +6,7 @@ import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
 import { phonePattern } from "../utils/phone-search.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD, releaseProductStock, reserveProductStock } from "../utils/stock.js";
+import { takeTurns } from "../utils/take-turns.js";
 import { cameBackBefore } from "./cameBack.service.js";
 import { rememberCostsLater } from "./costs.service.js";
 import { changeCouponUse } from "./coupon.service.js";
@@ -199,7 +200,7 @@ export const createOrder = async (input: CreateOrderInput) => {
     let createdOrder = null;
     const lowStockCrossings: Array<{ name: string; productId: Types.ObjectId; stockAfter: number }> = [];
 
-    await session.withTransaction(async () => {
+    const writeAll = async () => {
       // The database may run this more than once; only the last run counts.
       lowStockCrossings.length = 0;
       for (const item of summary.items) {
@@ -226,7 +227,8 @@ export const createOrder = async (input: CreateOrderInput) => {
       );
 
       createdOrder = order;
-    });
+    };
+    await takeTurns(summary.items.map((item) => item.product), () => session.withTransaction(writeAll));
 
     if (!createdOrder) {
       // Unreachable in practice — withTransaction only resolves after its

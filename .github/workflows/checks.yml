@@ -60,7 +60,8 @@ jobs:
       fail-fast: false
       matrix:
         # "fresh-start" does what docs/GOING_LIVE.md says, with nothing in the database.
-        check: [verify, fresh-start]
+        # "busy-day" sends hundreds of pretend shoppers at once. Its numbers are on the summary page of the run.
+        check: [verify, fresh-start, busy-day]
     env:
       MONGODB_URI: mongodb://127.0.0.1:27017/shoppilot-checks?replicaSet=rs0
       JWT_SECRET: only-for-this-throwaway-check
@@ -83,6 +84,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - if: matrix.check == 'fresh-start'
         run: pnpm build
+      - if: matrix.check == 'busy-day'
+        run: pnpm --filter @shoppilot/api --filter @shoppilot/storefront run build
       - run: pnpm --filter @shoppilot/api run ${{ matrix.check }}
 
   build:

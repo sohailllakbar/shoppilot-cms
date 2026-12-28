@@ -380,6 +380,15 @@ One good article in a month is better than ten thin ones. A **topic**, such as "
 - **Newsletter list** (**Customers → Newsletter list**): people who want your news. Press **Download the list**, and send your news with a mail program. If somebody asks you to stop, press **Take off**.
 - **The bell** at the top tells you about new orders, messages and reviews. Click on one, and you are in the right place.
 
+### Before a big day
+
+Hundreds of people at once are no problem: we tried it with 1,000 pretend shoppers. When 300 of them want the last 40 pieces, exactly 40 get one, and the others read "Sorry, … is sold out". What helps:
+
+- Count your pieces the day before, and correct them under **Products → Stock**. The shop sells exactly what is written there.
+- Order something with your own code, as a customer would. Then cancel the order, and the piece comes back.
+- Send your message in two parts, an hour apart. That is easier for the shop, and for you on WhatsApp.
+- Finish your work on products and pages before it starts.
+
 ## Gift cards and credit
 
 A gift card is money that can only be spent in your shop. Open **Products → Gift cards and credit**.

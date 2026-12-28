@@ -7,6 +7,7 @@ import { closedBarCookie, closedBarValue, firstPageAt } from "../src/lib/firstAn
 import { inLanguage, languageLinks, loadWords, readPageLanguage, type PageLanguage } from "../src/lib/language";
 import { resolveStoreSlugFromHost, shopOfPage, storeSlugHeaderName } from "../src/lib/store-slug";
 import { drawPage, fillPage, loadPages, translateAnswers, translateSeo } from "./draw";
+import { makeDrawnPages, markOf, withoutTrackers } from "./drawnPages";
 import { withQuery } from "../src/lib/shortAddress";
 import type { Drawing } from "../src/lib/storefront";
 import { describePage, pageInLanguage, noShopPage, sitemapXml, type SeoPage } from "./html";
@@ -50,7 +51,9 @@ const contentTypes: Record<string, string> = {
 };
 const isCompressible = (type: string) => /^text\/|json|javascript|xml/.test(type);
 
-type StaticFile = { body: Buffer; type: string; immutable: boolean; encoded: Map<string, Buffer> };
+/** Something that is sent more than once. It is made small once for each way a browser can read it. */
+type Ready = { body: Buffer; quality: number; encoded: Map<string, Buffer> };
+type StaticFile = Ready & { type: string; immutable: boolean };
 
 // Read once at start. Only these exact addresses are ever served from disk, so no address can reach
 // outside the folder, and the source maps stay private.
@@ -61,7 +64,7 @@ const readFolder = (folder: string) => {
     if (statSync(path).isDirectory()) readFolder(path);
     else if (extname(name) !== ".map") {
       const address = `/${relative(distFolder, path).split(sep).join("/")}`;
-      files.set(address, { body: readFileSync(path), type: contentTypes[extname(name).toLowerCase()] ?? "application/octet-stream", immutable: address.startsWith("/assets/"), encoded: new Map() });
+      files.set(address, { body: readFileSync(path), type: contentTypes[extname(name).toLowerCase()] ?? "application/octet-stream", immutable: address.startsWith("/assets/"), quality: 9, encoded: new Map() });
     }
   }
 };
@@ -91,13 +94,13 @@ const pickEncoding = (req: IncomingMessage, type: string) => {
   return !isCompressible(type) ? "" : /\bbr\b/.test(accepted) ? "br" : /\bgzip\b/.test(accepted) ? "gzip" : "";
 };
 
-const send = (req: IncomingMessage, res: ServerResponse, status: number, type: string, content: Buffer | string, cacheControl: string, file?: StaticFile) => {
+const send = (req: IncomingMessage, res: ServerResponse, status: number, type: string, content: Buffer | string, cacheControl: string, ready?: Ready) => {
   const encoding = pickEncoding(req, type);
   let body = typeof content === "string" ? Buffer.from(content) : content;
   if (encoding) {
-    const ready = file?.encoded.get(encoding) ?? encode(body, encoding, file ? 9 : 4);
-    file?.encoded.set(encoding, ready);
-    body = ready;
+    const small = ready?.encoded.get(encoding) ?? encode(body, encoding, ready?.quality ?? 4);
+    ready?.encoded.set(encoding, small);
+    body = small;
   }
   res.writeHead(status, {
     "Content-Type": type,
@@ -114,15 +117,16 @@ const send = (req: IncomingMessage, res: ServerResponse, status: number, type: s
 const cache = new Map<string, { value: unknown; readAt: number }>();
 const running = new Map<string, Promise<Answer | null>>();
 
-type Answer = { data: unknown; words?: Record<string, string> };
+type Answer = { data: unknown; words?: Record<string, string>; /** Another one as soon as anything in it is different. */ mark: string };
 
 /** Null when the API is down or says no: the shop must open anyway, only without what was asked. */
 const askApi = async (path: string, slug: string | null): Promise<Answer | null> => {
   try {
     const response = await fetch(`${apiUrl}${path}`, { headers: slug ? { [storeSlugHeaderName]: slug } : {}, signal: AbortSignal.timeout(apiTimeoutMs) });
     if (!response.ok) return null;
-    const { data, words } = (await response.json()) as Partial<Answer>;
-    return data ? { data, words } : null;
+    const text = await response.text();
+    const { data, words } = JSON.parse(text) as Partial<Answer>;
+    return data ? { data, words, mark: markOf(text) } : null;
   } catch (error) {
     console.error(`Could not read ${path} from the API:`, error instanceof Error ? error.message : error);
     return null;
@@ -140,7 +144,7 @@ const askOnce = (path: string, slug: string | null) => {
 const waitAtMost = async <TValue>(request: Promise<TValue>, patienceMs: number): Promise<TValue | null> => {
   let timer: NodeJS.Timeout | undefined;
   const giveUp = new Promise<null>((resolve) => {
-    timer = setTimeout(resolve, patienceMs, null);
+    timer = setTimeout(resolve, Math.max(0, patienceMs), null);
   });
   return Promise.race([request, giveUp]).finally(() => clearTimeout(timer));
 };
@@ -169,23 +173,23 @@ const readApi = async <TData>(path: string, slug: string | null, patienceMs = ap
  * and the shopper's browser asks for it itself.
  */
 const readFirstAnswers = async (page: NonNullable<ReturnType<typeof firstPageAt>>, slug: string | null, patienceMs: number, language: PageLanguage) => {
-  const answers: Record<string, unknown> = {};
-  const words: Record<string, string> = {};
+  const read = new Map<string, Answer>();
   const until = Date.now() + patienceMs;
   const ask = (paths: string[]) =>
     Promise.all(
       paths.map(async (path) => {
         const answer = await waitAtMost(askOnce(inLanguage(path, language), slug), until - Date.now());
-        if (!answer) return;
-        // A copy, because shoppers who ask at the same moment share the answer, and each page changes its own.
-        answers[path] = language.code === "en" ? answer.data : structuredClone(answer.data);
-        Object.assign(words, answer.words);
+        if (answer) read.set(path, answer);
       })
     );
   await ask(page.asks);
-  if (page.then) await ask(page.then(answers));
-  return { answers, words };
+  const later = page.then?.(Object.fromEntries([...read].map(([path, { data }]) => [path, data]))) ?? [];
+  await ask(later);
+  const needed = [...page.asks, ...later];
+  return { read, /** One mark for all of it. Empty when something did not come in time. */ mark: needed.every((path) => read.has(path)) ? needed.map((path) => read.get(path)!.mark).join() : "" };
 };
+
+const drawnPages = makeDrawnPages<Ready>();
 
 const drawFirstPage = (page: NonNullable<ReturnType<typeof firstPageAt>>, drawing: Drawing, address: string) => {
   const { answers } = drawing;
@@ -194,10 +198,10 @@ const drawFirstPage = (page: NonNullable<ReturnType<typeof firstPageAt>>, drawin
 };
 
 /** A shopper who closed the announcement bar does not get it again, until the owner changes it. */
-const forgetClosedBar = (answers: Record<string, unknown>, cookies = "") => {
-  const path = "/api/cms/announcement-bar";
-  const items = (answers[path] as { items?: Array<{ id: string }> } | undefined)?.items;
-  if (items?.length && cookies.split(/;\s*/).includes(`${closedBarCookie}=${closedBarValue(items)}`)) answers[path] = { settings: null, items: [] };
+const barPath = "/api/cms/announcement-bar";
+const isBarClosed = (bar: unknown, cookies = "") => {
+  const items = (bar as { items?: Array<{ id: string }> } | undefined)?.items;
+  return Boolean(items?.length && cookies.split(/;\s*/).includes(`${closedBarCookie}=${closedBarValue(items)}`));
 };
 
 /** Behind a proxy that handles https, the proxy says so. */
@@ -278,32 +282,44 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
   }
   const shown = language.prefix ? asked.path : path;
   const firstPage = path.length <= 300 ? firstPageAt(shown, query ? `?${query}` : "") : null;
-  const [seo, { answers, words: ownWords }, standard] = await Promise.all([
+  const [seo, { read, mark }, standard] = await Promise.all([
     path.length <= 300 ? readApi<{ page: SeoPage }>(inLanguage(`/api/seo/page?path=${encodeURIComponent(shown)}`, language), slug, patienceMs) : null,
-    firstPage ? readFirstAnswers(firstPage, slug, patienceMs, language) : { answers: {}, words: {} },
+    firstPage ? readFirstAnswers(firstPage, slug, patienceMs, language) : { read: new Map<string, Answer>(), mark: "" },
     loadWords(language)
   ]);
-  const words: Words | undefined = standard && { ...standard, list: Object.assign(Object.create(standard.list) as Words["list"], ownWords) };
-  const drawing: Drawing = { origin: site.origin, answers, language, words };
-  translateAnswers(drawing);
-  forgetClosedBar(answers, req.headers.cookie);
-  const isNamed = slug === resolveStoreSlugFromHost(site.host);
-  const filled = firstPage ? fillPage(indexHtml, answers, [...codeOf(firstPage.file), ...codeOf(`../../packages/shared/src/words/${language.code}.ts`)], await drawFirstPage(firstPage, drawing, req.url!), ownWords) : indexHtml;
-  const inItsLanguage = pageInLanguage(filled, language, language.first, words?.isRtl);
-  // The address does not say which shop this is, so the page does.
-  const page = isNamed ? inItsLanguage : inItsLanguage.replace(/<html lang="[^"]*"/, (start) => `${start} ${shopOfPage}="${slug}"`);
   // Always checked again, so a new version of the shop is seen at once.
   const cacheControl = "no-cache";
-  if (!seo) return send(req, res, 200, contentTypes[".html"]!, page, cacheControl);
   // A short address is not for good: the owner may make a real page with it tomorrow.
-  if (seo.page.movedTo) {
+  if (seo?.page.movedTo) {
     res.writeHead(seo.page.movedForGood ? 301 : 302, { Location: `${language.prefix}${withQuery(seo.page.movedTo, query)}`, "Cache-Control": seo.page.movedForGood ? "public, max-age=3600" : cacheControl });
     return res.end();
   }
-  return send(req, res, seo.page.found ? 200 : 404, contentTypes[".html"]!, describePage(page, translateSeo(seo.page, drawing), site.origin, path, new URLSearchParams(query).get("variant"), languageLinks(site.origin, shown, language)), cacheControl);
+
+  const address = withoutTrackers(req.url!);
+  const hasNoBar = isBarClosed(read.get(barPath)?.data, req.headers.cookie);
+  const makePage = async (): Promise<Ready> => {
+    // A copy, because shoppers who ask at the same moment share the answer, and each page changes its own.
+    const answers = Object.fromEntries([...read].map(([asked, { data }]) => [asked, language.code === "en" ? data : structuredClone(data)]));
+    const ownWords = Object.assign({}, ...[...read.values()].map((answer) => answer.words)) as Record<string, string>;
+    const words: Words | undefined = standard && { ...standard, list: Object.assign(Object.create(standard.list) as Words["list"], ownWords) };
+    const drawing: Drawing = { origin: site.origin, answers, language, words };
+    translateAnswers(drawing);
+    if (hasNoBar) answers[barPath] = { settings: null, items: [] };
+    const filled = firstPage ? fillPage(indexHtml, answers, [...codeOf(firstPage.file), ...codeOf(`../../packages/shared/src/words/${language.code}.ts`)], await drawFirstPage(firstPage, drawing, address), ownWords) : indexHtml;
+    const inItsLanguage = pageInLanguage(filled, language, language.first, words?.isRtl);
+    // The address does not say which shop this is, so the page does.
+    const isNamed = slug === resolveStoreSlugFromHost(site.host);
+    const page = isNamed ? inItsLanguage : inItsLanguage.replace(/<html lang="[^"]*"/, (start) => `${start} ${shopOfPage}="${slug}"`);
+    const described = seo ? describePage(page, translateSeo(seo.page, drawing), site.origin, path, new URLSearchParams(query).get("variant"), languageLinks(site.origin, shown, language)) : page;
+    return { body: Buffer.from(described), quality: 4, encoded: new Map() };
+  };
+  const page = seo && mark ? await drawnPages(`${site.origin} ${slug} ${address} ${hasNoBar}`, markOf(JSON.stringify([mark, seo.page, language])), makePage) : await makePage();
+  return send(req, res, seo?.page.found === false ? 404 : 200, contentTypes[".html"]!, page.body, cacheControl, page);
 };
 
-const server = createServer((req, res) => {
+// The same as in the API (src/server.ts): longer than the front server of a hosting company waits.
+const keepLineOpenMs = 65_000;
+const server = createServer({ keepAliveTimeout: keepLineOpenMs, headersTimeout: keepLineOpenMs + 1000 }, (req, res) => {
   handle(req, res).catch((error: unknown) => {
     console.error("Could not answer a request:", error);
     if (!res.headersSent) res.writeHead(500, { "Content-Type": contentTypes[".txt"] });
@@ -314,4 +330,4 @@ const server = createServer((req, res) => {
 // The store opens either way: a page that is not loaded yet is loaded when someone asks for it.
 void loadPages()
   .catch((error: unknown) => console.error("Could not load every page before the start:", error))
-  .finally(() => server.listen(port, () => console.log(`Storefront is running on port ${port}, using the API at ${apiUrl}`)));
+  .finally(() => server.listen({ port, backlog: 2048 }, () => console.log(`Storefront is running on port ${port}, using the API at ${apiUrl}`)));

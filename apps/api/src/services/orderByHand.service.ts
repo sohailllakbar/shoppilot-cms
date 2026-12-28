@@ -10,9 +10,10 @@ import { tierCan } from "../utils/permissions.js";
 import { ordersOfSomebody, personKey, splitAddress } from "../utils/person.js";
 import { comparablePhone, phonePattern } from "../utils/phone-search.js";
 import { escapeRegex } from "../utils/search.js";
+import { takeTurns } from "../utils/take-turns.js";
 import type { QuoteByHandInput, TakeByHandInput } from "../validations/orderByHand.validation.js";
 import { notTestOrderFilter } from "./analytics.service.js";
-import { assertDeliveryAllowed, buildCheckoutItems, tellAboutLowStock, totalsWithCredit, writeOrder, type BagLine, type ByHand } from "./checkout.service.js";
+import { assertDeliveryAllowed, buildCheckoutItems, tellAboutLowStock, totalsWithCredit, wantedBy, writeOrder, type BagLine, type ByHand } from "./checkout.service.js";
 import { rememberCostsLater } from "./costs.service.js";
 import { sendOrderConfirmation } from "./orderEmail.service.js";
 import { markOrderAsPaid } from "./payment.service.js";
@@ -80,10 +81,11 @@ export const takeOrderByHand = async (input: TakeByHandInput, { userId, staffTie
   if (isCounter ? input.paymentMethod === "cash_on_delivery" : !availablePaymentMethods(settings).includes(input.paymentMethod)) throw new ApiError(400, "Please choose another way to pay");
 
   const status = isCounter ? "delivered" : "confirmed";
+  const things = await wantedBy(input.items.map(({ product }) => product), input);
   const session = await mongoose.startSession();
   let written: Awaited<ReturnType<typeof writeOrder>> | null = null;
   try {
-    await session.withTransaction(async () => {
+    const writeAll = async () => {
       const bought = await buildCheckoutItems(linesOf(input), session);
       await assertRealProducts(bought.map(({ product }) => product));
       const totals = await totalsWithCredit(bought, moneyOf(input), null, byHandOf(input), session);
@@ -95,7 +97,8 @@ export const takeOrderByHand = async (input: TakeByHandInput, { userId, staffTie
         { customer: null, isGuest: true, source: input.from, takenBy: { user: new mongoose.Types.ObjectId(userId), name: staff?.name ?? "" }, ticket: input.ticket, status, statusHistory: [{ status, at: new Date() }], ...(person ? { person } : {}) } as Partial<Order>,
         session
       );
-    });
+    };
+    await takeTurns(things, () => session.withTransaction(writeAll));
   } catch (error) {
     // Two taps at the same moment: the other one was quicker, and may have taken the last piece for this very order.
     const twin = await findTicket();

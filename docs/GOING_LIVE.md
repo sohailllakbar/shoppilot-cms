@@ -17,7 +17,8 @@ You need about five accounts. Some of them cost money, so the owner of the shop 
 1. Make a cluster and a database user with a long password. Do not use the same database as on your own computer.
 2. Under **Network Access**, allow the addresses of your host. If the API cannot reach the database, this is nearly always why.
 3. Switch on backups. Orders and customers are only stored here.
-4. Copy the connection address. It becomes `MONGODB_URI`.
+4. Choose the same region for the database and the API, for example both in Mumbai. Every order asks the database many small questions, so a long way between them makes the checkout slow.
+5. Copy the connection address. It becomes `MONGODB_URI`.
 
 ## 2. Choose the addresses
 
@@ -93,6 +94,8 @@ The rest is the owner's work. Give them [the owner's guide](OWNER_GUIDE.md). The
 
 Go through [the checklist](PRODUCTION_CHECKLIST.md). The most important point: buy something yourself, on a real phone, and follow it to "delivered".
 
+Do you expect a lot of people on one day, for example because of an advert or a sale? Read [Busy days](BUSY_DAYS.md) first.
+
 ## A shop with its own name
 
 An owner can bring a name such as `noor.pk`, under **Settings → Web address**. They see there what to write at the company where they bought it. ShopPilot looks every ten minutes, and moves the shop when three things are true: the lines are right, the name belongs to this shop, and `https://noor.pk` opens.
@@ -161,4 +164,5 @@ If something is wrong, start the version from before again. The three apps can g
 | Orders fail, everything else works | The database is not a replica set (Atlas always is one) |
 | Photos cannot be uploaded | The three `CLOUDINARY_` settings |
 | No emails | The `SMTP_` settings. The dashboard also says so |
+| The checkout is slow, everything else is quick | The database is far away from the API (step 1) |
 | "Too many requests" for everybody at once | `TRUST_PROXY` is not set, so all visitors count as one |

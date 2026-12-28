@@ -79,7 +79,7 @@ const run = async () => {
       const [dressNow, scarfNow] = [await stockOf(dress!._id), await stockOf(scarf!._id)];
       same([dressNow.stock, dressNow.variants.map(({ stock }) => stock), scarfNow.stock], [9, [5, 4], 1], "the right size left the stock, once");
 
-      same((await send("POST", "", { ...hina, ticket: randomUUID() }, helper)).message, "Only 1 items available in stock for Scarf", "what is not there cannot be promised");
+      same((await send("POST", "", { ...hina, ticket: randomUUID() }, helper)).message, "Only 1 left of Scarf", "what is not there cannot be promised");
       same((await send("POST", "", { ...hina, items: [large], ticket: randomUUID(), expectedTotal: 3400 })).status, 409, "another total than the one told to the customer is said first");
       same((await send("POST", "", { ...hina, items: [large], ticket: randomUUID(), less: 100 }, helper)).status, 403, "a helper cannot give something off");
       same((await send("POST", "", { ...hina, items: [large], ticket: randomUUID() }, viewer)).status, 403, "somebody who may only look cannot write an order");
