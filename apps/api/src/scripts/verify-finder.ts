@@ -72,7 +72,8 @@ const run = async () => {
 
       const { data: routine } = await save({ title: "Find your routine", questions, result: "routine", steps: [{ label: "Treat", category: serums!.id }, { label: "Protect", category: creams!.id }] });
       same([routine.finder.steps.length, await find("0.0_1.0")], [2, ["Treat Glow Dry Dull skin", "Protect Rich Dry"]], "a routine has the best product for each step, in order");
-      await ProductModel.updateOne({ _id: glow!._id }, { stock: 0 });
+      // Through the API, as an owner does it: the answers that shoppers share for a minute have to be fresh at once.
+      same((await send("PATCH", `/api/products/${glow!.id}`, { stock: 0 }, ownerToken)).status, 200, "a product sells out");
       same(await find("0.0_1.0"), ["Protect Rich Dry"], "a step whose product is sold out is left out");
 
       await save({ title: "Find your routine", questions, isActive: false });
