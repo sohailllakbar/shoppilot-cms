@@ -1,5 +1,6 @@
 import type { RequestHandler } from "express";
 import { calculateCheckoutSummary, completeCheckout } from "../services/checkout.service.js";
+import { sayWhatWasBought } from "../middleware/public-cache.middleware.js";
 import { readShopper } from "../middleware/shopper.middleware.js";
 import { sendSuccess } from "../utils/api-response.js";
 
@@ -19,6 +20,7 @@ export const checkoutController: RequestHandler = async (req, res, next) => {
     const shopper = readShopper(req);
     const order = await completeCheckout(shopper.id, req.body, { isGuest: shopper.isGuest });
 
+    sayWhatWasBought(res, (order?.items ?? []).map((item) => item.product));
     sendSuccess(res, 201, "Checkout completed successfully", { order });
   } catch (error) {
     next(error);

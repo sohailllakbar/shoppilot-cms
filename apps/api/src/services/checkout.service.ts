@@ -407,7 +407,8 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
   const session = await mongoose.startSession();
 
   try {
-    let createdOrder = null;
+    // Written inside the transaction, so TypeScript would otherwise think that it stays null.
+    let createdOrder = null as Awaited<ReturnType<typeof writeOrder>>["order"] | null;
     let lowStock: LowStock[] = [];
 
     const writeAll = async () => {

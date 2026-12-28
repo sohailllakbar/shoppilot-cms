@@ -31,6 +31,8 @@ export type SeoPage = {
   /** Pages that are private or worthless in search results. */
   noindex: boolean;
   product: null | {
+    /** The API's memory finds the answers with a product by its id, when somebody orders it. */
+    id: string;
     name: string;
     sku: string;
     images: string[];
@@ -82,6 +84,7 @@ const readProduct = async (slug: string): Promise<Content | null> => {
     description: product.shortDescription || product.description,
     image: product.images[0] ?? "",
     product: {
+      id: String(product._id),
       name: product.name,
       sku: product.sku ?? "",
       images: product.images.slice(0, 5),

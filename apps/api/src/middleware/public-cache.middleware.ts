@@ -1,31 +1,42 @@
-import type { Request, RequestHandler } from "express";
+import type { Request, RequestHandler, Response } from "express";
 import { getTenantContext } from "../context/tenant-context.js";
 import { sendReadyJson, type ReadyJson } from "./compress-json.middleware.js";
 
-// What every shopper sees the same. Carts, orders, delivery, tax and staff pages are never kept.
+// What every shopper sees the same. Carts, orders, sums, tax and staff pages are never kept.
 const sharedPaths =
-  /^\/api\/(settings|navigation(\/active)?|categories(\/slug\/[^/]+)?|collections(\/slug\/[^/]+)?|products(\/filters|\/slug\/[^/]+)?|banners(\/active)?|page-sections(\/active)?|pages(\/slug\/[^/]+)?|articles(\/slug\/[^/]+)?|faqs(\/active)?|offers\/sets|finder(\/products)?|reviews\/(testimonials|product\/[^/]+)|seo\/(page|product-feed|sitemap)|cms\/announcement-bar|cms\/public\/.+)\/?$/;
+  /^\/api\/(settings|navigation(\/active)?|categories(\/slug\/[^/]+)?|collections(\/slug\/[^/]+)?|products(\/filters|\/slug\/[^/]+)?|banners(\/active)?|page-sections(\/active)?|pages(\/slug\/[^/]+)?|articles(\/slug\/[^/]+)?|faqs(\/active)?|offers\/sets|finder(\/products)?|reviews\/(testimonials|product\/[^/]+)|seo\/(page|product-feed|sitemap)|shipping\/zones\/active|cms\/announcement-bar|cms\/public\/.+)\/?$/;
 
 // Sent by shoppers all day, and change nothing that other shoppers see. Not checkout: an order lowers the stock.
-const privateWrites = /^\/api\/(auth|cart|wishlist|newsletter|contact|notifications|orders\/track|stock-requests|coupons\/validate|tax|uploads)(\/|$)/;
+const privateWrites = /^\/api\/(auth|cart|wishlist|newsletter|contact|notifications|orders\/track|stock-requests|coupons\/validate|checkout\/summary|gift-cards\/look|shipping\/(calculate|check-availability)|tax|uploads)(\/|$)/;
 
 // These change how many pieces are left, and nothing else that shoppers see.
 const stockWrites = /^\/api\/(checkout|orders)(\/|$)/;
-const hasNoStock = /^\/api\/(settings|navigation|categories|banners|pages|faqs|cms\/announcement-bar|reviews\/testimonials)(\/|$)/;
+const hasNoStock = /^\/api\/(settings|navigation|categories|banners|pages|articles|faqs|shipping|cms\/announcement-bar|reviews)(\/|$)/;
+// Their stock belongs to products whose ids are in the answer. The filters, for example, only show the sizes that are left.
+const namesItsProducts = /^\/api\/(products(\/slug\/.+)?|collections(\/slug\/.+)?|page-sections(\/active)?|seo\/page)\/?$/;
+const asksForStock = /[?&][^=&]*stock/i;
 
 const keepMs = 60 * 1000;
 const maxAnswers = 500;
 const maxCharacters = 300_000;
 
 // One for each cache, so changes that do not come from a request can clear them too.
-const forgetters = new Set<(storeId: string | null, onlyStock?: boolean) => void>();
+const forgetters = new Set<(storeId: string | null, isStillRight?: (answer: Answer) => boolean) => void>();
 
 /** For changes made by the server itself, such as a sale that starts at midnight. */
 export const forgetPublicAnswers = (storeId: string) => {
   for (const forget of forgetters) forget(storeId);
 };
 
-type Answer = { ready: ReadyJson; storeId: string | null; readAt: number; hasNoStock: boolean };
+type Answer = { ready: ReadyJson; storeId: string | null; readAt: number; stock: "none" | "of its products" | "of any product" };
+
+const stockIn = ({ path, originalUrl }: Request): Answer["stock"] =>
+  hasNoStock.test(path) ? "none" : namesItsProducts.test(path) && !asksForStock.test(originalUrl) ? "of its products" : "of any product";
+
+/** An order says what was bought, so that shoppers' lists without these products can stay in memory. */
+export const sayWhatWasBought = (res: Response, products: unknown[]) => {
+  res.locals.bought = products.map(String);
+};
 
 /**
  * Keeps public answers in memory for a minute, so shoppers do not wait for the database each time.
@@ -41,12 +52,12 @@ export const createPublicCache = (now: () => number = Date.now): RequestHandler 
   const reading = new Map<string, Array<(answer: Answer | null) => void>>();
   let changes = 0;
 
-  const forget = (storeId: string | null, onlyStock = false) => {
+  const forget = (storeId: string | null, isStillRight: (answer: Answer) => boolean = () => false) => {
     changes += 1;
     // Who asks from now on must not get an answer from before the change.
     reading.clear();
     for (const [key, answer] of answers) {
-      if ((!storeId || !answer.storeId || answer.storeId === storeId) && !(onlyStock && answer.hasNoStock)) answers.delete(key);
+      if ((!storeId || !answer.storeId || answer.storeId === storeId) && !isStillRight(answer)) answers.delete(key);
     }
   };
 
@@ -62,7 +73,11 @@ export const createPublicCache = (now: () => number = Date.now): RequestHandler 
       if (!privateWrites.test(req.path)) {
         res.json = (body: unknown) => {
           // A refused request changed nothing. One that broke half-way may have.
-          if (res.statusCode < 400 || res.statusCode >= 500) forget(getTenantContext()?.storeId ?? null, stockWrites.test(req.path));
+          if (res.statusCode < 400 || res.statusCode >= 500) {
+            const bought = res.locals.bought as string[] | undefined;
+            const staysTheSame = ({ stock, ready }: Answer) => stock === "none" || (stock === "of its products" && Boolean(bought?.length) && !bought!.some((id) => ready.text.includes(id)));
+            forget(getTenantContext()?.storeId ?? null, stockWrites.test(req.path) ? staysTheSame : undefined);
+          }
           return sendJson(body);
         };
       }
@@ -97,7 +112,7 @@ export const createPublicCache = (now: () => number = Date.now): RequestHandler 
         tellOthers(null);
         return sendJson(body);
       }
-      const answer = { ready: { text: JSON.stringify(body) }, storeId: getTenantContext()?.storeId ?? null, readAt: now(), hasNoStock: hasNoStock.test(req.path) };
+      const answer = { ready: { text: JSON.stringify(body) }, storeId: getTenantContext()?.storeId ?? null, readAt: now(), stock: stockIn(req) };
       // Something was saved while this was being read, so it may already be old.
       if (changes === changesBefore && answer.ready.text.length <= maxCharacters) {
         answers.delete(key);
