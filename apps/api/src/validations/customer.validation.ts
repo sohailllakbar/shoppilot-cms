@@ -13,7 +13,8 @@ export const listCustomersSchema = z.object({
 
 export const customerEmailSchema = z.object({
   params: z.object({
-    email: z.string().trim().email("Customer email must be valid").transform((email) => email.toLowerCase())
+    /** Or the digits of a phone, for somebody who never gave an email. See utils/person.ts. */
+    email: z.string().trim().toLowerCase().pipe(z.string().email("Customer email must be valid").or(z.string().regex(/^\d{7,10}$/, "Customer email must be valid")))
   })
 });
 

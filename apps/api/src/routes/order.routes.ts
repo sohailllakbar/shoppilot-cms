@@ -11,6 +11,7 @@ import {
   undoOrderPaymentController,
   updateOrderStatusController
 } from "../controllers/order.controller.js";
+import { findPeopleController, quoteByHandController, takeByHandController } from "../controllers/orderByHand.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { requirePermission } from "../middleware/permission.middleware.js";
 import { rateLimit } from "../middleware/security.middleware.js";
@@ -25,6 +26,7 @@ import {
   trackOrderSchema,
   updateOrderStatusSchema
 } from "../validations/order.validation.js";
+import { findPeopleSchema, quoteByHandSchema, takeByHandSchema } from "../validations/orderByHand.validation.js";
 
 const adminOnly = [authenticate, authorizeRoles("super_admin", "store_admin")];
 // RBAC Phase 2's first enforcement target (see the "Staff Permission Tiers"
@@ -44,6 +46,10 @@ orderRoutes.post("/track/return", rateLimit({ limit: 10, windowMs: 10 * 60 * 100
 orderRoutes.post("/", ...canManage, validate(createOrderSchema), createOrderController);
 orderRoutes.get("/", ...canView, validate(listOrdersSchema), listOrdersController);
 orderRoutes.get("/summary", ...canView, orderSummaryController);
+// Orders that somebody in the shop writes down. The server works out every amount, so everybody who packs may do it.
+orderRoutes.get("/by-hand/people", ...canUpdateStatus, validate(findPeopleSchema), findPeopleController);
+orderRoutes.post("/by-hand/quote", ...canUpdateStatus, validate(quoteByHandSchema), quoteByHandController);
+orderRoutes.post("/by-hand", ...canUpdateStatus, validate(takeByHandSchema), takeByHandController);
 orderRoutes.get("/:id", ...canView, validate(getOrderByIdSchema), getOrderController);
 orderRoutes.patch(
   "/:id/status",

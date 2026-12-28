@@ -189,6 +189,9 @@ GET    /api/orders/:id                                            viewer staff m
 PATCH  /api/orders/:id/mark-paid                                  manager owner
 PATCH  /api/orders/:id/status                                     staff manager owner
 PATCH  /api/orders/:id/undo-payment                               manager owner
+POST   /api/orders/by-hand                                        staff manager owner
+GET    /api/orders/by-hand/people                                 staff manager owner
+POST   /api/orders/by-hand/quote                                  staff manager owner
 GET    /api/orders/summary                                        viewer staff manager owner
 POST   /api/orders/track                                          everybody
 POST   /api/orders/track/return                                   everybody

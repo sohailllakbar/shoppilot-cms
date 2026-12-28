@@ -97,7 +97,7 @@ const orderLine = (item: OrderEmailDetails["items"][number]) => ({
   options: (item.selectedOptions ?? []).map((option) => `${option.optionLabel.replace(/^(select|choose)\s+/i, "")}: ${option.valueLabel}`).join(", ")
 });
 
-const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card" };
+const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card", cash: "Cash" };
 
 /** For the shopper, or for the person who packs it. */
 const giftHtml = (gift: OrderEmailDetails["gift"], intro: { wrapped: string; plain: string }) =>

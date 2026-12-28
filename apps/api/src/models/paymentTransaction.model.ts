@@ -16,7 +16,7 @@ const paymentTransactionSchema = new Schema(
     customerId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     userId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     customerName: { type: String, required: true, trim: true, minlength: 2 },
-    customerEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
+    customerEmail: { type: String, default: "", lowercase: true, trim: true, index: true },
     customerPhone: { type: String, default: "", trim: true, index: true },
     amount: { type: Number, required: true, min: 0 },
     currency: { type: String, default: "PKR", trim: true },

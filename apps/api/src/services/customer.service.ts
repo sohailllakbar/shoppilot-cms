@@ -10,6 +10,7 @@ import { UserModel } from "../models/user.model.js";
 import { WishlistModel } from "../models/wishlist.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { roundMoney } from "../utils/money.js";
+import { isEmailKey, ordersOfPerson, ordersOfSomebody, personKey } from "../utils/person.js";
 import { phonePattern } from "../utils/phone-search.js";
 import type { CustomerMeQuery, ListCustomersQuery, UpdateCustomerInput } from "../validations/customer.validation.js";
 import { keptPart, notTestOrderFilter } from "./analytics.service.js";
@@ -18,7 +19,7 @@ const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** Somebody who bought here or has an account. The email is what makes two orders the same person. */
+/** Somebody who bought here or has an account. The email is what makes two orders the same person, or the phone of somebody who gave none. */
 type Person = {
   _id: string;
   name: string | null;
@@ -42,11 +43,11 @@ const countIf = (condition: object) => ({ $sum: { $cond: [condition, 1, 0] } });
  * Money counts as in the reports: delivered, and not given back.
  */
 const people = (email?: string): PipelineStage[] => [
-  { $match: { ...notTestOrderFilter, ...(email ? { customerEmail: email } : {}) } },
+  { $match: { ...notTestOrderFilter, ...(email ? ordersOfPerson(email) : ordersOfSomebody) } },
   { $sort: { createdAt: 1 } },
   {
     $group: {
-      _id: "$customerEmail",
+      _id: personKey,
       name: { $last: "$customerName" },
       phone: { $last: "$customerPhone" },
       lastOrderAt: { $last: "$createdAt" },
@@ -81,7 +82,9 @@ const sorted = { recent: { seenAt: -1 }, spent: { spent: -1 }, orders: { orders:
 
 type Profile = { phone?: string; tags?: string[] } | null | undefined;
 const describePerson = (person: Person, profile: Profile) => ({
-  email: person._id,
+  /** For the address of their page. */
+  key: person._id,
+  email: isEmailKey(person._id) ? person._id : "",
   name: person.name || person._id,
   // What the owner typed is newer than what stood on an order.
   phone: profile?.phone || person.phone || "",
@@ -137,16 +140,25 @@ export const listCustomers = async (query: ListCustomersQuery) => {
 
 const mostOrders = 50;
 
+/** An invoice only knows the phone of somebody whose earlier order had an email. */
+const findPerson = async (address: string) => {
+  const key = normalizeEmail(address);
+  if (isEmailKey(key) || (await OrderModel.exists({ person: key }))) return key;
+  const order = await OrderModel.findOne({ customerPhone: phonePattern(key)! }).sort({ createdAt: -1 }).select("customerEmail person").lean();
+  return order?.person || order?.customerEmail || key;
+};
+
 /** Everything the shop knows about one person. */
 export const getCustomerByEmail = async (address: string) => {
-  const email = normalizeEmail(address);
+  const email = await findPerson(address);
+  const isEmail = isEmailKey(email);
   const [[person], profile, orders, returns, reviews, messages] = await Promise.all([
     OrderModel.aggregate<Person>(people(email)),
     CustomerProfileModel.findOne({ email }).select("phone tags internalNotes").lean(),
-    OrderModel.find({ ...notTestOrderFilter, customerEmail: email }).sort({ createdAt: -1 }).limit(mostOrders).lean(),
-    ReturnRequestModel.find({ customerEmail: email }).sort({ createdAt: -1 }).limit(10).select("requestNumber requestType requestStatus refundStatus returnStatus approvedRefundAmount createdAt").lean(),
-    ReviewModel.find({ customerEmail: email }).sort({ createdAt: -1 }).limit(10).select("rating title comment status createdAt").lean(),
-    ContactMessageModel.find({ email }).sort({ createdAt: -1 }).limit(10).select("subject message status createdAt").lean()
+    OrderModel.find({ ...notTestOrderFilter, ...ordersOfPerson(email) }).sort({ createdAt: -1 }).limit(mostOrders).lean(),
+    ReturnRequestModel.find(isEmail ? { customerEmail: email } : { customerPhone: phonePattern(email)! }).sort({ createdAt: -1 }).limit(10).select("requestNumber requestType requestStatus refundStatus returnStatus approvedRefundAmount createdAt").lean(),
+    isEmail ? ReviewModel.find({ customerEmail: email }).sort({ createdAt: -1 }).limit(10).select("rating title comment status createdAt").lean() : [],
+    ContactMessageModel.find(isEmail ? { email } : { phone: phonePattern(email)! }).sort({ createdAt: -1 }).limit(10).select("subject message status createdAt").lean()
   ]);
   if (!person) throw new ApiError(404, "Customer not found");
 
@@ -183,9 +195,9 @@ export const getAuthenticatedCustomerAccount = async (userId: string, query: Cus
 
 /** The shop's own notes about a person, and whether their account may sign in. */
 export const updateCustomer = async (address: string, input: UpdateCustomerInput, adminId: string) => {
-  const email = normalizeEmail(address);
+  const email = await findPerson(address);
   const account = await UserModel.findOne({ email, role: "customer" });
-  if (!account && !(await OrderModel.exists({ customerEmail: email }))) throw new ApiError(404, "Customer not found");
+  if (!account && !(await OrderModel.exists(ordersOfPerson(email)))) throw new ApiError(404, "Customer not found");
   if (input.isBlocked !== undefined) {
     if (!account) throw new ApiError(400, "This person buys without an account, so there is no sign-in to block");
     account.isActive = !input.isBlocked;

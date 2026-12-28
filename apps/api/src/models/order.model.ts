@@ -12,7 +12,8 @@ export const orderStatuses = [
 
 export const paymentStatuses = ["unpaid", "paid", "failed", "refunded"] as const;
 
-export const paymentMethods = ["cash_on_delivery", "bank_transfer", "card"] as const;
+/** "cash" is for the counter of the shop. The store never offers it. */
+export const paymentMethods = ["cash_on_delivery", "bank_transfer", "card", "cash"] as const;
 
 /**
  * "test" is never set by checkout — nothing creates it yet, deliberately.
@@ -22,8 +23,10 @@ export const paymentMethods = ["cash_on_delivery", "bank_transfer", "card"] as c
  * follow-up (a "mark as test" admin action, or having the verify-*.ts
  * scripts tag their own throwaway orders) can start actually setting it
  * without this field or the analytics filter needing to change.
+ *
+ * The others are orders that somebody in the shop wrote down (services/orderByHand.service.ts).
  */
-export const orderSources = ["storefront", "test"] as const;
+export const orderSources = ["storefront", "whatsapp", "phone", "social", "counter", "test"] as const;
 
 const selectedOptionSchema = new Schema(
   {
@@ -120,22 +123,32 @@ const orderSchema = new Schema(
       required: true,
       trim: true
     },
+    /** Empty for an order by phone, when nobody gave one. Then `person` says who it is. */
     customerEmail: {
       type: String,
-      required: true,
+      default: "",
       lowercase: true,
       trim: true,
       index: true
     },
+    /** See utils/person.ts. Only on orders without an email. */
+    person: { type: String },
+    /** Empty only for a sale at the counter. */
     customerPhone: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
       index: true
     },
     shippingAddress: {
       type: String,
-      required: true,
+      default: "",
+      trim: true
+    },
+    /** Also the last part of the address. By itself for the courier's file. Empty on older orders. */
+    city: {
+      type: String,
+      default: "",
       trim: true
     },
     /** What the shopper wrote for the courier, such as a landmark. */
@@ -248,7 +261,14 @@ const orderSchema = new Schema(
       default: "storefront",
       required: true,
       index: true
-    }
+    },
+    /** Who in the shop wrote it down. */
+    takenBy: {
+      type: new Schema({ user: { type: Schema.Types.ObjectId, ref: "User", required: true }, name: { type: String, default: "" } }, { _id: false }),
+      default: null
+    },
+    /** Made by the page for an order by hand: the same one twice is the same order. */
+    ticket: { type: String }
   },
   {
     timestamps: true
@@ -270,6 +290,8 @@ orderSchema.index({ status: 1, createdAt: -1 });
 // dashboard/analytics access patterns directly.
 orderSchema.index({ storeId: 1, status: 1, createdAt: -1 });
 orderSchema.index({ storeId: 1, createdAt: -1 });
+orderSchema.index({ storeId: 1, ticket: 1 }, { unique: true, partialFilterExpression: { ticket: { $type: "string" } } });
+orderSchema.index({ storeId: 1, person: 1 }, { partialFilterExpression: { person: { $type: "string" } } });
 
 orderSchema.plugin(tenantScopePlugin);
 

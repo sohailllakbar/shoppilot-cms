@@ -2136,6 +2136,171 @@
           "response": []
         },
         {
+          "name": "Order By Hand: What It Costs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"from\": \"whatsapp\",\n  \"items\": [\n    {\n      \"product\": \"{{product_id}}\",\n      \"quantity\": 1,\n      \"selectedOptions\": []\n    }\n  ],\n  \"paymentMethod\": \"cash_on_delivery\",\n  \"customerName\": \"Test Customer\",\n  \"customerPhone\": \"0300 0000000\",\n  \"shippingAddress\": \"House 5, Street 2\",\n  \"city\": \"Lahore\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/orders/by-hand/quote",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "by-hand",
+                "quote"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Order By Hand: Write It Down",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
+                  "const json = pm.response.json();",
+                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
+                  "const savedValue = json.data && (json.data._id || json.data.id || json.data.order?._id || json.data.orders?.[0]?._id || json.data[0]?._id);",
+                  "if (savedValue) pm.environment.set('order_id', savedValue);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ticket\": \"{{$guid}}\",\n  \"from\": \"whatsapp\",\n  \"items\": [\n    {\n      \"product\": \"{{product_id}}\",\n      \"quantity\": 1,\n      \"selectedOptions\": []\n    }\n  ],\n  \"paymentMethod\": \"cash_on_delivery\",\n  \"customerName\": \"Test Customer\",\n  \"customerPhone\": \"0300 0000000\",\n  \"shippingAddress\": \"House 5, Street 2\",\n  \"city\": \"Lahore\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/orders/by-hand",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "by-hand"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Find Somebody Who Ordered Before",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Success flag is true', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/orders/by-hand/people?search=0300",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "by-hand",
+                "people"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "0300"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "List Orders",
           "event": [
             {

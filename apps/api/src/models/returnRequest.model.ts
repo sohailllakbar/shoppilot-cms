@@ -49,7 +49,7 @@ const returnRequestSchema = new Schema(
     customerId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     userId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     customerName: { type: String, required: true, trim: true },
-    customerEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
+    customerEmail: { type: String, default: "", lowercase: true, trim: true, index: true },
     customerPhone: { type: String, default: "", trim: true, index: true },
     requestType: { type: String, enum: returnRequestTypes, required: true, index: true },
     reason: { type: String, enum: returnReasons, required: true, index: true },

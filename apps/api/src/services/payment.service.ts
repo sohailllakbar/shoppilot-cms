@@ -409,7 +409,8 @@ const orderPageSource = "order_page";
 const paymentDetailsByOrderMethod = {
   cash_on_delivery: { paymentMethod: "cod", paymentProvider: "cod" },
   bank_transfer: { paymentMethod: "bank_transfer", paymentProvider: "bank" },
-  card: { paymentMethod: "card", paymentProvider: "manual" }
+  card: { paymentMethod: "card", paymentProvider: "manual" },
+  cash: { paymentMethod: "cash", paymentProvider: "manual" }
 } as const;
 
 /**

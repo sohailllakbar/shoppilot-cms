@@ -25,7 +25,7 @@ const selectedOptionSchema = z.object({
 
 const optionSignatureSchema = z.string().trim().max(1000).optional();
 
-const cartItemSchema = z.object({
+export const cartItemSchema = z.object({
   product: productIdSchema,
   quantity: quantitySchema,
   selectedOptions: z.array(selectedOptionSchema).max(12).optional().default([]),

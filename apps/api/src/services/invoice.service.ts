@@ -104,7 +104,7 @@ export const createInvoice = async (input: CreateInvoiceInput, userId: string) =
   return invoice;
 };
 
-const invoicePaymentMethodOf = { cash_on_delivery: "cod", bank_transfer: "bank_transfer", card: "card" } as const;
+const invoicePaymentMethodOf = { cash_on_delivery: "cod", bank_transfer: "bank_transfer", card: "card", cash: "cash" } as const;
 
 /** An invoice that says exactly what the order says. */
 export const invoiceInputFromOrder = (order: Order, { currency, received }: { currency: string; received: number }): CreateInvoiceInput => {

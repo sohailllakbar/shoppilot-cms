@@ -51,8 +51,9 @@ const loadSender = async (order: ConfirmableOrder) => {
   };
 };
 
-const deliver = (to: string, supportEmail: string, content: { subject: string; html: string; text: string }) =>
-  sendEmail({ to, ...(supportEmail ? { replyTo: supportEmail } : {}), ...content });
+/** Somebody who ordered by phone may have given no email. */
+const deliver = async (to: string, supportEmail: string, content: { subject: string; html: string; text: string }) =>
+  to !== "" && sendEmail({ to, ...(supportEmail ? { replyTo: supportEmail } : {}), ...content });
 
 /** Emails the shopper a copy of an order that has already been saved. Returns false when it could not be sent. */
 export const sendOrderConfirmation = async (order: ConfirmableOrder) => {

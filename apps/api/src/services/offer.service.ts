@@ -86,16 +86,17 @@ export const readBagOffers = async (lines: BagLine[]) => {
 /** How much a first order costs less. Never more than there is to pay. */
 export const firstOrderSaving = ({ percent, amount }: Pick<Offer, "percent" | "amount">, toPay: number) => roundMoney(percent ? toPay - reducedPrice(toPay, percent) : Math.min(amount ?? 0, toPay));
 
-export type Shopper = { email?: string; phone?: string; userId?: string | null };
-const isKnown = ({ email, phone }: Shopper) => Boolean(email?.includes("@") && comparablePhone(phone ?? "").length >= 7);
+export type Shopper = { email?: string; phone?: string; userId?: string | null; /** Written down in the shop: there the phone is enough. */ isByHand?: boolean };
+const isKnown = ({ email, phone, isByHand }: Shopper) => comparablePhone(phone ?? "").length >= 7 && (isByHand || Boolean(email?.includes("@")));
 
 /** "ask" while nobody knows who orders, "yes" for somebody who never ordered here, otherwise "no". Cancelled orders do not count. */
 export const isFirstOrder = async (shopper: Shopper): Promise<"ask" | "yes" | "no"> => {
   if (!isKnown(shopper)) return "ask";
   const phone = phonePattern(shopper.phone!.replace(/[^\d+\s().-]/g, ""));
+  const email = shopper.email?.trim().toLowerCase();
   const before = await OrderModel.exists({
     status: { $ne: "cancelled" },
-    $or: [{ customerEmail: shopper.email!.trim().toLowerCase() }, ...(shopper.userId ? [{ customer: shopper.userId }] : []), ...(phone ? [{ customerPhone: phone }] : [])]
+    $or: [...(email ? [{ customerEmail: email }] : []), ...(shopper.userId ? [{ customer: shopper.userId }] : []), ...(phone ? [{ customerPhone: phone }] : [])]
   });
   return before ? "no" : "yes";
 };
