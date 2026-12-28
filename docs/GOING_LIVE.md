@@ -90,6 +90,22 @@ The rest is the owner's work. Give them [the owner's guide](OWNER_GUIDE.md). The
 
 Go through [the checklist](PRODUCTION_CHECKLIST.md). The most important point: buy something yourself, on a real phone, and follow it to "delivered".
 
+## A copy of a shop
+
+On the page of a shop, **Take a copy** gives you the whole shop in one file: products, pages, design, settings, orders, customers and the people who run it. Take one before you delete a shop, and before a big change.
+
+**Client stores → Open a copy** makes a shop from such a file:
+
+- **Everything** brings a shop back, or moves it to another server. It can have its old address again when the old shop is gone.
+- **Only the shop, for another client** leaves out the orders, the customers, the people, the logo, the phone and the bank accounts. Add the new owner on its page, and read its pages once: a text can still name the old shop.
+
+Good to know:
+
+- The file holds personal data. Keep it like the keys of the shop.
+- Passwords are in it only in a locked form, and only a server with the same `JWT_SECRET` can use them. On another server, people choose new ones.
+- Photos stay in your photo storage. The file holds their addresses, so keep that storage.
+- It does not replace the backups of the database (step 1). Those run by themselves, for all shops.
+
 ## Updates
 
 1. Read what changed, and let the checks on GitHub turn green.

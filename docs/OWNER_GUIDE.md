@@ -133,6 +133,8 @@ Open **Products → Products**.
 - The switch takes a product out of the store, and brings it back.
 - Tick several products. A bar appears at the bottom: hide them, change their prices by a percentage, move them to another category, or delete them.
 
+For many changes at once, use Excel or Google Sheets: **Add or change many with a spreadsheet**, at the end of the page. You see every change before anything is saved.
+
 A lower price for some days only? Do not change the prices. Make a sale under **Products → Sales**: the old prices come back by themselves.
 
 ## How many do you have?
@@ -228,6 +230,14 @@ Your sales become smaller by the money you gave back. You do not have to count a
 - **"I have paid."** Somebody who pays by transfer writes the number of the transfer on the page of the order. You see it on the **Dashboard**, and at the top of that order: how much, to which account, and the number. Look in your account, then press **The money is here** or **It is not there**. They read your answer on the same page, and in an email. Nobody has to send pictures by WhatsApp. If somebody writes a number that was already used for another order, the page warns you.
 - **Payments** (**Orders → Payments**): money that came in, and money you gave back. **To check** is for bank transfers: look in your bank account first, then press **The money is here**.
 - **Invoices** (**Orders → Invoices**): you make an invoice on the page of an order. Press **Print or save as PDF** to print it or to send it. When the order is paid, the invoice is paid too.
+
+## Take everything along
+
+**Settings → Your data as files** gives you your orders, customers, products and newsletter list, as files for Excel or Google Sheets.
+
+- For your accountant: choose **Last month**, or the days you need. Each order is one line, with the money that came in and what you gave back.
+- To see what sells: choose one line for each **Product in an order**.
+- Only owners and managers can do this. The files hold the names and phones of real people, so do not leave them lying around.
 
 ## Your customers
 

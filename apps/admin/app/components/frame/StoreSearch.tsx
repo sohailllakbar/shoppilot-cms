@@ -34,7 +34,7 @@ export function StoreSearch({ menu }: { menu: MenuEntry[] }) {
   const typed = words.trim().toLowerCase();
   // Until the answer is here, `data` is still the one for the word before.
   const found = data?.query.toLowerCase() === typed ? data : undefined;
-  const pages = typed.length > 1 ? menu.flatMap((entry) => ("links" in entry ? entry.links : [entry])).filter(({ label }) => label.toLowerCase().includes(typed)) : [];
+  const pages = typed.length > 1 ? menu.flatMap((entry) => ("links" in entry ? entry.links : [entry])).filter(({ label, words: other }) => `${label} ${other ?? ""}`.toLowerCase().includes(typed)) : [];
   const groups: Array<[title: string, rows: Row[]]> = [
     ["Pages", pages.slice(0, 4).map(({ href, label }) => ({ href, title: label, text: "" }))],
     ["Products", (found?.products ?? []).map(({ id, name, image, stock }) => ({ href: `/products/${id}`, title: name, text: stock > 0 ? `${stock} in stock` : "Sold out", image }))],

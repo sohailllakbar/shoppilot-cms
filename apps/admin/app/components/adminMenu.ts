@@ -40,7 +40,7 @@ import {
 import type { ComponentType } from "react";
 import type { AuthUser } from "../lib/auth";
 
-export type MenuLink = { label: string; href: string; icon: ComponentType<{ className?: string }>; staff?: true; owner?: true; manager?: true };
+export type MenuLink = { label: string; href: string; icon: ComponentType<{ className?: string }>; staff?: true; owner?: true; manager?: true; /** What people may call it, for the search. */ words?: string };
 export type MenuGroup = { id: string; label: string; icon: ComponentType<{ className?: string }>; links: MenuLink[] };
 export type MenuEntry = MenuLink | MenuGroup;
 
@@ -56,10 +56,10 @@ const storeMenu: MenuEntry[] = [
     icon: ShoppingBag,
     links: [
       { label: "Orders", href: "/orders", icon: ShoppingBag, staff: true },
-      { label: "Courier", href: "/courier", icon: Bike, staff: true },
-      { label: "Bags left behind", href: "/left-bags", icon: ShoppingBasket },
-      { label: "Returns", href: "/returns", icon: RotateCcw, staff: true },
-      { label: "Payments", href: "/payments", icon: CreditCard, staff: true },
+      { label: "Courier", href: "/courier", icon: Bike, words: "shipping parcel", staff: true },
+      { label: "Bags left behind", href: "/left-bags", icon: ShoppingBasket, words: "abandoned cart basket" },
+      { label: "Returns", href: "/returns", icon: RotateCcw, words: "refund exchange", staff: true },
+      { label: "Payments", href: "/payments", icon: CreditCard, words: "money bank paid", staff: true },
       { label: "Invoices", href: "/invoices", icon: Receipt, staff: true }
     ]
   },
@@ -68,13 +68,13 @@ const storeMenu: MenuEntry[] = [
     label: "Products",
     icon: Package,
     links: [
-      { label: "Products", href: "/products", icon: Package },
+      { label: "Products", href: "/products", icon: Package, words: "items add" },
       { label: "Categories", href: "/categories", icon: FolderTree },
       { label: "Collections", href: "/collections", icon: Images },
-      { label: "Stock", href: "/inventory", icon: Boxes },
-      { label: "Sales", href: "/sales", icon: BadgePercent },
-      { label: "Offers", href: "/offers", icon: Gift },
-      { label: "Coupons", href: "/coupons", icon: Tag }
+      { label: "Stock", href: "/inventory", icon: Boxes, words: "inventory quantity" },
+      { label: "Sales", href: "/sales", icon: BadgePercent, words: "discount" },
+      { label: "Offers", href: "/offers", icon: Gift, words: "discount bundle free gift" },
+      { label: "Coupons", href: "/coupons", icon: Tag, words: "discount code voucher" }
     ]
   },
   {
@@ -83,11 +83,11 @@ const storeMenu: MenuEntry[] = [
     icon: Users,
     links: [
       { label: "Customers", href: "/customers", icon: Users },
-      { label: "Messages", href: "/contact", icon: MessageCircle, staff: true },
-      { label: "Messages of the day", href: "/day-messages", icon: Send },
+      { label: "Messages", href: "/contact", icon: MessageCircle, words: "inbox contact", staff: true },
+      { label: "Messages of the day", href: "/day-messages", icon: Send, words: "whatsapp reminder" },
       { label: "Reviews", href: "/reviews", icon: Star },
-      { label: "Waiting for stock", href: "/waiting-customers", icon: Bell, staff: true },
-      { label: "Newsletter list", href: "/newsletter", icon: Mail }
+      { label: "Waiting for stock", href: "/waiting-customers", icon: Bell, words: "back in stock", staff: true },
+      { label: "Newsletter list", href: "/newsletter", icon: Mail, words: "email subscribers" }
     ]
   },
   {
@@ -96,29 +96,29 @@ const storeMenu: MenuEntry[] = [
     icon: LayoutTemplate,
     links: [
       { label: "Home page", href: "/website-builder", icon: Home },
-      { label: "Ready-made designs", href: "/website-builder/designs", icon: Sparkles },
-      { label: "Look and colours", href: "/website-builder/look", icon: Palette },
-      { label: "Hero", href: "/website-builder/pages/home/sections/hero", icon: Image },
-      { label: "Announcement bar", href: "/announcement-bar", icon: Megaphone },
+      { label: "Ready-made designs", href: "/website-builder/designs", icon: Sparkles, words: "theme template" },
+      { label: "Look and colours", href: "/website-builder/look", icon: Palette, words: "theme logo font color" },
+      { label: "Hero", href: "/website-builder/pages/home/sections/hero", icon: Image, words: "banner slider" },
+      { label: "Announcement bar", href: "/announcement-bar", icon: Megaphone, words: "top bar" },
       { label: "Product page", href: "/website-builder/pages/product-detail", icon: Package },
       { label: "Find the right one", href: "/website-builder/finder", icon: Compass },
-      { label: "Menu and footer", href: "/navigation", icon: Menu },
-      { label: "About, policies and more", href: "/pages", icon: FileText },
+      { label: "Menu and footer", href: "/navigation", icon: Menu, words: "header links" },
+      { label: "About, policies and more", href: "/pages", icon: FileText, words: "privacy terms contact" },
       { label: "Questions (FAQs)", href: "/faqs", icon: HelpCircle },
-      { label: "Upload photos", href: "/uploads", icon: Images }
+      { label: "Upload photos", href: "/uploads", icon: Images, words: "images pictures" }
     ]
   },
-  { label: "Analytics", href: "/analytics", icon: BarChart3 },
+  { label: "Analytics", href: "/analytics", icon: BarChart3, words: "reports statistics" },
   {
     id: "settings",
     label: "Settings",
     icon: Settings,
     links: [
-      { label: "Store settings", href: "/settings", icon: Settings },
-      { label: "Delivery", href: "/shipping", icon: Truck },
+      { label: "Store settings", href: "/settings", icon: Settings, words: "bank whatsapp currency social email close" },
+      { label: "Delivery", href: "/shipping", icon: Truck, words: "shipping city free" },
       { label: "Tax and charges", href: "/tax", icon: Percent },
-      { label: "Your team", href: "/team", icon: Users, owner: true },
-      { label: "Your data as files", href: "/files", icon: FileDown, manager: true },
+      { label: "Your team", href: "/team", icon: Users, words: "staff users helper", owner: true },
+      { label: "Your data as files", href: "/files", icon: FileDown, words: "excel csv export download backup spreadsheet accountant", manager: true },
       { label: "Notifications", href: "/notifications", icon: Bell, staff: true }
     ]
   }
