@@ -323,6 +323,17 @@ At the end shoppers see only products that fit and are in stock, each with the r
 - **Newsletter list** (**Customers → Newsletter list**): people who want your news. Press **Download the list**, and send your news with a mail program. If somebody asks you to stop, press **Take off**.
 - **The bell** at the top tells you about new orders, messages and reviews. Click on one, and you are in the right place.
 
+## Your own name on the internet
+
+Your shop has an address from the first day. With a name of your own, such as **noor.pk**, it is easier to remember and looks more serious.
+
+1. Buy the name at a company that sells "domains". Do it with **your own** email address, not with that of a helper. Then nobody can take it with them.
+2. Open **Settings → Web address**, write the name and press **Go on**.
+3. You see two lines. Write them at that company, where it says "DNS". There is a **Copy** button for each part.
+4. Press **Done, look now**. It can take some minutes, and sometimes a day. You do not have to wait on the page: you get a notice when it is open.
+
+Old links lead to the new address, so you do not have to change anything on Facebook or WhatsApp. And please pay for the name each year: when it ends, your shop goes back to its old address.
+
 ## Holidays
 
 Open **Settings → Store settings**, **Open or closed**.

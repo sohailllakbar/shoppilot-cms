@@ -193,7 +193,7 @@ the owner signs in to the real one.
 
 | | Task | Done when |
 | --- | --- | --- |
-| [ ] | **70. A web address of its own.** `noor.pk` instead of a part of ours, for each client. | The owner sees what to write where, and when it works. Old links lead to the new address. |
+| [x] | **70. A web address of its own.** `noor.pk` instead of a part of ours, for each client. | The owner sees what to write where, and when it works. Old links lead to the new address. |
 | [ ] | **71. Move in from another platform.** The product files of the two largest ones, with photos, sizes and descriptions. | A shop of a few hundred products is here within an hour, and nothing is lost without a word. |
 | [ ] | **72. A second language.** English and Urdu or Arabic, with the page turned around. | Every word a shopper sees is there in both, and the page looks made for it. |
 | [ ] | **73. A journal.** Articles with photos and the products they talk about. | An article is written like a page, and is found by search engines. |

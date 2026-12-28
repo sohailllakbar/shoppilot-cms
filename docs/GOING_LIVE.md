@@ -33,6 +33,8 @@ You need three, for example:
 
 **Many shops.** Every shop gets `its-short-name.example.com`. Send all of them (`*.example.com`) to the store app.
 
+**A shop with its own name**, such as `noor.pk`: see [below](#a-shop-with-its-own-name). It only works with many shops.
+
 Watch out: when an address has a name in front, that name decides which shop opens. `noor.example.com` opens the shop with the short name `noor`, and nothing else. This is also true for the free address of a hosting company, such as `noor.some-host.com`: there, call your app the same as the shop's short name. Endings like `.com.pk` and `.co.uk` are understood.
 
 ## 3. The settings
@@ -89,6 +91,39 @@ The rest is the owner's work. Give them [the owner's guide](OWNER_GUIDE.md). The
 ## 7. Before you tell anybody
 
 Go through [the checklist](PRODUCTION_CHECKLIST.md). The most important point: buy something yourself, on a real phone, and follow it to "delivered".
+
+## A shop with its own name
+
+An owner can bring a name such as `noor.pk`, under **Settings → Web address**. They see there what to write at the company where they bought it. ShopPilot looks every ten minutes, and moves the shop when three things are true: the lines are right, the name belongs to this shop, and `https://noor.pk` opens.
+
+You need this once:
+
+1. Write `https://{slug}.example.com` in `STOREFRONT_URL` and `NEXT_PUBLIC_STOREFRONT_URL` (step 3). Without `{slug}`, the page tells owners that it is not possible yet.
+2. Somebody has to make the certificate for each new name. There are two ways:
+   - **By hand, at a hosting company.** Add `noor.pk` and `www.noor.pk` to the store app there. In **Client stores**, the page of a shop tells you when a name is waiting for this. Many companies allow only some names for free, so look at the price first.
+   - **By itself, on your own server.** [Caddy](https://caddyserver.com/docs/automatic-https#on-demand-tls) is free and makes a certificate at the first visit. It asks ShopPilot first, so nobody can make it work for strange names:
+
+```
+{
+	on_demand_tls {
+		ask https://api.example.com/api/own-address/certificate
+	}
+}
+
+https:// {
+	tls {
+		on_demand
+	}
+	reverse_proxy localhost:3000
+}
+```
+
+Good to know:
+
+- The old address leads to the new one, with every link in it.
+- When the name does not answer for three hours, shoppers go to the old address again, and the owner gets a notice. It comes back by itself too.
+- Whoever proves a name gets it. If somebody buys a name that a shop here had before, the old shop goes back to its old address.
+- People who are signed in at the old address sign in again at the new one. A bag without an account starts empty.
 
 ## A copy of a shop
 

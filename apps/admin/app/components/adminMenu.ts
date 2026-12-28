@@ -11,6 +11,7 @@ import {
   FileText,
   FolderTree,
   Gift,
+  Globe,
   HelpCircle,
   Home,
   Image,
@@ -115,6 +116,7 @@ const storeMenu: MenuEntry[] = [
     icon: Settings,
     links: [
       { label: "Store settings", href: "/settings", icon: Settings, words: "bank whatsapp currency social email close" },
+      { label: "Web address", href: "/web-address", icon: Globe, words: "domain url link dns https", manager: true },
       { label: "Delivery", href: "/shipping", icon: Truck, words: "shipping city free" },
       { label: "Tax and charges", href: "/tax", icon: Percent },
       { label: "Your team", href: "/team", icon: Users, words: "staff users helper", owner: true },

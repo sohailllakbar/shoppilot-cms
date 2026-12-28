@@ -125,6 +125,13 @@ function Shop({ shop: { store, overview, admins, planUsage }, reload }: { shop: 
         <RowButton danger={isOpen} disabled={isBusy} onClick={() => void switchShop()}>{isOpen ? "Switch off" : "Switch on"}</RowButton>
       </div>
 
+      {store.ownAddress ? (
+        <p className="text-sm leading-6 text-zinc-300">
+          <span className="font-semibold text-strong">{store.ownAddress.name}</span>{" "}
+          {store.ownAddress.liveSince ? "is open, and the old address leads there." : store.ownAddress.provenAt ? "belongs to this shop, but does not open safely yet. Does your host not make certificates by itself? Then add this name there." : "was written down by the owner, who still has to set it up."}
+        </p>
+      ) : null}
+
       <section aria-label="In numbers" className="overflow-hidden rounded-3xl border border-zinc-800">
         <Numbers items={[["Sales", money(overview.currencySymbol, overview.orderSummary.deliveredRevenue)], ["On the way", money(overview.currencySymbol, overview.orderSummary.openOrderValue)], ["Orders", overview.orderSummary.totalOrders], ["Customers", overview.customerCount]]} />
       </section>
