@@ -58,7 +58,8 @@ const run = async () => {
       if (answer.status >= 300) throw new Error(`FAILED: ${method} ${path} answered ${answer.status}: ${answer.text.slice(0, 300)}`);
       return answer.data;
     };
-    const inShop = <T>(work: () => Promise<T>) => tenantContextStorage.run({ storeId: store!.id, role: null, userId: null, isPlatformAdmin: false }, work);
+    // Awaited inside: a question to the database is sent when somebody waits for it, and by then it must know its shop.
+    const inShop = <T>(work: () => PromiseLike<T>) => tenantContextStorage.run({ storeId: store!.id, role: null, userId: null, isPlatformAdmin: false }, async () => await work());
 
     const by = { createdBy: store!._id, updatedBy: store!._id };
     const dress = await inShop(async () => {
