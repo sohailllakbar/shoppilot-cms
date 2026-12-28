@@ -1,3 +1,4 @@
+import { t } from "../words";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { responsiveImage } from "../heroCore/images";
 import { defaultRenderLink, type HeroLinkRenderProps } from "../heroCore/react";
@@ -45,7 +46,7 @@ const css =
   ".hb-reviews__lane,.hb-reviews__set{display:contents;list-style:none}" +
   ".hb-reviews__item{flex:0 0 84%;display:flex;min-width:0;scroll-snap-align:start}" +
   ".hb-reviews__item:only-child{flex-basis:100%}" +
-  ".hb-review{display:flex;flex-direction:column;width:100%;margin:0;padding:20px;background:var(--hb-card);border-radius:var(--radius-box,4px);color:inherit;text-align:left}" +
+  ".hb-review{display:flex;flex-direction:column;width:100%;margin:0;padding:20px;background:var(--hb-card);border-radius:var(--radius-box,4px);color:inherit;text-align:start}" +
   ".hb-review__stars{display:flex;gap:2px;font-size:15px;line-height:1;color:#c26a05}.hb-review__stars i{font-style:normal;color:currentColor;opacity:.25}.hb-review__stars i.is-on{opacity:1}" +
   ".hb-reviews--dark .hb-review__stars{color:#fbbf24}" +
   ".hb-host .hb-review__title{margin:12px 0 0;font-size:15px;font-weight:600;line-height:1.4;color:inherit}" +
@@ -80,14 +81,14 @@ const css =
   ".hb-reviews__pause{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer;opacity:.8}.hb-reviews__pause:hover{opacity:1;text-decoration:underline;text-underline-offset:5px}" +
   "}" +
   "}" +
-  "@keyframes hb-pass{to{transform:translateX(-50%)}}";
+  "@keyframes hb-pass{to{transform:translateX(var(--hb-way,-50%))}}[dir=rtl] .hb-reviews{--hb-way:50%}";
 
 function Card({ item, isPreview, renderLink }: { item: ReviewWallItem; isPreview: boolean; renderLink: (props: HeroLinkRenderProps) => ReactNode }) {
   const rating = Math.max(1, Math.min(5, Math.round(item.rating || 5)));
   const product = item.product;
   return (
     <article className="hb-review">
-      <div className="hb-review__stars" role="img" aria-label={`${rating} out of 5 stars`}>
+      <div className="hb-review__stars" role="img" aria-label={t("{rating} out of 5 stars", { rating })}>
         {[1, 2, 3, 4, 5].map((star) => (
           <i key={star} className={star <= rating ? "is-on" : undefined}>
             ★
@@ -162,7 +163,7 @@ export function ReviewWall({ heading, items, look = {}, buttonText, buttonLink, 
             {buttonText && buttonLink ? isPreview ? <span className="hb-reviews__more">{buttonText}</span> : renderLink({ href: buttonLink, className: "hb-reviews__more", children: buttonText }) : null}
             {lanes ? (
               <button type="button" className="hb-reviews__pause" onClick={() => setIsPaused((paused) => !paused)}>
-                {isPaused ? "Let the reviews move" : "Stop the reviews"}
+                {isPaused ? t("Let the reviews move") : t("Stop the reviews")}
               </button>
             ) : null}
           </div>

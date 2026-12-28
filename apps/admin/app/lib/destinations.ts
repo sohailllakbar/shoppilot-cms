@@ -16,9 +16,11 @@ const storePages: Array<[linkValue: string, label: string]> = [
   ["/finder", "Find the right one: your questions"],
   ["/reviews", "Customer reviews"],
   ["/faqs", "Questions and answers"],
+  ["/journal", "Journal: all your articles"],
   ["/contact", "Contact"],
   ["/delivery", "Delivery: prices and how to pay"],
   ["/track-order", "Track your order"],
+  ["/gift-card", "Gift card: what is left"],
   ["/account", "Account"],
   ["/wishlist", "Wishlist"],
   ["/cart", "Shopping bag"]
@@ -27,14 +29,14 @@ const storePages: Array<[linkValue: string, label: string]> = [
 const limit = 100;
 type Named = { slug?: string; name?: string; title?: string };
 
-const group = async (title: string, linkType: NavigationLinkType, path: string, key: string): Promise<DestinationGroup> => {
+const group = async (title: string, linkType: NavigationLinkType, path: string, key: string, folder = ""): Promise<DestinationGroup> => {
   try {
-    const { data } = await apiFetch<Record<string, Named[]>>(`${path}?page=1&limit=${limit}&${linkType === "page" ? "status=published" : "isActive=true"}`);
+    const { data } = await apiFetch<Record<string, Named[]>>(`${path}?page=1&limit=${limit}&${linkType === "page" || folder ? "status=published" : "isActive=true"}`);
     const found = data?.[key] ?? [];
     return {
       title,
       linkType,
-      choices: found.flatMap((item) => (item.slug ? [{ linkType, linkValue: item.slug, label: item.name || item.title || item.slug }] : [])),
+      choices: found.flatMap((item) => (item.slug ? [{ linkType, linkValue: folder + item.slug, label: item.name || item.title || item.slug }] : [])),
       isComplete: found.length < limit
     };
   } catch {
@@ -48,6 +50,7 @@ export const loadDestinations = async (): Promise<DestinationGroup[]> => [
     group("Categories", "category", "/api/categories", "items"),
     group("Collections", "collection", "/api/collections", "collections"),
     group("Pages you wrote", "page", "/api/pages", "pages"),
+    group("Articles in your journal", "custom", "/api/articles", "articles", "/journal/"),
     group("Products", "product", "/api/products", "items")
   ]))
 ];

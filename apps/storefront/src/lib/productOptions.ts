@@ -1,3 +1,5 @@
+import { t } from "@shoppilot/shared";
+
 // These rules are shared with the Website Builder preview.
 export {
   buildInitialSelectedOptions,
@@ -21,6 +23,6 @@ export const optionsText = (options: Array<{ optionLabel: string; valueLabel: st
   options
     .map(({ optionLabel: name, valueLabel }) => {
       const label = name.replace(/^(select|choose)\s+/i, "");
-      return `${label.charAt(0).toUpperCase()}${label.slice(1)}: ${valueLabel}`;
+      return `${t(`${label.charAt(0).toUpperCase()}${label.slice(1)}`)}: ${t(valueLabel)}`;
     })
     .join(" · ");

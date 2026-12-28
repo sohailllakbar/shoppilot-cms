@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 const icons = {
   menu: <path d="M4 7.5h16M4 12h16M4 16.5h16" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c2.500 2.600 3.800 5.600 3.800 9s-1.300 6.400-3.800 9c-2.500-2.600-3.800-5.600-3.800-9S9.500 5.600 12 3Z" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,

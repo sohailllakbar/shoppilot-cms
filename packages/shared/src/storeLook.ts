@@ -158,6 +158,9 @@ export const storeLooks: StoreLook[] = [
 /** The look with this name, or the first one for a store that never chose. */
 export const storeLook = (id: unknown): StoreLook => storeLooks.find((look) => look.id === id) ?? storeLooks[0]!;
 
+/** Only for Urdu and Arabic letters: see "Store Arabic" in the styles of the store. */
+const rightToLeftFont = '"Store Arabic"';
+
 /** What a store wears: its look and its own two colours. */
 export type StoreDress = { storeLook?: string; primaryColor?: string; secondaryColor?: string };
 
@@ -172,8 +175,8 @@ export const dressCssVariables = (dress: StoreDress): Record<string, string> => 
   const { colours, corners, buttons } = look;
   return {
     ...brandCssVariables(brandPalette(dress.primaryColor, dress.secondaryColor, colours.page)),
-    "--font-heading": look.fonts.heading,
-    "--font-text": look.fonts.text,
+    "--font-heading": `${rightToLeftFont}, ${look.fonts.heading}`,
+    "--font-text": `${rightToLeftFont}, ${look.fonts.text}`,
     "--heading-weight": String(look.heading.weight),
     "--heading-tracking": look.heading.tracking,
     // A hero has its own weight. A thin look keeps it thin; the standard look leaves it alone.
@@ -185,7 +188,7 @@ export const dressCssVariables = (dress: StoreDress): Record<string, string> => 
     "--card-ratio": look.photoShape,
     // On the product page of a phone, a tall photo leaves room for the name and the price.
     "--phone-photo-ratio": look.photoShape === "3 / 4" ? "4 / 5" : look.photoShape,
-    "--card-align": look.cardText,
+    "--card-align": look.cardText === "left" ? "start" : look.cardText,
     "--btn-case": buttons.capitals ? "uppercase" : "none",
     "--btn-tracking": buttons.tracking,
     "--btn-size": buttons.size,

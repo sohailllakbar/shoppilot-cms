@@ -1,15 +1,19 @@
 import express from "express";
 import { env } from "./config/env.js";
+import { isShopOrigin } from "./services/ownAddress.service.js";
 import { isAllowedOrigin } from "./utils/allowed-origin.js";
 import { compressJson } from "./middleware/compress-json.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 import { createPublicCache } from "./middleware/public-cache.middleware.js";
 import { readTrustProxy, securityHeaders } from "./middleware/security.middleware.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
+import { shopperLanguage } from "./middleware/shopper-language.middleware.js";
 import { tenantContextMiddleware } from "./middleware/tenant-context.middleware.js";
 import { analyticsRoutes } from "./routes/analytics.routes.js";
 import { announcementBarRoutes } from "./routes/announcementBar.routes.js";
 import { authRouter } from "./routes/auth.routes.js";
+import { articleRoutes } from "./routes/article.routes.js";
+import { earningsRoutes } from "./routes/earnings.routes.js";
 import { bannerRoutes } from "./routes/banner.routes.js";
 import { cartRoutes } from "./routes/cart.routes.js";
 import { categoryRouter } from "./routes/category.routes.js";
@@ -17,6 +21,7 @@ import { checkoutRoutes } from "./routes/checkout.routes.js";
 import { collectionRoutes } from "./routes/collection.routes.js";
 import { contactRoutes } from "./routes/contact.routes.js";
 import { couponRoutes } from "./routes/coupon.routes.js";
+import { giftCardRoutes } from "./routes/giftCard.routes.js";
 import { saleRoutes } from "./routes/sale.routes.js";
 import { offerRoutes } from "./routes/offer.routes.js";
 import { designRoutes } from "./routes/design.routes.js";
@@ -48,8 +53,10 @@ import { settingsRoutes } from "./routes/settings.routes.js";
 import { shippingRoutes } from "./routes/shipping.routes.js";
 import { storeRoutes } from "./routes/store.routes.js";
 import { teamRoutes } from "./routes/team.routes.js";
+import { ownAddressRoutes } from "./routes/ownAddress.routes.js";
 import { shopFilesRoutes } from "./routes/shopFiles.routes.js";
 import { taxRoutes } from "./routes/tax.routes.js";
+import { translationRoutes } from "./routes/translation.routes.js";
 import { uploadRouter } from "./routes/upload.routes.js";
 import { wishlistRoutes } from "./routes/wishlist.routes.js";
 
@@ -63,7 +70,7 @@ export const createApp = () => {
   app.use((req, res, next) => {
     const requestOrigin = req.headers.origin;
 
-    if (requestOrigin && isAllowedOrigin(requestOrigin, env.corsOrigins)) {
+    if (requestOrigin && (isAllowedOrigin(requestOrigin, env.corsOrigins) || isShopOrigin(requestOrigin))) {
       res.header("Access-Control-Allow-Origin", requestOrigin);
       res.header("Vary", "Origin");
     }
@@ -90,11 +97,14 @@ export const createApp = () => {
   if (env.nodeEnv !== "test") app.use(createPublicCache());
   app.use(express.json({ limit: "1mb" }));
   app.use(tenantContextMiddleware);
+  app.use(shopperLanguage);
 
   app.use("/api/analytics", analyticsRoutes);
   app.use("/api/cms/announcement-bar", announcementBarRoutes);
   app.use("/api/cms", heroSectionRoutes);
   app.use("/api/auth", authRouter);
+  app.use("/api/articles", articleRoutes);
+  app.use("/api/earnings", earningsRoutes);
   app.use("/api/banners", bannerRoutes);
   app.use("/api/cart", cartRoutes);
   app.use("/api/categories", categoryRouter);
@@ -102,6 +112,7 @@ export const createApp = () => {
   app.use("/api/collections", collectionRoutes);
   app.use("/api/contact", contactRoutes);
   app.use("/api/coupons", couponRoutes);
+  app.use("/api/gift-cards", giftCardRoutes);
   app.use("/api/sales", saleRoutes);
   app.use("/api/offers", offerRoutes);
   app.use("/api/left-bags", leftBagRoutes);
@@ -109,6 +120,7 @@ export const createApp = () => {
   app.use("/api/finder", finderRoutes);
   app.use("/api/designs", designRoutes);
   app.use("/api/files", shopFilesRoutes);
+  app.use("/api/own-address", ownAddressRoutes);
   app.use("/api/customers", customerRoutes);
   app.use("/api/faqs", faqRoutes);
   app.use("/api/inventory", inventoryRoutes);
@@ -133,6 +145,7 @@ export const createApp = () => {
   app.use("/api/stores", storeRoutes);
   app.use("/api/team", teamRoutes);
   app.use("/api/tax", taxRoutes);
+  app.use("/api/translations", translationRoutes);
   app.use("/api/uploads", uploadRouter);
   app.use("/api/wishlist", wishlistRoutes);
   app.use("/health", healthRouter);

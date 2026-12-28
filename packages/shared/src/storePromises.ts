@@ -1,3 +1,4 @@
+import { t, tn } from "./words";
 import { orWords, transferNames, type PayToAccount } from "./payTo";
 
 /**
@@ -44,7 +45,7 @@ const zoneDays = (zone: PublicDeliveryZone) => {
   const max = zone.maxDeliveryDays ?? 0;
   if (max <= 0) return "";
   const min = zone.minDeliveryDays ?? 0;
-  return min > 0 && min < max ? `${min}-${max} days` : `${max} day${max === 1 ? "" : "s"}`;
+  return min > 0 && min < max ? t("{range} days", { range: `${min}-${max}` }) : tn(max, "{n} day", "{n} days");
 };
 
 /** One rate per group of cities, the rest of the country last (no cities). Follows quoteDelivery in the API. */
@@ -72,15 +73,15 @@ export const deliverySummary = (rates: DeliveryRate[], money: (amount: number) =
   const fees = rates.map((rate) => rate.fee);
   const lowest = Math.min(...fees);
   const highest = Math.max(...fees);
-  if (highest === 0) return "Free delivery on every order.";
+  if (highest === 0) return t("Free delivery on every order.");
   const freeFrom = freeDeliveryFrom(rates);
-  const price = lowest === highest ? money(highest) : `${lowest === 0 ? "Free" : money(lowest)} to ${money(highest)}, depending on your city`;
-  return `${price}.${freeFrom ? ` Free on orders of ${money(freeFrom)} or more.` : ""}`;
+  const price = lowest === highest ? money(highest) : t("{lowest} to {highest}, depending on your city", { lowest: lowest === 0 ? t("Free") : money(lowest), highest: money(highest) });
+  return `${price}.${freeFrom ? ` ${t("Free on orders of {amount} or more.", { amount: money(freeFrom) })}` : ""}`;
 };
 
 /** Empty when the store takes no returns: then nothing about them is said at all. */
 export const returnsSummary = (returnDays: number | null | undefined) =>
-  returnDays && returnDays > 0 ? `Within ${returnDays} day${returnDays === 1 ? "" : "s"} after delivery.` : "";
+  returnDays && returnDays > 0 ? tn(returnDays, "Within {n} day after delivery.", "Within {n} days after delivery.") : "";
 
 type PaymentSettings = { cashOnDeliveryEnabled?: boolean; bankTransferEnabled?: boolean; bankTransferDetails?: string; payTo?: PayToAccount[] } | null;
 
@@ -89,7 +90,7 @@ type PaymentSettings = { cashOnDeliveryEnabled?: boolean; bankTransferEnabled?: 
  * account details, and card is not offered because no payment company is connected.
  */
 export const paymentOptions = (settings: PaymentSettings) => [
-  ...(settings?.cashOnDeliveryEnabled !== false ? [{ value: "cash_on_delivery", label: "Cash on delivery" }] : []),
+  ...(settings?.cashOnDeliveryEnabled !== false ? [{ value: "cash_on_delivery", label: t("Cash on delivery") }] : []),
   ...(settings?.bankTransferEnabled === true && settings.bankTransferDetails?.trim() ? [{ value: "bank_transfer", label: orWords(transferNames(settings.payTo)) }] : [])
 ];
 
@@ -97,4 +98,4 @@ export const paymentOptions = (settings: PaymentSettings) => [
 export const paymentNames = (settings: PaymentSettings) => paymentOptions(settings).flatMap(({ value, label }) => (value === "bank_transfer" ? transferNames(settings?.payTo) : [label]));
 
 /** The same as one part of a sentence. */
-export const paymentWords = (settings: PaymentSettings) => orWords(paymentNames(settings).map((name, index) => (index && name === "Bank transfer" ? "bank transfer" : name)));
+export const paymentWords = (settings: PaymentSettings) => orWords(paymentNames(settings).map((name, index) => (index && name === t("Bank transfer") ? t("bank transfer") : name)));

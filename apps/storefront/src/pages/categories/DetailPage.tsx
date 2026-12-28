@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { useLoaderData } from "react-router-dom";
 import { shopLinks } from "../../components/catalog/CatalogLinks";
 import { CatalogPageShell } from "../../components/catalog/CatalogPage";
@@ -6,13 +7,13 @@ import type { CategoryDetailLoaderData } from "./detailLoader";
 
 export default function CategoryPage() {
   const { category, categories, params, settingsData, productsData, filterOptions } = useLoaderData() as CategoryDetailLoaderData;
-  useDocumentMeta({ title: category.name, description: category.description || `Browse products in ${category.name}` });
+  useDocumentMeta({ title: category.name, description: category.description || t("Browse products in {name}", { name: category.name }) });
 
   return (
     <>
       <CatalogPageShell
         context="category"
-        label="Category"
+        label={t("Category")}
         title={category.name}
         description={category.description || ""}
         basePath={`/categories/${category.slug}`}

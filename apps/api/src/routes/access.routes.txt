@@ -7,6 +7,12 @@ GET    /api/analytics/products                                    viewer manager
 GET    /api/analytics/recent-activity                             viewer manager owner
 GET    /api/analytics/sales                                       viewer manager owner
 GET    /api/analytics/trend                                       viewer manager owner
+GET    /api/articles                                              everybody
+POST   /api/articles                                              manager owner
+DELETE /api/articles/:id                                          manager owner
+PATCH  /api/articles/:id                                          manager owner
+GET    /api/articles/:id                                          viewer staff manager owner
+GET    /api/articles/slug/:slug                                   everybody
 POST   /api/auth/forgot-password                                  everybody
 POST   /api/auth/login                                            everybody
 POST   /api/auth/login/code                                       everybody
@@ -118,6 +124,15 @@ GET    /api/designs                                               viewer manager
 POST   /api/designs/back                                          manager owner
 POST   /api/designs/try                                           manager owner
 GET    /api/designs/try/:token                                    everybody
+GET    /api/earnings                                              viewer manager owner
+PUT    /api/earnings/costs                                        manager owner
+GET    /api/earnings/costs                                        viewer manager owner
+POST   /api/earnings/expenses                                     manager owner
+DELETE /api/earnings/expenses/:id                                 manager owner
+PATCH  /api/earnings/expenses/:id                                 manager owner
+PUT    /api/earnings/orders/:id                                   manager owner
+GET    /api/earnings/orders/:id                                   viewer manager owner
+PUT    /api/earnings/parcels                                      manager owner
 GET    /api/faqs                                                  everybody
 POST   /api/faqs                                                  manager owner
 DELETE /api/faqs/:id                                              manager owner
@@ -131,6 +146,13 @@ GET    /api/finder                                                everybody
 PUT    /api/finder                                                manager owner
 GET    /api/finder/edit                                           viewer manager owner
 GET    /api/finder/products                                       everybody
+POST   /api/gift-cards                                            manager owner
+GET    /api/gift-cards                                            viewer manager owner
+PATCH  /api/gift-cards/:id                                        manager owner
+GET    /api/gift-cards/:id                                        viewer manager owner
+POST   /api/gift-cards/:id/change                                 manager owner
+POST   /api/gift-cards/:id/email                                  manager owner
+POST   /api/gift-cards/look                                       everybody
 POST   /api/inventory                                             manager owner
 GET    /api/inventory                                             viewer manager owner
 DELETE /api/inventory/:id                                         manager owner
@@ -214,6 +236,12 @@ GET    /api/orders/summary                                        viewer staff m
 POST   /api/orders/track                                          everybody
 POST   /api/orders/track/paid                                     everybody
 POST   /api/orders/track/return                                   everybody
+DELETE /api/own-address                                           manager owner
+GET    /api/own-address                                           manager owner
+PUT    /api/own-address                                           manager owner
+GET    /api/own-address/certificate                               everybody
+POST   /api/own-address/check                                     manager owner
+GET    /api/own-address/shop                                      everybody
 GET    /api/page-sections                                         everybody
 POST   /api/page-sections                                         manager owner
 DELETE /api/page-sections/:id                                     manager owner
@@ -354,6 +382,11 @@ POST   /api/team                                                  owner
 PATCH  /api/team/:id                                              owner
 POST   /api/team/:id/new-password                                 owner
 DELETE /api/team/:id/second-step                                  owner
+PUT    /api/translations                                          manager owner
+GET    /api/translations                                          viewer manager owner
+GET    /api/translations/summary                                  viewer manager owner
+POST   /api/translations/write                                    manager owner
+POST   /api/uploads/copy                                          manager owner
 POST   /api/uploads/image                                         manager owner
 DELETE /api/wishlist                                              customer viewer staff manager owner platform
 GET    /api/wishlist                                              customer viewer staff manager owner platform

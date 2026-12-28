@@ -9,6 +9,7 @@ import { listFrame, ListPage, ListState, PageHead, Pager, primaryButton } from "
 import { Toggle } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { useData } from "../lib/useData";
+import { plainWords } from "../lib/writtenText";
 import { unfinished } from "./pageData";
 import type { CmsPage, PageListResponse } from "./types";
 
@@ -50,7 +51,7 @@ function Pages() {
             <li key={item._id} className="flex items-center gap-4 p-4 sm:p-5">
               <Link href={`/pages/${item._id}`} className="group min-w-0 flex-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
                 <span className="block break-words font-semibold leading-6 text-strong underline-offset-4 group-hover:underline">{item.title}</span>
-                <span className="line-clamp-1 text-sm leading-6 text-zinc-400">{item.excerpt || item.content.replace(/<[^>]+>|^[#>*-]+\s/gm, "")}</span>
+                <span className="line-clamp-1 text-sm leading-6 text-zinc-400">{item.excerpt || plainWords(item.content)}</span>
                 {unfinished(item.content).length ? <span className="block text-sm leading-6 text-amber-300">Some words in brackets are still to fill in</span> : null}
               </Link>
               <Toggle label={item.status === "published" ? "Shown" : "Hidden"} name={`Show ${item.title} in the store`} checked={item.status === "published"} onChange={(isShown) => void show(item, isShown)} />

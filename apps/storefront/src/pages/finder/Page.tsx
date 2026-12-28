@@ -1,4 +1,4 @@
-import { answersFromText, answersToText } from "@shoppilot/shared";
+import { answersFromText, answersToText, t, tn } from "@shoppilot/shared";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLoaderData, useSearchParams } from "react-router-dom";
 import { EmptyNote } from "../../components/EmptyNote";
@@ -12,14 +12,14 @@ import type { FinderLoaderData, FoundProducts, ShopFinder } from "./loader";
 
 export default function FinderPage() {
   const { finder } = useLoaderData() as FinderLoaderData;
-  useDocumentMeta({ title: finder?.title ?? "Find the right one", description: finder?.text, noindex: !finder });
+  useDocumentMeta({ title: finder?.title ?? t("Find the right one"), description: finder?.text, noindex: !finder });
   if (!finder) {
     return (
       <>
-        <PageBanner title="Find the right one" />
-        <EmptyNote icon="help" title="No questions at the moment" text="Have a look around, or ask us yourself. We are happy to help.">
-          <Link to="/products" className="btn btn-primary">See all products</Link>
-          <Link to="/contact" className="link-quiet underline">Ask us</Link>
+        <PageBanner title={t("Find the right one")} />
+        <EmptyNote icon="help" title={t("No questions at the moment")} text={t("Have a look around, or ask us yourself. We are happy to help.")}>
+          <Link to="/products" className="btn btn-primary">{t("See all products")}</Link>
+          <Link to="/contact" className="link-quiet underline">{t("Ask us")}</Link>
         </EmptyNote>
       </>
     );
@@ -49,7 +49,7 @@ function Questions({ finder }: { finder: ShopFinder }) {
     <>
       <PageBanner title={finder.title} description={at === 0 ? finder.text : undefined} />
       <div className="mx-auto max-w-2xl px-4 pb-16 sm:px-6 sm:pb-24">
-        <div role="progressbar" aria-label="How far you are" aria-valuemin={0} aria-valuemax={count} aria-valuenow={at + 1} aria-valuetext={`Question ${at + 1} of ${count}`} className="h-1 overflow-hidden rounded-full bg-slate-200">
+        <div role="progressbar" aria-label={t("How far you are")} aria-valuemin={0} aria-valuemax={count} aria-valuenow={at + 1} aria-valuetext={t("Question {at} of {count}", { at: at + 1, count })} className="h-1 overflow-hidden rounded-full bg-slate-200">
           <div className="h-full rounded-full bg-brand-ink transition-[width] duration-500" style={{ width: `${((at + 1) / count) * 100}%` }} />
         </div>
         <OneQuestion
@@ -83,15 +83,15 @@ function OneQuestion({ question, number, count, chosen, onBack, onNext }: OneQue
 
   return (
     <section aria-labelledby="question" className="pt-6 sm:pt-8">
-      <p className="text-center text-sm text-slate-600">Question {number} of {count}</p>
+      <p className="text-center text-sm text-slate-600">{t("Question {number} of {count}", { number, count })}</p>
       <h2 ref={heading} tabIndex={-1} id="question" className="heading mt-2 text-balance text-center text-2xl leading-tight text-slate-950 outline-none sm:text-3xl">{question.text}</h2>
-      {question.isMany ? <p className="mt-2 text-center text-[15px] text-slate-600">You can choose more than one.</p> : null}
+      {question.isMany ? <p className="mt-2 text-center text-[15px] text-slate-600">{t("You can choose more than one.")}</p> : null}
       <ul className={`mt-6 grid gap-2.5 sm:mt-8 sm:gap-3 ${question.answers.length > 3 ? "sm:grid-cols-2" : ""}`}>
         {question.answers.map(({ label }, place) => {
           const isPicked = picked.includes(place);
           return (
             <li key={place}>
-              <button type="button" aria-pressed={isPicked} onClick={() => choose(place)} className={`flex min-h-[3.75rem] w-full items-center justify-between gap-3 rounded-control border px-5 py-3 text-left text-base leading-6 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 ${isPicked ? "border-slate-950 bg-soft" : "border-slate-300 bg-white hover:border-slate-950"}`}>
+              <button type="button" aria-pressed={isPicked} onClick={() => choose(place)} className={`flex min-h-[3.75rem] w-full items-center justify-between gap-3 rounded-control border px-5 py-3 text-start text-base leading-6 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 ${isPicked ? "border-slate-950 bg-soft" : "border-slate-300 bg-white hover:border-slate-950"}`}>
                 {label}
                 {question.isMany ? <span aria-hidden="true" className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border ${isPicked ? "border-brand bg-brand text-on-brand" : "border-slate-400"}`}>{isPicked ? <LineIcon name="check" className="h-4 w-4" /> : null}</span> : null}
               </button>
@@ -99,10 +99,10 @@ function OneQuestion({ question, number, count, chosen, onBack, onNext }: OneQue
           );
         })}
       </ul>
-      {question.isMany ? <button type="button" disabled={!picked.length} onClick={() => onNext(picked)} className="btn btn-primary mt-5 w-full">Next</button> : null}
+      {question.isMany ? <button type="button" disabled={!picked.length} onClick={() => onNext(picked)} className="btn btn-primary mt-5 w-full">{t("Next")}</button> : null}
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-8">
-        {onBack ? <button type="button" onClick={onBack} className="link-quiet underline">Back</button> : null}
-        <button type="button" onClick={() => onNext([])} className="link-quiet underline">I am not sure</button>
+        {onBack ? <button type="button" onClick={onBack} className="link-quiet underline">{t("Back")}</button> : null}
+        <button type="button" onClick={() => onNext([])} className="link-quiet underline">{t("I am not sure")}</button>
       </div>
     </section>
   );
@@ -127,32 +127,32 @@ function Found({ finder, chosen, answers, onChange }: { finder: ShopFinder; chos
   }, [answers, attempt]);
 
   const said = finder.questions.flatMap((question, index) => (chosen[index] ?? []).flatMap((place) => question.answers[place]?.label ?? []));
-  const change = <button type="button" onClick={onChange} className="link-quiet underline">Change my answers</button>;
+  const change = <button type="button" onClick={onChange} className="link-quiet underline">{t("Change my answers")}</button>;
 
   return (
     <>
-      <PageBanner title={isRoutine ? "Your routine" : "These fit you"} current={finder.title}>
-        {said.length ? <p className="mt-2 max-w-2xl text-balance text-[15px] leading-6 text-slate-600">You said: {said.join(" · ")}</p> : null}
+      <PageBanner title={isRoutine ? t("Your routine") : t("These fit you")} current={finder.title}>
+        {said.length ? <p className="mt-2 max-w-2xl text-balance text-[15px] leading-6 text-slate-600">{t("You said: {answers}", { answers: said.join(" · ") })}</p> : null}
         {data?.found.length ? <div className="mt-1">{change}</div> : null}
       </PageBanner>
       <div className="mx-auto max-w-[1280px] px-4 pb-16 sm:px-6 sm:pb-24 lg:px-10">
         {hasFailed ? (
-          <EmptyNote icon="alert" title="This did not load" text="Your answers are still here.">
-            <button type="button" onClick={() => setAttempt((number) => number + 1)} className="btn btn-primary">Try again</button>
+          <EmptyNote icon="alert" title={t("This did not load")} text={t("Your answers are still here.")}>
+            <button type="button" onClick={() => setAttempt((number) => number + 1)} className="btn btn-primary">{t("Try again")}</button>
           </EmptyNote>
         ) : !data ? (
-          <p role="status" className="py-16 text-center text-[15px] text-slate-600">Looking for what fits…</p>
+          <p role="status" className="py-16 text-center text-[15px] text-slate-600">{t("Looking for what fits…")}</p>
         ) : !data.found.length ? (
-          <EmptyNote icon="search" title="Nothing fits all of this today" text="Change an answer, or tell us what you need. We are happy to help.">
-            <button type="button" onClick={onChange} className="btn btn-primary">Change my answers</button>
-            <Link to="/contact" className="link-quiet underline">Ask us</Link>
+          <EmptyNote icon="search" title={t("Nothing fits all of this today")} text={t("Change an answer, or tell us what you need. We are happy to help.")}>
+            <button type="button" onClick={onChange} className="btn btn-primary">{t("Change my answers")}</button>
+            <Link to="/contact" className="link-quiet underline">{t("Ask us")}</Link>
           </EmptyNote>
         ) : isRoutine ? (
           <div className="mx-auto max-w-2xl">
             <SetBox
               key={answers}
               isPlain
-              set={{ _id: "routine", name: data.found.length === 1 ? "Start with this" : `${data.found.length} steps`, percent: null, price: null, products: data.found.map(({ product }) => product) }}
+              set={{ _id: "routine", name: data.found.length === 1 ? t("Start with this") : tn(data.found.length, "{n} step", "{n} steps"), percent: null, price: null, products: data.found.map(({ product }) => product) }}
               currency={currency}
               notes={Object.fromEntries(data.found.map(({ label, reasons, product }, index) => [product._id, { above: `${index + 1}. ${label}`, below: reasonsText(reasons) }]))}
             />
@@ -167,10 +167,10 @@ function Found({ finder, chosen, answers, onChange }: { finder: ShopFinder; chos
             ))}
           </ul>
         )}
-        {data?.found.length ? <p className="mt-10 text-center"><Link to="/products" className="link-quiet underline">See all products</Link></p> : null}
+        {data?.found.length ? <p className="mt-10 text-center"><Link to="/products" className="link-quiet underline">{t("See all products")}</Link></p> : null}
       </div>
     </>
   );
 }
 
-const reasonsText = (reasons: string[]) => (reasons.length ? `Fits: ${reasons.join(" · ")}` : "");
+const reasonsText = (reasons: string[]) => (reasons.length ? t("Fits: {reasons}", { reasons: reasons.map((reason) => t(reason)).join(" · ") }) : "");

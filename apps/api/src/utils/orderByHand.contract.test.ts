@@ -12,8 +12,11 @@ const ready = { ...emptyDraft("whatsapp"), lines: [line("M")], name: "Hina Malik
 describe("the page for an order by hand", () => {
   it("sends what the API reads, for a parcel and at the counter", () => {
     expect(quoteByHandSchema.safeParse({ body: quoteBody(ready) }).error).toBeUndefined();
-    const parcel = takeByHandSchema.parse({ body: orderBody(ready, 3200) }).body;
-    expect([parcel.customerName, parcel.expectedTotal, parcel.items[0]?.selectedOptions, parcel.from]).toEqual(["Hina Malik", 3200, size("M"), "whatsapp"]);
+    const parcel = takeByHandSchema.parse({ body: orderBody({ ...ready, giftCard: "GC-7K2M-9XQP-4HTR, gc 2222 3333 4444" }, { totalAmount: 3200, toPay: 1200 }) }).body;
+    expect([parcel.customerName, parcel.expectedTotal, parcel.expectedToPay, parcel.items[0]?.selectedOptions, parcel.from]).toEqual(["Hina Malik", 3200, 1200, size("M"), "whatsapp"]);
+    expect(parcel.giftCodes).toEqual(["GC-7K2M-9XQP-4HTR", "gc 2222 3333 4444"]);
+    const half = { ...ready, giftCard: "GC-7K2M-9X" };
+    expect([quoteBody(half).giftCodes, missingIn(half)?.field, missingIn({ ...ready, giftCard: "GC-7K2M-9XQP-4HTR," })]).toEqual([[], "giftCard", null]);
     expect(takeByHandSchema.safeParse({ body: orderBody({ ...emptyDraft("counter"), lines: [line("M")], pay: "cash" }) }).error).toBeUndefined();
   });
 

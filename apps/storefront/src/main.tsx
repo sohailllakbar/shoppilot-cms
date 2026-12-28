@@ -1,8 +1,12 @@
+import { learnWords, splitLanguage } from "@shoppilot/shared";
 import { StrictMode, useEffect } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { applyLook } from "./lib/look";
-import { appReadyEvent, readFirstAnswers } from "./lib/firstAnswers";
+import { takeCardFromAddress } from "./lib/giftCard";
+import { appReadyEvent, readFirstAnswers, readFirstWords } from "./lib/firstAnswers";
+import { loadWords, readPageLanguage, setPageLanguage } from "./lib/language";
+import { forgetAnswers, loadSiteSettings, type SiteSettings } from "./lib/storefront";
 import { routes } from "./router";
 import "./index.css";
 import "@fontsource-variable/playfair-display";
@@ -29,10 +33,33 @@ function App({ router }: { router: ReturnType<typeof createBrowserRouter> }) {
 /** Server drawing leaves out what comes later, such as related products. That is planned, so no error in the console. */
 const isLeftOut = (error: unknown) => error instanceof Error && /#419|could not finish this Suspense/.test(error.message);
 
-const start = () => {
+const settingsPatienceMs = 3000;
+
+/** The settings say which languages the shop has. They come with the page, so a shopper does not wait for them here. */
+const startLanguage = async () => {
+  const known = (readFirstAnswers()["/api/settings"] as { settings?: SiteSettings } | undefined)?.settings;
+  const settings = known ?? (await Promise.race([loadSiteSettings(), new Promise<undefined>((resolve) => setTimeout(resolve, settingsPatienceMs))]));
+  const { pathname, search, hash } = window.location;
+  const language = readPageLanguage(pathname, settings);
+  const asked = splitLanguage(pathname);
+  // The first language has no name in the address.
+  if (settings && !language.prefix && asked.prefix === language.code) {
+    window.location.replace(`${asked.path}${search}${hash}`);
+    return new Promise<never>(() => undefined);
+  }
+  const words = await loadWords(language).catch(() => undefined);
+  setPageLanguage(() => language, () => words);
+  learnWords(readFirstWords());
+  if (!known && language.prefix) forgetAnswers();
+  return language;
+};
+
+const start = async () => {
   // Loads the settings right away, so a closed store shows its message instead of flashing the shop first.
   applyLook();
-  const router = createBrowserRouter(routes);
+  const { prefix } = await startLanguage();
+  takeCardFromAddress();
+  const router = createBrowserRouter(routes, prefix ? { basename: prefix } : undefined);
   const app = (
     <StrictMode>
       <App router={router} />
@@ -67,7 +94,7 @@ if (design) {
   // The server drew the store as it is now.
   rootElement.replaceChildren();
   rootElement.removeAttribute("data-drawn");
-  void import("./lib/triedDesign").then(({ tryOn }) => tryOn(design)).finally(start);
+  void import("./lib/triedDesign").then(({ tryOn }) => tryOn(design)).finally(() => void start());
 } else {
-  start();
+  void start();
 }

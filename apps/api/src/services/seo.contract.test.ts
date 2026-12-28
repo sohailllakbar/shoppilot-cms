@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { describePage, sitemapXml, type SeoPage } from "../../../storefront/server/html.js";
+import { describePage, pageInLanguage, sitemapXml, type SeoPage } from "../../../storefront/server/html.js";
+import { languageLinks, readPageLanguage } from "../../../storefront/src/lib/language.js";
 import { plainText } from "./seo.service.js";
 
 const indexHtml = '<!doctype html><html lang="en"><head><title>Store</title></head><body><div id="root"></div></body></html>';
@@ -19,12 +20,20 @@ const readData = (html: string) => JSON.parse(html.match(/<script type="applicat
 describe("describing a page to search engines and link previews", () => {
   it("adds the name, photo, address and price", () => {
     const html = describeIt();
-    expect(html).toContain('<html lang="ur"');
     expect(html.match(/<title>/g)).toHaveLength(1);
     expect(html).toContain('<meta property="og:image" content="https://demo.pk/suit.jpg" />');
     expect(html).toContain('<link rel="canonical" href="https://demo.pk/products/lawn-suit" />');
     expect(readData(html).offers).toMatchObject({ price: 4590, priceCurrency: "PKR", availability: "https://schema.org/InStock" });
     expect(readData(html).aggregateRating).toMatchObject({ ratingValue: 4.5, reviewCount: 2 });
+  });
+
+  it("tells who wrote an article, and when", () => {
+    const article = { name: "How to wash lawn </script>", photo: "/lawn.jpg", author: "Sana", publishedAt: "2026-12-27T19:00:00.000Z", updatedAt: "2026-12-20T19:00:00.000Z" };
+    const html = describeIt({ product: null, article });
+    expect(html).toContain('<meta property="og:type" content="article" />');
+    expect(readData(html)).toMatchObject({ "@type": "BlogPosting", headline: article.name, image: ["https://demo.pk/lawn.jpg"], author: { "@type": "Person", name: "Sana" }, publisher: { name: "Demo" }, datePublished: article.publishedAt, dateModified: article.publishedAt });
+    expect(readData(describeIt({ product: null, article: { ...article, photo: "", author: "" } }))).toMatchObject({ author: { "@type": "Organization", name: "Demo" } });
+    expect(describeIt({ product: null, article, noindex: true })).not.toContain("ld+json");
   });
 
   it("never lets a product name change the page", () => {
@@ -43,10 +52,34 @@ describe("describing a page to search engines and link previews", () => {
     expect(hidden).not.toContain("ld+json");
   });
 
-  it("ignores a photo or language that is not usable", () => {
-    const html = describeIt({ image: "javascript:alert(1)", language: '"><script>' });
-    expect(html).not.toContain("og:image");
-    expect(html).toContain('<html lang="en"');
+  it("ignores a photo that is not usable", () => expect(describeIt({ image: "javascript:alert(1)" })).not.toContain("og:image"));
+
+  it("says which language a page is in, and turns it around", () => {
+    const at = (path: string, settings: { language?: string; secondLanguage?: string }) => {
+      const language = readPageLanguage(path, settings);
+      return /<html[^>]*>/.exec(pageInLanguage(indexHtml, language, settings.language, language.code !== "en"))![0];
+    };
+    expect(at("/ur/products", { language: "en", secondLanguage: "ur" })).toBe('<html lang="ur" dir="rtl">');
+    expect(at("/products", { language: "en", secondLanguage: "ur" })).toBe('<html lang="en">');
+    expect(at("/products", { language: "ar", secondLanguage: "en" })).toBe('<html lang="ar" dir="rtl">');
+    expect(at("/en/products", { language: "ar", secondLanguage: "en" })).toBe('<html lang="en">');
+    // A shop in French has no list of words, but its texts are French.
+    expect(at("/", { language: "fr" })).toBe('<html lang="fr">');
+    expect(at("/", { language: '"><script>' })).toBe('<html lang="en">');
+    // A name in the address that the shop does not have is a page like any other.
+    expect(at("/ar/products", { language: "en", secondLanguage: "ur" })).toBe('<html lang="en">');
+  });
+
+  it("names the same page in the other language", () => {
+    const languages = languageLinks("https://demo.pk", "/products/lawn-suit", readPageLanguage("/ur/products/lawn-suit", { language: "en", secondLanguage: "ur" }));
+    const html = describePage(indexHtml, page, "https://demo.pk", "/ur/products/lawn-suit", null, languages);
+    expect(html).toContain('<link rel="canonical" href="https://demo.pk/ur/products/lawn-suit" />');
+    expect(html).toContain('<link rel="alternate" hreflang="en" href="https://demo.pk/products/lawn-suit" />');
+    expect(html).toContain('<link rel="alternate" hreflang="ur" href="https://demo.pk/ur/products/lawn-suit" />');
+    expect(html).toContain('<link rel="alternate" hreflang="x-default" href="https://demo.pk/products/lawn-suit" />');
+    const sitemap = sitemapXml([{ path: "/", updatedAt: null }], "https://demo.pk", readPageLanguage("/", { language: "en", secondLanguage: "ur" }));
+    expect(sitemap).toContain("<loc>https://demo.pk/ur</loc>");
+    expect(sitemap.match(/hreflang="ur"/g)).toHaveLength(2);
   });
 
   it("writes a valid sitemap", () => {

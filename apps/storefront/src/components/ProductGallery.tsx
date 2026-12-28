@@ -1,3 +1,4 @@
+import { rowMoved, rowWay, t } from "@shoppilot/shared";
 import type { galleryStrips } from "@shoppilot/shared";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { createPortal } from "react-dom";
@@ -30,7 +31,7 @@ const photoFiles = { widths: [480, 640, 828, 1080, 1600], defaultWidth: 1080, si
 
 const mainAspect: Record<AspectRatio, string> = { portrait: "aspect-[var(--phone-photo-ratio)] md:aspect-[var(--card-ratio)]", square: "aspect-square", landscape: "aspect-[4/3]", natural: "aspect-auto min-h-[420px]" };
 const thumbAspect: Record<AspectRatio, string> = { portrait: "aspect-[var(--card-ratio)]", square: "aspect-square", landscape: "aspect-[4/3]", natural: "aspect-[3/4]" };
-const badgePlace = { top_left: "left-3 top-3", top_right: "right-3 top-16", bottom_left: "bottom-3 left-3", bottom_right: "bottom-12 right-3" };
+const badgePlace = { top_left: "start-3 top-3", top_right: "end-3 top-16", bottom_left: "bottom-3 start-3", bottom_right: "bottom-12 end-3" };
 
 /**
  * The photos of a product. One row that a finger swipes and the small photos or the arrows move, or,
@@ -58,16 +59,16 @@ export function ProductGallery({ images, activeImage, productName, productId, sa
   // A small photo, an arrow or another colour chose a photo: the row follows.
   useEffect(() => {
     const row = rowRef.current;
-    if (!row?.clientWidth || Math.round(row.scrollLeft / row.clientWidth) === activeIndex) return;
+    if (!row?.clientWidth || Math.round(rowMoved(row) / row.clientWidth) === activeIndex) return;
     goalRef.current = activeIndex;
-    row.scrollTo({ left: activeIndex * row.clientWidth, behavior: isCalm ? "auto" : "smooth" });
+    row.scrollTo({ left: rowWay(row) * activeIndex * row.clientWidth, behavior: isCalm ? "auto" : "smooth" });
   }, [activeIndex, isCalm]);
 
   // A finger moved the row: the small photos follow.
   const onRowScroll = () => {
     const row = rowRef.current;
     if (!row?.clientWidth) return;
-    const position = row.scrollLeft / row.clientWidth;
+    const position = rowMoved(row) / row.clientWidth;
     const index = Math.round(position);
     if (goalRef.current !== null) {
       if (Math.abs(position - goalRef.current) < 0.02) goalRef.current = null;
@@ -104,7 +105,7 @@ export function ProductGallery({ images, activeImage, productName, productId, sa
     <button
       key={photo}
       type="button"
-      aria-label={photos.length > 1 ? `Open photo ${index + 1} of ${photos.length} of ${productName}` : `Open the photo of ${productName}`}
+      aria-label={photos.length > 1 ? t("Open photo {index} of {length} of {productName}", { index: index + 1, length: photos.length, productName }) : t("Open the photo of {productName}", { productName })}
       disabled={!canOpen}
       onClick={() => {
         closeZoom();
@@ -115,7 +116,7 @@ export function ProductGallery({ images, activeImage, productName, productId, sa
       onMouseLeave={closeZoom}
       className={`relative block overflow-hidden rounded-photo bg-photo-ground focus-visible:outline-none focus-visible:after:absolute focus-visible:after:inset-0 focus-visible:after:border-2 focus-visible:after:border-slate-950 ${canOpen ? "cursor-zoom-in" : "cursor-default"} ${className}`}
     >
-      <StorePhoto src={photo} {...photoFiles} alt={index ? `${productName}, photo ${index + 1}` : productName} {...(isFirst ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} className={`${mainAspect[imageAspectRatio]} w-full ${fit} object-center`} />
+      <StorePhoto src={photo} {...photoFiles} alt={index ? t("{productName}, photo {index}", { productName, index: index + 1 }) : productName} {...(isFirst ? { fetchPriority: "high" as const } : { loading: "lazy" as const })} className={`${mainAspect[imageAspectRatio]} w-full ${fit} object-center`} />
     </button>
   );
 
@@ -124,7 +125,7 @@ export function ProductGallery({ images, activeImage, productName, productId, sa
     <div className={`pointer-events-none absolute z-10 flex flex-wrap gap-1.5 ${badgePlace[badgePosition]}`}>
       {saleLabel ? <span className={`${badge} bg-accent text-on-accent`}>{saleLabel}</span> : null}
       {savingsLabel ? <span className={`${badge} bg-red-700 text-white`}>{savingsLabel}</span> : null}
-      {isFeatured && !saleLabel && !savingsLabel ? <span className={`${badge} bg-white text-slate-950`}>Featured</span> : null}
+      {isFeatured && !saleLabel && !savingsLabel ? <span className={`${badge} bg-white text-slate-950`}>{t("Featured")}</span> : null}
     </div>
   );
 
@@ -152,15 +153,15 @@ export function ProductGallery({ images, activeImage, productName, productId, sa
           <WishlistHeartButton productId={productId} name={productName} />
           {photos.length > 1 ? (
             <>
-              <span aria-hidden="true" className="pointer-events-none absolute bottom-3 right-3 rounded-control bg-white/90 px-2.5 py-1 text-xs font-medium tabular-nums text-slate-900 md:hidden">{activeIndex + 1} / {photos.length}</span>
+              <span aria-hidden="true" dir="ltr" className="pointer-events-none absolute bottom-3 end-3 rounded-control bg-white/90 px-2.5 py-1 text-xs font-medium tabular-nums text-slate-900 md:hidden">{activeIndex + 1} / {photos.length}</span>
               <div className={`hidden md:contents ${strips.all ? "lg:hidden" : ""}`}>
-                <ArrowButton label="Previous photo" onClick={() => show(activeIndex - 1)} className="left-3" isBack />
-                <ArrowButton label="Next photo" onClick={() => show(activeIndex + 1)} className="right-3" />
+                <ArrowButton label={t("Previous photo")} onClick={() => show(activeIndex - 1)} className="start-3" isBack />
+                <ArrowButton label={t("Next photo")} onClick={() => show(activeIndex + 1)} className="end-3" />
               </div>
             </>
           ) : null}
           {/* Lies over the text beside the photo while the mouse is on the photo. */}
-          <div ref={zoomRef} aria-hidden="true" className={`product-zoom-pane pointer-events-none absolute left-[calc(100%+24px)] top-0 z-30 h-full max-h-[80vh] w-[min(572px,calc(100vw-690px))] rounded-photo border border-slate-200 bg-white bg-[length:215%] bg-no-repeat opacity-0 transition-opacity duration-150 ${canHoverZoom ? "hidden [@media(hover:hover)_and_(min-width:1024px)]:block" : "hidden"}`} />
+          <div ref={zoomRef} aria-hidden="true" className={`product-zoom-pane pointer-events-none absolute start-[calc(100%+24px)] top-0 z-30 h-full max-h-[80vh] w-[min(572px,calc(100vw-690px))] rounded-photo border border-slate-200 bg-white bg-[length:215%] bg-no-repeat opacity-0 transition-opacity duration-150 ${canHoverZoom ? "hidden [@media(hover:hover)_and_(min-width:1024px)]:block" : "hidden"}`} />
         </div>
 
         {strips.bottom || strips.phone ? (
@@ -193,7 +194,7 @@ function ThumbStrip({ photos, activeIndex, productName, aspect, isUpright = fals
       <button
         key={photo}
         type="button"
-        aria-label={`Show photo ${index + 1} of ${productName}`}
+        aria-label={t("Show photo {index} of {productName}", { index: index + 1, productName })}
         aria-current={isActive}
         onClick={() => onChoose(index)}
         className={`relative block shrink-0 overflow-hidden rounded-thumb bg-photo-ground after:pointer-events-none after:absolute after:inset-0 after:border after:transition-colors focus-visible:outline-none focus-visible:after:border-2 focus-visible:after:border-slate-950 ${isUpright ? "w-full" : "w-16 sm:w-[72px]"} ${isActive ? "after:border-slate-950" : "after:border-transparent hover:after:border-slate-400"}`}
@@ -215,7 +216,7 @@ function ThumbStrip({ photos, activeIndex, productName, aspect, isUpright = fals
 function ArrowButton({ label, onClick, className, isBack = false }: { label: string; onClick: () => void; className: string; isBack?: boolean }) {
   return (
     <button type="button" aria-label={label} onClick={onClick} className={`absolute top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-control bg-white/90 text-slate-950 opacity-0 transition hover:bg-white focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 group-hover:opacity-100 [@media(hover:none)]:opacity-100 ${className}`}>
-      <svg viewBox="0 0 24 24" className={`h-5 w-5 ${isBack ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <svg viewBox="0 0 24 24" className={`h-5 w-5 ${isBack ? "ltr:rotate-180" : "rtl:rotate-180"}`} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="m9 5 7 7-7 7" />
       </svg>
     </button>
@@ -235,11 +236,11 @@ function PhotoDialog({ photos, activeIndex, productName, aspect, onShow, onClose
       className="fixed inset-0 z-50 flex flex-col bg-page"
       role="dialog"
       aria-modal="true"
-      aria-label={`${productName}, photos`}
+      aria-label={t("{productName}, photos", { productName })}
       onKeyDown={(event) => {
         if (photos.length < 2) return;
-        if (event.key === "ArrowLeft") onShow(activeIndex - 1);
-        if (event.key === "ArrowRight") onShow(activeIndex + 1);
+        if (event.key === "ArrowLeft") onShow(activeIndex - rowWay(event.currentTarget));
+        if (event.key === "ArrowRight") onShow(activeIndex + rowWay(event.currentTarget));
       }}
       onTouchStart={(event) => {
         const touch = event.touches[0];
@@ -251,20 +252,20 @@ function PhotoDialog({ photos, activeIndex, productName, aspect, onShow, onClose
         touchRef.current = null;
         if (!touch || !start || photos.length < 2) return;
         const x = touch.clientX - start.x;
-        if (Math.abs(x) > 70 && Math.abs(x) > Math.abs(touch.clientY - start.y) * 1.6) onShow(activeIndex + (x > 0 ? -1 : 1));
+        if (Math.abs(x) > 70 && Math.abs(x) > Math.abs(touch.clientY - start.y) * 1.6) onShow(activeIndex + (x > 0 ? -1 : 1) * rowWay(event.currentTarget));
       }}
     >
       <div className="flex h-14 shrink-0 items-center justify-between px-4 text-sm font-medium tabular-nums text-slate-950 sm:px-6">
-        <span aria-live="polite">{activeIndex + 1} / {photos.length}</span>
-        <button ref={closeRef} type="button" aria-label="Close the photos" onClick={onClose} className="-mr-2 grid h-11 w-11 place-items-center text-slate-950 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+        <span aria-live="polite" dir="ltr">{activeIndex + 1} / {photos.length}</span>
+        <button ref={closeRef} type="button" aria-label={t("Close the photos")} onClick={onClose} className="-me-2 grid h-11 w-11 place-items-center text-slate-950 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
           <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
         </button>
       </div>
       <div className="group relative min-h-0 flex-1 px-2 sm:px-16">
         {photos.length > 1 ? (
           <div className="hidden sm:contents">
-            <ArrowButton label="Previous photo" onClick={() => onShow(activeIndex - 1)} className="left-3" isBack />
-            <ArrowButton label="Next photo" onClick={() => onShow(activeIndex + 1)} className="right-3" />
+            <ArrowButton label={t("Previous photo")} onClick={() => onShow(activeIndex - 1)} className="start-3" isBack />
+            <ArrowButton label={t("Next photo")} onClick={() => onShow(activeIndex + 1)} className="end-3" />
           </div>
         ) : null}
         <ZoomStage src={largePhoto(photos[activeIndex] ?? noPhotoImage)} alt={productName} />
@@ -352,7 +353,7 @@ function ZoomStage({ src, alt }: { src: string; alt: string }) {
         style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0) scale(${zoomed ? SCALE : 1})`, transitionDuration: drag.current.active && zoomed ? "0ms" : undefined }}
       />
       <span className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-control bg-black/60 px-3 py-1 text-xs text-white">
-        {zoomed ? "Drag to look around, tap to go back" : "Tap or scroll to look closer"}
+        {zoomed ? t("Drag to look around, tap to go back") : t("Tap or scroll to look closer")}
       </span>
     </div>
   );

@@ -1,3 +1,4 @@
+import { t, tMessage } from "@shoppilot/shared";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { hasVariantMatrix, optionLabel, type NormalizedProductOption } from "../lib/productOptions";
 import { requestStorefrontApi, type Product } from "../lib/storefront";
@@ -29,11 +30,11 @@ export function BackInStock({ product, options, selected }: { product: Product; 
   if (!isOpen) {
     return isAllSoldOut ? (
       <button type="button" onClick={() => setIsOpen(true)} className="btn btn-outline mt-2.5 w-full">
-        Tell me when it is back
+        {t("Tell me when it is back")}
       </button>
     ) : (
-      <button type="button" onClick={() => setIsOpen(true)} className="link-quiet mt-3 text-left underline">
-        Is your choice sold out? We can tell you when it is back.
+      <button type="button" onClick={() => setIsOpen(true)} className="link-quiet mt-3 text-start underline">
+        {t("Is your choice sold out? We can tell you when it is back.")}
       </button>
     );
   }
@@ -51,9 +52,9 @@ export function BackInStock({ product, options, selected }: { product: Product; 
         method: "POST",
         body: JSON.stringify({ product: product._id, name, phone, variantId: hasVariants ? variantId || onlyVariant : "", choices: hasVariants ? [] : options.map(chosenLabel).filter(Boolean) })
       });
-      setAnswer(`${response.message}.`);
+      setAnswer(`${tMessage(response.message)}.`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "We could not save this. Please try again.");
+      setError(cause instanceof Error ? cause.message : t("We could not save this. Please try again."));
     } finally {
       setIsSending(false);
     }
@@ -61,22 +62,22 @@ export function BackInStock({ product, options, selected }: { product: Product; 
 
   return (
     <form onSubmit={(event) => void submit(event)} aria-labelledby={`${id}-title`} className="mt-4 rounded-box border border-slate-200 bg-white p-4 sm:p-5">
-      <h2 id={`${id}-title`} className="heading text-lg">Tell me when it is back</h2>
-      <p className="mt-1 text-sm leading-6 text-slate-600">The store will send you a message on WhatsApp or call you. Nothing else.</p>
+      <h2 id={`${id}-title`} className="heading text-lg">{t("Tell me when it is back")}</h2>
+      <p className="mt-1 text-sm leading-6 text-slate-600">{t("The store will send you a message on WhatsApp or call you. Nothing else.")}</p>
       <div ref={firstFieldRef} className="mt-4 space-y-3">
         {hasVariants ? (
-          <SelectField label="Which one do you want?" value={variantId || onlyVariant} onChange={setVariantId} options={soldOutVariants.map((variant) => [variant.id, variant.optionValues.map((value) => value.valueLabel).join(", ") || variant.title] as const)} placeholder="Choose one" required />
+          <SelectField label={t("Which one do you want?")} value={variantId || onlyVariant} onChange={setVariantId} options={soldOutVariants.map((variant) => [variant.id, variant.optionValues.map((value) => value.valueLabel).join(", ") || variant.title] as const)} placeholder={t("Choose one")} required />
         ) : (
           options.filter((option) => option.choices.length > 1).map((option) => (
-            <SelectField key={option.id} label={optionLabel(option.name)} value={chosenLabel(option)} onChange={(value) => setChoices((current) => ({ ...current, [option.id]: value }))} options={option.choices.map((choice) => [choice.label, choice.label] as const)} placeholder="Choose one" required />
+            <SelectField key={option.id} label={optionLabel(option.name)} value={chosenLabel(option)} onChange={(value) => setChoices((current) => ({ ...current, [option.id]: value }))} options={option.choices.map((choice) => [choice.label, choice.label] as const)} placeholder={t("Choose one")} required />
           ))
         )}
-        <TextField label="Phone or WhatsApp number" type="tel" autoComplete="tel" maxLength={25} value={phone} onChange={setPhone} missing="Please enter your number, so the store can reach you." required />
-        <TextField label="Your name (optional)" autoComplete="name" maxLength={80} value={name} onChange={setName} />
+        <TextField label={t("Phone or WhatsApp number")} type="tel" autoComplete="tel" maxLength={25} value={phone} onChange={setPhone} missing={t("Please enter your number, so the store can reach you.")} required />
+        <TextField label={t("Your name (optional)")} autoComplete="name" maxLength={80} value={name} onChange={setName} />
         {error ? <Notice tone="bad">{error}</Notice> : null}
       </div>
       <button type="submit" disabled={isSending} className="btn btn-primary mt-4 w-full">
-        {isSending ? "Saving…" : "Tell me"}
+        {isSending ? t("Saving…") : t("Tell me")}
       </button>
     </form>
   );

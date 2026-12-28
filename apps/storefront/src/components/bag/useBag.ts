@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { useRef, useState } from "react";
 import { addToBag, forgetShopper, getShopperToken, isExpiredShopper, type BagItem } from "../../lib/bag";
 import { notifyCartUpdated } from "../../lib/bagEvents";
@@ -80,7 +81,7 @@ export function useBag() {
         setState("ready");
         return;
       }
-      setError(words(cause, "Your bag could not load. Please try again."));
+      setError(words(cause, t("Your bag could not load. Please try again.")));
       setState("failed");
     }
   };
@@ -103,7 +104,7 @@ export function useBag() {
       setRemoved(null);
       const response = await requestStorefrontApi<{ cart: Bag }>(`/api/cart/${productIdOf(line)}`, { method: "PATCH", body: JSON.stringify({ quantity, optionSignature: line.optionSignature }) }, getShopperToken());
       show(response.data?.cart);
-    }, "We could not change your bag. Please try again.");
+    }, t("We could not change your bag. Please try again."));
 
   const takeOut = async (line: BagLine) => {
     const query = line.optionSignature ? `?optionSignature=${encodeURIComponent(line.optionSignature)}` : "";
@@ -115,21 +116,21 @@ export function useBag() {
     save(lineKey(line), async () => {
       await takeOut(line);
       setRemoved({ line, isInWishlist: false });
-    }, "We could not take this out. Please try again.");
+    }, t("We could not take this out. Please try again."));
 
   const moveToWishlist = (line: BagLine) =>
     save(lineKey(line), async () => {
       await saveProduct(productIdOf(line), true);
       await takeOut(line);
       setRemoved({ line, isInWishlist: true });
-    }, "We could not move this. Please try again.");
+    }, t("We could not move this. Please try again."));
 
   const clear = () =>
     save("clear", async () => {
       setRemoved(null);
       const response = await requestStorefrontApi<{ cart: Bag }>("/api/cart", { method: "DELETE" }, getShopperToken());
       show(response.data?.cart);
-    }, "We could not empty your bag. Please try again.");
+    }, t("We could not empty your bag. Please try again."));
 
   const undo = () => {
     if (!removed) return Promise.resolve();
@@ -139,7 +140,7 @@ export function useBag() {
       setRemoved(null);
       const response = await requestStorefrontApi<{ cart: Bag }>("/api/cart", {}, getShopperToken());
       show(response.data?.cart);
-    }, "We could not bring this back. Please add it again.");
+    }, t("We could not bring this back. Please add it again."));
   };
 
   return { bag, state, busy, error, removed, load, setQuantity, remove, moveToWishlist, clear, undo, slugOf: (line: BagLine) => slugs.current.get(productIdOf(line)) };

@@ -1,4 +1,4 @@
-import { cssColor } from "@shoppilot/shared";
+import { cssColor, t, tn } from "@shoppilot/shared";
 import { Form, Link, useNavigation, useSubmit } from "react-router-dom";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { PageBanner } from "../PageBanner";
@@ -28,7 +28,7 @@ const browsingSortOptions: CatalogFilterOption[] = [
 
 const sortOptionsForContext = (context: CatalogContext) => (context === "search" ? searchSortOptions : browsingSortOptions);
 
-const formatCount = (total: number) => `${total} ${total === 1 ? "product" : "products"}`;
+const formatCount = (total: number) => tn(total, "{n} product", "{n} products");
 
 const pageHref = (basePath: string, params: CatalogParams, overrides: Partial<CatalogParams>, preserveKeys: (keyof CatalogParams)[] = []) => {
   const query = new URLSearchParams();
@@ -50,23 +50,23 @@ type ActiveFilter = { key: keyof CatalogParams; label: string; value: string; re
 function buildActiveFilters(params: CatalogParams, context: CatalogContext, { names, attributes }: CatalogFilterOptions, activeCategory?: Category) {
   const filters: ActiveFilter[] = [];
   const sortOptions = sortOptionsForContext(context);
-  if (params.q) filters.push({ key: "q", label: `Keyword: ${params.q}`, value: params.q });
-  if (params.category && activeCategory) filters.push({ key: "category", label: `Category: ${activeCategory.name}`, value: params.category });
-  if (params.minPrice) filters.push({ key: "minPrice", label: `Min ${params.minPrice}`, value: params.minPrice });
-  if (params.maxPrice) filters.push({ key: "maxPrice", label: `Max ${params.maxPrice}`, value: params.maxPrice });
+  if (params.q) filters.push({ key: "q", label: t("Keyword: {q}", { q: params.q }), value: params.q });
+  if (params.category && activeCategory) filters.push({ key: "category", label: t("Category: {name}", { name: activeCategory.name }), value: params.category });
+  if (params.minPrice) filters.push({ key: "minPrice", label: t("Min {minPrice}", { minPrice: params.minPrice }), value: params.minPrice });
+  if (params.maxPrice) filters.push({ key: "maxPrice", label: t("Max {maxPrice}", { maxPrice: params.maxPrice }), value: params.maxPrice });
   (["size", "color"] as const).forEach((key) => {
     const chosen = splitChoices(params[key]);
-    chosen.forEach((value) => filters.push({ key, label: `${names?.[key] ?? (key === "size" ? "Size" : "Colour")}: ${value}`, value, rest: chosen.filter((item) => item !== value).join(",") }));
+    chosen.forEach((value) => filters.push({ key, label: `${t(names?.[key] ?? (key === "size" ? "Size" : "Colour"))}: ${t(value)}`, value, rest: chosen.filter((item) => item !== value).join(",") }));
   });
-  if (params.stock === "in") filters.push({ key: "stock", label: "In stock", value: "in" });
-  if (params.sale === "true") filters.push({ key: "sale", label: "On sale", value: "true" });
-  if (params.tag) filters.push({ key: "tag", label: `Tag: ${params.tag}`, value: params.tag });
+  if (params.stock === "in") filters.push({ key: "stock", label: t("In stock"), value: "in" });
+  if (params.sale === "true") filters.push({ key: "sale", label: t("On sale"), value: "true" });
+  if (params.tag) filters.push({ key: "tag", label: t("Tag: {tag}", { tag: t(params.tag) }), value: params.tag });
   const facts = splitChoices(params.attribute, "|");
   facts.forEach((value) => {
     const [key = "", ...answer] = value.split(":");
-    filters.push({ key: "attribute", label: `${attributes.find((question) => question.key === key)?.label ?? key.replace(/-/g, " ")}: ${answer.join(":")}`, value, rest: facts.filter((item) => item !== value).join("|") });
+    filters.push({ key: "attribute", label: `${attributes.find((question) => question.key === key)?.label ?? key.replace(/-/g, " ")}: ${t(answer.join(":"))}`, value, rest: facts.filter((item) => item !== value).join("|") });
   });
-  if (params.sort && params.sort !== "relevance" && params.sort !== "featured") filters.push({ key: "sort", label: sortOptions.find((option) => option.value === params.sort)?.label ?? params.sort, value: params.sort });
+  if (params.sort && params.sort !== "relevance" && params.sort !== "featured") filters.push({ key: "sort", label: t(sortOptions.find((option) => option.value === params.sort)?.label ?? params.sort), value: params.sort });
   return filters;
 }
 
@@ -113,7 +113,7 @@ export function CatalogPageShell({
   const activeCategory = categories.find((category) => category._id === params.category);
   const activeFilters = buildActiveFilters(params, context, filterOptions, activeCategory);
   const filterCount = activeFilters.filter((filter) => filter.key !== "q").length;
-  const parentCrumb = context === "category" ? { label: "Categories", to: "/categories" } : null;
+  const parentCrumb = context === "category" ? { label: t("Categories"), to: "/categories" } : null;
   const clearHref = context === "search" && params.q ? `/search?q=${encodeURIComponent(params.q)}` : basePath;
 
   return (
@@ -128,8 +128,8 @@ export function CatalogPageShell({
       >
         {context === "search" ? (
           <Form action="/search" className="mt-5 flex w-full max-w-xl">
-            <input name="q" type="search" aria-label="Search products" defaultValue={params.q || ""} placeholder="Name, colour or category" className="min-h-[3.25rem] min-w-0 flex-1 rounded-l-control border border-r-0 border-slate-400 bg-white px-4 text-[15px] text-slate-950 outline-none placeholder:text-slate-500 focus:border-slate-950" />
-            <button className="btn btn-primary rounded-l-none">Search</button>
+            <input name="q" type="search" aria-label={t("Search products")} defaultValue={params.q || ""} placeholder={t("Name, colour or category")} className="min-h-[3.25rem] min-w-0 flex-1 rounded-s-control border border-e-0 border-slate-400 bg-white px-4 text-[15px] text-slate-950 outline-none placeholder:text-slate-500 focus:border-slate-950" />
+            <button className="btn btn-primary rounded-l-none">{t("Search")}</button>
           </Form>
         ) : null}
       </PageBanner>
@@ -140,7 +140,7 @@ export function CatalogPageShell({
         ) : (
           <>
             <div className={heroImage && links.length > 2 ? "pt-4 sm:pt-6" : ""}>
-              <CatalogLinks links={links} current={currentLink} label={context === "collection" ? "Collections" : "Categories"} />
+              <CatalogLinks links={links} current={currentLink} label={context === "collection" ? t("Collections") : t("Categories")} />
             </div>
 
             {/* Stays under the header, so a shopper far down the list can still change it. */}
@@ -149,8 +149,8 @@ export function CatalogPageShell({
                 <CatalogFilterDrawer activeCount={filterCount} clearHref={clearHref}>
                   <CatalogFilterPanel context={context} basePath={basePath} params={params} categories={categories} filterOptions={filterOptions} preserveSearch={context === "search"} />
                 </CatalogFilterDrawer>
-                <p className="hidden border-l border-slate-200 pl-4 text-sm text-slate-600 sm:block">{formatCount(total)}</p>
-                <div className="ml-auto flex min-w-0 items-center gap-1 sm:gap-3">
+                <p className="hidden border-s border-slate-200 ps-4 text-sm text-slate-600 sm:block">{formatCount(total)}</p>
+                <div className="ms-auto flex min-w-0 items-center gap-1 sm:gap-3">
                   <CatalogSortDropdown context={context} basePath={basePath} params={params} />
                   <PhotoSizeSwitch isLarge={isLarge} onChange={setIsLarge} />
                 </div>
@@ -198,9 +198,9 @@ const useLargePhotos = () => {
 
 function PhotoSizeSwitch({ isLarge, onChange }: { isLarge: boolean; onChange: (next: boolean) => void }) {
   return (
-    <div role="group" aria-label="Size of the photos" className="-mr-2 flex shrink-0">
+    <div role="group" aria-label={t("Size of the photos")} className="-me-2 flex shrink-0">
       {[false, true].map((large) => (
-        <button key={String(large)} type="button" aria-pressed={isLarge === large} aria-label={large ? "Large photos" : "Small photos"} title={large ? "Large photos" : "Small photos"} onClick={() => onChange(large)} className="grid h-11 w-9 place-items-center text-slate-400 transition-colors hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 aria-pressed:text-slate-950 sm:w-11">
+        <button key={String(large)} type="button" aria-pressed={isLarge === large} aria-label={large ? t("Large photos") : t("Small photos")} title={large ? t("Large photos") : t("Small photos")} onClick={() => onChange(large)} className="grid h-11 w-9 place-items-center text-slate-400 transition-colors hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 aria-pressed:text-slate-950 sm:w-11">
           <svg aria-hidden="true" viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor">
             {large ? <path d="M3 3h14v14H3z" /> : <path d="M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z" />}
           </svg>
@@ -224,16 +224,16 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
       {/* "hidden" twice: the space between the parts counts every other element. */}
       <input hidden type="hidden" name="sort" value={params.sort || defaultSort} />
       {categories.length ? (
-        <FilterSection title="Category">
-          <select name="category" aria-label="Category" defaultValue={params.category || ""} className={fieldClass}>
-            <option value="">All categories</option>
+        <FilterSection title={t("Category")}>
+          <select name="category" aria-label={t("Category")} defaultValue={params.category || ""} className={fieldClass}>
+            <option value="">{t("All categories")}</option>
             {categories.map((category) => <option key={category._id} value={category._id}>{category.name}</option>)}
           </select>
         </FilterSection>
       ) : null}
 
       {filterOptions.sizes.length ? (
-        <FilterSection title={filterOptions.names?.size ?? "Size"}>
+        <FilterSection title={filterOptions.names?.size ?? t("Size")}>
           <div className="flex flex-wrap gap-2">
             {filterOptions.sizes.map((size) => (
               <label key={size} className="cursor-pointer">
@@ -246,7 +246,7 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
       ) : null}
 
       {filterOptions.colors.length ? (
-        <FilterSection title={filterOptions.names?.color ?? "Colour"}>
+        <FilterSection title={filterOptions.names?.color ?? t("Colour")}>
           <div className="flex flex-wrap gap-2">
             {filterOptions.colors.map((color) => {
               const swatch = color.hex || cssColor(color.label);
@@ -255,7 +255,7 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
                   <input type="checkbox" name="color" value={color.label} defaultChecked={isChosen(params.color, color.label)} className="peer sr-only" />
                   <span className={`${choiceClass} gap-2 px-3.5`}>
                     {swatch ? <span aria-hidden="true" className="h-4 w-4 rounded-full ring-1 ring-slate-400" style={{ background: swatch }} /> : null}
-                    {color.label}
+                    {t(color.label)}
                   </span>
                 </label>
               );
@@ -270,38 +270,38 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
             {values.map((value) => (
               <label key={value} className="cursor-pointer">
                 <input type="checkbox" name="attribute" value={`${key}:${value}`} defaultChecked={splitChoices(params.attribute, "|").some((item) => item.toLowerCase() === `${key}:${value}`.toLowerCase())} className="peer sr-only" />
-                <span className={`${choiceClass} px-3.5 py-1.5`}>{value}</span>
+                <span className={`${choiceClass} px-3.5 py-1.5`}>{t(value)}</span>
               </label>
             ))}
           </div>
         </FilterSection>
       ))}
 
-      <FilterSection title="Price">
+      <FilterSection title={t("Price")}>
         <div className="grid grid-cols-2 gap-2">
-          <input name="minPrice" aria-label="Minimum price" inputMode="numeric" type="number" min="0" defaultValue={params.minPrice || ""} placeholder={filterOptions.price ? `From ${Math.floor(filterOptions.price.min)}` : "Min"} className={fieldClass} />
-          <input name="maxPrice" aria-label="Maximum price" inputMode="numeric" type="number" min="0" defaultValue={params.maxPrice || ""} placeholder={filterOptions.price ? `To ${Math.ceil(filterOptions.price.max)}` : "Max"} className={fieldClass} />
+          <input name="minPrice" aria-label={t("Minimum price")} inputMode="numeric" type="number" min="0" defaultValue={params.minPrice || ""} placeholder={filterOptions.price ? t("From {amount}", { amount: Math.floor(filterOptions.price.min) }) : t("Min")} className={fieldClass} />
+          <input name="maxPrice" aria-label={t("Maximum price")} inputMode="numeric" type="number" min="0" defaultValue={params.maxPrice || ""} placeholder={filterOptions.price ? t("To {amount}", { amount: Math.ceil(filterOptions.price.max) }) : t("Max")} className={fieldClass} />
         </div>
       </FilterSection>
 
-      <FilterSection title="Show">
+      <FilterSection title={t("Show")}>
         <label className={tickClass}>
           <input name="stock" type="checkbox" value="in" defaultChecked={params.stock === "in"} className="h-[18px] w-[18px] accent-brand-ink" />
-          In stock only
+          {t("In stock only")}
         </label>
         {filterOptions.hasSale || params.sale === "true" ? (
           <label className={tickClass}>
             <input name="sale" type="checkbox" value="true" defaultChecked={params.sale === "true"} className="h-[18px] w-[18px] accent-brand-ink" />
-            On sale only
+            {t("On sale only")}
           </label>
         ) : null}
       </FilterSection>
 
       {filterOptions.tags.length ? (
-        <FilterSection title="Tags">
-          <select name="tag" aria-label="Tag" defaultValue={params.tag || ""} className={fieldClass}>
-            <option value="">Any</option>
-            {filterOptions.tags.map((tag) => <option key={tag.value} value={tag.value}>{tag.label}</option>)}
+        <FilterSection title={t("Tags")}>
+          <select name="tag" aria-label={t("Tag")} defaultValue={params.tag || ""} className={fieldClass}>
+            <option value="">{t("Any")}</option>
+            {filterOptions.tags.map((tag) => <option key={tag.value} value={tag.value}>{t(tag.label)}</option>)}
           </select>
         </FilterSection>
       ) : null}
@@ -319,9 +319,9 @@ function CatalogSortDropdown({ context, basePath, params }: { context: CatalogCo
       {(["q", "category", "minPrice", "maxPrice", "stock", "sale", "size", "color", "tag", "attribute"] as (keyof CatalogParams)[]).map((key) => (
         params[key] ? <input key={key} type="hidden" name={key} value={params[key]} /> : null
       ))}
-      <label className="sr-only" htmlFor="catalog-sort">Sort products</label>
-      <select id="catalog-sort" name="sort" key={params.sort || defaultSort} defaultValue={params.sort || defaultSort} onChange={(event) => submit(event.currentTarget.form)} className="min-h-11 w-full min-w-0 cursor-pointer rounded-control border-0 bg-transparent pl-2 pr-1 text-right text-sm text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
-        {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      <label className="sr-only" htmlFor="catalog-sort">{t("Sort products")}</label>
+      <select id="catalog-sort" name="sort" key={params.sort || defaultSort} defaultValue={params.sort || defaultSort} onChange={(event) => submit(event.currentTarget.form)} className="min-h-11 w-full min-w-0 cursor-pointer rounded-control border-0 bg-transparent ps-2 pe-1 text-end text-sm text-slate-900 outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+        {options.map((option) => <option key={option.value} value={option.value}>{t(option.label)}</option>)}
       </select>
     </Form>
   );
@@ -330,16 +330,16 @@ function CatalogSortDropdown({ context, basePath, params }: { context: CatalogCo
 function CatalogActiveFilters({ basePath, filters, params, preserveSearch }: { basePath: string; filters: ActiveFilter[]; params: CatalogParams; preserveSearch: boolean }) {
   if (!filters.length) return null;
   return (
-    <ul aria-label="Chosen filters" className="flex flex-wrap items-center gap-2 pt-4">
+    <ul aria-label={t("Chosen filters")} className="flex flex-wrap items-center gap-2 pt-4">
       {filters.map((filter) => (
         <li key={`${filter.key}-${filter.value}`}>
-          <Link to={pageHref(basePath, params, { [filter.key]: filter.rest ?? "", show: "" }, preserveSearch ? ["q"] : [])} aria-label={`Remove ${filter.label}`} className="inline-flex min-h-9 items-center gap-2 rounded-control bg-soft px-3 text-[13px] text-slate-800 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+          <Link to={pageHref(basePath, params, { [filter.key]: filter.rest ?? "", show: "" }, preserveSearch ? ["q"] : [])} aria-label={t("Remove {label}", { label: filter.label })} className="inline-flex min-h-9 items-center gap-2 rounded-control bg-soft px-3 text-[13px] text-slate-800 transition-colors hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
             {filter.label}
             <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
           </Link>
         </li>
       ))}
-      <li><Link to={preserveSearch && params.q ? `${basePath}?q=${encodeURIComponent(params.q)}` : basePath} className="link-quiet px-2 underline">Clear all</Link></li>
+      <li><Link to={preserveSearch && params.q ? `${basePath}?q=${encodeURIComponent(params.q)}` : basePath} className="link-quiet px-2 underline">{t("Clear all")}</Link></li>
     </ul>
   );
 }
@@ -348,7 +348,7 @@ function CatalogActiveFilters({ basePath, filters, params, preserveSearch }: { b
 function CatalogProductGrid({ products, currency, isLarge, isTop }: { products: Product[]; currency: string; isLarge: boolean; isTop: boolean }) {
   return (
     <section aria-labelledby="catalog-products" className={`grid gap-x-3 gap-y-7 sm:gap-x-5 sm:gap-y-10 ${isLarge ? "grid-cols-1 sm:grid-cols-2 xl:grid-cols-3" : "grid-cols-2 md:grid-cols-3 xl:grid-cols-4"}`}>
-      <h2 id="catalog-products" className="sr-only">Products</h2>
+      <h2 id="catalog-products" className="sr-only">{t("Products")}</h2>
       {products.map((product, index) => (
         <ProductCard key={product._id} product={product} currency={currency} isFirst={isTop && index < 4} />
       ))}
@@ -362,12 +362,12 @@ function ShowMore({ basePath, params, shown, total }: { basePath: string; params
   if (total <= listStep) return null;
   return (
     <div className="mx-auto mt-12 max-w-xs text-center sm:mt-16">
-      <p className="text-sm text-slate-600">You have seen {Math.min(shown, total)} of {total} products</p>
+      <p className="text-sm text-slate-600">{t("You have seen {count} of {total} products", { count: Math.min(shown, total), total })}</p>
       <div aria-hidden="true" className="mt-3 h-0.5 bg-slate-200">
         <div className="h-full bg-brand transition-[width] duration-500" style={{ width: `${Math.min(100, (shown / total) * 100)}%` }} />
       </div>
       {shown < total ? (
-        <Link to={pageHref(basePath, params, { show: String(shown + listStep) })} replace preventScrollReset aria-disabled={isLoading} className="btn btn-outline mt-6 w-full">{isLoading ? "Loading…" : "Show more"}</Link>
+        <Link to={pageHref(basePath, params, { show: String(shown + listStep) })} replace preventScrollReset aria-disabled={isLoading} className="btn btn-outline mt-6 w-full">{isLoading ? t("Loading…") : t("Show more")}</Link>
       ) : null}
     </div>
   );
@@ -376,12 +376,12 @@ function ShowMore({ basePath, params, shown, total }: { basePath: string; params
 /** Says why nothing is shown, and offers only the ways out that help. */
 function CatalogEmptyState({ term, hasFilters, isOnlySale, isWholeShop, clearHref }: { term?: string; hasFilters: boolean; isOnlySale: boolean; isWholeShop: boolean; clearHref: string }) {
   const [title, description] = isOnlySale
-    ? ["Nothing is on sale right now", "Please look again soon, or see everything we have."]
+    ? [t("Nothing is on sale right now"), t("Please look again soon, or see everything we have.")]
     : hasFilters
-      ? ["Nothing matches these filters", "Remove a filter, or look at all products."]
+      ? [t("Nothing matches these filters"), t("Remove a filter, or look at all products.")]
       : term
-        ? [`No results for "${term}"`, "Try another word, or look at all products."]
-        : ["New pieces are on their way", "There is nothing here yet. Please look again soon."];
+        ? [t("No results for \"{term}\"", { term }), t("Try another word, or look at all products.")]
+        : [t("New pieces are on their way"), t("There is nothing here yet. Please look again soon.")];
   const isEmptyShop = isWholeShop && !hasFilters;
 
   return (
@@ -389,8 +389,8 @@ function CatalogEmptyState({ term, hasFilters, isOnlySale, isWholeShop, clearHre
       <h2 className="heading text-2xl text-slate-950 sm:text-3xl">{title}</h2>
       <p className="mt-3 text-[15px] leading-6 text-slate-600">{description}</p>
       <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
-        {hasFilters ? <Link to={clearHref} className="btn btn-outline">Clear filters</Link> : null}
-        {hasFilters && clearHref === "/products" ? null : <Link to={isEmptyShop ? "/" : "/products"} className="btn btn-primary">{isEmptyShop ? "Go to the home page" : "See all products"}</Link>}
+        {hasFilters ? <Link to={clearHref} className="btn btn-outline">{t("Clear filters")}</Link> : null}
+        {hasFilters && clearHref === "/products" ? null : <Link to={isEmptyShop ? "/" : "/products"} className="btn btn-primary">{isEmptyShop ? t("Go to the home page") : t("See all products")}</Link>}
       </div>
     </div>
   );

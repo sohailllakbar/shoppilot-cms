@@ -1,4 +1,5 @@
 import { readTrackingIds, type TrackingIds, type TrackingSettings } from "@shoppilot/shared";
+import { withoutLanguage } from "./language";
 
 /**
  * Tells Meta, TikTok and Google what shoppers do, for owners who advertise there. Nothing is loaded
@@ -190,4 +191,4 @@ export const wantsTracking = (settings: TrackingSettings) => Object.values(readT
  * The browser itself says no, this is a page inside the admin, or the visit starts with a link for a
  * new password. These companies read the address of the page, and that one has a secret in it.
  */
-export const refusesTracking = () => (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true || window.top !== window || window.location.pathname.startsWith("/reset-password");
+export const refusesTracking = () => (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true || window.top !== window || withoutLanguage(window.location.pathname).startsWith("/reset-password");

@@ -18,5 +18,6 @@ export { BeforeAfter } from "./homeBlocks/BeforeAfter";
 export { Story } from "./homeBlocks/Story";
 export { TextBlock } from "./homeBlocks/TextBlock";
 export { Questions, type QuestionsItem } from "./homeBlocks/Questions";
+export { ArticleCards } from "./homeBlocks/ArticleCards";
 export { ProductPartBand, ProductPoints } from "./productPage/ProductParts";
 export { PhotoStory } from "./productPage/PhotoStory";

@@ -105,3 +105,14 @@ export const questionsOf = <Faq extends { category?: string }>(faqs: Faq[], { mo
   const shown = faqs.filter((faq) => !topic || faq.category === topic).slice(0, most);
   return { shown, hasMore: faqs.length > shown.length };
 };
+
+export type JournalSettings = { most: number; topic: string };
+export const mostArticles = 6;
+
+export const readJournal = (settings: unknown): JournalSettings => {
+  const { most, topic } = record(settings);
+  return { most: typeof most === "number" && Number.isFinite(most) ? Math.min(mostArticles, Math.max(2, Math.round(most))) : 3, topic: text(topic) };
+};
+
+/** What the home page asks the API for, when it has the part for articles. */
+export const journalPath = ({ most, topic }: JournalSettings) => `/api/articles?limit=${most}${topic ? `&topic=${encodeURIComponent(topic)}` : ""}`;

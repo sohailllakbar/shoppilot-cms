@@ -74,7 +74,7 @@ An owner should know these before choosing.
 | **Help day and night** | A support team there. Here it is the person who set up the shop. |
 | **Apps** | Thousands there, for almost anything. Here a new wish is a job for a developer. |
 | **Selling elsewhere** | A cash register in the shop, marketplaces and social media are connected there. Here there are only product lists for Google and Meta. |
-| **Many countries** | Several languages and currencies in one shop there. Here it is one language and one currency. |
+| **Many countries** | Many languages and currencies in one shop there. Here it is two languages (English and Urdu or Arabic) and one currency. |
 | **Messages that send themselves** | Emails after a visit, a birthday or a purchase. Here only order emails send themselves, and WhatsApp is always by hand. |
 | **Couriers** | Labels and tracking come from many couriers by themselves there. Here the tracking number is typed in. |
 | **An app for the phone** | There is one for owners. Here the admin is a website that works well on a phone. |

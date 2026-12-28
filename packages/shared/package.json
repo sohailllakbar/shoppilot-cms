@@ -6,7 +6,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./react": "./src/react.ts",
-    "./ask": "./src/ask.tsx"
+    "./ask": "./src/ask.tsx",
+    "./words/ur": "./src/words/ur.ts",
+    "./words/ar": "./src/words/ar.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

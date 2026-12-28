@@ -1,4 +1,4 @@
-import { lowestPrice, priceNow, setSaving } from "@shoppilot/shared";
+import { lowestPrice, priceNow, setSaving, t } from "@shoppilot/shared";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { addSeveralToBag } from "../lib/bag";
@@ -68,9 +68,9 @@ export function SetBox({ set, currency, current, isLarge = false, isPlain = fals
 
   const problemOf = ({ product, options, selected, variant, text }: (typeof parts)[number]) => {
     const missing = firstMissingOption(options, selected);
-    if (missing) return `Please choose a ${optionLabel(missing.name).toLowerCase()} for ${product.name}.`;
-    if (hasVariantMatrix(product) && (!variant || variant.stock <= 0)) return `${product.name} is not available like this. Please choose another one.`;
-    if (product.personalText?.isRequired && !text.trim()) return `Please write the text for ${product.name}.`;
+    if (missing) return t("Please choose a {option} for {name}.", { option: t(optionLabel(missing.name)).toLowerCase(), name: product.name });
+    if (hasVariantMatrix(product) && (!variant || variant.stock <= 0)) return t("{name} is not available like this. Please choose another one.", { name: product.name });
+    if (product.personalText?.isRequired && !text.trim()) return t("Please write the text for {name}.", { name: product.name });
     return "";
   };
 
@@ -87,17 +87,17 @@ export function SetBox({ set, currency, current, isLarge = false, isPlain = fals
       notifyCartUpdated();
       notifyCartAdded();
     } catch (cause) {
-      setError({ product: "", text: cause instanceof Error ? cause.message : "We could not add this to your bag. Please try again." });
+      setError({ product: "", text: cause instanceof Error ? cause.message : t("We could not add this to your bag. Please try again.") });
     } finally {
       setIsSaving(false);
     }
   };
 
   return (
-    <section aria-label={isPlain ? set.name : `Set: ${set.name}`} className={`flex flex-col rounded-box border border-slate-300 bg-page p-4 sm:p-5 ${isLarge ? "h-full sm:p-6" : "mt-7"}`}>
+    <section aria-label={isPlain ? set.name : t("Set: {name}", { name: set.name })} className={`flex flex-col rounded-box border border-slate-300 bg-page p-4 sm:p-5 ${isLarge ? "h-full sm:p-6" : "mt-7"}`}>
       <div className="flex items-start justify-between gap-4">
         <h2 className={isLarge ? "heading text-xl sm:text-2xl" : "text-[15px] font-semibold leading-6 text-slate-950"}>{set.name}</h2>
-        {isPlain ? null : <p className="shrink-0 rounded-full bg-red-50 px-3 py-1 text-sm font-medium leading-5 text-red-700">Save {formatMoney(saving, currency)}</p>}
+        {isPlain ? null : <p className="shrink-0 rounded-full bg-red-50 px-3 py-1 text-sm font-medium leading-5 text-red-700">{t("Save {amount}", { amount: formatMoney(saving, currency) })}</p>}
       </div>
 
       {isLarge ? (
@@ -122,7 +122,7 @@ export function SetBox({ set, currency, current, isLarge = false, isPlain = fals
               <div className="min-w-0 flex-1">
                 {notes[product._id]?.above ? <p className="text-[13px] font-medium leading-5 text-slate-600">{notes[product._id]?.above}</p> : null}
                 <div className="flex items-baseline justify-between gap-4">
-                {current?.id === product._id ? <p className="text-sm leading-5 text-slate-950">{product.name}<span className="block text-slate-600">This product</span></p> : <Link to={`/products/${product.slug}`} className="py-1 text-sm leading-5 text-slate-950 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{product.name}</Link>}
+                {current?.id === product._id ? <p className="text-sm leading-5 text-slate-950">{product.name}<span className="block text-slate-600">{t("This product")}</span></p> : <Link to={`/products/${product.slug}`} className="py-1 text-sm leading-5 text-slate-950 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">{product.name}</Link>}
                 <p className="shrink-0 text-sm text-slate-700">{formatMoney(price, currency)}</p>
                 </div>
                 {notes[product._id]?.below ? <p className="text-[13px] leading-5 text-slate-600">{notes[product._id]?.below}</p> : null}
@@ -133,13 +133,13 @@ export function SetBox({ set, currency, current, isLarge = false, isPlain = fals
                 {options.map((option) => (
                   <SelectField
                     key={option.id}
-                    label={`${optionLabel(option.name)}${option.required ? "" : " (optional)"}`}
-                    placeholder="Choose"
+                    label={`${t(optionLabel(option.name))}${option.required ? "" : ` (${t("optional")})`}`}
+                    placeholder={t("Choose")}
                     value={selected[option.id] ?? ""}
                     onChange={(value) => select(option.id, value)}
                     options={option.choices.filter((choice) => choice.enabled).map((choice) => {
                       const isGone = isChoiceUnavailable(product, options, selected, option.id, choice.id);
-                      return [choice.id, isGone ? `${choice.label}, sold out` : choice.label, isGone] as const;
+                      return [choice.id, isGone ? `${t(choice.label)}, ${t("sold out")}` : t(choice.label), isGone] as const;
                     })}
                   />
                 ))}
@@ -153,11 +153,11 @@ export function SetBox({ set, currency, current, isLarge = false, isPlain = fals
 
       <div className="border-t border-slate-200 pt-4">
         <p className="flex flex-wrap items-baseline justify-between gap-x-4">
-          <span className="text-sm text-slate-600">{count === 1 ? "Price" : `All ${count} together`}</span>
-          <span className="flex items-baseline gap-2.5">{isPlain ? null : <s className="text-sm text-slate-500"><span className="sr-only">One by one: </span>{formatMoney(apart, currency)}</s>}<span className="heading text-xl text-slate-950">{formatMoney(apart - saving, currency)}</span></span>
+          <span className="text-sm text-slate-600">{count === 1 ? t("Price") : t("All {count} together", { count })}</span>
+          <span className="flex items-baseline gap-2.5">{isPlain ? null : <s className="text-sm text-slate-500"><span className="sr-only">{t("One by one:")} </span>{formatMoney(apart, currency)}</s>}<span className="heading text-xl text-slate-950">{formatMoney(apart - saving, currency)}</span></span>
         </p>
         {error && !error.product ? <div className="mt-3"><Notice tone="bad">{error.text}</Notice></div> : null}
-        <button type="button" disabled={isSaving} onClick={() => void addAll()} className={`btn mt-3.5 w-full ${isLarge || isPlain ? "btn-primary" : "btn-outline"}`}>{isSaving ? "Adding…" : count === 1 ? "Add to bag" : count === 2 ? "Add both to bag" : `Add all ${count} to bag`}</button>
+        <button type="button" disabled={isSaving} onClick={() => void addAll()} className={`btn mt-3.5 w-full ${isLarge || isPlain ? "btn-primary" : "btn-outline"}`}>{isSaving ? t("Adding…") : count === 1 ? t("Add to bag") : count === 2 ? t("Add both to bag") : t("Add all {count} to bag", { count })}</button>
       </div>
     </section>
   );

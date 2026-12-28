@@ -1,3 +1,4 @@
+import { t } from "../words";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { responsiveImage } from "../heroCore/images";
@@ -82,6 +83,8 @@ const css = (p: Required<Pick<PromoBannerProps, "layout" | "sectionWidth" | "hei
     ".pb__shade{position:absolute;inset:0;z-index:-1}" +
     ".pb__content{position:relative;display:flex;align-items:center;width:100%;padding:24px}" +
     ".pb__text{max-width:42rem}" +
+    // The words stay at the side of the photo that the owner chose.
+    "[dir=rtl] .pb__content{direction:ltr}[dir=rtl] .pb__text{direction:rtl}" +
     ".pb-host .pb__eyebrow,.pb-host .pb__title,.pb-host .pb__desc{color:inherit}" +
     ".pb__eyebrow{margin:0;font-size:12px;line-height:1.4;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.9}" +
     `.pb__title{margin:10px 0 0;${headingFont};line-height:1.12;font-size:30px}` +
@@ -99,7 +102,7 @@ const css = (p: Required<Pick<PromoBannerProps, "layout" | "sectionWidth" | "hei
     `${s} .pb__box{min-height:${h1}px}` +
     `${s} .pb__pic img,${s} .pb__panel-pic img{object-position:${position[p.focalPoint]}}` +
     `${s} .pb__content{justify-content:${justify}}` +
-    `${s} .pb__text{text-align:${side}}` +
+    `${s} .pb__text{text-align:${side === "left" ? "start" : side === "right" ? "end" : "center"}}` +
     `${s} .pb__actions{justify-items:${side === "left" ? "start" : side === "right" ? "end" : "center"}}` +
     `${s} .pb__actions>.pb__btn{width:100%;max-width:340px}` +
     (bg ? `${s} .pb__shade{background:${bg}}` : "") +
@@ -153,7 +156,7 @@ export function PromoBanner(props: PromoBannerProps) {
 
   const phoneImage = mobileImage || image;
   // The text already says what the banner is about, so its picture only needs a description when it carries the message alone.
-  const alt = imageAlt || (imageOnly ? headline || "Promotional banner" : "");
+  const alt = imageAlt || (imageOnly ? headline || t("Promotional banner") : "");
   const rel = newTab ? "noopener noreferrer" : undefined;
   const target = newTab ? "_blank" : undefined;
   const link = (href: string, className: string, children: ReactNode, label?: string) =>
@@ -218,7 +221,7 @@ export function PromoBanner(props: PromoBannerProps) {
   }
 
   return (
-    <section className={`pb-host ${scope}`} aria-label={headline ? undefined : "Promotion"}>
+    <section className={`pb-host ${scope}`} aria-label={headline ? undefined : t("Promotion")}>
       <style>{stylesheet}</style>
       <div className="pb">
         <div className="pb__wrap">{body}</div>

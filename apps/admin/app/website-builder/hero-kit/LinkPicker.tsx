@@ -18,9 +18,11 @@ const builtInPages: Option[] = [
   { value: "/finder", label: "Find the right one: your questions" },
   { value: "/reviews", label: "Customer reviews" },
   { value: "/faqs", label: "FAQs" },
+  { value: "/journal", label: "Journal: all your articles" },
   { value: "/contact", label: "Contact" },
   { value: "/delivery", label: "Delivery: prices and how to pay" },
   { value: "/track-order", label: "Track your order" },
+  { value: "/gift-card", label: "Gift card: what is left" },
   { value: "/cart", label: "Cart" },
   { value: "/wishlist", label: "Wishlist" },
   { value: "/account", label: "Account" }
@@ -40,7 +42,7 @@ type Named = { slug?: string; name?: string; title?: string };
 const toOptions = (items: Named[] | undefined): Option[] =>
   (items ?? []).filter((item) => item.slug).map((item) => ({ value: item.slug as string, label: item.name || item.title || (item.slug as string) }));
 
-type Kind = "page" | "product" | "collection" | "category";
+type Kind = "page" | "article" | "product" | "collection" | "category";
 
 // How many of each kind are loaded up front. A store with more than this
 // reaches the rest through a server-side search (see Chooser), so nothing is out
@@ -52,6 +54,8 @@ const searchParam = (search?: string) => (search ? `&search=${encodeURIComponent
 
 const fetchers: Record<Kind, (limit: number, search?: string) => Promise<Named[]>> = {
   page: async (limit) => (await apiFetch<{ pages: Named[] }>(`/api/pages?page=1&limit=${limit}&status=published`)).data?.pages ?? [],
+  // Kept as an address, because articles stand in a folder of their own.
+  article: async (limit) => ((await apiFetch<{ articles: Named[] }>(`/api/articles?page=1&limit=${limit}&status=published`)).data?.articles ?? []).map((article) => ({ ...article, slug: article.slug && `/journal/${article.slug}` })),
   product: async (limit, search) => (await apiFetch<{ items: Named[] }>(`/api/products?page=1&limit=${limit}&isActive=true${searchParam(search)}`)).data?.items ?? [],
   collection: async (limit, search) => (await apiFetch<{ collections: Named[] }>(`/api/collections?page=1&limit=${limit}&isActive=true${searchParam(search)}`)).data?.collections ?? [],
   category: async (limit, search) => (await apiFetch<{ items: Named[] }>(`/api/categories?page=1&limit=${limit}${searchParam(search)}`)).data?.items ?? []
@@ -78,7 +82,7 @@ const load = (kind: Kind) => {
   return request;
 };
 
-const kindNouns = { page: "pages", product: "products", collection: "collections", category: "categories" } as const;
+const kindNouns = { page: "pages", article: "articles", product: "products", collection: "collections", category: "categories" } as const;
 
 function Chooser({ kind, value, label, onPick }: { kind: Kind; value: string; label: string; onPick: (option: Option) => void }) {
   const [lookup, setLookup] = useState<Lookup | null>(null);
@@ -200,12 +204,16 @@ export function LinkPicker({ link, onChange, required }: { link: HeroLink; onCha
   const href = hrefForLink(link);
   const problem = link.type === "none" ? (required ? "Choose where this button goes." : null) : link.value || required ? linkProblem(link) : null;
   const [pageChoices, setPageChoices] = useState<Option[]>([]);
+  const [articleChoices, setArticleChoices] = useState<Option[]>([]);
 
   useEffect(() => {
     if (link.type !== "page") return;
     let cancelled = false;
     load("page")
       .then((result) => !cancelled && setPageChoices(result.options))
+      .catch(() => undefined);
+    load("article")
+      .then((result) => !cancelled && setArticleChoices(result.options))
       .catch(() => undefined);
     return () => {
       cancelled = true;
@@ -217,7 +225,8 @@ export function LinkPicker({ link, onChange, required }: { link: HeroLink; onCha
     onChange({ ...emptyLink(), type });
   };
 
-  const pageValueKnown = builtInPages.some((page) => page.value === link.value) || pageChoices.some((page) => page.value === link.value);
+  const allPages = [...builtInPages, ...pageChoices, ...articleChoices];
+  const pageValueKnown = allPages.some((page) => page.value === link.value);
 
   return (
     <div className="space-y-2">
@@ -229,7 +238,7 @@ export function LinkPicker({ link, onChange, required }: { link: HeroLink; onCha
           value={link.value}
           onChange={(event) => {
             const value = event.target.value;
-            const option = [...builtInPages, ...pageChoices].find((page) => page.value === value);
+            const option = allPages.find((page) => page.value === value);
             onChange({ type: "page", value, label: option?.label ?? value });
           }}
           className={inputClass}
@@ -250,6 +259,11 @@ export function LinkPicker({ link, onChange, required }: { link: HeroLink; onCha
                   {page.label}
                 </option>
               ))}
+            </optgroup>
+          ) : null}
+          {articleChoices.length ? (
+            <optgroup label="Your articles">
+              {articleChoices.map((article) => <option key={article.value} value={article.value}>{article.label}</option>)}
             </optgroup>
           ) : null}
         </select>

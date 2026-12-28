@@ -19,6 +19,7 @@ import { ExtrasSection } from "./ExtrasSection";
 import { OptionsSection, inputClass } from "./OptionsSection";
 import { changesPayload, choicesTitle, emptyProductForm, findProblem, formFromProduct, newSlug, otherSlug, productPayload, slugify, splitList, usesRows, type Problem, type ProductForm as Form } from "./productData";
 import type { Category, CategoryListResponse, Product, ProductDetailResponse } from "./types";
+import { CostField, useCost } from "./useCost";
 
 /** Adds a product, or changes one when `product` is given. */
 export function ProductForm({ product, onSaved }: { product?: Product; onSaved?: (product: Product) => void }) {
@@ -27,6 +28,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
   const { symbol, formatMoney } = useMoney();
   const type = useStoreType();
   const ownQuestions = useData<OwnQuestions>(questionsPath).data?.items ?? [];
+  const cost = useCost(product?._id);
   const [form, setForm] = useState<Form>(() => (product ? formFromProduct(product) : emptyProductForm()));
   const [categories, setCategories] = useState<Category[] | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -80,16 +82,18 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
     setIsSaving(true);
     try {
       const saved = (await send()).data?.product;
-      setIsDirty(false);
+      const isCostSaved = !saved || (await cost.save(saved._id));
+      setIsDirty(!isCostSaved && Boolean(product));
       if (!saved) return;
       if (product) {
-        toast.success("Saved.");
+        if (isCostSaved) toast.success("Saved.");
         setForm(formFromProduct(saved));
         onSaved?.(saved);
       } else if (addAnother) {
         toast.success(`${saved.name} was added.`);
         // The next product is often of the same kind.
         setForm({ ...emptyProductForm(), category: form.category });
+        cost.setTyped(null);
         window.scrollTo({ top: 0 });
       } else {
         toast.success(`${saved.name} was added.`);
@@ -147,6 +151,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
         <div className="grid gap-5 sm:grid-cols-2">
           <Field name="price" problem={messageFor("price")}><Input numeric label={`Price (${symbol})`} value={form.price} onChange={(value) => change({ price: value })} /></Field>
           <Field name="discountPrice" problem={messageFor("discountPrice")}><Input numeric label={product?.sale ? `Its own sale price (${symbol}, optional)` : `Sale price (${symbol}, optional)`} hint={product?.sale ? (form.discountPrice ? "It has this price again when the sale is over." : "Empty: after the sale it has its normal price again.") : saving ? `Shoppers pay ${formatMoney(salePrice)} and save ${saving}%.` : "Leave this empty when there is no sale."} value={form.discountPrice} onChange={(value) => change({ discountPrice: value })} /></Field>
+          <CostField cost={cost} price={product?.sale ? product.discountPrice ?? product.price : salePrice > 0 ? salePrice : price} productName={form.name} onChange={() => setIsDirty(true)} />
         </div>
       </FormSection>
 

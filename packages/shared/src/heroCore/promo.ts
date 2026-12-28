@@ -1,3 +1,4 @@
+import { t } from "../words";
 import { readColor } from "./colors";
 import { asRecord, readBoolean, readEnum, readString } from "./read";
 
@@ -23,9 +24,9 @@ export type HeroPromoParts = {
 };
 
 export const defaultPromoParts = (): HeroPromoParts => ({
-  badge: { enabled: false, text: "SALE", style: "solid", background: "#e11d48", color: "#ffffff" },
-  countdown: { enabled: false, endsAt: null, label: "Ends in", style: "boxes", hideWhenEnded: true },
-  trust: { enabled: false, items: ["Free delivery", "Easy returns", "Secure checkout"] }
+  badge: { enabled: false, text: t("SALE"), style: "solid", background: "#e11d48", color: "#ffffff" },
+  countdown: { enabled: false, endsAt: null, label: t("Ends in"), style: "boxes", hideWhenEnded: true },
+  trust: { enabled: false, items: [t("Free delivery"), t("Easy returns"), t("Secure checkout")] }
 });
 
 export const readInstant = (value: unknown): string | null => {
@@ -72,10 +73,10 @@ export const promoBaseCss = (p: string): string =>
   `.${p}__countdown-unit small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.8}` +
   `.${p}__countdown--boxes .${p}__countdown-unit{padding:.55em .5em;border-radius:8px;background:rgba(127,127,127,.18);border:1px solid rgba(127,127,127,.3)}` +
   `.${p}__countdown--inline .${p}__countdown-unit{flex-direction:row;align-items:baseline;gap:3px;min-width:0}` +
-  `.${p}__countdown--inline .${p}__countdown-unit+.${p}__countdown-unit::before{content:':';margin-right:5px;opacity:.6}` +
+  `.${p}__countdown--inline .${p}__countdown-unit+.${p}__countdown-unit::before{content:':';margin-inline-end:5px;opacity:.6}` +
   `.${p}__countdown--inline .${p}__countdown-unit small{display:none}` +
   `.${p}__trust{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;font-size:13px;font-weight:600}` +
-  `.${p}__trust li::before{content:'\\2713';margin-right:6px;font-weight:800}`;
+  `.${p}__trust li::before{content:'\\2713';margin-inline-end:6px;font-weight:800}`;
 
 /** Per-hero colours for the promo pieces (`color` is the words' heading colour). `within` narrows to one panel. */
 export const promoColorCss = (scope: string, p: string, promo: HeroPromoParts, color: string, within = ""): string =>

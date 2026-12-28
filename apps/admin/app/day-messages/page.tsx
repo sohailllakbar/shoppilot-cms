@@ -14,6 +14,7 @@ import { SmallPhoto } from "../components/SmallPhoto";
 import { RowButton } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { getStoredUser } from "../lib/auth";
+import { writingTo } from "../lib/shopperWords";
 import { storefrontUrl } from "../lib/storefront";
 import { refreshData, useData } from "../lib/useData";
 import { useStoreSettings } from "../lib/useMoney";
@@ -92,7 +93,7 @@ function DayMessagesList() {
     store
       ? whatsappLink(message.customerPhone, {
           currency: store.currency,
-          text: dayMessage({ kind: message.kind, customerName: message.customerName, storeName: store.storeName || "our store", items: message.items, number: message.number, link: storefrontUrl(pageOf(message.kind, message.rateCode, message.items)), code: coupon })
+          text: dayMessage({ kind: message.kind, customerName: message.customerName, storeName: store.storeName || "our store", items: message.items, number: message.number, link: storefrontUrl(pageOf(message.kind, message.rateCode, message.items)), code: coupon, language: writingTo(store).language })
         })
       : "";
 

@@ -1,3 +1,4 @@
+import { t } from "../words";
 import { responsiveImage } from "../heroCore/images";
 import { headingFont, pageColour, photoGround, quietText, textFont } from "../homeBlocks/blockLook";
 import type { PhotoStoryRow } from "./extras";
@@ -21,7 +22,7 @@ export function PhotoStory({ rows }: { rows: PhotoStoryRow[] }) {
   const shown = rows.filter((row) => row.image);
   if (!shown.length) return null;
   return (
-    <section className="hb-host" aria-label="More about this product">
+    <section className="hb-host" aria-label={t("More about this product")}>
       <style>{css}</style>
       <div className="hb-rows">
         {shown.map(({ image, title = "", text = "" }, index) => {
@@ -29,7 +30,7 @@ export function PhotoStory({ rows }: { rows: PhotoStoryRow[] }) {
           const hasWords = Boolean(title.trim() || text.trim());
           return (
             <div key={index} className={`hb-rows__row${hasWords ? "" : " hb-rows__row--photo"}`}>
-              <div className="hb-rows__photo"><img src={src} srcSet={srcSet} sizes={hasWords ? "(min-width: 1400px) 620px, (min-width: 640px) 48vw, 95vw" : "(min-width: 1400px) 1336px, 95vw"} alt={hasWords ? "" : "This product, close up"} loading="lazy" decoding="async" /></div>
+              <div className="hb-rows__photo"><img src={src} srcSet={srcSet} sizes={hasWords ? "(min-width: 1400px) 620px, (min-width: 640px) 48vw, 95vw" : "(min-width: 1400px) 1336px, 95vw"} alt={hasWords ? "" : t("This product, close up")} loading="lazy" decoding="async" /></div>
               {hasWords ? (
                 <div className="hb-rows__words">
                   {title.trim() ? <h2 className="hb-rows__title">{title.trim()}</h2> : null}

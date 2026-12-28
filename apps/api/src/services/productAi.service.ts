@@ -8,7 +8,7 @@ import { getStoreSettings } from "./settings.service.js";
 
 let anthropicClient: Anthropic | null = null;
 
-const getClient = () => {
+export const getAiClient = () => {
   if (!env.anthropicApiKey) {
     throw new ApiError(503, "AI copy generation is not configured. Set ANTHROPIC_API_KEY to enable it.");
   }
@@ -73,7 +73,7 @@ const extractResponseText = (message: Anthropic.Message) => {
 };
 
 export const generateProductCopy = async (input: GenerateProductCopyInput): Promise<ProductCopyResult> => {
-  const client = getClient();
+  const client = getAiClient();
   const { storeType } = await getStoreSettings();
 
   let message: Anthropic.Message;

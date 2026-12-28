@@ -14,7 +14,7 @@ const css =
   ".hb-needs .hb-needs__list{display:flex;gap:var(--g);margin:24px 0 0;padding:4px 16px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding-inline:16px;scrollbar-width:none;list-style:none}" +
   ".hb-needs__list::-webkit-scrollbar{display:none}" +
   // The outer margins centre a short row, and let a long one start at its first card.
-  ".hb-needs .hb-needs__item{flex:0 0 var(--w);margin:0;scroll-snap-align:start}.hb-needs .hb-needs__item:first-child{margin-left:auto}.hb-needs .hb-needs__item:last-child{margin-right:auto}" +
+  ".hb-needs .hb-needs__item{flex:0 0 var(--w);margin:0;scroll-snap-align:start}.hb-needs .hb-needs__item:first-child{margin-inline-start:auto}.hb-needs .hb-needs__item:last-child{margin-inline-end:auto}" +
   ".hb-host .hb-need{display:block;color:inherit;text-align:center;text-decoration:none;outline:none}" +
   `.hb-need__photo{display:grid;place-items:center;overflow:hidden;aspect-ratio:1;border-radius:999px;background:${softColour};font-size:28px;color:#6b7280}` +
   ".hb-need__photo img{width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.2,.6,.2,1)}" +

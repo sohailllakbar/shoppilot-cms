@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -9,7 +10,7 @@ import { clearCustomerToken, requestStorefrontApi } from "../../lib/storefront";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 
 export default function ResetPasswordPage() {
-  useDocumentMeta({ title: "Choose a new password", noindex: true });
+  useDocumentMeta({ title: t("Choose a new password"), noindex: true });
   // The emailed link carries the token after "#", so it never reaches a web server.
   const token = new URLSearchParams(useLocation().hash.slice(1)).get("token") ?? "";
   const [password, setPassword] = useState("");
@@ -29,24 +30,24 @@ export default function ResetPasswordPage() {
       void refreshWishlist();
       setDone(true);
     } catch (resetError) {
-      setError(resetError instanceof Error ? resetError.message : "We could not save the password. Please try again.");
+      setError(resetError instanceof Error ? resetError.message : t("We could not save the password. Please try again."));
     } finally {
       setIsSaving(false);
     }
   };
 
-  const title = done ? "Your password is new" : token ? "Choose a new password" : "This link is not complete";
-  const text = done ? "Sign in with the new one." : token ? undefined : "Ask for a new link, and open it from the email.";
+  const title = done ? t("Your password is new") : token ? t("Choose a new password") : t("This link is not complete");
+  const text = done ? t("Sign in with the new one.") : token ? undefined : t("Ask for a new link, and open it from the email.");
 
   return (
     <AuthFrame title={title} text={text}>
       {done || !token ? (
-        <Link to={done ? "/account" : "/forgot-password"} className="btn btn-primary w-full">{done ? "Sign in" : "Ask for a new link"}</Link>
+        <Link to={done ? "/account" : "/forgot-password"} className="btn btn-primary w-full">{done ? t("Sign in") : t("Ask for a new link")}</Link>
       ) : (
         <form onSubmit={submit} className="space-y-3">
-          <TextField label="New password" type="password" autoComplete="new-password" value={password} onChange={setPassword} hint="At least 8 characters." required />
-          {error ? <Notice tone="bad">{error} <Link to="/forgot-password" className="underline underline-offset-4">Get a new link</Link></Notice> : null}
-          <button disabled={isSaving} className="btn btn-primary w-full">{isSaving ? "Saving…" : "Save the new password"}</button>
+          <TextField label={t("New password")} type="password" autoComplete="new-password" value={password} onChange={setPassword} hint={t("At least 8 characters.")} required />
+          {error ? <Notice tone="bad">{error} <Link to="/forgot-password" className="underline underline-offset-4">{t("Get a new link")}</Link></Notice> : null}
+          <button disabled={isSaving} className="btn btn-primary w-full">{isSaving ? t("Saving…") : t("Save the new password")}</button>
         </form>
       )}
     </AuthFrame>

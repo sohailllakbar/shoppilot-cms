@@ -57,6 +57,23 @@
   line-gap-override: 0%;
 }
 
+/* Urdu and Arabic, in the clearest font the device has. Nothing is downloaded, and other letters never use it. */
+@font-face {
+  font-family: "Store Arabic";
+  src: local("Noto Sans Arabic UI"), local("Noto Sans Arabic"), local("Noto Naskh Arabic UI"), local("Noto Naskh Arabic"), local("Geeza Pro"), local("Segoe UI"), local("Tahoma"), local("Arial");
+  font-weight: 100 500;
+  size-adjust: 106%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
+@font-face {
+  font-family: "Store Arabic";
+  src: local("Noto Sans Arabic UI Bold"), local("Noto Sans Arabic Bold"), local("Noto Naskh Arabic UI Bold"), local("Noto Naskh Arabic Bold"), local("Geeza Pro Bold"), local("GeezaPro-Bold"), local("Segoe UI Semibold"), local("Segoe UI Bold"), local("Tahoma Bold"), local("Arial Bold");
+  font-weight: 501 900;
+  size-adjust: 106%;
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF;
+}
+
 /* Cormorant is drawn very small. This is the same font, as large as the others. */
 @font-face {
   font-family: "Cormorant Large";
@@ -75,8 +92,8 @@
   --brand-ink: 2 6 23;
   --accent: 2 6 23;
   --on-accent: 255 255 255;
-  --font-heading: "DM Sans Variable", "DM Sans Fallback", ui-sans-serif, system-ui, sans-serif;
-  --font-text: "DM Sans Variable", "DM Sans Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Store Arabic", "DM Sans Variable", "DM Sans Fallback", ui-sans-serif, system-ui, sans-serif;
+  --font-text: "Store Arabic", "DM Sans Variable", "DM Sans Fallback", ui-sans-serif, system-ui, sans-serif;
   --heading-weight: 600;
   --heading-tracking: -0.015em;
   --hero-weight-limit: 1000;
@@ -86,7 +103,7 @@
   --radius-photo: 0px;
   --card-ratio: 3 / 4;
   --phone-photo-ratio: 4 / 5;
-  --card-align: left;
+  --card-align: start;
   --btn-case: uppercase;
   --btn-tracking: 0.12em;
   --btn-size: 13px;
@@ -109,6 +126,26 @@
 /* Keeps what the Tab key or a link jumps to out from under the header and the bars at the bottom. */
 html {
   scroll-padding: 7rem 0 6rem;
+}
+
+/* They have no capitals, and are smaller at the same size. */
+[dir="rtl"] .btn {
+  font-size: max(15px, var(--btn-size));
+}
+
+/* Numbers and addresses are read from the left in every language. */
+[dir="rtl"] input:is([type="tel"], [type="email"], [type="url"]) {
+  direction: ltr;
+  text-align: right;
+}
+
+[dir="rtl"] .caps {
+  font-size: 0.875rem;
+}
+
+/* These letters are joined. Space between them would break the words. */
+html:is([lang|="ur"], [lang|="ar"]) * {
+  letter-spacing: 0 !important;
 }
 
 body {
@@ -261,7 +298,7 @@ body {
 
 .cms-content ul,
 .cms-content ol {
-  padding-left: 1.35rem;
+  padding-inline-start: 1.35rem;
 }
 
 .cms-content ul {
@@ -273,8 +310,8 @@ body {
 }
 
 .cms-content blockquote {
-  border-left: 2px solid currentColor;
-  padding-left: 1.25rem;
+  border-inline-start: 2px solid currentColor;
+  padding-inline-start: 1.25rem;
   color: #1e293b;
   font-size: 1.125rem;
 }
@@ -296,7 +333,7 @@ body {
 .cms-content td {
   border: 1px solid #e2e8f0;
   padding: 0.75rem;
-  text-align: left;
+  text-align: start;
 }
 
 .product-sticky-buy {
@@ -313,8 +350,12 @@ body {
   animation: mini-cart-in 220ms ease-out;
 }
 
+[dir="rtl"] .mini-cart-panel {
+  --panel-from: -100%;
+}
+
 @keyframes mini-cart-in {
-  from { transform: translateX(100%); }
+  from { transform: translateX(var(--panel-from, 100%)); }
   to { transform: translateX(0); }
 }
 

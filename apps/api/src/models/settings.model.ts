@@ -2,6 +2,7 @@ import { Schema, model, type InferSchemaType, type Types } from "mongoose";
 import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 import { payToKinds } from "../utils/pay-to.js";
 import { firstDayMessageRules } from "../utils/day-messages.js";
+import { shopLanguageCodes } from "../utils/shop-language.js";
 
 const socialLinksSchema = new Schema(
   {
@@ -147,6 +148,8 @@ const settingsSchema = new Schema(
     country: { type: String, required: true, trim: true },
     timezone: { type: String, required: true, trim: true },
     language: { type: String, required: true, trim: true },
+    /** The store can also be read in this one, at addresses that begin with "/ur" or "/ar". Empty: one language. */
+    secondLanguage: { type: String, enum: ["", ...shopLanguageCodes], default: "" },
     deliveryFee: { type: Number, default: 0, min: 0 },
     freeDeliveryThreshold: { type: Number, default: 0, min: 0 },
     /** Off until the owner turns it on, so rules left over from setup never charge anybody. */
@@ -161,6 +164,8 @@ const settingsSchema = new Schema(
     giftWrapText: { type: String, default: "", trim: true },
     /** Keeps the phone number with a bag at the checkout, so the shop can write once about a bag that was left. */
     bagRemindersEnabled: { type: Boolean, default: false },
+    /** Set with the first gift card. Then the checkout asks for them too. */
+    hasGiftCards: { type: Boolean, default: false },
     /** Which messages of the day the shop writes, and when. */
     dayMessages: {
       type: new Schema({ review: { type: Boolean, required: true }, reviewAfterDays: { type: Number, required: true, min: 1, max: 60 }, refill: { type: Boolean, required: true }, refillBeforeDays: { type: Number, required: true, min: 0, max: 30 }, thanks: { type: Boolean, required: true }, thanksAfterOrders: { type: Number, required: true, min: 1, max: 50 } }, { _id: false }),
@@ -181,6 +186,8 @@ const settingsSchema = new Schema(
     payNote: { type: String, default: "", trim: true },
     /** The same in plain words, made from the two above. Bank transfer is not offered while this is empty. */
     bankTransferDetails: { type: String, default: "", trim: true },
+    /** What the courier takes for one parcel, and for the way back when nobody takes it. Never for shoppers, so it is only read by name. */
+    parcelCosts: { type: new Schema({ parcel: { type: Number, default: null, min: 0 }, back: { type: Number, default: null, min: 0 } }, { _id: false }), select: false },
     maintenanceMode: { type: Boolean, default: false },
     maintenanceMessage: { type: String, default: "", trim: true },
     isStoreActive: { type: Boolean, default: true },

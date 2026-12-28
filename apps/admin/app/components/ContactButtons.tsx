@@ -1,5 +1,6 @@
 import { whatsappLink } from "@shoppilot/shared";
 import { greeting } from "../customers/customerText";
+import { sayIn, writingTo, type Say } from "../lib/shopperWords";
 import { useStoreSettings } from "../lib/useMoney";
 
 const button = "inline-flex min-h-12 items-center justify-center rounded-xl border px-5 text-sm font-semibold transition";
@@ -10,17 +11,18 @@ type ContactButtonsProps = {
   phone: string;
   email: string;
   /** What it is about: the start of the WhatsApp message, after the greeting. */
-  text: string;
+  about?: (say: Say) => string;
   /** The subject of the email. */
   subject: string;
   verb?: "Write" | "Answer";
 };
 
 /** The three ways to reach a customer. Each opens the owner's own app with the first words already there; nothing is sent by itself. */
-export function ContactButtons({ name, phone, email, text, subject, verb = "Write" }: ContactButtonsProps) {
+export function ContactButtons({ name, phone, email, about, subject, verb = "Write" }: ContactButtonsProps) {
   const store = useStoreSettings();
-  const hello = greeting(name, store?.storeName);
-  const whatsapp = store ? whatsappLink(phone, { currency: store.currency, text: `${hello}${text}` }) : "";
+  const { language } = writingTo(store);
+  const hello = greeting(name, store?.storeName, language);
+  const whatsapp = store ? whatsappLink(phone, { currency: store.currency, text: about ? `${hello}${about(sayIn(language))} ` : hello }) : "";
   const number = phone.replace(/[^\d+]/g, "");
   return (
     <div className="grid gap-2 sm:flex sm:flex-wrap">

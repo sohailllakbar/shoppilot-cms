@@ -1,3 +1,4 @@
+import { t } from "../words";
 import type { CSSProperties, ReactNode } from "react";
 import { responsiveImage } from "../heroCore/images";
 import { defaultRenderLink, type HeroLinkRenderProps } from "../heroCore/react";
@@ -66,7 +67,7 @@ const css =
   "@media (hover:hover){.hb-photo:hover .hb-photo__frame img{transform:scale(1.04)}.hb-photo:hover .hb-photo__go{background-size:0 1px}.hb-photo:hover .hb-photo__btn{background:#111827;color:#fff}.hb-photo--hover .hb-photo__on{opacity:0;transition:opacity .3s}.hb-photo--hover:hover .hb-photo__on,.hb-photo--hover:focus-visible .hb-photo__on{opacity:1}}" +
   "@media (prefers-reduced-motion:reduce){.hb-photo__frame img,.hb-photo__go,.hb-photo__btn,.hb-photo--hover .hb-photo__on{transition:none}.hb-photo:hover .hb-photo__frame img{transform:none}}";
 
-export function PhotoLinks({ heading, items, look = {}, buttonText = "Shop now", isPreview = false, renderLink = defaultRenderLink }: PhotoLinksProps) {
+export function PhotoLinks({ heading, items, look = {}, buttonText = t("Shop now"), isPreview = false, renderLink = defaultRenderLink }: PhotoLinksProps) {
   if (!items.length) return null;
 
   const style = look.cardStyle ?? "editorial";
@@ -126,7 +127,7 @@ export function PhotoLinks({ heading, items, look = {}, buttonText = "Shop now",
             {content}
           </a>
         ) : (
-          renderLink({ href: item.href, className, "aria-label": name ? undefined : `Shop ${item.name}`, children: content })
+          renderLink({ href: item.href, className, "aria-label": name ? undefined : t("Shop {name}", { name: item.name }), children: content })
         )}
       </div>
     );

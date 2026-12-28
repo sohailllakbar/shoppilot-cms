@@ -1,4 +1,4 @@
-import { cardFact, responsiveImage, savingsText } from "@shoppilot/shared";
+import { cardFact, responsiveImage, savingsText, t } from "@shoppilot/shared";
 import { Link } from "react-router-dom";
 import { useState, useSyncExternalStore } from "react";
 import { colourDots } from "../lib/colourDots";
@@ -58,19 +58,19 @@ export function ProductCard({
   const canQuickAdd = product.stock > 0;
 
   const quickAddLabel =
-    quickAddState === "saving" ? "Adding..." : quickAddState === "added" ? "Added" : quickAddState === "error" ? "Try again" : canQuickAdd ? "Quick add" : "Sold out";
+    quickAddState === "saving" ? t("Adding…") : quickAddState === "added" ? t("Added") : quickAddState === "error" ? t("Try again") : canQuickAdd ? t("Quick add") : t("Sold out");
 
   return (
     <article className="group relative">
       <div className="relative aspect-[var(--card-ratio)] overflow-hidden rounded-photo bg-photo-ground">
-        <Link to={`/products/${product.slug}`} className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-950" aria-label={`View ${product.name}`} tabIndex={-1}>
+        <Link to={`/products/${product.slug}`} className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-950" aria-label={t("View {name}", { name: product.name })} tabIndex={-1}>
           <StorePhoto src={mainImage} {...cardPhoto} alt={product.name} loading={isFirst ? "eager" : "lazy"} fetchPriority={isFirst ? "high" : "auto"} decoding="async" className={`h-full w-full object-cover transition duration-700 ease-out motion-reduce:transition-none motion-safe:group-hover:scale-[1.03] ${hoverImage ? "group-hover:opacity-0" : ""}`} />
           {hoverImage ? (
             <img {...responsiveImage(hoverImage, cardPhoto.widths, cardPhoto.defaultWidth)} sizes={cardPhoto.sizes} alt="" loading="lazy" decoding="async" onError={() => setBrokenHoverImage(hoverImage)} className="absolute inset-0 h-full w-full object-cover opacity-0 transition duration-700 ease-out group-hover:opacity-100 motion-reduce:transition-none motion-safe:group-hover:scale-[1.03]" />
           ) : null}
         </Link>
-        <div className="pointer-events-none absolute left-2 top-2 flex flex-col items-start gap-1 text-[11px] font-semibold leading-4 sm:left-3 sm:top-3">
-          {product.stock <= 0 ? <span className="rounded-control bg-white px-2 py-1 text-slate-700">Sold out</span> : null}
+        <div className="pointer-events-none absolute start-2 top-2 flex flex-col items-start gap-1 text-[11px] font-semibold leading-4 sm:start-3 sm:top-3">
+          {product.stock <= 0 ? <span className="rounded-control bg-white px-2 py-1 text-slate-700">{t("Sold out")}</span> : null}
           {product.saleLabel ? <span className="rounded-control bg-accent px-2 py-1 text-on-accent">{product.saleLabel}</span> : null}
           {savings && showPrice ? <span className="rounded-control bg-white px-2 py-1 text-red-700">{savings}</span> : null}
         </div>
@@ -81,7 +81,7 @@ export function ProductCard({
             disabled={quickAddState === "saving"}
             aria-label={`${quickAddLabel}: ${product.name}`}
             onClick={() => void quickAdd()}
-            className={`absolute bottom-2 right-2 z-10 grid h-11 w-11 place-items-center rounded-full transition duration-200 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 group-hover:opacity-100 disabled:cursor-wait sm:[@media(hover:hover)]:inset-x-3 sm:[@media(hover:hover)]:bottom-3 sm:[@media(hover:hover)]:w-auto sm:[@media(hover:hover)]:rounded-control sm:[@media(hover:hover)]:opacity-0 ${
+            className={`absolute bottom-2 end-2 z-10 grid h-11 w-11 place-items-center rounded-full transition duration-200 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 group-hover:opacity-100 disabled:cursor-wait sm:[@media(hover:hover)]:inset-x-3 sm:[@media(hover:hover)]:bottom-3 sm:[@media(hover:hover)]:w-auto sm:[@media(hover:hover)]:rounded-control sm:[@media(hover:hover)]:opacity-0 ${
               quickAddState === "added" ? "bg-emerald-700 text-white" : quickAddState === "error" ? "bg-amber-100 text-amber-900" : "bg-white text-brand-ink hover:bg-brand hover:text-on-brand"
             }`}
           >
@@ -103,19 +103,19 @@ export function ProductCard({
         {showPrice ? (
           <p className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm [justify-content:var(--card-align)]">
             <span className={`font-semibold ${hasDiscount ? "text-red-700" : "text-slate-950"}`}>{formatMoney(currentPrice, currency)}</span>
-            {hasDiscount ? <s className="text-[13px] text-slate-500"><span className="sr-only">Old price: </span>{formatMoney(product.price, currency)}</s> : null}
+            {hasDiscount ? <s className="text-[13px] text-slate-500"><span className="sr-only">{t("Old price:")} </span>{formatMoney(product.price, currency)}</s> : null}
           </p>
         ) : null}
-        {showStock && product.stock > 0 ? <p className="mt-1 text-[13px] text-slate-600">{product.stock} left</p> : null}
+        {showStock && product.stock > 0 ? <p className="mt-1 text-[13px] text-slate-600">{t("{stock} left", { stock: product.stock })}</p> : null}
         {dots.length ? (
-          <div role="group" aria-label={`Colours of ${product.name}`} className="-mx-1.5 mt-1 flex items-center [justify-content:var(--card-align)]">
+          <div role="group" aria-label={t("Colours of {name}", { name: product.name })} className="-mx-1.5 mt-1 flex items-center [justify-content:var(--card-align)]">
             {dots.map((dot) =>
               dot.photo ? (
                 <button
                   key={dot.label}
                   type="button"
-                  aria-label={`Show it in ${dot.label}`}
-                  title={dot.label}
+                  aria-label={t("Show it in {label}", { label: t(dot.label) })}
+                  title={t(dot.label)}
                   aria-pressed={chosenColour === dot.label}
                   onClick={() => setChosenColour(dot.label)}
                   onPointerEnter={(event) => event.pointerType === "mouse" && setChosenColour(dot.label)}
@@ -124,13 +124,13 @@ export function ProductCard({
                   <span className={`block h-4 w-4 rounded-full border border-black/15 ring-offset-2 transition-shadow group-focus-visible/dot:ring-2 group-focus-visible/dot:ring-slate-950 ${chosenColour === dot.label ? "ring-1 ring-slate-950" : ""}`} style={{ backgroundColor: dot.hex }} />
                 </button>
               ) : (
-                <span key={dot.label} title={dot.label} className="grid h-8 w-7 place-items-center">
+                <span key={dot.label} title={t(dot.label)} className="grid h-8 w-7 place-items-center">
                   <span className="block h-4 w-4 rounded-full border border-black/15" style={{ backgroundColor: dot.hex }} />
-                  <span className="sr-only">{dot.label}</span>
+                  <span className="sr-only">{t(dot.label)}</span>
                 </span>
               )
             )}
-            {more > 0 ? <span className="ml-1 text-xs text-slate-600">+{more}</span> : null}
+            {more > 0 ? <span className="ms-1 text-xs text-slate-600">+{more}</span> : null}
           </div>
         ) : null}
       </div>

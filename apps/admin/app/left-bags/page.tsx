@@ -12,6 +12,7 @@ import { SmallPhoto } from "../components/SmallPhoto";
 import { RowButton } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { getStoredUser } from "../lib/auth";
+import { writingTo } from "../lib/shopperWords";
 import { storefrontUrl } from "../lib/storefront";
 import { refreshData, useData } from "../lib/useData";
 import { useMoney, useStoreSettings } from "../lib/useMoney";
@@ -82,7 +83,7 @@ function LeftBags() {
     store
       ? whatsappLink(bag.customerPhone, {
           currency: store.currency,
-          text: leftBagMessage({ customerName: bag.customerName, storeName: store.storeName || "our store", items: bag.items, link: storefrontUrl(bag.code ? `/cart?bag=${bag.code}` : "/cart"), code: coupon })
+          text: leftBagMessage({ customerName: bag.customerName, storeName: store.storeName || "our store", items: bag.items, link: storefrontUrl(bag.code ? `/cart?bag=${bag.code}` : "/cart"), code: coupon, language: writingTo(store).language })
         })
       : "";
 

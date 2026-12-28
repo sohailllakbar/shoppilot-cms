@@ -83,7 +83,8 @@ const settingsSchemas: Partial<Record<(typeof pageSectionTypes)[number], z.ZodTy
   }),
   content: z.object({ align: z.enum(["left", "center"]).optional(), tone: blockTone }),
   // Older sections have other settings, or none.
-  faqs: z.object({ most: z.number().int().min(2).max(12, "You can show 12 questions").optional(), topic: z.enum([...faqCategories, ""]).optional() })
+  faqs: z.object({ most: z.number().int().min(2).max(12, "You can show 12 questions").optional(), topic: z.enum([...faqCategories, ""]).optional() }),
+  journal: z.object({ most: z.number().int().min(2).max(6, "You can show 6 articles").optional(), topic: words(40, "The topic").optional() })
 };
 
 const checkSettings = (body: { type?: (typeof pageSectionTypes)[number]; settings?: unknown }, context: z.RefinementCtx) => {

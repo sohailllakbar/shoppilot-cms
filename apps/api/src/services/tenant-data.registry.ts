@@ -1,6 +1,8 @@
 import type { Model } from "mongoose";
 import { AdminSessionModel } from "../models/adminSession.model.js";
 import { AnnouncementBarSettingsModel, AnnouncementItemModel } from "../models/announcementBar.model.js";
+import { ArticleModel } from "../models/article.model.js";
+import { ExpenseModel } from "../models/expense.model.js";
 import { BannerModel } from "../models/banner.model.js";
 import { CartModel } from "../models/cart.model.js";
 import { CategoryModel } from "../models/category.model.js";
@@ -11,6 +13,7 @@ import { CustomerProfileModel } from "../models/customerProfile.model.js";
 import { DesignBackupModel } from "../models/designBackup.model.js";
 import { FAQModel } from "../models/faq.model.js";
 import { FinderModel } from "../models/finder.model.js";
+import { GiftCardModel } from "../models/giftCard.model.js";
 import { HeroSectionModel } from "../models/heroSection.model.js";
 import { InventoryModel } from "../models/inventory.model.js";
 import { InventoryHistoryModel } from "../models/inventoryHistory.model.js";
@@ -37,6 +40,7 @@ import { ShippingZoneModel } from "../models/shippingZone.model.js";
 import { StockRequestModel } from "../models/stockRequest.model.js";
 import { TaxCalculationLogModel } from "../models/taxCalculationLog.model.js";
 import { TaxRuleModel } from "../models/taxRule.model.js";
+import { TranslationModel } from "../models/translation.model.js";
 import { UserModel } from "../models/user.model.js";
 import { WishlistModel } from "../models/wishlist.model.js";
 
@@ -55,6 +59,7 @@ export const tenantScopedModels: Model<any>[] = [
   AdminSessionModel,
   AnnouncementBarSettingsModel,
   AnnouncementItemModel,
+  ArticleModel,
   BannerModel,
   CartModel,
   CategoryModel,
@@ -63,8 +68,10 @@ export const tenantScopedModels: Model<any>[] = [
   CouponModel,
   CustomerProfileModel,
   DesignBackupModel,
+  ExpenseModel,
   FAQModel,
   FinderModel,
+  GiftCardModel,
   HeroSectionModel,
   InventoryModel,
   InventoryHistoryModel,
@@ -92,6 +99,7 @@ export const tenantScopedModels: Model<any>[] = [
   StockRequestModel,
   TaxCalculationLogModel,
   TaxRuleModel,
+  TranslationModel,
   UserModel,
   WishlistModel
 ];

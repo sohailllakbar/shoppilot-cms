@@ -133,7 +133,20 @@ Open **Products → Products**.
 - The switch takes a product out of the store, and brings it back.
 - Tick several products. A bar appears at the bottom: hide them, change their prices by a percentage, move them to another category, or delete them.
 
-For many changes at once, use Excel or Google Sheets: **Add or change many with a spreadsheet**, at the end of the page. You see every change before anything is saved.
+For many changes at once, use Excel or Google Sheets: **Add or change many with a spreadsheet**, at the end of the page. You see every change before anything is saved. The column **Cost** is what one piece costs you. Your shoppers never see it.
+
+### Bring everything from your old shop
+
+You have a shop at another shop platform already? You do not have to write your products again.
+
+1. In your old shop, open the list of products and press **Export**. Take all products, as CSV. We know the files of the two largest platforms.
+2. Here, open **Products → Products** and tap **Move in from another shop** at the end of the page. Choose the file.
+3. Look at what we found: how many products, one price, what has no place here, and which category each one goes to.
+4. Press **Bring … products here** and keep the page open. What each piece costs you comes along too, when it is in the file. The photos are copied to your new shop too, so they stay when the old one closes.
+
+Does it stop, for example because the internet is gone? Choose the same file again: it goes on where it stopped. At the end you see each product, and what is different here. When you also bring [your own web address](#your-own-name-on-the-internet), the old links to your products lead to the new ones.
+
+Orders and customers do not come along. Export them in your old shop and keep the files. Close the old shop last.
 
 A lower price for some days only? Do not change the prices. Make a sale under **Products → Sales**: the old prices come back by themselves.
 
@@ -211,6 +224,7 @@ Many people order by WhatsApp, by phone, or stand in front of you. Press **Order
 - **Send it on WhatsApp** opens a message with everything once more: the pieces, the total, the address, and your bank details if they pay by transfer. A mistake is found before the parcel leaves.
 - **At the counter** means: paid and taken along. No name and no address are needed, nothing has to be packed, and the pieces leave your stock.
 - **A special price** is for you and your managers. Write why, and the customer reads it on the invoice.
+- **Does somebody pay with a [gift card](#gift-cards-and-credit)?** Tap **A code, a gift card, …** and write its code. The sum says what is left to pay.
 - An order without an email is fine. That person is in **Customers** too, by the phone number.
 - The order page and the list say where each order came from, and who wrote it down.
 - Did the phone ring in between? What you typed is still there when you come back, until you close the browser.
@@ -221,7 +235,7 @@ Open **Orders → Returns**. **To answer** shows who waits for you. Open one, an
 
 1. **Accept** it, and write how much you will give back. Or press **Say no** and write why. The customer reads your answer.
 2. The parcel arrived? Press **It is here**, and say if you can sell the product again. If yes, it goes back into your stock.
-3. You sent the money? Press **I gave it back**.
+3. You sent the money? Press **I gave it back**. Or choose **Credit for your store**: they get a [gift card](#gift-cards-and-credit) instead, and the money stays in your shop.
 
 Your sales become smaller by the money you gave back. You do not have to count anything.
 
@@ -230,6 +244,33 @@ Your sales become smaller by the money you gave back. You do not have to count a
 - **"I have paid."** Somebody who pays by transfer writes the number of the transfer on the page of the order. You see it on the **Dashboard**, and at the top of that order: how much, to which account, and the number. Look in your account, then press **The money is here** or **It is not there**. They read your answer on the same page, and in an email. Nobody has to send pictures by WhatsApp. If somebody writes a number that was already used for another order, the page warns you.
 - **Payments** (**Orders → Payments**): money that came in, and money you gave back. **To check** is for bank transfers: look in your bank account first, then press **The money is here**.
 - **Invoices** (**Orders → Invoices**): you make an invoice on the page of an order. Press **Print or save as PDF** to print it or to send it. When the order is paid, the invoice is paid too.
+
+## See what you really earn
+
+A shop can sell a lot and still earn nothing. **What you earn**, in the menu, shows what is left of a month after everything is paid. Only owners, managers and people who can only look see this page. Shoppers never see any of it.
+
+Tell it three things once:
+
+1. **What your products cost you.** Tap **What your products cost** and write one number for each product: the price of your supplier, or cloth and sewing together. Does a large size cost more? Tap **Do sizes cost different amounts?** You can also write the cost on the page of a product, or in the column **Cost** of the [spreadsheet](#change-prices-or-many-products-at-once).
+2. **What a parcel costs you**: what the courier takes from you, and what the way back costs when nobody takes the parcel. This is not the delivery price your customers pay.
+3. **Other costs**: adverts, rent, wages, boxes. Say **I pay this every month** for the rent, and it counts by itself from then on. When you stop paying it, press **Stop**: the months before keep it.
+
+How it counts:
+
+- An order counts in the month it was made, once it is delivered. The sales are the same number as in **Analytics**. Orders on their way are named below, and count when they arrive.
+- Money you gave back is taken off. A piece that you can sell again costs you nothing, so only its parcel stays.
+- A parcel that came back costs the way there and the way back, and its pieces too when you cannot sell them again.
+- Tax is not yours, so it is taken off.
+- An order that was sold in your shop has no parcel.
+- Somebody paid with a gift card that you gave away? No money came in for it, so it is taken off. A gift card that somebody bought counts like money.
+
+**Your products** shows which ones bring the money. A red number means that you lose money with it: raise the price, or find a better supplier.
+
+**Your supplier has a new price?** Write the new number. New orders count with it, and the orders before keep the old one, because that is what you paid then. Was the old number simply wrong? Then press **Yes, change the old orders too**. An order from before you wrote any cost down uses the cost of today.
+
+The page of each order has the same numbers for this one order. Did the courier take more for a heavy parcel? Press **Change** next to **Parcel** there.
+
+This page helps you to decide. It does not replace your accountant.
 
 ## Take everything along
 
@@ -280,6 +321,7 @@ Under **Add a part** you find more:
 | **Promotional banner** | A sale or a new season |
 | **Customer reviews** | What happy customers wrote |
 | **Questions and answers** | The first questions of your list. A shopper who knows is a shopper who buys. |
+| **From the journal** | Your newest articles. A new one takes its place by itself. |
 | **Newsletter sign-up** | Customers leave their email |
 | **Text** | Your own words, with a heading and a button if you like |
 
@@ -302,8 +344,23 @@ At the end shoppers see only products that fit and are in stock, each with the r
 ## Pages, rules and questions
 
 - **About, policies and more** (**Your website**): the pages at the end of your shop. Press **Add a page**, choose what it is about, and you get a text to start with. Read it and make it yours.
+- **Journal** (**Your website**): articles about your products. More about it below.
 - **Questions (FAQs)** (**Your website**): write the questions people really ask on WhatsApp. The first ones can stand on your home page too.
 - **Menu and footer** (**Your website**): what stands at the top and at the end of every page.
+
+## Write articles that bring people
+
+People ask Google things like "how to wash lawn" or "gifts for Eid under 5,000". When you answer such a question in your journal, they find your shop, also when they have never heard of it.
+
+1. Open **Your website → Journal** and press **Write an article**. Choose one of the three beginnings, or start with an empty page.
+2. Give it a title, one line below it and a photo. Then write, the way you answer a customer in your shop.
+3. Above the text are buttons. **Heading**, **Points** and **Steps** make it easy to read. **Photo** puts a photo between your words. **Link** leads to a product, a category or another page: you choose it from a list.
+4. Choose the **products** you talk about. Shoppers see them below the text, and on the page of each of these products they see your article.
+5. Press **Add this article**. Do you want it to come out on Friday? Choose that day, and it waits until then.
+
+Two things to do once: put **Journal** in your menu or footer (**Your website → Menu and footer**), and add the part **From the journal** to your home page.
+
+One good article in a month is better than ten thin ones. A **topic**, such as "Care" or "Gifts", keeps them in order when there are many.
 
 ## Sell more
 
@@ -322,6 +379,61 @@ At the end shoppers see only products that fit and are in stock, each with the r
 - **Messages** (**Customers → Messages**): answer on the same day. Open a message and press **Answer on WhatsApp**. Then press **I have answered**, and it leaves your list. On your dashboard you see how many people still wait.
 - **Newsletter list** (**Customers → Newsletter list**): people who want your news. Press **Download the list**, and send your news with a mail program. If somebody asks you to stop, press **Take off**.
 - **The bell** at the top tells you about new orders, messages and reviews. Click on one, and you are in the right place.
+
+## Gift cards and credit
+
+A gift card is money that can only be spent in your shop. Open **Products → Gift cards and credit**.
+
+**Make one.** Say what it is:
+
+- **Sold:** somebody pays you for it, for example as a birthday present for a friend. Choose how it was paid, and the money is written down under **Payments**.
+- **A present:** you give it away, to a good customer or to somebody who waited too long.
+
+Write how much is on it, and press **Make the card**. A name, a few words and a last day are nice, but you can leave them empty. Then hand it over: **Send it on WhatsApp** opens a message with everything in it, or send it by email, or copy the code. The link opens a page of your store that shows the card, and the code is already in their checkout.
+
+**How shoppers use it.** They type the code at the checkout, in the same place as a discount code. The card pays first, and they pay the rest as always. What they do not spend stays on the card. At the bottom of your store is the link **Gift card: what is left**, as soon as you have made your first card.
+
+**Credit instead of money back.** When something comes back, choose **Credit for your store** in the return. They get a card with this money, and the code comes by email. An order that was paid with a gift card can only go back as credit, on the same card, so nobody turns a card into cash.
+
+Good to know:
+
+- **The code is the money.** Whoever has it can pay with it. Give it only to the person it is for. People in your team who can only look do not see it.
+- A card can never pay more than what is on it, also when two people use it at the same moment.
+- You cancel an order? What a card paid goes back on it by itself. If the card has ended meanwhile, it works for 30 more days.
+- The page of a card shows everything that happened with it, and with which order. There you can also put more on it, take something off, choose a later last day, or stop a card that was lost.
+- The large number at the top is what people can still spend. You give goods for it one day, so do not count it as earned.
+- A gift card is not a discount: the price, the tax and your sales stay the same.
+
+## Your own name on the internet
+
+Your shop has an address from the first day. With a name of your own, such as **noor.pk**, it is easier to remember and looks more serious.
+
+1. Buy the name at a company that sells "domains". Do it with **your own** email address, not with that of a helper. Then nobody can take it with them.
+2. Open **Settings → Web address**, write the name and press **Go on**.
+3. You see two lines. Write them at that company, where it says "DNS". There is a **Copy** button for each part.
+4. Press **Done, look now**. It can take some minutes, and sometimes a day. You do not have to wait on the page: you get a notice when it is open.
+
+Old links lead to the new address, so you do not have to change anything on Facebook or WhatsApp. And please pay for the name each year: when it ends, your shop goes back to its old address.
+
+## Your shop in Urdu or Arabic
+
+Your shop can speak two languages. People choose with a small button at the top, and in Urdu and Arabic the whole page turns around.
+
+1. Open **Settings → Languages** and choose the second language. From then on the buttons, the checkout and the emails about an order are there in both. The WhatsApp message on an order is ready in the language its shopper used.
+2. Your own texts, such as the names of your products, are still in the first language. Open **Your website → Second language**. It lists every text that is waiting, sorted by place.
+3. Write them there, one under the other, and press **Save**. Start with the home page and the products you sell most. What is not written yet is shown in the first language, so nothing is ever empty.
+
+Two quicker ways:
+
+- **Get a file for a translator**: a list for Excel. Somebody fills the last column, and you give it back with **Bring the file back**.
+- **Let the assistant write**: it writes everything that is missing, and never touches what you wrote. It costs a little money for each text, and only works when the person who runs ShopPilot has switched it on. Read its words before you tell people about them.
+
+Good to know:
+
+- You changed a text in the first language? Then it stands in the list again, because the old words may not fit any more.
+- People find your products with Urdu and Arabic words too.
+- Orders reach you in the first language, whatever the shopper read. Names, addresses and reviews stay as people wrote them.
+- Ask somebody who grew up with the language to read your shop once, also the ready-made words.
 
 ## Holidays
 
@@ -355,6 +467,8 @@ A helper with a [second step](#keep-thieves-out) has lost their phone and their 
 2. The **Dashboard** shows payments to look for: has the money arrived?
 3. Messages, **Messages of the day**, and people waiting for stock.
 4. **Products → Stock → Running low**: what do you have to order again?
+
+And once a month: **What you earn**. Write down the adverts and other costs of the month, and see [what is left](#see-what-you-really-earn).
 
 ## Your shop checks itself
 

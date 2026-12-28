@@ -1,3 +1,4 @@
+import { t } from "../words";
 import type { StoreType } from "../storeTypes";
 import { attributeText, visibleAttributes, type AttributeValue } from "../productView";
 
@@ -33,10 +34,10 @@ const partOf = ({ key, label }: Fact, text: string): ProductPart | null => {
   const kind = shapes[key];
   if (!kind) return null;
   let lines = readLines(text);
-  if (kind === "list" && lines.length === 1) lines = lines[0]!.split(",").map((item) => item.trim()).filter(Boolean);
+  if (kind === "list" && lines.length === 1) lines = lines[0]!.split(/[,،]/).map((item) => item.trim()).filter(Boolean);
   // One sentence is not a list. It stands with the other texts.
   if (lines.length < 2 && !(kind === "pairs" && lines[0] && readPair(lines[0]).text)) return null;
-  return { id: key, title: label, kind, lines: lines.map((line) => (kind === "pairs" ? readPair(line) : { title: "", text: line })) };
+  return { id: key, title: t(label), kind, lines: lines.map((line) => (kind === "pairs" ? readPair(line) : { title: "", text: line })) };
 };
 
 export const productParts = <Attribute extends Fact>(type: Pick<StoreType, "points">, product: { attributes?: Attribute[] }) => {
@@ -49,7 +50,7 @@ export const productParts = <Attribute extends Fact>(type: Pick<StoreType, "poin
   const notes = trail.flatMap((key) => answer(key) ?? []);
   // Two or three make a trail. A single one is a line in the table.
   const hasTrail = notes.length > 1;
-  if (hasTrail) parts.push({ id: "notes", title: "How it smells", kind: "trail", lines: notes.map((note) => ({ title: note.label, text: attributeText(note) })) });
+  if (hasTrail) parts.push({ id: "notes", title: t("How it smells"), kind: "trail", lines: notes.map((note) => ({ title: t(note.label), text: attributeText(note) })) });
 
   const care = answer("care");
   for (const fact of given) {
@@ -57,13 +58,13 @@ export const productParts = <Attribute extends Fact>(type: Pick<StoreType, "poin
     const text = attributeText(fact);
     const part = partOf(fact, text);
     if (part) parts.push(part);
-    else if (fact.type === "textarea") texts.push({ id: `fact-${fact.key}`, title: fact.label, text });
+    else if (fact.type === "textarea") texts.push({ id: `fact-${fact.key}`, title: t(fact.label), text });
     else table.push(fact);
   }
 
   const points = type.points.flatMap((key) => {
     const fact = table.find((item) => item.key === key);
-    return fact ? [{ key, label: fact.label, text: attributeText(fact) }] : [];
+    return fact ? [{ key, label: t(fact.label), text: attributeText(fact) }] : [];
   });
   const fit = answer("fit");
 
@@ -72,9 +73,9 @@ export const productParts = <Attribute extends Fact>(type: Pick<StoreType, "poin
     points,
     parts,
     texts,
-    care: !care ? [] : Array.isArray(care.value) ? care.value.filter(Boolean) : readLines(attributeText(care)),
+    care: !care ? [] : Array.isArray(care.value) ? care.value.filter(Boolean).map((line) => t(line)) : readLines(attributeText(care)),
     /** "Runs small, take one size up" is only useful where the size is chosen. */
-    sizeNote: fit && /\bsize\b/i.test(attributeText(fit)) ? attributeText(fit) : "",
+    sizeNote: fit && /\bsize\b/i.test(String(fit.value)) ? attributeText(fit) : "",
     // Everything is already beside the price: nobody needs to read it twice.
     table: table.every((fact) => type.points.includes(fact.key)) ? [] : table
   };

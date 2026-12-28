@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { TextField } from "../../components/TextField";
 import { formatMoney } from "../../lib/storefront";
 import type { CheckoutDetails } from "./details";
@@ -19,25 +20,25 @@ export function Gift({ value, onChange, settings }: { value: GiftDetails; onChan
 
   return (
     <fieldset className="rounded-control border border-slate-300">
-      <legend className="sr-only">Gift</legend>
+      <legend className="sr-only">{t("Gift")}</legend>
       <label className="flex min-h-14 cursor-pointer items-start gap-3 px-4 py-4">
         <input type="checkbox" checked={Boolean(value.isGift)} onChange={(event) => onChange({ isGift: event.target.checked ? "yes" : "" })} className={box} />
         <span className="min-w-0">
-          <span className="block text-base leading-6 text-slate-950">This is a gift</span>
-          <span className="mt-0.5 block text-sm leading-5 text-slate-600">We leave the prices out of the parcel.</span>
+          <span className="block text-base leading-6 text-slate-950">{t("This is a gift")}</span>
+          <span className="mt-0.5 block text-sm leading-5 text-slate-600">{t("We leave the prices out of the parcel.")}</span>
         </span>
       </label>
       {value.isGift ? (
         <div className="space-y-3 border-t border-slate-200 px-4 pb-4 pt-4">
-          <TextField label="Words for the card (optional)" rows={3} maxLength={maxLetters} value={value.giftMessage} onChange={(giftMessage) => onChange({ giftMessage })} hint={letters ? `${letters} of ${maxLetters} letters` : "Write your name too, so they know who it is from."} />
+          <TextField label={t("Words for the card (optional)")} rows={3} maxLength={maxLetters} value={value.giftMessage} onChange={(giftMessage) => onChange({ giftMessage })} hint={letters ? t("{letters} of {maxLetters} letters", { letters, maxLetters }) : t("Write your name too, so they know who it is from.")} />
           {settings.giftWrapEnabled ? (
             <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2">
               <input type="checkbox" checked={Boolean(value.giftWrap)} onChange={(event) => onChange({ giftWrap: event.target.checked ? "yes" : "" })} className={box} />
               <span className="min-w-0 flex-1">
-                <span className="block text-base leading-6 text-slate-950">Wrap it</span>
+                <span className="block text-base leading-6 text-slate-950">{t("Wrap it")}</span>
                 {settings.giftWrapText ? <span className="mt-0.5 block text-sm leading-5 text-slate-600">{settings.giftWrapText}</span> : null}
               </span>
-              <span className="shrink-0 text-base leading-6 text-slate-950">{price > 0 ? formatMoney(price) : "Free"}</span>
+              <span className="shrink-0 text-base leading-6 text-slate-950">{price > 0 ? formatMoney(price) : t("Free")}</span>
             </label>
           ) : null}
         </div>

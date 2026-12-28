@@ -1,4 +1,6 @@
+import { isRtl } from "@shoppilot/shared";
 import { useEffect } from "react";
+import { htmlLanguage, languageLinks, pageLanguage, withoutLanguage } from "./language";
 import { loadSiteSettings, type SiteSettings } from "./storefront";
 
 type PageMeta = { title?: string; description?: string; image?: string; noindex?: boolean };
@@ -60,7 +62,17 @@ function apply() {
   canonical.href = `${window.location.origin}${window.location.pathname}`;
   setMeta('meta[property="og:url"]', "property", "og:url", canonical.href);
 
-  if (site.language && /^[a-z]{2,3}(-[a-z0-9]+)*$/i.test(site.language)) document.documentElement.lang = site.language;
+  const { code, prefix, other } = pageLanguage();
+  document.documentElement.lang = htmlLanguage({ code, prefix }, site.language);
+  document.documentElement.dir = isRtl() ? "rtl" : "ltr";
+  document.head.querySelectorAll('link[rel="alternate"][hreflang]').forEach((link) => link.remove());
+  if (other && !page?.noindex) {
+    for (const { language, href } of languageLinks(window.location.origin, withoutLanguage(window.location.pathname), { code, prefix, other })) {
+      const link = Object.assign(document.createElement("link"), { rel: "alternate", href });
+      link.hreflang = language;
+      document.head.appendChild(link);
+    }
+  }
 
   // The store's logo doubles as the tab icon when no favicon has been supplied.
   const iconUrl = site.favicon || site.logo;

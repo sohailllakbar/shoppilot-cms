@@ -1,7 +1,7 @@
 import { keepDigits, spacedPhone, toCsv } from "../lib/csv";
 import { toStoreDay } from "../lib/storeDay";
 import type { Customer } from "../customers/types";
-import { cameFrom, methodName, orderNumber, paymentText, stateName } from "../orders/steps";
+import { cameFrom, cardMoney, methodName, orderNumber, paymentText, stateName } from "../orders/steps";
 import type { Order } from "../orders/types";
 
 /** What the file with orders gets from the API: everything but the photos. */
@@ -32,13 +32,13 @@ const momentOf = (value: string, timeZone?: string) => `${toStoreDay(value, time
 
 export const ordersToCsv = (orders: FileOrder[], symbol: string, timeZone?: string) =>
   toCsv([
-    ["Order", "Date", "Where it is", "Money", "How they pay", "Name", "Phone", "Email", "City", "Address", "Pieces", "What", `Products (${symbol})`, `Discount (${symbol})`, "Coupon", `Delivery (${symbol})`, `Tax and charges (${symbol})`, `Total (${symbol})`, `Received (${symbol})`, `Given back (${symbol})`, "Courier", "Parcel number", "Came from", "Note for the courier"],
+    ["Order", "Date", "Where it is", "Money", "How they pay", "Name", "Phone", "Email", "City", "Address", "Pieces", "What", `Products (${symbol})`, `Discount (${symbol})`, "Coupon", `Delivery (${symbol})`, `Tax and charges (${symbol})`, `Total (${symbol})`, `Received (${symbol})`, `Of this by gift card (${symbol})`, `Given back (${symbol})`, "Courier", "Parcel number", "Came from", "Note for the courier"],
     ...orders.map((order) => [
       orderNumber(order), momentOf(order.createdAt, timeZone), stateName(order), paymentText(order).text, methodName[order.paymentMethod], order.customerName, spacedPhone(order.customerPhone), order.customerEmail, order.city ?? "", order.shippingAddress,
       order.items.reduce((sum, { quantity }) => sum + quantity, 0), order.items.map((item) => `${item.quantity} x ${nameOf(item)}`).join("; "),
       order.subtotal, order.discount, order.couponCode ?? "", order.deliveryFee, order.taxTotal ?? 0, order.totalAmount,
       // Orders from before payments were written down one by one only say "paid".
-      order.paidSoFar || (order.paymentStatus === "paid" || order.paymentStatus === "refunded" ? order.totalAmount : 0), order.refundedAmount ?? 0,
+      order.paidSoFar || (order.paymentStatus === "paid" || order.paymentStatus === "refunded" ? order.totalAmount : 0), cardMoney(order), order.refundedAmount ?? 0,
       order.tracking?.courier ?? "", keepDigits(order.tracking?.number ?? ""), cameFrom(order, true) || "Your store", order.deliveryNote ?? ""
     ])
   ]);

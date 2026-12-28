@@ -1,3 +1,4 @@
+import { listWords, t } from "./words";
 import {
   buildSelectedOptionSnapshots,
   hasVariantMatrix,
@@ -12,7 +13,7 @@ type PricedProduct = OptionedProduct & { price: number; discountPrice?: number |
 /** "20% off", or nothing when the price is the usual one. */
 export const savingsText = (price: number, discountPrice?: number | null) => {
   const percent = discountPrice != null && price > 0 ? Math.round(((price - discountPrice) / price) * 100) : 0;
-  return percent > 0 ? `${percent}% off` : "";
+  return percent > 0 ? t("{percent}% off", { percent }) : "";
 };
 
 /** What the product page says about price and stock, for the choices made so far. */
@@ -47,8 +48,8 @@ export const productView = (
     savingsLabel: savingsText(priced.price, priced.discountPrice),
     sku: variant?.sku || product.sku || "",
     stock,
-    stockLabel: !canBuy ? "Sold out" : needsChoice ? "In stock" : `${stock} in stock`,
-    lowStockLabel: canBuy && !needsChoice && stock > 0 && stock <= lowStockFrom ? `Only ${stock} left` : ""
+    stockLabel: !canBuy ? t("Sold out") : needsChoice ? t("In stock") : t("{stock} in stock", { stock }),
+    lowStockLabel: canBuy && !needsChoice && stock > 0 && stock <= lowStockFrom ? t("Only {stock} left", { stock }) : ""
   };
 };
 
@@ -67,10 +68,10 @@ export const attributeText = (attribute: AttributeValue): string => {
     if (!attribute.measurement || !Number.isFinite(attribute.measurement.value)) return "";
     return `${attribute.measurement.value} ${attribute.measurement.unit}`.trim();
   }
-  if (Array.isArray(attribute.value)) return attribute.value.filter(Boolean).join(", ");
-  if (typeof attribute.value === "boolean") return attribute.value ? "Yes" : "No";
+  if (Array.isArray(attribute.value)) return listWords(attribute.value.filter(Boolean).map((value) => t(value)));
+  if (typeof attribute.value === "boolean") return attribute.value ? t("Yes") : t("No");
   if (typeof attribute.value === "number") return Number.isFinite(attribute.value) ? `${attribute.value}${attribute.unit ? ` ${attribute.unit}` : ""}` : "";
-  if (typeof attribute.value === "string") return attribute.value.trim();
+  if (typeof attribute.value === "string") return t(attribute.value.trim());
   return "";
 };
 

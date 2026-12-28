@@ -1,4 +1,4 @@
-import { whatsappLink } from "@shoppilot/shared";
+import { ltr, t, whatsappLink } from "@shoppilot/shared";
 import { WhatsappIcon } from "../../components/WhatsappIcon";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { useEffect, useState } from "react";
@@ -33,7 +33,7 @@ const fallbackSettings: ContactSettings = {
 };
 
 export default function ContactPage() {
-  useDocumentMeta({ title: "Contact us" });
+  useDocumentMeta({ title: t("Contact us") });
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -78,10 +78,10 @@ export default function ContactPage() {
           source: "website_contact_form"
         })
       });
-      setSuccess("Your message is on its way to us. We will write back as soon as we can.");
+      setSuccess(t("Your message is on its way to us. We will write back as soon as we can."));
       setForm({ name: "", email: "", phone: "", subject: "", message: "", category: "general" });
     } catch (contactError) {
-      setError(contactError instanceof Error ? contactError.message : "We could not send your message. Please try again.");
+      setError(contactError instanceof Error ? contactError.message : t("We could not send your message. Please try again."));
     } finally {
       setIsSaving(false);
     }
@@ -90,37 +90,37 @@ export default function ContactPage() {
   const set = (field: keyof typeof form) => (value: string) => setForm((current) => ({ ...current, [field]: value }));
   const email = shopEmail(settings);
   const address = [settings.storeAddress, settings.country].filter(Boolean).join(", ");
-  const whatsapp = whatsappLink(settings.socialLinks?.whatsapp, { currency: settings.currency, text: "Hello, I have a question." });
+  const whatsapp = whatsappLink(settings.socialLinks?.whatsapp, { currency: settings.currency, text: t("Hello, I have a question.") });
   const socialLinks = Object.entries(settings.socialLinks ?? {}).filter(([name, href]) => name !== "whatsapp" && /^https?:\/\//i.test(href));
 
   return (
     <>
-      <PageBanner title="Contact us" description="A question about a product or an order? Write to us." />
+      <PageBanner title={t("Contact us")} description={t("A question about a product or an order? Write to us.")} />
 
       <section className="mx-auto grid max-w-[1080px] gap-12 px-4 pb-14 pt-4 sm:px-6 sm:pb-20 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-16">
         <form onSubmit={submitContact} className="min-w-0 space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
-            <TextField label="Full name" autoComplete="name" value={form.name} onChange={set("name")} minLength={2} required />
-            <TextField label="Email" type="email" autoComplete="email" value={form.email} onChange={set("email")} required />
-            <TextField label="Phone (optional)" type="tel" autoComplete="tel" value={form.phone} onChange={set("phone")} />
-            <SelectField label="What is it about?" value={form.category} onChange={set("category")} options={topics} />
+            <TextField label={t("Full name")} autoComplete="name" value={form.name} onChange={set("name")} minLength={2} required />
+            <TextField label={t("Email")} type="email" autoComplete="email" value={form.email} onChange={set("email")} required />
+            <TextField label={t("Phone (optional)")} type="tel" autoComplete="tel" value={form.phone} onChange={set("phone")} />
+            <SelectField label={t("What is it about?")} value={form.category} onChange={set("category")} options={topics.map(([value, label]) => [value, t(label)] as const)} />
           </div>
-          <TextField label="Subject" value={form.subject} onChange={set("subject")} minLength={2} missing="Please write a few words about your question." required />
-          <TextField label="Your message" value={form.message} onChange={set("message")} rows={7} minLength={10} maxLength={5000} missing="Please write your message." hint="About an order? Add its number. About a product? Add its name, size and colour." required />
+          <TextField label={t("Subject")} value={form.subject} onChange={set("subject")} minLength={2} missing={t("Please write a few words about your question.")} required />
+          <TextField label={t("Your message")} value={form.message} onChange={set("message")} rows={7} minLength={10} maxLength={5000} missing={t("Please write your message.")} hint={t("About an order? Add its number. About a product? Add its name, size and colour.")} required />
           {success ? <Notice tone="good">{success}</Notice> : null}
           {error ? <Notice tone="bad">{error}</Notice> : null}
-          <button disabled={isSaving} className="btn btn-primary w-full sm:w-auto sm:px-12">{isSaving ? "Sending…" : "Send"}</button>
+          <button disabled={isSaving} className="btn btn-primary w-full sm:w-auto sm:px-12">{isSaving ? t("Sending…") : t("Send")}</button>
         </form>
 
         <aside className="h-fit rounded-box bg-soft p-5 sm:p-7 lg:sticky lg:top-[calc(var(--header-height,5rem)+1.5rem)]">
-          <h2 className="heading text-xl">Other ways to reach us</h2>
+          <h2 className="heading text-xl">{t("Other ways to reach us")}</h2>
           <ul className="mt-4 space-y-1 text-[15px] text-slate-950">
-            {settings.storePhone ? <Way icon="phone"><a href={`tel:${settings.storePhone.replace(/[^\d+]/g, "")}`} className={wayLink}>{settings.storePhone}</a></Way> : null}
+            {settings.storePhone ? <Way icon="phone"><a href={`tel:${settings.storePhone.replace(/[^\d+]/g, "")}`} className={wayLink}>{ltr(settings.storePhone)}</a></Way> : null}
             {email ? <Way icon="mail"><a href={`mailto:${email}`} className={wayLink}>{email}</a></Way> : null}
             {address ? <Way icon="pin"><span className="py-2.5 leading-6">{address}</span></Way> : null}
-            <Way icon="help"><Link to="/faqs" className={wayLink}>Answers to common questions</Link></Way>
+            <Way icon="help"><Link to="/faqs" className={wayLink}>{t("Answers to common questions")}</Link></Way>
           </ul>
-          {whatsapp ? <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-outline mt-5 w-full"><WhatsappIcon />Chat on WhatsApp</a> : null}
+          {whatsapp ? <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="btn btn-outline mt-5 w-full"><WhatsappIcon />{t("Chat on WhatsApp")}</a> : null}
           {socialLinks.length ? (
             <p className="mt-4 flex flex-wrap gap-x-5">
               {socialLinks.map(([name, href]) => <a key={name} href={href} target="_blank" rel="noopener noreferrer" className="link-quiet underline">{socialName(name)}</a>)}

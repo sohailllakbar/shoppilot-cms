@@ -13,13 +13,17 @@ vi.mock("../models/user.model.js", () => ({ UserModel: users }));
 vi.mock("../models/store.model.js", () => ({
   StoreModel: { findById: () => ({ select: () => Promise.resolve({ status: "active", name: "Demo", slug: "demo" }) }) }
 }));
+const settings = { current: null as Record<string, string> | null };
+vi.mock("../models/settings.model.js", () => ({ SettingsModel: { findOne: () => ({ select: () => ({ lean: () => Promise.resolve(settings.current) }) }) } }));
 vi.mock("../utils/mailer.js", () => ({ sendEmail }));
 vi.mock("../utils/logger.js", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 
 const { requestPasswordReset, resetPassword } = await import("./passwordReset.service.js");
+const { tenantContextStorage } = await import("../context/tenant-context.js");
 
 beforeEach(() => {
   vi.clearAllMocks();
+  settings.current = null;
   users.updateOne.mockReturnValue(query({}));
   sendEmail.mockResolvedValue(true);
 });
@@ -43,6 +47,15 @@ describe("requestPasswordReset", () => {
     const update = users.updateOne.mock.calls[0]![1] as { passwordResetTokenHash: string };
     expect(update.passwordResetTokenHash).toMatch(/^[0-9a-f]{64}$/);
     expect(update.passwordResetTokenHash).not.toContain(token!);
+  });
+
+  it("writes in the language of the shopper, and leads back to the shop in it", async () => {
+    settings.current = { language: "en", secondLanguage: "ur" };
+    users.findOne.mockReturnValue(query({ _id: "u1", passwordResetExpiresAt: undefined }));
+    await tenantContextStorage.run({ storeId: "store-1", role: null, userId: null, isPlatformAdmin: false, language: "ur" }, () => requestPasswordReset("jane@example.com", "store-1"));
+    const { subject, text } = sendEmail.mock.calls[0]![0] as { subject: string; text: string };
+    expect(subject).toBe("Demo کا پاس ورڈ دوبارہ بنائیں");
+    expect(text).toContain("https://demo.example.com/ur/reset-password#token=");
   });
 
   it("does not send a second link straight away", async () => {

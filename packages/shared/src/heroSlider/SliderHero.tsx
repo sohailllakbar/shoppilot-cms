@@ -1,3 +1,5 @@
+import { rowMoved, rowWay } from "../direction";
+import { t } from "../words";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { hrefForLink } from "../heroCore/links";
@@ -16,7 +18,7 @@ export type SliderHeroProps = {
 };
 
 const Chevron = ({ dir }: { dir: "left" | "right" }) => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <svg className="sld__way" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={dir === "left" ? "M15 18l-6-6 6-6" : "M9 18l6-6-6-6"} />
   </svg>
 );
@@ -56,7 +58,7 @@ export function SliderHero({ config, previewDevice, renderLink = defaultRenderLi
       if (!count || (!track && !stacked)) return;
       const next = ((target % count) + count) % count;
       if (stacked) return setIndex(next);
-      track!.scrollTo({ left: next * track!.clientWidth, behavior: smooth && !reduced ? "smooth" : "auto" });
+      track!.scrollTo({ left: rowWay(track!) * next * track!.clientWidth, behavior: smooth && !reduced ? "smooth" : "auto" });
       setIndex(next);
     },
     [count, reduced, stacked]
@@ -66,14 +68,14 @@ export function SliderHero({ config, previewDevice, renderLink = defaultRenderLi
   const onScroll = useCallback(() => {
     const track = trackRef.current;
     if (!track || !track.clientWidth) return;
-    setIndex(Math.round(track.scrollLeft / track.clientWidth));
+    setIndex(Math.round(rowMoved(track) / track.clientWidth));
   }, []);
 
   // Stay on the right slide if the slider is resized (e.g. a phone rotates).
   useEffect(() => {
     const track = trackRef.current;
     if (stacked || !track || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => track.scrollTo({ left: index * track.clientWidth, behavior: "auto" }));
+    const observer = new ResizeObserver(() => track.scrollTo({ left: rowWay(track) * index * track.clientWidth, behavior: "auto" }));
     observer.observe(track);
     return () => observer.disconnect();
   }, [index, stacked]);
@@ -101,7 +103,7 @@ export function SliderHero({ config, previewDevice, renderLink = defaultRenderLi
           swipe.current = null;
           if (!start) return;
           const dx = event.clientX - start.x;
-          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(event.clientY - start.y) * 1.5) goTo(index + (dx < 0 ? 1 : -1));
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(event.clientY - start.y) * 1.5) goTo(index + (dx * rowWay(event.currentTarget) < 0 ? 1 : -1));
         },
         onPointerCancel: () => void (swipe.current = null)
       }
@@ -109,14 +111,14 @@ export function SliderHero({ config, previewDevice, renderLink = defaultRenderLi
 
   if (!count) return null;
 
-  const label = config.advanced.ariaLabel || "Featured promotions";
+  const label = config.advanced.ariaLabel || t("Featured promotions");
   const canPause = config.autoplay.enabled && count > 1 && !reduced;
 
   return (
     <section
       id={config.advanced.anchorId || undefined}
       className={`sld-host ${scope}${config.advanced.className ? ` ${config.advanced.className}` : ""}`}
-      aria-roledescription="carousel"
+      aria-roledescription={t("carousel")}
       aria-label={label}
     >
       <style>{css}</style>
@@ -136,7 +138,7 @@ export function SliderHero({ config, previewDevice, renderLink = defaultRenderLi
               const alt = slide.altText.trim();
               const picture = <PictureSet images={slide.images} previewDevice={previewDevice} altText={alt} imgClassName="sld__img" sizes="100vw" baseWidth={1920} eager={i === 0} />;
               const on = i === index;
-              const common = { role: "group", "aria-roledescription": "slide", "aria-label": `${i + 1} of ${count}`, "data-on": on, "aria-hidden": stacked && !on ? true : undefined } as const;
+              const common = { role: "group", "aria-roledescription": t("slide"), "aria-label": t("{i} of {count}", { i: i + 1, count }), "data-on": on, "aria-hidden": stacked && !on ? true : undefined } as const;
               if (!href) return <div key={slide.id} className="sld__slide" {...common}>{picture}</div>;
               const newTab = slide.newTab;
               return (
@@ -146,7 +148,7 @@ export function SliderHero({ config, previewDevice, renderLink = defaultRenderLi
                     className: "sld__link",
                     target: newTab ? "_blank" : undefined,
                     rel: newTab ? "noopener noreferrer" : undefined,
-                    "aria-label": alt || `Open promotion ${i + 1}`,
+                    "aria-label": alt || t("Open promotion {i}", { i: i + 1 }),
                     tabIndex: stacked && !on ? -1 : undefined,
                     children: picture
                   })}
@@ -157,10 +159,10 @@ export function SliderHero({ config, previewDevice, renderLink = defaultRenderLi
 
           {count > 1 && config.controls.arrows ? (
             <>
-              <button type="button" className="sld__btn sld__btn--prev" aria-label="Previous slide" onClick={() => goTo(index - 1)}>
+              <button type="button" className="sld__btn sld__btn--prev" aria-label={t("Previous slide")} onClick={() => goTo(index - 1)}>
                 <Chevron dir="left" />
               </button>
-              <button type="button" className="sld__btn sld__btn--next" aria-label="Next slide" onClick={() => goTo(index + 1)}>
+              <button type="button" className="sld__btn sld__btn--next" aria-label={t("Next slide")} onClick={() => goTo(index + 1)}>
                 <Chevron dir="right" />
               </button>
             </>
@@ -169,18 +171,18 @@ export function SliderHero({ config, previewDevice, renderLink = defaultRenderLi
           {count > 1 && (config.controls.dots || canPause) ? (
             <div className="sld__bar">
               {config.controls.dots && config.controls.indicator === "dots"
-                ? slides.map((slide, i) => <button key={slide.id} type="button" className="sld__dot" aria-label={`Go to slide ${i + 1}`} aria-current={i === index} onClick={() => goTo(i)} />)
+                ? slides.map((slide, i) => <button key={slide.id} type="button" className="sld__dot" aria-label={t("Go to slide {i}", { i: i + 1 })} aria-current={i === index} onClick={() => goTo(i)} />)
                 : null}
               {config.controls.dots && config.controls.indicator === "progress"
-                ? slides.map((slide, i) => <button key={slide.id} type="button" className="sld__line" data-run={running} aria-label={`Go to slide ${i + 1}`} aria-current={i === index} onClick={() => goTo(i)} />)
+                ? slides.map((slide, i) => <button key={slide.id} type="button" className="sld__line" data-run={running} aria-label={t("Go to slide {i}", { i: i + 1 })} aria-current={i === index} onClick={() => goTo(i)} />)
                 : null}
               {config.controls.dots && config.controls.indicator === "numbers" ? (
-                <span className="sld__count" aria-hidden="true">
+                <span className="sld__count" dir="ltr" aria-hidden="true">
                   {index + 1} / {count}
                 </span>
               ) : null}
               {canPause ? (
-                <button type="button" className="sld__play" aria-label={userPaused ? "Start automatic sliding" : "Pause automatic sliding"} onClick={() => setUserPaused((value) => !value)}>
+                <button type="button" className="sld__play" aria-label={userPaused ? t("Start automatic sliding") : t("Pause automatic sliding")} onClick={() => setUserPaused((value) => !value)}>
                   {userPaused ? (
                     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
                   ) : (

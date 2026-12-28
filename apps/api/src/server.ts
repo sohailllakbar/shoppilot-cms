@@ -1,6 +1,7 @@
 import { createApp } from "./app.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
 import { env } from "./config/env.js";
+import { startAddressClock } from "./services/ownAddress.service.js";
 import { startSaleClock } from "./services/sale.service.js";
 import { logger } from "./utils/logger.js";
 
@@ -36,6 +37,7 @@ const startServer = async () => {
     });
 
     startSaleClock();
+    startAddressClock();
 
     const shutdown = async (signal: NodeJS.Signals) => {
       logger.info("Shutdown signal received", { signal });

@@ -1,12 +1,16 @@
-import type { PayToAccount, PersonalText, PhotoStoryRow, ProductBeforeAfter, SizeChart, TrackingSettings } from "@shoppilot/shared";
+import { inShopperLanguage, learnWords, t, tMessage } from "@shoppilot/shared";
+import type { PayToAccount, PersonalText, PhotoStoryRow, ProductBeforeAfter, SizeChart, TrackingSettings, Words } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { readFirstAnswers } from "./firstAnswers";
-import { resolveStoreSlugFromHost, storeSlugHeaderName } from "./store-slug";
+import { inLanguage, type PageLanguage } from "./language";
+import { resolveStoreSlugFromHost, shopOfPage, storeSlugHeaderName } from "./store-slug";
 
 export type ApiResponse<TData> = {
   success: boolean;
   message: string;
   data?: TData;
+  /** What the owner's texts in this answer are in the shop's second language. */
+  words?: Record<string, string>;
   errors?: Array<{ field: string; message: string }>;
 };
 
@@ -187,8 +191,11 @@ export type SiteSettings = {
   primaryColor?: string;
   secondaryColor?: string;
   language?: string;
+  secondLanguage?: string;
   taxEnabled?: boolean;
   guestCheckoutEnabled?: boolean;
+  /** The shop has given out gift cards, so the checkout asks for them too. */
+  hasGiftCards?: boolean;
   returnDays?: number;
   cashOnDeliveryEnabled?: boolean;
   bankTransferEnabled?: boolean;
@@ -209,7 +216,9 @@ export const shopEmail = (settings: Pick<SiteSettings, "supportEmail" | "storeEm
   [settings.supportEmail, settings.storeEmail].find((email) => email && !/@example\.com$/i.test(email)) ?? "";
 
 let siteSettingsRequest: Promise<SiteSettings> | null = null;
+/** Remembered for as long as the page is open. The store's server draws pages of many shops, so it remembers nothing. */
 export const loadSiteSettings = (): Promise<SiteSettings> => {
+  if (currentDrawing()) return fetchStorefrontApi<{ settings?: SiteSettings }>("/api/settings", {}, 0).then(({ settings = {} }) => settings);
   siteSettingsRequest ??= fetchStorefrontApi<{ settings?: SiteSettings }>("/api/settings", {}, 0)
     .then((payload) => payload.settings ?? {})
     .catch(() => {
@@ -228,7 +237,7 @@ export function useStoreStatus(): StoreStatus {
   const settings = useAnswer<{ settings?: SiteSettings }>("/api/settings")?.settings ?? {};
   return {
     state: settings.maintenanceMode === true ? "closed" : settings.isStoreActive === false ? "paused" : "open",
-    message: settings.maintenanceMessage?.trim() || "Please check back soon.",
+    message: settings.maintenanceMessage?.trim() || t("Please check back soon."),
     settings
   };
 }
@@ -264,7 +273,7 @@ export function useStoreCurrency() {
 
 export const productImage = (product: Pick<Product, "images">) => product.images?.find(Boolean) ?? "";
 
-export const categoryName = (category: Product["category"]) => (typeof category === "string" ? "Catalog" : category?.name ?? "Catalog");
+export const categoryName = (category: Product["category"]) => (typeof category === "string" ? t("Catalog") : category?.name ?? t("Catalog"));
 
 const createTimeoutSignal = (ms = apiTimeoutMs) => {
   const controller = new AbortController();
@@ -273,7 +282,7 @@ const createTimeoutSignal = (ms = apiTimeoutMs) => {
 };
 
 /** What the store's web server draws a page with (server/draw.tsx). In the browser there is none. */
-export type Drawing = { origin: string; answers: Record<string, unknown> };
+export type Drawing = { origin: string; answers: Record<string, unknown>; language: PageLanguage; words?: Words };
 let currentDrawing: () => Drawing | undefined = () => undefined;
 export const setDrawing = (read: typeof currentDrawing) => {
   currentDrawing = read;
@@ -281,10 +290,10 @@ export const setDrawing = (read: typeof currentDrawing) => {
 
 export const siteOrigin = () => currentDrawing()?.origin ?? window.location.origin;
 
-/** The store is named by the page's own address. */
+/** The store is named by the page itself, or by its address. */
 export const resolveCurrentStoreSlug = (): string | undefined => {
   if (typeof window === "undefined") return undefined;
-  return resolveStoreSlugFromHost(window.location.host) ?? undefined;
+  return document.documentElement.getAttribute(shopOfPage) ?? resolveStoreSlugFromHost(window.location.host) ?? undefined;
 };
 
 const scopedStorageKey = (baseKey: string, storeSlug = resolveCurrentStoreSlug()) =>
@@ -299,6 +308,9 @@ const recentAnswers = new Map<string, { answer: Promise<unknown>; value?: unknow
 for (const [path, value] of Object.entries(readFirstAnswers())) {
   recentAnswers.set(withStore(path, resolveCurrentStoreSlug()), { answer: Promise.resolve(value), value, askedAt: Date.now() });
 }
+
+/** For the ones that were asked before the language of the page was known. */
+export const forgetAnswers = () => recentAnswers.clear();
 
 /** Answers for as long as this page is open, whatever the API says (triedDesign.ts). */
 export const keepAnswers = (answers: Record<string, unknown>) => {
@@ -406,7 +418,8 @@ export async function requestStorefrontApi<TData>(path: string, options: Request
   // With a token the browser asks for permission anyway, so there the header costs nothing.
   const isPlainRead = !isWrite && !token;
   try {
-    const response = await fetch(`${apiBaseUrl}${isPlainRead ? withStore(path, resolvedSlug) : path}`, {
+    const asked = inLanguage(path);
+    const response = await fetch(`${apiBaseUrl}${isPlainRead ? withStore(asked, resolvedSlug) : asked}`, {
       ...options,
       signal: options.signal ?? timeout.signal,
       headers: {
@@ -419,12 +432,13 @@ export async function requestStorefrontApi<TData>(path: string, options: Request
     });
     const payload = (await response.json().catch(() => ({ success: false, message: "Invalid API response" }))) as ApiResponse<TData>;
     // The general message is only "Validation failed"; the first field says what to correct.
-    if (!response.ok || !payload.success) throw new StorefrontApiError(payload.errors?.[0]?.message || payload.message || "Request failed", response.status);
-    return payload;
+    if (!response.ok || !payload.success) throw new StorefrontApiError(tMessage(payload.errors?.[0]?.message || payload.message || "This did not work. Please try again."), response.status);
+    learnWords(payload.words);
+    return { ...payload, data: inShopperLanguage(payload.data) };
   } catch (requestError) {
     if (requestError instanceof StorefrontApiError) throw requestError;
     // fetch's own failures ("signal is aborted", "Failed to fetch") mean nothing to a shopper.
-    throw new StorefrontApiError("We could not reach the store. Check your connection and try again.", 0);
+    throw new StorefrontApiError(t("We could not reach the store. Check your connection and try again."), 0);
   } finally {
     timeout.cleanup();
   }

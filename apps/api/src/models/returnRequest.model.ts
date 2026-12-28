@@ -77,6 +77,8 @@ const returnRequestSchema = new Schema(
     restockedAt: { type: Date, default: null },
     refundMethod: { type: String, enum: returnRefundMethods, default: null },
     refundReference: { type: String, default: "", trim: true },
+    /** Where the credit is, when it was given instead of money. */
+    creditCard: { type: Schema.Types.ObjectId, ref: "GiftCard", default: null },
     refundProcessedAt: { type: Date, default: null },
     refundProcessedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
     attachments: { type: [attachmentSchema], default: [] },

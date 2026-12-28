@@ -1,4 +1,4 @@
-import type { SelectedOptionSnapshot } from "@shoppilot/shared";
+import { isGiftCode, type SelectedOptionSnapshot } from "@shoppilot/shared";
 import type { DiscountLine } from "@shoppilot/shared";
 import type { Order } from "../types";
 
@@ -31,6 +31,8 @@ export type Draft = {
   pay: string;
   isPaid: boolean;
   code: string;
+  /** The code of a gift card, or more than one with a comma between them. */
+  giftCard: string;
   less: string;
   lessReason: string;
 };
@@ -47,6 +49,9 @@ export type Quote = {
   estimatedDays: string;
   taxLines: Array<{ label: string; amount: number; included: boolean }>;
   totalAmount: number;
+  /** What gift cards pay, and what they leave. */
+  credits: Array<{ end: string; amount: number; left: number }>;
+  toPay: number;
   cities: string[];
   cityNeeded: boolean;
   problem: string;
@@ -59,7 +64,7 @@ export const newTicket = () => {
   return `${digits.slice(0, 8)}-${digits.slice(8, 12)}-4${digits.slice(13, 16)}-a${digits.slice(17, 20)}-${digits.slice(20)}`;
 };
 
-export const emptyDraft = (from: Channel): Draft => ({ ticket: newTicket(), from, lines: [], name: "", phone: "", email: "", address: "", city: "", note: "", pay: "", isPaid: false, code: "", less: "", lessReason: "" });
+export const emptyDraft = (from: Channel): Draft => ({ ticket: newTicket(), from, lines: [], name: "", phone: "", email: "", address: "", city: "", note: "", pay: "", isPaid: false, code: "", giftCard: "", less: "", lessReason: "" });
 
 const sameLine = (a: Line, b: Line) => a.product === b.product && JSON.stringify(a.selectedOptions) === JSON.stringify(b.selectedOptions);
 /** Two rings with different names on them come from the same pile. */
@@ -73,12 +78,16 @@ export const addLine = (lines: Line[], line: Line): Line[] => {
   return lines.map((each, index) => (index === at ? { ...each, quantity: Math.min(each.quantity + line.quantity, roomFor(lines, each)) } : each));
 };
 
-/** What the server needs to work out the sum. */
-export const quoteBody = ({ from, lines, city, code, pay, phone, email, less, lessReason }: Draft) => ({
+/** What stands in the field for gift cards, one by one. */
+const cardsIn = ({ giftCard }: Pick<Draft, "giftCard">) => giftCard.split(",").map((each) => each.trim()).filter(Boolean);
+
+/** What the server needs to work out the sum. A code that is only half typed waits. */
+export const quoteBody = ({ from, lines, city, code, giftCard, pay, phone, email, less, lessReason }: Draft) => ({
   from,
   items: lines.map(({ product, quantity, selectedOptions, variantId }) => ({ product, quantity, selectedOptions, selectedVariantId: variantId })),
   city: from === "counter" ? "" : city.trim(),
   couponCode: code.trim(),
+  giftCodes: cardsIn({ giftCard }).filter(isGiftCode),
   paymentMethod: pay,
   customerPhone: phone.trim(),
   customerEmail: email.trim(),
@@ -86,22 +95,23 @@ export const quoteBody = ({ from, lines, city, code, pay, phone, email, less, le
   lessReason: lessReason.trim()
 });
 
-export const orderBody = (draft: Draft, expectedTotal?: number) => ({
+export const orderBody = (draft: Draft, expected?: Pick<Quote, "totalAmount" | "toPay">) => ({
   ...quoteBody(draft),
   ticket: draft.ticket,
   customerName: draft.name.trim(),
   shippingAddress: draft.address.trim(),
   deliveryNote: draft.note.trim(),
   isPaid: draft.isPaid && draft.pay !== "cash_on_delivery",
-  ...(expectedTotal === undefined ? {} : { expectedTotal })
+  ...(expected ? { expectedTotal: expected.totalAmount, expectedToPay: expected.toPay } : {})
 });
 
-export type Field = "lines" | "phone" | "name" | "address" | "email";
+export type Field = "lines" | "phone" | "name" | "address" | "email" | "giftCard";
 
 /** The first thing that is missing, in the order of the page. */
 export const missingIn = (draft: Draft): { field: Field; text: string } | null => {
   if (!draft.lines.length) return { field: "lines", text: "Choose at least one product." };
   if (draft.email.trim() && !/^\S+@\S+\.\S+$/.test(draft.email.trim())) return { field: "email", text: "Please check the email address." };
+  if (!cardsIn(draft).every(isGiftCode)) return { field: "giftCard", text: "Please check the code of the gift card. It has 12 letters and numbers after GC." };
   if (draft.from === "counter") return null;
   if (draft.phone.replace(/\D/g, "").length < 7) return { field: "phone", text: "Please write the phone number. The courier needs it." };
   if (!draft.name.trim()) return { field: "name", text: "Please write the name." };

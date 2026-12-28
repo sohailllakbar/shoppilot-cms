@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { isRtl } from "../../words";
 import type { HeroButtonIcon } from "../types";
 
 const iconPaths: Record<Exclude<HeroButtonIcon, "none">, ReactNode> = {
@@ -25,7 +26,7 @@ const iconPaths: Record<Exclude<HeroButtonIcon, "none">, ReactNode> = {
 export function HeroIcon({ name }: { name: HeroButtonIcon }) {
   if (name === "none") return null;
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <svg style={isRtl() && name.startsWith("arrow") ? { transform: "scaleX(-1)" } : undefined} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       {iconPaths[name]}
     </svg>
   );

@@ -1,4 +1,4 @@
-import { returnsSummary, type PayToAccount } from "@shoppilot/shared";
+import { isGiftCode, type PayToAccount, returnsSummary, t } from "@shoppilot/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { notifyCartUpdated } from "../../lib/bagEvents";
@@ -8,12 +8,13 @@ import { OrderItems } from "../../components/OrderItems";
 import { CheckoutPaused } from "../../components/StoreClosed";
 import { Notice, TextField } from "../../components/TextField";
 import { forgetShopper, getShopperToken, isExpiredShopper } from "../../lib/bag";
+import { keepCard, keptCard } from "../../lib/giftCard";
 import { formatMoney, getCustomerToken, paymentOptions, requestStorefrontApi, setStorefrontStorageItem, StorefrontApiError, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
 import { trackMoment } from "../../lib/tracking";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { emptyDetails, finishDetails, keepTyped, readDetails } from "./details";
 import { Gift, giftOf, type GiftSettings } from "./Gift";
-import { DiscountCode, EditBagLink, SummaryTotals, type CheckoutItem, type CheckoutSummary } from "./OrderSummary";
+import { Codes, EditBagLink, leftToPay, SummaryTotals, type CheckoutItem, type CheckoutSummary } from "./OrderSummary";
 
 type CheckoutOrder = {
   _id: string;
@@ -34,6 +35,7 @@ type CheckoutOrder = {
 type CheckoutSettings = GiftSettings & {
   /** The shop may write once about a bag that was left here. */
   bagRemindersEnabled?: boolean;
+  hasGiftCards?: boolean;
   cashOnDeliveryEnabled?: boolean;
   bankTransferEnabled?: boolean;
   bankTransferDetails?: string;
@@ -56,10 +58,21 @@ const emptySummary: CheckoutSummary = {
 const contactOf = ({ customerEmail, customerPhone }: { customerEmail: string; customerPhone: string }) =>
   /^\S+@\S+\.\S+$/.test(customerEmail.trim()) && customerPhone.replace(/\D/g, "").length >= 7 ? { customerEmail: customerEmail.trim(), customerPhone: customerPhone.trim() } : {};
 
+type UsedCodes = { coupon: string; cards: string[] };
+const noCodes: UsedCodes = { coupon: "", cards: [] };
+
+/** One box takes discount codes and gift cards: a second discount code replaces the first, a second card comes on top. */
+const withCode = (codes: UsedCodes, typed: string): UsedCodes => {
+  const code = typed.trim().toUpperCase();
+  if (!code) return codes;
+  return isGiftCode(code) ? { ...codes, cards: [...codes.cards.filter((card) => card !== code), code] } : { ...codes, coupon: code };
+};
+const sentCodes = ({ coupon, cards }: UsedCodes) => ({ couponCode: coupon || undefined, giftCodes: cards.length ? cards : undefined });
+
 const trackedLines = (items: Array<{ product: string; name: string; price: number; quantity: number }>) => items.map(({ product, name, price, quantity }) => ({ id: product, name, price, quantity }));
 
 export default function CheckoutPage() {
-  useDocumentMeta({ title: "Checkout", noindex: true });
+  useDocumentMeta({ title: t("Checkout"), noindex: true });
   const navigate = useNavigate();
   useStoreCurrency(); // re-render once the store currency has loaded
   const storeStatus = useStoreStatus();
@@ -68,8 +81,8 @@ export default function CheckoutPage() {
   // Until the first answer nothing is known about the bag, so the page may not call it empty or show Rs 0.
   const [hasSummary, setHasSummary] = useState(false);
   const [settings, setSettings] = useState<CheckoutSettings | null>(null);
-  const [couponCode, setCouponCode] = useState("");
-  const [couponProblem, setCouponProblem] = useState("");
+  const [typedCode, setTypedCode] = useState("");
+  const [codeProblem, setCodeProblem] = useState("");
   const [form, setForm] = useState({ ...emptyDetails, paymentMethod: "cash_on_delivery" });
   const [remember, setRemember] = useState(false);
   const [showNote, setShowNote] = useState(false);
@@ -82,26 +95,29 @@ export default function CheckoutPage() {
   const methods = paymentOptions(settings).filter((method) => method.value !== "cash_on_delivery" || summary.delivery.cashOnDelivery);
   const paymentMethod = methods.some((method) => method.value === form.paymentMethod) ? form.paymentMethod : methods[0]?.value ?? "";
 
+  /** Gift cards pay for all of it. */
+  const isCovered = Boolean(summary.credits?.length) && leftToPay(summary) === 0;
+
   const latestRequest = useRef(0);
   const hasReportedStart = useRef(false);
-  // The code in the total on screen, and the one the shopper asked for last. The city's total may be
-  // asked for while the code is still on its way, so it has to carry the same code.
-  const appliedCoupon = useRef("");
-  const wantedCoupon = useRef("");
-  const refusedCoupon = useRef("");
+  // The codes in the total on screen, and the ones the shopper asked for last. The city's total may be
+  // asked for while a code is still on its way, so it has to carry the same codes.
+  const appliedCodes = useRef(noCodes);
+  const wantedCodes = useRef(noCodes);
+  const refusedCode = useRef("");
 
-  const loadSummary = async (authToken: string, typedCoupon = wantedCoupon.current) => {
+  /** Says whether the total on screen now has these codes in it. */
+  const loadSummary = async (authToken: string, codes = wantedCodes.current): Promise<boolean> => {
     const request = ++latestRequest.current;
-    const coupon = typedCoupon.trim().toUpperCase();
-    wantedCoupon.current = coupon;
+    wantedCodes.current = codes;
     setIsLoading(true);
     setError("");
-    setCouponProblem("");
+    setCodeProblem("");
     try {
       const response = await requestStorefrontApi<CheckoutSummary>("/api/checkout/summary", {
         method: "POST",
         body: JSON.stringify({
-          couponCode: coupon || undefined,
+          ...sentCodes(codes),
           gift: giftOf(form, settings),
           ...contactOf(form),
           city: form.city.trim() || undefined,
@@ -109,31 +125,34 @@ export default function CheckoutPage() {
         })
       }, authToken);
       // A slow answer for the previous city must not replace the newer one.
-      if (request !== latestRequest.current) return;
+      if (request !== latestRequest.current) return false;
       setSummary(response.data ?? emptySummary);
       setHasSummary(Boolean(response.data));
       if (response.data && !hasReportedStart.current) {
         hasReportedStart.current = true;
         trackMoment({ kind: "checkout", lines: trackedLines(response.data.items) });
       }
-      appliedCoupon.current = coupon;
+      appliedCodes.current = { coupon: codes.coupon, cards: response.data?.credits?.map(({ code }) => code) ?? [] };
+      wantedCodes.current = appliedCodes.current;
+      return true;
     } catch (summaryError) {
-      if (request !== latestRequest.current) return;
+      if (request !== latestRequest.current) return false;
       if (isExpiredShopper(summaryError)) {
         forgetShopper();
         setToken("");
-        return;
+        return false;
       }
-      if (coupon !== appliedCoupon.current) {
-        // The code was refused, not the bag: the city and payment still need their total.
-        if (summaryError instanceof StorefrontApiError && summaryError.status < 500) refusedCoupon.current = coupon;
-        await loadSummary(authToken, appliedCoupon.current);
-        if (request + 1 !== latestRequest.current) return;
-      }
-      const reason = summaryError instanceof Error ? summaryError.message : "We could not work out the total. Please try again.";
-      if (coupon !== appliedCoupon.current) setCouponProblem(reason);
+      const reason = summaryError instanceof Error ? summaryError.message : t("We could not work out the total. Please try again.");
+      const applied = appliedCodes.current;
+      const isRefused = summaryError instanceof StorefrontApiError && summaryError.status > 0 && summaryError.status < 500;
+      // A new code was refused and not the bag, or a gift card has paid for something else meanwhile. The city and payment still need their total.
+      const others = JSON.stringify(codes) !== JSON.stringify(applied) ? applied : isRefused && codes.cards.length ? { ...codes, cards: [] } : null;
+      const isFine = others ? await loadSummary(authToken, others) : false;
+      if (request + (others ? 1 : 0) !== latestRequest.current) return false;
+      if (isFine) setCodeProblem(reason);
       else setError(reason);
-      // Whatever was already shown stays: a rejected coupon or a dropped connection must not make the bag look empty.
+      // Whatever was already shown stays: a rejected code or a dropped connection must not make the bag look empty.
+      return false;
     } finally {
       if (request === latestRequest.current) setIsLoading(false);
     }
@@ -166,7 +185,8 @@ export default function CheckoutPage() {
     setForm((current) => ({ ...current, ...details }));
     setRemember(isRemembered);
     void loadCheckoutSettings();
-    void loadSummary(storedToken);
+    // The gift card whose link the shopper has opened.
+    void loadSummary(storedToken, withCode(noCodes, keptCard()));
     if (!getCustomerToken()) return;
     // Signed-in customers should not have to retype who they are.
     void requestStorefrontApi<{ user?: { name?: string; email?: string; phone?: string } }>("/api/auth/me", undefined, storedToken)
@@ -229,45 +249,47 @@ export default function CheckoutPage() {
   const submitCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token) return;
-    if (!paymentMethod) {
-      setError("Please choose an available payment method.");
+    if (!paymentMethod && !isCovered) {
+      setError(t("Please choose an available payment method."));
       return;
     }
     setIsSaving(true);
     setError("");
     // A code the shopper already knows is refused stays in its box, but must not stop the order.
-    const typedCoupon = couponCode.trim().toUpperCase();
-    const coupon = typedCoupon === refusedCoupon.current ? appliedCoupon.current : typedCoupon;
+    const codes = typedCode === refusedCode.current ? appliedCodes.current : withCode(appliedCodes.current, typedCode);
     try {
       const response = await requestStorefrontApi<{ order: CheckoutOrder }>("/api/checkout", {
         method: "POST",
         body: JSON.stringify({
           ...form,
           city,
-          paymentMethod,
-          couponCode: coupon || undefined,
+          // With nothing left to pay, the store does not look at it.
+          paymentMethod: paymentMethod || "cash_on_delivery",
+          ...sentCodes(codes),
           gift: giftOf(form, settings),
           // The server refuses the order if this is no longer the total, so nobody pays a price they did not see.
-          expectedTotal: summary.totalAmount
+          expectedTotal: summary.totalAmount,
+          expectedToPay: leftToPay(summary)
         })
       }, token);
       const order = response.data?.order;
       if (order) {
         setStorefrontStorageItem("shoppilot_last_order", JSON.stringify(order));
         finishDetails(typedDetails, remember);
+        keepCard("");
         // Here and not on the thank-you page, which people open again.
         trackMoment({ kind: "order", lines: trackedLines(order.items), orderId: order._id, total: order.totalAmount, delivery: order.deliveryFee, tax: order.taxTotal ?? 0, coupon: order.couponCode });
       }
       notifyCartUpdated();
       navigate(`/order-success${order?._id ? `?order=${order._id}` : ""}`);
     } catch (checkoutError) {
-      if (checkoutError instanceof StorefrontApiError && checkoutError.status === 409) await loadSummary(token, coupon);
+      if (checkoutError instanceof StorefrontApiError && checkoutError.status === 409 && (await loadSummary(token, codes))) setTypedCode("");
       if (isExpiredShopper(checkoutError)) {
         forgetShopper();
         setToken("");
         return;
       }
-      setError(checkoutError instanceof Error ? checkoutError.message : "Unable to place order");
+      setError(checkoutError instanceof Error ? checkoutError.message : t("Unable to place order"));
     } finally {
       setIsSaving(false);
     }
@@ -280,30 +302,33 @@ export default function CheckoutPage() {
 
   const hasItems = summary.items.length > 0;
 
-  if (isLoading && !token) return <p className="px-5 py-20 text-center text-sm text-slate-600">Opening the checkout…</p>;
+  if (isLoading && !token) return <p className="px-5 py-20 text-center text-sm text-slate-600">{t("Opening the checkout…")}</p>;
   if (!token || mustSignIn || (hasSummary && !hasItems && !isLoading)) {
     return (
-      <EmptyNote level={1} icon={mustSignIn ? "account" : "bag"} title={mustSignIn ? "Sign in to check out" : "Your bag is empty"} text={mustSignIn ? "Your bag is saved. Sign in or create an account, and we bring you straight back here." : "Add something you love, then come back here to order."}>
-        <Link to={mustSignIn ? "/account?next=/checkout" : "/products"} className="btn btn-primary">{mustSignIn ? "Sign in or register" : "Start shopping"}</Link>
-        {mustSignIn ? <Link to="/cart" className="link-quiet underline">Back to the bag</Link> : isGuest ? <Link to="/account?next=/checkout" className="link-quiet underline">Sign in to see a saved bag</Link> : null}
+      <EmptyNote level={1} icon={mustSignIn ? "account" : "bag"} title={mustSignIn ? t("Sign in to check out") : t("Your bag is empty")} text={mustSignIn ? t("Your bag is saved. Sign in or create an account, and we bring you straight back here.") : t("Add something you love, then come back here to order.")}>
+        <Link to={mustSignIn ? "/account?next=/checkout" : "/products"} className="btn btn-primary">{mustSignIn ? t("Sign in or register") : t("Start shopping")}</Link>
+        {mustSignIn ? <Link to="/cart" className="link-quiet underline">{t("Back to the bag")}</Link> : isGuest ? <Link to="/account?next=/checkout" className="link-quiet underline">{t("Sign in to see a saved bag")}</Link> : null}
       </EmptyNote>
     );
   }
 
   const { delivery } = summary;
+  const toPay = leftToPay(summary);
   const itemCount = summary.items.reduce((count, item) => count + item.quantity, 0);
   const set = (field: keyof typeof emptyDetails) => (value: string) => setForm((current) => ({ ...current, [field]: value }));
-  const applyCoupon = () => {
-    if (couponCode.trim()) void loadSummary(token, couponCode);
+  const applyCode = async () => {
+    if (!typedCode.trim()) return;
+    if (await loadSummary(token, withCode(appliedCodes.current, typedCode))) setTypedCode("");
+    else refusedCode.current = typedCode;
   };
-  const removeCoupon = () => {
-    setCouponCode("");
-    void loadSummary(token, "");
+  const removeCard = (code: string) => {
+    keepCard("");
+    void loadSummary(token, { ...appliedCodes.current, cards: appliedCodes.current.cards.filter((card) => card !== code) });
   };
   const returns = returnsSummary(storeStatus.settings.returnDays);
 
   const items = loadFailed ? (
-    <p className="text-sm leading-6 text-slate-600">Your bag is safe, but we could not load it just now.</p>
+    <p className="text-sm leading-6 text-slate-600">{t("Your bag is safe, but we could not load it just now.")}</p>
   ) : !hasSummary ? (
     <div aria-hidden="true" className="flex items-center gap-4">
       <div className="aspect-[var(--card-ratio)] w-16 animate-pulse bg-slate-200" />
@@ -315,7 +340,16 @@ export default function CheckoutPage() {
   // Asked for in both places, because a phone and a computer show the money in different ones.
   const money = hasSummary ? (
     <div className="space-y-4">
-      <DiscountCode value={couponCode} onChange={(value) => { setCouponCode(value); setCouponProblem(""); }} applied={summary.couponCode} problem={couponProblem} onApply={applyCoupon} onRemove={removeCoupon} />
+      <Codes
+        value={typedCode}
+        onChange={(value) => { setTypedCode(value); setCodeProblem(""); }}
+        summary={summary}
+        hasGiftCards={Boolean(settings?.hasGiftCards)}
+        problem={codeProblem}
+        onApply={() => void applyCode()}
+        onRemoveCoupon={() => void loadSummary(token, { ...appliedCodes.current, coupon: "" })}
+        onRemoveCard={removeCard}
+      />
       <SummaryTotals summary={summary} isWorking={isLoading} />
     </div>
   ) : null;
@@ -325,12 +359,12 @@ export default function CheckoutPage() {
       <details className="group border-b border-slate-200 bg-soft lg:hidden">
         <summary className="mx-auto flex min-h-[3.75rem] max-w-[560px] cursor-pointer list-none items-center justify-between gap-4 px-4 text-[15px] sm:px-6 [&::-webkit-details-marker]:hidden">
           <span className="flex items-center gap-2">
-            <span className="group-open:hidden">Show your order</span>
-            <span className="hidden group-open:inline">Hide your order</span>
+            <span className="group-open:hidden">{t("Show your order")}</span>
+            <span className="hidden group-open:inline">{t("Hide your order")}</span>
             {itemCount ? <span className="text-slate-600">({itemCount})</span> : null}
             <LineIcon name="down" className="h-4 w-4 transition-transform group-open:rotate-180" />
           </span>
-          {hasSummary ? <span className="heading text-lg">{formatMoney(summary.totalAmount)}</span> : null}
+          {hasSummary ? <span className="heading text-lg">{formatMoney(toPay)}</span> : null}
         </summary>
         <div className="mx-auto max-w-[560px] px-4 pb-4 pt-2 sm:px-6">
           {items}
@@ -338,58 +372,63 @@ export default function CheckoutPage() {
         </div>
       </details>
 
-      <div className="mx-auto w-full max-w-[560px] px-4 pb-10 pt-7 sm:px-6 lg:mr-0 lg:pb-16 lg:pr-14 lg:pt-12">
+      <div className="mx-auto w-full max-w-[560px] px-4 pb-10 pt-7 sm:px-6 lg:me-0 lg:pb-16 lg:pe-14 lg:pt-12">
         <form onSubmit={submitCheckout} className="space-y-9">
-          <h1 className="heading text-[1.75rem] leading-tight sm:text-[2rem]">Checkout</h1>
+          <h1 className="heading text-[1.75rem] leading-tight sm:text-[2rem]">{t("Checkout")}</h1>
 
           {loadFailed ? (
             <div className="space-y-4">
-              <Notice tone="bad">{error || "We could not load your bag just now."} Your bag is safe.</Notice>
-              <button type="button" onClick={loadAgain} className="btn btn-primary">Try again</button>
+              <Notice tone="bad"><span className="block">{error || t("We could not load your bag just now.")}</span> {t("Your bag is safe.")}</Notice>
+              <button type="button" onClick={loadAgain} className="btn btn-primary">{t("Try again")}</button>
             </div>
           ) : null}
 
           <section aria-labelledby="checkout-contact">
             <div className="flex flex-wrap items-center justify-between gap-x-4">
-              <h2 id="checkout-contact" className="heading text-xl">Contact</h2>
-              {isGuest ? <Link to="/account?next=/checkout" className="link-quiet underline">Have an account? Sign in</Link> : signedInAs ? <p className="min-w-0 truncate py-2.5 text-sm text-slate-600">Signed in as {signedInAs}</p> : null}
+              <h2 id="checkout-contact" className="heading text-xl">{t("Contact")}</h2>
+              {isGuest ? <Link to="/account?next=/checkout" className="link-quiet underline">{t("Have an account? Sign in")}</Link> : signedInAs ? <p className="min-w-0 truncate py-2.5 text-sm text-slate-600">{t("Signed in as {email}", { email: signedInAs })}</p> : null}
             </div>
             <div className="mt-3 space-y-3">
-              <TextField label="Email" type="email" autoComplete="email" value={form.customerEmail} onChange={set("customerEmail")} hint="For news about your order." required />
-              <TextField label="Phone" type="tel" autoComplete="tel" value={form.customerPhone} onChange={set("customerPhone")} hint={settings?.bagRemindersEnabled ? "The courier may call this number. If you do not finish, we may write to you once about your bag." : "The courier may call this number."} missing="Please enter your phone number." required />
+              <TextField label={t("Email")} type="email" autoComplete="email" value={form.customerEmail} onChange={set("customerEmail")} hint={t("For news about your order.")} required />
+              <TextField label={t("Phone")} type="tel" autoComplete="tel" value={form.customerPhone} onChange={set("customerPhone")} hint={settings?.bagRemindersEnabled ? t("The courier may call this number. If you do not finish, we may write to you once about your bag.") : t("The courier may call this number.")} missing={t("Please enter your phone number.")} required />
             </div>
           </section>
 
           <section aria-labelledby="checkout-delivery">
-            <h2 id="checkout-delivery" className="heading text-xl">Delivery</h2>
+            <h2 id="checkout-delivery" className="heading text-xl">{t("Delivery")}</h2>
             <div className="mt-3 space-y-3">
-              <TextField label="Full name" autoComplete="name" value={form.customerName} onChange={set("customerName")} required />
-              <TextField label="House number, street and area" autoComplete="street-address" value={form.shippingAddress} onChange={set("shippingAddress")} missing="Please enter your address." required />
-              <TextField label="City" autoComplete="address-level2" value={form.city} onChange={set("city")} suggestions={delivery.cities.map((name) => name.replace(/(^|\s)\S/g, (letter) => letter.toUpperCase()))} required />
+              <TextField label={t("Full name")} autoComplete="name" value={form.customerName} onChange={set("customerName")} required />
+              <TextField label={t("House number, street and area")} autoComplete="street-address" value={form.shippingAddress} onChange={set("shippingAddress")} missing={t("Please enter your address.")} required />
+              <TextField label={t("City")} autoComplete="address-level2" value={form.city} onChange={set("city")} suggestions={delivery.cities.map((name) => name.replace(/(^|\s)\S/g, (letter) => letter.toUpperCase()))} required />
               {delivery.problem ? (
                 <Notice tone="bad">{delivery.problem}</Notice>
               ) : feeDependsOnCity && city && !delivery.cityNeeded ? (
                 <p role="status" className={`flex items-center gap-3 rounded-box bg-soft px-4 py-3 text-sm leading-6 text-slate-700 transition-opacity ${isLoading ? "opacity-60" : ""}`}>
                   <LineIcon name="truck" className="h-5 w-5 shrink-0" />
-                  <span>Delivery to {city}: <span className="font-medium text-slate-950">{summary.deliveryFee ? formatMoney(summary.deliveryFee) : "Free"}</span>{delivery.estimatedDays ? `, ${delivery.estimatedDays}` : ""}</span>
+                  <span>{t("Delivery to {city}", { city })}: <span className="font-medium text-slate-950">{summary.deliveryFee ? formatMoney(summary.deliveryFee) : t("Free")}</span>{delivery.estimatedDays ? `, ${delivery.estimatedDays}` : ""}</span>
                 </p>
               ) : null}
               {showNote || form.deliveryNote ? (
-                <TextField label="Note for the courier (optional)" value={form.deliveryNote} onChange={set("deliveryNote")} rows={2} maxLength={300} hint="Such as a landmark, or a good time to come." />
+                <TextField label={t("Note for the courier (optional)")} value={form.deliveryNote} onChange={set("deliveryNote")} rows={2} maxLength={300} hint={t("Such as a landmark, or a good time to come.")} />
               ) : (
-                <button type="button" onClick={() => setShowNote(true)} className="link-quiet underline">Add a note for the courier</button>
+                <button type="button" onClick={() => setShowNote(true)} className="link-quiet underline">{t("Add a note for the courier")}</button>
               )}
               <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-700">
                 <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="h-5 w-5 shrink-0 accent-brand-ink" />
-                Remember my details on this device
+                {t("Remember my details on this device")}
               </label>
             </div>
           </section>
 
           <Gift value={form} onChange={(change) => setForm((current) => ({ ...current, ...change }))} settings={settings} />
 
-          <fieldset>
-            <legend className="heading text-xl">Payment</legend>
+          {isCovered ? (
+            <section aria-labelledby="checkout-payment">
+              <h2 id="checkout-payment" className="heading text-xl">{t("Payment")}</h2>
+              <div className="mt-3"><Notice tone="good">{t("Your gift card pays for everything. There is nothing left to pay.")}</Notice></div>
+            </section>
+          ) : <fieldset>
+            <legend className="heading text-xl">{t("Payment")}</legend>
             <div className="mt-3 divide-y divide-slate-300 overflow-hidden rounded-control border border-slate-300">
               {methods.map((method) => {
                 const about = aboutPayment[method.value];
@@ -398,8 +437,8 @@ export default function CheckoutPage() {
                   <label key={method.value} className="flex cursor-pointer gap-3 px-4 py-4 transition-colors has-[:checked]:bg-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-slate-950">
                     <input type="radio" name="paymentMethod" value={method.value} checked={isChosen} onChange={() => setForm((current) => ({ ...current, paymentMethod: method.value }))} className="mt-0.5 h-5 w-5 shrink-0 accent-brand-ink outline-none" />
                     <span className="min-w-0 flex-1">
-                      <span className="block text-base leading-6 text-slate-950">{method.label}</span>
-                      {isChosen && about ? <span className="mt-0.5 block text-sm leading-5 text-slate-600">{about.text}</span> : null}
+                      <span className="block text-base leading-6 text-slate-950">{t(method.label)}</span>
+                      {isChosen && about ? <span className="mt-0.5 block text-sm leading-5 text-slate-600">{t(about.text)}</span> : null}
                     </span>
                     {about ? <LineIcon name={about.icon} className="h-6 w-6 shrink-0 text-slate-500" /> : null}
                   </label>
@@ -407,32 +446,32 @@ export default function CheckoutPage() {
               })}
               {!methods.length ? (
                 <p className="px-4 py-4 text-sm leading-6 text-red-700">
-                  {delivery.cashOnDelivery ? "No payment method is available right now." : `Cash on delivery is not available in ${city}.`}{" "}
-                  <Link to="/contact" className="underline underline-offset-4">Contact us to order</Link>
+                  {delivery.cashOnDelivery ? t("No payment method is available right now.") : t("Cash on delivery is not available in {city}.", { city })}{" "}
+                  <Link to="/contact" className="underline underline-offset-4">{t("Contact us to order")}</Link>
                 </p>
               ) : null}
             </div>
-            {giftOf(form, settings) && paymentMethod === "cash_on_delivery" ? <p role="status" className="mt-3 text-sm leading-6 text-slate-600">The courier asks for the money at the door, so whoever opens it pays.{methods.length > 1 ? " Does the gift go straight to somebody else? Then choose another way to pay." : ""}</p> : null}
-            {!delivery.cashOnDelivery && methods.length ? <p className="mt-3 text-sm leading-6 text-slate-600">Cash on delivery is not available in {city}.</p> : null}
-          </fieldset>
+            {giftOf(form, settings) && paymentMethod === "cash_on_delivery" ? <p role="status" className="mt-3 text-sm leading-6 text-slate-600">{t("The courier asks for the money at the door, so whoever opens it pays.")}{methods.length > 1 ? ` ${t("Does the gift go straight to somebody else? Then choose another way to pay.")}` : ""}</p> : null}
+            {!delivery.cashOnDelivery && methods.length ? <p className="mt-3 text-sm leading-6 text-slate-600">{t("Cash on delivery is not available in {city}.", { city })}</p> : null}
+          </fieldset>}
 
           {/* The phone folds the order away, so the money is also shown next to the button. */}
           {hasSummary ? <div className="border-t border-slate-200 pt-6 lg:hidden">{money}</div> : null}
 
           <div className="space-y-4">
             {error && !loadFailed ? <Notice tone="bad">{error}</Notice> : null}
-            <button disabled={isSaving || isLoading || priceKey !== pricedKey.current || !hasItems || !paymentMethod || Boolean(delivery.problem)} className="btn btn-primary min-h-[3.75rem] w-full text-sm">
-              {isSaving ? "Placing your order…" : hasItems && !summary.cityNeeded ? `Place order · ${formatMoney(summary.totalAmount)}` : "Place order"}
+            <button disabled={isSaving || isLoading || priceKey !== pricedKey.current || !hasItems || (!paymentMethod && !isCovered) || Boolean(delivery.problem)} className="btn btn-primary min-h-[3.75rem] w-full text-sm">
+              {isSaving ? t("Placing your order…") : hasItems && !summary.cityNeeded && !isCovered ? t("Place order · {amount}", { amount: formatMoney(toPay) }) : t("Place order")}
             </button>
-            {returns ? <p className="flex items-center justify-center gap-2 text-sm text-slate-600"><LineIcon name="returns" className="h-5 w-5 shrink-0" /> Returns: {returns.charAt(0).toLowerCase() + returns.slice(1)}</p> : null}
+            {returns ? <p className="flex items-center justify-center gap-2 text-sm text-slate-600"><LineIcon name="returns" className="h-5 w-5 shrink-0" /> {t("Returns")}: {returns.charAt(0).toLowerCase() + returns.slice(1)}</p> : null}
           </div>
         </form>
       </div>
 
-      <aside aria-label="Your order" className="hidden border-l border-slate-200 bg-soft lg:block">
-        <div className="sticky top-0 max-h-screen max-w-[560px] overflow-y-auto pb-12 pl-14 pr-6 pt-12">
+      <aside aria-label={t("Your order")} className="hidden border-s border-slate-200 bg-soft lg:block">
+        <div className="sticky top-0 max-h-screen max-w-[560px] overflow-y-auto pb-12 ps-14 pe-6 pt-12">
           <div className="mb-5 flex items-center justify-between gap-4">
-            <h2 className="heading text-xl">Your order{itemCount ? ` (${itemCount})` : ""}</h2>
+            <h2 className="heading text-xl">{t("Your order")}{itemCount ? ` (${itemCount})` : ""}</h2>
             <EditBagLink />
           </div>
           {items}

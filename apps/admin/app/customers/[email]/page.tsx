@@ -8,6 +8,7 @@ import { ListPage, ListState, PageHead } from "../../components/listParts";
 import { ListRow, Nothing, Panel } from "../../dashboard/Panel";
 import { getStoredUser } from "../../lib/auth";
 import { useData } from "../../lib/useData";
+import { writingTo } from "../../lib/shopperWords";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
 import { orderNumber, stateName, statusTone, when } from "../../orders/steps";
 import { itemLine } from "../../orders/whatsappMessage";
@@ -38,7 +39,7 @@ function CustomerDetail() {
   const isAsked = data && (data.customer.key === email.toLowerCase() || (/^\d+$/.test(email) && data.customer.phone.replace(/\D/g, "").endsWith(email)));
   const answer = isAsked ? data : null;
   const customer = answer?.customer;
-  const whatsapp = customer && store ? whatsappLink(customer.phone, { currency: store.currency, text: greeting(customer.name, store.storeName) }) : "";
+  const whatsapp = customer && store ? whatsappLink(customer.phone, { currency: store.currency, text: greeting(customer.name, store.storeName, writingTo(store).language) }) : "";
   const phone = customer?.phone.replace(/[^\d+]/g, "");
 
   return (

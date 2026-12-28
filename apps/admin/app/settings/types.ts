@@ -105,6 +105,7 @@ export type StoreSettings = {
   country: string;
   timezone: string;
   language: string;
+  secondLanguage?: string;
   deliveryFee: number;
   freeDeliveryThreshold: number;
   taxRate: number;

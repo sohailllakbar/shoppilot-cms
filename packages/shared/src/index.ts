@@ -5,6 +5,11 @@
 // exist and fails the admin's production build.
 export { heroBandMaxAspect } from "./hero";
 
+export * from "./words";
+export * from "./answerWords";
+export * from "./languages";
+export * from "./direction";
+
 export * from "./heroTextOverImage/index";
 
 export * from "./heroCore/index";
@@ -17,6 +22,7 @@ export * from "./brand";
 export * from "./storeLook";
 export * from "./storeTypes";
 export * from "./textBlocks";
+export * from "./journal";
 export * from "./countries";
 export * from "./findStoreType";
 
@@ -40,6 +46,7 @@ export * from "./tracking";
 export * from "./offers";
 export * from "./setPrice";
 export * from "./discountLines";
+export * from "./giftCode";
 export * from "./finder";
 
 export * from "./homeSections";

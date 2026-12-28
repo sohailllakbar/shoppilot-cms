@@ -110,12 +110,13 @@ function ReturnDetail() {
                   <div className="space-y-1 p-4 text-sm leading-6 text-zinc-300 sm:p-5">
                     <p className="text-2xl font-semibold text-strong">{money(request.refundedAmount)}</p>
                     <p>{[request.refundProcessedAt ? when(request.refundProcessedAt) : "", way ?? "", request.refundReference].filter(Boolean).join(" · ")}</p>
+                    {request.creditCard ? <Link href={`/gift-cards/${request.creditCard}`} className="inline-flex min-h-11 items-center font-semibold text-emerald-400 underline-offset-4 hover:underline">See the card and send it</Link> : null}
                   </div>
                 </Panel>
               ) : null}
 
               <Panel title="The customer">
-                <div className="p-4 sm:p-5"><ContactButtons name={request.customerName} phone={request.customerPhone} email={request.customerEmail} text={`It is about your return ${request.requestNumber}. `} subject={`Your return ${request.requestNumber}`} /></div>
+                <div className="p-4 sm:p-5"><ContactButtons name={request.customerName} phone={request.customerPhone} email={request.customerEmail} about={(say) => say("It is about your return {number}.", { number: request.requestNumber })} subject={`Your return ${request.requestNumber}`} /></div>
                 <ul className="divide-y divide-zinc-800 border-t border-zinc-800">
                   {request.orderId ? <ListRow href={`/orders/${request.orderId}`} title="Their order" text={`ORD-${request.orderId.slice(-6).toUpperCase()}`} end="See it" /> : null}
                   <ListRow href={addressOf(request) || undefined} title={request.customerName} text={request.customerEmail || request.customerPhone} end={addressOf(request) ? "See more" : null} />

@@ -19,7 +19,7 @@ import { StandardSectionNote } from "../../../StandardSectionNote";
 import type { PageSection, PageSectionDetailResponse, PageSectionListResponse } from "../../../types";
 
 type Words = { title: string; subtitle: string; description: string; isActive: boolean };
-type ShopBlockType = "product_grid" | "category_grid" | "collection_grid" | "banner" | "reviews" | "newsletter" | "shop_look" | "product_tabs" | "shop_videos" | "promise_line" | "need_links" | "before_after" | "story" | "content" | "faqs";
+type ShopBlockType = "product_grid" | "category_grid" | "collection_grid" | "banner" | "reviews" | "newsletter" | "shop_look" | "product_tabs" | "shop_videos" | "promise_line" | "need_links" | "before_after" | "story" | "content" | "faqs" | "journal";
 export type Change<Form> = (change: Partial<Form> | ((form: Form) => Partial<Form>)) => void;
 
 /** The list from the API brings the products along, not only their ids. */

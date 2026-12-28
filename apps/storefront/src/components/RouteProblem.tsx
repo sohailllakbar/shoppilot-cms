@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { useEffect, type ReactNode } from "react";
 import { isRouteErrorResponse, useRouteError } from "react-router-dom";
 import { useDocumentMeta } from "../lib/useDocumentMeta";
@@ -14,7 +15,7 @@ export function RouteProblem({ notFound }: { notFound: ReactNode }) {
 }
 
 function LoadFailedView() {
-  useDocumentMeta({ title: "Page did not load", noindex: true });
+  useDocumentMeta({ title: t("Page did not load"), noindex: true });
 
   // A full reload, so the header and footer recover too. It happens by itself when a phone gets its signal back.
   const reload = () => window.location.reload();
@@ -25,8 +26,8 @@ function LoadFailedView() {
 
   return (
     <div role="alert">
-      <EmptyNote level={1} icon="alert" title="This page did not load" text="We could not reach the store just now. Check your connection, or try again in a moment. Anything in your bag is safe.">
-        <button type="button" onClick={reload} className="btn btn-primary">Try again</button>
+      <EmptyNote level={1} icon="alert" title={t("This page did not load")} text={t("We could not reach the store just now. Check your connection, or try again in a moment. Anything in your bag is safe.")}>
+        <button type="button" onClick={reload} className="btn btn-primary">{t("Try again")}</button>
       </EmptyNote>
     </div>
   );

@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { PageSection } from "../../pages/home/loader";
@@ -26,7 +27,7 @@ export function ProductTabs({ section, heading, currency }: { section: PageSecti
     <section className="bg-page py-12 sm:py-16 lg:py-20">
       {heading}
       {tabs.length > 1 ? (
-        <div ref={listRef} role="tablist" aria-label={section.title || "Products"} onKeyDown={onKeyDown} className="no-scrollbar mt-6 flex gap-2 overflow-x-auto px-3 py-1 sm:justify-center sm:px-5">
+        <div ref={listRef} role="tablist" aria-label={section.title || t("Products")} onKeyDown={onKeyDown} className="no-scrollbar mt-6 flex gap-2 overflow-x-auto px-3 py-1 sm:justify-center sm:px-5">
           {tabs.map((item, place) => (
             <button
               key={`${item.label}-${place}`}
@@ -52,7 +53,7 @@ export function ProductTabs({ section, heading, currency }: { section: PageSecti
         </div>
         <p className="mt-8 text-center">
           <Link to={tab.categorySlug ? `/categories/${tab.categorySlug}` : "/products"} className="link-quiet font-medium underline">
-            {tab.categorySlug ? `See all ${tab.label}` : "See all products"}
+            {tab.categorySlug ? t("See all {label}", { label: tab.label }) : t("See all products")}
           </Link>
         </p>
       </div>

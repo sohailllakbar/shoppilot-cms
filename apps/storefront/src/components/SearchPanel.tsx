@@ -1,3 +1,4 @@
+import { t, tn } from "@shoppilot/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { fetchStorefrontApi, formatMoney, getStorefrontStorageItem, loadStorefrontApi, productImage, setStorefrontStorageItem, useStoreCurrency, type Category, type ProductListResponse } from "../lib/storefront";
@@ -104,19 +105,19 @@ export function SearchPanel() {
   const status = !isTyping
     ? ""
     : !isCurrent
-      ? "Searching…"
+      ? t("Searching…")
       : !results.data
-        ? "Search is not available right now. Please try again."
+        ? t("Search is not available right now. Please try again.")
         : !total
-          ? `Nothing found for “${term}”. Try another word.`
+          ? t("Nothing found for “{term}”. Try another word.", { term })
           : results.data.closestMatches
-            ? `Nothing matches all of “${term}”. These are the closest products.`
-            : `${total} ${total === 1 ? "product" : "products"} found`;
+            ? t("Nothing matches all of “{term}”. These are the closest products.", { term })
+            : tn(total, "{n} product found", "{n} products found");
 
   return (
     <div className="fixed inset-0 z-[60]">
       <div aria-hidden="true" className="absolute inset-0 bg-black/50" onClick={() => setOpen(false)} />
-      <div ref={panelRef} role="dialog" aria-modal="true" aria-label="Search" className="search-panel absolute inset-x-0 top-0 flex h-dvh flex-col bg-page text-slate-950 md:h-auto md:max-h-[85vh]">
+      <div ref={panelRef} role="dialog" aria-modal="true" aria-label={t("Search")} className="search-panel absolute inset-x-0 top-0 flex h-dvh flex-col bg-page text-slate-950 md:h-auto md:max-h-[85vh]">
         <form role="search" onSubmit={submit} className="shrink-0 border-b border-slate-200 transition-colors focus-within:border-slate-950">
           <div className="mx-auto flex max-w-[1500px] items-center gap-2 px-4 py-2 sm:px-6 md:py-4 lg:px-10">
             <LineIcon name="search" className="h-6 w-6 shrink-0 text-slate-500" />
@@ -126,18 +127,18 @@ export function SearchPanel() {
               enterKeyHint="search"
               autoComplete="off"
               maxLength={100}
-              aria-label="Search products"
-              placeholder="What are you looking for?"
+              aria-label={t("Search products")}
+              placeholder={t("What are you looking for?")}
               value={text}
               onChange={(event) => setText(event.target.value)}
               className="min-h-12 min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-slate-500 md:text-2xl [&::-webkit-search-cancel-button]:hidden"
             />
             {text ? (
               <button type="button" onClick={() => { setText(""); inputRef.current?.focus(); }} className="min-h-11 rounded-control px-3 text-sm text-slate-600 underline underline-offset-4 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
-                Clear
+                {t("Clear")}
               </button>
             ) : null}
-            <button type="button" aria-label="Close search" onClick={() => setOpen(false)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
+            <button type="button" aria-label={t("Close search")} onClick={() => setOpen(false)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
               <LineIcon name="close" />
             </button>
           </div>
@@ -166,9 +167,7 @@ export function SearchPanel() {
                   ))}
                 </ul>
                 {isCurrent && total > products.length ? (
-                  <Link to={searchHref(term)} onClick={remember} className="btn btn-primary mt-6 flex md:mx-auto md:w-fit">
-                    View all {total} products
-                  </Link>
+                  <Link to={searchHref(term)} onClick={remember} className="btn btn-primary mt-6 flex md:mx-auto md:w-fit">{t("View all {total} products", { total })}</Link>
                 ) : null}
               </>
             ) : null}
@@ -176,8 +175,8 @@ export function SearchPanel() {
             {!isTyping && recent.length ? (
               <section aria-labelledby="recent-searches" className="mb-7">
                 <div className="flex items-center justify-between">
-                  <h2 id="recent-searches" className="heading text-lg">Recent searches</h2>
-                  <button type="button" onClick={() => { writeRecent([]); setRecent([]); inputRef.current?.focus(); }} className="min-h-11 text-sm text-slate-600 underline underline-offset-4 hover:text-slate-950">Clear</button>
+                  <h2 id="recent-searches" className="heading text-lg">{t("Recent searches")}</h2>
+                  <button type="button" onClick={() => { writeRecent([]); setRecent([]); inputRef.current?.focus(); }} className="min-h-11 text-sm text-slate-600 underline underline-offset-4 hover:text-slate-950">{t("Clear")}</button>
                 </div>
                 <ul className="mt-1 flex flex-wrap gap-2">
                   {recent.map((item) => (
@@ -189,7 +188,7 @@ export function SearchPanel() {
 
             {categories.length && (!isTyping || (isCurrent && !products.length)) ? (
               <section aria-labelledby="search-categories" className={isTyping ? "mt-6" : ""}>
-                <h2 id="search-categories" className="heading text-lg">Shop by category</h2>
+                <h2 id="search-categories" className="heading text-lg">{t("Shop by category")}</h2>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {categories.map((category) => (
                     <li key={category._id}><Link to={`/categories/${category.slug}`} className={chipClass}>{category.name}</Link></li>

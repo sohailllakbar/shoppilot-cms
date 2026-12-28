@@ -1,7 +1,7 @@
 import { readTrackingId, storeType, type PayToAccount, type TrackingIds } from "@shoppilot/shared";
 import type { StoreSettings } from "./types";
 
-const words = ["storeName", "storeTagline", "storeDescription", "storeEmail", "storePhone", "storeAddress", "supportEmail", "logo", "favicon", "metaTitle", "metaDescription", "ogImage", "currency", "currencySymbol", "country", "timezone", "language", "maintenanceMessage", "metaPixelId", "tiktokPixelId", "googleAnalyticsId", "copyrightText", "privacyPolicyUrl", "termsAndConditionsUrl", "returnPolicyUrl", "giftWrapText"] as const;
+const words = ["storeName", "storeTagline", "storeDescription", "storeEmail", "storePhone", "storeAddress", "supportEmail", "logo", "favicon", "metaTitle", "metaDescription", "ogImage", "currency", "currencySymbol", "country", "timezone", "language", "secondLanguage", "maintenanceMessage", "metaPixelId", "tiktokPixelId", "googleAnalyticsId", "copyrightText", "privacyPolicyUrl", "termsAndConditionsUrl", "returnPolicyUrl", "giftWrapText"] as const;
 const numbers = ["deliveryFee", "freeDeliveryThreshold", "returnDays", "giftWrapPrice"] as const;
 const switches = ["cashOnDeliveryEnabled", "bankTransferEnabled", "maintenanceMode", "isStoreActive", "guestCheckoutEnabled", "askBeforeTracking", "giftsEnabled", "giftWrapEnabled"] as const;
 const places = ["facebook", "instagram", "tiktok", "youtube", "twitter", "linkedin", "whatsapp"] as const;

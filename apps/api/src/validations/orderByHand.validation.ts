@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { paymentMethods } from "../models/order.model.js";
+import { waysToPay } from "../models/order.model.js";
 import { comparablePhone } from "../utils/phone-search.js";
 import { emailOrNothing } from "../validators/common.validation.js";
 import { cartItemSchema } from "./cart.validation.js";
+import { giftCodesSchema } from "./giftCard.validation.js";
 
 /** Where an order by hand came from. "counter": paid and taken along, there is no parcel. */
 export const handChannels = ["whatsapp", "phone", "social", "counter"] as const;
@@ -14,7 +15,8 @@ const askedSchema = z.object({
   items: z.array(cartItemSchema).min(1, "Choose at least one product").max(60, "This is too much for one order"),
   city: z.string().trim().max(100, "City cannot be more than 100 characters").optional().default(""),
   couponCode: z.string().trim().max(60).transform((code) => code.toUpperCase() || undefined).optional(),
-  paymentMethod: z.enum(paymentMethods, { required_error: "Please choose how it is paid", invalid_type_error: "Please choose how it is paid" }),
+  giftCodes: giftCodesSchema,
+  paymentMethod: z.enum(waysToPay, { required_error: "Please choose how it is paid", invalid_type_error: "Please choose how it is paid" }),
   customerPhone: z.string().trim().max(40, "This phone number is too long").optional().default(""),
   customerEmail: emailSchema,
   /** Something off that was agreed with the customer. */
@@ -36,6 +38,7 @@ export const takeByHandSchema = z.object({
       shippingAddress: z.string().trim().max(500, "This address is too long").optional().default(""),
       deliveryNote: z.string().trim().max(300, "Please use at most 300 letters").optional().default(""),
       expectedTotal: z.number().min(0).optional(),
+      expectedToPay: z.number().min(0).optional(),
       isPaid: z.boolean().optional().default(false)
     })
     .superRefine((body, context) => {

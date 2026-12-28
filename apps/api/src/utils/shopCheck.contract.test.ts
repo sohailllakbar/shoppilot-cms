@@ -12,7 +12,7 @@ describe.each(kits.map((kit) => [kit.type, kit] as const))("a good shop for %s",
   const shop: OwnShop = { categories: kit.categories.map(({ name }) => ({ name, slug: slugify(name) })), collections: kit.collections.map(({ slug }) => slug), pages: [], hasQuestions: false, hasSale: true };
   const design = designFor(kit, shop);
   const known = new Set([
-    ...["/", "/products", "/categories", "/collections", "/delivery", "/contact", "/faqs", "/reviews", "/finder", "/sets", "/search", "/account", "/wishlist", "/track-order"],
+    ...["/", "/products", "/categories", "/collections", "/delivery", "/contact", "/faqs", "/reviews", "/journal", "/finder", "/sets", "/search", "/account", "/wishlist", "/track-order"],
     ...shop.categories.map(({ slug }) => `/categories/${slug}`),
     ...[...shop.collections, kit.demo.sale.collection.slug].map((slug) => `/collections/${slug}`),
     ...design.pages.map(({ slug }) => `/pages/${slug}`)
@@ -74,6 +74,7 @@ describe("the links of a page", () => {
     expect(collectLinks({ buttons: { primary: { label: "Bags", link: { type: "category", value: "bags", label: "" } } } })).toEqual([{ name: "Bags", path: "/categories/bags" }]);
     expect(collectLinks([{ text: "Sale", href: "/sale/" }])).toEqual([{ name: "Sale", path: "/sale" }]);
     expect(linksInText('<p>See <a class="x" href="/pages/care"><b>our care page</b></a> or <a href="https://example.com">this</a></p>')).toEqual([{ name: "our care page", path: "/pages/care" }]);
+    expect(linksInText("Have a look at [our lawn suits](/categories/lawn), ![a photo](/a.jpg) or [this](https://example.com).")).toEqual([{ name: "our lawn suits", path: "/categories/lawn" }]);
   });
 
   it("are not looked for behind buttons nobody sees, on other websites or in pictures", () => {

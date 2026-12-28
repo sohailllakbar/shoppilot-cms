@@ -1,6 +1,8 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
 import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 import { dayMessageKinds } from "../utils/day-messages.js";
+import { creditReasons } from "../utils/order-credits.js";
+import { shopLanguageCodes } from "../utils/shop-language.js";
 
 export const orderStatuses = [
   "pending",
@@ -13,8 +15,10 @@ export const orderStatuses = [
 
 export const paymentStatuses = ["unpaid", "paid", "failed", "refunded"] as const;
 
-/** "cash" is for the counter of the shop. The store never offers it. */
-export const paymentMethods = ["cash_on_delivery", "bank_transfer", "card", "cash"] as const;
+/** What somebody can choose. "cash" is for the counter of the shop. The store never offers it. */
+export const waysToPay = ["cash_on_delivery", "bank_transfer", "card", "cash"] as const;
+/** "store_credit": gift cards pay for all of it. Only the server says so, after it has taken the money off them. */
+export const paymentMethods = [...waysToPay, "store_credit"] as const;
 
 /**
  * "test" is never set by checkout — nothing creates it yet, deliberately.
@@ -204,7 +208,7 @@ const orderSchema = new Schema(
     },
     /** Taxes and extra charges as the customer saw them. "included" ones were already in the prices. */
     taxLines: {
-      type: [new Schema({ label: { type: String, required: true }, amount: { type: Number, required: true, min: 0 }, included: { type: Boolean, default: false } }, { _id: false })],
+      type: [new Schema({ label: { type: String, required: true }, amount: { type: Number, required: true, min: 0 }, included: { type: Boolean, default: false }, /** A tax belongs to the state, a fee to the shop. Missing on older orders. */ isTax: { type: Boolean } }, { _id: false })],
       default: []
     },
     /** The part of taxLines that was added to totalAmount. */
@@ -242,7 +246,12 @@ const orderSchema = new Schema(
       required: true,
       index: true
     },
-    /** Money received so far, added up from the order's payments. Before the rest is paid, it is a part in advance. */
+    /** What gift cards pay for, and what was given back as credit. See utils/order-credits.ts. */
+    credits: {
+      type: [new Schema({ card: { type: Schema.Types.ObjectId, ref: "GiftCard", required: true }, end: { type: String, required: true }, amount: { type: Number, required: true }, why: { type: String, enum: creditReasons, required: true }, isPresent: { type: Boolean, default: false }, at: { type: Date, required: true } }, { _id: false })],
+      default: []
+    },
+    /** Received so far: the order's payments and its gift cards. Before the rest is paid, it is a part in advance. */
     paidSoFar: {
       type: Number,
       default: 0,
@@ -269,6 +278,20 @@ const orderSchema = new Schema(
       default: undefined,
       select: false
     },
+    /**
+     * What this order costs the shop, as it was on that day. Never for shoppers, so it is only read by name.
+     * Whoever wrote no costs down until later gets the ones of today instead (earnings.service.ts).
+     */
+    costs: {
+      type: new Schema({
+        lines: { type: [new Schema({ product: { type: Schema.Types.ObjectId, ref: "Product", required: true }, variantId: { type: String, default: "" }, cost: { type: Number, required: true, min: 0 } }, { _id: false })], default: undefined },
+        parcel: { type: Number, min: 0 },
+        back: { type: Number, min: 0 },
+        /** What the courier really took for this one, all together. */
+        paid: { type: Number, min: 0 }
+      }, { _id: false }),
+      select: false
+    },
     /** What the customer needs to follow the parcel with the courier. */
     tracking: {
       courier: { type: String, default: "", trim: true },
@@ -287,6 +310,8 @@ const orderSchema = new Schema(
       required: true,
       index: true
     },
+    /** The second language of the shop, when the shopper used it. Emails about the order are in it too. A field called "language" would mean something else to the search index below. */
+    shopperLanguage: { type: String, enum: ["", ...shopLanguageCodes], default: "" },
     /** Who in the shop wrote it down. */
     takenBy: {
       type: new Schema({ user: { type: Schema.Types.ObjectId, ref: "User", required: true }, name: { type: String, default: "" } }, { _id: false }),

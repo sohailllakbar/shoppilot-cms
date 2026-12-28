@@ -1,4 +1,6 @@
+import { t } from "@shoppilot/shared";
 import { isRouteErrorResponse, useRouteError } from "react-router-dom";
+import { pageAddress } from "../lib/language";
 import { EmptyNote } from "./EmptyNote";
 
 /**
@@ -11,10 +13,10 @@ export default function RouteError() {
 
   return (
     <main className="grid min-h-dvh place-items-center bg-page">
-      <EmptyNote level={1} icon={notFound ? "search" : "alert"} title={notFound ? "We could not find that page" : "This page did not load"} text={notFound ? "It may have moved, or it is no longer here." : "Please try again. If it keeps happening, come back in a few minutes."}>
+      <EmptyNote level={1} icon={notFound ? "search" : "alert"} title={notFound ? t("We could not find that page") : t("This page did not load")} text={notFound ? t("It may have moved, or it is no longer here.") : t("Please try again. If it keeps happening, come back in a few minutes.")}>
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-          <a href="/" className="btn btn-primary">Go to the home page</a>
-          {notFound ? null : <button type="button" onClick={() => window.location.reload()} className="btn btn-outline">Try again</button>}
+          <a href={pageAddress("/")} className="btn btn-primary">{t("Go to the home page")}</a>
+          {notFound ? null : <button type="button" onClick={() => window.location.reload()} className="btn btn-outline">{t("Try again")}</button>}
         </div>
       </EmptyNote>
     </main>

@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { Link, useLoaderData } from "react-router-dom";
 import { PhotoLinks } from "@shoppilot/shared/react";
@@ -7,12 +8,12 @@ import { renderRouterLink } from "../../components/renderRouterLink";
 import type { CategoriesLoaderData } from "./loader";
 
 export default function CategoriesPage() {
-  useDocumentMeta({ title: "Categories" });
+  useDocumentMeta({ title: t("Categories") });
   const { categories } = useLoaderData() as CategoriesLoaderData;
 
   return (
     <>
-      <PageBanner title="Shop by category" current="Categories" />
+      <PageBanner title={t("Shop by category")} current={t("Categories")} />
 
       {categories.length ? (
         <div className="category-page">
@@ -24,8 +25,8 @@ export default function CategoriesPage() {
           />
         </div>
       ) : (
-        <EmptyNote icon="search" title="No categories yet" text="You can still look at everything we have.">
-          <Link to="/products" className="btn btn-primary">See all products</Link>
+        <EmptyNote icon="search" title={t("No categories yet")} text={t("You can still look at everything we have.")}>
+          <Link to="/products" className="btn btn-primary">{t("See all products")}</Link>
         </EmptyNote>
       )}
     </>

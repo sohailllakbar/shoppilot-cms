@@ -1,3 +1,4 @@
+import { t } from "../words";
 import { useMemo } from "react";
 import type { ReactNode } from "react";
 import { hrefForLink, isExternalHref } from "../heroCore/links";
@@ -46,7 +47,7 @@ export function BannerHero({ config, previewDevice, renderLink = defaultRenderLi
     <section
       id={config.advanced.anchorId || undefined}
       className={`ban-host ${scope}${config.advanced.className ? ` ${config.advanced.className}` : ""}`}
-      aria-label={config.advanced.ariaLabel || (alt ? undefined : "Promotion")}
+      aria-label={config.advanced.ariaLabel || (alt ? undefined : t("Promotion"))}
     >
       <style>{css}</style>
       <div className="ban">
@@ -56,7 +57,7 @@ export function BannerHero({ config, previewDevice, renderLink = defaultRenderLi
               className: "ban__frame",
               target: newTab ? "_blank" : undefined,
               rel: newTab ? "noopener noreferrer" : undefined,
-              "aria-label": alt || config.advanced.ariaLabel || "Open promotion",
+              "aria-label": alt || config.advanced.ariaLabel || t("Open promotion"),
               children: picture
             })
           : <div className="ban__frame">{picture}</div>}

@@ -7,9 +7,11 @@ import { roundMoney } from "../utils/money.js";
 import { phonePattern } from "../utils/phone-search.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD, releaseProductStock, reserveProductStock } from "../utils/stock.js";
 import { cameBackBefore } from "./cameBack.service.js";
+import { rememberCostsLater } from "./costs.service.js";
 import { changeCouponUse } from "./coupon.service.js";
 import { withLink } from "./courier.service.js";
 import { cancelOpenInvoicesOfOrder } from "./invoice.service.js";
+import { giveCreditsBack, takeCreditsAgain } from "./orderCredits.service.js";
 import { sendOrderStatusUpdate } from "./orderEmail.service.js";
 import { tellLowStock, tellNewOrder } from "./shopNews.service.js";
 import type {
@@ -235,6 +237,7 @@ export const createOrder = async (input: CreateOrderInput) => {
     }
 
     const order = createdOrder as HydratedDocument<Order>;
+    rememberCostsLater(order);
 
     // Notifications are a side effect of a committed order, never a
     // precondition for one — fire them only after the transaction has
@@ -329,8 +332,10 @@ export const askInAdvance = async (id: string, amount: number) => {
   const order = await OrderModel.findById(id);
   if (!order) throw new ApiError(404, "Order not found");
   if (order.status === "cancelled" || !["unpaid", "failed"].includes(order.paymentStatus)) throw new ApiError(409, "This order does not wait for money");
-  if (roundMoney(amount) >= order.totalAmount) throw new ApiError(400, "A part is less than the whole sum");
-  order.askedInAdvance = roundMoney(amount);
+  // A gift card may have paid for a part already. What is asked for now comes on top of it.
+  const paid = order.paidSoFar ?? 0;
+  if (roundMoney(paid + amount) >= order.totalAmount) throw new ApiError(400, "A part is less than the whole sum");
+  order.askedInAdvance = roundMoney(paid + amount);
   await order.save();
   return order;
 };
@@ -382,7 +387,8 @@ export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInpu
         await changeCouponUse(order.couponCode, 1, session);
         order.stockReturned = false;
       }
-      if (input.status === "cancelled") await cancelOpenInvoicesOfOrder(order._id, session);
+      if (input.status === "cancelled") await cancelOpenInvoicesOfOrder(order._id, session, await giveCreditsBack(order, session));
+      else if (order.status === "cancelled") await takeCreditsAgain(order, session);
       order.status = input.status;
       order.statusHistory.push({ status: input.status, at: new Date() });
       await order.save({ session });
@@ -416,6 +422,7 @@ export const deleteOrder = async (id: string) => {
       if (unshippedStatuses.includes(order.status) && !order.stockReturned) {
         await returnOrderStock(order, session);
         await changeCouponUse(order.couponCode, -1, session);
+        await giveCreditsBack(order, session);
       }
     });
   } finally {

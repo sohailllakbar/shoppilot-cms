@@ -16,6 +16,7 @@ import { categoriesLoader } from "./pages/categories/loader";
 import { categoryDetailLoader } from "./pages/categories/detailLoader";
 import { collectionDetailLoader } from "./pages/collections/loader";
 import { cmsPageLoader } from "./pages/cms/loader";
+import { articleLoader, journalLoader } from "./pages/journal/loader";
 import { searchLoader } from "./pages/search/loader";
 import { faqsLoader } from "./pages/faqs/loader";
 import { deliveryLoader } from "./pages/delivery/loader";
@@ -90,6 +91,16 @@ export const routes: RouteObject[] = [
                 lazy: async () => ({ Component: (await import("./pages/cms/Page")).default })
               },
               {
+                path: "/journal",
+                loader: journalLoader,
+                lazy: async () => ({ Component: (await import("./pages/journal/Page")).default })
+              },
+              {
+                path: "/journal/:slug",
+                loader: articleLoader,
+                lazy: async () => ({ Component: (await import("./pages/journal/ArticlePage")).default })
+              },
+              {
                 path: "/search",
                 loader: searchLoader,
                 lazy: async () => ({ Component: (await import("./pages/search/Page")).default })
@@ -123,6 +134,10 @@ export const routes: RouteObject[] = [
               {
                 path: "/track-order",
                 lazy: async () => ({ Component: (await import("./pages/track-order/Page")).default })
+              },
+              {
+                path: "/gift-card",
+                lazy: async () => ({ Component: (await import("./pages/gift-card/Page")).default })
               },
               {
                 path: "/forgot-password",
@@ -166,9 +181,9 @@ export const routes: RouteObject[] = [
               // "/sale" or "/eid", as people write in a banner: leads to the collection, category or page of
               // that name, and is a 404 when there is none.
               { path: "/:word", loader: shortAddressLoader, element: null },
-              // Anything else is a branded 404 inside the normal header/footer, never the router's
-              // developer error screen.
-              { path: "*", element: <CmsPageNotFound /> }
+              // Anything else can be a link of the owner's old platform, such as "/product/lawn-kurta". Without a
+              // page of that name it is a branded 404 inside the normal header/footer, like above.
+              { path: "*", loader: shortAddressLoader, element: null }
             ]
           }
         ]

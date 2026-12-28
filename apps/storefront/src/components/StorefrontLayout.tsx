@@ -1,3 +1,4 @@
+import { t } from "@shoppilot/shared";
 import { Outlet, useLocation } from "react-router-dom";
 import { useStoreStatus } from "../lib/storefront";
 import { useSiteMeta } from "../lib/useDocumentMeta";
@@ -35,9 +36,9 @@ export function StorefrontLayout() {
     <div className="flex min-h-dvh flex-col">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-control focus:bg-brand focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-on-brand"
+        className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[100] focus:rounded-control focus:bg-brand focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-on-brand"
       >
-        Skip to main content
+        {t("Skip to main content")}
       </a>
       {status.state === "paused" ? <OrdersPausedBar message={status.message} /> : null}
       {/* Before the page itself, so a page is reported before the product on it. */}

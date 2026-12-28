@@ -1,3 +1,4 @@
+import { t } from "../words";
 import { useMemo, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import {
@@ -127,7 +128,7 @@ export function TextOverImageHero({
                 className: "toi__herolink",
                 target: promo.heroLink.type === "custom" ? "_blank" : undefined,
                 rel: promo.heroLink.type === "custom" ? "noopener noreferrer" : undefined,
-                "aria-label": promo.heroLink.label.trim() || content.heading.trim() || "Shop now",
+                "aria-label": promo.heroLink.label.trim() || content.heading.trim() || t("Shop now"),
                 children: null
               })
             : null}

@@ -8,6 +8,7 @@ import {
   listProducts,
   updateProduct
 } from "../services/product.service.js";
+import { articlesAbout } from "../services/article.service.js";
 import { takeSamplesAway } from "../services/design.service.js";
 import { changeSeveralProducts, deleteSeveralProducts } from "../services/severalProducts.service.js";
 import { isStaff } from "../middleware/public-read.middleware.js";
@@ -84,8 +85,9 @@ const readOffersOfProduct = async (product: Awaited<ReturnType<typeof getLivePro
 export const getProductBySlugController: RequestHandler = async (req, res, next) => {
   try {
     const product = await getLiveProductBySlug(req.params.slug ?? "");
+    const [offers, articles] = await Promise.all([readOffersOfProduct(product), articlesAbout(product._id)]);
 
-    sendSuccess(res, 200, "Product fetched successfully", { product, ...(await readOffersOfProduct(product)) });
+    sendSuccess(res, 200, "Product fetched successfully", { product, ...offers, articles });
   } catch (error) {
     next(error);
   }

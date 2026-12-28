@@ -1,3 +1,5 @@
+import { joinWords, t } from "./words";
+
 /** One account a shopper can send money to: a bank, or a mobile wallet such as Easypaisa. */
 export type PayToAccount = { kind: "bank" | "wallet"; name: string; title: string; number: string };
 
@@ -16,10 +18,10 @@ export const toSendNow = ({ status, paymentStatus, paymentMethod, totalAmount, p
 };
 
 /** "Easypaisa", "Bank transfer, Easypaisa or JazzCash". */
-export const orWords = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`);
+export const orWords = (names: string[]) => joinWords(names, "disjunction");
 
 /** How somebody can send money here: "Bank transfer" for all banks, and every wallet by its name. */
 export const transferNames = (accounts: PayToAccount[] = []) => [
-  ...(!accounts.length || accounts.some(({ kind }) => kind === "bank") ? ["Bank transfer"] : []),
+  ...(!accounts.length || accounts.some(({ kind }) => kind === "bank") ? [t("Bank transfer")] : []),
   ...new Set(accounts.flatMap(({ kind, name }) => (kind === "wallet" ? [name] : [])))
 ];

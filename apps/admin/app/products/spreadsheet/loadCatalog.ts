@@ -1,4 +1,5 @@
 import { apiFetch } from "../../lib/api";
+import type { CostList, CostProduct } from "../../earnings/types";
 import { withOwnPrices } from "../productData";
 import type { Category, CategoryListResponse, Product, ProductListResponse } from "../types";
 
@@ -9,6 +10,15 @@ const readAll = async <TItem,>(path: string, readPage: (query: string) => Promis
   if (!first) throw new Error("The store sent an empty answer. Please try again.");
   const others = await Promise.all(Array.from({ length: Math.max(0, first.pagination.totalPages - 1) }, (_, index) => readPage(`${path}?page=${index + 2}&limit=${pageSize}`)));
   return [first, ...others].flatMap((page) => page?.items ?? []);
+};
+
+/** What each product costs the owner, for the file. */
+export const loadCosts = async () => {
+  const products = await readAll<CostProduct>("/api/earnings/costs", async (path) => {
+    const { data } = await apiFetch<CostList>(path);
+    return data && { items: data.products, pagination: data.pagination };
+  });
+  return new Map(products.flatMap(({ _id, cost }) => (cost === null ? [] : [[_id, cost] as const])));
 };
 
 /** All products and categories, for a file. */

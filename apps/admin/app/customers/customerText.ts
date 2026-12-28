@@ -1,3 +1,5 @@
+import type { ShopLanguage } from "@shoppilot/shared";
+import { sayIn } from "../lib/shopperWords";
 import type { Customer } from "./types";
 
 /** The page of a customer: by the email, or by the digits of the phone. */
@@ -20,4 +22,8 @@ export const ordersText = ({ orders, open, cancelled, cameBack = 0 }: Pick<Custo
   ].filter(Boolean).join(", ");
 
 /** The start of a WhatsApp message. The owner writes the rest. */
-export const greeting = (name: string, storeName?: string) => `Hello ${name.includes("@") ? "" : name}`.trimEnd() + `, this is ${storeName || "our store"}. `;
+export const greeting = (name: string, storeName = "", language?: ShopLanguage) => {
+  const say = sayIn(language);
+  const store = storeName || "our store";
+  return `${name && !name.includes("@") ? say("Hello {name}, this is {store}.", { name, store }) : say("Hello, this is {store}.", { store })} `;
+};

@@ -10,6 +10,8 @@ export type Store = {
   owner: string | null;
   /** Made by the demo-shop command. */
   isDemo?: boolean;
+  /** A web address of its own, such as "noor.pk". */
+  ownAddress?: { name: string; provenAt?: string | null; liveSince?: string | null } | null;
   createdAt: string;
   updatedAt: string;
 };

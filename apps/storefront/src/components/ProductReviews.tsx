@@ -1,3 +1,4 @@
+import { formatDate, t, tn } from "@shoppilot/shared";
 import { useEffect, useState, type FormEvent } from "react";
 import { fetchStorefrontApi, loadStorefrontApi, requestStorefrontApi } from "../lib/storefront";
 import { Stars, StarChoice } from "./StarRating";
@@ -11,12 +12,9 @@ const pageSize = 10;
 const emptyForm = { customerName: "", customerEmail: "", rating: 0, title: "", comment: "" };
 const noReviews: ReviewsAnswer = { reviews: [], averageRating: 0, totalReviews: 0, ratingBreakdown: {} };
 const reviewsPath = (productId: string, page = 1) => `/api/reviews/product/${productId}?page=${page}&limit=${pageSize}`;
-const countLabel = (count: number) => `${count} review${count === 1 ? "" : "s"}`;
+const countLabel = (count: number) => tn(count, "{n} review", "{n} reviews");
 
-const formatDate = (value?: string) => {
-  const date = value ? new Date(value) : null;
-  return date && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(date) : "";
-};
+const writtenOn = (value?: string) => (value && !Number.isNaN(Date.parse(value)) ? formatDate(value, { dateStyle: "medium" }) : "");
 
 /** The stars under a product's name. Shows nothing until the product has an approved review. */
 export function ProductRating({ productId }: { productId: string }) {
@@ -58,7 +56,7 @@ export function ProductReviews({ productId, formOpen = false }: { productId: str
         if (!cancelled) setData(answer);
       })
       .catch(() => {
-        if (!cancelled) setLoadError("We could not load the reviews just now. Please try again in a moment.");
+        if (!cancelled) setLoadError(t("We could not load the reviews just now. Please try again in a moment."));
       });
     return () => {
       cancelled = true;
@@ -74,7 +72,7 @@ export function ProductReviews({ productId, formOpen = false }: { productId: str
       setData((current) => current && { ...current, reviews: [...current.reviews, ...next.reviews.filter((review) => !current.reviews.some((shown) => shown._id === review._id))] });
       setPage(page + 1);
     } catch {
-      setLoadError("We could not load more reviews just now. Please try again in a moment.");
+      setLoadError(t("We could not load more reviews just now. Please try again in a moment."));
     } finally {
       setIsLoadingMore(false);
     }
@@ -84,9 +82,9 @@ export function ProductReviews({ productId, formOpen = false }: { productId: str
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
       <div className="min-w-0">
         {!data ? (
-          loadError ? null : <p role="status" className="py-6 text-sm text-slate-600">Loading the reviews…</p>
+          loadError ? null : <p role="status" className="py-6 text-sm text-slate-600">{t("Loading the reviews…")}</p>
         ) : !data.totalReviews ? (
-          <p className="py-2 text-[15px] leading-6 text-slate-600">No reviews yet. Be the first to write one.</p>
+          <p className="py-2 text-[15px] leading-6 text-slate-600">{t("No reviews yet. Be the first to write one.")}</p>
         ) : (
           <>
             <div className="flex items-center gap-6 border-y border-slate-200 py-5">
@@ -98,7 +96,7 @@ export function ProductReviews({ productId, formOpen = false }: { productId: str
               <div className="min-w-0 flex-1 space-y-1.5">
                 {[5, 4, 3, 2, 1].map((rating) => (
                   <div key={rating} className="flex items-center gap-2 text-xs text-slate-600">
-                    <span className="w-3 text-right">{rating}</span>
+                    <span className="w-3 text-end">{rating}</span>
                     <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-100">
                       <span className="block h-full bg-accent" style={{ width: `${((data.ratingBreakdown[rating] ?? 0) / data.totalReviews) * 100}%` }} />
                     </span>
@@ -118,18 +116,18 @@ export function ProductReviews({ productId, formOpen = false }: { productId: str
                       {review.images.map((image, index) => (
                         <li key={image}>
                           <a href={image} target="_blank" rel="noopener noreferrer" className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950">
-                            <StorePhoto src={image} alt={`Photo ${index + 1} from ${review.customerName}`} loading="lazy" className="h-24 w-20 object-cover" />
+                            <StorePhoto src={image} alt={t("Photo {index} from {customerName}", { index: index + 1, customerName: review.customerName })} loading="lazy" className="h-24 w-20 object-cover" />
                           </a>
                         </li>
                       ))}
                     </ul>
                   ) : null}
-                  <p className="mt-2 text-sm text-slate-600">{[review.customerName, review.isBuyer ? "Bought here" : "", formatDate(review.createdAt)].filter(Boolean).join(" · ")}</p>
+                  <p className="mt-2 text-sm text-slate-600">{[review.customerName, review.isBuyer ? t("Bought here") : "", writtenOn(review.createdAt)].filter(Boolean).join(" · ")}</p>
                 </li>
               ))}
             </ul>
             {page * pageSize < data.totalReviews ? (
-              <button type="button" onClick={() => void showMore()} disabled={isLoadingMore} className="btn btn-outline mt-6 w-full sm:w-auto">{isLoadingMore ? "Loading…" : "Show more reviews"}</button>
+              <button type="button" onClick={() => void showMore()} disabled={isLoadingMore} className="btn btn-outline mt-6 w-full sm:w-auto">{isLoadingMore ? t("Loading…") : t("Show more reviews")}</button>
             ) : null}
           </>
         )}
@@ -140,7 +138,7 @@ export function ProductReviews({ productId, formOpen = false }: { productId: str
         {isWriting ? (
           <ReviewForm productId={productId} />
         ) : (
-          <button type="button" onClick={() => setIsWriting(true)} className="btn btn-outline w-full">Write a review</button>
+          <button type="button" onClick={() => setIsWriting(true)} className="btn btn-outline w-full">{t("Write a review")}</button>
         )}
       </div>
     </div>
@@ -156,7 +154,7 @@ function ReviewForm({ productId }: { productId: string }) {
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!form.rating) {
-      setError("Please choose how many stars you give.");
+      setError(t("Please choose how many stars you give."));
       return;
     }
     setIsSaving(true);
@@ -165,26 +163,26 @@ function ReviewForm({ productId }: { productId: string }) {
       await requestStorefrontApi("/api/reviews", { method: "POST", body: JSON.stringify({ product: productId, ...form }) });
       setSent(true);
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "We could not send your review. Please try again.");
+      setError(submitError instanceof Error ? submitError.message : t("We could not send your review. Please try again."));
     } finally {
       setIsSaving(false);
     }
   };
 
   if (sent) {
-    return <p role="status" ref={(node) => node?.scrollIntoView({ block: "center" })} className="rounded-box bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900">Thank you. Your review will appear once the store has approved it.</p>;
+    return <p role="status" ref={(node) => node?.scrollIntoView({ block: "center" })} className="rounded-box bg-emerald-50 px-4 py-3 text-sm leading-6 text-emerald-900">{t("Thank you. Your review will appear once the store has approved it.")}</p>;
   }
 
   return (
-    <form onSubmit={submit} aria-label="Write a review" className="space-y-3">
-      <h3 className="heading text-xl">Write a review</h3>
-      <StarChoice label="Your rating" name="rating" value={form.rating} onChange={(rating) => setForm({ ...form, rating })} />
-      <TextField label="Name" autoComplete="name" value={form.customerName} onChange={(customerName) => setForm({ ...form, customerName })} required />
-      <TextField label="Email" type="email" autoComplete="email" value={form.customerEmail} onChange={(customerEmail) => setForm({ ...form, customerEmail })} hint="Other shoppers never see it." required />
-      <TextField label="Title (optional)" value={form.title} onChange={(title) => setForm({ ...form, title })} />
-      <TextField label="Your review" value={form.comment} onChange={(comment) => setForm({ ...form, comment })} rows={4} missing="Please write a few words about it." required />
+    <form onSubmit={submit} aria-label={t("Write a review")} className="space-y-3">
+      <h3 className="heading text-xl">{t("Write a review")}</h3>
+      <StarChoice label={t("Your rating")} name="rating" value={form.rating} onChange={(rating) => setForm({ ...form, rating })} />
+      <TextField label={t("Name")} autoComplete="name" value={form.customerName} onChange={(customerName) => setForm({ ...form, customerName })} required />
+      <TextField label={t("Email")} type="email" autoComplete="email" value={form.customerEmail} onChange={(customerEmail) => setForm({ ...form, customerEmail })} hint={t("Other shoppers never see it.")} required />
+      <TextField label={t("Title (optional)")} value={form.title} onChange={(title) => setForm({ ...form, title })} />
+      <TextField label={t("Your review")} value={form.comment} onChange={(comment) => setForm({ ...form, comment })} rows={4} missing={t("Please write a few words about it.")} required />
       {error ? <Notice tone="bad">{error}</Notice> : null}
-      <button disabled={isSaving} className="btn btn-primary w-full">{isSaving ? "Sending…" : "Send my review"}</button>
+      <button disabled={isSaving} className="btn btn-primary w-full">{isSaving ? t("Sending…") : t("Send my review")}</button>
     </form>
   );
 }

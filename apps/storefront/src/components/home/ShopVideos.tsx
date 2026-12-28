@@ -1,4 +1,4 @@
-import { readShopVideo, type ShopVideo } from "@shoppilot/shared";
+import { readShopVideo, type ShopVideo, t } from "@shoppilot/shared";
 import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
@@ -29,11 +29,11 @@ export function ShopVideos({ section, heading, currency }: { section: PageSectio
       <ul className={`no-scrollbar mx-auto mt-7 flex max-w-[1500px] snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-3 px-3 sm:mt-10 sm:scroll-px-5 sm:gap-4 sm:px-5 lg:scroll-px-8 lg:px-8 ${clips.length < 5 ? "lg:justify-center" : ""}`}>
         {clips.map(({ product }, index) => (
           <li key={`${product._id}-${index}`} className="w-[44%] max-w-[270px] shrink-0 snap-start sm:w-[30%] lg:w-[calc((100%_-_4rem)/5)]">
-            <button type="button" onClick={() => setPlaying(index)} aria-label={`Watch the video of ${product.name}`} className="group relative block aspect-[9/16] w-full overflow-hidden bg-slate-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-slate-950">
+            <button type="button" onClick={() => setPlaying(index)} aria-label={t("Watch the video of {name}", { name: product.name })} className="group relative block aspect-[9/16] w-full overflow-hidden bg-slate-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-slate-950">
               <StorePhoto src={productImage(product)} {...cardPhoto} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03] motion-reduce:transition-none" />
               <span className="absolute inset-0 grid place-items-center">
                 <span className="grid h-14 w-14 place-items-center rounded-full bg-white/95 text-slate-950 shadow-[0_6px_20px_rgba(0,0,0,0.25)] transition group-hover:scale-110">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="ml-0.5 h-6 w-6" fill="currentColor"><path d="M8 5.5v13l11-6.500Z" /></svg>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="ms-0.5 h-6 w-6" fill="currentColor"><path d="M8 5.5v13l11-6.500Z" /></svg>
                 </span>
               </span>
             </button>
@@ -54,7 +54,7 @@ function VideoWindow({ clips, index, currency, onMove, onClose }: { clips: Clip[
   const closeRef = useRef<HTMLButtonElement>(null);
   useDialogFocus(true, panelRef, closeRef, onClose);
   const { product, video } = clips[index]!;
-  const title = `Video of ${product.name}`;
+  const title = t("Video of {name}", { name: product.name });
 
   return createPortal(
     <div className="fixed inset-0 z-[60] grid place-items-center bg-black/80">
@@ -64,19 +64,19 @@ function VideoWindow({ clips, index, currency, onMove, onClose }: { clips: Clip[
           <div className="flex items-center">
             {clips.length > 1 ? (
               <>
-                <button type="button" aria-label="Previous video" disabled={index === 0} onClick={() => onMove(index - 1)} className={roundButton}><Arrow d="m15 18-6-6 6-6" /></button>
-                <span className="text-sm tabular-nums">{index + 1} / {clips.length}</span>
-                <button type="button" aria-label="Next video" disabled={index === clips.length - 1} onClick={() => onMove(index + 1)} className={roundButton}><Arrow d="m9 6 6 6-6 6" /></button>
+                <button type="button" aria-label={t("Previous video")} disabled={index === 0} onClick={() => onMove(index - 1)} className={roundButton}><Arrow d="m15 18-6-6 6-6" /></button>
+                <span dir="ltr" className="text-sm tabular-nums">{index + 1} / {clips.length}</span>
+                <button type="button" aria-label={t("Next video")} disabled={index === clips.length - 1} onClick={() => onMove(index + 1)} className={roundButton}><Arrow d="m9 6 6 6-6 6" /></button>
               </>
             ) : null}
           </div>
-          <button ref={closeRef} type="button" aria-label="Close video" onClick={onClose} className={roundButton}><Arrow d="M18 6 6 18M6 6l12 12" /></button>
+          <button ref={closeRef} type="button" aria-label={t("Close video")} onClick={onClose} className={roundButton}><Arrow d="M18 6 6 18M6 6l12 12" /></button>
         </div>
         <div className="min-h-0 flex-1">
           {video.kind === "file" ? (
             <video key={video.src} src={video.src} aria-label={title} autoPlay controls loop playsInline className="h-full w-full object-contain" />
           ) : (
-            <iframe key={video.src} src={video.src} title={`${title}, on ${video.site}`} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" className="h-full w-full border-0 bg-black" />
+            <iframe key={video.src} src={video.src} title={t("{title}, on {site}", { title, site: video.site })} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" className="h-full w-full border-0 bg-black" />
           )}
         </div>
         <div className="flex items-center gap-3 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -94,7 +94,7 @@ function VideoWindow({ clips, index, currency, onMove, onClose }: { clips: Clip[
             }}
             className="btn btn-primary shrink-0"
           >
-            {product.stock > 0 ? "Add to bag" : "Sold out"}
+            {product.stock > 0 ? t("Add to bag") : t("Sold out")}
           </button>
         </div>
       </div>
@@ -104,5 +104,5 @@ function VideoWindow({ clips, index, currency, onMove, onClose }: { clips: Clip[
 }
 
 function Arrow({ d }: { d: string }) {
-  return <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
+  return <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg>;
 }

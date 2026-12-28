@@ -12,7 +12,8 @@ import { comparablePhone, phonePattern } from "../utils/phone-search.js";
 import { escapeRegex } from "../utils/search.js";
 import type { QuoteByHandInput, TakeByHandInput } from "../validations/orderByHand.validation.js";
 import { notTestOrderFilter } from "./analytics.service.js";
-import { assertDeliveryAllowed, buildCheckoutItems, calculateCheckoutTotals, tellAboutLowStock, writeOrder, type BagLine, type ByHand } from "./checkout.service.js";
+import { assertDeliveryAllowed, buildCheckoutItems, tellAboutLowStock, totalsWithCredit, writeOrder, type BagLine, type ByHand } from "./checkout.service.js";
+import { rememberCostsLater } from "./costs.service.js";
 import { sendOrderConfirmation } from "./orderEmail.service.js";
 import { markOrderAsPaid } from "./payment.service.js";
 
@@ -25,7 +26,7 @@ type Staff = { userId: string; staffTier: StaffTier | null };
 
 const linesOf = ({ items }: QuoteByHandInput): BagLine[] => items.map(({ selectedVariantId, ...line }) => ({ ...line, variantId: selectedVariantId }));
 const byHandOf = ({ from, less, lessReason }: QuoteByHandInput): ByHand => ({ isCounter: from === "counter", less, lessReason });
-const moneyOf = ({ city, couponCode, paymentMethod, customerEmail, customerPhone }: QuoteByHandInput) => ({ city, couponCode, paymentMethod, customerEmail, customerPhone, gift: null });
+const moneyOf = ({ city, couponCode, giftCodes, paymentMethod, customerEmail, customerPhone }: QuoteByHandInput) => ({ city, couponCode, giftCodes, paymentMethod, customerEmail, customerPhone, gift: null });
 
 const assertRealProducts = async (ids: Types.ObjectId[]) => {
   const sample = await ProductModel.findOne({ _id: { $in: ids }, isSample: true }).select("name").lean();
@@ -34,9 +35,9 @@ const assertRealProducts = async (ids: Types.ObjectId[]) => {
 
 export const quoteOrderByHand = async (input: QuoteByHandInput) => {
   const bought = await buildCheckoutItems(linesOf(input));
-  const totals = await calculateCheckoutTotals(bought, moneyOf(input), null, byHandOf(input));
+  const totals = await totalsWithCredit(bought, moneyOf(input), null, byHandOf(input));
   const { delivery, freeGift } = totals;
-  const noCash = input.paymentMethod === "cash_on_delivery" && !delivery.cashOnDelivery;
+  const noCash = totals.paymentMethod === "cash_on_delivery" && !delivery.cashOnDelivery;
 
   return {
     items: bought.map(({ name, image, price, quantity, total, selectedOptions }) => ({ name, image, price, quantity, total, selectedOptions })),
@@ -48,6 +49,8 @@ export const quoteOrderByHand = async (input: QuoteByHandInput) => {
     estimatedDays: delivery.estimatedDays,
     taxLines: totals.tax.lines,
     totalAmount: totals.totalAmount,
+    credits: totals.credits.map(({ end, amount, left }) => ({ end, amount, left })),
+    toPay: totals.toPay,
     cities: totals.deliveryCities,
     cityNeeded: totals.cityNeeded,
     /** Why it cannot be sent like this. Empty when it can. */
@@ -83,7 +86,7 @@ export const takeOrderByHand = async (input: TakeByHandInput, { userId, staffTie
     await session.withTransaction(async () => {
       const bought = await buildCheckoutItems(linesOf(input), session);
       await assertRealProducts(bought.map(({ product }) => product));
-      const totals = await calculateCheckoutTotals(bought, moneyOf(input), null, byHandOf(input));
+      const totals = await totalsWithCredit(bought, moneyOf(input), null, byHandOf(input), session);
       assertDeliveryAllowed(totals, { ...input, gift: null });
       written = await writeOrder(
         bought,
@@ -103,11 +106,12 @@ export const takeOrderByHand = async (input: TakeByHandInput, { userId, staffTie
   }
 
   const { order, lowStock } = written as unknown as { order: HydratedDocument<Order>; lowStock: Parameters<typeof tellAboutLowStock>[0] };
+  rememberCostsLater(order);
   if (order.customerEmail) {
     void sendOrderConfirmation(order.toObject()).catch((error: unknown) => logger.error("Failed to send order confirmation", { error: error instanceof Error ? error.message : String(error), orderId: order.id }));
   }
   await tellAboutLowStock(lowStock);
-  if (!isCounter && !input.isPaid) return order;
+  if ((!isCounter && !input.isPaid) || order.paymentStatus === "paid") return order;
   try {
     return (await markOrderAsPaid(order.id, { paymentReference: "" }, userId)) ?? order;
   } catch (error) {

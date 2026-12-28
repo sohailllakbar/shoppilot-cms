@@ -11,16 +11,19 @@ import {
   FileText,
   FolderTree,
   Gift,
+  Globe,
   HelpCircle,
   Home,
   Image,
   Images,
+  Languages,
   LayoutDashboard,
   LayoutTemplate,
   Mail,
   Megaphone,
   Menu,
   MessageCircle,
+  Newspaper,
   Package,
   Palette,
   Percent,
@@ -35,7 +38,9 @@ import {
   Star,
   Tag,
   Truck,
-  Users
+  Users,
+  Wallet,
+  WalletCards
 } from "lucide-react";
 import type { ComponentType } from "react";
 import type { AuthUser } from "../lib/auth";
@@ -68,13 +73,14 @@ const storeMenu: MenuEntry[] = [
     label: "Products",
     icon: Package,
     links: [
-      { label: "Products", href: "/products", icon: Package, words: "items add" },
+      { label: "Products", href: "/products", icon: Package, words: "items add import move" },
       { label: "Categories", href: "/categories", icon: FolderTree },
       { label: "Collections", href: "/collections", icon: Images },
       { label: "Stock", href: "/inventory", icon: Boxes, words: "inventory quantity" },
       { label: "Sales", href: "/sales", icon: BadgePercent, words: "discount" },
       { label: "Offers", href: "/offers", icon: Gift, words: "discount bundle free gift" },
-      { label: "Coupons", href: "/coupons", icon: Tag, words: "discount code voucher" }
+      { label: "Coupons", href: "/coupons", icon: Tag, words: "discount code voucher" },
+      { label: "Gift cards and credit", href: "/gift-cards", icon: WalletCards, words: "voucher present store credit balance refund" }
     ]
   },
   {
@@ -105,9 +111,12 @@ const storeMenu: MenuEntry[] = [
       { label: "Menu and footer", href: "/navigation", icon: Menu, words: "header links" },
       { label: "About, policies and more", href: "/pages", icon: FileText, words: "privacy terms contact" },
       { label: "Questions (FAQs)", href: "/faqs", icon: HelpCircle },
+      { label: "Journal", href: "/journal", icon: Newspaper, words: "blog articles news stories google" },
+      { label: "Second language", href: "/translations", icon: Languages, words: "translate translation urdu arabic english" },
       { label: "Upload photos", href: "/uploads", icon: Images, words: "images pictures" }
     ]
   },
+  { label: "What you earn", href: "/earnings", icon: Wallet, words: "profit margin cost money expenses adverts rent earnings" },
   { label: "Analytics", href: "/analytics", icon: BarChart3, words: "reports statistics" },
   {
     id: "settings",
@@ -115,6 +124,7 @@ const storeMenu: MenuEntry[] = [
     icon: Settings,
     links: [
       { label: "Store settings", href: "/settings", icon: Settings, words: "bank whatsapp currency social email close" },
+      { label: "Web address", href: "/web-address", icon: Globe, words: "domain url link dns https", manager: true },
       { label: "Delivery", href: "/shipping", icon: Truck, words: "shipping city free" },
       { label: "Tax and charges", href: "/tax", icon: Percent },
       { label: "Your team", href: "/team", icon: Users, words: "staff users helper", owner: true },

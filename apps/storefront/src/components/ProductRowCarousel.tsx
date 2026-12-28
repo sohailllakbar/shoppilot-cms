@@ -1,3 +1,4 @@
+import { rowMoved, rowWay, t } from "@shoppilot/shared";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Product } from "../lib/storefront";
 import { ProductCard } from "./ProductCard";
@@ -18,7 +19,7 @@ type ProductRowCarouselProps = {
 };
 
 function CarouselArrow({ direction, label, onClick, disabled }: { direction: "prev" | "next"; label: string; onClick: () => void; disabled: boolean }) {
-  const sideClass = direction === "prev" ? "left-1 lg:-left-3" : "right-1 lg:-right-3";
+  const sideClass = direction === "prev" ? "start-1 lg:-start-3" : "end-1 lg:-end-3";
 
   return (
     <button
@@ -28,7 +29,7 @@ function CarouselArrow({ direction, label, onClick, disabled }: { direction: "pr
       disabled={disabled}
       className={`absolute ${sideClass} top-[38%] z-20 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-slate-200 bg-white text-brand-ink outline-none transition duration-200 hover:border-brand hover:bg-brand hover:text-on-brand focus-visible:ring-2 focus-visible:ring-slate-950 disabled:pointer-events-none disabled:opacity-0 sm:flex`}
     >
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4 rtl:-scale-x-100" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         {direction === "prev" ? <path d="m15 18-6-6 6-6" /> : <path d="m9 6 6 6-6 6" />}
       </svg>
     </button>
@@ -43,7 +44,7 @@ function Lane({ children, label }: { children: ReactNode; label: string }) {
   const sync = () => {
     const el = scrollerRef.current;
     if (!el) return;
-    setEdge({ start: el.scrollLeft <= 2, end: el.scrollLeft >= el.scrollWidth - el.clientWidth - 2 });
+    setEdge({ start: rowMoved(el) <= 2, end: rowMoved(el) >= el.scrollWidth - el.clientWidth - 2 });
   };
 
   useEffect(() => {
@@ -61,13 +62,13 @@ function Lane({ children, label }: { children: ReactNode; label: string }) {
     const first = el?.firstElementChild as HTMLElement | null;
     if (!el || !first) return;
     const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
-    el.scrollBy({ left: direction * (first.getBoundingClientRect().width + gap), behavior: "smooth" });
+    el.scrollBy({ left: rowWay(el) * direction * (first.getBoundingClientRect().width + gap), behavior: "smooth" });
   };
 
   return (
     <div className="relative">
-      <CarouselArrow direction="prev" label={`Previous ${label}`} onClick={() => step(-1)} disabled={edge.start} />
-      <CarouselArrow direction="next" label={`Next ${label}`} onClick={() => step(1)} disabled={edge.end} />
+      <CarouselArrow direction="prev" label={t("Previous {label}", { label })} onClick={() => step(-1)} disabled={edge.start} />
+      <CarouselArrow direction="next" label={t("Next {label}", { label })} onClick={() => step(1)} disabled={edge.end} />
       <div
         ref={scrollerRef}
         onScroll={sync}
@@ -151,7 +152,7 @@ export function ProductRowCarousel({
     <div className="relative mt-6 sm:mt-9">
       <div className="space-y-6 sm:space-y-8">
         {lanes.map((lane, laneIndex) => (
-          <Lane key={`lane-${laneIndex}`} label={`products row ${laneIndex + 1}`}>
+          <Lane key={`lane-${laneIndex}`} label={t("products, row {number}", { number: laneIndex + 1 })}>
             {lane.map((product) => (
               <div key={product._id} className={`${mobileWidthClass} ${desktopWidthClass} shrink-0 snap-start sm:basis-[calc((100%_-_2rem)/3)]`}>
                 <ProductCard
