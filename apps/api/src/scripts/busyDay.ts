@@ -185,8 +185,8 @@ const run = async () => {
 
     const products = await ProductModel.find({ slug: { $not: /^rush-/ } }).select("slug variants stock").lean();
     const pieces = products.map(({ _id, slug, variants }): Piece => ({ product: String(_id), slug, ...(variants?.length ? { selectedVariantId: variants[0]!.id, selectedOptions: variants[0]!.optionValues } : {}) }));
-    const collection = JSON.parse((await ask(new Agent(), { port: place.apiPort, path: `/api/collections?page=1&limit=1&isActive=true&_store=${place.slug}`, read: true })).text) as { data: { items: Array<{ slug: string }> } };
-    const [home, all, some, product] = await Promise.all(["/", "/products", `/collections/${collection.data.items[0]!.slug}`, `/products/${pieces[0]!.slug}`].map((path) => readPage(place, path)));
+    const list = JSON.parse((await ask(new Agent(), { port: place.apiPort, path: `/api/collections?page=1&limit=1&isActive=true&_store=${place.slug}`, read: true })).text) as { data: { collections: Array<{ slug: string }> } };
+    const [home, all, some, product] = await Promise.all(["/", "/products", `/collections/${list.data.collections[0]!.slug}`, `/products/${pieces[0]!.slug}`].map((path) => readPage(place, path)));
     const shop = { place, home: home!, lists: [all!, some!], product: product!, pieces };
 
     for (const count of people) {
