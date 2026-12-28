@@ -30,12 +30,13 @@ const run = async () => {
   const stores = await StoreModel.create([{ name: "Verify Courier", slug: `verify-courier-${stamp}`, status: "active" }, { name: "Verify Courier Two", slug: `verify-courier-two-${stamp}`, status: "active" }]);
 
   try {
-    const open = (store: (typeof stores)[number]) => tenantContextStorage.run({ storeId: store.id, role: null, userId: null, isPlatformAdmin: false }, async () => {
+    const inside = <T>(store: { id: string }, work: () => Promise<T>) => tenantContextStorage.run({ storeId: store.id, role: null, userId: null, isPlatformAdmin: false }, work);
+    const open = (store: (typeof stores)[number]) => inside(store, async () => {
       const helper = await UserModel.create({ name: "Sami Staff", email: `verify-courier-${store.id}@example.invalid`, password: `Courier-${stamp}`, role: "store_admin", staffTier: "staff", storeId: store._id });
       const by = { createdBy: helper._id, updatedBy: helper._id };
       const category = await CategoryModel.create({ name: "Dresses", slug: "dresses", ...by });
       const product = await ProductModel.create({ name: "Dress", slug: "dress", category: category._id, price: 1000, stock: 10, sku: `C-${store.id}`, ...by });
-      const parcel = () => OrderModel.create({ customerName: "Hina", customerEmail: "", customerPhone: "03001234567", shippingAddress: "House 5, Lahore", items: [{ product: product._id, name: "Dress", price: 1000, quantity: 1, total: 1000 }], subtotal: 1000, totalAmount: 1000, status: "processing", paymentMethod: "cash_on_delivery" });
+      const parcel = () => inside(store, async () => await OrderModel.create({ customerName: "Hina", customerEmail: "", customerPhone: "03001234567", shippingAddress: "House 5, Lahore", items: [{ product: product._id, name: "Dress", price: 1000, quantity: 1, total: 1000 }], subtotal: 1000, totalAmount: 1000, status: "processing", paymentMethod: "cash_on_delivery" }));
       const token = signAuthToken({ userId: helper.id, role: "store_admin", storeId: store.id });
       const send = async (method: string, path: string, body?: unknown) => ((await (await fetch(`${API_BASE_URL}/api/orders${path}`, { method, headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` }, body: body ? JSON.stringify(body) : undefined })).json()) as { data: Answer }).data;
       const ship = async (courier: string, number: string, url = "") => (await send("PATCH", `/${(await parcel()).id}/status`, { status: "shipped", tracking: { courier, number, url } })).order;

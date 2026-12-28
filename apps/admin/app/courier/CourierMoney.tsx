@@ -8,7 +8,8 @@ import { Input } from "../components/simpleForm";
 import { refreshData, useData } from "../lib/useData";
 import { useMoney } from "../lib/useMoney";
 import { askForMoney, saveStep } from "../orders/saveStep";
-import { orderNumber } from "../orders/steps";
+import { CameBackForm, saveCameBack, type CameBack } from "../orders/CameBackForm";
+import { orderNumber, toCollect } from "../orders/steps";
 import type { Order, OrderListResponse } from "../orders/types";
 import { cityOf, daysSince, readPaid } from "./courierFile";
 import { PasteList } from "./PasteList";
@@ -30,12 +31,13 @@ export function CourierMoney({ may }: { may: boolean }) {
   const [different, setDifferent] = useState<ReadonlySet<string>>(new Set());
   const [reference, setReference] = useState("");
   const [saved, setSaved] = useState<number | null>(null);
+  const [isBack, setIsBack] = useState(false);
 
   const all = useMemo(() => [...(arrived.data?.orders ?? []), ...(onTheWay.data?.orders ?? [])].filter(({ paymentMethod }) => paymentMethod === "cash_on_delivery").sort((a, b) => (sentAt(a) ?? a.createdAt).localeCompare(sentAt(b) ?? b.createdAt)), [arrived.data, onTheWay.data]);
   const couriers = [...new Set(all.map(({ tracking }) => tracking?.courier ?? "").filter(Boolean))];
   const orders = courier && couriers.includes(courier) ? all.filter(({ tracking }) => tracking?.courier === courier) : all;
   const picked = orders.filter(({ _id }) => chosen.has(_id));
-  const totalOf = (some: Order[]) => formatMoney(some.reduce((sum, order) => sum + order.totalAmount, 0));
+  const totalOf = (some: Order[]) => formatMoney(some.reduce((sum, order) => sum + toCollect(order), 0));
 
   const read = (text: string) => {
     const list = readPaid(text, all);
@@ -58,6 +60,17 @@ export function CourierMoney({ may }: { may: boolean }) {
     else setReference("");
     setChosen(new Set(problems.map(({ id }) => id)));
     await refreshData("/api/orders");
+    setSaved(null);
+  };
+
+  const bringBack = async (back: CameBack) => {
+    setSaved(0);
+    const { count, problems } = await saveAll(picked, (order) => saveCameBack(order, back), setSaved);
+    if (count) toast.success(`${count} ${count === 1 ? "parcel" : "parcels"} came back.${back.isSellable ? " The pieces are back in stock." : ""}`);
+    if (problems.length) toast.error(problemText(problems));
+    else setIsBack(false);
+    setChosen(new Set(problems.map(({ id }) => id)));
+    for (const path of ["/api/orders", "/api/products"]) await refreshData(path);
     setSaved(null);
   };
 
@@ -85,22 +98,23 @@ export function CourierMoney({ may }: { may: boolean }) {
               const days = daysSince(sentAt(order));
               return (
                 <li key={order._id} className={`flex items-start gap-3 p-4 sm:px-5 ${chosen.has(order._id) ? "bg-emerald-500/10" : ""}`}>
-                  {may ? <Tick label={`The money of ${number} is here`} checked={chosen.has(order._id)} onChange={(isChosen) => setChosen((now) => new Set(isChosen ? [...now, order._id] : [...now].filter((id) => id !== order._id)))} className="pt-1" /> : null}
+                  {may ? <Tick label={`The money of ${number} is here`} checked={chosen.has(order._id)} onChange={(isChosen) => setChosen((now) => new Set(isChosen ? [...now, order._id] : [...now].filter((id) => id !== order._id)))} className="pt-3.5" /> : null}
                   <div className="min-w-0 flex-1">
                     <p className="break-words font-semibold leading-6 text-strong">{order.customerName}{cityOf(order) ? <span className="font-normal text-zinc-300">, {cityOf(order)}</span> : null}</p>
                     <p className="break-words text-sm leading-6 text-zinc-400"><Link href={`/orders/${order._id}`} className="underline-offset-4 hover:underline">{number}</Link>{[order.tracking?.courier, order.tracking?.number].filter(Boolean).map((text) => ` · ${text}`).join("")}</p>
                     <p className={`text-sm leading-6 ${days >= longDays ? "text-amber-300" : "text-zinc-400"}`}>{order.status === "delivered" ? "Delivered" : "On its way"}{sentAt(order) ? `, sent ${days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`}` : ""}</p>
                     {different.has(order._id) ? <p className="text-sm font-semibold leading-6 text-amber-300">The courier&apos;s list has another amount.</p> : null}
                   </div>
-                  <p className="shrink-0 font-semibold leading-6 text-strong">{formatMoney(order.totalAmount)}</p>
+                  <p className="shrink-0 font-semibold leading-6 text-strong">{formatMoney(toCollect(order))}</p>
                 </li>
               );
             })}
           </ul>
         </div>
         {may && picked.length ? (
-          <ChosenBar text={totalOf(picked)} onClear={() => setChosen(new Set())}>
+          <ChosenBar text={totalOf(picked)} onClear={() => setChosen(new Set())} panel={isBack ? <CameBackForm count={picked.length} isBusy={saved !== null} onSave={(back) => void bringBack(back)} onCancel={() => setIsBack(false)} /> : undefined}>
             <button type="button" disabled={saved !== null} onClick={() => void receive()} className="min-h-11 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60">{saved === null ? `Money received (${picked.length})` : `${saved} of ${picked.length}…`}</button>
+            {isBack ? null : <button type="button" disabled={saved !== null} onClick={() => setIsBack(true)} className="min-h-11 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 disabled:opacity-60">Came back</button>}
           </ChosenBar>
         ) : null}
       </div>

@@ -19,6 +19,8 @@ export type Customer = {
   /** Not delivered yet. */
   open: number;
   cancelled: number;
+  /** Parcels nobody took. They are cancelled ones too. */
+  cameBack?: number;
   /** Delivered, and not given back. */
   spent: number;
 };

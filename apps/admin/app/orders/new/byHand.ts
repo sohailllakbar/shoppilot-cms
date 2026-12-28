@@ -35,7 +35,7 @@ export type Draft = {
   lessReason: string;
 };
 
-export type KnownPerson = { key: string; name: string; phone: string; email: string; address: string; city: string; orders: number; lastOrderAt: string };
+export type KnownPerson = { key: string; name: string; phone: string; email: string; address: string; city: string; orders: number; /** Parcels nobody took. */ cameBack?: number; lastOrderAt: string };
 
 export type Quote = {
   items: Array<{ name: string; price: number; quantity: number; total: number }>;

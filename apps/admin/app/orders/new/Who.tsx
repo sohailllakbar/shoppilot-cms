@@ -13,6 +13,7 @@ export function Who({ draft, problems, onChange }: WhoProps) {
   // Only what is typed asks, so a picked person does not open the list again.
   const [typed, setTyped] = useState("");
   const [picked, setPicked] = useState("");
+  const [cameBack, setCameBack] = useState(0);
   const words = useDeferredValue(typed.trim());
   const isEnough = words.replace(/[\s+().-]/g, "").length >= 3;
   const { data } = useData<{ people: KnownPerson[] }>(isEnough ? `/api/orders/by-hand/people?search=${encodeURIComponent(words)}` : null);
@@ -22,11 +23,13 @@ export function Who({ draft, problems, onChange }: WhoProps) {
     onChange(changes);
     setTyped(text);
     setPicked("");
+    setCameBack(0);
   };
-  const pick = ({ name, phone, email, address, city }: KnownPerson) => {
+  const pick = ({ name, phone, email, address, city, cameBack: back = 0 }: KnownPerson) => {
     onChange({ name, phone, email, ...(address ? { address, city } : {}) });
     setTyped("");
     setPicked(name.trim().split(/\s+/)[0] ?? "");
+    setCameBack(back);
   };
 
   return (
@@ -51,6 +54,7 @@ export function Who({ draft, problems, onChange }: WhoProps) {
             </ul>
           </div>
         ) : picked ? <p className="text-sm leading-6 text-emerald-300">Filled in from the last order. Please ask {picked} whether the address is still right.</p> : null}
+        {cameBack ? <p className="mt-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-6 text-amber-100">{cameBack === 1 ? "A parcel" : `${cameBack} parcels`} of theirs came back before. You may want to ask for a part in advance. Only you and your team see this.</p> : null}
       </div>
     </div>
   );

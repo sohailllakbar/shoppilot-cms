@@ -123,7 +123,7 @@ const mostPeople = 6;
 export const findPeople = async (search: string) => {
   const words = new RegExp(escapeRegex(search), "i");
   const phone = phonePattern(search);
-  const rows = await OrderModel.aggregate<{ _id: string; name: string; phone: string; email: string; address: string; city: string; orders: number; lastOrderAt: Date }>([
+  const rows = await OrderModel.aggregate<{ _id: string; name: string; phone: string; email: string; address: string; city: string; orders: number; cameBack: number; lastOrderAt: Date }>([
     { $match: { ...notTestOrderFilter, $and: [ordersOfSomebody, { $or: [{ customerName: words }, { customerEmail: words }, ...(phone ? [{ customerPhone: phone }] : [])] }] } },
     { $sort: { createdAt: -1 } },
     {
@@ -135,13 +135,14 @@ export const findPeople = async (search: string) => {
         // A sale at the counter has no address, so the newest one that has one.
         parcels: { $push: { $cond: [{ $gt: ["$shippingAddress", ""] }, { address: "$shippingAddress", city: { $ifNull: ["$city", ""] } }, "$$REMOVE"] } },
         orders: { $sum: 1 },
+        cameBack: { $sum: { $cond: [{ $gt: ["$cameBack.at", null] }, 1, 0] } },
         lastOrderAt: { $first: "$createdAt" }
       }
     },
     { $sort: { lastOrderAt: -1, _id: 1 } },
     { $limit: mostPeople },
     { $set: { parcel: { $first: "$parcels" } } },
-    { $project: { name: 1, phone: 1, email: 1, orders: 1, lastOrderAt: 1, address: { $ifNull: ["$parcel.address", ""] }, city: { $ifNull: ["$parcel.city", ""] } } }
+    { $project: { name: 1, phone: 1, email: 1, orders: 1, cameBack: 1, lastOrderAt: 1, address: { $ifNull: ["$parcel.address", ""] }, city: { $ifNull: ["$parcel.city", ""] } } }
   ]);
 
   return rows.map(({ _id, address, city, ...person }) => ({ key: _id, ...person, ...splitAddress(address, city) }));

@@ -14,6 +14,8 @@ type TrackedOrder = OrderProgressData & {
   orderNumber: string;
   items: Array<{ name: string; image?: string; quantity: number; selectedOptions?: Array<{ optionLabel: string; valueLabel: string }> }>;
   totalAmount: number;
+  /** What was paid in advance. */
+  paidSoFar?: number;
   paymentMethod: string;
   paymentStatus: string;
   returns?: OrderReturns;
@@ -73,7 +75,7 @@ export default function TrackOrderPage() {
             </div>
             <div className="space-y-7 px-4 py-6 sm:px-6">
               <OrderProgress order={order} />
-              {order.paymentMethod === "bank_transfer" && order.paymentStatus === "unpaid" && order.status !== "cancelled" ? <BankTransferDetails orderNumber={order.orderNumber} amount={order.totalAmount} /> : null}
+              {order.paymentMethod === "bank_transfer" && order.paymentStatus === "unpaid" && order.status !== "cancelled" ? <BankTransferDetails orderNumber={order.orderNumber} amount={order.totalAmount - (order.paidSoFar ?? 0)} /> : null}
               <OrderItems items={order.items} />
               {order.returns ? <ReturnRequest orderNumber={order.orderNumber} phone={phone} items={order.items} returns={order.returns} onSent={(returns) => setOrder({ ...order, returns })} /> : null}
             </div>

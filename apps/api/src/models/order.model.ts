@@ -26,6 +26,8 @@ export const paymentMethods = ["cash_on_delivery", "bank_transfer", "card", "cas
  *
  * The others are orders that somebody in the shop wrote down (services/orderByHand.service.ts).
  */
+/** Why a parcel came back, as couriers write it. */
+export const comeBackReasons = ["refused", "nobody", "address", "other"] as const;
 export const orderSources = ["storefront", "whatsapp", "phone", "social", "counter", "test"] as const;
 
 const selectedOptionSchema = new Schema(
@@ -239,6 +241,16 @@ const orderSchema = new Schema(
       required: true,
       index: true
     },
+    /** Money received so far, added up from the order's payments. Before the rest is paid, it is a part in advance. */
+    paidSoFar: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    /** The parcel came back unopened. Such an order is cancelled too. */
+    cameBack: {
+      type: new Schema({ at: { type: Date, required: true }, reason: { type: String, enum: comeBackReasons, required: true }, /** Its pieces can be sold again. */ isSellable: { type: Boolean, required: true } }, { _id: false })
+    },
     /** When each status was set. Missing on orders older than this field. */
     statusHistory: {
       type: [new Schema({ status: { type: String, enum: orderStatuses, required: true }, at: { type: Date, required: true } }, { _id: false })],
@@ -291,6 +303,7 @@ orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ storeId: 1, status: 1, createdAt: -1 });
 orderSchema.index({ storeId: 1, createdAt: -1 });
 orderSchema.index({ storeId: 1, ticket: 1 }, { unique: true, partialFilterExpression: { ticket: { $type: "string" } } });
+orderSchema.index({ storeId: 1, "cameBack.at": 1 }, { partialFilterExpression: { "cameBack.at": { $type: "date" } } });
 orderSchema.index({ storeId: 1, person: 1 }, { partialFilterExpression: { person: { $type: "string" } } });
 
 orderSchema.plugin(tenantScopePlugin);

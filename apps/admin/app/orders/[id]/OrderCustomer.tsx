@@ -7,6 +7,7 @@ import { Panel } from "../../dashboard/Panel";
 import { getStoredUser } from "../../lib/auth";
 import { useData } from "../../lib/useData";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
+import { AskInAdvance } from "./AskInAdvance";
 import { cameFrom, orderNumber, personOf } from "../steps";
 import type { Order } from "../types";
 import { orderWhatsappMessage } from "../whatsappMessage";
@@ -38,6 +39,7 @@ export function OrderCustomer({ order }: { order: Order }) {
           ) : null}
           {person?.notes || person?.tags.length ? <p className="mt-2 whitespace-pre-line break-words rounded-2xl border border-zinc-800 bg-zinc-900 p-3 text-zinc-300">{[person.notes, person.tags.join(", ")].filter(Boolean).join("\n")}</p> : null}
         </div>
+        {getStoredUser()?.staffTier === "viewer" ? null : <AskInAdvance key={order._id} order={order} />}
         {order.shippingAddress ? (
           <div>
             <p className="text-zinc-400">Deliver to</p>

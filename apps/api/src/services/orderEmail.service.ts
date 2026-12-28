@@ -62,10 +62,10 @@ export const sendOrderConfirmation = async (order: ConfirmableOrder) => {
 };
 
 /** Tells the shopper about a status they care about. "pending" and "processing" are internal steps and send nothing. */
-export const sendOrderStatusUpdate = async (order: ConfirmableOrder & { status: string; source?: string | null }) => {
+export const sendOrderStatusUpdate = async (order: ConfirmableOrder & { status: string; source?: string | null; cameBack?: object | null }) => {
   if (order.source === "test" || !isEmailedStatus(order.status)) return false;
   const details = await loadSender(order);
-  return details ? deliver(order.customerEmail, details.supportEmail, orderStatusEmail({ ...details, status: order.status })) : false;
+  return details ? deliver(order.customerEmail, details.supportEmail, orderStatusEmail({ ...details, status: order.status, hasComeBack: Boolean(order.cameBack) })) : false;
 };
 
 type DecidedReturn = {

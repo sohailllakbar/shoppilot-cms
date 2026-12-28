@@ -5,9 +5,10 @@ import {
   getOrderById,
   getOrderSummary,
   listOrders,
+  setCameBack,
   updateOrderStatus
 } from "../services/order.service.js";
-import { markOrderAsPaid, undoOrderPayment } from "../services/payment.service.js";
+import { markOrderAsPaid, recordAdvance, undoOrderPayment } from "../services/payment.service.js";
 import { requestReturn, trackOrder } from "../services/orderTracking.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
@@ -73,6 +74,14 @@ export const updateOrderStatusController: RequestHandler = async (req, res, next
   }
 };
 
+export const cameBackController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Written down", { order: await setCameBack(readIdParam(req), req.body) });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const readUserId = (req: Request) => {
   if (!req.authUser) throw new ApiError(401, "Authentication required");
   return req.authUser.userId;
@@ -83,6 +92,14 @@ export const markOrderPaidController: RequestHandler = async (req, res, next) =>
     const order = await markOrderAsPaid(readIdParam(req), req.body, readUserId(req));
 
     sendSuccess(res, 200, "Payment recorded", { order });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const recordAdvanceController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Payment recorded", { order: await recordAdvance(readIdParam(req), req.body, readUserId(req)) });
   } catch (error) {
     next(error);
   }

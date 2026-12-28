@@ -21,6 +21,7 @@ import type {
   UpdatePaymentInput,
   UpdatePaymentStatusInput
 } from "../validations/payment.validation.js";
+import type { AdvanceInput } from "../validations/order.validation.js";
 
 type PaymentSnapshot = Pick<PaymentTransaction, "_id" | "transactionNumber" | "orderId" | "invoiceId" | "paymentStatus" | "amount" | "refundedAmount">;
 
@@ -92,7 +93,7 @@ const assertStatusTransitionAllowed = (currentStatus: string, nextStatus: string
 
 const syncLinkedPaymentStatus = async (payment: PaymentTransaction, userId: string) => {
   if (payment.orderId) {
-    const order = await OrderModel.findById(payment.orderId).select("totalAmount paymentStatus refundedAmount");
+    const order = await OrderModel.findById(payment.orderId).select("totalAmount paymentStatus refundedAmount paidSoFar");
     const payments = await PaymentTransactionModel.find({ orderId: payment.orderId }).select("paymentStatus amount refundedAmount");
     const netPaid = roundMoney(payments.reduce((sum, item) => {
       if (!["paid", "verified", "partially_refunded", "refunded"].includes(item.paymentStatus)) return sum;
@@ -103,7 +104,7 @@ const syncLinkedPaymentStatus = async (payment: PaymentTransaction, userId: stri
     const hasFailedPayment = payments.some((item) => item.paymentStatus === "failed");
 
     const refundedAmount = roundMoney(payments.reduce((sum, item) => sum + (["partially_refunded", "refunded"].includes(item.paymentStatus) ? item.refundedAmount : 0), 0));
-    if (order && (order.refundedAmount ?? 0) !== refundedAmount) await OrderModel.updateOne({ _id: order._id }, { refundedAmount });
+    if (order && ((order.refundedAmount ?? 0) !== refundedAmount || (order.paidSoFar ?? 0) !== netPaid)) await OrderModel.updateOne({ _id: order._id }, { refundedAmount, paidSoFar: netPaid });
 
     if (order && netPaid >= order.totalAmount) {
       await OrderModel.findByIdAndUpdate(payment.orderId, { paymentStatus: "paid" });
@@ -478,11 +479,55 @@ export const markOrderAsPaid = async (orderId: string, input: { paymentReference
   return OrderModel.findById(orderId);
 };
 
-/** Takes back a payment that was recorded on the order page by mistake. The record stays, as cancelled. */
-export const undoOrderPayment = async (orderId: string, userId: string) => {
-  const order = await OrderModel.findById(orderId).select("paymentStatus");
+/** A part of the money before the parcel leaves. The courier collects the rest. */
+export const recordAdvance = async (orderId: string, { amount, paymentReference }: AdvanceInput, userId: string) => {
+  const order = await OrderModel.findById(orderId).lean();
   if (!order) throw new ApiError(404, "Order not found");
-  if (order.paymentStatus !== "paid") throw new ApiError(400, "This order is not marked as paid");
+  if (order.status === "cancelled" || !["unpaid", "failed"].includes(order.paymentStatus)) throw new ApiError(409, "This order does not wait for money");
+  const open = roundMoney(order.totalAmount - (order.paidSoFar ?? 0));
+  if (roundMoney(amount) >= open) throw new ApiError(400, "That is all of the money. Please press “Money received” instead");
+
+  const [settings, invoice] = await Promise.all([
+    SettingsModel.findOne({}).select("currency").lean(),
+    InvoiceModel.findOne({ orderId, invoiceStatus: { $nin: ["cancelled", "void", "refunded", "paid"] } }).select("invoiceStatus paymentStatus amountPaid amountDue").lean()
+  ]);
+  const name = order.customerName.trim();
+  await createPaymentTransaction(
+    {
+      transactionPrefix: "PAY",
+      orderId,
+      invoiceId: invoice ? String(invoice._id) : undefined,
+      customerName: name.length < 2 ? `Customer ${name}` : name,
+      customerEmail: order.customerEmail,
+      customerPhone: order.customerPhone,
+      amount,
+      currency: settings?.currency ?? "PKR",
+      // Nobody hands over cash in advance to a courier who has not come yet.
+      paymentMethod: "bank_transfer",
+      paymentProvider: "bank",
+      paymentStatus: "paid",
+      paymentReference,
+      gatewayTransactionId: "",
+      refundedAmount: 0,
+      refundReference: "",
+      notes: "",
+      internalNotes: "A part in advance, recorded on the order page",
+      metadata: {
+        source: orderPageSource,
+        orderPaymentStatusBefore: order.paymentStatus,
+        ...(invoice ? { invoiceBefore: { invoiceStatus: invoice.invoiceStatus, paymentStatus: invoice.paymentStatus, amountPaid: invoice.amountPaid, amountDue: invoice.amountDue } } : {})
+      }
+    },
+    userId
+  );
+  return OrderModel.findById(orderId);
+};
+
+/** Takes back the last payment that was recorded on the order page by mistake. The record stays, as cancelled. */
+export const undoOrderPayment = async (orderId: string, userId: string) => {
+  const order = await OrderModel.findById(orderId).select("paymentStatus paidSoFar");
+  if (!order) throw new ApiError(404, "Order not found");
+  if (order.paymentStatus !== "paid" && !order.paidSoFar) throw new ApiError(400, "This order is not marked as paid");
 
   const payment = await PaymentTransactionModel.findOne({ orderId, paymentStatus: "paid", refundedAmount: 0, "metadata.source": orderPageSource }).sort({ createdAt: -1 });
   if (!payment) throw new ApiError(400, "This payment was not recorded on the order page. Change it under Payments instead");

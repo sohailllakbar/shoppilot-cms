@@ -6,7 +6,8 @@ import { RowButton } from "../../components/simpleForm";
 import { getApiErrorMessage } from "../../lib/api";
 import { useMoney } from "../../lib/useMoney";
 import { askForMoney, saveStep } from "../saveStep";
-import { nextStep, road, statusName, when } from "../steps";
+import { CameBackForm, saveCameBack, type CameBack } from "../CameBackForm";
+import { comeBackReason, nextStep, road, stateName, statusName, toCollect, when } from "../steps";
 import { TrackingForm } from "../TrackingForm";
 import type { Order, OrderStatus, Tracking } from "../types";
 
@@ -25,6 +26,7 @@ export function OrderSteps({ order, may, onSaved }: { order: Order; may: { move:
   const { formatMoney } = useMoney();
   const [isBusy, setIsBusy] = useState(false);
   const [isTracking, setIsTracking] = useState(false);
+  const [isBack, setIsBack] = useState(false);
   const [other, setOther] = useState<OrderStatus | "">("");
 
   const step = nextStep(order);
@@ -51,9 +53,26 @@ export function OrderSteps({ order, may, onSaved }: { order: Order; may: { move:
     }
   };
 
+  const mayComeBack = may.move && (order.status === "shipped" || (order.status === "delivered" && order.paymentStatus !== "paid" && order.source !== "counter"));
+  const bringBack = async (back: CameBack) => {
+    setIsBusy(true);
+    try {
+      onSaved(await saveCameBack(order, back));
+      setIsBack(false);
+      toast.success(back.isSellable ? "Written down. Its pieces are back in stock." : "Written down.");
+    } catch (cause) {
+      toast.error(getApiErrorMessage(cause, "This could not be saved. Please try again."));
+    } finally {
+      setIsBusy(false);
+    }
+  };
+  const hint = order.cameBack
+    ? `${order.cameBack.isSellable ? "Its pieces are back in stock." : "Its pieces are damaged and not in stock."} If they still want it, you can send it once more.${order.paidSoFar ? ` ${formatMoney(order.paidSoFar)} was paid before: give it back, or keep a part for the courier.` : ""}`
+    : hints[order.status];
+
   return (
     <section aria-label="Next step" className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 sm:p-6">
-      {isCounter ? <p className="text-lg font-semibold text-strong">Sold at the counter</p> : order.status === "cancelled" ? <p className="text-lg font-semibold text-red-300">Cancelled</p> : (
+      {isCounter ? <p className="text-lg font-semibold text-strong">Sold at the counter</p> : order.status === "cancelled" ? <p className="text-lg font-semibold text-red-300">{stateName(order)}{order.cameBack ? <span className="ml-2 text-sm font-normal text-zinc-400">{comeBackReason[order.cameBack.reason]} · {when(order.cameBack.at)}</span> : null}</p> : (
         <ol className="flex">
           {road.map((status, index) => {
             const isDone = index < at || order.status === "delivered";
@@ -72,12 +91,15 @@ export function OrderSteps({ order, may, onSaved }: { order: Order; may: { move:
         </ol>
       )}
 
-      <p className="mt-5 text-base leading-7 text-zinc-300">{step?.to === "paid" ? (order.paymentMethod === "cash_on_delivery" ? "It has arrived. Has the courier given you the cash?" : "It has arrived, but it is not paid yet.") : isCounter ? "It is paid and taken along. The pieces have left your stock." : hints[order.status]}</p>
+      <p className="mt-5 text-base leading-7 text-zinc-300">{step?.to === "paid" ? (order.paymentMethod === "cash_on_delivery" ? "It has arrived. Has the courier given you the cash?" : "It has arrived, but it is not paid yet.") : isCounter ? "It is paid and taken along. The pieces have left your stock." : hint}</p>
 
       {step && (step.to === "paid" ? may.money : may.move) ? (
         step.to === "shipped" ? <div className="mt-4"><TrackingForm tracking={order.tracking} button="It is sent" isBusy={isBusy} onSave={(tracking) => void take("shipped", tracking)} /></div>
-        : <button type="button" disabled={isBusy} onClick={() => void take(step.to)} className="mt-4 min-h-12 w-full rounded-xl bg-emerald-500 px-8 text-base font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:opacity-60 sm:w-auto">{isBusy ? "Saving…" : step.to === "paid" ? `${step.button}: ${formatMoney(order.totalAmount)}` : step.button}</button>
+        : <button type="button" disabled={isBusy} onClick={() => void take(step.to)} className="mt-4 min-h-12 w-full rounded-xl bg-emerald-500 px-8 text-base font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:opacity-60 sm:w-auto">{isBusy ? "Saving…" : step.to === "paid" ? `${step.button}: ${formatMoney(toCollect(order))}` : step.button}</button>
       ) : null}
+
+      {order.cameBack && may.move ? <button type="button" disabled={isBusy} onClick={() => void take("confirmed")} className="mt-4 min-h-12 w-full rounded-xl border border-zinc-700 px-6 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 disabled:opacity-60 sm:w-auto">Send it once more</button> : null}
+      {mayComeBack ? <div className="mt-3">{isBack ? <CameBackForm isBusy={isBusy} onSave={(back) => void bringBack(back)} onCancel={() => setIsBack(false)} /> : <button type="button" onClick={() => setIsBack(true)} className="min-h-12 w-full rounded-xl border border-zinc-700 px-6 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 sm:w-auto">It came back</button>}</div> : null}
 
       {isOnTheWay ? (
         <div className="mt-5 border-t border-zinc-800 pt-4">

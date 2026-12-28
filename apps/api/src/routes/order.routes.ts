@@ -1,11 +1,13 @@
 import { Router } from "express";
 import {
+  cameBackController,
   createOrderController,
   deleteOrderController,
   getOrderController,
   listOrdersController,
   markOrderPaidController,
   orderSummaryController,
+  recordAdvanceController,
   requestReturnController,
   trackOrderController,
   undoOrderPaymentController,
@@ -19,6 +21,8 @@ import { rateLimit } from "../middleware/security.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
+  advanceSchema,
+  cameBackSchema,
   createOrderSchema,
   getOrderByIdSchema,
   listOrdersSchema,
@@ -59,7 +63,9 @@ orderRoutes.patch(
   validate(updateOrderStatusSchema),
   updateOrderStatusController
 );
+orderRoutes.patch("/:id/came-back", ...canUpdateStatus, validate(cameBackSchema), cameBackController);
 // Recording money is for Owner/Manager only, like every other payment action.
 orderRoutes.patch("/:id/mark-paid", ...canManage, validate(markOrderPaidSchema), markOrderPaidController);
+orderRoutes.post("/:id/advance", ...canManage, validate(advanceSchema), recordAdvanceController);
 orderRoutes.patch("/:id/undo-payment", ...canManage, validate(getOrderByIdSchema), undoOrderPaymentController);
 orderRoutes.delete("/:id", ...canManage, validate(getOrderByIdSchema), deleteOrderController);

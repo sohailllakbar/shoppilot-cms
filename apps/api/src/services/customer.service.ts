@@ -33,6 +33,8 @@ type Person = {
   /** Not delivered yet. */
   open: number;
   cancelled: number;
+  /** Parcels nobody took. They are cancelled ones too. */
+  cameBack: number;
   spent: number;
 };
 
@@ -54,6 +56,7 @@ const people = (email?: string): PipelineStage[] => [
       orders: countIf({ $ne: ["$status", "cancelled"] }),
       open: countIf({ $not: [{ $in: ["$status", ["delivered", "cancelled"]] }] }),
       cancelled: countIf({ $eq: ["$status", "cancelled"] }),
+      cameBack: countIf({ $gt: ["$cameBack.at", null] }),
       spent: { $sum: { $cond: [{ $eq: ["$status", "delivered"] }, keptPart, 0] } }
     }
   },
@@ -71,7 +74,7 @@ const people = (email?: string): PipelineStage[] => [
     $group: {
       _id: "$_id",
       ...Object.fromEntries(["name", "accountName", "phone", "account", "isActive", "joinedAt", "lastOrderAt"].map((field) => [field, { $max: `$${field}` }])),
-      ...Object.fromEntries(["orders", "open", "cancelled", "spent"].map((field) => [field, { $sum: `$${field}` }]))
+      ...Object.fromEntries(["orders", "open", "cancelled", "cameBack", "spent"].map((field) => [field, { $sum: `$${field}` }]))
     }
   },
   { $set: { name: { $ifNull: ["$name", "$accountName"] }, seenAt: { $max: ["$lastOrderAt", "$joinedAt"] } } }
@@ -96,6 +99,7 @@ const describePerson = (person: Person, profile: Profile) => ({
   orders: person.orders,
   open: person.open,
   cancelled: person.cancelled,
+  cameBack: person.cameBack,
   spent: roundMoney(person.spent)
 });
 
@@ -174,6 +178,8 @@ export const getAuthenticatedCustomerAccount = async (userId: string, query: Cus
     // Anyone can register with somebody else's email, so an email alone only matches old orders,
     // which could only be placed with an account.
     OrderModel.find({ $or: [{ customer: customer._id }, { customer: null, isGuest: { $ne: true }, customerEmail: normalizeEmail(customer.email) }] })
+      // Notes of the shop for itself.
+      .select("-takenBy -ticket -person -cameBack")
       .sort({ createdAt: -1 })
       .limit(query.limit)
   ]);

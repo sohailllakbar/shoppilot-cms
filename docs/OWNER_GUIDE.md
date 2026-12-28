@@ -154,6 +154,20 @@ You get an email (if emails are set up), and the order is on top under **Orders 
 
 **When the courier pays you: Money from the courier.** The page says how much of your money they still have, and since when. Paste their list. The parcels are ticked by themselves, and the ones with another amount are shown to you. Compare the sum at the bottom with what you got, and press **Money received**.
 
+## Parcels that come back
+
+Some people do not open the door, or change their mind. With cash on delivery you then have a parcel, a bill from the courier, and no money.
+
+**Write it down.** Open the order and press **It came back**, or tick many at once under **Orders → Courier → Money from the courier** and press **Came back**. Choose why, and whether the pieces are still fine.
+
+- Good pieces are back in stock at once. Damaged ones are not.
+- The customer gets a friendly email. It blames nobody, because sometimes it was the courier.
+- They still want it? Press **Send it once more** on the same order.
+
+**The next time they order,** you see a quiet sign: "A parcel of theirs came back before". It knows them by the phone or the email. Only you and your team see it, and it stops nobody from ordering.
+
+**Ask for a part in advance.** Under that sign is a button. It proposes a sum that pays the courier both ways, and writes the WhatsApp message with your bank details. When the money is there, write it under **Payment → The money is already here → Or only a part of it**. From then on, the packing slip, the file for the courier and the messages ask for the rest only.
+
 ## Write down an order
 
 Many people order by WhatsApp, by phone, or stand in front of you. Press **Orders → New order**, and it takes less than a minute, on your phone too.

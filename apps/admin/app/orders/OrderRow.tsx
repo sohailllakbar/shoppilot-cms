@@ -8,7 +8,7 @@ import { SmallPhoto } from "../components/SmallPhoto";
 import { getApiErrorMessage } from "../lib/api";
 import { useMoney, useStoreSettings } from "../lib/useMoney";
 import { askForMoney, saveStep } from "./saveStep";
-import { cameFrom, nextStep, orderNumber, paymentText, statusName, statusTone, when } from "./steps";
+import { cameFrom, nextStep, orderNumber, paymentText, stateName, statusTone, when } from "./steps";
 import { TrackingForm } from "./TrackingForm";
 import type { Order, Tracking } from "./types";
 import { itemLine, orderWhatsappMessage } from "./whatsappMessage";
@@ -79,6 +79,7 @@ export function OrderRow({ order, may, isChosen, onChoose, onSaved, onSeen }: Or
           <p className="text-sm leading-6 text-zinc-400"><span className="whitespace-nowrap">{number}</span> · <span className="whitespace-nowrap">{when(order.createdAt)}</span>{cameFrom(order, true) ? <> · <span className="whitespace-nowrap text-zinc-300">{cameFrom(order, true)}</span></> : null}</p>
           <p className="line-clamp-2 break-words text-sm leading-6 text-zinc-300">{order.items.map(itemLine).join(", ")}</p>
           {order.gift ? <p className="text-sm leading-6 text-violet-300">Gift{order.gift.isWrapped ? ", to wrap" : ""}{order.gift.message ? ", with a card" : ""}</p> : null}
+          {order.cameBackBefore ? <p className="text-sm leading-6 text-amber-200">{order.cameBackBefore === 1 ? "A parcel" : `${order.cameBackBefore} parcels`} of theirs came back before</p> : null}
           {order.deliveryNote ? <p className="line-clamp-1 text-sm leading-6 text-amber-200">Note: {order.deliveryNote}</p> : null}
         </div>
       </div>
@@ -90,7 +91,7 @@ export function OrderRow({ order, may, isChosen, onChoose, onSaved, onSeen }: Or
 
       <div className="flex flex-wrap items-center gap-2 lg:justify-end">
         <p role="status" className={`mr-auto text-sm font-semibold lg:mr-0 lg:w-full lg:text-right ${done ? "text-emerald-300" : statusTone[order.status]}`}>
-          {done ? <span className="inline-flex items-center gap-1"><Check aria-hidden="true" className="h-4 w-4" /> {done}</span> : statusName[order.status]}
+          {done ? <span className="inline-flex items-center gap-1"><Check aria-hidden="true" className="h-4 w-4" /> {done}</span> : stateName(order)}
         </p>
         {whatsapp ? <a href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`Write to ${order.customerName} on WhatsApp`} className="grid h-11 w-11 place-items-center rounded-xl border border-zinc-700 text-zinc-300 transition hover:border-emerald-500 hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"><MessageCircle aria-hidden="true" className="h-5 w-5" /></a> : null}
         {step && isAllowed && !done ? (

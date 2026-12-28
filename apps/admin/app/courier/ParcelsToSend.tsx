@@ -22,7 +22,7 @@ import { problemText, saveAll } from "./saveAll";
 import type { CouriersResponse } from "./types";
 
 const most = 100;
-const other = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 disabled:opacity-50";
+const other = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-zinc-700 px-3 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 disabled:opacity-50";
 
 /** Everything that is packed or waits to be packed, with a place for each tracking number, and one button for all of it. */
 export function ParcelsToSend({ may }: { may: boolean }) {
@@ -35,8 +35,8 @@ export function ParcelsToSend({ may }: { may: boolean }) {
   const [courier, setCourier] = useState(readCourier);
   const [link, setLink] = useState("");
   const [numbers, setNumbers] = useState<Record<string, string>>({});
-  // Everything goes, except what was taken out.
-  const [left, setLeft] = useState<ReadonlySet<string>>(new Set());
+  // What somebody ticked or took out. Without that everything goes, except a parcel that nobody has paid for yet.
+  const [ticks, setTicks] = useState<Record<string, boolean>>({});
   const [saved, setSaved] = useState<number | null>(null);
   const [problems, setProblems] = useState<Record<string, string>>({});
   const list = useRef<HTMLUListElement>(null);
@@ -45,7 +45,9 @@ export function ParcelsToSend({ may }: { may: boolean }) {
   // The oldest order has waited longest.
   const orders = useMemo(() => [...(packed.data?.orders ?? []), ...(unpacked.data?.orders ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt)), [packed.data, unpacked.data]);
   const more = (packed.data?.pagination.total ?? 0) + (unpacked.data?.pagination.total ?? 0) - orders.length;
-  const going = orders.filter(({ _id }) => !left.has(_id));
+  const isGoing = (order: Order) => ticks[order._id] ?? !moneyDue(order).warning;
+  const tickAll = (all: boolean) => setTicks(Object.fromEntries(orders.map(({ _id }) => [_id, all])));
+  const going = orders.filter(isGoing);
   const numberOf = (order: Order) => (numbers[order._id] ?? order.tracking?.number ?? "").trim();
   const withNumber = going.filter(numberOf);
   const cash = going.reduce((sum, order) => sum + (moneyDue(order).collect ?? 0), 0);
@@ -89,16 +91,15 @@ export function ParcelsToSend({ may }: { may: boolean }) {
   const read = (text: string) => {
     const { found, unknown } = readNumbers(text, orders);
     setNumbers((now) => ({ ...now, ...Object.fromEntries(found) }));
-    setLeft((now) => new Set([...now].filter((id) => !found.has(id))));
     return `${found.size} ${found.size === 1 ? "number" : "numbers"} filled in.${unknown ? ` ${unknown} ${unknown === 1 ? "line belongs" : "lines belong"} to no order here.` : ""}`;
   };
 
   return (
     <ListState error={packed.error ?? unpacked.error} problem="Your parcels could not load. Please try again." onRetry={() => { void packed.mutate(); void unpacked.mutate(); }} isLoading={isLoading} isEmpty={!orders.length} empty="Nothing waits for the courier. Orders come here once you press Confirm.">
       <div className="space-y-4">
-        <div className="flex flex-wrap gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:flex">
           <button type="button" disabled={!going.length || !store} onClick={() => downloadCsv(`courier-${new Date().toLocaleDateString("en-CA")}.csv`, courierFile(going, store?.currency))} className={other}><FileDown aria-hidden="true" className="h-4 w-4" /> File for the courier</button>
-          {going.length ? <a href={`/orders/print?ids=${going.map(({ _id }) => _id).join(",")}`} target="_blank" rel="noreferrer" className={other}><Printer aria-hidden="true" className="h-4 w-4" /> Print packing slips</a> : null}
+          {going.length ? <a href={`/orders/print?ids=${going.map(({ _id }) => _id).join(",")}`} target="_blank" rel="noreferrer" className={other}><Printer aria-hidden="true" className="h-4 w-4" /> Packing slips</a> : null}
         </div>
         {may ? (
           <>
@@ -112,15 +113,15 @@ export function ParcelsToSend({ may }: { may: boolean }) {
         {cash ? <p className="text-base leading-7 text-zinc-300">The courier collects <strong className="font-semibold text-strong">{formatMoney(cash)}</strong> for you.</p> : null}
         {more > 0 ? <p className="text-sm leading-6 text-amber-300">These are the first {orders.length}. {more} more come when these are sent.</p> : null}
         <div className={listFrame}>
-          {may ? <div className="px-4 text-sm text-zinc-400 sm:px-5"><TickAll count={orders.length} chosen={going.length} onChange={(all) => setLeft(new Set(all ? [] : orders.map(({ _id }) => _id)))} /></div> : null}
+          {may ? <div className="px-4 text-sm text-zinc-400 sm:px-5"><TickAll count={orders.length} chosen={going.length} onChange={tickAll} /></div> : null}
           <ul ref={list} className="divide-y divide-zinc-800">
             {orders.map((order) => {
               const due = moneyDue(order);
               const number = orderNumber(order);
               return (
-                <li key={order._id} className={`grid items-center gap-x-6 gap-y-3 p-4 sm:grid-cols-[minmax(0,1fr)_18rem] sm:px-5 ${left.has(order._id) ? "opacity-60" : ""}`}>
+                <li key={order._id} className={`grid items-center gap-x-6 gap-y-3 p-4 sm:grid-cols-[minmax(0,1fr)_18rem] sm:px-5 ${isGoing(order) ? "" : "bg-zinc-900/50"}`}>
                   <div className="flex min-w-0 items-start gap-3">
-                    {may ? <Tick label={`Send ${number}`} checked={!left.has(order._id)} onChange={(isGoing) => setLeft((now) => new Set(isGoing ? [...now].filter((id) => id !== order._id) : [...now, order._id]))} className="pt-1" /> : null}
+                    {may ? <Tick label={`Send ${number}`} checked={isGoing(order)} onChange={(isTicked) => setTicks((now) => ({ ...now, [order._id]: isTicked }))} className="pt-3.5" /> : null}
                     <div className="min-w-0">
                       <p className="break-words font-semibold leading-6 text-strong">{order.customerName}{cityOf(order) ? <span className="font-normal text-zinc-300">, {cityOf(order)}</span> : null}</p>
                       <p className="text-sm leading-6 text-zinc-400"><Link href={`/orders/${order._id}`} className="underline-offset-4 hover:underline">{number}</Link> · {when(order.createdAt)} · {piecesOf(order)} {piecesOf(order) === 1 ? "piece" : "pieces"}{order.status === "confirmed" ? " · not packed yet" : ""}</p>
@@ -139,7 +140,7 @@ export function ParcelsToSend({ may }: { may: boolean }) {
           </ul>
         </div>
         {may && going.length ? (
-          <ChosenBar text={`${going.length} ${going.length === 1 ? "parcel" : "parcels"}`} onClear={() => setLeft(new Set(orders.map(({ _id }) => _id)))}>
+          <ChosenBar text={`${going.length} ${going.length === 1 ? "parcel" : "parcels"}`} onClear={() => tickAll(false)}>
             <button type="button" disabled={saved !== null} onClick={() => void send()} className="min-h-11 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60">{saved === null ? "They are sent" : `${saved} of ${going.length}…`}</button>
           </ChosenBar>
         ) : null}

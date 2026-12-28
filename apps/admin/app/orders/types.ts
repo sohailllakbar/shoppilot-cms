@@ -7,8 +7,11 @@ export type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
 /** "cash" is money over the counter. */
 export type PaymentMethod = "cash_on_delivery" | "bank_transfer" | "card" | "cash";
 
-/** Where an order came from. Older orders have none, which means the store. */
-export type OrderSource = "website" | "admin" | "whatsapp" | "phone" | "social" | "counter";
+/** Where an order came from. */
+export type OrderSource = "storefront" | "whatsapp" | "phone" | "social" | "counter" | "test";
+
+/** Why a parcel came back. */
+export type ComeBackReason = "refused" | "nobody" | "address" | "other";
 
 /** What the customer needs to follow the parcel. */
 export type Tracking = { courier?: string; number?: string; url?: string };
@@ -48,6 +51,12 @@ export type Order = {
   couponCode?: string;
   /** Why it is cheaper: a set, a code. Missing on older orders. */
   discountLines?: DiscountLine[];
+  /** Money received so far. Before the rest is paid, it is a part in advance. */
+  paidSoFar?: number;
+  /** The parcel came back. The order is cancelled then too. */
+  cameBack?: { at: string; reason: ComeBackReason; isSellable: boolean } | null;
+  /** How many parcels of the same person came back before. Only for orders that are not sent yet. */
+  cameBackBefore?: number;
   /** Given back so far, after a return or a refund. */
   refundedAmount?: number;
   isGuest?: boolean;

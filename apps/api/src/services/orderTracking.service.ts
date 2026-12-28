@@ -68,6 +68,7 @@ export const trackOrder = async (input: TrackOrderInput) => {
     createdAt: order.createdAt,
     items: order.items.map(({ name, image, quantity, selectedOptions }) => ({ name, image, quantity, selectedOptions })),
     totalAmount: order.totalAmount,
+    paidSoFar: order.paidSoFar ?? 0,
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
     returns: {

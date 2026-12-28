@@ -1,5 +1,6 @@
 import { env } from "../config/env.js";
 import { discountLinesOf, type DiscountLine } from "./discountLines.js";
+import { roundMoney } from "./money.js";
 
 const escapeHtml = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -85,6 +86,8 @@ export type OrderEmailDetails = {
   discountLines?: DiscountLine[] | null;
   taxLines?: Array<{ label: string; amount: number; included: boolean }> | null;
   totalAmount: number;
+  /** What was paid in advance. */
+  paidSoFar?: number | null;
   paymentMethod: string;
   shippingAddress: string;
   deliveryNote?: string | null;
@@ -194,6 +197,9 @@ const statusMessages = {
   cancelled: { subject: "was cancelled", title: "Your order was cancelled", text: "Your order has been cancelled and will not be delivered. If you did not expect this, or you have already paid, please contact us." }
 };
 
+/** For a parcel nobody took. It may have been a mistake of the courier, so the door stays open. */
+const cameBackMessage = { subject: "came back to us", title: "Your parcel came back to us", text: "We could not hand over your order, and the parcel came back to us. If you still want it, or if something was wrong, please write to us." };
+
 export const isEmailedStatus = (status: string): status is keyof typeof statusMessages => Object.hasOwn(statusMessages, status);
 
 export const orderStatusEmail = ({
@@ -202,7 +208,8 @@ export const orderStatusEmail = ({
   supportEmail,
   ordersLink,
   order,
-  status
+  status,
+  hasComeBack = false
 }: {
   storeName: string;
   currency: string;
@@ -210,11 +217,12 @@ export const orderStatusEmail = ({
   ordersLink: OrdersLink;
   order: OrderEmailDetails;
   status: keyof typeof statusMessages;
+  hasComeBack?: boolean;
 }) => {
-  const message = statusMessages[status];
+  const message = hasComeBack ? cameBackMessage : statusMessages[status];
   const lines = order.items.map(orderLine).map((line) => `${line.title}${line.options ? ` (${line.options})` : ""}`);
   // The courier collects cash at the door, so the amount is worth repeating before it arrives.
-  const cash = status === "shipped" && order.paymentMethod === "cash_on_delivery" ? `Please keep ${moneyIn(currency)(order.totalAmount)} ready for cash on delivery.` : "";
+  const cash = status === "shipped" && order.paymentMethod === "cash_on_delivery" ? `Please keep ${moneyIn(currency)(roundMoney(order.totalAmount - (order.paidSoFar ?? 0)))} ready for cash on delivery.` : "";
   const parcel = status === "shipped" ? order.tracking : null;
   const parcelLines = [parcel?.courier ? `Courier: ${parcel.courier}` : "", parcel?.number ? `Tracking number: ${parcel.number}` : ""].filter(Boolean);
   const help = supportEmail ? `Questions? Reply to this email or write to ${supportEmail}.` : "";

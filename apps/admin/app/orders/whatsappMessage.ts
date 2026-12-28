@@ -1,4 +1,5 @@
 import { discountLinesOf, personalTextId } from "@shoppilot/shared";
+import { toCollect } from "./steps";
 import type { Order } from "./types";
 
 type MessageContext = { storeName: string; orderNumber: string; formatMoney: (value: number) => string };
@@ -34,6 +35,15 @@ export const takenOrderMessage = (order: Order, { storeName, orderNumber, format
   ].join("\n");
 };
 
+/** Asks for a part of the money before the parcel leaves. */
+export const advanceMessage = (order: Order, { storeName, orderNumber, formatMoney, bankDetails }: MessageContext & { bankDetails?: string }, amount: number): string =>
+  [
+    `${hello(order, storeName)} Thank you for your order ${orderNumber}.`,
+    "",
+    `Before we send it, we ask for ${formatMoney(amount)} in advance. ${order.paymentMethod === "cash_on_delivery" ? `The rest, ${formatMoney(toCollect(order) - amount)}, you pay when it arrives.` : `The rest is ${formatMoney(toCollect(order) - amount)}.`}`,
+    ...(bankDetails?.trim() ? ["", "Please send it to:", bankDetails.trim(), `Write ${orderNumber} with it, and send us a photo of the receipt here.`] : ["", "Please reply here, and we tell you how."])
+  ].join("\n");
+
 export const orderWhatsappMessage = (order: Order, { storeName, orderNumber, formatMoney }: MessageContext): string => {
   const start = hello(order, storeName);
   const total = formatMoney(order.totalAmount);
@@ -59,7 +69,7 @@ export const orderWhatsappMessage = (order: Order, { storeName, orderNumber, for
         `${start} Your order ${orderNumber} is on its way${courier ? ` with ${courier}` : ""}.`,
         number ? `Tracking number: ${number}` : "",
         url ?? "",
-        isCashDue ? `Please keep ${total} ready for the rider.` : ""
+        isCashDue ? `Please keep ${formatMoney(toCollect(order))} ready for the rider.` : ""
       ]
         .filter(Boolean)
         .join("\n");
@@ -67,6 +77,7 @@ export const orderWhatsappMessage = (order: Order, { storeName, orderNumber, for
     case "delivered":
       return `${start} Your order ${orderNumber} was delivered. We hope you love it. If anything is not right, please tell us here.`;
     case "cancelled":
+      if (order.cameBack) return `${start} The parcel with your order ${orderNumber} came back to us. Was something wrong? If you still want it, please reply here, and we send it again.`;
       return `${start} Your order ${orderNumber} was cancelled. If this is a mistake, please reply here.`;
   }
 };

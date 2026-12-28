@@ -11,11 +11,12 @@ export const addressOf = ({ customerEmail, customerPhone }: { customerEmail: str
 };
 
 /** "3 orders, 1 still open" */
-export const ordersText = ({ orders, open, cancelled }: Pick<Customer, "orders" | "open" | "cancelled">) =>
+export const ordersText = ({ orders, open, cancelled, cameBack = 0 }: Pick<Customer, "orders" | "open" | "cancelled" | "cameBack">) =>
   [
     orders ? `${orders} ${orders === 1 ? "order" : "orders"}` : cancelled ? "" : "Nothing bought yet",
     orders && open ? `${open} still open` : "",
-    cancelled ? `${cancelled} cancelled` : ""
+    cancelled > cameBack ? `${cancelled - cameBack} cancelled` : "",
+    cameBack ? `${cameBack} came back` : ""
   ].filter(Boolean).join(", ");
 
 /** The start of a WhatsApp message. The owner writes the rest. */

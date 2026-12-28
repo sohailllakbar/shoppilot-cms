@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { paginationQuerySchema } from "../validators/common.validation.js";
-import { orderStatuses, paymentMethods, paymentStatuses } from "../models/order.model.js";
+import { comeBackReasons, orderStatuses, paymentMethods, paymentStatuses } from "../models/order.model.js";
 
 const positiveNumber = (fieldName: string) =>
   z
@@ -163,6 +163,24 @@ export const markOrderPaidSchema = z.object({
   body: z.object({ paymentReference: z.string().trim().max(120, "Payment reference is too long").optional().default("") }).default({})
 });
 
+export const cameBackSchema = z.object({
+  params: getOrderByIdSchema.shape.params,
+  body: z.object({
+    reason: z.enum(comeBackReasons, { required_error: "Why did it come back?" }),
+    isSellable: z.boolean().optional().default(true)
+  })
+});
+
+export const advanceSchema = z.object({
+  params: getOrderByIdSchema.shape.params,
+  body: z.object({
+    amount: z.number({ required_error: "How much did they pay?", invalid_type_error: "How much did they pay?" }).positive("How much did they pay?").max(100_000_000),
+    paymentReference: z.string().trim().max(120, "Payment reference is too long").optional().default("")
+  })
+});
+
+export type CameBackInput = z.infer<typeof cameBackSchema>["body"];
+export type AdvanceInput = z.infer<typeof advanceSchema>["body"];
 export type CreateOrderInput = z.infer<typeof createOrderSchema>["body"];
 export type ListOrdersQuery = z.infer<typeof listOrdersSchema>["query"];
 export type TrackOrderInput = z.infer<typeof trackOrderSchema>["body"];

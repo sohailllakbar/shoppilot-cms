@@ -9,7 +9,7 @@ import { ListRow, Nothing, Panel } from "../../dashboard/Panel";
 import { getStoredUser } from "../../lib/auth";
 import { useData } from "../../lib/useData";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
-import { orderNumber, statusName, statusTone, when } from "../../orders/steps";
+import { orderNumber, stateName, statusTone, when } from "../../orders/steps";
 import { itemLine } from "../../orders/whatsappMessage";
 import { returnState, wishText } from "../../returns/returnText";
 import { greeting, ordersText } from "../customerText";
@@ -67,7 +67,7 @@ function CustomerDetail() {
                         image={order.items[0]?.image ?? ""}
                         title={order.items.map(itemLine).join(", ")}
                         text={<>{when(order.createdAt)} · {orderNumber(order)}</>}
-                        end={<>{formatMoney(order.totalAmount)}<span className={`mt-0.5 block font-medium leading-6 ${statusTone[order.status]}`}>{statusName[order.status]}</span></>}
+                        end={<>{formatMoney(order.totalAmount)}<span className={`mt-0.5 block font-medium leading-6 ${statusTone[order.status]}`}>{stateName(order)}</span></>}
                       />
                     ))}
                   </ul>

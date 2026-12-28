@@ -1,7 +1,7 @@
 import { whatsappNumber } from "@shoppilot/shared";
 import { toCsv } from "../lib/csv";
 import { moneyDue } from "../orders/print/moneyDue";
-import { orderNumber } from "../orders/steps";
+import { orderNumber, toCollect } from "../orders/steps";
 import type { Order } from "../orders/types";
 import { itemLine } from "../orders/whatsappMessage";
 import { parseCsv } from "../products/spreadsheet/productFile";
@@ -83,7 +83,7 @@ export const readNumbers = (text: string, orders: Order[]) => {
       if (index || !heading.some((cell) => /\p{L}{2}/u.test(cell))) unknown += 1;
       return;
     }
-    const candidates = parts.filter((part) => /^[A-Z\d-]{6,40}$/i.test(part) && digits(part).length >= 5 && !/^ORD-?[\dA-F]{6}$/i.test(part) && !samePhone(part, order.customerPhone) && !isDate(part) && amountOf(part) !== order.totalAmount);
+    const candidates = parts.filter((part) => /^[A-Z\d-]{6,40}$/i.test(part) && digits(part).length >= 5 && !/^ORD-?[\dA-F]{6}$/i.test(part) && !samePhone(part, order.customerPhone) && !isDate(part) && amountOf(part) !== toCollect(order));
     const number = (column >= 0 ? cells[column] : "") || candidates.sort((a, b) => b.length - a.length)[0] || "";
     if (number) found.set(order._id, number.slice(0, 80));
     else unknown += 1;
@@ -105,7 +105,7 @@ export const readPaid = (text: string, orders: Order[]) => {
     }
     const amounts = parts.filter((part) => part !== order.tracking?.number && !samePhone(part, order.customerPhone) && !isDate(part)).map(amountOf).filter((amount) => amount !== null && amount > 0);
     // A list without any amounts only says which parcels. One with several also has the courier's own fee.
-    if (amounts.length && !amounts.some((amount) => Math.abs(amount! - order.totalAmount) < 1)) different.add(order._id);
+    if (amounts.length && !amounts.some((amount) => Math.abs(amount! - toCollect(order)) < 1)) different.add(order._id);
     else paid.add(order._id);
   });
   return { paid, different, unknown };

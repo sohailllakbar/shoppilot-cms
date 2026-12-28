@@ -1,4 +1,4 @@
-import type { Order, OrderSource, OrderStatus, PaymentMethod } from "./types";
+import type { ComeBackReason, Order, OrderSource, OrderStatus, PaymentMethod } from "./types";
 
 export const orderNumber = (order: Pick<Order, "_id">) => `ORD-${order._id.slice(-6).toUpperCase()}`;
 
@@ -14,6 +14,12 @@ export const cameFrom = ({ source, takenBy }: Pick<Order, "source" | "takenBy">,
 };
 /** Under which address the customer list has the person of an order. Empty for a sale to nobody the shop knows. */
 export const personOf = ({ customerEmail, person }: Pick<Order, "customerEmail" | "person">) => person || customerEmail;
+
+export const comeBackReason: Record<ComeBackReason, string> = { refused: "Refused", nobody: "Nobody there", address: "Wrong address", other: "Something else" };
+/** "Came back" says more than "Cancelled". */
+export const stateName = ({ status, cameBack }: Pick<Order, "status" | "cameBack">) => (cameBack ? "Came back" : statusName[status]);
+/** What is still to pay, after a part in advance. */
+export const toCollect = ({ totalAmount, paidSoFar }: Pick<Order, "totalAmount" | "paidSoFar">) => Math.max(0, Math.round((totalAmount - (paidSoFar ?? 0)) * 100) / 100);
 
 /** The road of an order. A cancelled one has left it. */
 export const road: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", "delivered"];
@@ -33,9 +39,10 @@ export const isMoneyMissing = (order: Pick<Order, "status" | "paymentStatus">) =
 export const nextStep = (order: Pick<Order, "status" | "paymentStatus">): NextStep | null => steps[order.status] ?? (order.status === "delivered" && isMoneyMissing(order) ? { to: "paid", button: "Money received", done: "Paid" } : null);
 
 /** Is the money there? For cash on delivery that is no question before the parcel has arrived. */
-export const paymentText = (order: Pick<Order, "status" | "paymentStatus" | "paymentMethod">): { text: string; tone: string } => {
+export const paymentText = (order: Pick<Order, "status" | "paymentStatus" | "paymentMethod" | "paidSoFar">): { text: string; tone: string } => {
   if (order.paymentStatus === "paid") return { text: "Paid", tone: "text-emerald-300" };
   if (order.paymentStatus === "refunded") return { text: "Money given back", tone: "text-zinc-400" };
+  if (order.paidSoFar) return order.status === "delivered" ? { text: "The rest is not here yet", tone: "text-amber-300" } : { text: "A part is paid", tone: order.status === "cancelled" ? "text-amber-300" : "text-sky-300" };
   if (order.status === "cancelled") return { text: "Not paid", tone: "text-zinc-400" };
   if (order.paymentStatus === "failed") return { text: "Payment failed", tone: "text-red-300" };
   if (order.paymentMethod === "cash_on_delivery") return order.status === "delivered" ? { text: "Cash not received yet", tone: "text-amber-300" } : { text: "Cash on delivery", tone: "text-zinc-400" };
