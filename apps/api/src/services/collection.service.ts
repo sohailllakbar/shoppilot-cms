@@ -23,8 +23,18 @@ const buildCollectionFilter = (query: ListCollectionsQuery): QueryFilter<Collect
   return filter;
 };
 
-const effectivePriceExpression = {
-  $ifNull: ["$discountPrice", "$price"]
+/** What shoppers pay now. */
+const effectivePriceExpression = { $ifNull: ["$discountPrice", "$price"] };
+/** The same without a running sale. A sale must not choose its products by the prices it made itself. */
+export const ownPriceExpression = { $ifNull: [{ $cond: [{ $ifNull: ["$sale.id", false] }, "$sale.discountPrice", "$discountPrice"] }, "$price"] };
+
+/** One of these words, however it was written: "eid" also finds "Eid". */
+const anyOf = (words: string[]) => ({ $in: words.map((word) => new RegExp(`^${escapeRegex(word)}$`, "i")) });
+
+type PriceExpression = typeof effectivePriceExpression | typeof ownPriceExpression;
+const priceBetween = (paid: PriceExpression, min?: number | null, max?: number | null): QueryFilter<Product>[] => {
+  const limits = [...(typeof min === "number" ? [{ $gte: [paid, min] }] : []), ...(typeof max === "number" ? [{ $lte: [paid, max] }] : [])];
+  return limits.length ? [{ $expr: { $and: limits } }] : [];
 };
 
 const ensureUniqueSlug = async (slug?: string, collectionId?: string) => {
@@ -54,7 +64,7 @@ const ensureFilterCategoriesExist = async (categoryIds?: string[]) => {
   if (categoryCount !== categoryIds.length) throw new ApiError(400, "One or more filter categories do not exist");
 };
 
-export const buildProductFilterForCollection = (collection: Collection): QueryFilter<Product> => {
+export const buildProductFilterForCollection = (collection: Collection, paid: PriceExpression = effectivePriceExpression): QueryFilter<Product> => {
   const filter: QueryFilter<Product> = { isActive: true };
 
   if (collection.sourceType === "category" && collection.linkedCategory) {
@@ -62,7 +72,7 @@ export const buildProductFilterForCollection = (collection: Collection): QueryFi
   }
 
   if (collection.sourceType === "tag" && collection.productTags.length) {
-    filter.tags = { $in: collection.productTags };
+    filter.tags = anyOf(collection.productTags);
   }
 
   if (collection.sourceType === "sale") {
@@ -82,18 +92,15 @@ export const buildProductFilterForCollection = (collection: Collection): QueryFi
   }
 
   if (collection.filterSizes.length) {
-    filter.sizes = { $in: collection.filterSizes };
+    filter.sizes = anyOf(collection.filterSizes);
   }
 
   if (collection.filterColors.length) {
-    filter.colors = { $in: collection.filterColors };
+    filter.colors = anyOf(collection.filterColors);
   }
 
-  if (collection.minPrice !== null || collection.maxPrice !== null) {
-    filter.price = {};
-    if (collection.minPrice !== null) filter.price.$gte = collection.minPrice;
-    if (collection.maxPrice !== null) filter.price.$lte = collection.maxPrice;
-  }
+  const [price] = priceBetween(paid, collection.minPrice, collection.maxPrice);
+  if (price) Object.assign(filter, price);
 
   if (collection.inStockOnly) {
     filter.stock = { $gt: 0 };
@@ -133,16 +140,7 @@ const applyRuntimeProductFilters = (filter: QueryFilter<Product>, query: GetColl
 
   andFilters.push(...factFilters(query.attribute));
 
-  if (typeof query.minPrice === "number" || typeof query.maxPrice === "number") {
-    andFilters.push({
-      $expr: {
-        $and: [
-          ...(typeof query.minPrice === "number" ? [{ $gte: [effectivePriceExpression, query.minPrice] }] : []),
-          ...(typeof query.maxPrice === "number" ? [{ $lte: [effectivePriceExpression, query.maxPrice] }] : [])
-        ]
-      }
-    });
-  }
+  andFilters.push(...priceBetween(effectivePriceExpression, query.minPrice, query.maxPrice));
 
   if (andFilters.length) {
     filter.$and = [...(Array.isArray(filter.$and) ? filter.$and : []), ...andFilters];
@@ -174,7 +172,8 @@ const productPhotoFor = async (collection: Collection) => {
   return product?.images[0] ?? "";
 };
 
-export const listCollections = async (query: ListCollectionsQuery) => {
+/** `isForStaff` adds how many products each one holds. Shoppers do not need it, so they do not wait for it. */
+export const listCollections = async (query: ListCollectionsQuery, isForStaff = false) => {
   const filter = buildCollectionFilter(query);
   const skip = (query.page - 1) * query.limit;
   const [collections, total] = await Promise.all([
@@ -182,10 +181,13 @@ export const listCollections = async (query: ListCollectionsQuery) => {
     CollectionModel.countDocuments(filter)
   ]);
 
-  const coverImages = await Promise.all(collections.map((collection) => collection.image || productPhotoFor(collection)));
+  const [coverImages, counts] = await Promise.all([
+    Promise.all(collections.map((collection) => collection.image || productPhotoFor(collection))),
+    Promise.all(isForStaff ? collections.map((collection) => ProductModel.countDocuments(buildProductFilterForCollection(collection))) : [])
+  ]);
 
   return {
-    collections: collections.map((collection, index) => ({ ...collection.toJSON(), coverImage: coverImages[index] })),
+    collections: collections.map((collection, index) => ({ ...collection.toJSON(), coverImage: coverImages[index], ...(isForStaff ? { productCount: counts[index] } : {}) })),
     pagination: {
       page: query.page,
       limit: query.limit,
@@ -215,7 +217,15 @@ export const getCollectionBySlugWithProducts = async (slug: string, query: GetCo
   const skip = (query.page - 1) * query.limit;
   const productFilter = applyRuntimeProductFilters(buildProductFilterForCollection(collection), query);
   const [products, total] = await Promise.all([
-    findProductsInOrder({ filter: productFilter, sort: query.sort, otherwise: buildProductSort(query, collection), skip, limit: query.limit }),
+    findProductsInOrder({
+      filter: productFilter,
+      sort: query.sort,
+      otherwise: buildProductSort(query, collection),
+      // Chosen by hand: in the order the owner put them, until a shopper asks for another one.
+      picked: collection.sourceType === "manual" && !/^(newest|name[-_]asc)$/.test(query.sort) ? collection.linkedProducts : undefined,
+      skip,
+      limit: query.limit
+    }),
     ProductModel.countDocuments(productFilter)
   ]);
 

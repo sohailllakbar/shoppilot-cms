@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import useSWR from "swr";
 import { apiFetch } from "../lib/api";
 import { endImpersonation, getImpersonatorSession, getStoredUser, logout } from "../lib/auth";
 import { storefrontUrl } from "../lib/storefront";
-import type { AdminNotification, NotificationListResponse } from "../notifications/types";
+import { useData } from "../lib/useData";
+import { bellPath, type AdminNotification, type NotificationListResponse } from "../notifications/types";
 import { customerAddress } from "../customers/customerText";
 import { levelName } from "../lib/levels";
 import { menuFor } from "./adminMenu";
@@ -31,16 +31,7 @@ const relativeTime = (isoDate: string) => {
  * yet. 30s keeps the badge close to live without hammering the API; a
  * dedicated real-time channel would be the natural upgrade later.
  */
-function useNotificationBellData() {
-  return useSWR<NotificationListResponse>(
-    "/api/notifications/my?limit=8",
-    async () => {
-      const response = await apiFetch<NotificationListResponse>("/api/notifications/my?limit=8");
-      return response.data as NotificationListResponse;
-    },
-    { refreshInterval: 30_000, dedupingInterval: 5_000 }
-  );
-}
+const useNotificationBellData = () => useData<NotificationListResponse>(bellPath, 30);
 
 function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);

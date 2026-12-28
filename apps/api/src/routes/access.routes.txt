@@ -143,6 +143,7 @@ GET    /api/navigation/:id                                        viewer staff m
 PATCH  /api/navigation/:id/status                                 manager owner
 GET    /api/navigation/active                                     everybody
 POST   /api/newsletter/subscribe                                  everybody
+POST   /api/newsletter/subscribers                                manager owner
 GET    /api/newsletter/subscribers                                viewer manager owner
 DELETE /api/newsletter/subscribers/:id                            manager owner
 PATCH  /api/newsletter/subscribers/:id                            manager owner

@@ -7,6 +7,7 @@ import { AuthGuard } from "../../components/AuthGuard";
 import { RowButton, Toggle } from "../../components/simpleForm";
 import { useStoreType } from "../../lib/useStoreType";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
+import { downloadCsv } from "../../lib/csv";
 import { withOwnPrices } from "../productData";
 import type { Category, CategoryListResponse, Product, ProductListResponse } from "../types";
 import { decodeFile, exampleCsv, productsToCsv, readProductFile, type FileRow } from "./productFile";
@@ -33,15 +34,6 @@ const loadCatalog = async () => {
   ]);
   // The file holds the owner's own prices, so saving it back after a sale does not make the sale permanent.
   return { products: products.map(withOwnPrices), categories };
-};
-
-const download = (name: string, text: string) => {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
 const count = (number: number, one: string, many = `${one}s`) => `${number} ${number === 1 ? one : many}`;
@@ -95,13 +87,13 @@ export default function ProductSpreadsheetPage() {
   const downloadProducts = () =>
     run("download", async () => {
       const { products, categories } = await loadCatalog();
-      download(`products-${new Date().toLocaleDateString("en-CA")}.csv`, productsToCsv(products, categories));
+      downloadCsv(`products-${new Date().toLocaleDateString("en-CA")}.csv`, productsToCsv(products, categories));
     });
 
   const downloadExample = () =>
     run("example", async () => {
       const { categories } = await loadCatalog();
-      download("products-example.csv", exampleCsv(categories.find((category) => category.isActive)?.name ?? type.categoryExamples[0] ?? "", type));
+      downloadCsv("products-example.csv", exampleCsv(categories.find((category) => category.isActive)?.name ?? type.categoryExamples[0] ?? "", type));
     });
 
   const readFile = (file: File) =>

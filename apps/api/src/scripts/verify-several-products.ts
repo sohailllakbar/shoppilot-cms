@@ -12,11 +12,11 @@ import { ProductModel } from "../models/product.model.js";
 import { SaleModel } from "../models/sale.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
-import { getCollectionBySlugWithProducts } from "../services/collection.service.js";
+import { getCollectionBySlugWithProducts, listCollections } from "../services/collection.service.js";
 import { listProducts } from "../services/product.service.js";
 import { applySales } from "../services/sale.service.js";
 import { changeSeveralProducts, deleteSeveralProducts } from "../services/severalProducts.service.js";
-import { getCollectionBySlugSchema } from "../validators/collection.validation.js";
+import { getCollectionBySlugSchema, listCollectionsSchema } from "../validators/collection.validation.js";
 import { listProductsSchema } from "../validators/product.validation.js";
 import { removeTestStore } from "./removeTestStore.js";
 
@@ -73,6 +73,12 @@ const run = async () => {
       await CollectionModel.create({ name: "Picks", slug: "picks", sourceType: "tag", productTags: ["pick"], isActive: true, ...by });
       const collection = await getCollectionBySlugWithProducts("picks", getCollectionBySlugSchema.parse({ params: { slug: "picks" }, query: { sort: "price-asc" } }).query);
       same(collection.products.map(({ name }) => name).join(), "Dress,Scarf,Bag,Coat", "a collection has the same order");
+
+      await CollectionModel.updateOne({ slug: "picks" }, { sourceType: "manual", linkedProducts: [scarf!._id, coat!._id, dress!._id, bag!._id] });
+      const picked = async (query: Record<string, string>) => (await getCollectionBySlugWithProducts("picks", getCollectionBySlugSchema.parse({ params: { slug: "picks" }, query }).query)).products.map(({ name }) => name).join();
+      same([await picked({}), await picked({ limit: "3", page: "2" }), await picked({ sort: "price-asc" })], ["Scarf,Coat,Dress,Bag", "Bag", "Dress,Scarf,Bag,Coat"], "products chosen by hand stand in the owner's order, until a shopper asks for another one");
+      const listed = async (isForStaff: boolean) => (await listCollections(listCollectionsSchema.parse({ query: {} }).query, isForStaff)).collections[0] as { productCount?: number };
+      same([(await listed(true)).productCount, (await listed(false)).productCount], [4, undefined], "only the shop's own list counts the products");
 
       same(await changeSeveralProducts({ ids: [...ids, foreign.id], change: { isActive: false } }, user.id), { changed: 4 }, "several products are hidden at once, and only this store's own");
       await changeSeveralProducts({ ids, change: { isActive: true } }, user.id);

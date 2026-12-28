@@ -135,7 +135,7 @@ Seen on 27 December with a test shop of 22 products and 43 orders.
 | [x] | **42. Products.** No photos in the list, one change at a time. | Photos in the list; price, stock and "show in store" change right there; several at once. |
 | [x] | **43. Orders.** Twelve number boxes come before the first order. | The orders come first, and the next step for each is one tap. |
 | [x] | **44. Customers.** It says 0, although 11 people bought. Guests are missing. | Everybody who bought is there, with what they bought and a WhatsApp button. |
-| [ ] | **45. Collections, messages, newsletter, notifications.** Technical words and up to ten filters. | One main job for each page. An owner without technical skills needs no help. |
+| [x] | **45. Collections, messages, newsletter, notifications.** Technical words and up to ten filters. | One main job for each page. An owner without technical skills needs no help. |
 | [ ] | **46. One design for all admin pages.** Same heading, same lists, readable on a phone, and a light version. | No page with its own style is left. |
 
 ## Phase 10: More than a big platform gives for free

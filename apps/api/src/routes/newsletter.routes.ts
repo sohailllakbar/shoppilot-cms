@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  addSubscriberController,
   deleteSubscriberController,
   getSubscriberByIdController,
   listActiveSubscribersController,
@@ -33,6 +34,7 @@ export const newsletterRoutes = Router();
 newsletterRoutes.post("/subscribe", rateLimit({ limit: 10, windowMs: 10 * 60 * 1000 }), validate(subscribeNewsletterSchema), subscribeNewsletterController);
 newsletterRoutes.patch("/unsubscribe", rateLimit({ limit: 10, windowMs: 10 * 60 * 1000 }), validate(unsubscribeNewsletterSchema), unsubscribeNewsletterController);
 newsletterRoutes.get("/subscribers/active", ...canView, validate(listActiveSubscribersSchema), listActiveSubscribersController);
+newsletterRoutes.post("/subscribers", ...canManage, validate(subscribeNewsletterSchema), addSubscriberController);
 newsletterRoutes.get("/subscribers", ...canView, validate(listSubscribersSchema), listSubscribersController);
 newsletterRoutes.get("/subscribers/:id", ...canView, validate(getSubscriberByIdSchema), getSubscriberByIdController);
 newsletterRoutes.patch("/subscribers/:id/status", ...canManage, validate(updateSubscriberStatusSchema), updateSubscriberStatusController);

@@ -23,6 +23,7 @@ export type NewsletterSubscriber = {
 
 export type SubscriberListResponse = {
   subscribers: NewsletterSubscriber[];
+  counts: Record<SubscriberStatus, number>;
   pagination: {
     page: number;
     limit: number;

@@ -27,7 +27,7 @@ export const createCollectionController: RequestHandler = async (req, res, next)
 
 export const listCollectionsController: RequestHandler = async (req, res, next) => {
   try {
-    const result = await listCollections(req.query as unknown as ListCollectionsQuery);
+    const result = await listCollections(req.query as unknown as ListCollectionsQuery, Boolean(req.authUser && req.authUser.role !== "customer"));
     sendSuccess(res, 200, "Collections fetched successfully", result);
   } catch (error) {
     next(error);

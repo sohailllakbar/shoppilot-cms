@@ -5,6 +5,7 @@ import { promisedPercent } from "@shoppilot/shared";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from "react";
 import { useAdminToast } from "../components/AdminToast";
+import { FormSection, MoreSettings, SaveBar } from "../components/formParts";
 import { PhotosField } from "../components/PhotosField";
 import { Area, Input, RowButton, Toggle } from "../components/simpleForm";
 import { ApiClientError, apiFetch, getApiErrorMessage } from "../lib/api";
@@ -131,20 +132,20 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
 
   return (
     <form onSubmit={(event) => void submit(event)} className="space-y-5">
-      <Section title="Photos">
+      <FormSection title="Photos">
         <Field name="images" problem={messageFor("images")}>
           <PhotosField label="Product photos" hint="The first photo is the one shoppers see in lists. You can choose many photos at once." value={form.images} onChange={(images) => change({ images })} />
         </Field>
-      </Section>
+      </FormSection>
 
-      <Section title="Name and price">
+      <FormSection title="Name and price">
         <Field name="name" problem={messageFor("name")}><Input label="Name" placeholder={`For example: ${type.productExample}`} value={form.name} onChange={(name) => change({ name })} /></Field>
         <Field name="category" problem={messageFor("category")}><CategoryField example={type.categoryExamples[0] ?? ""} categories={categories} value={form.category} onChange={(category) => change({ category })} onCreated={(category) => { setCategories((current) => [...(current ?? []), category]); change({ category: category._id }); }} /></Field>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field name="price" problem={messageFor("price")}><Input numeric label={`Price (${symbol})`} value={form.price} onChange={(value) => change({ price: value })} /></Field>
           <Field name="discountPrice" problem={messageFor("discountPrice")}><Input numeric label={product?.sale ? `Its own sale price (${symbol}, optional)` : `Sale price (${symbol}, optional)`} hint={product?.sale ? (form.discountPrice ? "It has this price again when the sale is over." : "Empty: after the sale it has its normal price again.") : saving ? `Shoppers pay ${formatMoney(salePrice)} and save ${saving}%.` : "Leave this empty when there is no sale."} value={form.discountPrice} onChange={(value) => change({ discountPrice: value })} /></Field>
         </div>
-      </Section>
+      </FormSection>
 
       {product?.sale ? (
         <p className="rounded-2xl border border-sky-900/60 bg-sky-950/40 px-4 py-3 text-sm leading-6 text-sky-200">
@@ -153,64 +154,43 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
         </p>
       ) : null}
 
-      <Section title={choicesTitle(type)} text="Tap what you sell. Leave this empty if there is only one kind.">
+      <FormSection title={choicesTitle(type)} text="Tap what you sell. Leave this empty if there is only one kind.">
         <Field name="options" problem={messageFor("options")}><OptionsSection type={type} form={form} onChange={change} /></Field>
         {usesRows(form) ? null : <Field name="stock" problem={messageFor("stock")}><Input numeric label="How many do you have?" placeholder="0" value={form.stock} onChange={(stock) => change({ stock })} /></Field>}
-      </Section>
+      </FormSection>
 
-      <Section title="Description">
+      <FormSection title="Description">
         <div><RowButton disabled={isWriting} onClick={() => void writeText()}>{isWriting ? "Writing…" : "Write it for me (AI)"}</RowButton></div>
         <Area label="In short" hint="One or two sentences, shown next to the price." value={form.shortDescription} onChange={(shortDescription) => change({ shortDescription })} />
         <Area label="Everything about it" value={form.description} onChange={(description) => change({ description })} />
-      </Section>
+      </FormSection>
 
-      <Section title="What shoppers ask" text="Your answers stand on the product page, and shoppers can filter by most of them. Skip what does not fit: it stays hidden.">
+      <FormSection title="What shoppers ask" text="Your answers stand on the product page, and shoppers can filter by most of them. Skip what does not fit: it stays hidden.">
         <DetailsSection facts={type.facts} attributes={form.attributes} onChange={(attributes) => change({ attributes })} />
-      </Section>
+      </FormSection>
 
-      <Section title="More for its page" text="Only if it helps to sell this product. Most products do not need these.">
+      <FormSection title="More for its page" text="Only if it helps to sell this product. Most products do not need these.">
         <Field name="extras" problem={messageFor("extras")}><ExtrasSection type={type} form={form} onChange={change} /></Field>
-      </Section>
+      </FormSection>
 
-      <details className="group rounded-3xl border border-zinc-800 bg-zinc-950">
-        <summary className="flex min-h-14 cursor-pointer items-center px-4 text-lg font-semibold text-white sm:px-6">More settings<span className="ml-3 text-sm font-normal text-zinc-400">You can leave these alone</span></summary>
-        <div className="grid gap-5 px-4 pb-6 sm:px-6 md:grid-cols-2">
+      <MoreSettings>
           <Input label="Label on the photo" hint={isLabelTrue ? undefined : `This says ${labelPercent}%, but this product is ${saving ? `only ${saving}% cheaper` : "not reduced"}. The real discount shows on the photo by itself, so you can leave this empty.`} placeholder="For example: New" value={form.saleLabel} onChange={(saleLabel) => change({ saleLabel })} />
           <Input label="Search words" hint="Words shoppers may search for, with commas between them." placeholder="eid, wedding, summer" value={form.tags} onChange={(tags) => change({ tags })} />
           <Input label="Product code (SKU)" hint={product ? undefined : "Leave this empty and a code is made for you."} value={form.sku} onChange={(sku) => change({ sku })} />
           <Input label="Web address" hint={product ? "If you change this, links you shared before stop working." : `Leave this empty for: /products/${form.name.trim() ? newSlug(form.name) : "name-of-the-product"}`} value={form.slug} onChange={(slug) => change({ slug: slug.endsWith("-") ? `${slugify(slug)}-` : slugify(slug) })} />
           <Input label="Title on Google" hint="Leave this empty to use the name." value={form.metaTitle} onChange={(metaTitle) => change({ metaTitle })} />
           <Input label="Text on Google" hint="Leave this empty to use the short description." value={form.metaDescription} onChange={(metaDescription) => change({ metaDescription })} />
-        </div>
-      </details>
+      </MoreSettings>
 
-      <Section title="In your store">
+      <FormSection title="In your store">
         <Toggle label="Show this product in the store" checked={form.isActive} onChange={(isActive) => change({ isActive })} />
         <Toggle label="Show it with the featured products" checked={form.isFeatured} onChange={(isFeatured) => change({ isFeatured })} />
-      </Section>
+      </FormSection>
 
-      {/* Fixed, not sticky: the page frame hides its overflow. The left edge leaves room for the menu. */}
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-800 bg-zinc-950/95 py-3 backdrop-blur lg:left-[304px]">
-        <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          {error || problem ? <p role="alert" className="mb-3 text-sm font-semibold text-red-300">{error || problem?.message}</p> : null}
-          <div className="flex flex-wrap items-center gap-3">
-            <button type="submit" disabled={isSaving} className="min-h-12 flex-1 rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400 sm:flex-none">{isSaving ? "Saving…" : product ? "Save changes" : "Add product"}</button>
-            {product ? null : <button type="submit" value="another" disabled={isSaving} className="min-h-12 flex-1 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 disabled:opacity-50 sm:flex-none">Add and start another</button>}
-            {product && isDirty ? <span className="text-sm text-amber-300">Not saved yet</span> : null}
-          </div>
-        </div>
-      </div>
+      <SaveBar label={product ? "Save" : "Add product"} isSaving={isSaving} error={error || problem?.message} isDirty={Boolean(product) && isDirty}>
+        {product ? null : <button type="submit" value="another" disabled={isSaving} className="min-h-12 flex-1 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 disabled:opacity-50 sm:flex-none">Add and start another</button>}
+      </SaveBar>
     </form>
-  );
-}
-
-function Section({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
-  return (
-    <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 sm:p-6">
-      <h2 className="font-admin-heading text-lg font-semibold text-white">{title}</h2>
-      {text ? <p className="mt-1 text-sm leading-6 text-zinc-400">{text}</p> : null}
-      <div className="mt-5 space-y-5">{children}</div>
-    </section>
   );
 }
 

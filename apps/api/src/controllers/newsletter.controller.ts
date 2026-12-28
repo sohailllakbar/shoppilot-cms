@@ -54,6 +54,17 @@ export const subscribeNewsletterController: RequestHandler = async (req, res, ne
   }
 };
 
+/** Somebody of the shop adds a person who said yes on the phone or in the shop. The address of a helper's computer is not theirs. */
+export const addSubscriberController: RequestHandler = async (req, res, next) => {
+  try {
+    const subscriber = await subscribeNewsletter({ ...req.body, source: "admin" }, {});
+
+    sendSuccess(res, 201, "Subscriber added successfully", { subscriber });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const listSubscribersController: RequestHandler = async (req, res, next) => {
   try {
     const result = await listSubscribers(req.query as unknown as ListSubscribersQuery);

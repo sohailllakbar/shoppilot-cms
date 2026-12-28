@@ -128,6 +128,12 @@ const run = async () => {
       await admin("PATCH", `/api/collections/${collection.id}`, { linkedProducts: [gown!.id] });
       same(inOrder(await shopPrices()), { dress: [null, null, null], gown: 5000, bag: 1450 }, "a product taken out of the collection leaves the sale");
 
+      // A collection by price. The sale makes the bag cheaper than the collection allows, and it must stay in.
+      await CollectionModel.updateOne({ _id: collection._id }, { sourceType: "latest", linkedProducts: [], minPrice: 1400, maxPrice: 1500 });
+      await applySales();
+      await applySales();
+      same(inOrder(await shopPrices()), { dress: [null, null, null], gown: 5000, bag: 1050 }, "a collection by price goes by the owner's own prices, so its products stay in the sale");
+
       // By the dates. The clock of any running API may do this first, which is fine.
       await admin("PATCH", `/api/sales/${sale._id}`, { scope: "all", startDate: new Date(Date.now() + 3 * dayMs).toISOString().slice(0, 10), endDate: new Date(Date.now() + 5 * dayMs).toISOString().slice(0, 10) });
       same((await shopPrices()).bag, 1450, "a sale of next week has not started");

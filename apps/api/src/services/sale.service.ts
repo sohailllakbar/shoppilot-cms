@@ -11,7 +11,7 @@ import { logger } from "../utils/logger.js";
 import { biggestDiscount } from "../utils/offers.js";
 import { ownPrices, reducedPrice, salePriceChanges, type PricedProduct, type RunningSale } from "../utils/salePrices.js";
 import type { CreateSaleInput, SalePreviewInput, UpdateSaleInput } from "../validations/sale.validation.js";
-import { buildProductFilterForCollection } from "./collection.service.js";
+import { buildProductFilterForCollection, ownPriceExpression } from "./collection.service.js";
 import { withStoreDays } from "./storeDays.service.js";
 
 const maxTries = 5;
@@ -33,7 +33,7 @@ const readSaleProducts = async ({ scope, target }: Target): Promise<QueryFilter<
   const collection = await CollectionModel.findById(target);
   // A list of what is on sale cannot say what goes on sale.
   if (!collection || collection.sourceType === "sale") return null;
-  const { isActive: _isActive, stock: _stock, ...filter } = buildProductFilterForCollection(collection);
+  const { isActive: _isActive, stock: _stock, ...filter } = buildProductFilterForCollection(collection, ownPriceExpression);
   return filter;
 };
 

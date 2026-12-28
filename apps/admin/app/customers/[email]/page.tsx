@@ -80,7 +80,7 @@ function CustomerDetail() {
               ) : null}
               {answer.messages.length ? (
                 <Panel title="Messages" link={["All messages", "/contact"]}>
-                  <ul className="divide-y divide-zinc-800">{answer.messages.map((each) => <ListRow key={each._id} title={each.subject} text={<>{each.message}<span className="block text-zinc-500">{when(each.createdAt)}</span></>} end={null} />)}</ul>
+                  <ul className="divide-y divide-zinc-800">{answer.messages.map((each) => <ListRow key={each._id} href={`/contact/${each._id}`} title={each.subject} text={<>{each.message}<span className="block text-zinc-500">{when(each.createdAt)}</span></>} end={null} />)}</ul>
                 </Panel>
               ) : null}
               {answer.reviews.length ? (

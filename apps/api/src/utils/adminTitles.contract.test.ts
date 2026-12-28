@@ -12,7 +12,7 @@ it.each(links.filter(([, href]) => href !== "/dashboard"))('the page behind "%s"
   const folder = join(app, href);
   const code = readdirSync(folder).filter((file) => file.endsWith(".tsx")).map((file) => readFileSync(join(folder, file), "utf8")).join("\n");
   const name = label.replace(/[().]/g, "\\$&");
-  expect(code).toMatch(new RegExp(`<h1[^>]*>\\s*${name}\\s*</h1>|<PageHead title="${name}"`));
+  expect(code).toMatch(new RegExp(`<h1[^>]*>\\s*${name}\\s*</h1>|<PageHead\\s+title="${name}"`));
 });
 
 it("finds the whole menu", () => expect(links.length).toBeGreaterThan(25));

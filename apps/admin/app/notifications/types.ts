@@ -1,3 +1,6 @@
+/** What the bell at the top reads. */
+export const bellPath = "/api/notifications/my?limit=8";
+
 export type NotificationType = "info" | "success" | "warning" | "error" | "system";
 export type NotificationCategory = "order" | "payment" | "product" | "stock" | "review" | "contact" | "newsletter" | "coupon" | "banner" | "page" | "settings" | "user" | "system" | "other";
 export type NotificationPriority = "low" | "normal" | "high" | "urgent";

@@ -2,6 +2,7 @@ import type { QueryFilter, SortOrder } from "mongoose";
 import { ContactMessageModel, type ContactMessage } from "../models/contactMessage.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { logger } from "../utils/logger.js";
+import { phonePattern } from "../utils/phone-search.js";
 import { createSystemNotification } from "./notification.service.js";
 import type {
   AssignContactMessageInput,
@@ -35,22 +36,16 @@ const buildSearchFilter = (search?: string) => {
   }
 
   const searchPattern = new RegExp(escapeRegex(search), "i");
+  const phone = phonePattern(search);
 
-  return {
-    $or: [
-      { name: searchPattern },
-      { email: searchPattern },
-      { phone: searchPattern },
-      { subject: searchPattern },
-      { message: searchPattern },
-      { type: searchPattern },
-      { category: searchPattern },
-      { status: searchPattern },
-      { priority: searchPattern },
-      { adminNotes: searchPattern },
-      { responseMessage: searchPattern }
-    ]
-  };
+  return { $or: [...["name", "email", "subject", "message", "adminNotes"].map((field) => ({ [field]: searchPattern })), { phone: phone ?? searchPattern }] };
+};
+
+/** What an owner asks: what do I still have to answer? */
+const folders: Record<NonNullable<ListContactMessagesQuery["folder"]>, ContactMessage["status"][]> = {
+  open: ["new", "read", "in_progress"],
+  answered: ["replied", "resolved", "closed"],
+  spam: ["spam"]
 };
 
 const buildContactMessageFilter = (query: ListContactMessagesQuery): QueryFilter<ContactMessage> => {
@@ -60,6 +55,8 @@ const buildContactMessageFilter = (query: ListContactMessagesQuery): QueryFilter
 
   if (query.status) {
     filter.status = query.status;
+  } else if (query.folder) {
+    filter.status = { $in: folders[query.folder] };
   } else {
     filter.status = { $ne: "spam" };
   }
@@ -105,14 +102,15 @@ const buildContactMessageSort = (query: ListContactMessagesQuery): Record<string
 };
 
 const getContactMessagesSummary = async () => {
-  const [total, newCount, readCount, inProgress, resolved, urgent, unread] = await Promise.all([
+  const [total, newCount, readCount, inProgress, resolved, urgent, unread, open, answered, spam] = await Promise.all([
     ContactMessageModel.countDocuments(),
     ContactMessageModel.countDocuments({ status: "new" }),
     ContactMessageModel.countDocuments({ status: "read" }),
     ContactMessageModel.countDocuments({ status: "in_progress" }),
     ContactMessageModel.countDocuments({ status: "resolved" }),
     ContactMessageModel.countDocuments({ priority: "urgent" }),
-    ContactMessageModel.countDocuments({ isRead: false })
+    ContactMessageModel.countDocuments({ isRead: false, status: { $ne: "spam" } }),
+    ...[folders.open, folders.answered, folders.spam].map((statuses) => ContactMessageModel.countDocuments({ status: { $in: statuses } }))
   ]);
 
   return {
@@ -122,7 +120,10 @@ const getContactMessagesSummary = async () => {
     inProgress,
     resolved,
     urgent,
-    unread
+    unread,
+    open,
+    answered,
+    spam
   };
 };
 
@@ -176,11 +177,11 @@ export const createContactMessage = async (input: CreateContactMessageInput, met
   // Side effect of a committed message, not a precondition for one.
   try {
     await createSystemNotification({
-      title: "New contact message",
-      message: `${input.name} sent a message: "${input.subject}"`,
+      title: "New message",
+      message: `${input.name}: "${input.subject}"`,
       category: "contact",
       type: "info",
-      actionUrl: `/contact`,
+      actionUrl: `/contact/${message.id}`,
       actionLabel: "View message",
       entityType: "contact_message",
       entityId: message.id

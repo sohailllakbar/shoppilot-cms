@@ -159,12 +159,15 @@ The hero has a draft. What you change is only for you until you publish it. The 
 
 ## Sell more
 
+- **Collections** (**Products → Collections**): a page of its own for some of your products, such as *Eid gifts*. Give it a name and say what is in it. You choose the products yourself and put them in order, or it fills itself: a category, the newest, or everything on sale. Then put it in your menu, so people find it.
 - **Sales** (**Products → Sales**): make everything, one category or one collection cheaper, for example 20% until Sunday. You see the new prices before you start. When it is over, the old prices come back by themselves. Shoppers see "20% off" on the photo and the last day next to the price.
 - **Coupons** (**Products → Coupons**): for example EID10. Always set a last day.
 - **Announcement bar** (**Your website → Announcement bar**): the thin line at the very top. One short message is best. If a message opens a page that your store does not have, you see a yellow note there. Press **Choose a page** to fix it.
 - **Waiting for stock** (**Customers → Waiting for stock**): people who want something that was sold out. When it is back, one press writes to them on WhatsApp. These people want to buy, so do this first.
 - **Reviews** (**Customers → Reviews**): read them and press **Show in store**. A few honest ones with a photo sell more than ten perfect ones.
-- **Messages** (**Customers → Messages**): answer on the same day.
+- **Messages** (**Customers → Messages**): answer on the same day. Open a message and press **Answer on WhatsApp**. Then press **I have answered**, and it leaves your list. On your dashboard you see how many people still wait.
+- **Newsletter list** (**Customers → Newsletter list**): people who want your news. Press **Download the list**, and send your news with a mail program. If somebody asks you to stop, press **Take off**.
+- **The bell** at the top tells you about new orders, messages and reviews. Click on one, and you are in the right place.
 
 ## Holidays
 

@@ -74,7 +74,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
   const confirmed = summary?.confirmedOrders ?? 0;
   const processing = summary?.processingOrders ?? 0;
   const unpaid = summary?.deliveredUnpaidOrders ?? 0;
-  const unread = messages.data?.summary.unread ?? 0;
+  const toAnswer = messages.data?.summary.open ?? 0;
   const waiting = reviews.data?.summary.pending ?? 0;
   const soldOut = products.data?.outOfStockProducts ?? 0;
   const tasks: Task[] = [
@@ -82,7 +82,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
     { count: confirmed, text: countOf(confirmed, "order to pack", "orders to pack"), hint: "Confirmed and waiting for you.", href: "/orders?status=confirmed" },
     { count: processing, text: countOf(processing, "order to send", "orders to send"), hint: "Give it to the courier.", href: "/orders?status=processing" },
     { count: unpaid, text: countOf(unpaid, "delivered order not marked as paid", "delivered orders not marked as paid"), hint: `Did you receive ${formatMoney(summary?.deliveredUnpaidValue)}?`, href: "/orders?status=delivered&payment=outstanding" },
-    { count: unread, text: countOf(unread, "message to read", "messages to read"), hint: "Customers wait for your answer.", href: "/contact" },
+    { count: toAnswer, text: countOf(toAnswer, "message to answer", "messages to answer"), hint: "Customers wait for your answer.", href: "/contact" },
     { count: waiting, text: countOf(waiting, "review to check", "reviews to check"), hint: "Show it in your store or hide it.", href: "/reviews?status=pending" },
     { count: soldOut, text: countOf(soldOut, "product is sold out", "products are sold out"), hint: "Add stock, so customers can buy again.", href: "/inventory?show=out" }
   ].filter((task) => task.count > 0);

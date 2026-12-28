@@ -43,7 +43,8 @@ export const listSubscribersSchema = z.object({
 
 export const listActiveSubscribersSchema = z.object({
   query: z.object({
-    limit: z.coerce.number().int().positive().max(100).default(20),
+    // The whole list at once: the owner takes it to the program that sends the emails.
+    limit: z.coerce.number().int().positive().max(10_000).default(20),
     source: z.enum(subscriberSources).optional(),
     search: z.string().trim().optional()
   })
