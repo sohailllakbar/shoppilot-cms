@@ -26,7 +26,7 @@ type FirstPage = {
 };
 
 /** Pages about the shopper's own things: only what is around them can be known before. */
-const ownPages: Record<string, string> = { account: "account/Page", cart: "cart/Page", checkout: "checkout/Page", contact: "contact/Page", "track-order": "track-order/Page", wishlist: "wishlist/Page" };
+const ownPages: Record<string, string> = { account: "account/Page", cart: "cart/Page", checkout: "checkout/Page", contact: "contact/Page", "gift-card": "gift-card/Page", "track-order": "track-order/Page", wishlist: "wishlist/Page" };
 
 /** The other collections, one tap away from the one that is open. */
 export const collectionLinksPath = "/api/collections?page=1&limit=20&isActive=true";

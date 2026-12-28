@@ -20,6 +20,7 @@ const storePages: Array<[linkValue: string, label: string]> = [
   ["/contact", "Contact"],
   ["/delivery", "Delivery: prices and how to pay"],
   ["/track-order", "Track your order"],
+  ["/gift-card", "Gift card: what is left"],
   ["/account", "Account"],
   ["/wishlist", "Wishlist"],
   ["/cart", "Shopping bag"]

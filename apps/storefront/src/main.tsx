@@ -3,6 +3,7 @@ import { StrictMode, useEffect } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router-dom";
 import { applyLook } from "./lib/look";
+import { takeCardFromAddress } from "./lib/giftCard";
 import { appReadyEvent, readFirstAnswers, readFirstWords } from "./lib/firstAnswers";
 import { loadWords, readPageLanguage, setPageLanguage } from "./lib/language";
 import { forgetAnswers, loadSiteSettings, type SiteSettings } from "./lib/storefront";
@@ -57,6 +58,7 @@ const start = async () => {
   // Loads the settings right away, so a closed store shows its message instead of flashing the shop first.
   applyLook();
   const { prefix } = await startLanguage();
+  takeCardFromAddress();
   const router = createBrowserRouter(routes, prefix ? { basename: prefix } : undefined);
   const app = (
     <StrictMode>

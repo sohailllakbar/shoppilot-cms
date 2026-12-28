@@ -194,6 +194,8 @@ export type SiteSettings = {
   secondLanguage?: string;
   taxEnabled?: boolean;
   guestCheckoutEnabled?: boolean;
+  /** The shop has given out gift cards, so the checkout asks for them too. */
+  hasGiftCards?: boolean;
   returnDays?: number;
   cashOnDeliveryEnabled?: boolean;
   bankTransferEnabled?: boolean;

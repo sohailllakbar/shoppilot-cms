@@ -54,7 +54,7 @@ type OrderItem = {
 type CustomerOrder = {
   _id: string;
   status: "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled";
-  paymentMethod: "cash_on_delivery" | "bank_transfer" | "card" | "cash";
+  paymentMethod: "cash_on_delivery" | "bank_transfer" | "card" | "cash" | "store_credit";
   paymentStatus: "unpaid" | "paid" | "failed" | "refunded";
   totalAmount: number;
   /** What was paid in advance. */
@@ -94,7 +94,8 @@ const paymentLabels: Record<CustomerOrder["paymentMethod"], string> = {
   cash_on_delivery: "Cash on delivery",
   bank_transfer: "Bank transfer",
   card: "Card",
-  cash: "Cash"
+  cash: "Cash",
+  store_credit: "Gift card"
 };
 
 const orderDay = (value?: string | null) => (value ? formatDate(value, { day: "2-digit", month: "short", year: "numeric" }) : t("Not recorded"));

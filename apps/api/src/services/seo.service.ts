@@ -53,6 +53,7 @@ const privatePages: Record<string, string> = {
   "/account": "Your account",
   "/wishlist": "Wishlist",
   "/track-order": "Track your order",
+  "/gift-card": "Your gift card",
   "/forgot-password": "Forgot password",
   "/reset-password": "Choose a new password",
   "/order-success": "Order confirmed",

@@ -22,6 +22,7 @@ const builtInPages: Option[] = [
   { value: "/contact", label: "Contact" },
   { value: "/delivery", label: "Delivery: prices and how to pay" },
   { value: "/track-order", label: "Track your order" },
+  { value: "/gift-card", label: "Gift card: what is left" },
   { value: "/cart", label: "Cart" },
   { value: "/wishlist", label: "Wishlist" },
   { value: "/account", label: "Account" }

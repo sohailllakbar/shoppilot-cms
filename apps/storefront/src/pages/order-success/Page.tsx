@@ -1,4 +1,4 @@
-import { type DiscountLine, discountLinesOf, ltr, type SaysPaid, t } from "@shoppilot/shared";
+import { cardsOnOrder, type DiscountLine, discountLinesOf, ltr, type OrderCredit, type SaysPaid, t } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { LineIcon, type LineIconName } from "../../components/LineIcon";
@@ -26,6 +26,9 @@ type OrderSnapshot = {
   /** Missing on orders saved in the browser before taxes were shown. */
   taxLines?: Array<{ label: string; amount: number; included: boolean }>;
   paymentMethod: string;
+  /** What gift cards have paid already. */
+  paidSoFar?: number;
+  credits?: OrderCredit[];
   /** Kept here too, so the page still knows it after a reload. */
   saysPaid?: SaysPaid;
 };
@@ -53,13 +56,15 @@ export default function OrderSuccessPage() {
   };
 
   const number = order ? `ORD-${order._id.slice(-6).toUpperCase()}` : "";
-  const isTransfer = order?.paymentMethod === "bank_transfer";
+  const left = order ? Math.max(0, Math.round((order.totalAmount - (order.paidSoFar ?? 0)) * 100) / 100) : 0;
+  const isTransfer = order?.paymentMethod === "bank_transfer" && left > 0;
+  const cards = cardsOnOrder(order?.credits);
   const steps: Step[] = order
     ? [
         ...(isTransfer ? [{ icon: "bank", title: t("You send the money"), text: t("Then tell us the number of the transfer, right above this list.") } as const] : []),
         { icon: "check", title: t("We get your order ready"), text: t("If something is not clear, we call {customerPhone}.", { customerPhone: order.customerPhone }) },
         { icon: "truck", title: t("It comes to you"), text: [order.shippingAddress, order.deliveryNote ? t("Note: {note}", { note: order.deliveryNote }) : ""].filter(Boolean).join("\n") },
-        ...(order.paymentMethod === "cash_on_delivery" ? [{ icon: "cash", title: t("You pay the courier"), text: t("{amount} in cash, when it arrives.", { amount: formatMoney(order.totalAmount) }) } as const] : [])
+        ...(order.paymentMethod === "cash_on_delivery" ? [{ icon: "cash", title: t("You pay the courier"), text: t("{amount} in cash, when it arrives.", { amount: formatMoney(left) }) } as const] : [])
       ]
     : [];
 
@@ -72,7 +77,7 @@ export default function OrderSuccessPage() {
           {t("Your order is in.")}{order ? <> <Say text="Its number is {number}. Keep it, so you can always see where your order is." parts={{ number: <strong className="whitespace-nowrap font-medium text-slate-950">{number}</strong> }} /></> : null}
         </p>
 
-        {order && isTransfer ? <div className="mt-7"><PayNow orderNumber={number} phone={order.customerPhone} amount={order.totalAmount} saysPaid={order.saysPaid} onSaid={rememberPaid} /></div> : null}
+        {order && isTransfer ? <div className="mt-7"><PayNow orderNumber={number} phone={order.customerPhone} amount={left} saysPaid={order.saysPaid} onSaid={rememberPaid} /></div> : null}
 
         {steps.length ? (
           <>
@@ -113,9 +118,11 @@ export default function OrderSuccessPage() {
             <Amount label={t("Delivery")} value={order.deliveryFee ? formatMoney(order.deliveryFee) : t("Free")} />
             {order.taxLines?.map((line, index) => <Amount key={index} label={line.included ? t("Includes {label}", { label: line.label }) : line.label} value={formatMoney(line.amount)} />)}
             <Amount label={t("Payment")} value={t(paymentLabels[order.paymentMethod] ?? order.paymentMethod)} />
+            {cards.length ? <Amount label={t("Total")} value={formatMoney(order.totalAmount)} /> : null}
+            {cards.map(({ card, end, amount }) => <Amount key={card} label={t("Gift card …{end}", { end })} value={ltr(`-${formatMoney(amount)}`)} />)}
             <div className="flex items-baseline justify-between gap-4 pt-2">
-              <dt className="heading text-lg">{t("Total")}</dt>
-              <dd className="heading text-xl">{formatMoney(order.totalAmount)}</dd>
+              <dt className="heading text-lg">{cards.length ? t("Left to pay") : t("Total")}</dt>
+              <dd className="heading text-xl">{formatMoney(left)}</dd>
             </div>
           </dl>
         </aside>
@@ -124,7 +131,7 @@ export default function OrderSuccessPage() {
   );
 }
 
-const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card", cash: "Cash" };
+const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card", cash: "Cash", store_credit: "Gift card" };
 
 function Amount({ label, value }: { label: string; value: string }) {
   return (

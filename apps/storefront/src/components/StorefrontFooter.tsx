@@ -8,6 +8,7 @@ import { navHref, useNavigationLinks } from "../lib/navigation";
 import { logoSource } from "./StorePhoto";
 
 type FooterSettings = {
+  hasGiftCards?: boolean;
   storeName: string;
   storeTagline: string;
   storeDescription: string;
@@ -122,7 +123,8 @@ export function StorefrontFooter() {
   const shopLinks: FooterLink[] = [{ label: t("All products"), href: "/products" }, ...categories];
   // A link the owner made replaces the standard one to the same page.
   const isNotOwn = (link: FooterLink) => !ownLinks.some((own) => own.href === link.href);
-  const informationLinks = [...helpLinks.filter(isNotOwn), ...ownLinks, ...policyLinks.filter(isNotOwn)];
+  const giftCardLink = loadedSettings?.hasGiftCards ? [{ label: "Gift card: what is left", href: "/gift-card" }] : [];
+  const informationLinks = [...[...helpLinks, ...giftCardLink].filter(isNotOwn), ...ownLinks, ...policyLinks.filter(isNotOwn)];
   // The home page has its own newsletter section, so the footer does not repeat it there.
   const showSignup = pathname !== "/";
 

@@ -1,4 +1,4 @@
-import { type PayToAccount, returnsSummary, t } from "@shoppilot/shared";
+import { isGiftCode, type PayToAccount, returnsSummary, t } from "@shoppilot/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { notifyCartUpdated } from "../../lib/bagEvents";
@@ -8,12 +8,13 @@ import { OrderItems } from "../../components/OrderItems";
 import { CheckoutPaused } from "../../components/StoreClosed";
 import { Notice, TextField } from "../../components/TextField";
 import { forgetShopper, getShopperToken, isExpiredShopper } from "../../lib/bag";
+import { keepCard, keptCard } from "../../lib/giftCard";
 import { formatMoney, getCustomerToken, paymentOptions, requestStorefrontApi, setStorefrontStorageItem, StorefrontApiError, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
 import { trackMoment } from "../../lib/tracking";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { emptyDetails, finishDetails, keepTyped, readDetails } from "./details";
 import { Gift, giftOf, type GiftSettings } from "./Gift";
-import { DiscountCode, EditBagLink, SummaryTotals, type CheckoutItem, type CheckoutSummary } from "./OrderSummary";
+import { Codes, EditBagLink, leftToPay, SummaryTotals, type CheckoutItem, type CheckoutSummary } from "./OrderSummary";
 
 type CheckoutOrder = {
   _id: string;
@@ -34,6 +35,7 @@ type CheckoutOrder = {
 type CheckoutSettings = GiftSettings & {
   /** The shop may write once about a bag that was left here. */
   bagRemindersEnabled?: boolean;
+  hasGiftCards?: boolean;
   cashOnDeliveryEnabled?: boolean;
   bankTransferEnabled?: boolean;
   bankTransferDetails?: string;
@@ -56,6 +58,17 @@ const emptySummary: CheckoutSummary = {
 const contactOf = ({ customerEmail, customerPhone }: { customerEmail: string; customerPhone: string }) =>
   /^\S+@\S+\.\S+$/.test(customerEmail.trim()) && customerPhone.replace(/\D/g, "").length >= 7 ? { customerEmail: customerEmail.trim(), customerPhone: customerPhone.trim() } : {};
 
+type UsedCodes = { coupon: string; cards: string[] };
+const noCodes: UsedCodes = { coupon: "", cards: [] };
+
+/** One box takes discount codes and gift cards: a second discount code replaces the first, a second card comes on top. */
+const withCode = (codes: UsedCodes, typed: string): UsedCodes => {
+  const code = typed.trim().toUpperCase();
+  if (!code) return codes;
+  return isGiftCode(code) ? { ...codes, cards: [...codes.cards.filter((card) => card !== code), code] } : { ...codes, coupon: code };
+};
+const sentCodes = ({ coupon, cards }: UsedCodes) => ({ couponCode: coupon || undefined, giftCodes: cards.length ? cards : undefined });
+
 const trackedLines = (items: Array<{ product: string; name: string; price: number; quantity: number }>) => items.map(({ product, name, price, quantity }) => ({ id: product, name, price, quantity }));
 
 export default function CheckoutPage() {
@@ -68,8 +81,8 @@ export default function CheckoutPage() {
   // Until the first answer nothing is known about the bag, so the page may not call it empty or show Rs 0.
   const [hasSummary, setHasSummary] = useState(false);
   const [settings, setSettings] = useState<CheckoutSettings | null>(null);
-  const [couponCode, setCouponCode] = useState("");
-  const [couponProblem, setCouponProblem] = useState("");
+  const [typedCode, setTypedCode] = useState("");
+  const [codeProblem, setCodeProblem] = useState("");
   const [form, setForm] = useState({ ...emptyDetails, paymentMethod: "cash_on_delivery" });
   const [remember, setRemember] = useState(false);
   const [showNote, setShowNote] = useState(false);
@@ -82,26 +95,29 @@ export default function CheckoutPage() {
   const methods = paymentOptions(settings).filter((method) => method.value !== "cash_on_delivery" || summary.delivery.cashOnDelivery);
   const paymentMethod = methods.some((method) => method.value === form.paymentMethod) ? form.paymentMethod : methods[0]?.value ?? "";
 
+  /** Gift cards pay for all of it. */
+  const isCovered = Boolean(summary.credits?.length) && leftToPay(summary) === 0;
+
   const latestRequest = useRef(0);
   const hasReportedStart = useRef(false);
-  // The code in the total on screen, and the one the shopper asked for last. The city's total may be
-  // asked for while the code is still on its way, so it has to carry the same code.
-  const appliedCoupon = useRef("");
-  const wantedCoupon = useRef("");
-  const refusedCoupon = useRef("");
+  // The codes in the total on screen, and the ones the shopper asked for last. The city's total may be
+  // asked for while a code is still on its way, so it has to carry the same codes.
+  const appliedCodes = useRef(noCodes);
+  const wantedCodes = useRef(noCodes);
+  const refusedCode = useRef("");
 
-  const loadSummary = async (authToken: string, typedCoupon = wantedCoupon.current) => {
+  /** Says whether the total on screen now has these codes in it. */
+  const loadSummary = async (authToken: string, codes = wantedCodes.current): Promise<boolean> => {
     const request = ++latestRequest.current;
-    const coupon = typedCoupon.trim().toUpperCase();
-    wantedCoupon.current = coupon;
+    wantedCodes.current = codes;
     setIsLoading(true);
     setError("");
-    setCouponProblem("");
+    setCodeProblem("");
     try {
       const response = await requestStorefrontApi<CheckoutSummary>("/api/checkout/summary", {
         method: "POST",
         body: JSON.stringify({
-          couponCode: coupon || undefined,
+          ...sentCodes(codes),
           gift: giftOf(form, settings),
           ...contactOf(form),
           city: form.city.trim() || undefined,
@@ -109,31 +125,34 @@ export default function CheckoutPage() {
         })
       }, authToken);
       // A slow answer for the previous city must not replace the newer one.
-      if (request !== latestRequest.current) return;
+      if (request !== latestRequest.current) return false;
       setSummary(response.data ?? emptySummary);
       setHasSummary(Boolean(response.data));
       if (response.data && !hasReportedStart.current) {
         hasReportedStart.current = true;
         trackMoment({ kind: "checkout", lines: trackedLines(response.data.items) });
       }
-      appliedCoupon.current = coupon;
+      appliedCodes.current = { coupon: codes.coupon, cards: response.data?.credits?.map(({ code }) => code) ?? [] };
+      wantedCodes.current = appliedCodes.current;
+      return true;
     } catch (summaryError) {
-      if (request !== latestRequest.current) return;
+      if (request !== latestRequest.current) return false;
       if (isExpiredShopper(summaryError)) {
         forgetShopper();
         setToken("");
-        return;
-      }
-      if (coupon !== appliedCoupon.current) {
-        // The code was refused, not the bag: the city and payment still need their total.
-        if (summaryError instanceof StorefrontApiError && summaryError.status < 500) refusedCoupon.current = coupon;
-        await loadSummary(authToken, appliedCoupon.current);
-        if (request + 1 !== latestRequest.current) return;
+        return false;
       }
       const reason = summaryError instanceof Error ? summaryError.message : t("We could not work out the total. Please try again.");
-      if (coupon !== appliedCoupon.current) setCouponProblem(reason);
+      const applied = appliedCodes.current;
+      const isRefused = summaryError instanceof StorefrontApiError && summaryError.status > 0 && summaryError.status < 500;
+      // A new code was refused and not the bag, or a gift card has paid for something else meanwhile. The city and payment still need their total.
+      const others = JSON.stringify(codes) !== JSON.stringify(applied) ? applied : isRefused && codes.cards.length ? { ...codes, cards: [] } : null;
+      const isFine = others ? await loadSummary(authToken, others) : false;
+      if (request + (others ? 1 : 0) !== latestRequest.current) return false;
+      if (isFine) setCodeProblem(reason);
       else setError(reason);
-      // Whatever was already shown stays: a rejected coupon or a dropped connection must not make the bag look empty.
+      // Whatever was already shown stays: a rejected code or a dropped connection must not make the bag look empty.
+      return false;
     } finally {
       if (request === latestRequest.current) setIsLoading(false);
     }
@@ -166,7 +185,8 @@ export default function CheckoutPage() {
     setForm((current) => ({ ...current, ...details }));
     setRemember(isRemembered);
     void loadCheckoutSettings();
-    void loadSummary(storedToken);
+    // The gift card whose link the shopper has opened.
+    void loadSummary(storedToken, withCode(noCodes, keptCard()));
     if (!getCustomerToken()) return;
     // Signed-in customers should not have to retype who they are.
     void requestStorefrontApi<{ user?: { name?: string; email?: string; phone?: string } }>("/api/auth/me", undefined, storedToken)
@@ -229,39 +249,41 @@ export default function CheckoutPage() {
   const submitCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token) return;
-    if (!paymentMethod) {
+    if (!paymentMethod && !isCovered) {
       setError(t("Please choose an available payment method."));
       return;
     }
     setIsSaving(true);
     setError("");
     // A code the shopper already knows is refused stays in its box, but must not stop the order.
-    const typedCoupon = couponCode.trim().toUpperCase();
-    const coupon = typedCoupon === refusedCoupon.current ? appliedCoupon.current : typedCoupon;
+    const codes = typedCode === refusedCode.current ? appliedCodes.current : withCode(appliedCodes.current, typedCode);
     try {
       const response = await requestStorefrontApi<{ order: CheckoutOrder }>("/api/checkout", {
         method: "POST",
         body: JSON.stringify({
           ...form,
           city,
-          paymentMethod,
-          couponCode: coupon || undefined,
+          // With nothing left to pay, the store does not look at it.
+          paymentMethod: paymentMethod || "cash_on_delivery",
+          ...sentCodes(codes),
           gift: giftOf(form, settings),
           // The server refuses the order if this is no longer the total, so nobody pays a price they did not see.
-          expectedTotal: summary.totalAmount
+          expectedTotal: summary.totalAmount,
+          expectedToPay: leftToPay(summary)
         })
       }, token);
       const order = response.data?.order;
       if (order) {
         setStorefrontStorageItem("shoppilot_last_order", JSON.stringify(order));
         finishDetails(typedDetails, remember);
+        keepCard("");
         // Here and not on the thank-you page, which people open again.
         trackMoment({ kind: "order", lines: trackedLines(order.items), orderId: order._id, total: order.totalAmount, delivery: order.deliveryFee, tax: order.taxTotal ?? 0, coupon: order.couponCode });
       }
       notifyCartUpdated();
       navigate(`/order-success${order?._id ? `?order=${order._id}` : ""}`);
     } catch (checkoutError) {
-      if (checkoutError instanceof StorefrontApiError && checkoutError.status === 409) await loadSummary(token, coupon);
+      if (checkoutError instanceof StorefrontApiError && checkoutError.status === 409 && (await loadSummary(token, codes))) setTypedCode("");
       if (isExpiredShopper(checkoutError)) {
         forgetShopper();
         setToken("");
@@ -291,14 +313,17 @@ export default function CheckoutPage() {
   }
 
   const { delivery } = summary;
+  const toPay = leftToPay(summary);
   const itemCount = summary.items.reduce((count, item) => count + item.quantity, 0);
   const set = (field: keyof typeof emptyDetails) => (value: string) => setForm((current) => ({ ...current, [field]: value }));
-  const applyCoupon = () => {
-    if (couponCode.trim()) void loadSummary(token, couponCode);
+  const applyCode = async () => {
+    if (!typedCode.trim()) return;
+    if (await loadSummary(token, withCode(appliedCodes.current, typedCode))) setTypedCode("");
+    else refusedCode.current = typedCode;
   };
-  const removeCoupon = () => {
-    setCouponCode("");
-    void loadSummary(token, "");
+  const removeCard = (code: string) => {
+    keepCard("");
+    void loadSummary(token, { ...appliedCodes.current, cards: appliedCodes.current.cards.filter((card) => card !== code) });
   };
   const returns = returnsSummary(storeStatus.settings.returnDays);
 
@@ -315,7 +340,16 @@ export default function CheckoutPage() {
   // Asked for in both places, because a phone and a computer show the money in different ones.
   const money = hasSummary ? (
     <div className="space-y-4">
-      <DiscountCode value={couponCode} onChange={(value) => { setCouponCode(value); setCouponProblem(""); }} applied={summary.couponCode} problem={couponProblem} onApply={applyCoupon} onRemove={removeCoupon} />
+      <Codes
+        value={typedCode}
+        onChange={(value) => { setTypedCode(value); setCodeProblem(""); }}
+        summary={summary}
+        hasGiftCards={Boolean(settings?.hasGiftCards)}
+        problem={codeProblem}
+        onApply={() => void applyCode()}
+        onRemoveCoupon={() => void loadSummary(token, { ...appliedCodes.current, coupon: "" })}
+        onRemoveCard={removeCard}
+      />
       <SummaryTotals summary={summary} isWorking={isLoading} />
     </div>
   ) : null;
@@ -330,7 +364,7 @@ export default function CheckoutPage() {
             {itemCount ? <span className="text-slate-600">({itemCount})</span> : null}
             <LineIcon name="down" className="h-4 w-4 transition-transform group-open:rotate-180" />
           </span>
-          {hasSummary ? <span className="heading text-lg">{formatMoney(summary.totalAmount)}</span> : null}
+          {hasSummary ? <span className="heading text-lg">{formatMoney(toPay)}</span> : null}
         </summary>
         <div className="mx-auto max-w-[560px] px-4 pb-4 pt-2 sm:px-6">
           {items}
@@ -388,7 +422,12 @@ export default function CheckoutPage() {
 
           <Gift value={form} onChange={(change) => setForm((current) => ({ ...current, ...change }))} settings={settings} />
 
-          <fieldset>
+          {isCovered ? (
+            <section aria-labelledby="checkout-payment">
+              <h2 id="checkout-payment" className="heading text-xl">{t("Payment")}</h2>
+              <div className="mt-3"><Notice tone="good">{t("Your gift card pays for everything. There is nothing left to pay.")}</Notice></div>
+            </section>
+          ) : <fieldset>
             <legend className="heading text-xl">{t("Payment")}</legend>
             <div className="mt-3 divide-y divide-slate-300 overflow-hidden rounded-control border border-slate-300">
               {methods.map((method) => {
@@ -414,15 +453,15 @@ export default function CheckoutPage() {
             </div>
             {giftOf(form, settings) && paymentMethod === "cash_on_delivery" ? <p role="status" className="mt-3 text-sm leading-6 text-slate-600">{t("The courier asks for the money at the door, so whoever opens it pays.")}{methods.length > 1 ? ` ${t("Does the gift go straight to somebody else? Then choose another way to pay.")}` : ""}</p> : null}
             {!delivery.cashOnDelivery && methods.length ? <p className="mt-3 text-sm leading-6 text-slate-600">{t("Cash on delivery is not available in {city}.", { city })}</p> : null}
-          </fieldset>
+          </fieldset>}
 
           {/* The phone folds the order away, so the money is also shown next to the button. */}
           {hasSummary ? <div className="border-t border-slate-200 pt-6 lg:hidden">{money}</div> : null}
 
           <div className="space-y-4">
             {error && !loadFailed ? <Notice tone="bad">{error}</Notice> : null}
-            <button disabled={isSaving || isLoading || priceKey !== pricedKey.current || !hasItems || !paymentMethod || Boolean(delivery.problem)} className="btn btn-primary min-h-[3.75rem] w-full text-sm">
-              {isSaving ? t("Placing your order…") : hasItems && !summary.cityNeeded ? t("Place order · {amount}", { amount: formatMoney(summary.totalAmount) }) : t("Place order")}
+            <button disabled={isSaving || isLoading || priceKey !== pricedKey.current || !hasItems || (!paymentMethod && !isCovered) || Boolean(delivery.problem)} className="btn btn-primary min-h-[3.75rem] w-full text-sm">
+              {isSaving ? t("Placing your order…") : hasItems && !summary.cityNeeded && !isCovered ? t("Place order · {amount}", { amount: formatMoney(toPay) }) : t("Place order")}
             </button>
             {returns ? <p className="flex items-center justify-center gap-2 text-sm text-slate-600"><LineIcon name="returns" className="h-5 w-5 shrink-0" /> {t("Returns")}: {returns.charAt(0).toLowerCase() + returns.slice(1)}</p> : null}
           </div>
