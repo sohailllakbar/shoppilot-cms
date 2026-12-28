@@ -64,7 +64,7 @@ const samplesOf = ({ _id }: { _id: Types.ObjectId }) => `S${_id.toString().slice
 
 const readOwnShop = async (): Promise<OwnShop> => {
   const [categories, collections, pages, questions, sale] = await Promise.all([
-    CategoryModel.find({ isActive: true }).select("name slug").sort({ sortOrder: 1, createdAt: 1 }).lean(),
+    CategoryModel.find({ isActive: true }).select("name slug").sort({ sortOrder: 1, createdAt: 1, _id: 1 }).lean(),
     CollectionModel.find({ isActive: true }).select("slug").lean(),
     PageModel.find().select("title slug status").sort({ sortOrder: 1, createdAt: 1 }).lean(),
     FAQModel.exists({}),

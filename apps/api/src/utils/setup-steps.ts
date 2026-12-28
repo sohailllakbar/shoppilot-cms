@@ -7,9 +7,25 @@ export type SetupStep = {
   /** true: customers are misled or orders go wrong until this is fixed. */
   required: boolean;
   done: boolean;
+  /** Another way to the same end. */
+  also?: { label: string; href: string };
 };
 
+type Several = { names: string[]; href: string };
+/** What an owner does not notice any more (services/shopCheck.service.ts). */
+export type ShopFaults = {
+  /** A part of the home page that stands more than once and shows the same each time. */
+  doubleRow: { title: string; times: number } | null;
+  /** Words from a template that nobody has replaced. */
+  forgotten: { text: string; place: string; href: string } | null;
+  deadLinks: Array<{ name: string; path: string; place: string; href: string }>;
+  withoutPhoto: Several;
+  samePhoto: Several;
+};
+export const noFaults: ShopFaults = { doubleRow: null, forgotten: null, deadLinks: [], withoutPhoto: { names: [], href: "/products" }, samePhoto: { names: [], href: "/products" } };
+
 export type SetupFacts = {
+  faults: ShopFaults;
   /** Products that came with the shop and are not the owner's. */
   sampleProducts: number;
   /** Categories and collections that shoppers can open and find nothing in. */
@@ -44,6 +60,15 @@ const listOf = (names: string[]) => {
 
 const sampleEmailText = (samples: string[]) =>
   samples.length ? `${samples.join(" and ")} ${samples.length > 1 ? "are only samples" : "is only a sample"}, so messages from customers never reach you.` : "Without one, customers cannot write to you, and you get no email about a new order.";
+
+const deadLinkText = ([first, ...more]: ShopFaults["deadLinks"]) => {
+  if (!first) return "Every link in your store leads somewhere.";
+  const others = more.length ? ` ${more.length === 1 ? "One more link does" : `${more.length} more links do`} the same.` : "";
+  return `${first.name ? `“${first.name}”` : "A link"} in ${first.place} leads to a page that does not exist (${first.path}).${others}`;
+};
+
+// Whoever has template words all over the home page is quicker with a finished one.
+const newDesign = { label: "Or put on a ready-made design", href: "/website-builder/designs" };
 
 /** Every step is worked out from real data, so it reopens by itself when something breaks later. */
 export const buildSetupSteps = (facts: SetupFacts): SetupStep[] => [
@@ -112,6 +137,23 @@ export const buildSetupSteps = (facts: SetupFacts): SetupStep[] => [
     done: !facts.tooBigOffer.text
   },
   {
+    id: "dead-links",
+    label: "Repair a link that leads nowhere",
+    description: deadLinkText(facts.faults.deadLinks),
+    href: facts.faults.deadLinks[0]?.href ?? "/website-builder",
+    required: true,
+    done: facts.faults.deadLinks.length === 0
+  },
+  {
+    id: "forgotten-words",
+    label: "Replace words that came from a template",
+    description: facts.faults.forgotten ? `${facts.faults.forgotten.place} says “${facts.faults.forgotten.text.replace(/[.\s]+$/, "")}”. Shoppers can read it.` : "Your store speaks in your own words.",
+    href: facts.faults.forgotten?.href ?? "/website-builder",
+    required: true,
+    done: !facts.faults.forgotten,
+    ...(facts.faults.forgotten?.href.startsWith("/website-builder") ? { also: newDesign } : {})
+  },
+  {
     id: "order-emails",
     label: facts.canSendEmail ? "Fix the links in your emails" : "Set up order emails",
     description: facts.canSendEmail
@@ -142,6 +184,33 @@ export const buildSetupSteps = (facts: SetupFacts): SetupStep[] => [
     href: facts.emptyShelves.href,
     required: false,
     done: facts.emptyShelves.names.length === 0
+  },
+  {
+    id: "double-row",
+    label: "Take away a row that stands twice",
+    description: facts.faults.doubleRow
+      ? `${facts.faults.doubleRow.title ? `“${facts.faults.doubleRow.title}”` : "One part"} stands ${facts.faults.doubleRow.times === 2 ? "twice" : `${facts.faults.doubleRow.times} times`} on your home page and shows the same each time.`
+      : "Every part of your home page shows something new.",
+    href: "/website-builder",
+    required: false,
+    done: !facts.faults.doubleRow,
+    ...(facts.faults.doubleRow ? { also: newDesign } : {})
+  },
+  {
+    id: "product-photos",
+    label: "Give every product a photo",
+    description: facts.faults.withoutPhoto.names.length ? `${listOf(facts.faults.withoutPhoto.names)} ${facts.faults.withoutPhoto.names.length === 1 ? "has" : "have"} no photo. Hardly anybody buys what they cannot see.` : "Every product has a photo.",
+    href: facts.faults.withoutPhoto.href,
+    required: false,
+    done: facts.faults.withoutPhoto.names.length === 0
+  },
+  {
+    id: "same-photo",
+    label: "Give each product its own photo",
+    description: facts.faults.samePhoto.names.length ? `${listOf(facts.faults.samePhoto.names)} show the same photo. Shoppers think it is a mistake.` : "No photo stands on several products.",
+    href: facts.faults.samePhoto.href,
+    required: false,
+    done: facts.faults.samePhoto.names.length === 0
   },
   {
     id: "upload-logo",

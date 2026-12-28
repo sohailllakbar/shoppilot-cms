@@ -145,6 +145,8 @@ export type OnboardingStep = {
   /** Customers are misled or orders go wrong until this is fixed. */
   required: boolean;
   done: boolean;
+  /** Another way to the same end. */
+  also?: { label: string; href: string };
 };
 
 export type OnboardingStatus = {

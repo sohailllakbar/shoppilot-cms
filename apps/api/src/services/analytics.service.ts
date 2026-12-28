@@ -13,6 +13,7 @@ import { getPublicHeroSection } from "./heroSection.service.js";
 import { outstandingOrderFilter } from "./order.service.js";
 import { getRealOffers } from "./sale.service.js";
 import { countSampleProducts } from "./sampleProducts.service.js";
+import { checkShop } from "./shopCheck.service.js";
 import { realAddress } from "./orderEmail.service.js";
 import { defaultSettings, getStoreSettings, getStoreTimeZone } from "./settings.service.js";
 import { DAY_MS, resolveAnalyticsRange, type DateRange } from "../utils/date-ranges.js";
@@ -779,6 +780,7 @@ export const getOnboardingStatus = async (): Promise<OnboardingStatus> => {
   const emails = settings ? [settings.storeEmail, settings.supportEmail] : [defaultSettings.storeEmail];
 
   const steps = buildSetupSteps({
+    faults: await checkShop({ hero: shownHero, bar: announcementBar.settings.isEnabled ? announcementBar.items : [] }),
     sampleProducts,
     emptyShelves,
     hasSellableProduct: Boolean(sellableProduct),

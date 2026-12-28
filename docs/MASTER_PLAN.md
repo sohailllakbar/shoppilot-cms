@@ -163,7 +163,7 @@ shopper. The nine ready-made shops look like real brands, but only a *new* shop 
 | | Task | Done when |
 | --- | --- | --- |
 | [x] | **59. A ready-made design for a shop that is already there.** Choose one of the nine, see it with your own name, and press one button: look, colours, hero, home page, menu and pages. | Products, orders and customers are untouched, and one button brings the old design back exactly as it was. |
-| [ ] | **60. The shop checks itself.** The same row twice, words from a template, products without a photo, the same photo on many products, links that lead nowhere. | The owner reads in plain words what to change, with a button that leads there. It never cries wolf in a good shop. |
+| [x] | **60. The shop checks itself.** The same row twice, words from a template, products without a photo, the same photo on many products, links that lead nowhere. | The owner reads in plain words what to change, with a button that leads there. It never cries wolf in a good shop. |
 | [ ] | **61. Everything with real data.** The three real shops and the admin, on three sizes. Only looking, nothing is changed. | Every fault that is ours is fixed. |
 
 ## Phase 12: Orders from everywhere

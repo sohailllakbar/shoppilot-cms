@@ -33,9 +33,13 @@ export const biggestPromise = (content: unknown): { text: string; percent: numbe
 /** What the store really gives now: the biggest reduced price, and the best code. */
 export type RealOffers = { products: number; codes: number };
 
+/** 15% off Rs 5,900 becomes a neat Rs 5,050, which is 14%. Nobody was promised too much. */
+const roundedPrices = 1;
+
 /** What is true instead, for after a "but". Empty when it is true. */
 export const offerProblem = (percent: number, real: RealOffers | null | undefined): string => {
-  if (!real || percent <= Math.max(real.products, real.codes)) return "";
-  if (!real.products && !real.codes) return "nothing in your store is reduced now";
-  return `the biggest discount in your store is ${Math.max(real.products, real.codes)}%${real.codes > real.products ? ", with a code" : ""}`;
+  const most = real ? Math.max(real.products, real.codes) : 0;
+  if (!real || percent <= (most && most + roundedPrices)) return "";
+  if (!most) return "nothing in your store is reduced now";
+  return `the biggest discount in your store is ${most}%${real.codes > real.products ? ", with a code" : ""}`;
 };

@@ -34,6 +34,9 @@ describe("whether it is true", () => {
     expect(biggestPromise({ title: "New season" })).toBeNull();
     expect(findTooBigPromise(banner, 30)).toBe("Up to 40% off");
     expect(findTooBigPromise(banner, 40)).toBe("");
+    // A neat price makes 40% into 39%.
+    expect(findTooBigPromise(banner, 39)).toBe("");
+    expect([findTooBigPromise(banner, 38), findTooBigPromise("1% off", 0)]).toEqual(["Up to 40% off", "1% off"]);
   });
 
   it("leaves out what shoppers do not see", () => {
@@ -47,7 +50,8 @@ describe("whether it is true", () => {
     expect(offerProblem(40, { products: 20, codes: 0 })).toBe("the biggest discount in your store is 20%");
     expect(offerProblem(40, { products: 20, codes: 25 })).toBe("the biggest discount in your store is 25%, with a code");
     expect(offerProblem(10, { products: 0, codes: 0 })).toBe("nothing in your store is reduced now");
-    expect([offerProblem(20, { products: 20, codes: 0 }), offerProblem(10, { products: 0, codes: 10 }), offerProblem(40, null)]).toEqual(["", "", ""]);
+    expect([offerProblem(20, { products: 20, codes: 0 }), offerProblem(10, { products: 0, codes: 10 }), offerProblem(40, null), offerProblem(15, { products: 14, codes: 0 })]).toEqual(["", "", "", ""]);
+    expect(offerProblem(1, { products: 0, codes: 0 })).toBe("nothing in your store is reduced now");
   });
 
   it("counts what shoppers really pay, also for one size", () => {

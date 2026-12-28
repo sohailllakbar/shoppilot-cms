@@ -49,7 +49,7 @@ const run = async () => {
       const kit = shopKits.jewellery;
       const taken = { category: kit.categories[0]!.name, product: kit.products[0]!.name, page: kit.pages[0]! };
       const slugOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      const [mine, lamps] = await CategoryModel.create([{ name: taken.category, slug: slugOf(taken.category), image: "https://example.com/a.jpg", ...by }, { name: "Lamps", slug: "lamps", image: "https://example.com/b.jpg", ...by }, { name: "Old things", slug: "old-things", isActive: false, ...by }]);
+      const [mine, lamps] = await CategoryModel.create([{ name: taken.category, slug: slugOf(taken.category), image: "https://example.com/a.jpg", ...by }, { name: "Lamps", slug: "lamps", image: "https://example.com/b.jpg", sortOrder: 1, ...by }, { name: "Old things", slug: "old-things", isActive: false, ...by }]);
       const [own] = await ProductModel.create([
         { name: taken.product, slug: slugOf(taken.product), category: mine!._id, price: 1000, stock: 3, sku: "OWN-1", ...by },
         { name: "Reading lamp", slug: "reading-lamp", category: lamps!._id, price: 900, discountPrice: 700, stock: 3, sku: "OWN-2", ...by },

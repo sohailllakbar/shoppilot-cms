@@ -132,6 +132,9 @@ const readShortAddress = async (path: string): Promise<string> => {
   return section ? `/${section}/${encodeURIComponent(slug)}` : usualWords.get(slug) ?? "";
 };
 
+/** Whether a shopper finds something behind an address of the shop, such as "/collections/eid" or "/sale". */
+export const isKnownAddress = async (path: string) => (await readContent(path)) !== null || (await readShortAddress(path)) !== "";
+
 /** What search engines and link previews should know about one storefront address. */
 export const getSeoPage = async (requestedPath: string): Promise<SeoPage> => {
   const path = requestedPath.replace(/\/+$/, "") || "/";

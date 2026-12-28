@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { buildSetupSteps, isLocalAddress, type SetupFacts } from "./setup-steps.js";
+import { buildSetupSteps, isLocalAddress, noFaults, type SetupFacts } from "./setup-steps.js";
 
 const ready: SetupFacts = {
+  faults: noFaults,
   sampleProducts: 0,
   emptyShelves: { names: [], href: "/categories" },
   hasSellableProduct: true,
@@ -51,6 +52,21 @@ describe("buildSetupSteps", () => {
     expect(shelves("Rings", "Sets")).toContain("in Rings and Sets. Put products in, or hide them.");
     expect(shelves("A", "B", "C", "D", "E", "F")).toContain("in A, B, C and 3 more.");
     expect(open({ emailLinksWork: false })[0]?.label).toBe("Fix the links in your emails");
+  });
+
+  it("says what an owner does not notice any more, and where to change it", () => {
+    const fault = (faults: Partial<SetupFacts["faults"]>) => open({ faults: { ...noFaults, ...faults } })[0];
+    const link = { name: "Eid", path: "/collections/eid", place: "your menu", href: "/navigation" };
+    expect(fault({ deadLinks: [link] })).toMatchObject({ required: true, href: "/navigation", description: "“Eid” in your menu leads to a page that does not exist (/collections/eid)." });
+    expect(fault({ deadLinks: [link, link] })?.description).toMatch(/One more link does the same\.$/);
+    expect(fault({ deadLinks: [{ ...link, name: "" }, link, link] })?.description).toMatch(/^A link in your menu .* 2 more links do the same\.$/);
+    const design = { also: { label: "Or put on a ready-made design", href: "/website-builder/designs" } };
+    expect(fault({ forgotten: { text: "Lorem ipsum.", place: "Your large picture", href: "/website-builder/pages/home/sections/hero" } })).toMatchObject({ required: true, description: "Your large picture says “Lorem ipsum”. Shoppers can read it.", ...design });
+    expect(fault({ forgotten: { text: "Dummy text", place: "Your product “Bag”", href: "/products/1" } })?.also).toBeUndefined();
+    expect(fault({ doubleRow: { title: "New Arrivals", times: 3 } })).toMatchObject({ required: false, description: "“New Arrivals” stands 3 times on your home page and shows the same each time.", ...design });
+    expect(fault({ doubleRow: { title: "", times: 2 } })?.description).toBe("One part stands twice on your home page and shows the same each time.");
+    expect(fault({ withoutPhoto: { names: ["Bag"], href: "/products/1" } })?.description).toBe("Bag has no photo. Hardly anybody buys what they cannot see.");
+    expect(fault({ samePhoto: { names: ["Bag", "Belt", "Hat"], href: "/products/1" } })).toMatchObject({ required: false, href: "/products/1", description: "Bag, Belt and Hat show the same photo. Shoppers think it is a mistake." });
   });
 });
 

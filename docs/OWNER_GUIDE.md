@@ -258,6 +258,20 @@ Never share your own password. Give every helper their own.
 3. Messages and people waiting for stock.
 4. **Products → Stock → Running low**: what do you have to order again?
 
+## Your shop checks itself
+
+Whoever sees a shop every day no longer sees its mistakes. So your shop looks at itself, and your **Dashboard** says in plain words what to change. Press a line, and you are in the right place.
+
+| It tells you | Why it matters |
+| --- | --- |
+| A link leads nowhere | A shopper presses **Eid**, finds an empty page, and leaves. |
+| Words came from a template | "Your text here" looks like a shop that nobody runs. |
+| A row stands twice on your home page | The same products again look like a mistake. |
+| A product has no photo, or several have the same one | Hardly anybody buys what they cannot see. |
+| An offer or a free delivery amount is not true | A shopper who feels tricked does not come back. |
+
+When you have changed it, the line goes away by itself. Nothing on the list? Then your shop is fine.
+
 ## If something is wrong
 
 | You see | Try this |

@@ -705,7 +705,7 @@ Read only.
 | GET | `/api/analytics/products` | Store team: viewer, manager, owner | `productAnalyticsController` / `getProductAnalytics` | Query: optional `lowStockThreshold` | Numbers of products (active, low stock, out of stock, featured, samples) and `topSellingProducts` | access test |
 | GET | `/api/analytics/recent-activity` | Store team: viewer, manager, owner | `recentActivityController` / `getRecentActivity` | Query: optional `limit` | `recentOrders`, `recentProducts`, `recentReviews`, `recentCoupons` | access test |
 | GET | `/api/analytics/customers` | Store team: viewer, manager, owner | `customerOverviewController` / `getCustomerOverview` | None | `totalCustomers`, `purchasers`, `repeatCustomerRate`, `averageLifetimeValue`, `topCustomers` | access test |
-| GET | `/api/analytics/onboarding` | Store team: viewer, manager, owner | `onboardingStatusController` / `getOnboardingStatus` | None | `steps`, `completedCount`, `totalCount`, `requiredLeft`, `dismissed` | access test |
+| GET | `/api/analytics/onboarding` | Store team: viewer, manager, owner | `onboardingStatusController` / `getOnboardingStatus` | None | `steps` (`id`, `label`, `description`, `href`, `required`, `done` and sometimes `also`, a second way out; also what the shop finds in itself: dead links, template words, a row that stands twice, products without a photo or with the same one), `completedCount`, `totalCount`, `requiredLeft`, `dismissed` | access test |
 
 ## P1: Ready-Made Designs
 

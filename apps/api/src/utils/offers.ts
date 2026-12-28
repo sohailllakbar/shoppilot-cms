@@ -13,15 +13,18 @@ export const promisedPercent = (text: string): number =>
   /^\s*(?:https?:\/\/|\/)\S*\s*$/.test(text) ? 0 : Math.max(0, ...offerPatterns.flatMap((pattern) => [...text.matchAll(pattern)].map((match) => Number(match[1]))));
 
 /** Parts that are switched off, and names only the owner sees, promise nothing to shoppers. */
-const isShown = ([key, value]: [string, unknown]) => {
+export const isShown = ([key, value]: [string, unknown]) => {
   if (key === "internalName") return false;
   const part = value && typeof value === "object" ? (value as { enabled?: unknown; isActive?: unknown; visibility?: { enabled?: unknown } }) : null;
   return !part || (part.enabled !== false && part.isActive !== false && part.visibility?.enabled !== false);
 };
 
+/** 15% off Rs 5,900 becomes a neat Rs 5,050, which is 14%. Nobody was promised too much. */
+const roundedPrices = 1;
+
 /** The first text that promises more than `most` percent, anywhere in what a page shows. */
 export const findTooBigPromise = (content: unknown, most: number): string => {
-  if (typeof content === "string") return promisedPercent(content) > most ? content.trim() : "";
+  if (typeof content === "string") return promisedPercent(content) > (most && most + roundedPrices) ? content.trim() : "";
   if (!content || typeof content !== "object") return "";
   for (const [, value] of Object.entries(content).filter(isShown)) {
     const found = findTooBigPromise(value, most);
