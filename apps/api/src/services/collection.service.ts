@@ -5,6 +5,7 @@ import { ProductModel, type Product } from "../models/product.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { choiceFilters, factFilters, onSaleFilter } from "../utils/catalog-filters.js";
 import { escapeRegex } from "../utils/search.js";
+import { findProductsInOrder } from "./productOrder.service.js";
 import type { CreateCollectionInput, GetCollectionBySlugQuery, ListCollectionsQuery, UpdateCollectionInput } from "../validators/collection.validation.js";
 
 type MutationContext = {
@@ -152,8 +153,6 @@ const applyRuntimeProductFilters = (filter: QueryFilter<Product>, query: GetColl
 
 const buildProductSort = (query: GetCollectionBySlugQuery, collection: Collection): Record<string, SortOrder> => {
   if (query.sort === "newest") return { createdAt: -1 };
-  if (query.sort === "price_asc" || query.sort === "price-asc") return { discountPrice: 1, price: 1, createdAt: -1 };
-  if (query.sort === "price_desc" || query.sort === "price-desc") return { discountPrice: -1, price: -1, createdAt: -1 };
   if (query.sort === "name_asc" || query.sort === "name-asc") return { name: 1, createdAt: -1 };
   if (collection.sourceType === "latest") return { createdAt: -1 };
   return { isFeatured: -1, createdAt: -1 };
@@ -215,9 +214,8 @@ export const getCollectionBySlugWithProducts = async (slug: string, query: GetCo
 
   const skip = (query.page - 1) * query.limit;
   const productFilter = applyRuntimeProductFilters(buildProductFilterForCollection(collection), query);
-  const sort = buildProductSort(query, collection);
   const [products, total] = await Promise.all([
-    ProductModel.find(productFilter).populate("category", "name slug").sort(sort).skip(skip).limit(query.limit),
+    findProductsInOrder({ filter: productFilter, sort: query.sort, otherwise: buildProductSort(query, collection), skip, limit: query.limit }),
     ProductModel.countDocuments(productFilter)
   ]);
 
