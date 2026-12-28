@@ -83,6 +83,8 @@ export const firstPageAt = (path: string, search = ""): FirstPage | null => {
       return category ? [...lists(category), `/api/products/filters?category=${category}`] : [];
     });
   }
+  if (section === "sets" && !slug) return known("sets/Page", ["/api/offers/sets"]);
+  if (section === "finder" && !slug) return known("finder/Page", ["/api/finder"]);
   if (section === "delivery" && !slug) return known("delivery/Page", ["/api/shipping/zones/active"]);
   const ownPage = slug ? undefined : ownPages[section];
   return ownPage ? { ...known(ownPage, []), isSame: false } : null;

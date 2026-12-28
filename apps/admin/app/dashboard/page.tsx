@@ -52,6 +52,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
   const messages = useData<{ summary: ContactMessagesSummary }>("/api/contact/messages?page=1&limit=1", 60);
   const returns = useData<ReturnRequestListResponse>("/api/returns?page=1&limit=1", 60);
   const reviews = useData<{ summary: { pending: number } }>(seesSales ? "/api/reviews?page=1&limit=1" : null);
+  const left = useData<{ folders: { open: number } }>(seesSales ? "/api/left-bags" : null, 300);
   const products = useData<ProductAnalytics>(seesSales ? "/api/analytics/products?lowStockThreshold=5" : null);
   const setup = useData<OnboardingStatus>(seesSales ? "/api/analytics/onboarding" : null);
   const plan = useData<PlanUsage>(tier === "owner" ? "/api/settings/plan-usage" : null);
@@ -80,6 +81,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
   const toAnswer = messages.data?.summary.open ?? 0;
   const toDecide = returns.data?.folders.open ?? 0;
   const waiting = reviews.data?.summary.pending ?? 0;
+  const leftBags = left.data?.folders.open ?? 0;
   const soldOut = products.data?.outOfStockProducts ?? 0;
   const tasks: Task[] = [
     { count: pending, text: countOf(pending, "new order to confirm", "new orders to confirm"), hint: "Call or message the customer, then confirm.", href: "/orders?status=pending" },
@@ -88,6 +90,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
     { count: unpaid, text: countOf(unpaid, "delivered order not marked as paid", "delivered orders not marked as paid"), hint: `Did you receive ${formatMoney(summary?.deliveredUnpaidValue)}?`, href: "/orders?status=delivered&payment=outstanding" },
     { count: toAnswer, text: countOf(toAnswer, "message to answer", "messages to answer"), hint: "Customers wait for your answer.", href: "/contact" },
     { count: toDecide, text: countOf(toDecide, "return to answer", "returns to answer"), hint: "Somebody wants to send something back.", href: "/returns" },
+    { count: leftBags, text: countOf(leftBags, "bag left at the checkout", "bags left at the checkout"), hint: "They were nearly there. Write to them.", href: "/left-bags" },
     { count: waiting, text: countOf(waiting, "review to check", "reviews to check"), hint: "Show it in your store or hide it.", href: "/reviews?status=pending" },
     { count: soldOut, text: countOf(soldOut, "product is sold out", "products are sold out"), hint: "Add stock, so customers can buy again.", href: "/inventory?show=out" }
   ].filter((task) => task.count > 0);

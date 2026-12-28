@@ -8,6 +8,8 @@ const icons = {
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   alert: <><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5v5.5M12 16v.2" /></>,
   down: <path d="m6 9.5 6 6 6-6" />,
+  tag: <><path d="M12.6 3.5H20v7.4l-8.6 8.6a1.5 1.5 0 0 1-2.1 0l-5.3-5.3a1.5 1.5 0 0 1 0-2.1z" /><circle cx="16.3" cy="7.2" r="1.1" /></>,
+  gift: <><path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20" /><path d="M12 7.5C10.5 4 6.5 3.6 6.5 5.8c0 1.5 2.5 1.7 5.5 1.7s5.5-.2 5.5-1.7c0-2.2-4-1.8-5.5 1.7z" /></>,
   truck: <><path d="M3 6.5h11v10H3zM14 10h3.8l3.2 3.2v3.3h-7" /><circle cx="7" cy="17.5" r="1.8" /><circle cx="17.5" cy="17.5" r="1.8" /></>,
   cash: <><rect x="3" y="6.5" width="18" height="11" rx="1.5" /><circle cx="12" cy="12" r="2.5" /></>,
   bank: <path d="m4 9.5 8-5 8 5M5 19.5h14M6.5 9.5v7M12 9.5v7M17.5 9.5v7" />,

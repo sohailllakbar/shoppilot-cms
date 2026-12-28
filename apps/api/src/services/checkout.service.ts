@@ -6,6 +6,7 @@ import { ProductModel, type Product } from "../models/product.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { normalizeCity, quoteDelivery } from "../utils/delivery.js";
+import { readGift } from "../utils/gift.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
 import { availablePaymentMethods } from "../utils/payment-methods.js";
@@ -14,8 +15,10 @@ import { assertOptionsChosen } from "../utils/product-options.js";
 import { currentPrice } from "../utils/salePrices.js";
 import { orderingClosedReason } from "../utils/store-open.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD } from "../utils/stock.js";
+import { forgetContact } from "./cart.service.js";
 import { applyCouponToAmount } from "./coupon.service.js";
 import { createSystemNotification } from "./notification.service.js";
+import { firstOrderSaving, isFirstOrder, readBagOffers, type FreeGift } from "./offer.service.js";
 import { readDeliveryRules } from "./shipping.service.js";
 import { quoteTax } from "./tax.service.js";
 import { sendNewOrderAlert, sendOrderConfirmation } from "./orderEmail.service.js";
@@ -89,7 +92,7 @@ const notifyLowStockCrossing = async (productName: string, stockAfter: number, p
 };
 
 const getCartOrFail = async (userId: string, session?: ClientSession) => {
-  const query = CartModel.findOne({ user: userId });
+  const query = CartModel.findOne({ user: userId }).select("+remindedAt");
   const cart = session ? await query.session(session) : await query;
 
   if (!cart || cart.items.length === 0) {
@@ -199,15 +202,22 @@ export const calculateOrderTotal = (subtotal: number, deliveryFee: number, disco
 
 const calculateCheckoutTotals = async (
   items: CheckoutItem[],
-  input: CheckoutSummaryInput | CheckoutInput
+  input: CheckoutSummaryInput | CheckoutInput,
+  userId: string | null
 ) => {
   const subtotal = roundMoney(items.reduce((sum, item) => sum + item.total, 0));
-  const couponResult = input.couponCode ? await applyCouponToAmount(input.couponCode, subtotal) : null;
-  const discount = roundMoney(couponResult?.discountAmount ?? 0);
+  const { savings, saved, first, gift: freeGift } = await readBagOffers(items.map(({ product, price, quantity }) => ({ product: String(product), price, quantity })));
+  const firstOrder = first ? { name: first.name, state: await isFirstOrder({ email: input.customerEmail, phone: input.customerPhone, userId }) } : null;
+  const firstSaving = first && firstOrder?.state === "yes" ? firstOrderSaving(first, roundMoney(subtotal - saved)) : 0;
+  // Each works on what the ones before it have left, so nothing reduces the same money twice.
+  const couponResult = input.couponCode ? await applyCouponToAmount(input.couponCode, roundMoney(subtotal - saved - firstSaving)) : null;
+  const discountLines = [...savings.map(({ label, amount }) => ({ label, amount })), ...(first && firstSaving > 0 ? [{ label: first.name, amount: firstSaving }] : []), ...(couponResult?.discountAmount ? [{ label: `Code ${couponResult.code}`, amount: roundMoney(couponResult.discountAmount) }] : [])];
+  const discount = roundMoney(discountLines.reduce((sum, line) => sum + line.amount, 0));
   const rules = await readDeliveryRules();
   const delivery = quoteDelivery({ ...rules, city: input.city, subtotal });
   const deliveryFee = delivery.fee;
-  const tax = await quoteTax({
+  const gift = readGift(rules.settings, input.gift);
+  const charged = await quoteTax({
     isEnabled: rules.settings?.taxEnabled === true,
     subtotal,
     discountAmount: discount,
@@ -216,6 +226,8 @@ const calculateCheckoutTotals = async (
     paymentMethod: input.paymentMethod,
     items: items.map((item) => ({ productId: String(item.product), categoryId: item.category, price: item.price, quantity: item.quantity }))
   });
+  // Wrapping is one more line under the products, so every page, email and invoice already shows it.
+  const tax = gift?.price ? { ...charged, lines: [...charged.lines, { label: "Gift wrapping", amount: gift.price, included: false }], added: roundMoney(charged.added + gift.price) } : charged;
   const totalAmount = calculateOrderTotal(subtotal, deliveryFee, discount, tax.added);
 
   return {
@@ -224,6 +236,10 @@ const calculateCheckoutTotals = async (
     deliveryCities: [...new Set(rules.zones.flatMap((zone) => zone.cities.map(normalizeCity)))].sort(),
     deliveryFee,
     discount,
+    discountLines,
+    gift,
+    freeGift,
+    firstOrder,
     subtotal,
     tax,
     /** Delivery or tax depends on the city, and it is not known yet. */
@@ -232,19 +248,26 @@ const calculateCheckoutTotals = async (
   };
 };
 
-export const calculateCheckoutSummary = async (userId: string, input: CheckoutSummaryInput) => {
+/** A free gift travels like everything else in the parcel: it leaves the stock, and comes back with a cancelled order. */
+const freeItem = ({ product, name, image, sku, stock, category }: FreeGift): CheckoutItem => ({ product, name: `${name} (free gift)`, image, price: 0, quantity: 1, total: 0, variantId: "", variantTitle: "", sku, selectedOptions: [], stockBeforeOrder: stock, category });
+
+export const calculateCheckoutSummary = async (userId: string, input: CheckoutSummaryInput, { isGuest = false } = {}) => {
   const cart = await getCartOrFail(userId);
   const items = await buildCheckoutItems(cart);
-  const totals = await calculateCheckoutTotals(items, input);
+  const totals = await calculateCheckoutTotals(items, input, isGuest ? null : userId);
 
   return {
-    items,
+    items: [...items, ...(totals.freeGift ? [freeItem(totals.freeGift)] : [])],
+    /** An offer for first orders, and whether this is one: "ask" until the email and phone are there. */
+    firstOrder: totals.firstOrder,
     subtotal: totals.subtotal,
     deliveryFee: totals.deliveryFee,
     discount: totals.discount,
+    discountLines: totals.discountLines,
     couponCode: totals.couponResult?.code ?? input.couponCode ?? null,
     totalAmount: totals.totalAmount,
     cityNeeded: totals.cityNeeded,
+    gift: totals.gift,
     tax: totals.tax,
     delivery: { ...totals.delivery, cities: totals.deliveryCities }
   };
@@ -254,6 +277,7 @@ export const calculateCheckoutSummary = async (userId: string, input: CheckoutSu
 const assertDeliveryAllowed = (totals: Awaited<ReturnType<typeof calculateCheckoutTotals>>, input: CheckoutInput) => {
   const { delivery } = totals;
   if (totals.cityNeeded) throw new ApiError(400, "Please enter your city, so we can work out the total");
+  if (input.gift && !totals.gift) throw new ApiError(409, "This store does not send gifts at the moment. Please check your order, then place it again.");
   if (delivery.problem) throw new ApiError(400, delivery.problem);
   if (input.paymentMethod === "cash_on_delivery" && !delivery.cashOnDelivery) {
     throw new ApiError(400, `Cash on delivery is not available in ${input.city}. Please choose another way to pay.`);
@@ -275,8 +299,9 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
       // The database may run this more than once; only the last run counts.
       lowStockCrossings.length = 0;
       const cart = await getCartOrFail(userId, session);
-      const items = await buildCheckoutItems(cart, session);
-      const totals = await calculateCheckoutTotals(items, input);
+      const bought = await buildCheckoutItems(cart, session);
+      const totals = await calculateCheckoutTotals(bought, input, isGuest ? null : userId);
+      const items = [...bought, ...(totals.freeGift ? [freeItem(totals.freeGift)] : [])];
       assertDeliveryAllowed(totals, input);
       const [order] = await OrderModel.create(
         [
@@ -289,17 +314,20 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
             // The city that set the fee is always the one on the parcel.
             shippingAddress: input.city ? `${input.shippingAddress}, ${input.city}` : input.shippingAddress,
             deliveryNote: input.deliveryNote ?? "",
+            gift: totals.gift,
             items: items.map(({ stockBeforeOrder: _stockBeforeOrder, category: _category, ...item }) => item),
             subtotal: totals.subtotal,
             deliveryFee: totals.deliveryFee,
             discount: totals.discount,
             couponCode: totals.couponResult?.code ?? "",
+            discountLines: totals.discountLines,
             taxLines: totals.tax.lines,
             taxTotal: totals.tax.added,
             totalAmount: totals.totalAmount,
             paymentMethod: input.paymentMethod,
             paymentStatus: "unpaid",
-            status: "pending"
+            status: "pending",
+            ...(cart.remindedAt ? { broughtBack: true } : {})
           }
         ],
         { session }
@@ -342,6 +370,7 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
       cart.items.splice(0, cart.items.length);
       cart.subtotal = 0;
       cart.totalItems = 0;
+      forgetContact(cart);
       await cart.save({ session });
     });
 

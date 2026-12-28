@@ -66,6 +66,27 @@ describe("sendOrderConfirmation", () => {
     expect(sent().text).not.toContain("Note for the courier");
   });
 
+  it("says why it is cheaper, one line for each reason", async () => {
+    await sendOrderConfirmation({ ...order, discountLines: [{ label: "Set: Summer look", amount: 300 }, { label: "Code EID", amount: 80 }] });
+    expect(sent().text).toContain("Set: Summer look: -Rs 300\nCode EID: -Rs 80");
+    expect(sent().text).not.toContain("Discount");
+  });
+
+  it("repeats the card of a gift, and tells the shop to wrap it", async () => {
+    const gift = { isWrapped: true, message: "Dear <Ammi>,\nhappy birthday!" };
+    await sendOrderConfirmation({ ...order, gift });
+    expect(sent().text).toContain("It is a gift, and we wrap it.\nOn the card:\nDear <Ammi>,\nhappy birthday!");
+    expect(sent().html).toContain("Dear &lt;Ammi&gt;,<br>happy birthday!");
+    sendEmail.mockClear();
+    settings.current!.storeEmail = "shop@demo.pk";
+    await sendNewOrderAlert({ ...order, gift: { isWrapped: false, message: "" }, customerName: "Jane", customerPhone: "0300 0000000" });
+    expect(sent().text).toContain("This is a gift. Please leave the prices out of the parcel.");
+    expect(sent().text).not.toContain("On the card");
+    sendEmail.mockClear();
+    await sendOrderConfirmation({ ...order, gift: null });
+    expect(sent().text).not.toContain("gift");
+  });
+
   it("escapes everything a shopper or store typed", async () => {
     await sendOrderConfirmation(order);
     expect(sent().html).not.toMatch(/<script>|<b>Dress/);

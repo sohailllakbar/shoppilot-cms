@@ -25,13 +25,18 @@ const selectedOptionSchema = z.object({
 
 const optionSignatureSchema = z.string().trim().max(1000).optional();
 
-export const addCartItemSchema = z.object({
-  body: z.object({
-    product: productIdSchema,
-    quantity: quantitySchema,
-    selectedOptions: z.array(selectedOptionSchema).max(12).optional().default([]),
-    selectedVariantId: z.string().trim().max(120).optional().default("")
-  })
+const cartItemSchema = z.object({
+  product: productIdSchema,
+  quantity: quantitySchema,
+  selectedOptions: z.array(selectedOptionSchema).max(12).optional().default([]),
+  selectedVariantId: z.string().trim().max(120).optional().default("")
+});
+
+export const addCartItemSchema = z.object({ body: cartItemSchema });
+
+/** A set, or several things chosen together. */
+export const addCartItemsSchema = z.object({
+  body: z.object({ items: z.array(cartItemSchema).min(1, "Choose at least one product").max(12, "This is too much at once") })
 });
 
 export const mergeCartSchema = z.object({

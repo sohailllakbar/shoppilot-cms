@@ -140,7 +140,7 @@ export const splitHero = (
   },
   look: { corner: number; primary: string }
 ): KitHero => {
-  const { heading, text, eyebrow } = words.colours ?? { heading: "#1c1917", text: "#57534e", eyebrow: "#57534e" };
+  const { heading, text, eyebrow } = words.colours ?? { heading: "#1c1917", text: "#44403c", eyebrow: "#44403c" };
   const onDark = Boolean(words.colours);
   const main = onDark ? { background: "#ffffff", color: "#111827", borderColor: "#ffffff" } : { background: look.primary, color: "#ffffff", borderColor: look.primary };
   const corner = words.boxCorner ?? 0;

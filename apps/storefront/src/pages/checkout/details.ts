@@ -7,9 +7,13 @@ export type CheckoutDetails = {
   shippingAddress: string;
   city: string;
   deliveryNote: string;
+  /** "yes" or empty, like everything else that is kept as text. */
+  isGift: string;
+  giftWrap: string;
+  giftMessage: string;
 };
 
-export const emptyDetails: CheckoutDetails = { customerName: "", customerEmail: "", customerPhone: "", shippingAddress: "", city: "", deliveryNote: "" };
+export const emptyDetails: CheckoutDetails = { customerName: "", customerEmail: "", customerPhone: "", shippingAddress: "", city: "", deliveryNote: "", isGift: "", giftWrap: "", giftMessage: "" };
 
 const key = "shoppilot_checkout_details";
 
@@ -45,11 +49,11 @@ export const keepTyped = (details: CheckoutDetails) => {
   }
 };
 
-/** After the order. The note was for that one parcel, so it is never kept. */
+/** After the order. The note and the gift were for that one parcel, so they are never kept. */
 export const finishDetails = (details: CheckoutDetails, remember: boolean) => {
   try {
     sessionStorage.removeItem(key);
-    if (remember) setStorefrontStorageItem(key, JSON.stringify({ ...details, deliveryNote: "" }));
+    if (remember) setStorefrontStorageItem(key, JSON.stringify({ ...details, deliveryNote: "", isGift: "", giftWrap: "", giftMessage: "" }));
     else removeStorefrontStorageItem(key);
   } catch {
     // An order that is placed must never fail on this.

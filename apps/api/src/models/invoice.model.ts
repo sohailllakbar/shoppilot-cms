@@ -53,6 +53,8 @@ const invoiceSchema = new Schema(
     items: { type: [invoiceItemSchema], required: true },
     subtotal: { type: Number, required: true, min: 0 },
     discountAmount: { type: Number, default: 0, min: 0 },
+    /** The reasons for the discount, as on the order. */
+    discountLines: { type: [new Schema({ label: { type: String, required: true }, amount: { type: Number, required: true, min: 0 } }, { _id: false })], default: [] },
     shippingFee: { type: Number, default: 0, min: 0 },
     taxAmount: { type: Number, default: 0, min: 0 },
     serviceFee: { type: Number, default: 0, min: 0 },

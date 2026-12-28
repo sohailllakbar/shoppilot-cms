@@ -37,6 +37,7 @@ A new shop starts with **sample products**, so you see how a finished shop looks
 | Free delivery | **Settings → Store settings**, **Free delivery from** | Say the same amount here and on your announcement bar. |
 | Your ads on Facebook, Instagram, TikTok or Google | **Settings → Store settings**, **Ads and visitor numbers** | Paste the id each company gives you. Leave it empty if you do not advertise. The same place has the address of your product list, for a shop on Instagram or for Google. |
 | How many days for a return | **Settings → Store settings**, **Days to return an item** | 0 means: no returns. |
+| Gifts | **Settings → Store settings**, **Gifts** | Off at first. Switched on, a shopper can say at the checkout that it is a gift, write the words for a card, and choose wrapping if you offer it. |
 | Your policies | **Your website → About, policies and more** | Delivery, returns, privacy. |
 | Products | **Products → Products** | See **Add a product** below. |
 
@@ -123,6 +124,8 @@ You get an email (if emails are set up), and the order is on top under **Orders 
 - **Find an order** by a name, a phone number, an email or the order number.
 - Click on the customer's name to see everything about the order. **Something else happened** is there for a cancelled order, or when you pressed a button by mistake.
 - **Cancelled** puts the products back in stock by itself.
+- **A gift** has a violet line in the list. The order and the packing slip say whether to wrap it, and what to write on the card. You can cut the card out of the slip. Leave the invoice out of the parcel: the shopper was told that no prices are in it.
+- **Bags left behind** (**Orders → Bags left behind**): people who were at the checkout and did not order. Switch it on first. From then on the checkout says that you may write once, and an hour after somebody leaves, they are in your list. Press **Write on WhatsApp**: the words and a link to their bag are ready, and you only press send. You can add a coupon. Each bag gets one message, and after 30 days the number is forgotten. The page tells you how many orders came back this way.
 - "Delivered" and "paid" are two things. With cash on delivery the courier often pays you days later. The line under **Orders** says how much you can still collect.
 
 ## A customer sends something back
@@ -183,6 +186,12 @@ The hero has a draft. What you change is only for you until you publish it. The 
 
 Open **Your website → Product page**. What you choose here is for all products, and beside it you see one of your own products. The page is good as it is, so change only what you want: where the photos are, the words on the buttons, and the promises below them, such as "Cash on delivery". Promise only what is true.
 
+## Questions that find the right product
+
+Many shoppers do not know what they need. Open **Your website → Find the right one** and press **Use the ready-made questions**: a skin care shop asks about the skin, a jeweller about the metal, a perfume shop about the scent. The answers come from what you wrote about your own products, so fill in those details first. You can change every word, add questions, and say what each answer stands for.
+
+At the end shoppers see only products that fit and are in stock, each with the reason. For skin and hair care they see a whole routine, one product for each step, with one button to buy all of it. They find the questions below every list of products, and you can put them in your menu.
+
 ## Pages, rules and questions
 
 - **About, policies and more** (**Your website**): the pages at the end of your shop. Press **Add a page**, choose what it is about, and you get a text to start with. Read it and make it yours.
@@ -193,6 +202,12 @@ Open **Your website → Product page**. What you choose here is for all products
 
 - **Collections** (**Products → Collections**): a page of its own for some of your products, such as *Eid gifts*. Give it a name and say what is in it. You choose the products yourself and put them in order, or it fills itself: a category, the newest, or everything on sale. Then put it in your menu, so people find it.
 - **Sales** (**Products → Sales**): make everything, one category or one collection cheaper, for example 20% until Sunday. You see the new prices before you start. When it is over, the old prices come back by themselves. Shoppers see "20% off" on the photo and the last day next to the price.
+- **Offers** (**Products → Offers**): good reasons to buy a little more. There are four kinds, and they can all run together.
+  - **A set:** 2 to 6 products that cost less together, such as a dress with its scarf. Take some percent off, or give the set its own price. All your sets are also on the page `/sets`, which you can put in your menu.
+  - **Buy more:** buy 2, get 1 free, or the third for half the price. For everything, one category, or products you choose.
+  - **A free gift** for orders from an amount. It goes into the bag by itself and leaves your stock.
+  - **First order:** a lower price for people who never ordered before. The checkout looks at the email and the phone.
+  Shoppers read about them on the product page, and the bag tells them when one more piece is worth it. Each piece counts for one offer only, so nothing gets cheaper twice; a coupon can be used on top. When something stands in the way, such as a product that is sold out, the list tells you.
 - **Coupons** (**Products → Coupons**): for example EID10. Always set a last day.
 - **Announcement bar** (**Your website → Announcement bar**): the thin line at the very top. One short message is best. If a message opens a page that your store does not have, you see a yellow note there. Press **Choose a page** to fix it.
 - **Waiting for stock** (**Customers → Waiting for stock**): people who want something that was sold out. When it is back, one press writes to them on WhatsApp. These people want to buy, so do this first.

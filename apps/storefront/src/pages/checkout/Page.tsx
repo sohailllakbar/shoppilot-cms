@@ -12,6 +12,7 @@ import { formatMoney, getCustomerToken, paymentOptions, requestStorefrontApi, se
 import { trackMoment } from "../../lib/tracking";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { emptyDetails, finishDetails, keepTyped, readDetails } from "./details";
+import { Gift, giftOf, type GiftSettings } from "./Gift";
 import { DiscountCode, EditBagLink, SummaryTotals, type CheckoutItem, type CheckoutSummary } from "./OrderSummary";
 
 type CheckoutOrder = {
@@ -30,7 +31,9 @@ type CheckoutOrder = {
   paymentMethod: string;
 };
 
-type CheckoutSettings = {
+type CheckoutSettings = GiftSettings & {
+  /** The shop may write once about a bag that was left here. */
+  bagRemindersEnabled?: boolean;
   cashOnDeliveryEnabled?: boolean;
   bankTransferEnabled?: boolean;
   bankTransferDetails?: string;
@@ -47,6 +50,10 @@ const emptySummary: CheckoutSummary = {
   tax: { lines: [], byCity: false, byPayment: false },
   delivery: { cityNeeded: false, cashOnDelivery: true, estimatedDays: "", problem: "", cities: [] }
 };
+
+/** Who orders, once both are complete: a first order can cost less. */
+const contactOf = ({ customerEmail, customerPhone }: { customerEmail: string; customerPhone: string }) =>
+  /^\S+@\S+\.\S+$/.test(customerEmail.trim()) && customerPhone.replace(/\D/g, "").length >= 7 ? { customerEmail: customerEmail.trim(), customerPhone: customerPhone.trim() } : {};
 
 const trackedLines = (items: Array<{ product: string; name: string; price: number; quantity: number }>) => items.map(({ product, name, price, quantity }) => ({ id: product, name, price, quantity }));
 
@@ -94,6 +101,8 @@ export default function CheckoutPage() {
         method: "POST",
         body: JSON.stringify({
           couponCode: coupon || undefined,
+          gift: giftOf(form, settings),
+          ...contactOf(form),
           city: form.city.trim() || undefined,
           paymentMethod: paymentMethod || undefined
         })
@@ -193,8 +202,8 @@ export default function CheckoutPage() {
 
   const feeDependsOnCity = summary.delivery.cities.length > 0;
   // Only the choices that change the total are sent again, and only when they really changed.
-  const priceKey = `${feeDependsOnCity || summary.tax.byCity ? city : ""}|${summary.tax.byPayment ? paymentMethod : ""}`;
-  const pricedKey = useRef("|");
+  const priceKey = `${feeDependsOnCity || summary.tax.byCity ? city : ""}|${summary.tax.byPayment ? paymentMethod : ""}|${giftOf(form, settings)?.wrap ? "wrap" : ""}|${summary.firstOrder ? Object.values(contactOf(form)).join() : ""}`;
+  const pricedKey = useRef("|||");
   useEffect(() => {
     if (!token || priceKey === pricedKey.current) return;
     const timer = window.setTimeout(() => {
@@ -203,6 +212,18 @@ export default function CheckoutPage() {
     }, 500);
     return () => window.clearTimeout(timer);
   }, [priceKey, token]);
+
+  // The page says under the phone number that this happens.
+  const contactKey = settings?.bagRemindersEnabled && hasSummary && form.customerPhone.replace(/\D/g, "").length >= 10 ? JSON.stringify([form.customerName.trim(), form.customerPhone.trim(), /^\S+@\S+\.\S+$/.test(form.customerEmail.trim()) ? form.customerEmail.trim() : ""]) : "";
+  useEffect(() => {
+    if (!token || !contactKey) return;
+    const timer = window.setTimeout(() => {
+      const [customerName, customerPhone, customerEmail] = JSON.parse(contactKey) as string[];
+      // Only a help for the shop: when it fails, the shopper has lost nothing.
+      void requestStorefrontApi("/api/cart/contact", { method: "POST", body: JSON.stringify({ customerName, customerPhone, customerEmail }) }, token).catch(() => undefined);
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [contactKey, token]);
 
   const submitCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -224,6 +245,7 @@ export default function CheckoutPage() {
           city,
           paymentMethod,
           couponCode: coupon || undefined,
+          gift: giftOf(form, settings),
           // The server refuses the order if this is no longer the total, so nobody pays a price they did not see.
           expectedTotal: summary.totalAmount
         })
@@ -292,7 +314,7 @@ export default function CheckoutPage() {
   // Asked for in both places, because a phone and a computer show the money in different ones.
   const money = hasSummary ? (
     <div className="space-y-4">
-      <DiscountCode value={couponCode} onChange={(value) => { setCouponCode(value); setCouponProblem(""); }} applied={summary.discount > 0 ? summary.couponCode : null} problem={couponProblem} onApply={applyCoupon} onRemove={removeCoupon} />
+      <DiscountCode value={couponCode} onChange={(value) => { setCouponCode(value); setCouponProblem(""); }} applied={summary.couponCode} problem={couponProblem} onApply={applyCoupon} onRemove={removeCoupon} />
       <SummaryTotals summary={summary} isWorking={isLoading} />
     </div>
   ) : null;
@@ -333,7 +355,7 @@ export default function CheckoutPage() {
             </div>
             <div className="mt-3 space-y-3">
               <TextField label="Email" type="email" autoComplete="email" value={form.customerEmail} onChange={set("customerEmail")} hint="For news about your order." required />
-              <TextField label="Phone" type="tel" autoComplete="tel" value={form.customerPhone} onChange={set("customerPhone")} hint="The courier may call this number." missing="Please enter your phone number." required />
+              <TextField label="Phone" type="tel" autoComplete="tel" value={form.customerPhone} onChange={set("customerPhone")} hint={settings?.bagRemindersEnabled ? "The courier may call this number. If you do not finish, we may write to you once about your bag." : "The courier may call this number."} missing="Please enter your phone number." required />
             </div>
           </section>
 
@@ -363,6 +385,8 @@ export default function CheckoutPage() {
             </div>
           </section>
 
+          <Gift value={form} onChange={(change) => setForm((current) => ({ ...current, ...change }))} settings={settings} />
+
           <fieldset>
             <legend className="heading text-xl">Payment</legend>
             <div className="mt-3 divide-y divide-slate-300 overflow-hidden rounded-control border border-slate-300">
@@ -387,6 +411,7 @@ export default function CheckoutPage() {
                 </p>
               ) : null}
             </div>
+            {giftOf(form, settings) && paymentMethod === "cash_on_delivery" ? <p role="status" className="mt-3 text-sm leading-6 text-slate-600">The courier asks for the money at the door, so whoever opens it pays.{methods.length > 1 ? " Does the gift go straight to somebody else? Then choose another way to pay." : ""}</p> : null}
             {!delivery.cashOnDelivery && methods.length ? <p className="mt-3 text-sm leading-6 text-slate-600">Cash on delivery is not available in {city}.</p> : null}
           </fieldset>
 
@@ -395,7 +420,7 @@ export default function CheckoutPage() {
 
           <div className="space-y-4">
             {error && !loadFailed ? <Notice tone="bad">{error}</Notice> : null}
-            <button disabled={isSaving || isLoading || !hasItems || !paymentMethod || Boolean(delivery.problem)} className="btn btn-primary min-h-[3.75rem] w-full text-sm">
+            <button disabled={isSaving || isLoading || priceKey !== pricedKey.current || !hasItems || !paymentMethod || Boolean(delivery.problem)} className="btn btn-primary min-h-[3.75rem] w-full text-sm">
               {isSaving ? "Placing your order…" : hasItems && !summary.cityNeeded ? `Place order · ${formatMoney(summary.totalAmount)}` : "Place order"}
             </button>
             {returns ? <p className="flex items-center justify-center gap-2 text-sm text-slate-600"><LineIcon name="returns" className="h-5 w-5 shrink-0" /> Returns: {returns.charAt(0).toLowerCase() + returns.slice(1)}</p> : null}

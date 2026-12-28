@@ -1,15 +1,15 @@
 import { readTrackingId, storeType, type TrackingIds } from "@shoppilot/shared";
 import type { StoreSettings } from "./types";
 
-const words = ["storeName", "storeTagline", "storeDescription", "storeEmail", "storePhone", "storeAddress", "supportEmail", "logo", "favicon", "metaTitle", "metaDescription", "ogImage", "currency", "currencySymbol", "country", "timezone", "language", "bankTransferDetails", "maintenanceMessage", "metaPixelId", "tiktokPixelId", "googleAnalyticsId", "copyrightText", "privacyPolicyUrl", "termsAndConditionsUrl", "returnPolicyUrl"] as const;
-const numbers = ["deliveryFee", "freeDeliveryThreshold", "returnDays"] as const;
-const switches = ["cashOnDeliveryEnabled", "bankTransferEnabled", "maintenanceMode", "isStoreActive", "guestCheckoutEnabled", "askBeforeTracking"] as const;
+const words = ["storeName", "storeTagline", "storeDescription", "storeEmail", "storePhone", "storeAddress", "supportEmail", "logo", "favicon", "metaTitle", "metaDescription", "ogImage", "currency", "currencySymbol", "country", "timezone", "language", "bankTransferDetails", "maintenanceMessage", "metaPixelId", "tiktokPixelId", "googleAnalyticsId", "copyrightText", "privacyPolicyUrl", "termsAndConditionsUrl", "returnPolicyUrl", "giftWrapText"] as const;
+const numbers = ["deliveryFee", "freeDeliveryThreshold", "returnDays", "giftWrapPrice"] as const;
+const switches = ["cashOnDeliveryEnabled", "bankTransferEnabled", "maintenanceMode", "isStoreActive", "guestCheckoutEnabled", "askBeforeTracking", "giftsEnabled", "giftWrapEnabled"] as const;
 const places = ["facebook", "instagram", "tiktok", "youtube", "twitter", "linkedin", "whatsapp"] as const;
 
 /** Everything on the settings page. Numbers are text while somebody types. */
 export type SettingsForm = Record<(typeof words)[number] | (typeof numbers)[number] | (typeof places)[number] | "storeType", string> & Record<(typeof switches)[number], boolean>;
 
-const onByDefault = new Set<string>(["cashOnDeliveryEnabled", "isStoreActive", "guestCheckoutEnabled"]);
+const onByDefault = new Set<string>(["cashOnDeliveryEnabled", "isStoreActive", "guestCheckoutEnabled", "giftWrapEnabled"]);
 
 export const formFromSettings = (settings: StoreSettings): SettingsForm =>
   Object.fromEntries([

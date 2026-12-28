@@ -7,6 +7,8 @@ import { ReviewModel } from "../models/review.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { currentPrice } from "../utils/salePrices.js";
+import { getFinder } from "./finder.service.js";
+import { getLiveSets } from "./offer.service.js";
 
 export type SeoPage = {
   /** False when the shop has no such page, so the web server can answer 404. */
@@ -84,6 +86,12 @@ const readProduct = async (slug: string): Promise<Content | null> => {
 const readContent = async (path: string): Promise<Content | null> => {
   if (path === "/") return {};
   if (publicPages[path]) return { title: publicPages[path] };
+  // Without a set there is nothing on it, so search engines should not keep it.
+  if (path === "/finder") {
+    const finder = await getFinder();
+    return finder ? { title: finder.title, description: finder.text } : { title: "Find the right one", noindex: true };
+  }
+  if (path === "/sets") return { title: "Sets", noindex: !(await getLiveSets()).length };
   if (privatePages[path]) return { title: privatePages[path], noindex: true };
 
   const [, section, slug, ...rest] = path.split("/");
@@ -181,15 +189,17 @@ export const getProductFeed = async () => {
 /** Every address that customers can open and search engines should know. */
 export const getSitemapEntries = async () => {
   const read = (section: string, items: Array<{ slug: string; updatedAt?: Date | null }>) => items.map(({ slug, updatedAt }) => ({ path: `/${section}/${encodeURIComponent(slug)}`, updatedAt: updatedAt ?? null }));
-  const [categories, collections, pages, products] = await Promise.all([
+  const [categories, collections, pages, products, sets, finder] = await Promise.all([
     CategoryModel.find({ isActive: true }).select("slug updatedAt").lean(),
     CollectionModel.find({ isActive: true }).select("slug updatedAt").lean(),
     PageModel.find({ status: "published" }).select("slug updatedAt").lean(),
-    ProductModel.find({ isActive: true }).select("slug updatedAt").sort({ updatedAt: -1 }).limit(sitemapLimit).lean()
+    ProductModel.find({ isActive: true }).select("slug updatedAt").sort({ updatedAt: -1 }).limit(sitemapLimit).lean(),
+    getLiveSets(),
+    getFinder()
   ]);
 
   return [
-    ...["/", ...Object.keys(publicPages)].map((path) => ({ path, updatedAt: null })),
+    ...["/", ...Object.keys(publicPages), ...(sets.length ? ["/sets"] : []), ...(finder ? ["/finder"] : [])].map((path) => ({ path, updatedAt: null })),
     ...read("categories", categories),
     ...read("collections", collections),
     ...read("pages", pages),

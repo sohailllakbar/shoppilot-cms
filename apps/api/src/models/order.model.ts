@@ -102,6 +102,8 @@ const orderSchema = new Schema(
       required: true,
       index: true
     },
+    /** Came after the shop wrote about a bag that was left behind. */
+    broughtBack: { type: Boolean },
     /** The account that placed the order. Empty for guests, and for orders older than this field. */
     customer: {
       type: Schema.Types.ObjectId,
@@ -143,6 +145,11 @@ const orderSchema = new Schema(
       trim: true,
       maxlength: 300
     },
+    /** Wrap it, and what to write on the card. Null when it is no gift. */
+    gift: {
+      type: new Schema({ isWrapped: { type: Boolean, default: false }, message: { type: String, default: "" }, price: { type: Number, default: 0, min: 0 } }, { _id: false }),
+      default: null
+    },
     items: {
       type: [orderItemSchema],
       required: true,
@@ -173,6 +180,11 @@ const orderSchema = new Schema(
       type: String,
       default: "",
       trim: true
+    },
+    /** Why it is cheaper, one line for each reason; together they are the discount. Empty on older orders. */
+    discountLines: {
+      type: [new Schema({ label: { type: String, required: true }, amount: { type: Number, required: true, min: 0 } }, { _id: false })],
+      default: []
     },
     /** Taxes and extra charges as the customer saw them. "included" ones were already in the prices. */
     taxLines: {

@@ -20,6 +20,16 @@ export function BagLines({ used, isLarge = false }: { used: UsedBag; isLarge?: b
       ) : null}
       <ul className="divide-y divide-slate-200">
         {bag.items.map((line) => <Line key={lineKey(line)} line={line} used={used} isLarge={isLarge} />)}
+        {bag.items.length && bag.freeGift ? (
+          <li className={`flex items-center gap-4 py-5 ${isLarge ? "sm:gap-6" : ""}`}>
+            <StorePhoto src={bag.freeGift.image} widths={[160, 320]} defaultWidth={160} sizes="88px" alt="" className={`aspect-[var(--card-ratio)] shrink-0 rounded-thumb bg-slate-100 object-cover ${isLarge ? "w-24 sm:w-[8.5rem]" : "w-[5.5rem]"}`} />
+            <div className="min-w-0 flex-1">
+              <h3 className="text-[15px] leading-5 text-slate-950">{bag.freeGift.name}</h3>
+              <p className="mt-1 text-sm text-slate-600">Your free gift</p>
+            </div>
+            <p className="text-[15px] text-red-700">Free</p>
+          </li>
+        ) : null}
       </ul>
     </div>
   );

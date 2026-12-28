@@ -1,3 +1,4 @@
+import { discountLinesOf, type DiscountLine } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { BankTransferDetails } from "../../components/BankTransferDetails";
@@ -18,6 +19,8 @@ type OrderSnapshot = {
   deliveryFee: number;
   discount: number;
   couponCode?: string;
+  discountLines?: DiscountLine[];
+  gift?: { isWrapped: boolean; message: string } | null;
   isGuest?: boolean;
   /** Missing on orders saved in the browser before taxes were shown. */
   taxLines?: Array<{ label: string; amount: number; included: boolean }>;
@@ -88,9 +91,15 @@ export default function OrderSuccessPage() {
         <aside aria-label="Your order" className="rounded-box bg-soft p-5 sm:p-7">
           <h2 className="heading mb-6 text-xl">Your order</h2>
           <OrderItems items={order.items} />
+          {order.gift ? (
+            <div className="mt-6 border-t border-slate-300 pt-5 text-sm leading-6 text-slate-950">
+              <p>{order.gift.isWrapped ? "It is a gift, and we wrap it." : "It is a gift."}</p>
+              {order.gift.message ? <p className="mt-1 whitespace-pre-line break-words text-slate-600"><span className="sr-only">On the card: </span>“{order.gift.message}”</p> : null}
+            </div>
+          ) : null}
           <dl className="mt-6 space-y-2.5 border-t border-slate-300 pt-5 text-sm">
             <Amount label="Subtotal" value={formatMoney(order.subtotal)} />
-            {order.discount > 0 ? <Amount label={order.couponCode ? `Discount (${order.couponCode})` : "Discount"} value={`-${formatMoney(order.discount)}`} /> : null}
+            {discountLinesOf(order).map(({ label, amount }) => <Amount key={label} label={label} value={`-${formatMoney(amount)}`} />)}
             <Amount label="Delivery" value={order.deliveryFee ? formatMoney(order.deliveryFee) : "Free"} />
             {order.taxLines?.map((line, index) => <Amount key={index} label={line.included ? `Includes ${line.label}` : line.label} value={formatMoney(line.amount)} />)}
             <Amount label="Payment" value={paymentLabels[order.paymentMethod] ?? order.paymentMethod} />

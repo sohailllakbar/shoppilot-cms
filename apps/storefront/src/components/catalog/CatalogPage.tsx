@@ -2,6 +2,7 @@ import { cssColor } from "@shoppilot/shared";
 import { Form, Link, useNavigation, useSubmit } from "react-router-dom";
 import { useSyncExternalStore, type ReactNode } from "react";
 import { PageBanner } from "../PageBanner";
+import { FinderLink } from "../FinderLink";
 import { ProductCard } from "../ProductCard";
 import { getStorefrontStorageItem, setStorefrontStorageItem, type Category, type Product } from "../../lib/storefront";
 import { CatalogFilterDrawer } from "./CatalogFilterDrawer";
@@ -169,6 +170,7 @@ export function CatalogPageShell({
               ) : (
                 <CatalogEmptyState term={context === "search" ? params.q : undefined} hasFilters={filterCount > 0} isOnlySale={params.sale === "true" && filterCount === 1} isWholeShop={context === "products"} clearHref={clearHref} />
               )}
+              <FinderLink />
             </section>
           </>
         )}

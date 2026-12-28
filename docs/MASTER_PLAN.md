@@ -142,12 +142,12 @@ Seen on 27 December with a test shop of 22 products and 43 orders.
 
 | | Task | Done when |
 | --- | --- | --- |
-| [ ] | **47. Bought together and sets.** "Complete the look", "Your routine", a set with its own price. | The bag, checkout, stock and invoice are right with a set in it. |
-| [ ] | **48. Gifts and personal words.** Gift wrap, a card, engraving. | What the shopper wrote is on the order, the packing slip and the email. |
-| [ ] | **49. Better offers.** Buy two get one, a free gift from an amount, a price for the first order. | Every total is the same in the bag, at checkout, in the admin and on the invoice. |
-| [ ] | **50. Bags left behind.** Who put something in the bag and did not order, with a ready WhatsApp message. | An owner writes to them in two taps. Only people who left their number, and never twice for one bag. |
-| [ ] | **51. Find the right one.** A few questions that lead to a size, a ring size or a skin care routine. | It suggests only products that are in stock, and an owner can change the questions. |
-| [ ] | **52. Final check.** All tests, a trip through each kind of shop on three sizes, the guides, an honest comparison with the big platforms. | Everything passes on `main`. |
+| [x] | **47. Bought together and sets.** "Complete the look", "Your routine", a set with its own price. | The bag, checkout, stock and invoice are right with a set in it. |
+| [x] | **48. Gifts and personal words.** Gift wrap, a card, engraving. | What the shopper wrote is on the order, the packing slip and the email. |
+| [x] | **49. Better offers.** Buy two get one, a free gift from an amount, a price for the first order. | Every total is the same in the bag, at checkout, in the admin and on the invoice. |
+| [x] | **50. Bags left behind.** Who put something in the bag and did not order, with a ready WhatsApp message. | An owner writes to them in two taps. Only people who left their number, and never twice for one bag. |
+| [x] | **51. Find the right one.** A few questions that lead to a size, a ring size or a skin care routine. | It suggests only products that are in stock, and an owner can change the questions. |
+| [x] | **52. Final check.** All tests, a trip through each kind of shop on three sizes, the guides, an honest comparison with the big platforms. | Everything passes on `main`. |
 
 ## Only the store owner can do these
 

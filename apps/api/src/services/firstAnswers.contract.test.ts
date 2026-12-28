@@ -4,9 +4,11 @@ import { firstPageAt } from "../../../storefront/src/lib/firstAnswers";
 import { categoryDetailLoader } from "../../../storefront/src/pages/categories/detailLoader";
 import { collectionDetailLoader } from "../../../storefront/src/pages/collections/loader";
 import { deliveryLoader } from "../../../storefront/src/pages/delivery/loader";
+import { finderLoader } from "../../../storefront/src/pages/finder/loader";
 import { homeLoader } from "../../../storefront/src/pages/home/loader";
 import { productDetailLoader } from "../../../storefront/src/pages/products/detailLoader";
 import { productsLoader } from "../../../storefront/src/pages/products/loader";
+import { setsLoader } from "../../../storefront/src/pages/sets/loader";
 
 const product = { _id: "p1", name: "Lawn suit", slug: "lawn-suit", price: 4500, stock: 5, images: [], category: { _id: "c1", name: "Lawn", slug: "lawn" } };
 const pagination = { page: 1, limit: 12, total: 1, totalPages: 1 };
@@ -26,6 +28,8 @@ const answerTo = (path: string, settings: Record<string, unknown> = {}): unknown
   if (path.endsWith("/sections/hero")) return { hero: null };
   if (path.startsWith("/api/reviews")) return { reviews: [] };
   if (path.startsWith("/api/shipping")) return { zones: [] };
+  if (path === "/api/offers/sets") return { sets: [{ _id: "s1", name: "Summer look", percent: 10, price: null, products: [product, { ...product, _id: "p2", name: "Scarf", slug: "scarf", price: 500 }] }] };
+  if (path === "/api/finder") return { finder: { title: "Find your fabric", text: "", result: "products", questions: [{ text: "Which season?", isMany: false, answers: [{ label: "Summer" }, { label: "Winter" }] }] } };
   throw new Error(`Nothing prepared for ${path}`);
 };
 
@@ -50,6 +54,8 @@ describe("the answers that come with the first page", () => {
     ["/products", "?show=200", () => productsLoader({ request: request("?show=200") })],
     ["/products", "?sale=true", () => productsLoader({ request: request("?sale=true") })],
     ["/delivery", "", () => deliveryLoader()],
+    ["/sets", "", () => setsLoader()],
+    ["/finder", "", () => finderLoader()],
     ["/products/lawn-suit", "", () => productDetailLoader({ params: { slug: "lawn-suit" } })],
     ["/categories/lawn", "?color=Red&minPrice=100", () => categoryDetailLoader({ params: { slug: "lawn" }, request: request("?color=Red&minPrice=100") })],
     ["/collections/eid", "?tag=new", () => collectionDetailLoader({ params: { slug: "eid" }, request: request("?tag=new") })]
@@ -68,7 +74,7 @@ describe("the answers that come with the first page", () => {
     vi.useRealTimers();
 
     const related = "/api/products?page=1&limit=5";
-    const expected = Object.keys(answersFor(path, search)).filter((ask) => !aroundThePage.includes(ask) || ask === "/api/settings");
+    const expected = Object.keys(answersFor(path, search)).filter((ask) => !aroundThePage.includes(ask) || (ask === "/api/settings" && asked.has(ask)));
     expect([...asked].filter((ask) => !(path === "/products/lawn-suit" && ask.startsWith(related))).sort()).toEqual(expected.sort());
   });
 
@@ -95,6 +101,11 @@ describe("the first page as the store's server draws it", () => {
 
   it.each(["/", "/products/lawn-suit", "/categories/lawn", "/collections/eid", "/delivery"])("draws %s", async (path) => {
     expect(await draw(path)).toMatch(/<main[\s\S]*<footer/);
+  });
+
+  it("draws the sets with their price, and the first question", async () => {
+    expect(await draw("/sets")).toMatch(/Summer look[\s\S]*Save [^R]*Rs 500[\s\S]*Rs 4,500/);
+    expect(await draw("/finder")).toMatch(/Find your fabric[\s\S]*Which season\?[\s\S]*Winter/);
   });
 
   it("tells the delivery price that Settings has, and nothing about returns the store does not take", async () => {

@@ -2,13 +2,15 @@ import { ask } from "@shoppilot/shared/ask";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { BagLines } from "../../components/bag/BagLines";
+import { BagHints } from "../../components/bag/BagHints";
+import { BagTotal } from "../../components/bag/BagTotal";
 import { FreeDeliveryBar } from "../../components/bag/FreeDeliveryBar";
 import { productIdOf, useBag } from "../../components/bag/useBag";
 import { EmptyNote } from "../../components/EmptyNote";
 import { PageBanner } from "../../components/PageBanner";
 import { ProductRowCarousel } from "../../components/ProductRowCarousel";
 import { Notice } from "../../components/TextField";
-import { addToBag } from "../../lib/bag";
+import { addToBag, openBagFromLink } from "../../lib/bag";
 import { notifyCartUpdated } from "../../lib/bagEvents";
 import { fetchStorefrontApi, formatMoney, getCustomerToken, useStoreCurrency, useStoreStatus, type Product } from "../../lib/storefront";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
@@ -17,7 +19,9 @@ export default function CartPage() {
   useDocumentMeta({ title: "Your bag", noindex: true });
   const currency = useStoreCurrency();
   const { taxEnabled } = useStoreStatus().settings;
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // The link in a message from the shop opens the bag that was left behind.
+  const bagCode = searchParams.get("bag");
   // A link such as /cart?product=... puts that product in the bag.
   const productToAdd = searchParams.get("product");
   const added = useRef("");
@@ -29,6 +33,16 @@ export default function CartPage() {
   useEffect(() => {
     const open = async () => {
       setIsSignedIn(Boolean(getCustomerToken()));
+      if (bagCode && added.current !== bagCode) {
+        added.current = bagCode;
+        try {
+          await openBagFromLink(bagCode);
+          notifyCartUpdated();
+        } catch (cause) {
+          setAddError(cause instanceof Error ? `${cause.message}. Please choose again.` : "We could not open this bag.");
+        }
+        setSearchParams({}, { replace: true });
+      }
       if (productToAdd && added.current !== productToAdd) {
         added.current = productToAdd;
         try {
@@ -41,7 +55,7 @@ export default function CartPage() {
       await used.load();
     };
     void open();
-  }, [productToAdd]);
+  }, [productToAdd, bagCode]);
 
   const empty = async () => {
     if (await ask({ title: "Empty your bag?", text: "Everything in it is removed.", yes: "Empty bag", no: "Keep my bag", danger: true })) await used.clear();
@@ -71,11 +85,8 @@ export default function CartPage() {
             </div>
 
             <aside aria-label="Summary" className="rounded-box bg-soft p-5 sm:p-7 lg:sticky lg:top-[calc(var(--header-height,5rem)+1.5rem)]">
-              <FreeDeliveryBar subtotal={bag.subtotal} />
-              <div className="mt-6 flex items-baseline justify-between gap-4 first:mt-0">
-                <h2 className="heading text-lg">Subtotal</h2>
-                <p className="heading text-xl">{formatMoney(bag.subtotal)}</p>
-              </div>
+              <div className="space-y-3 empty:hidden"><FreeDeliveryBar subtotal={bag.subtotal} /><BagHints bag={bag} /></div>
+              <div className="mt-6 first:mt-0"><BagTotal bag={bag} /></div>
               <p className="mt-1 text-sm leading-6 text-slate-600">{taxEnabled ? "Delivery, tax and discount codes" : "Delivery and discount codes"} come at checkout.</p>
               <Link to="/checkout" className="btn btn-primary mt-5 hidden w-full lg:inline-flex">Check out</Link>
               <p className="mt-2 text-center"><Link to="/products" className="link-quiet underline">Keep shopping</Link></p>
@@ -95,7 +106,7 @@ export default function CartPage() {
 
       {bag.items.length ? (
         <div className="sticky bottom-0 z-20 border-t border-slate-200 bg-page px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 sm:px-6 lg:hidden">
-          <Link to="/checkout" className="btn btn-primary w-full">Check out · {formatMoney(bag.subtotal)}</Link>
+          <Link to="/checkout" className="btn btn-primary w-full">Check out · {formatMoney(bag.total)}</Link>
         </div>
       ) : null}
     </>

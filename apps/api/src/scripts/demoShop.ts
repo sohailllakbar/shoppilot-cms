@@ -14,6 +14,7 @@ import { SettingsModel, type StoreTypeId } from "../models/settings.model.js";
 import { StockRequestModel } from "../models/stockRequest.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
+import { createOffer } from "../services/offer.service.js";
 import { createSale } from "../services/sale.service.js";
 import { fillShop } from "../services/shopKit.service.js";
 import { tenantScopedModels } from "../services/tenant-data.registry.js";
@@ -21,6 +22,7 @@ import { shopKits, type ShopKit } from "../shopKits/index.js";
 import { slugify } from "../shopKits/parts.js";
 import { forDemo } from "../shopKits/records.js";
 import { phoneKey } from "../utils/stock-request.js";
+import { createOfferSchema } from "../validations/offer.validation.js";
 import { createSaleSchema } from "../validations/sale.validation.js";
 
 type OrderStatus = (typeof orderStatuses)[number];
@@ -164,7 +166,7 @@ export const makeDemoShop = async (slug: string, name: string, type: StoreTypeId
 
     const [orders] = await Promise.all([
       makeOrders(owner.id, products, customers),
-      SettingsModel.updateOne({}, { storeName: name, metaTitle: name, storeEmail: `hello@${slug}.example.com`, supportEmail: `hello@${slug}.example.com`, ogImage: kit.categories[0]!.image, deliveryFee: 250, freeDeliveryThreshold: freeFrom, returnDays: 7 }),
+      SettingsModel.updateOne({}, { storeName: name, metaTitle: name, storeEmail: `hello@${slug}.example.com`, supportEmail: `hello@${slug}.example.com`, ogImage: kit.categories[0]!.image, deliveryFee: 250, freeDeliveryThreshold: freeFrom, returnDays: 7, giftsEnabled: true, giftWrapEnabled: true, giftWrapPrice: 200, giftWrapText: "A box with a ribbon" }),
       AnnouncementItemModel.create(barMessages(kit).map((item, sortOrder) => ({ ...item, sortOrder, ...by }))),
       AnnouncementBarSettingsModel.findOneAndUpdate({}, { barStyle: "fade_rotator", backgroundColor: kit.colours.primary }, { upsert: true, setDefaultsOnInsert: true }),
       ReviewModel.create(
@@ -183,6 +185,11 @@ export const makeDemoShop = async (slug: string, name: string, type: StoreTypeId
     // Last, so that the old orders keep the normal prices.
     const saleEnd = new Date(Date.now() + 5 * day).toISOString().slice(0, 10);
     await createSale(createSaleSchema.parse({ body: { name: sale.name, percent: sale.percent, scope: "collection", target: collections.at(-1)!.id, endDate: saleEnd, isActive: true } }).body);
+
+    // Two products that belong together, for a little less. Both have to be there.
+    const first = kit.products.find((product) => product.name !== soldOut && product.goesWith?.some((mate) => mate !== soldOut))!;
+    const mate = first.goesWith!.find((each) => each !== soldOut)!;
+    await createOffer(createOfferSchema.parse({ body: { kind: "set", name: "Better together", products: [first.name, mate].map((each) => String(idOf(each))), percent: 10 } }).body);
 
     return { email: owner.email, password, products: products.length, orders };
   });

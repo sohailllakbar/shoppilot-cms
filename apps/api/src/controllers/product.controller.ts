@@ -12,6 +12,7 @@ import { removeSampleProducts } from "../services/sampleProducts.service.js";
 import { changeSeveralProducts, deleteSeveralProducts } from "../services/severalProducts.service.js";
 import { isStaff } from "../middleware/public-read.middleware.js";
 import { ApiError } from "../utils/api-error.js";
+import { getLiveSets, getOffersOf } from "../services/offer.service.js";
 import { sendSuccess } from "../utils/api-response.js";
 import type { ListProductsQuery, ProductFiltersQuery } from "../validators/product.validation.js";
 
@@ -75,11 +76,16 @@ export const getProductFiltersController: RequestHandler = async (req, res, next
   }
 };
 
+const readOffersOfProduct = async (product: Awaited<ReturnType<typeof getLiveProductBySlug>>) => {
+  const [sets, offers] = await Promise.all([getLiveSets(product.id), getOffersOf(product)]);
+  return { sets, offers };
+};
+
 export const getProductBySlugController: RequestHandler = async (req, res, next) => {
   try {
     const product = await getLiveProductBySlug(req.params.slug ?? "");
 
-    sendSuccess(res, 200, "Product fetched successfully", { product });
+    sendSuccess(res, 200, "Product fetched successfully", { product, ...(await readOffersOfProduct(product)) });
   } catch (error) {
     next(error);
   }

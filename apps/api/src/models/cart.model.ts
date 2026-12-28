@@ -90,6 +90,14 @@ const cartSchema = new Schema(
       required: true,
       index: true
     },
+    /** Who was at the checkout with it, for services/leftBag.service.ts. Never part of the bag that a shopper gets. */
+    contact: {
+      type: new Schema({ name: { type: String, default: "" }, phone: { type: String, required: true }, email: { type: String, default: "" }, code: { type: String, default: "" }, at: { type: Date, required: true } }, { _id: false }),
+      default: undefined,
+      select: false
+    },
+    /** When the shop wrote about this bag. It does so once. */
+    remindedAt: { type: Date, select: false },
     /** Only on guest bags, so forgotten ones clean themselves up. */
     expiresAt: {
       type: Date
@@ -115,6 +123,8 @@ const cartSchema = new Schema(
 );
 
 cartSchema.index({ storeId: 1, user: 1 }, { unique: true });
+// Only the few bags that came as far as the checkout.
+cartSchema.index({ storeId: 1, "contact.at": -1 }, { partialFilterExpression: { "contact.at": { $exists: true } } });
 cartSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
 cartSchema.plugin(tenantScopePlugin);

@@ -1,5 +1,6 @@
 import { CollectionModel } from "../models/collection.model.js";
 import { InventoryModel } from "../models/inventory.model.js";
+import { OfferModel } from "../models/offer.model.js";
 import { PageSectionModel } from "../models/pageSection.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { ReviewModel } from "../models/review.model.js";
@@ -26,6 +27,7 @@ export const removeSampleProducts = async () => {
   await Promise.all([
     CollectionModel.updateMany({ linkedProducts: { $in: gone } }, { $pull: { linkedProducts: { $in: gone } } }),
     ProductModel.updateMany({ goesWith: { $in: gone } }, { $pull: { goesWith: { $in: gone } } }),
+    OfferModel.deleteMany({ products: { $in: gone } }),
     InventoryModel.deleteMany({ product: { $in: gone } }),
     ReviewModel.deleteMany({ product: { $in: gone } }),
     StockRequestModel.deleteMany({ product: { $in: gone } }),

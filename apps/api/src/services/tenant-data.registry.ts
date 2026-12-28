@@ -8,6 +8,7 @@ import { ContactMessageModel } from "../models/contactMessage.model.js";
 import { CouponModel } from "../models/coupon.model.js";
 import { CustomerProfileModel } from "../models/customerProfile.model.js";
 import { FAQModel } from "../models/faq.model.js";
+import { FinderModel } from "../models/finder.model.js";
 import { HeroSectionModel } from "../models/heroSection.model.js";
 import { InventoryModel } from "../models/inventory.model.js";
 import { InventoryHistoryModel } from "../models/inventoryHistory.model.js";
@@ -16,6 +17,7 @@ import { InvoiceHistoryModel } from "../models/invoiceHistory.model.js";
 import { NavigationItemModel } from "../models/navigation.model.js";
 import { NewsletterSubscriberModel } from "../models/newsletter.model.js";
 import { NotificationModel } from "../models/notification.model.js";
+import { OfferModel } from "../models/offer.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { PageModel } from "../models/page.model.js";
 import { PageSectionModel } from "../models/pageSection.model.js";
@@ -56,6 +58,7 @@ export const tenantScopedModels: Model<any>[] = [
   CouponModel,
   CustomerProfileModel,
   FAQModel,
+  FinderModel,
   HeroSectionModel,
   InventoryModel,
   InventoryHistoryModel,
@@ -64,6 +67,7 @@ export const tenantScopedModels: Model<any>[] = [
   NavigationItemModel,
   NewsletterSubscriberModel,
   NotificationModel,
+  OfferModel,
   OrderModel,
   PageModel,
   PageSectionModel,

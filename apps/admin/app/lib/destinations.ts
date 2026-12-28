@@ -12,6 +12,8 @@ const storePages: Array<[linkValue: string, label: string]> = [
   ["/products?sale=true", "Sale: everything with a lower price"],
   ["/products?sort=newest", "Newest products first"],
   ["/categories", "All categories"],
+  ["/sets", "Sets: products that cost less together"],
+  ["/finder", "Find the right one: your questions"],
   ["/reviews", "Customer reviews"],
   ["/faqs", "Questions and answers"],
   ["/contact", "Contact"],

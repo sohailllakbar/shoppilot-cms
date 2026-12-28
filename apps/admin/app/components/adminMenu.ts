@@ -4,9 +4,11 @@ import {
   Bell,
   Boxes,
   Building2,
+  Compass,
   CreditCard,
   FileText,
   FolderTree,
+  Gift,
   HelpCircle,
   Home,
   Image,
@@ -25,6 +27,7 @@ import {
   Settings,
   Shield,
   ShoppingBag,
+  ShoppingBasket,
   Star,
   Tag,
   Truck,
@@ -49,6 +52,7 @@ const storeMenu: MenuEntry[] = [
     icon: ShoppingBag,
     links: [
       { label: "Orders", href: "/orders", icon: ShoppingBag, staff: true },
+      { label: "Bags left behind", href: "/left-bags", icon: ShoppingBasket },
       { label: "Returns", href: "/returns", icon: RotateCcw, staff: true },
       { label: "Payments", href: "/payments", icon: CreditCard, staff: true },
       { label: "Invoices", href: "/invoices", icon: Receipt, staff: true }
@@ -64,6 +68,7 @@ const storeMenu: MenuEntry[] = [
       { label: "Collections", href: "/collections", icon: Images },
       { label: "Stock", href: "/inventory", icon: Boxes },
       { label: "Sales", href: "/sales", icon: BadgePercent },
+      { label: "Offers", href: "/offers", icon: Gift },
       { label: "Coupons", href: "/coupons", icon: Tag }
     ]
   },
@@ -89,6 +94,7 @@ const storeMenu: MenuEntry[] = [
       { label: "Hero", href: "/website-builder/pages/home/sections/hero", icon: Image },
       { label: "Announcement bar", href: "/announcement-bar", icon: Megaphone },
       { label: "Product page", href: "/website-builder/pages/product-detail", icon: Package },
+      { label: "Find the right one", href: "/website-builder/finder", icon: Compass },
       { label: "Menu and footer", href: "/navigation", icon: Menu },
       { label: "About, policies and more", href: "/pages", icon: FileText },
       { label: "Questions (FAQs)", href: "/faqs", icon: HelpCircle },

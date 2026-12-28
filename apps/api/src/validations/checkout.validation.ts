@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { paymentMethods } from "../models/order.model.js";
+import { maxCardLetters } from "../utils/gift.js";
 
 const couponCodeSchema = z
   .string({
@@ -11,6 +12,11 @@ const couponCodeSchema = z
   .optional();
 
 const citySchema = z.string({ invalid_type_error: "City must be a string" }).trim().max(100, "City cannot be more than 100 characters").optional();
+
+const giftSchema = z
+  .object({ wrap: z.boolean().optional().default(false), message: z.string({ invalid_type_error: "The card must be text" }).max(maxCardLetters, `The card has room for ${maxCardLetters} letters`).optional().default("") })
+  .nullable()
+  .optional();
 
 /** Ignored: the server works the fee out itself. Still accepted from older clients. */
 const deliveryFeeSchema = z
@@ -24,8 +30,12 @@ const deliveryFeeSchema = z
 export const checkoutSummarySchema = z.object({
   body: z.object({
     couponCode: couponCodeSchema,
+    gift: giftSchema,
     city: citySchema,
     paymentMethod: z.enum(paymentMethods, { invalid_type_error: "Payment method is invalid" }).optional(),
+    // Only to know whether it is a first order. They may still be half typed.
+    customerEmail: z.string().trim().toLowerCase().max(200).optional(),
+    customerPhone: z.string().trim().max(40).optional(),
     deliveryFee: deliveryFeeSchema
   })
 });
@@ -64,6 +74,7 @@ export const checkoutSchema = z.object({
     city: citySchema,
     deliveryNote: z.string({ invalid_type_error: "Delivery note must be a string" }).trim().max(300, "Delivery note cannot be more than 300 characters").optional(),
     couponCode: couponCodeSchema,
+    gift: giftSchema,
     expectedTotal: z.number({ invalid_type_error: "Expected total must be a number" }).min(0).optional(),
     deliveryFee: deliveryFeeSchema,
     paymentMethod: z.enum(paymentMethods, {

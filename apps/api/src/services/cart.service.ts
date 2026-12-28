@@ -37,6 +37,12 @@ const guestCartExpiry = () => new Date(Date.now() + guestCartDays * 24 * 60 * 60
 
 type CartOptions = { isGuest?: boolean; /** Add as many as there are left, instead of refusing. */ capToStock?: boolean };
 
+/** An empty bag is nobody's any more: there is nothing left to write about. */
+export const forgetContact = (cart: Cart) => {
+  cart.contact = null;
+  cart.remindedAt = null;
+};
+
 const recalculateCart = (cart: Cart) => {
   for (const item of cart.items) {
     item.total = roundMoney(item.price * item.quantity);
@@ -45,6 +51,7 @@ const recalculateCart = (cart: Cart) => {
   cart.subtotal = roundMoney(cart.items.reduce((sum, item) => sum + item.total, 0));
   cart.totalItems = cart.items.reduce((sum, item) => sum + item.quantity, 0);
   if (cart.expiresAt) cart.expiresAt = guestCartExpiry();
+  if (!cart.items.length) forgetContact(cart);
 };
 
 const readProduct = async (productId: string) => {
@@ -131,19 +138,21 @@ const getOrCreateCart = async (userId: string, isGuest = false) => {
   });
 };
 
-export const addProductToCart = async (userId: string, input: AddCartItemInput, { isGuest = false, capToStock = false }: CartOptions = {}) => {
+/** Whether this product can be bought like this. Nothing is saved yet. */
+const checkItem = async (input: AddCartItemInput) => {
   const product = await readProduct(input.product);
   assertOptionsChosen(product, input.selectedOptions);
   const selectedOptions = checkPersonalText(product, input.selectedOptions);
-  const selectedVariant = resolveSelectedVariant(product, selectedOptions, input.selectedVariantId);
-  // After the checks, so a refused product does not leave an empty bag behind.
-  const cart = await getOrCreateCart(userId, isGuest);
+  return { input, product, selectedOptions, selectedVariant: resolveSelectedVariant(product, selectedOptions, input.selectedVariantId) };
+};
+
+const putInCart = (cart: Cart, { input, product, selectedOptions, selectedVariant }: Awaited<ReturnType<typeof checkItem>>, capToStock = false) => {
   const signature = lineSignature(selectedOptions);
   const existingItem = cart.items.find((item) => item.product.toString() === input.product && item.optionSignature === signature);
   const alreadyInCart = countInCart(cart, input.product, selectedVariant?.id);
   const stock = selectedVariant?.stock ?? product.stock;
   const quantity = capToStock ? Math.min(input.quantity, stock - alreadyInCart) : input.quantity;
-  if (quantity <= 0) return cart;
+  if (quantity <= 0) return;
 
   ensureStockAvailable(stock, alreadyInCart + quantity, product.name);
 
@@ -173,12 +182,22 @@ export const addProductToCart = async (userId: string, input: AddCartItemInput, 
       sku: selectedVariant?.sku || product.sku
     });
   }
+};
 
+/** Puts one or several products in the bag: all of them, or none when one cannot be bought. */
+export const addToCart = async (userId: string, inputs: AddCartItemInput[], { isGuest = false, capToStock = false }: CartOptions = {}) => {
+  const items = [];
+  for (const input of inputs) items.push(await checkItem(input));
+  // After the checks, so a refused product does not leave an empty bag behind.
+  const cart = await getOrCreateCart(userId, isGuest);
+  for (const item of items) putInCart(cart, item, capToStock);
   recalculateCart(cart);
   await cart.save();
 
   return cart;
 };
+
+export const addProductToCart = (userId: string, input: AddCartItemInput, options: CartOptions = {}) => addToCart(userId, [input], options);
 
 type PricedCartProduct = Pick<ProductDocument, "price" | "discountPrice"> & { variants?: Array<Pick<ProductVariantSnapshot, "id" | "optionSignature" | "price" | "discountPrice">> };
 
@@ -284,9 +303,7 @@ export const clearCart = async (userId: string) => {
   const cart = await getOrCreateCart(userId);
 
   cart.items.splice(0, cart.items.length);
-  cart.subtotal = 0;
-  cart.totalItems = 0;
-
+  recalculateCart(cart);
   await cart.save();
 
   return cart;
@@ -295,7 +312,7 @@ export const clearCart = async (userId: string) => {
 /** Moves a guest's bag into their account after they sign in. Items that can no longer be bought are left out. */
 export const mergeGuestCart = async (userId: string, guestId: string) => {
   // Taken away first, so a repeated request cannot add everything twice.
-  const guestCart = await CartModel.findOneAndDelete({ user: guestId, expiresAt: { $exists: true } });
+  const guestCart = await CartModel.findOneAndDelete({ user: guestId, expiresAt: { $exists: true } }).select("+contact +remindedAt");
 
   for (const item of guestCart?.items ?? []) {
     try {
@@ -309,6 +326,9 @@ export const mergeGuestCart = async (userId: string, guestId: string) => {
       if (!(error instanceof ApiError)) throw error;
     }
   }
+
+  // The shop may have written about it already, and must not write again because somebody signed in.
+  if (guestCart?.contact) await CartModel.updateOne({ user: userId, "items.0": { $exists: true }, contact: null }, { $set: { contact: { ...guestCart.toObject().contact, code: "" }, remindedAt: guestCart.remindedAt ?? null } });
 
   return getCart(userId);
 };

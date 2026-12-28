@@ -26,7 +26,14 @@ vi.mock("../models/store.model.js", () => ({
 const askedStore = async () => (await import("../context/tenant-context.js")).getTenantContext()?.storeId;
 vi.mock("../services/product.service.js", async (original) => ({
   ...(await original<object>()),
-  getLiveProductBySlug: async () => ({ store: await askedStore() })
+  getLiveProductBySlug: async () => ({ store: await askedStore() }),
+  getProductFilters: async () => ({ store: await askedStore() })
+}));
+// The product page also asks for the sets this product is in.
+vi.mock("../services/offer.service.js", async (original) => ({
+  ...(await original<object>()),
+  getLiveSets: async () => [{ store: await askedStore() }],
+  getOffersOf: async () => []
 }));
 vi.mock("../services/shipping.service.js", async (original) => ({
   ...(await original<object>()),
@@ -60,7 +67,7 @@ beforeAll(async () => {
 
 afterAll(() => new Promise((done) => server.close(done)));
 
-it.each(["/api/products/slug/lawn-dress", "/api/shipping/zones/active", "/api/seo/page?path=/sale"])("%s answers an owner with their own store", async (path) => {
+it.each(["/api/products/slug/lawn-dress", "/api/products/filters", "/api/shipping/zones/active", "/api/seo/page?path=/sale"])("%s answers an owner with their own store", async (path) => {
   const read = async (headers: Record<string, string>) => JSON.stringify(await (await fetch(base + path, { headers })).json());
 
   expect(await read({ authorization: `Bearer ${token}` })).toContain(ownStoreId);

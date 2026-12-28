@@ -1,3 +1,4 @@
+import { discountLinesOf } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAdminToast } from "../../components/AdminToast";
@@ -52,7 +53,7 @@ export function OrderPayment({ order, mayMoney, onSaved }: { order: Order; mayMo
   const mayUndo = mayMoney && order.paymentStatus === "paid" && payments.some((each) => each.paymentStatus === "paid" && each.metadata?.source === "order_page" && !each.refundedAmount);
   const lines: Array<[label: string, amount: number]> = [
     ["Products", order.subtotal],
-    ...(order.discount ? [[order.couponCode ? `Discount (coupon ${order.couponCode})` : "Discount", -order.discount] as [string, number]] : []),
+    ...discountLinesOf(order).map((line): [string, number] => [line.label, -line.amount]),
     ["Delivery", order.deliveryFee],
     ...(order.taxLines ?? []).map((line): [string, number] => [line.included ? `Includes ${line.label}` : line.label, line.amount])
   ];

@@ -9,3 +9,12 @@ export const invoiceState = (invoice: Pick<Invoice, "invoiceStatus" | "paymentSt
   if (invoice.paymentStatus === "paid") return { text: "Paid", tone: "text-emerald-300" };
   return invoice.amountPaid > 0 ? { text: "Partly paid", tone: "text-amber-300" } : { text: "Not paid yet", tone: "text-amber-300" };
 };
+
+type Charge = { label: string; amount: number; included?: boolean };
+
+/** Tax, fees and gift wrapping, one line each. Older invoices only know how much it was. */
+export const chargesOf = ({ taxBreakdown, taxAmount }: { taxBreakdown?: unknown[]; taxAmount: number }): Array<{ label: string; amount: number }> => {
+  const lines = (taxBreakdown ?? []) as Charge[];
+  if (lines.length) return lines.map(({ label, amount, included }) => ({ label: included ? `Includes ${label}` : label, amount }));
+  return taxAmount > 0 ? [{ label: "Tax", amount: taxAmount }] : [];
+};

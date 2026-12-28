@@ -216,6 +216,21 @@ const run = async () => {
       const { order: ringOrder } = await must<{ order: { items: Array<{ quantity: number; selectedOptions: Array<{ optionLabel: string; valueLabel: string }> }> } }>("POST", "/api/checkout", { ...person, city: "Lahore", paymentMethod: "cash_on_delivery" }, ringBag);
       same(ringOrder.items.map((item) => [item.quantity, ...item.selectedOptions.map((option) => `${option.optionLabel}: ${option.valueLabel}`)]), [[2, "Engraving: Ali"], [1, "Engraving: Sana"]], "the order says which name goes on which ring");
       same((await ProductModel.findById(ring._id).lean())?.stock, 0, "all three rings are sold");
+
+      // --- 8. A gift: wrapping has a price, and the words for the card reach the order ---
+      const asGift = { wrap: true, message: " Dear Ammi,\r\nhappy birthday! " };
+      const { guestToken: giftBag } = await must<{ guestToken: string }>("POST", "/api/cart", { product: scarf.id, quantity: 1 });
+      const buyGift = (expectedTotal: number) => send<{ order: Money & { gift: { isWrapped: boolean; message: string; price: number }; _id: string } }>("POST", "/api/checkout", { ...person, city: "Lahore", paymentMethod: "cash_on_delivery", gift: asGift, expectedTotal }, giftBag);
+      // 1000 + 250 delivery + 10% tax on 1000.
+      same((await buyGift(1350)).status, 409, "a shop that sends no gifts does not take one");
+      await admin("PATCH", "/api/settings", { giftsEnabled: true, giftWrapEnabled: true, giftWrapPrice: 200 });
+      const plainTotal = await must<{ totalAmount: number }>("POST", "/api/checkout/summary", { city: "Lahore", paymentMethod: "cash_on_delivery", gift: { wrap: false, message: "Hi" } }, giftBag);
+      same(plainTotal.totalAmount, 1350, "a card costs nothing");
+      same((await buyGift(1350)).status, 409, "an order whose total leaves the wrapping out is refused");
+      const { data: giftAnswer } = await buyGift(1550);
+      same([giftAnswer.order.totalAmount, giftAnswer.order.gift], [1550, { isWrapped: true, message: "Dear Ammi,\nhappy birthday!", price: 200 }], "the order has the wrapping, its price and the words for the card");
+      const { invoice: giftInvoice } = await admin<{ invoice: InvoiceAnswer }>("POST", `/api/invoices/order/${giftAnswer.order._id}`);
+      same(giftInvoice.grandTotal, 1550, "and its invoice has the same total");
     });
   } finally {
     await removeTestStore(store);

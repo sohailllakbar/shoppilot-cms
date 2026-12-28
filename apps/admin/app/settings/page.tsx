@@ -20,7 +20,7 @@ import { changesIn, findProblem, formFromSettings, type SettingsForm } from "./s
 import type { SettingsResponse, StoreSettings } from "./types";
 
 /** The parts of this page. Other pages link to them by these names. */
-const parts = [["identity", "Your shop"], ["contact", "Contact"], ["branding", "Logo"], ["commerce", "Paying"], ["delivery", "Delivery"], ["place", "Country"], ["operations", "Open or closed"], ["policies", "Rules"], ["ads", "Google and ads"]] as const;
+const parts = [["identity", "Your shop"], ["contact", "Contact"], ["branding", "Logo"], ["commerce", "Paying"], ["delivery", "Delivery"], ["gifts", "Gifts"], ["place", "Country"], ["operations", "Open or closed"], ["policies", "Rules"], ["ads", "Google and ads"]] as const;
 
 const textLink = "font-semibold text-emerald-400 underline-offset-4 hover:underline";
 
@@ -170,6 +170,26 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
           </div>
           <p className="text-sm leading-6 text-zinc-400">Other prices for other cities? Set them under <Link href="/shipping" className={textLink}>Delivery</Link>.</p>
           <Input numeric label="Days to send something back" hint="Counted from the day it arrives. People ask on the page “Track your order”, and you decide. 0 switches it off." value={form.returnDays} onChange={(returnDays) => change({ returnDays })} />
+        </FormSection>
+      </Part>
+
+      <Part id="gifts">
+        <FormSection title="Gifts">
+          <Toggle label="Shoppers can send an order as a gift" checked={form.giftsEnabled} onChange={(giftsEnabled) => change({ giftsEnabled })} />
+          {form.giftsEnabled ? (
+            <>
+              <p className="text-sm leading-6 text-zinc-400">At the checkout they write the words for a card. You see them on the order and on the packing slip, where you can cut the card out. We tell shoppers that no prices are in the parcel, so please leave the invoice out.</p>
+              <Toggle label="We can wrap it" checked={form.giftWrapEnabled} onChange={(giftWrapEnabled) => change({ giftWrapEnabled })} />
+              {form.giftWrapEnabled ? (
+                <div className="grid gap-5 sm:grid-cols-2">
+                  <Input numeric label={`Wrapping costs (${symbol})`} hint="0 means it is free." value={form.giftWrapPrice} onChange={(giftWrapPrice) => change({ giftWrapPrice })} />
+                  <Input label="What does it look like? (optional)" placeholder="A white box with a ribbon" value={form.giftWrapText} onChange={(giftWrapText) => change({ giftWrapText: giftWrapText.slice(0, 160) })} />
+                </div>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-sm leading-6 text-zinc-400">Good for jewellery, perfume and everything people give away. They can write a card, and choose wrapping if you offer it.</p>
+          )}
         </FormSection>
       </Part>
 

@@ -104,13 +104,13 @@ export function TextField({ label, value, onChange, type = "text", required = fa
 }
 
 /** The same look for a short list to choose from. */
-export function SelectField({ label, value, onChange, options, required = false, placeholder }: { label: string; value: string; onChange: (value: string) => void; options: ReadonlyArray<readonly [value: string, label: string]>; required?: boolean; placeholder?: string }) {
+export function SelectField({ label, value, onChange, options, required = false, placeholder }: { label: string; value: string; onChange: (value: string) => void; options: ReadonlyArray<readonly [value: string, label: string, isOff?: boolean]>; required?: boolean; placeholder?: string }) {
   const id = useId();
   return (
     <div className="relative">
       <select id={id} required={required} value={value} onChange={(event) => onChange(event.target.value)} className="block w-full appearance-none rounded-control border border-slate-300 bg-white pb-2 pl-4 pr-11 pt-[1.625rem] text-base text-slate-950 outline-none transition-colors hover:border-slate-500 focus:border-slate-950 focus:ring-1 focus:ring-slate-950">
         {placeholder ? <option value="" disabled>{placeholder}</option> : null}
-        {options.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+        {options.map(([key, name, isOff]) => <option key={key} value={key} disabled={isOff}>{name}</option>)}
       </select>
       <label htmlFor={id} className="pointer-events-none absolute left-4 right-11 top-2 truncate text-xs text-slate-600">{label}</label>
       <LineIcon name="down" className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
