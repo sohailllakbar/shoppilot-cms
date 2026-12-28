@@ -3,7 +3,8 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import { AuthFrame } from "../../components/AuthFrame";
-import { BankTransferDetails } from "../../components/BankTransferDetails";
+import { toSendNow, type SaysPaid } from "@shoppilot/shared";
+import { PayNow } from "../../components/PayNow";
 import { EmptyNote } from "../../components/EmptyNote";
 import { LineIcon, type LineIconName } from "../../components/LineIcon";
 import { OrderItems } from "../../components/OrderItems";
@@ -58,6 +59,9 @@ type CustomerOrder = {
   totalAmount: number;
   /** What was paid in advance. */
   paidSoFar?: number;
+  askedInAdvance?: number;
+  saysPaid?: SaysPaid | null;
+  customerPhone: string;
   subtotal: number;
   deliveryFee: number;
   discount: number;
@@ -282,6 +286,7 @@ function SignIn({ mode, setMode, form, setForm, isSaving, error, submitAuth, nex
 const paymentWords: Partial<Record<CustomerOrder["paymentStatus"], string>> = { paid: "Paid", failed: "Payment failed", refunded: "Money given back" };
 
 function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
+  const [said, setSaid] = useState<Record<string, SaysPaid>>({});
   const takesReturns = (useStoreStatus().settings.returnDays ?? 0) > 0;
   return (
     <section aria-labelledby="your-orders" className="mt-12 sm:mt-16">
@@ -290,7 +295,8 @@ function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
         <ul className="mt-5 space-y-5">
           {orders.map((order) => {
             const number = orderNumber(order._id);
-            const paid = paymentWords[order.paymentStatus];
+            const paid = paymentWords[order.paymentStatus] ?? (order.paidSoFar ? `${formatMoney(order.paidSoFar)} is paid` : "");
+            const toSend = toSendNow(order);
             return (
               <li key={order._id} className="rounded-box border border-slate-200">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-slate-200 bg-soft px-4 py-4 sm:px-6">
@@ -301,7 +307,7 @@ function OrderHistory({ orders }: { orders: CustomerOrder[] }) {
                 <div className="grid gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-12">
                   <div className="space-y-5">
                     <OrderProgress order={order} />
-                    {order.paymentMethod === "bank_transfer" && order.paymentStatus === "unpaid" && order.status !== "cancelled" ? <BankTransferDetails orderNumber={number} amount={order.totalAmount - (order.paidSoFar ?? 0)} /> : null}
+                    {toSend ? <PayNow orderNumber={number} phone={order.customerPhone} amount={toSend} rest={order.totalAmount - (order.paidSoFar ?? 0) - toSend} saysPaid={said[order._id] ?? order.saysPaid} onSaid={(saysPaid) => setSaid((all) => ({ ...all, [order._id]: saysPaid }))} /> : null}
                     {order.status === "delivered" && takesReturns ? (
                       <Link to={`/track-order?order=${number}`} className="link-quiet underline"><LineIcon name="returns" className="h-5 w-5" /> Return or exchange</Link>
                     ) : null}

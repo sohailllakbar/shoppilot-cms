@@ -113,7 +113,7 @@ export function CourierMoney({ may }: { may: boolean }) {
         </div>
         {may && picked.length ? (
           <ChosenBar text={totalOf(picked)} onClear={() => setChosen(new Set())} panel={isBack ? <CameBackForm count={picked.length} isBusy={saved !== null} onSave={(back) => void bringBack(back)} onCancel={() => setIsBack(false)} /> : undefined}>
-            <button type="button" disabled={saved !== null} onClick={() => void receive()} className="min-h-11 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60">{saved === null ? `Money received (${picked.length})` : `${saved} of ${picked.length}…`}</button>
+            {isBack ? null : <button type="button" disabled={saved !== null} onClick={() => void receive()} className="min-h-11 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60">{saved === null ? `Money received (${picked.length})` : `${saved} of ${picked.length}…`}</button>}
             {isBack ? null : <button type="button" disabled={saved !== null} onClick={() => setIsBack(true)} className="min-h-11 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 disabled:opacity-60">Came back</button>}
           </ChosenBar>
         ) : null}

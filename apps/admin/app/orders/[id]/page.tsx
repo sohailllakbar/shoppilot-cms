@@ -22,6 +22,7 @@ import type { Order, OrderDetailResponse } from "../types";
 import { OrderCustomer } from "./OrderCustomer";
 import { OrderPayment } from "./OrderPayment";
 import { OrderSteps } from "./OrderSteps";
+import { SaysPaid } from "./SaysPaid";
 
 export default function OrderPage() {
   return (
@@ -104,6 +105,7 @@ function OrderDetail() {
         {order ? (
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)]">
             <div className="min-w-0 space-y-6">
+              <SaysPaid order={order} mayMoney={may.money} onSaved={keep} />
               <OrderSteps key={order._id} order={order} may={may} onSaved={keep} />
               <Panel title={`${pieces} ${pieces === 1 ? "piece" : "pieces"}${order.status === "pending" || order.status === "confirmed" ? " to pack" : ""}`}>
                 <ul className="divide-y divide-zinc-800">

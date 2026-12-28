@@ -41,6 +41,7 @@ describe("the words for the money", () => {
     expect(paymentText(order("delivered")).text).toBe("Cash not received yet");
     expect(paymentText(order("pending", { paymentMethod: "bank_transfer" })).text).toBe("Not paid yet");
     expect(paymentText(order("cancelled")).text).toBe("Not paid");
+    expect(paymentText(order("pending", { saysPaid: { at: "", amount: 1, reference: "1", payTo: "", state: "waiting" } })).text).toBe("Says it is paid");
     expect(paymentText(order("shipped", { paidSoFar: 500 })).text).toBe("A part is paid");
     expect(paymentText(order("delivered", { paidSoFar: 500 })).text).toBe("The rest is not here yet");
     expect(paymentText(order("delivered", { paidSoFar: 2200, paymentStatus: "paid" })).text).toBe("Paid");

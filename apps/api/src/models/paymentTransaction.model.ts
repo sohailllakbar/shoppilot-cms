@@ -36,8 +36,9 @@ const paymentTransactionSchema = new Schema(
     notes: { type: String, default: "", trim: true },
     internalNotes: { type: String, default: "", trim: true },
     metadata: { type: Schema.Types.Mixed, default: {} },
-    createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
-    updatedBy: { type: Schema.Types.ObjectId, ref: "User", required: true }
+    /** Empty when the shopper wrote it. */
+    createdBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    updatedBy: { type: Schema.Types.ObjectId, ref: "User", default: null }
   },
   { timestamps: true }
 );

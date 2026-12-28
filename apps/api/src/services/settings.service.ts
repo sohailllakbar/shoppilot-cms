@@ -3,6 +3,7 @@ import { ProductModel } from "../models/product.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { payToText, type PayTo } from "../utils/pay-to.js";
 import { safeTimeZone } from "../utils/timezone.js";
 import type { UpdateSettingsInput } from "../validations/settings.validation.js";
 
@@ -101,6 +102,8 @@ export const defaultSettings = {
   cashOnDeliveryEnabled: true,
   onlinePaymentEnabled: false,
   bankTransferEnabled: false,
+  payTo: [],
+  payNote: "",
   bankTransferDetails: "",
   maintenanceMode: false,
   maintenanceMessage: "We are currently improving our store. Please check back soon.",
@@ -234,6 +237,12 @@ const forgetOldName = (input: UpdateSettingsInput, current: { storeName: string;
   };
 };
 
+/** The accounts and their plain words always say the same, whichever of them was changed. */
+const payToChanges = (input: UpdateSettingsInput, current: { payTo?: PayTo[] | null; payNote?: string | null }) => {
+  if (input.payTo || input.payNote !== undefined) return { bankTransferDetails: payToText(input.payTo ?? current.payTo ?? [], input.payNote ?? current.payNote ?? "") };
+  return input.bankTransferDetails === undefined ? {} : { payTo: [], payNote: "" };
+};
+
 export const updateStoreSettings = async (input: UpdateSettingsInput, userId: string) => {
   const currentSettings = await getStoreSettings();
   if (input.isStoreActive && currentSettings.isStoreActive === false && (await ProductModel.exists({ isSample: true }))) {
@@ -242,6 +251,7 @@ export const updateStoreSettings = async (input: UpdateSettingsInput, userId: st
   const updatePayload = {
     ...input,
     ...forgetOldName(input, currentSettings),
+    ...payToChanges(input, currentSettings),
     // toObject: copied as it is, a part of a saved record brings its old values along, and those win over the new ones.
     ...(input.socialLinks ? { socialLinks: { ...currentSettings.toObject().socialLinks, ...input.socialLinks } } : {}),
     updatedBy: userId

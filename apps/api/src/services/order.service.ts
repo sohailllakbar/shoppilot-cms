@@ -62,6 +62,7 @@ export const buildOrderFilter = (query: Pick<ListOrdersQuery, "status" | "search
 
   // Inside $and, so it narrows the chosen status instead of being replaced by it.
   if (query.payment === "outstanding") filter.$and = [outstandingOrderFilter as QueryFilter<Order>];
+  else if (query.payment === "says_paid") filter["saysPaid.state"] = "waiting";
   else if (query.payment) filter.paymentStatus = query.payment;
 
   if (query.status) {
@@ -98,8 +99,9 @@ export const buildOrderFilter = (query: Pick<ListOrdersQuery, "status" | "search
 };
 
 export const getOrderSummary = async () => {
-  const [totalOrders, statusRows, paymentRows, valueRows, outstandingRows] = await Promise.all([
+  const [totalOrders, paymentsToCheck, statusRows, paymentRows, valueRows, outstandingRows] = await Promise.all([
     OrderModel.countDocuments(),
+    OrderModel.countDocuments({ "saysPaid.state": "waiting" }),
     OrderModel.aggregate<{ _id: string; count: number; value: number }>([
       {
         $group: {
@@ -155,6 +157,8 @@ export const getOrderSummary = async () => {
 
   return {
     totalOrders,
+    /** Customers who say that they have sent money. */
+    paymentsToCheck,
     outstandingOrders: outstandingRows.reduce((sum, row) => sum + row.count, 0),
     outstandingValue: roundMoney(outstandingRows.reduce((sum, row) => sum + row.value, 0)),
     deliveredUnpaidOrders: deliveredUnpaid.count,
@@ -347,6 +351,17 @@ const returnOrderStock = async (order: HydratedDocument<Order>, session: ClientS
     const pieces = piecesLeftToReturn(item, alreadyBack);
     if (pieces) await releaseProductStock(item.product, item.variantId, pieces, session);
   }
+};
+
+/** Remembered, so the page of the order can show the customer what to send. */
+export const askInAdvance = async (id: string, amount: number) => {
+  const order = await OrderModel.findById(id);
+  if (!order) throw new ApiError(404, "Order not found");
+  if (order.status === "cancelled" || !["unpaid", "failed"].includes(order.paymentStatus)) throw new ApiError(409, "This order does not wait for money");
+  if (roundMoney(amount) >= order.totalAmount) throw new ApiError(400, "A part is less than the whole sum");
+  order.askedInAdvance = roundMoney(amount);
+  await order.save();
+  return order;
 };
 
 /** A parcel the customer did not take: the order is over, and its pieces go back on sale if they are still fine. */

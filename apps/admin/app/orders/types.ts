@@ -1,4 +1,4 @@
-import type { DiscountLine } from "@shoppilot/shared";
+import type { DiscountLine, SaysPaid } from "@shoppilot/shared";
 
 export type OrderStatus = "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled";
 
@@ -53,6 +53,10 @@ export type Order = {
   discountLines?: DiscountLine[];
   /** Money received so far. Before the rest is paid, it is a part in advance. */
   paidSoFar?: number;
+  /** A part the shop has asked for before it sends the parcel. */
+  askedInAdvance?: number;
+  /** What the customer says about a transfer, until somebody has looked. */
+  saysPaid?: SaysPaid & { at: string };
   /** The parcel came back. The order is cancelled then too. */
   cameBack?: { at: string; reason: ComeBackReason; isSellable: boolean } | null;
   /** How many parcels of the same person came back before. Only for orders that are not sent yet. */
@@ -99,6 +103,8 @@ export type OrderSummaryResponse = {
   unpaidOrders: number;
   /** Not paid and not cancelled: money the shop can still collect. */
   outstandingOrders: number;
+  /** Customers who say that they have sent money. */
+  paymentsToCheck?: number;
   outstandingValue: number;
   deliveredUnpaidOrders: number;
   deliveredUnpaidValue: number;

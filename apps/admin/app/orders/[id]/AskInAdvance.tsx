@@ -1,6 +1,8 @@
 import { whatsappLink } from "@shoppilot/shared";
 import { useState } from "react";
 import { Input } from "../../components/simpleForm";
+import { apiFetch } from "../../lib/api";
+import { storefrontUrl } from "../../lib/storefront";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
 import { orderNumber, toCollect } from "../steps";
 import type { Order } from "../types";
@@ -18,8 +20,11 @@ export function AskInAdvance({ order }: { order: Order }) {
 
   const asked = Number(amount) || 0;
   const isPart = asked > 0 && asked < toCollect(order);
-  const text = isPart ? advanceMessage(order, { storeName: store.storeName || "our store", orderNumber: orderNumber(order), formatMoney, bankDetails: store.bankTransferDetails }, asked) : "";
+  const text = isPart ? advanceMessage(order, { storeName: store.storeName || "our store", orderNumber: orderNumber(order), formatMoney, bankDetails: store.bankTransferDetails, link: storefrontUrl(`/track-order?order=${orderNumber(order)}`) }, asked) : "";
   const link = text ? whatsappLink(order.customerPhone, { currency: store.currency, text }) : "";
+
+  // The page of the order shows the same sum. The message works without it, so a failure stays quiet.
+  const remember = () => void apiFetch(`/api/orders/${order._id}/ask-advance`, { method: "PATCH", body: JSON.stringify({ amount: asked }) }).catch(() => undefined);
 
   return (
     <div className="space-y-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-100">
@@ -28,7 +33,7 @@ export function AskInAdvance({ order }: { order: Order }) {
         <>
           <Input label="How much in advance?" numeric value={amount} onChange={setAmount} problem={isPart ? undefined : "Less than the whole sum, please."} hint={store.bankTransferDetails?.trim() ? undefined : "Your bank details are not in the store settings yet, so the message has none."} />
           {text ? <p className="whitespace-pre-line break-words rounded-xl bg-zinc-950/60 p-3 text-zinc-200">{text}</p> : null}
-          {link ? <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-500 px-5 font-semibold text-zinc-950 transition hover:bg-emerald-400">Ask on WhatsApp</a> : null}
+          {link ? <a href={link} onClick={remember} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-500 px-5 font-semibold text-zinc-950 transition hover:bg-emerald-400">Ask on WhatsApp</a> : null}
         </>
       ) : <button type="button" onClick={() => setIsOpen(true)} className="min-h-11 rounded-xl border border-amber-500/50 px-4 font-semibold transition hover:bg-amber-500/10">Ask for a part in advance</button>}
     </div>

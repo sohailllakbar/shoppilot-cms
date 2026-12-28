@@ -47,10 +47,10 @@ describe("the message for an order that was written down", () => {
     customerName: "Hina Malik", shippingAddress: "House 5, Lahore", paymentMethod: "bank_transfer", paymentStatus: "unpaid", status: "confirmed", subtotal: 6000, discount: 500, discountLines: [{ label: "Special price", amount: 500 }], deliveryFee: 200, totalAmount: 5700,
     items: [{ product, name: "Dress", image: "", price: 3000, quantity: 2, total: 6000, selectedOptions: size("M") }]
   } as unknown as Order;
-  const words = (changes: Partial<Order> = {}) => takenOrderMessage({ ...order, ...changes }, { storeName: "Demo", orderNumber: "ORD-1", formatMoney: (value) => `Rs ${value}`, bankDetails: "Bank 1\nDemo, 000" });
+  const words = (changes: Partial<Order> = {}) => takenOrderMessage({ ...order, ...changes }, { storeName: "Demo", orderNumber: "ORD-1", formatMoney: (value) => `Rs ${value}`, bankDetails: "Bank 1\nDemo, 000", link: "https://demo.example/track" });
 
   it("has every amount, and where to send the money", () => {
-    expect(words()).toBe("Hello Hina, this is Demo. Thank you for your order ORD-1.\n\n2 × Dress (M): Rs 6000\nSpecial price: − Rs 500\nDelivery: Rs 200\n*Total: Rs 5700*\n\nWe send it to: House 5, Lahore\n\nPlease send the money to:\nBank 1\nDemo, 000\nWrite ORD-1 with it, and send us a photo of the receipt here.\n\nIf anything is not right, please tell us here.");
+    expect(words()).toBe("Hello Hina, this is Demo. Thank you for your order ORD-1.\n\n2 × Dress (M): Rs 6000\nSpecial price: − Rs 500\nDelivery: Rs 200\n*Total: Rs 5700*\n\nWe send it to: House 5, Lahore\n\nPlease send the money to:\nBank 1\nDemo, 000\n\nWrite ORD-1 with it. When it is sent, please write the number of the transfer here: https://demo.example/track\n\nIf anything is not right, please tell us here.");
   });
 
   it("asks nobody for money who has paid", () => {

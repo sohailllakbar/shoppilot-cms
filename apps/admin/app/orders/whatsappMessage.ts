@@ -2,6 +2,10 @@ import { discountLinesOf, personalTextId } from "@shoppilot/shared";
 import { toCollect } from "./steps";
 import type { Order } from "./types";
 
+/** Where the money goes, and the page to write its number on. */
+type PayContext = { bankDetails?: string; link: string };
+const afterSending = (orderNumber: string, link: string) => `Write ${orderNumber} with it. When it is sent, please write the number of the transfer here: ${link}`;
+
 type MessageContext = { storeName: string; orderNumber: string; formatMoney: (value: number) => string };
 
 /** "2 × Lawn Suit (M, Black)" */
@@ -15,7 +19,7 @@ export const itemLine = (item: Order["items"][number]) => {
 const hello = (order: Order, storeName: string) => `Hello ${order.customerName.trim().split(/\s+/)[0] || "there"}, this is ${storeName}.`;
 
 /** For an order somebody in the shop just wrote down: everything once more, so a mistake is found before the parcel leaves. */
-export const takenOrderMessage = (order: Order, { storeName, orderNumber, formatMoney, bankDetails }: MessageContext & { bankDetails?: string }): string => {
+export const takenOrderMessage = (order: Order, { storeName, orderNumber, formatMoney, bankDetails, link }: MessageContext & PayContext): string => {
   const lines = discountLinesOf(order).map(({ label, amount }) => `${label}: − ${formatMoney(amount)}`);
   const added = (order.taxLines ?? []).filter(({ included }) => !included).map(({ label, amount }) => `${label}: ${formatMoney(amount)}`);
   const isPaid = order.paymentStatus === "paid";
@@ -29,19 +33,19 @@ export const takenOrderMessage = (order: Order, { storeName, orderNumber, format
     `*Total: ${formatMoney(order.totalAmount)}*${isPaid ? " (paid, thank you)" : order.paymentMethod === "cash_on_delivery" ? " (cash on delivery)" : ""}`,
     "",
     `We send it to: ${order.shippingAddress}`,
-    ...(!isPaid && order.paymentMethod === "bank_transfer" && bankDetails?.trim() ? ["", "Please send the money to:", bankDetails.trim(), `Write ${orderNumber} with it, and send us a photo of the receipt here.`] : []),
+    ...(!isPaid && order.paymentMethod === "bank_transfer" && bankDetails?.trim() ? ["", "Please send the money to:", bankDetails.trim(), "", afterSending(orderNumber, link)] : []),
     "",
     "If anything is not right, please tell us here."
   ].join("\n");
 };
 
 /** Asks for a part of the money before the parcel leaves. */
-export const advanceMessage = (order: Order, { storeName, orderNumber, formatMoney, bankDetails }: MessageContext & { bankDetails?: string }, amount: number): string =>
+export const advanceMessage = (order: Order, { storeName, orderNumber, formatMoney, bankDetails, link }: MessageContext & PayContext, amount: number): string =>
   [
     `${hello(order, storeName)} Thank you for your order ${orderNumber}.`,
     "",
     `Before we send it, we ask for ${formatMoney(amount)} in advance. ${order.paymentMethod === "cash_on_delivery" ? `The rest, ${formatMoney(toCollect(order) - amount)}, you pay when it arrives.` : `The rest is ${formatMoney(toCollect(order) - amount)}.`}`,
-    ...(bankDetails?.trim() ? ["", "Please send it to:", bankDetails.trim(), `Write ${orderNumber} with it, and send us a photo of the receipt here.`] : ["", "Please reply here, and we tell you how."])
+    ...(bankDetails?.trim() ? ["", "Please send it to:", bankDetails.trim(), "", afterSending(orderNumber, link)] : ["", "Please reply here, and we tell you how."])
   ].join("\n");
 
 export const orderWhatsappMessage = (order: Order, { storeName, orderNumber, formatMoney }: MessageContext): string => {

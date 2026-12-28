@@ -31,7 +31,7 @@ export function OrderPayment({ order, mayMoney, onSaved }: { order: Order; mayMo
     return () => {
       isCurrent = false;
     };
-  }, [order._id, order.paymentStatus, order.paidSoFar]);
+  }, [order._id, order.paymentStatus, order.paidSoFar, order.saysPaid?.state]);
 
   const save = async (action: "mark-paid" | "undo-payment") => {
     if (action === "undo-payment" && !(await ask({ title: "Set this order back to unpaid?", text: "Do this only when the payment was recorded by mistake. For money you gave back, record a refund instead.", yes: "Set to unpaid" }))) return;
@@ -66,7 +66,7 @@ export function OrderPayment({ order, mayMoney, onSaved }: { order: Order; mayMo
   };
 
   const received = payments.find(({ paymentStatus }) => paymentStatus !== "cancelled" && paymentStatus !== "failed");
-  const mayUndo = mayMoney && (order.paymentStatus === "paid" || Boolean(order.paidSoFar)) && payments.some((each) => each.paymentStatus === "paid" && each.metadata?.source === "order_page" && !each.refundedAmount);
+  const mayUndo = mayMoney && (order.paymentStatus === "paid" || Boolean(order.paidSoFar)) && payments.some((each) => each.paymentStatus === "paid" && ["order_page", "shopper"].includes(String(each.metadata?.source)) && !each.refundedAmount);
   const lines: Array<[label: string, amount: number]> = [
     ["Products", order.subtotal],
     ...discountLinesOf(order).map((line): [string, number] => [line.label, -line.amount]),
@@ -83,13 +83,13 @@ export function OrderPayment({ order, mayMoney, onSaved }: { order: Order; mayMo
           <div className="flex justify-between gap-3 pt-2 text-base font-semibold text-strong"><dt>Total</dt><dd>{formatMoney(order.totalAmount)}</dd></div>
           {order.paidSoFar && order.paymentStatus !== "paid" ? (
             <>
-              <div className="flex justify-between gap-3 text-zinc-400"><dt>Paid in advance</dt><dd className="text-emerald-300">− {formatMoney(order.paidSoFar)}</dd></div>
+              <div className="flex justify-between gap-3 text-zinc-400"><dt>Paid so far</dt><dd className="text-emerald-300">− {formatMoney(order.paidSoFar)}</dd></div>
               <div className="flex justify-between gap-3 text-base font-semibold text-strong"><dt>Still to pay</dt><dd>{formatMoney(toCollect(order))}</dd></div>
             </>
           ) : null}
           {order.refundedAmount ? <div className="flex justify-between gap-3 text-zinc-400"><dt>Given back to the customer</dt><dd className="text-zinc-200">{formatMoney(order.refundedAmount)}</dd></div> : null}
         </dl>
-        {isMoneyMissing(order) && mayMoney ? (
+        {isMoneyMissing(order) && mayMoney && order.saysPaid?.state !== "waiting" ? (
           <details className="border-t border-zinc-800 pt-2">
             <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-emerald-400">The money is already here</summary>
             <form

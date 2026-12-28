@@ -26,6 +26,7 @@ export * from "./sizeChart";
 export * from "./sizeFinder";
 
 export * from "./storePromises";
+export * from "./payTo";
 export * from "./productPage/promises";
 
 export * from "./colorNames";

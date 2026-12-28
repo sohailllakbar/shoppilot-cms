@@ -1,10 +1,10 @@
-import { discountLinesOf, type DiscountLine } from "@shoppilot/shared";
+import { discountLinesOf, type DiscountLine, type SaysPaid } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BankTransferDetails } from "../../components/BankTransferDetails";
 import { LineIcon, type LineIconName } from "../../components/LineIcon";
 import { OrderItems } from "../../components/OrderItems";
-import { formatMoney, getStorefrontStorageItem, useStoreCurrency } from "../../lib/storefront";
+import { PayNow } from "../../components/PayNow";
+import { formatMoney, getStorefrontStorageItem, setStorefrontStorageItem, useStoreCurrency } from "../../lib/storefront";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 
 type OrderSnapshot = {
@@ -25,6 +25,8 @@ type OrderSnapshot = {
   /** Missing on orders saved in the browser before taxes were shown. */
   taxLines?: Array<{ label: string; amount: number; included: boolean }>;
   paymentMethod: string;
+  /** Kept here too, so the page still knows it after a reload. */
+  saysPaid?: SaysPaid;
 };
 
 type Step = { icon: LineIconName; title: string; text: string };
@@ -42,11 +44,18 @@ export default function OrderSuccessPage() {
     }
   }, []);
 
+  const rememberPaid = (saysPaid: SaysPaid) => {
+    if (!order) return;
+    const next = { ...order, saysPaid };
+    setOrder(next);
+    setStorefrontStorageItem("shoppilot_last_order", JSON.stringify(next));
+  };
+
   const number = order ? `ORD-${order._id.slice(-6).toUpperCase()}` : "";
   const isTransfer = order?.paymentMethod === "bank_transfer";
   const steps: Step[] = order
     ? [
-        ...(isTransfer ? [{ icon: "bank", title: "You send the money", text: "The account is right above this list." } as const] : []),
+        ...(isTransfer ? [{ icon: "bank", title: "You send the money", text: "Then tell us the number of the transfer, right above this list." } as const] : []),
         { icon: "check", title: "We get your order ready", text: `If something is not clear, we call ${order.customerPhone}.` },
         { icon: "truck", title: "It comes to you", text: [order.shippingAddress, order.deliveryNote ? `Note: ${order.deliveryNote}` : ""].filter(Boolean).join("\n") },
         ...(order.paymentMethod === "cash_on_delivery" ? [{ icon: "cash", title: "You pay the courier", text: `${formatMoney(order.totalAmount)} in cash, when it arrives.` } as const] : [])
@@ -62,7 +71,7 @@ export default function OrderSuccessPage() {
           Your order is in.{order ? <> Its number is <strong className="whitespace-nowrap font-medium text-slate-950">{number}</strong>. Keep it, so you can always see where your order is.</> : null}
         </p>
 
-        {order && isTransfer ? <div className="mt-7"><BankTransferDetails orderNumber={number} amount={order.totalAmount} /></div> : null}
+        {order && isTransfer ? <div className="mt-7"><PayNow orderNumber={number} phone={order.customerPhone} amount={order.totalAmount} saysPaid={order.saysPaid} onSaid={rememberPaid} /></div> : null}
 
         {steps.length ? (
           <>

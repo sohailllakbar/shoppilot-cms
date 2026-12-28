@@ -159,7 +159,7 @@ const run = async () => {
 
     // --- What the owner of store B sends to each address ---
     const extra: Record<string, unknown> = {
-      name: "Changed", isActive: false, status: "resolved", priority: "high", isRead: true, isFeatured: true, note: "x", notes: "x", internalNotes: "x", reason: "x", adminNotes: "x", quantity: 1, quantityChanged: 1,
+      name: "Changed", isActive: false, status: "resolved", priority: "high", isRead: true, isFeatured: true, note: "x", notes: "x", internalNotes: "x", reason: "x", adminNotes: "x", quantity: 1, quantityChanged: 1, amount: 1,
       stockStatus: "discontinued", invoiceStatus: "sent", amountPaid: 1, paymentStatus: "failed", failureReason: "x", refundedAmount: 1, requestStatus: "under_review", approvedRefundAmount: 1,
       rejectionReason: "x", itemCondition: "unused", cancellationReason: "x", paymentReference: "x", paymentMethod: "cod", assignedTo: b.owner.id, lowStockThreshold: 1, expectedRevision: 0
     };
@@ -182,7 +182,7 @@ const run = async () => {
       const { category: _category, ...own } = bodies[name] ?? {};
       const isWholeRecord = path.endsWith("/:id") && Boolean(bodies[name]);
       // This address refuses fields it does not know, before it looks for the person.
-      const sent = name === "team" ? { isActive: false } : { ...(isWholeRecord ? own : extra), ...(statusOf[name] ? { status: statusOf[name] } : {}) };
+      const sent = name === "team" ? { isActive: false } : { ...(isWholeRecord ? own : extra), ...(statusOf[name] ? { status: statusOf[name] } : {}), ...(path.endsWith("/came-back") ? { reason: "refused" } : {}) };
       const answer = await b.call(method, url, sent);
       tried += 1;
       if (answer.text.includes(secret)) problems.push(`${method} ${path} showed the other store's words`);

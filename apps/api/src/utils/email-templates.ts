@@ -161,7 +161,7 @@ export const orderConfirmationEmail = ({
   const lines = order.items.map((item) => ({ ...orderLine(item), total: money(item.total) }));
   const totals = orderTotals(order, money);
   const payment = paymentLabels[order.paymentMethod] ?? order.paymentMethod;
-  const transfer = order.paymentMethod === "bank_transfer" && bankDetails ? { intro: `Please send ${money(order.totalAmount)} to:`, note: `Write ${order.orderNumber} as the payment note, so we know it is yours.` } : null;
+  const transfer = order.paymentMethod === "bank_transfer" && bankDetails ? { intro: `Please send ${money(order.totalAmount)} to:`, note: `Write ${order.orderNumber} as the payment note, so we know it is yours. When you have sent it, open your order with the button below and write the number of the transfer there. Then we can look for it at once.` } : null;
   const help = supportEmail ? `Questions? Reply to this email or write to ${supportEmail}.` : "";
 
   return {
@@ -239,6 +239,34 @@ export const orderStatusEmail = ({
       ${help ? `<p>${escapeHtml(help)}</p>` : ""}
     `, storeName),
     text: [message.text, cash, [...parcelLines, parcel?.url ? `Follow the parcel: ${parcel.url}` : ""].filter(Boolean).join("\n"), `Order ${order.orderNumber}\n${lines.join("\n")}`, `${ordersLink.label}: ${ordersLink.url}`, help].filter(Boolean).join("\n\n")
+  };
+};
+
+/** The shop has looked for the money a customer wrote about. */
+export const paymentAnswerEmail = ({ storeName, currency, supportEmail, orderLink, payment, isHere }: {
+  storeName: string;
+  currency: string;
+  supportEmail: string;
+  orderLink: OrdersLink;
+  payment: { orderNumber: string; amount: number; reference: string; left: number; isLeftForCourier: boolean };
+  isHere: boolean;
+}) => {
+  const money = moneyIn(currency);
+  const number = payment.reference ? ` (number ${payment.reference})` : "";
+  const title = isHere ? "Your money is here" : "We could not find your money yet";
+  const text = isHere
+    ? `Thank you! We have received ${money(payment.amount)} for your order ${payment.orderNumber}.${payment.left > 0 ? ` ${money(payment.left)} is left to pay${payment.isLeftForCourier ? " when your parcel arrives" : ""}.` : ""}`
+    : `You wrote that you sent ${money(payment.amount)}${number} for your order ${payment.orderNumber}. We looked, and it has not arrived in our account. Please check the number in your bank or wallet, and send it to us once more on the page of your order.`;
+  const help = supportEmail ? `Questions? Reply to this email or write to ${supportEmail}.` : "";
+
+  return {
+    subject: `${title}: ${storeName} order ${payment.orderNumber}`,
+    html: wrapHtml(title, `
+      <p>${escapeHtml(text)}</p>
+      ${ordersButton(orderLink)}
+      ${help ? `<p>${escapeHtml(help)}</p>` : ""}
+    `, storeName),
+    text: [text, `${orderLink.label}: ${orderLink.url}`, help].filter(Boolean).join("\n\n")
   };
 };
 

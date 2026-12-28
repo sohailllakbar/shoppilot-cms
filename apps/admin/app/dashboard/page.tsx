@@ -83,7 +83,9 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
   const waiting = reviews.data?.summary.pending ?? 0;
   const leftBags = left.data?.folders.open ?? 0;
   const soldOut = products.data?.outOfStockProducts ?? 0;
+  const toCheck = summary?.paymentsToCheck ?? 0;
   const tasks: Task[] = [
+    { count: toCheck, text: countOf(toCheck, "payment to look for", "payments to look for"), hint: "Customers say the money is sent. Look in your account.", href: "/orders?payment=says_paid" },
     { count: pending, text: countOf(pending, "new order to confirm", "new orders to confirm"), hint: "Call or message the customer, then confirm.", href: "/orders?status=pending" },
     { count: confirmed, text: countOf(confirmed, "order to pack", "orders to pack"), hint: "Confirmed and waiting for you.", href: "/orders?status=confirmed" },
     { count: processing, text: countOf(processing, "order to send", "orders to send"), hint: "Give it to the courier.", href: "/orders?status=processing" },

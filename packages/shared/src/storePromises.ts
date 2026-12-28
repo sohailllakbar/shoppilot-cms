@@ -1,3 +1,5 @@
+import { orWords, transferNames, type PayToAccount } from "./payTo";
+
 /**
  * What the store tells shoppers about delivery and returns. The facts come from Settings and the
  * delivery cities, so the product page can never promise something checkout does not do.
@@ -80,11 +82,19 @@ export const deliverySummary = (rates: DeliveryRate[], money: (amount: number) =
 export const returnsSummary = (returnDays: number | null | undefined) =>
   returnDays && returnDays > 0 ? `Within ${returnDays} day${returnDays === 1 ? "" : "s"} after delivery.` : "";
 
+type PaymentSettings = { cashOnDeliveryEnabled?: boolean; bankTransferEnabled?: boolean; bankTransferDetails?: string; payTo?: PayToAccount[] } | null;
+
 /**
  * The ways a customer can really pay, as the API's payment-methods.ts decides them: bank transfer needs
  * account details, and card is not offered because no payment company is connected.
  */
-export const paymentOptions = (settings: { cashOnDeliveryEnabled?: boolean; bankTransferEnabled?: boolean; bankTransferDetails?: string } | null) => [
+export const paymentOptions = (settings: PaymentSettings) => [
   ...(settings?.cashOnDeliveryEnabled !== false ? [{ value: "cash_on_delivery", label: "Cash on delivery" }] : []),
-  ...(settings?.bankTransferEnabled === true && settings.bankTransferDetails?.trim() ? [{ value: "bank_transfer", label: "Bank transfer" }] : [])
+  ...(settings?.bankTransferEnabled === true && settings.bankTransferDetails?.trim() ? [{ value: "bank_transfer", label: orWords(transferNames(settings.payTo)) }] : [])
 ];
+
+/** Each way by its own name: "Cash on delivery", "Bank transfer", "Easypaisa". */
+export const paymentNames = (settings: PaymentSettings) => paymentOptions(settings).flatMap(({ value, label }) => (value === "bank_transfer" ? transferNames(settings?.payTo) : [label]));
+
+/** The same as one part of a sentence. */
+export const paymentWords = (settings: PaymentSettings) => orWords(paymentNames(settings).map((name, index) => (index && name === "Bank transfer" ? "bank transfer" : name)));

@@ -2660,6 +2660,51 @@
           "response": []
         },
         {
+          "name": "Ask for a part in advance",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/orders/{{order_id}}/ask-advance",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "{{order_id}}",
+                "ask-advance"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
           "name": "Undo Order Payment",
           "event": [
             {
@@ -2842,6 +2887,43 @@
                 "return"
               ]
             }
+          }
+        },
+        {
+          "name": "I have paid",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderNumber\": \"ORD-000000\",\n  \"phone\": \"0300 0000000\",\n  \"reference\": \"TEST-1234\",\n  \"amount\": 500,\n  \"payTo\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/orders/track/paid",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "orders",
+                "track",
+                "paid"
+              ]
+            },
+            "description": ""
           }
         },
         {

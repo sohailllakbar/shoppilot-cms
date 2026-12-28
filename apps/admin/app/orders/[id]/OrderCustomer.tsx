@@ -27,7 +27,7 @@ export function OrderCustomer({ order }: { order: Order }) {
     <Panel title="Customer">
       <div className="space-y-4 p-4 text-sm leading-6 sm:p-5">
         <div>
-          <p className="break-words text-base font-semibold text-strong">{order.customerName}{order.isGuest && !cameFrom(order) ? <span className="ml-2 text-sm font-normal text-zinc-400">without an account</span> : null}</p>
+          <p className="break-words text-base font-semibold text-strong">{order.customerName} {order.isGuest && !cameFrom(order) ? <span className="ml-2 text-sm font-normal text-zinc-400">without an account</span> : null}</p>
           <p className="flex flex-wrap gap-x-5">
             {order.customerPhone ? <a href={`tel:${order.customerPhone.replace(/[^\d+]/g, "")}`} className={line}>{order.customerPhone}</a> : null}
             {order.customerEmail ? <a href={`mailto:${order.customerEmail}`} className={line}>{order.customerEmail}</a> : null}

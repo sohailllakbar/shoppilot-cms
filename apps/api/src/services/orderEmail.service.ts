@@ -1,10 +1,12 @@
 import type { Types } from "mongoose";
 import { env } from "../config/env.js";
+import { OrderModel } from "../models/order.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
-import { isEmailedReturnDecision, isEmailedStatus, newOrderAlertEmail, orderConfirmationEmail, orderStatusEmail, returnDecisionEmail, type OrderEmailDetails } from "../utils/email-templates.js";
+import { isEmailedReturnDecision, isEmailedStatus, newOrderAlertEmail, orderConfirmationEmail, orderStatusEmail, paymentAnswerEmail, returnDecisionEmail, type OrderEmailDetails } from "../utils/email-templates.js";
 import { sendEmail } from "../utils/mailer.js";
+import { roundMoney } from "../utils/money.js";
 
 export type ConfirmableOrder = Omit<OrderEmailDetails, "orderNumber"> & {
   _id: Types.ObjectId | string;
@@ -66,6 +68,16 @@ export const sendOrderStatusUpdate = async (order: ConfirmableOrder & { status: 
   if (order.source === "test" || !isEmailedStatus(order.status)) return false;
   const details = await loadSender(order);
   return details ? deliver(order.customerEmail, details.supportEmail, orderStatusEmail({ ...details, status: order.status, hasComeBack: Boolean(order.cameBack) })) : false;
+};
+
+/** Tells the shopper whether the money they wrote about is here. */
+export const sendPaymentAnswer = async (payment: { orderId?: Types.ObjectId | null; amount: number; paymentReference?: string | null }, isHere: boolean) => {
+  const order = payment.orderId ? await OrderModel.findById(payment.orderId).lean() : null;
+  const details = order?.customerEmail ? await loadSender(order) : null;
+  if (!order || !details) return false;
+  const left = roundMoney(Math.max(0, order.totalAmount - (order.paidSoFar ?? 0)));
+  const about = { orderNumber: details.order.orderNumber, amount: payment.amount, reference: payment.paymentReference ?? "", left, isLeftForCourier: order.paymentMethod === "cash_on_delivery" };
+  return deliver(order.customerEmail, details.supportEmail, paymentAnswerEmail({ ...details, orderLink: details.ordersLink, payment: about, isHere }));
 };
 
 type DecidedReturn = {

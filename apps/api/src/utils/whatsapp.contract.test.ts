@@ -61,8 +61,8 @@ describe("messages about an order", () => {
   });
 
   it("asks for a part in advance, and says what is left for the door", () => {
-    const context = { storeName: "Demo", orderNumber: "ORD-1", formatMoney: (value: number) => `Rs ${value}` };
-    expect(advanceMessage(order, { ...context, bankDetails: "Bank, 123" }, 500)).toBe("Hello Sample, this is Demo. Thank you for your order ORD-1.\n\nBefore we send it, we ask for Rs 500 in advance. The rest, Rs 8880, you pay when it arrives.\n\nPlease send it to:\nBank, 123\nWrite ORD-1 with it, and send us a photo of the receipt here.");
+    const context = { storeName: "Demo", orderNumber: "ORD-1", formatMoney: (value: number) => `Rs ${value}`, link: "https://demo.example/track" };
+    expect(advanceMessage(order, { ...context, bankDetails: "Bank, 123" }, 500)).toBe("Hello Sample, this is Demo. Thank you for your order ORD-1.\n\nBefore we send it, we ask for Rs 500 in advance. The rest, Rs 8880, you pay when it arrives.\n\nPlease send it to:\nBank, 123\n\nWrite ORD-1 with it. When it is sent, please write the number of the transfer here: https://demo.example/track");
     expect(advanceMessage(order, context, 500)).toMatch(/Please reply here, and we tell you how\.$/);
   });
 });

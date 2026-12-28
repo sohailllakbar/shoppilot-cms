@@ -1,5 +1,6 @@
 import { Router } from "express";
 import {
+  askInAdvanceController,
   cameBackController,
   createOrderController,
   deleteOrderController,
@@ -9,6 +10,7 @@ import {
   orderSummaryController,
   recordAdvanceController,
   requestReturnController,
+  sayPaidController,
   trackOrderController,
   undoOrderPaymentController,
   updateOrderStatusController
@@ -22,12 +24,14 @@ import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
   advanceSchema,
+  askAdvanceSchema,
   cameBackSchema,
   createOrderSchema,
   getOrderByIdSchema,
   listOrdersSchema,
   markOrderPaidSchema,
   requestReturnSchema,
+  sayPaidSchema,
   trackOrderSchema,
   updateOrderStatusSchema
 } from "../validations/order.validation.js";
@@ -46,6 +50,7 @@ export const orderRoutes = Router();
 // Public, so guesses are kept slow.
 orderRoutes.post("/track", rateLimit({ limit: 15, windowMs: 10 * 60 * 1000 }), validate(trackOrderSchema), trackOrderController);
 orderRoutes.post("/track/return", rateLimit({ limit: 10, windowMs: 10 * 60 * 1000 }), validate(requestReturnSchema), requestReturnController);
+orderRoutes.post("/track/paid", rateLimit({ limit: 10, windowMs: 10 * 60 * 1000 }), validate(sayPaidSchema), sayPaidController);
 // Staff only: this accepts prices and payment status from the caller. Shoppers order
 // through /api/checkout, which works out every amount on the server.
 orderRoutes.post("/", ...canManage, validate(createOrderSchema), createOrderController);
@@ -64,6 +69,7 @@ orderRoutes.patch(
   updateOrderStatusController
 );
 orderRoutes.patch("/:id/came-back", ...canUpdateStatus, validate(cameBackSchema), cameBackController);
+orderRoutes.patch("/:id/ask-advance", ...canUpdateStatus, validate(askAdvanceSchema), askInAdvanceController);
 // Recording money is for Owner/Manager only, like every other payment action.
 orderRoutes.patch("/:id/mark-paid", ...canManage, validate(markOrderPaidSchema), markOrderPaidController);
 orderRoutes.post("/:id/advance", ...canManage, validate(advanceSchema), recordAdvanceController);

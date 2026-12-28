@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { storeLookIds, storeTypeIds } from "../models/settings.model.js";
+import { payToKinds } from "../utils/pay-to.js";
 
 const optionalNonEmptyString = (message: string) => z.string().trim().min(1, message).optional();
 
@@ -130,6 +131,13 @@ export const updateSettingsSchema = z.object({
       cashOnDeliveryEnabled: z.boolean().optional(),
       onlinePaymentEnabled: z.boolean().optional(),
       bankTransferEnabled: z.boolean().optional(),
+      payTo: z.array(z.object({
+        kind: z.enum(payToKinds),
+        name: z.string().trim().min(1, "Which bank or wallet is it?").max(60, "The name of the bank is too long"),
+        title: z.string().trim().max(80, "The name on the account is too long").optional().default(""),
+        number: z.string().trim().min(4, "Please write the whole number of the account").max(60, "The number of the account is too long")
+      })).max(6, "Up to 6 accounts are possible").optional(),
+      payNote: z.string().trim().max(300, "Please use up to 300 letters below the accounts").optional(),
       bankTransferDetails: z.string().trim().max(600, "Bank details cannot be longer than 600 characters").optional(),
       maintenanceMode: z.boolean().optional(),
       maintenanceMessage: optionalString,

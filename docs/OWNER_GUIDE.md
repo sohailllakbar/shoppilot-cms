@@ -32,7 +32,7 @@ A new shop starts with **sample products**, so you see how a finished shop looks
 | --- | --- | --- |
 | Name, logo, email, phone, WhatsApp | **Settings → Store settings** | Customers trust a shop they can call. |
 | How your shop looks | **Your website → Look and colours** | Six looks to choose from. See below. |
-| How people pay | **Settings → Store settings** | **Cash on delivery** and **Bank transfer**. For a bank transfer, write where the money goes. |
+| How people pay | **Settings → Store settings** | **Cash on delivery** and **Bank transfer or mobile wallet**. Add each account by itself: the bank or the wallet, the name on it, and the number. Shoppers copy the number with one tap. |
 | What delivery costs | **Settings → Delivery** | You can set a different price for some cities. Your store's **Delivery** page shows these prices by itself. |
 | Free delivery | **Settings → Store settings**, **Free delivery from** | Say the same amount here and on your announcement bar. |
 | Your ads on Facebook, Instagram, TikTok or Google | **Settings → Store settings**, **Ads and visitor numbers** | Paste the id each company gives you. Leave it empty if you do not advertise. The same place has the address of your product list, for a shop on Instagram or for Google. |
@@ -166,7 +166,7 @@ Some people do not open the door, or change their mind. With cash on delivery yo
 
 **The next time they order,** you see a quiet sign: "A parcel of theirs came back before". It knows them by the phone or the email. Only you and your team see it, and it stops nobody from ordering.
 
-**Ask for a part in advance.** Under that sign is a button. It proposes a sum that pays the courier both ways, and writes the WhatsApp message with your bank details. When the money is there, write it under **Payment → The money is already here → Or only a part of it**. From then on, the packing slip, the file for the courier and the messages ask for the rest only.
+**Ask for a part in advance.** Under that sign is a button. It proposes a sum that pays the courier both ways, and writes the WhatsApp message with your accounts. The page of their order shows the same sum, and they write the number of the transfer there. If they tell you in another way, write it under **Money → The money is already here → Or only a part of it**. From then on, the packing slip, the file for the courier and the messages ask for the rest only.
 
 ## Write down an order
 
@@ -197,6 +197,7 @@ Your sales become smaller by the money you gave back. You do not have to count a
 
 ## Money and papers
 
+- **"I have paid."** Somebody who pays by transfer writes the number of the transfer on the page of the order. You see it on the **Dashboard**, and at the top of that order: how much, to which account, and the number. Look in your account, then press **The money is here** or **It is not there**. They read your answer on the same page, and in an email. Nobody has to send pictures by WhatsApp. If somebody writes a number that was already used for another order, the page warns you.
 - **Payments** (**Orders → Payments**): money that came in, and money you gave back. **To check** is for bank transfers: look in your bank account first, then press **The money is here**.
 - **Invoices** (**Orders → Invoices**): you make an invoice on the page of an order. Press **Print or save as PDF** to print it or to send it. When the order is paid, the invoice is paid too.
 

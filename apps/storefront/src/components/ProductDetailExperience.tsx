@@ -1,5 +1,5 @@
 
-import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productParts, productPromises, productView, returnsSummary, saleEndText, selectionOfVariant, shownSections, sizeFinderFor, splitInfoBlocks, whatsappLink, type DeliveryRate, type ProductPromise, type PublicDeliveryZone } from "@shoppilot/shared";
+import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productParts, productPromises, productView, returnsSummary, saleEndText, selectionOfVariant, shownSections, sizeFinderFor, splitInfoBlocks, whatsappLink, type DeliveryRate, type PayToAccount, type ProductPromise, type PublicDeliveryZone } from "@shoppilot/shared";
 import { BeforeAfter, PhotoStory, ProductPartBand, ProductPoints } from "@shoppilot/shared/react";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
@@ -24,7 +24,7 @@ import {
   categoryName,
   noPhotoImage,
   formatMoney,
-  paymentOptions,
+  paymentWords,
   type Product,
   type ProductOffer,
   type ProductSet,
@@ -57,6 +57,7 @@ type DetailSettings = {
   cashOnDeliveryEnabled?: boolean;
   bankTransferEnabled?: boolean;
   bankTransferDetails?: string;
+  payTo?: PayToAccount[];
   returnDays?: number;
   returnPolicyUrl?: string;
   socialLinks?: { whatsapp?: string };
@@ -317,7 +318,7 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
   const promiseFacts: Partial<Record<ProductPromise["id"], string>> = {
     delivery: rates.length ? deliverySummary(rates, (amount) => formatMoney(amount, currency)) : "The price for your city is shown at checkout.",
     returns: returnsSummary(settings.returnDays),
-    payment: paymentOptions(settings).map((method) => method.label).join(" or ")
+    payment: paymentWords(settings)
   };
   // Without the owner's words and without a fact there is nothing true to say.
   const trustBlocks = productPromises(settings.productPageTrustBlocks, settings)

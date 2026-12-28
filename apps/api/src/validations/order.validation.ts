@@ -103,7 +103,7 @@ export const listOrdersSchema = z.object({
     search: z.string().trim().max(120).optional(),
     status: z.enum(orderStatuses).optional(),
     // "outstanding" is every order still to be paid: unpaid or failed, and not cancelled.
-    payment: z.enum(["outstanding", ...paymentStatuses]).optional()
+    payment: z.enum(["outstanding", "says_paid", ...paymentStatuses]).optional()
   })
 });
 
@@ -179,6 +179,21 @@ export const advanceSchema = z.object({
   })
 });
 
+export const sayPaidSchema = z.object({
+  body: trackOrderSchema.shape.body.extend({
+    reference: z.string({ required_error: "Please write the number of the transfer" }).trim().min(4, "Please write the whole number of the transfer").max(60, "This number is too long"),
+    amount: z.number({ required_error: "How much did you send?", invalid_type_error: "How much did you send?" }).positive("How much did you send?").max(100_000_000),
+    /** The number of the account it went to. */
+    payTo: z.string().trim().max(60).optional().default("")
+  })
+});
+
+export const askAdvanceSchema = z.object({
+  params: getOrderByIdSchema.shape.params,
+  body: z.object({ amount: advanceSchema.shape.body.shape.amount })
+});
+
+export type SayPaidInput = z.infer<typeof sayPaidSchema>["body"];
 export type CameBackInput = z.infer<typeof cameBackSchema>["body"];
 export type AdvanceInput = z.infer<typeof advanceSchema>["body"];
 export type CreateOrderInput = z.infer<typeof createOrderSchema>["body"];

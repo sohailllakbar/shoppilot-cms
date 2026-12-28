@@ -24,7 +24,7 @@ const nothing: Record<View, string> = {
   delivered: "No order has arrived yet.",
   cancelled: "No order was cancelled."
 };
-const payments = [["", "Paid or not"], ["outstanding", "Not paid yet"], ["paid", "Paid"], ["failed", "Payment failed"], ["refunded", "Money given back"]] as const;
+const payments = [["", "Paid or not"], ["outstanding", "Not paid yet"], ["says_paid", "Says it is paid"], ["paid", "Paid"], ["failed", "Payment failed"], ["refunded", "Money given back"]] as const;
 
 type Asked = { status: string; payment: string; search: string; page: number };
 // The filters live in the address, so a refresh, the Back button and links from the dashboard keep them.

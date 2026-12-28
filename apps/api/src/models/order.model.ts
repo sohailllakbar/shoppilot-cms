@@ -247,6 +247,12 @@ const orderSchema = new Schema(
       default: 0,
       min: 0
     },
+    /** A part the shop has asked for before it sends the parcel. */
+    askedInAdvance: { type: Number, default: 0, min: 0 },
+    /** What the shopper says about their transfer, until the shop has looked. The payment itself waits under "To check". */
+    saysPaid: {
+      type: new Schema({ at: { type: Date, required: true }, amount: { type: Number, required: true, min: 0 }, reference: { type: String, default: "" }, payTo: { type: String, default: "" }, state: { type: String, enum: ["waiting", "notFound"], required: true } }, { _id: false })
+    },
     /** The parcel came back unopened. Such an order is cancelled too. */
     cameBack: {
       type: new Schema({ at: { type: Date, required: true }, reason: { type: String, enum: comeBackReasons, required: true }, /** Its pieces can be sold again. */ isSellable: { type: Boolean, required: true } }, { _id: false })
@@ -303,6 +309,7 @@ orderSchema.index({ status: 1, createdAt: -1 });
 orderSchema.index({ storeId: 1, status: 1, createdAt: -1 });
 orderSchema.index({ storeId: 1, createdAt: -1 });
 orderSchema.index({ storeId: 1, ticket: 1 }, { unique: true, partialFilterExpression: { ticket: { $type: "string" } } });
+orderSchema.index({ storeId: 1, "saysPaid.state": 1 }, { partialFilterExpression: { "saysPaid.state": { $type: "string" } } });
 orderSchema.index({ storeId: 1, "cameBack.at": 1 }, { partialFilterExpression: { "cameBack.at": { $type: "date" } } });
 orderSchema.index({ storeId: 1, person: 1 }, { partialFilterExpression: { person: { $type: "string" } } });
 

@@ -187,6 +187,7 @@ GET    /api/orders                                                viewer staff m
 DELETE /api/orders/:id                                            manager owner
 GET    /api/orders/:id                                            viewer staff manager owner
 POST   /api/orders/:id/advance                                    manager owner
+PATCH  /api/orders/:id/ask-advance                                staff manager owner
 PATCH  /api/orders/:id/came-back                                  staff manager owner
 PATCH  /api/orders/:id/mark-paid                                  manager owner
 PATCH  /api/orders/:id/status                                     staff manager owner
@@ -197,6 +198,7 @@ POST   /api/orders/by-hand/quote                                  staff manager 
 GET    /api/orders/couriers                                       viewer staff manager owner
 GET    /api/orders/summary                                        viewer staff manager owner
 POST   /api/orders/track                                          everybody
+POST   /api/orders/track/paid                                     everybody
 POST   /api/orders/track/return                                   everybody
 GET    /api/page-sections                                         everybody
 POST   /api/page-sections                                         manager owner

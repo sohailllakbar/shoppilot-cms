@@ -39,9 +39,10 @@ export const isMoneyMissing = (order: Pick<Order, "status" | "paymentStatus">) =
 export const nextStep = (order: Pick<Order, "status" | "paymentStatus">): NextStep | null => steps[order.status] ?? (order.status === "delivered" && isMoneyMissing(order) ? { to: "paid", button: "Money received", done: "Paid" } : null);
 
 /** Is the money there? For cash on delivery that is no question before the parcel has arrived. */
-export const paymentText = (order: Pick<Order, "status" | "paymentStatus" | "paymentMethod" | "paidSoFar">): { text: string; tone: string } => {
+export const paymentText = (order: Pick<Order, "status" | "paymentStatus" | "paymentMethod" | "paidSoFar" | "saysPaid">): { text: string; tone: string } => {
   if (order.paymentStatus === "paid") return { text: "Paid", tone: "text-emerald-300" };
   if (order.paymentStatus === "refunded") return { text: "Money given back", tone: "text-zinc-400" };
+  if (order.saysPaid?.state === "waiting") return { text: "Says it is paid", tone: "text-sky-300" };
   if (order.paidSoFar) return order.status === "delivered" ? { text: "The rest is not here yet", tone: "text-amber-300" } : { text: "A part is paid", tone: order.status === "cancelled" ? "text-amber-300" : "text-sky-300" };
   if (order.status === "cancelled") return { text: "Not paid", tone: "text-zinc-400" };
   if (order.paymentStatus === "failed") return { text: "Payment failed", tone: "text-red-300" };

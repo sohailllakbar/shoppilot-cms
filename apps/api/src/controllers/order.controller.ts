@@ -1,5 +1,6 @@
 import type { Request, RequestHandler } from "express";
 import {
+  askInAdvance,
   createOrder,
   deleteOrder,
   getOrderById,
@@ -9,6 +10,7 @@ import {
   updateOrderStatus
 } from "../services/order.service.js";
 import { markOrderAsPaid, recordAdvance, undoOrderPayment } from "../services/payment.service.js";
+import { sayPaid } from "../services/saysPaid.service.js";
 import { requestReturn, trackOrder } from "../services/orderTracking.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
@@ -69,6 +71,22 @@ export const updateOrderStatusController: RequestHandler = async (req, res, next
     const order = await updateOrderStatus(readIdParam(req), req.body);
 
     sendSuccess(res, 200, "Order status updated successfully", { order });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const sayPaidController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 201, "Thank you. The store looks for your money now", { saysPaid: await sayPaid(req.body) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const askInAdvanceController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Remembered", { order: await askInAdvance(readIdParam(req), req.body.amount) });
   } catch (error) {
     next(error);
   }

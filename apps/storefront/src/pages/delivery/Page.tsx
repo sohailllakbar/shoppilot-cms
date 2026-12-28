@@ -1,4 +1,4 @@
-import { deliveryRates, ownWords, paymentOptions } from "@shoppilot/shared";
+import { deliveryRates, ownWords, paymentWords } from "@shoppilot/shared";
 import type { ReactNode } from "react";
 import { Link, useLoaderData } from "react-router-dom";
 import { DeliveryRates } from "../../components/DeliveryRates";
@@ -12,7 +12,7 @@ export default function DeliveryPage() {
   useDocumentMeta({ title: "Delivery", description: "What delivery costs, how you can pay and how to follow your order." });
   const { settings, zones } = useLoaderData() as DeliveryLoaderData;
   const words = ownWords(settings.productPageShippingInfoText);
-  const payments = paymentOptions(settings).map((method) => method.label);
+  const payments = paymentWords(settings);
   const returnDays = settings.returnDays ?? 0;
 
   return (
@@ -23,7 +23,7 @@ export default function DeliveryPage() {
           <DeliveryRates rates={deliveryRates(settings, zones)} currency={settings.currencySymbol || settings.currency || ""} />
           {words ? <p className="whitespace-pre-line">{words}</p> : null}
         </Part>
-        {payments.length ? <Part icon="cash" title="How you can pay"><p>{payments.map((name, index) => (index ? name.charAt(0).toLowerCase() + name.slice(1) : name)).join(" or ")}. You choose at checkout.</p></Part> : null}
+        {payments ? <Part icon="cash" title="How you can pay"><p>{payments}. You choose at checkout.</p></Part> : null}
         {returnDays > 0 || settings.returnPolicyUrl ? (
           <Part icon="returns" title="Returns and exchanges">
             {returnDays > 0 ? <p>You can ask for a return or an exchange within {returnDays} {returnDays === 1 ? "day" : "days"} after delivery, on the page <TextLink to="/track-order">Track your order</TextLink>.</p> : null}

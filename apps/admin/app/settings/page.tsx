@@ -15,6 +15,7 @@ import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { refreshData, useData } from "../lib/useData";
 import { useLeaveWarning } from "../lib/useLeaveWarning";
 import type { PageListResponse } from "../pages/types";
+import { PayToFields } from "./PayToFields";
 import { ProductLists } from "./ProductLists";
 import { changesIn, findProblem, formFromSettings, type SettingsForm } from "./settingsData";
 import type { SettingsResponse, StoreSettings } from "./types";
@@ -108,7 +109,7 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
   };
 
   const symbol = form.currencySymbol.trim();
-  const canPayByBank = form.bankTransferEnabled && Boolean(form.bankTransferDetails.trim());
+  const canPayByBank = form.bankTransferEnabled && Boolean(form.payTo.length || form.payNote.trim());
 
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="space-y-5">
@@ -152,9 +153,9 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
       <Part id="commerce">
         <FormSection title="How people pay">
           <Toggle label="Cash on delivery" checked={form.cashOnDeliveryEnabled} onChange={(cashOnDeliveryEnabled) => change({ cashOnDeliveryEnabled })} />
-          <Toggle label="Bank transfer" checked={form.bankTransferEnabled} onChange={(bankTransferEnabled) => change({ bankTransferEnabled })} />
-          {form.bankTransferEnabled ? <Area label="Where they send the money" hint="They see this after they order, with their order number and the amount. Check every number carefully." placeholder={"Bank name\nAccount title\nAccount number or IBAN"} value={form.bankTransferDetails} onChange={(bankTransferDetails) => change({ bankTransferDetails })} /> : null}
-          {form.bankTransferEnabled && !canPayByBank ? <Note>Write your bank name, account title and account number or IBAN. Easypaisa and JazzCash work too. Until then, nobody can choose bank transfer.</Note> : null}
+          <Toggle label="Bank transfer or mobile wallet" checked={form.bankTransferEnabled} onChange={(bankTransferEnabled) => change({ bankTransferEnabled })} />
+          {form.bankTransferEnabled ? <PayToFields accounts={form.payTo} note={form.payNote} onChange={change} /> : null}
+          {form.bankTransferEnabled && !canPayByBank ? <Note>Add at least one account. Until then, nobody can pay this way.</Note> : null}
           {!form.cashOnDeliveryEnabled && !canPayByBank ? <Note>Shoppers have no way to pay now, so nobody can order.</Note> : null}
           <p className="text-sm leading-6 text-zinc-400">Paying by card is not there yet. It needs an account with a payment company, connected by a developer.</p>
           <Toggle label="People can order without an account" checked={form.guestCheckoutEnabled} onChange={(guestCheckoutEnabled) => change({ guestCheckoutEnabled })} />
