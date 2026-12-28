@@ -149,7 +149,7 @@ const run = async () => {
 
     // --- What the owner of store B sends to each address ---
     const extra: Record<string, unknown> = {
-      name: "Changed", isActive: false, status: "resolved", priority: "high", isRead: true, isFeatured: true, note: "x", internalNotes: "x", reason: "x", adminNotes: "x", quantity: 1, quantityChanged: 1,
+      name: "Changed", isActive: false, status: "resolved", priority: "high", isRead: true, isFeatured: true, note: "x", notes: "x", internalNotes: "x", reason: "x", adminNotes: "x", quantity: 1, quantityChanged: 1,
       stockStatus: "discontinued", invoiceStatus: "sent", amountPaid: 1, paymentStatus: "failed", failureReason: "x", refundedAmount: 1, requestStatus: "under_review", approvedRefundAmount: 1,
       rejectionReason: "x", itemCondition: "unused", cancellationReason: "x", paymentReference: "x", paymentMethod: "cod", assignedTo: b.owner.id, lowStockThreshold: 1, expectedRevision: 0
     };

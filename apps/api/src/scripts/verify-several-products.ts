@@ -105,7 +105,8 @@ const run = async () => {
       same(await names({ sort: "name-asc" }), "Bag,Scarf", "and the others stay");
     });
 
-    const untouched = await inside(other, () => ProductModel.findById(foreign._id));
+    // Awaited in here: a query only starts when somebody waits for it, and out there no shop is chosen.
+    const untouched = await inside(other, async () => await ProductModel.findById(foreign._id));
     same([untouched?.price, untouched?.isActive], [500, true], "the other store's product is exactly as it was");
   } finally {
     await Promise.all([removeTestStore(store!), removeTestStore(other!)]);
