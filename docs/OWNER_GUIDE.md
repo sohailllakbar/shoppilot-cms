@@ -82,12 +82,13 @@ Your products, orders and customers stay as they are. Pages and questions that y
 
 **A question that only your shop asks?** On the products page, open **Your own questions**, for example *Fabric weight*. From then on it stands in the form of every product.
 
-**A special product?** Under **More for its page** you can add four things. Most products do not need them.
+**A special product?** Under **More for its page** you can add five things. Most products do not need them.
 
 - **Products that go with it:** up to 8 of your products. They stand below the buy button, and shoppers can add them at once.
 - **The buyer writes something:** a name for a ring, a greeting card, a number on a shirt. You say how many letters fit. The text is in the order, in the emails and on the packing slip.
 - **Photos with a text beside them:** how it is made, or what makes it special.
 - **Before and after:** two of your own photos that shoppers can compare. Show only what is true, and never promise to heal something.
+- **It runs out:** for a cream, coffee or soap. Say about how many days one lasts, and you see its buyers under **Messages of the day** shortly before it is empty.
 
 **Shoppers find their size by themselves.** With a size chart they can type their own measure and see which size fits. A jewellery shop helps with ring sizes, and a skin care shop helps to find the skin type.
 
@@ -208,7 +209,18 @@ Your sales become smaller by the money you gave back. You do not have to count a
 - **Bought again** shows who came back. **Spent the most** puts your best customers on top. Send them a message before a sale starts.
 - **Find a customer** by a name, an email or a phone number. It does not matter if you write 0300 or +92 300.
 - Click on a name to see what they bought. **Your notes** are only for you and your team: "Call before 5 pm", or "Sends parcels back". You see them again on that person's next order, before you pack it.
+- **They said no:** somebody does not want messages? Press it on their page. They leave every list for messages, and still hear about their own orders. **Allow again** takes it back.
 - **Tags** put people in groups. Give ten people the tag *wholesale*, and a search for *wholesale* shows all ten.
+
+### Messages of the day
+
+**Customers → Messages of the day** is one short list of people to write to today. The words are ready: press **Write on WhatsApp**, read them, and send.
+
+- **How is it?** Five days after the parcel. The link opens a page with only the things they bought. They tap the stars, and write a few words if they like. No email, no password. The review waits under **Reviews** until you show it, and then it says *Bought here*.
+- **Nearly empty.** A few days before the cream or the coffee runs out, with a link to buy it again. Nobody shows here who has ordered it again already.
+- **Say thank you.** After every third order.
+
+Nobody gets two messages in one week, and nobody gets the same one twice, also when two of you use the list. **Not this time** takes somebody off for now. **They said no** is for always, and customers can press it themselves on the page with the stars. At the bottom of the list you choose which messages you want, and after how many days.
 
 ## Your home page
 
@@ -301,8 +313,8 @@ Never share your own password. Give every helper their own.
 ## Every day, five minutes
 
 1. New orders: confirm them.
-2. **Orders → Money to check**: what has arrived?
-3. Messages and people waiting for stock.
+2. The **Dashboard** shows payments to look for: has the money arrived?
+3. Messages, **Messages of the day**, and people waiting for stock.
 4. **Products → Stock → Running low**: what do you have to order again?
 
 ## Your shop checks itself

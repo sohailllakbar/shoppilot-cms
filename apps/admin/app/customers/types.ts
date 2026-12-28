@@ -32,7 +32,7 @@ export type CustomerListResponse = {
 };
 
 export type CustomerResponse = {
-  customer: Customer & { notes: string };
+  customer: Customer & { notes: string; /** They said no to messages that they did not ask for. */ noMessages?: boolean };
   orders: Order[];
   returns: Array<Pick<ReturnRequest, "_id" | "requestNumber" | "requestType" | "requestStatus" | "refundStatus" | "returnStatus" | "approvedRefundAmount" | "createdAt">>;
   reviews: Array<{ _id: string; rating: number; title?: string; comment?: string; status: string; createdAt: string }>;

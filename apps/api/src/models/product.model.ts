@@ -219,6 +219,8 @@ const productSchema = new Schema(
       type: personalTextSchema,
       default: null
     },
+    /** About how many days one lasts, for things that run out. The shop can then write when it is nearly empty. */
+    lastsDays: { type: Number, default: null, min: 1, max: 365 },
     stock: {
       type: Number,
       required: true,

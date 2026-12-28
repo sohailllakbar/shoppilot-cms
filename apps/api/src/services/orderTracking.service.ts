@@ -5,6 +5,7 @@ import { ApiError } from "../utils/api-error.js";
 import { logger } from "../utils/logger.js";
 import { refundFor, returnDeadline } from "../utils/return-window.js";
 import { isSamePhone } from "../utils/phone-search.js";
+import { rateCodeOf } from "../utils/rate-code.js";
 import { createSystemNotification } from "./notification.service.js";
 import { createReturnRequest } from "./return.service.js";
 import type { RequestReturnInput, TrackOrderInput } from "../validations/order.validation.js";
@@ -73,6 +74,8 @@ export const trackOrder = async (input: TrackOrderInput) => {
     saysPaid: order.saysPaid ?? null,
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
+    /** Opens the page where they say how the things are, once they have them. */
+    rateCode: order.status === "delivered" ? rateCodeOf(String(order._id)) : "",
     returns: {
       canAsk,
       until: canAsk ? deadline : null,

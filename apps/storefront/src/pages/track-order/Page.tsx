@@ -21,6 +21,8 @@ type TrackedOrder = OrderProgressData & {
   saysPaid?: SaysPaid | null;
   paymentMethod: string;
   paymentStatus: string;
+  /** Once it is delivered: the page to say how the things are. */
+  rateCode?: string;
   returns?: OrderReturns;
 };
 
@@ -85,6 +87,7 @@ export default function TrackOrderPage() {
               <OrderProgress order={order} />
               {toSend ? <PayNow orderNumber={order.orderNumber} phone={phone} amount={toSend} rest={order.totalAmount - (order.paidSoFar ?? 0) - toSend} saysPaid={order.saysPaid} onSaid={(saysPaid) => setOrder({ ...order, saysPaid })} /> : null}
               <OrderItems items={order.items} />
+              {order.rateCode ? <Link to={`/rate/${order.rateCode}`} className="btn btn-outline w-full">How is it? Give stars</Link> : null}
               {order.returns ? <ReturnRequest orderNumber={order.orderNumber} phone={phone} items={order.items} returns={order.returns} onSent={(returns) => setOrder({ ...order, returns })} /> : null}
             </div>
           </div>

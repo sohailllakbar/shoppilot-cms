@@ -96,6 +96,8 @@ const readContent = async (path: string): Promise<Content | null> => {
 
   const [, section, slug, ...rest] = path.split("/");
   if (!slug || rest.length) return null;
+  // From a message to a buyer, who should see a preview in WhatsApp. The code itself is only checked by the page.
+  if (section === "rate") return { title: "How is it?", noindex: true };
   if (section === "products") return readProduct(slug);
   if (section === "categories") {
     const category = await CategoryModel.findOne({ slug, isActive: true }).select("name description image").lean();

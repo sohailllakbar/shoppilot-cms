@@ -44,6 +44,10 @@ const customerProfileSchema = new Schema(
       default: "",
       trim: true
     },
+    /** They do not want messages that they did not ask for. The phone, because the next order may carry another email. */
+    saidNo: {
+      type: new Schema({ at: { type: Date, required: true }, phone: { type: String, default: "", trim: true } }, { _id: false })
+    },
     lastContactedAt: {
       type: Date,
       default: null

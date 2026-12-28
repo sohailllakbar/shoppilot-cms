@@ -1,6 +1,6 @@
 import {
-  BarChart3,
   BadgePercent,
+  BarChart3,
   Bell,
   Bike,
   Boxes,
@@ -25,6 +25,7 @@ import {
   Percent,
   Receipt,
   RotateCcw,
+  Send,
   Settings,
   Shield,
   ShoppingBag,
@@ -82,6 +83,7 @@ const storeMenu: MenuEntry[] = [
     links: [
       { label: "Customers", href: "/customers", icon: Users },
       { label: "Messages", href: "/contact", icon: MessageCircle, staff: true },
+      { label: "Messages of the day", href: "/day-messages", icon: Send },
       { label: "Reviews", href: "/reviews", icon: Star },
       { label: "Waiting for stock", href: "/waiting-customers", icon: Bell, staff: true },
       { label: "Newsletter list", href: "/newsletter", icon: Mail }

@@ -14,6 +14,7 @@ import { isEmailKey, ordersOfPerson, ordersOfSomebody, personKey } from "../util
 import { phonePattern } from "../utils/phone-search.js";
 import type { CustomerMeQuery, ListCustomersQuery, UpdateCustomerInput } from "../validations/customer.validation.js";
 import { keptPart, notTestOrderFilter } from "./analytics.service.js";
+import { allowMessages, readWhoSaidNo, sayNo } from "./saidNo.service.js";
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
@@ -156,7 +157,8 @@ const findPerson = async (address: string) => {
 export const getCustomerByEmail = async (address: string) => {
   const email = await findPerson(address);
   const isEmail = isEmailKey(email);
-  const [[person], profile, orders, returns, reviews, messages] = await Promise.all([
+  const [saidNo, [person], profile, orders, returns, reviews, messages] = await Promise.all([
+    readWhoSaidNo(),
     OrderModel.aggregate<Person>(people(email)),
     CustomerProfileModel.findOne({ email }).select("phone tags internalNotes").lean(),
     OrderModel.find({ ...notTestOrderFilter, ...ordersOfPerson(email) }).sort({ createdAt: -1 }).limit(mostOrders).lean(),
@@ -166,7 +168,8 @@ export const getCustomerByEmail = async (address: string) => {
   ]);
   if (!person) throw new ApiError(404, "Customer not found");
 
-  return { customer: { ...describePerson(person, profile), notes: profile?.internalNotes ?? "" }, orders, returns, reviews, messages };
+  const customer = describePerson(person, profile);
+  return { customer: { ...customer, notes: profile?.internalNotes ?? "", noMessages: !customer.isBlocked && saidNo({ person: email, customerPhone: customer.phone }) }, orders, returns, reviews, messages };
 };
 
 export const getAuthenticatedCustomerAccount = async (userId: string, query: CustomerMeQuery) => {
@@ -225,5 +228,10 @@ export const updateCustomer = async (address: string, input: UpdateCustomerInput
     },
     { upsert: true, runValidators: true }
   );
+  if (input.noMessages !== undefined) {
+    const { customer } = await getCustomerByEmail(email);
+    if (input.noMessages) await sayNo({ person: email, customerPhone: customer.phone });
+    else await allowMessages({ email, phone: customer.phone });
+  }
   return getCustomerByEmail(email);
 };

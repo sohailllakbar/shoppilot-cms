@@ -4181,6 +4181,278 @@
       ]
     },
     {
+      "name": "08e - Messages Of The Day",
+      "item": [
+        {
+          "name": "List Messages Of The Day",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "const first = pm.response.json().data.messages[0]; if (first) { pm.collectionVariables.set('day_message_order_id', first.order); if (first.rateCode) pm.collectionVariables.set('rate_code', first.rateCode); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/day-messages?folder=open",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "day-messages"
+              ],
+              "query": [
+                {
+                  "key": "folder",
+                  "value": "open"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Mark A Message As Written",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Done, or gone already', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201, 404, 409]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/day-messages/{{day_message_order_id}}/written",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "day-messages",
+                "{{day_message_order_id}}",
+                "written"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kind\": \"review\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "They Said No",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Done, or gone already', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201, 404, 409]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/day-messages/{{day_message_order_id}}/no-messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "day-messages",
+                "{{day_message_order_id}}",
+                "no-messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Open The Link Of A Buyer (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Done, or gone already', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201, 404, 409]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/of-order/{{rate_code}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "reviews",
+                "of-order",
+                "{{rate_code}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Rate A Product Of The Order (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Done, or gone already', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201, 404, 409]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/of-order/{{rate_code}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "reviews",
+                "of-order",
+                "{{rate_code}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"product\": \"{{product_id}}\",\n  \"rating\": 5,\n  \"comment\": \"Lovely colour\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Say No To Messages (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Done, or gone already', function () { pm.expect(pm.response.code).to.be.oneOf([200, 201, 404, 409]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/reviews/of-order/{{rate_code}}/no-messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "reviews",
+                "of-order",
+                "{{rate_code}}",
+                "no-messages"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "09 - Wishlist",
       "item": [
         {
@@ -18754,6 +19026,14 @@
     },
     {
       "key": "design_token",
+      "value": ""
+    },
+    {
+      "key": "day_message_order_id",
+      "value": ""
+    },
+    {
+      "key": "rate_code",
       "value": ""
     }
   ]

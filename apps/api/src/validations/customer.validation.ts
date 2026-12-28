@@ -25,7 +25,9 @@ export const updateCustomerSchema = z.object({
     tags: z.array(z.string().trim().min(1).max(40, "A tag can have 40 letters")).max(20, "You can use up to 20 tags").optional(),
     notes: z.string().trim().max(5000, "These notes are too long").optional(),
     /** Only for people with an account: they cannot sign in any more. */
-    isBlocked: z.boolean().optional()
+    isBlocked: z.boolean().optional(),
+    /** They said that they do not want messages which they did not ask for. */
+    noMessages: z.boolean().optional()
   }).refine((body) => Object.keys(body).length > 0, { message: "Nothing to change" })
 });
 

@@ -101,6 +101,9 @@ GET    /api/customers                                             viewer manager
 PATCH  /api/customers/email/:email                                manager owner
 GET    /api/customers/email/:email                                viewer manager owner
 GET    /api/customers/me                                          customer
+GET    /api/day-messages                                          viewer manager owner
+POST   /api/day-messages/:id/no-messages                          manager owner
+POST   /api/day-messages/:id/written                              manager owner
 POST   /api/designs                                               manager owner
 GET    /api/designs                                               viewer manager owner
 POST   /api/designs/back                                          manager owner
@@ -266,6 +269,9 @@ DELETE /api/reviews/:id                                           manager owner
 PATCH  /api/reviews/:id                                           manager owner
 GET    /api/reviews/:id                                           viewer manager owner
 PATCH  /api/reviews/:id/status                                    manager owner
+GET    /api/reviews/of-order/:code                                everybody
+POST   /api/reviews/of-order/:code                                everybody
+POST   /api/reviews/of-order/:code/no-messages                    everybody
 GET    /api/reviews/product/:productId                            everybody
 POST   /api/reviews/staff                                         manager owner
 GET    /api/reviews/testimonials                                  everybody

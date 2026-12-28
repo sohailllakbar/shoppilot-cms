@@ -6,9 +6,10 @@ import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { ask } from "../components/AskWindow";
 import { AuthGuard } from "../components/AuthGuard";
+import { useCouponChoice } from "../components/CouponChoice";
 import { listFrame, ListPage, ListState, PageHead, primaryButton, Tabs } from "../components/listParts";
 import { SmallPhoto } from "../components/SmallPhoto";
-import { RowButton, Select } from "../components/simpleForm";
+import { RowButton } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { getStoredUser } from "../lib/auth";
 import { storefrontUrl } from "../lib/storefront";
@@ -30,7 +31,6 @@ type LeftBag = {
   remindedAt: string | null;
 };
 type LeftBags = { isEnabled: boolean; folders: Record<Folder, number>; broughtBack: { orders: number; total: number }; bags: LeftBag[] };
-type Coupon = { _id: string; code: string; discountType: "percentage" | "fixed"; discountValue: number; endDate: string | null; usageLimit: number | null; usedCount: number };
 
 export default function LeftBagsPage() {
   return (
@@ -49,12 +49,8 @@ function LeftBags() {
   const mayWrite = getStoredUser()?.staffTier !== "viewer";
   const [folder, setFolder] = useState<Folder>("open");
   const [busyId, setBusyId] = useState("");
-  const [chosenCode, setChosenCode] = useState("");
   const { data, error, mutate, isValidating } = useData<LeftBags>(`/api/left-bags?folder=${folder}`, 60);
-  const now = new Date();
-  const coupons = (useData<{ coupons: Coupon[] }>(data?.isEnabled ? "/api/coupons?page=1&limit=50&isActive=true" : null).data?.coupons ?? []).filter(({ endDate, usageLimit, usedCount }) => (!endDate || new Date(endDate) > now) && (usageLimit === null || usedCount < usageLimit));
-  const coupon = coupons.find(({ code }) => code === chosenCode);
-  const offOf = ({ discountType, discountValue }: Coupon) => (discountType === "percentage" ? `${discountValue}%` : formatMoney(discountValue));
+  const { coupon, field: couponField } = useCouponChoice(Boolean(data?.isEnabled), "It stands in every message you open here. You can still change the words in WhatsApp.");
 
   const act = async (id: string, work: () => Promise<unknown>, done: string) => {
     setBusyId(id);
@@ -64,7 +60,8 @@ function LeftBags() {
     } catch (cause) {
       toast.error(getApiErrorMessage(cause, "This could not be saved. Please try again."));
     } finally {
-      await mutate();
+      // Both folders: this one, and the one it moved to.
+      await refreshData("/api/left-bags");
       setBusyId("");
     }
   };
@@ -85,7 +82,7 @@ function LeftBags() {
     store
       ? whatsappLink(bag.customerPhone, {
           currency: store.currency,
-          text: leftBagMessage({ customerName: bag.customerName, storeName: store.storeName || "our store", items: bag.items, link: storefrontUrl(bag.code ? `/cart?bag=${bag.code}` : "/cart"), code: coupon ? { code: coupon.code, off: offOf(coupon) } : null })
+          text: leftBagMessage({ customerName: bag.customerName, storeName: store.storeName || "our store", items: bag.items, link: storefrontUrl(bag.code ? `/cart?bag=${bag.code}` : "/cart"), code: coupon })
         })
       : "";
 
@@ -114,9 +111,7 @@ function LeftBags() {
             </p>
           ) : null}
           <Tabs label="Which bags" value={folder} onChange={setFolder} tabs={[["open", "To write", data?.folders.open], ["written", "You wrote", data?.folders.written]]} />
-          {folder === "open" && data?.bags.length && coupons.length ? (
-            <Select label="Give them a code?" hint="It stands in every message you open here. You can still change the words in WhatsApp." value={chosenCode} onChange={setChosenCode} options={[["", "No code"], ...coupons.map((each): [string, string] => [each.code, `${each.code}: ${offOf(each)} off`])]} />
-          ) : null}
+          {folder === "open" && data?.bags.length ? couponField : null}
 
           <ListState error={error} problem="The bags could not load. Please try again." onRetry={() => void mutate()} isLoading={!data} isChanging={isValidating && Boolean(busyId)} isEmpty={!data?.bags.length} empty={folder === "open" ? "Nobody left a bag at the checkout. New ones show here after an hour." : "You have not written to anybody yet."}>
             <ul className={listFrame}>

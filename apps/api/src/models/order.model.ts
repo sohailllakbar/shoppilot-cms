@@ -1,5 +1,6 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
 import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
+import { dayMessageKinds } from "../utils/day-messages.js";
 
 export const orderStatuses = [
   "pending",
@@ -262,6 +263,12 @@ const orderSchema = new Schema(
       type: [new Schema({ status: { type: String, enum: orderStatuses, required: true }, at: { type: Date, required: true } }, { _id: false })],
       default: []
     },
+    /** What the shop wrote to the customer afterwards: how is it, thank you, or that something runs out. Only for the shop. */
+    dayMessages: {
+      type: [new Schema({ kind: { type: String, enum: dayMessageKinds, required: true }, products: { type: [{ type: Schema.Types.ObjectId, ref: "Product" }], default: [] }, at: { type: Date, required: true }, by: { type: Schema.Types.ObjectId, ref: "User" }, /** Left out on purpose. */ isSkipped: { type: Boolean, default: false } }, { _id: false })],
+      default: undefined,
+      select: false
+    },
     /** What the customer needs to follow the parcel with the courier. */
     tracking: {
       courier: { type: String, default: "", trim: true },
@@ -311,6 +318,7 @@ orderSchema.index({ storeId: 1, createdAt: -1 });
 orderSchema.index({ storeId: 1, ticket: 1 }, { unique: true, partialFilterExpression: { ticket: { $type: "string" } } });
 orderSchema.index({ storeId: 1, "saysPaid.state": 1 }, { partialFilterExpression: { "saysPaid.state": { $type: "string" } } });
 orderSchema.index({ storeId: 1, "cameBack.at": 1 }, { partialFilterExpression: { "cameBack.at": { $type: "date" } } });
+orderSchema.index({ storeId: 1, "dayMessages.at": 1 }, { partialFilterExpression: { "dayMessages.at": { $type: "date" } } });
 orderSchema.index({ storeId: 1, person: 1 }, { partialFilterExpression: { person: { $type: "string" } } });
 
 orderSchema.plugin(tenantScopePlugin);

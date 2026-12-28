@@ -123,6 +123,14 @@ export const updateSettingsSchema = z.object({
       guestCheckoutEnabled: z.boolean().optional(),
       giftsEnabled: z.boolean().optional(),
       bagRemindersEnabled: z.boolean().optional(),
+      dayMessages: z.object({
+        review: z.boolean(),
+        reviewAfterDays: z.number().int("Please use whole days").min(1, "Please wait at least one day after the parcel").max(60, "Please use up to 60 days"),
+        refill: z.boolean(),
+        refillBeforeDays: z.number().int("Please use whole days").min(0, "This cannot be less than 0").max(30, "Please use up to 30 days"),
+        thanks: z.boolean(),
+        thanksAfterOrders: z.number().int("Please use a whole number of orders").min(1, "Please use at least 1 order").max(50, "Please use up to 50 orders")
+      }).optional(),
       giftWrapEnabled: z.boolean().optional(),
       giftWrapPrice: z.number().min(0, "The price of gift wrapping cannot be negative").optional(),
       giftWrapText: z.string().trim().max(160, "Please use up to 160 letters for the gift wrapping").optional(),

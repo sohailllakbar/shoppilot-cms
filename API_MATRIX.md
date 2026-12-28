@@ -77,6 +77,7 @@ All responses carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` a
 | `POST /api/contact/messages` | 8 per 10 minutes |
 | `POST /api/newsletter/subscribe` | 10 per 10 minutes |
 | `POST /api/reviews` | 10 per 10 minutes |
+| `/api/reviews/of-order/:code` | 60 per 10 minutes |
 | `POST /api/coupons/validate` | 30 per 10 minutes |
 | `PATCH /api/newsletter/unsubscribe` | 10 per 10 minutes |
 | `POST /api/auth/forgot-password` | 5 per 15 minutes |
@@ -346,6 +347,9 @@ Product create/update now accepts structured `attributes`, customer-selectable `
 |---|---|---|---|---|---|---|
 | POST | `/api/reviews` | Public | `createReviewController` / `createReview` | Body: product, customer, rating, comment/testimonial fields (`status` and `isFeatured` are ignored) | Created review pending moderation | working |
 | POST | `/api/reviews/staff` | Staff with marketing manage | `createStaffReviewController` / `createReview` | Same as `POST /api/reviews`; `isFeatured` is kept | Pending review in the store of the staff member | working |
+| GET | `/api/reviews/of-order/:code` | Public; 60 per 10 minutes | `openRatingController` / `openRating` | Param: the code from a message, or `rateCode` of `POST /api/orders/track` | `firstName`, `items` (`product`, `name`, `slug`, `image`, `rating` given or 0), `noMessages`. 404 for a made-up code, or after a year | `verify day-messages` |
+| POST | `/api/reviews/of-order/:code` | Public; 60 per 10 minutes | `rateProductController` / `rateProduct` | Body: `product`, `rating`; optional `comment`, `customerName` | Message only. A pending review with `isBuyer`; 409 for the second one about a product | `verify day-messages` |
+| POST | `/api/reviews/of-order/:code/no-messages` | Public; 60 per 10 minutes | `sayNoToMessagesController` / `sayNoToMessages` | Param: the code | Message only. They get no more messages that they did not ask for | `verify day-messages` |
 | GET | `/api/reviews/testimonials` | Public | `listPublicTestimonialsController` / `listPublicTestimonials` | Optional query: `limit` up to 12 | Approved and featured reviews for storefront testimonial sections; while none is featured, the newest approved ones with 4 or 5 stars and a text. A staff sign-in reads its own store. No reviewer emails | tested |
 | GET | `/api/reviews/product/:productId` | Public | `listProductReviewsController` / `listProductReviews` | Param: product ObjectId; `page`, `limit` | Approved reviews only, with rating summary; no reviewer emails | working |
 | GET | `/api/reviews` | Admin: `super_admin`, `store_admin` | `listReviewsController` / `listReviews` | Pagination query, optional `product`, `status` | Review list and pagination for admin moderation | working |
@@ -542,6 +546,9 @@ Somebody who wrote their phone number at the checkout and did not order within a
 | GET | `/api/left-bags` | Store team: viewer, manager, owner | `listLeftBagsController` / `listLeftBags` | Query: optional `folder` (open / written) | `isEnabled`, `folders` (counts), `broughtBack` (`orders`, `total` of the last 30 days that came after a message), `bags` (newest 100) with `code` for the link `/cart?bag=code` | access test, `verify left-bags` |
 | POST | `/api/left-bags/:id/written` | Store team: manager, owner | `markBagWrittenController` / `markBagWritten` | Address: `id`. Body: optional `written` (yes/no, yes at first) | Message only. 409 when somebody wrote already | access test, `verify left-bags` |
 | DELETE | `/api/left-bags/:id` | Store team: manager, owner | `forgetBagContactController` / `forgetBagContact` | Address: `id` | Message only. The number is forgotten, the bag stays | access test, `verify left-bags` |
+| GET | `/api/day-messages` | Store team: viewer, manager, owner | `listDayMessagesController` / `listDayMessages` | Query: optional `folder` (open / written) | `rules`, `folders` (counts), `reviewsBack` (reviews of the last 30 days that came from the link), `runningOut` (products with `lastsDays`), `messages` (`order`, `kind`: refill / thanks / review, the customer, `items`, `rateCode`, `number`, `emptyOn`). One for each person, a quiet week after each, nobody who said no | access test, `verify day-messages` |
+| POST | `/api/day-messages/:id/written` | Store team: manager, owner | `markDayMessageController` / `markDayMessage` | Address: the order. Body: `kind`; `products` for refill; optional `written` (yes at first), `isSkipped` (not this time) | Message only. 409 when somebody wrote already | access test, `verify day-messages` |
+| POST | `/api/day-messages/:id/no-messages` | Store team: manager, owner | `customerSaidNoController` / `customerSaidNo` | Address: the order | Message only. Left bags leave this person alone too. `PATCH /api/customers/email/:email` with `noMessages: false` allows it again | access test, `verify day-messages` |
 
 ## P1: Find The Right One
 

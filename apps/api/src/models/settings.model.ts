@@ -1,6 +1,7 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
 import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 import { payToKinds } from "../utils/pay-to.js";
+import { firstDayMessageRules } from "../utils/day-messages.js";
 
 const socialLinksSchema = new Schema(
   {
@@ -160,6 +161,11 @@ const settingsSchema = new Schema(
     giftWrapText: { type: String, default: "", trim: true },
     /** Keeps the phone number with a bag at the checkout, so the shop can write once about a bag that was left. */
     bagRemindersEnabled: { type: Boolean, default: false },
+    /** Which messages of the day the shop writes, and when. */
+    dayMessages: {
+      type: new Schema({ review: { type: Boolean, required: true }, reviewAfterDays: { type: Number, required: true, min: 1, max: 60 }, refill: { type: Boolean, required: true }, refillBeforeDays: { type: Number, required: true, min: 0, max: 30 }, thanks: { type: Boolean, required: true }, thanksAfterOrders: { type: Number, required: true, min: 1, max: 50 } }, { _id: false }),
+      default: () => ({ ...firstDayMessageRules })
+    },
     // Days after delivery in which shoppers may ask for a return. 0: they cannot ask online.
     returnDays: { type: Number, default: 0, min: 0, max: 90 },
     taxRate: { type: Number, default: 0, min: 0, max: 100 },

@@ -25,6 +25,8 @@ export type ProductForm = {
   beforeAfter: { before: string; after: string; note: string } | null;
   /** The number of letters as it is typed. */
   personalText: { label: string; hint: string; maxLength: string; isRequired: boolean } | null;
+  /** The days as they are typed, or null for something that does not run out. */
+  lastsDays: string | null;
   tags: string;
   saleLabel: string;
   metaTitle: string;
@@ -186,6 +188,7 @@ export const emptyProductForm = (): ProductForm => ({
   photoStory: [],
   beforeAfter: null,
   personalText: null,
+  lastsDays: null,
   tags: "",
   saleLabel: "",
   metaTitle: "",
@@ -228,6 +231,7 @@ export const formFromProduct = (shown: Product): ProductForm => {
     photoStory: product.photoStory ?? [],
     beforeAfter: product.beforeAfter ?? null,
     personalText: product.personalText ? { ...product.personalText, maxLength: String(product.personalText.maxLength) } : null,
+    lastsDays: product.lastsDays ? String(product.lastsDays) : null,
     tags: product.tags.join(", "),
     saleLabel: product.saleLabel ?? "",
     metaTitle: product.metaTitle ?? "",
@@ -259,6 +263,8 @@ export const findProblem = (form: ProductForm): Problem | null => {
   if (form.personalText && !form.personalText.label.trim()) return { field: "extras", message: "Please say what the buyer writes, for example: Engraving." };
   const letters = Number(form.personalText?.maxLength ?? 1);
   if (!Number.isInteger(letters) || letters < 1 || letters > 200) return { field: "extras", message: "Please write how many letters fit, from 1 to 200." };
+  const days = Number(form.lastsDays ?? 1);
+  if (!Number.isInteger(days) || days < 1 || days > 365) return { field: "extras", message: "Please write how many days one lasts, from 1 to 365." };
   if (form.beforeAfter && Boolean(form.beforeAfter.before) !== Boolean(form.beforeAfter.after)) return { field: "extras", message: "Before and after needs two photos. Please add the other one." };
   if (form.photoStory.some((row) => !row.image && (row.title.trim() || row.text.trim()))) return { field: "extras", message: "One text has no photo yet. Please add the photo." };
   return null;
@@ -298,6 +304,7 @@ export const productPayload = (form: ProductForm) => {
     photoStory: form.photoStory.filter((row) => row.image),
     beforeAfter: form.beforeAfter?.before && form.beforeAfter.after ? form.beforeAfter : null,
     personalText: form.personalText ? { ...form.personalText, label: form.personalText.label.trim(), maxLength: Number(form.personalText.maxLength) } : null,
+    lastsDays: form.lastsDays === null ? null : Number(form.lastsDays),
     tags: splitList(form.tags),
     saleLabel: form.saleLabel,
     metaTitle: form.metaTitle,

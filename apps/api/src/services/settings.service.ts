@@ -3,6 +3,7 @@ import { ProductModel } from "../models/product.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { firstDayMessageRules } from "../utils/day-messages.js";
 import { payToText, type PayTo } from "../utils/pay-to.js";
 import { safeTimeZone } from "../utils/timezone.js";
 import type { UpdateSettingsInput } from "../validations/settings.validation.js";
@@ -94,6 +95,7 @@ export const defaultSettings = {
   guestCheckoutEnabled: true,
   giftsEnabled: false,
   bagRemindersEnabled: false,
+  dayMessages: { ...firstDayMessageRules },
   giftWrapEnabled: true,
   giftWrapPrice: 0,
   giftWrapText: "",

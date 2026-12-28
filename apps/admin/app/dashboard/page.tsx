@@ -53,6 +53,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
   const returns = useData<ReturnRequestListResponse>("/api/returns?page=1&limit=1", 60);
   const reviews = useData<{ summary: { pending: number } }>(seesSales ? "/api/reviews?page=1&limit=1" : null);
   const left = useData<{ folders: { open: number } }>(seesSales ? "/api/left-bags" : null, 300);
+  const kind = useData<{ folders: { open: number } }>(seesSales ? "/api/day-messages" : null, 300);
   const products = useData<ProductAnalytics>(seesSales ? "/api/analytics/products?lowStockThreshold=5" : null);
   const setup = useData<OnboardingStatus>(seesSales ? "/api/analytics/onboarding" : null);
   const plan = useData<PlanUsage>(tier === "owner" ? "/api/settings/plan-usage" : null);
@@ -82,6 +83,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
   const toDecide = returns.data?.folders.open ?? 0;
   const waiting = reviews.data?.summary.pending ?? 0;
   const leftBags = left.data?.folders.open ?? 0;
+  const toWrite = kind.data?.folders.open ?? 0;
   const soldOut = products.data?.outOfStockProducts ?? 0;
   const toCheck = summary?.paymentsToCheck ?? 0;
   const tasks: Task[] = [
@@ -93,6 +95,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
     { count: toAnswer, text: countOf(toAnswer, "message to answer", "messages to answer"), hint: "Customers wait for your answer.", href: "/contact" },
     { count: toDecide, text: countOf(toDecide, "return to answer", "returns to answer"), hint: "Somebody wants to send something back.", href: "/returns" },
     { count: leftBags, text: countOf(leftBags, "bag left at the checkout", "bags left at the checkout"), hint: "They were nearly there. Write to them.", href: "/left-bags" },
+    { count: toWrite, text: countOf(toWrite, "message of the day", "messages of the day"), hint: "Ask how it is, or say thank you. They are ready.", href: "/day-messages" },
     { count: waiting, text: countOf(waiting, "review to check", "reviews to check"), hint: "Show it in your store or hide it.", href: "/reviews?status=pending" },
     { count: soldOut, text: countOf(soldOut, "product is sold out", "products are sold out"), hint: "Add stock, so customers can buy again.", href: "/inventory?show=out" }
   ].filter((task) => task.count > 0);
