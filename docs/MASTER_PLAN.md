@@ -205,7 +205,7 @@ the owner signs in to the real one.
 | | Task | Done when |
 | --- | --- | --- |
 | [x] | **76. A busy day.** Hundreds of shoppers at once, measured on GitHub's computers. | Pages stay quick, nothing is sold twice, and the limits are written down honestly. |
-| [ ] | **77. Final check.** All tests, a trip through each kind of shop on three sizes, the guides, the comparison. | Everything passes on `main`. |
+| [x] | **77. Final check.** All tests, a trip through each kind of shop on three sizes, the guides, the comparison. | Everything passes on `main`. |
 
 ## Only the store owner can do these
 

@@ -1,6 +1,6 @@
 # ShopPilot CMS
 
-An online store system for fashion shops: clothes, shoes, bags and accessories. One installation can run one shop or many. Every shop has its own products, customers, orders and website, and cannot see the others.
+An online store system. A new shop opens with a finished design, pages and sample products for its trade: clothes, jewellery, skin care, hair care, shoes and bags, perfume, home and gifts, electronics, or anything else. One installation can run one shop or many. Every shop has its own products, customers, orders and website, and cannot see the others.
 
 It has three apps:
 
@@ -21,6 +21,8 @@ It has three apps:
 | check everything before opening | [docs/PRODUCTION_CHECKLIST.md](docs/PRODUCTION_CHECKLIST.md) |
 | run my shop (for the shop owner) | [docs/OWNER_GUIDE.md](docs/OWNER_GUIDE.md) |
 | show it to a client | [docs/CLIENT_WALKTHROUGH.md](docs/CLIENT_WALKTHROUGH.md) |
+| know if it holds on a busy day | [docs/BUSY_DAYS.md](docs/BUSY_DAYS.md) |
+| compare it with others | [docs/COMPARISON.md](docs/COMPARISON.md) |
 | call the API | [API_MATRIX.md](API_MATRIX.md) and the file in `postman/` |
 | know what is done and what is left | [docs/MASTER_PLAN.md](docs/MASTER_PLAN.md) |
 | change the code | [AGENTS.md](AGENTS.md) |

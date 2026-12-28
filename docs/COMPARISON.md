@@ -46,7 +46,7 @@ Looked at again on 27 December 2026: home, one collection and one product on a p
 
 # Compared with a big platform
 
-Checked on 28 December 2026 against Shopify's own help pages and app store (links below). Prices are examples from that day and can change.
+Checked on 28 and 29 December 2026 against Shopify's own help pages and app store (links below). Prices are examples from that day and can change.
 
 ## What a ShopPilot store has without an extra app
 
@@ -59,6 +59,10 @@ Checked on 28 December 2026 against Shopify's own help pages and app store (link
 | A free gift that goes into the bag by itself | Yes, and it leaves the stock | A buy-and-get discount works, but the shopper adds the gift. By itself: an app |
 | Somebody left at the checkout | A WhatsApp message by hand, one for each bag, with a link that opens the bag | Automatic emails are included. WhatsApp costs money for each message |
 | Cash on delivery | The first way to pay, with a price for each city, money to collect on the slip, and a line that says how much is still to come | Possible as a manual way to pay. The daily work around it needs apps |
+| The courier's money | Paste the courier's list. The parcels are ticked by themselves, and you see how much they still owe you | An order is marked as paid by hand. We found nothing built in for a courier's list |
+| What you really earn | Product, parcel there and back, returns, and monthly costs such as rent and adverts | Profit reports are built in, from the cost of each product. According to its community, adverts and similar costs are not in them |
+| Gift cards and credit | Sold or given away, sent by WhatsApp or email, and a return can go back as credit | Built in too, on every plan |
+| A second language | Urdu or Arabic from right to left, with all the shop's own words ready. The assistant for your own texts costs a little | A free app translates into two languages by itself. The theme must be able to go from right to left |
 | A finished shop for a trade | Nine kinds, with pages, sample products, product questions, size charts and an own look | Themes with sample photos. The rest is done by hand |
 | Engraving, photos before and after, a story in photos, back in stock, sizes found with a ruler | Included | Mostly apps |
 | A fee for each order | None | On the smallest plan 2 percent, when its own payment service is not used. Guides for Pakistan say that this service is not offered there |
@@ -70,17 +74,17 @@ An owner should know these before choosing.
 | Point | What it means |
 | --- | --- |
 | **Paying by card** | Works there on the first day in many countries, and through payment companies in others. Here it needs a contract with a payment company and a developer. |
-| **Years of proof** | It carries the busiest sales days of very large shops. ShopPilot has never had a real rush, and was never tested on one. |
+| **Years of proof** | It carries the busiest sales days of very large shops. ShopPilot was tested with 1,000 pretend shoppers at once ([Busy days](BUSY_DAYS.md)), but it never had a real rush. |
 | **Help day and night** | A support team there. Here it is the person who set up the shop. |
 | **Apps** | Thousands there, for almost anything. Here a new wish is a job for a developer. |
 | **Selling elsewhere** | A cash register in the shop, marketplaces and social media are connected there. Here there are only product lists for Google and Meta. |
 | **Many countries** | Many languages and currencies in one shop there. Here it is two languages (English and Urdu or Arabic) and one currency. |
 | **Messages that send themselves** | Emails after a visit, a birthday or a purchase. Here only order emails send themselves, and WhatsApp is always by hand. |
-| **Couriers** | Labels and tracking come from many couriers by themselves there. Here the tracking number is typed in. |
-| **An app for the phone** | There is one for owners. Here the admin is a website that works well on a phone. |
+| **Couriers** | Labels and tracking come from many couriers by themselves there. Here you upload one file with all parcels to the courier's website, and paste their list of numbers back. |
+| **An app for the phone** | There is one for owners. Here the admin is a website. It can sit on the phone like an app and ring for every order, but it needs the internet. |
 
 ## What decides
 
-For one shop in one country that sells mostly with cash on delivery and talks to its customers on WhatsApp, ShopPilot has more of what it needs from the first day, and nothing to pay for each order or each app. A shop that needs card payments today, sells in many countries, or has very busy sales days is better served by a big platform.
+For one shop in one country that sells mostly with cash on delivery and talks to its customers on WhatsApp, ShopPilot has more of what it needs from the first day, and nothing to pay for each order or each app. A shop that needs card payments today, sells in many countries, or expects more than about a thousand people in one moment is better served by a big platform.
 
-Sources: [bundles](https://help.shopify.com/en/manual/products/bundles/shopify-bundles), [buy X get Y](https://help.shopify.com/en/manual/discounts/discount-types/buy-x-get-y), [combining discounts](https://help.shopify.com/en/manual/discounts/discount-combinations), [unfinished checkouts](https://help.shopify.com/manual/orders/abandoned-checkouts), [messages by email, SMS and WhatsApp](https://help.shopify.com/en/manual/promoting-marketing/create-marketing/shopify-messaging/marketing-automations), [prices](https://www.shopify.com/pk-ur/pricing), [gift wrapping](https://help.shopify.com/en/manual/online-store/themes/themes-by-shopify/vintage-themes/customizing-vintage-themes/add-gift-wrap-option), and the quiz and gift apps in the [app store](https://apps.shopify.com/).
+Sources: [bundles](https://help.shopify.com/en/manual/products/bundles/shopify-bundles), [buy X get Y](https://help.shopify.com/en/manual/discounts/discount-types/buy-x-get-y), [combining discounts](https://help.shopify.com/en/manual/discounts/discount-combinations), [unfinished checkouts](https://help.shopify.com/manual/orders/abandoned-checkouts), [messages by email, SMS and WhatsApp](https://help.shopify.com/en/manual/promoting-marketing/create-marketing/shopify-messaging/marketing-automations), [prices](https://www.shopify.com/pk-ur/pricing), [gift wrapping](https://help.shopify.com/en/manual/online-store/themes/themes-by-shopify/vintage-themes/customizing-vintage-themes/add-gift-wrap-option), [gift cards](https://help.shopify.com/en/manual/products/gift-card-products/overview), [money back as credit](https://help.shopify.com/en/manual/fulfillment/managing-orders/refunding-orders), [profit reports](https://help.shopify.com/en/manual/reports-and-analytics/shopify-reports/report-types/default-reports/profit-reports) and [what is not in them](https://community.shopify.com/t/understanding-profit-tracking-for-shopify-stores/657805), [ways to pay by hand](https://help.shopify.com/en/manual/payments/manual-payments), [the translation app](https://apps.shopify.com/translate-and-adapt) and [right to left](https://changelog.shopify.com/posts/support-for-auto-translating-arabic-and-hebrew-in-translate-adapt), and the quiz and gift apps in the [app store](https://apps.shopify.com/).

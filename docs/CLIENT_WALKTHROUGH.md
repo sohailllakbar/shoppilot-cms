@@ -34,12 +34,21 @@ Most of their customers will come on a phone, so show that first.
 4. **Your website → Look and colours.** Choose another look, and watch the whole shop change. Do not save it.
 5. **Your website → Home page.** Move one part up.
 
+Pick one more that fits their day:
+
+- They sell on WhatsApp and Instagram: **Orders → New order**. "Write down what somebody asked for in a chat. The price, delivery and stock are right by themselves."
+- They send parcels every day: **Orders → Courier**. "One file for the courier, all numbers at once, and you see how much cash they still owe you."
+- They do not know if they make money: **What you earn**. "Not what you sold. What is left."
+
 ## If there is time
 
 - Questions that find the right product: **Your website → Find the right one**. Press **Use the ready-made questions**, save, and answer them on the phone. For creams and hair care this is the best moment of the whole visit.
 - Buy 2, get 1 free: **Products → Offers**.
 - People who left at the checkout: **Orders → Bags left behind**.
 - A sale with an end date: **Products → Sales**.
+- A gift card, sent on WhatsApp: **Products → Gift cards and credit**.
+- The shop in Urdu or Arabic: **Settings → Languages**.
+- A sound on the phone for every order: the bell at the top. This needs the shop on the internet, with `https`.
 - A message at the top of every page: **Your website → Announcement bar**.
 - Helpers with fewer rights: **Settings → Your team**.
 
@@ -55,6 +64,10 @@ Most of their customers will come on a phone, so show that first.
 | Can it look like my brand? | Yes. Logo, colours and one of six looks, and every photo is yours. |
 | Can I pay by card in it? | Today: cash on delivery and bank transfer. An online payment company can be connected as extra work. |
 | Can I put my products in myself? | Yes, one by one, or many at once from a table. |
+| I have a shop somewhere else already. Must I type everything again? | No. **Products → Move in from another shop** reads the export file of the two largest shop platforms: products, sizes, photos and prices. Old links lead to the new pages. |
+| Can I use my own address, such as noor.pk? | Yes. They buy it, and **Settings → Web address** shows what to do. |
+| What if hundreds of people come at once? | It was tested with 1,000 pretend shoppers in one moment. Nothing was sold twice. The [numbers](BUSY_DAYS.md) are written down. |
+| Can I leave again and take my data with me? | Yes. **Settings → Your data as files** gives them orders, customers and products for Excel. |
 | Is my data mixed with other shops? | No. Every shop has its own products, orders and customers. |
 | What does it cost each month? | The server, the database and photo storage. Say the real numbers for their size. |
 
