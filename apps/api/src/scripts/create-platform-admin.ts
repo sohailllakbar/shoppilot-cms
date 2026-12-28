@@ -1,6 +1,6 @@
 /**
  * Makes the platform admin, who creates the stores, or gives this admin a new password. It asks for the
- * email and the password. Also switches off the old admin whose password was in the public code.
+ * email and the password. A second step at sign-in is switched off then: set it up again afterwards. Also switches off the old admin whose password was in the public code.
  *
  *   pnpm --filter @shoppilot/api run create-admin
  *
@@ -12,6 +12,8 @@ import { Writable } from "node:stream";
 import { connectDatabase, disconnectDatabase } from "../config/database.js";
 import { publicLogin } from "../config/public-login.js";
 import { UserModel } from "../models/user.model.js";
+import { endSessions } from "../services/adminSession.service.js";
+import { clearSecondStepOf } from "../services/secondStep.service.js";
 
 const ask = async (question: string, isSecret = false) => {
   if (!stdin.isTTY) throw new Error("Set PLATFORM_ADMIN_EMAIL and PLATFORM_ADMIN_PASSWORD, or run this in a terminal");
@@ -53,6 +55,7 @@ const switchOffPublicLogin = async () => {
   if (!old) return;
   old.isActive = false;
   await old.save();
+  await endSessions(old.id);
   console.log(`Switched off ${old.email}: its password was in the public code.`);
 };
 
@@ -71,6 +74,9 @@ const run = async () => {
     existing.passwordChangedAt = new Date();
     existing.isActive = true;
     await existing.save();
+    // Whoever runs this has the keys of the server, so it is also the way back in after a lost phone.
+    if (existing.secondStepSince) await clearSecondStepOf(existing);
+    await endSessions(existing.id);
     console.log(`${email} has a new password. Everybody who was signed in with this account has to sign in again.`);
   } else {
     await UserModel.create({ name: "Platform Admin", email, password, role: "platform_admin", storeId: null, isActive: true });

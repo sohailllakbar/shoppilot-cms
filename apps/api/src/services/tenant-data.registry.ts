@@ -1,4 +1,5 @@
 import type { Model } from "mongoose";
+import { AdminSessionModel } from "../models/adminSession.model.js";
 import { AnnouncementBarSettingsModel } from "../models/announcementBar.model.js";
 import { BannerModel } from "../models/banner.model.js";
 import { CartModel } from "../models/cart.model.js";
@@ -51,6 +52,7 @@ import { WishlistModel } from "../models/wishlist.model.js";
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- heterogeneous document shapes; only .deleteMany() is ever called against these.
 export const tenantScopedModels: Model<any>[] = [
+  AdminSessionModel,
   AnnouncementBarSettingsModel,
   BannerModel,
   CartModel,

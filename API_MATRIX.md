@@ -73,6 +73,7 @@ All responses carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` a
 | Endpoint | Limit |
 | --- | --- |
 | `POST /api/auth/login`, `POST /api/auth/register` | 20 per 15 minutes, and at most 30 sign-in attempts per 15 minutes for one email, from all visitors together |
+| `POST /api/auth/login/code` | Counts together with signing in. After 10 wrong codes in a row no code of the app is looked at for 12 hours, only spare codes |
 | `POST /api/uploads/image` | 200 per 10 minutes |
 | `POST /api/contact/messages` | 8 per 10 minutes |
 | `POST /api/newsletter/subscribe` | 10 per 10 minutes |
@@ -83,6 +84,7 @@ All responses carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` a
 | `POST /api/auth/forgot-password` | 5 per 15 minutes |
 | `POST /api/auth/reset-password` | 10 per 15 minutes |
 | `PATCH /api/auth/password` | 10 per 15 minutes for one account |
+| `POST /api/auth/second-step/…` | Counts together with changing the password |
 
 **Public read rules:** for products, categories, collections, pages, FAQs, banners, navigation and page sections, visitors and customers only ever get live content (active, or published) from the list and by-slug endpoints, whatever filter they send. The `/:id` lookups need a staff sign-in.
 
@@ -109,11 +111,20 @@ Set `TRUST_PROXY` to the number of proxies in front of the API (`true` counts as
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
 | POST | `/api/auth/register` | Public; customer accounts only; rate limited | `registerController` / `registerUser` | Body: `name`, `email`, `password` (min 8); other fields are ignored | Auth `token` and safe `user`; 409 if the email is taken in this store; 403 if the store is not active | working |
-| POST | `/api/auth/login` | Public | `loginController` / `loginUser` | Body: `email`, `password` | Auth `token` and safe `user`; updates `lastLoginAt` | working |
+| POST | `/api/auth/login` | Public | `loginController` / `loginUser` | Body: `email`, `password`; optional `device` (how it calls itself) | Auth `token` and safe `user`; updates `lastLoginAt`. With the second step on: `needsCode: true` and `ticket` (10 minutes) instead; 403 when that comes from a store | working |
+| POST | `/api/auth/login/code` | Public; rate limited | `finishLoginController` / `finishLogin` | Body: `ticket`, `code` (6 numbers of the app, or a spare code); optional `device` | Auth `token`, safe `user`, `spareCodesLeft`; 400 wrong or used code; 401 ticket too old; 429 too many wrong codes | access test, `verify sign-in` |
 | POST | `/api/auth/forgot-password` | Public; customers only; 5 per 15 minutes | `forgotPasswordController` / `requestPasswordReset` | Body: `email` | Same message whether or not the account exists; emails a single-use link valid 30 minutes (needs SMTP) | working |
 | POST | `/api/auth/reset-password` | Public; reset token; 10 per 15 minutes | `resetPasswordController` / `resetPassword` | Body: `token`, `password` (min 8) | Sets the new password and ends earlier sessions; 400 if the link is invalid, used or expired | working |
 | PATCH | `/api/auth/password` | Authenticated bearer token; 10 per 15 minutes for one account; not while viewing as somebody else | `changePasswordController` / `changePassword` | Body: `currentPassword`, `password` (min 8) | New `token` and safe `user`; every other session of this person ends; 400 when the password they have now is wrong | access test |
 | GET | `/api/auth/me` | Authenticated bearer token | `meController` / `UserModel.findById` | Header: `Authorization: Bearer <token>` | Current safe `user`; for the store team also `storeSlug`, the short name of their store | working |
+| POST | `/api/auth/logout` | Admin team and platform | `logoutController` / `endSession` | None | none: this device is signed out, and hears no news anymore | access test, `verify sign-in` |
+| GET | `/api/auth/safety` | Admin team and platform; not while viewing as somebody else | `readSafetyController` / `readSecondStep`, `listSessions` | None | `secondStep` (`isOn`, `since`, `spareCodesLeft`), `devices` where this person is signed in | access test, `verify sign-in` |
+| DELETE | `/api/auth/sessions/:id` | The same | `endSessionController` / `endSession` | Address: `id` | none: that device is signed out | access test, `verify sign-in`, `verify borders` |
+| POST | `/api/auth/sessions/end-others` | The same | `endOtherSessionsController` / `endSessions` | None | none: every device but this one is signed out | access test, `verify sign-in` |
+| POST | `/api/auth/second-step/start` | The same | `startSecondStepController` / `startSecondStep` | Body: `password` | `secret`, `address` for the QR code; on only after `confirm` within 30 minutes | access test, `verify sign-in` |
+| POST | `/api/auth/second-step/confirm` | The same | `confirmSecondStepController` / `confirmSecondStep` | Body: `code` | `spareCodes`: ten, shown once | access test, `verify sign-in` |
+| POST | `/api/auth/second-step/spare-codes` | The same | `renewSpareCodesController` / `renewSpareCodes` | Body: `password`, `code` | `spareCodes`: ten new ones, the old ones stop working | access test, `verify sign-in` |
+| POST | `/api/auth/second-step/off` | The same | `stopSecondStepController` / `stopSecondStep` | Body: `password`, `code` | none | access test, `verify sign-in` |
 
 ## P0: Platform Stores / Multi-Tenant Isolation
 
@@ -131,6 +142,7 @@ Tenant context is seeded for every request by `tenantContextMiddleware`. Public 
 | DELETE | `/api/stores/:id` | `platform_admin` | `deleteStoreController` / `deleteStore` | Body: `confirmSlug` | Deletes store record after slug confirmation; tenant data is not cascaded | untested |
 | POST | `/api/stores/:id/admins` | `platform_admin` | `createStoreAdminController` / `createStoreAdmin` | Body: `name`, `email`, `password` | Created store admin safe user | untested |
 | PATCH | `/api/stores/:id/admins/:adminId/reset-password` | `platform_admin` | `resetStoreAdminPasswordController` / `resetStoreAdminPassword` | Params: store/admin IDs | New temporary admin password | untested |
+| DELETE | `/api/stores/:id/admins/:adminId/second-step` | `platform_admin` | `removeSecondStepController` / `removeSecondStep` | Params: store/admin IDs | `admin`: the second step is off, and every device of this person is signed out. For a lost phone; written in the audit log | access test |
 
 **Operational scripts**
 
@@ -689,6 +701,7 @@ The people who sign in to one store's admin. Only its owner, and only their own 
 | POST | `/api/team` | Store team: owner | `addTeamMemberController` / `addTeamMember` | Body: `name`, `email`, `staffTier` | `member`, `password` (made by the API, shown once), `emailed` | working |
 | PATCH | `/api/team/:id` | Store team: owner | `updateTeamMemberController` / `updateTeamMember` | Body: `staffTier` and/or `isActive` | `member`. Works at once, also for somebody who is signed in | working |
 | POST | `/api/team/:id/new-password` | Store team: owner | `giveNewPasswordController` / `giveNewPassword` | None | `member`, `password` (shown once), `emailed`. Ends their other sessions | working |
+| DELETE | `/api/team/:id/second-step` | Store team: owner | `helpWithSecondStepController` / `removeSecondStep` | None | `member`. For a lost phone: their password is enough again, and their devices are signed out | access test, `verify sign-in` |
 
 ## P2: Notifications
 

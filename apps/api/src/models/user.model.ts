@@ -28,9 +28,25 @@ export type SafeUser = {
   staffTier: StaffTier | null;
   storeId: string | null;
   isActive: boolean;
+  hasSecondStep: boolean;
   lastLoginAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
+};
+
+export type SecondStep = {
+  /** Locked with the secret of the server. */
+  secret?: string;
+  /** The half minute of the last code, so that nobody uses it twice. */
+  lastStep?: number;
+  /** Tries since the last right code. */
+  wrong?: number;
+  wrongAt?: Date;
+  /** Only the hashes of the spare codes. */
+  codes?: string[];
+  /** A secret that waits for its first right code. */
+  pending?: string;
+  pendingAt?: Date;
 };
 
 export type User = {
@@ -46,6 +62,12 @@ export type User = {
   passwordResetExpiresAt?: Date;
   /** Sessions issued before this are no longer accepted (see auth.middleware.ts). */
   passwordChangedAt: Date | null;
+  /** "Sign out everywhere else": also ends sign-ins from before there was a list of devices. */
+  sessionsEndedAt?: Date | null;
+  /** Since when a code from the phone is asked for after the password. Nothing: it is off. */
+  secondStepSince: Date | null;
+  /** Never read by accident. See secondStep.service.ts. */
+  secondStep?: SecondStep;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -119,6 +141,15 @@ const userSchema = new Schema<User, UserModel, UserMethods>(
     passwordChangedAt: {
       type: Date,
       default: null
+    },
+    sessionsEndedAt: Date,
+    secondStepSince: {
+      type: Date,
+      default: null
+    },
+    secondStep: {
+      type: new Schema<SecondStep>({ secret: String, lastStep: Number, wrong: Number, wrongAt: Date, codes: { type: [String], default: undefined }, pending: String, pendingAt: Date }, { _id: false }),
+      select: false
     }
   },
   {
@@ -162,6 +193,7 @@ userSchema.methods.toSafeUser = function toSafeUser() {
     staffTier: this.staffTier ?? null,
     storeId: this.storeId ? String(this.storeId) : null,
     isActive: this.isActive,
+    hasSecondStep: Boolean(this.secondStepSince),
     lastLoginAt: this.lastLoginAt,
     createdAt: this.createdAt,
     updatedAt: this.updatedAt

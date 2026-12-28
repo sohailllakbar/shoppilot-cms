@@ -2,9 +2,10 @@ import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 import { ApiError } from "../utils/api-error.js";
 import type { AddTeamMemberInput, UpdateTeamMemberInput } from "../validations/team.validation.js";
+import { endSessions } from "./adminSession.service.js";
 import { recordAuditLog } from "./audit-log.service.js";
 import { assertStaffLimitNotReached, getPlanUsage } from "./plan-limit.service.js";
-import { createStoreAdmin, generateTemporaryPassword, resetStoreAdminPassword, resolveActorEmail, viaPlatform, type Actor } from "./store.service.js";
+import { createStoreAdmin, generateTemporaryPassword, removeSecondStep, resetStoreAdminPassword, resolveActorEmail, viaPlatform, type Actor } from "./store.service.js";
 
 /** Everybody who can sign in to this store's admin. Never its customers, never another store's people. */
 const teamOf = (storeId: string) => ({ storeId, role: { $in: ["super_admin" as const, "store_admin" as const] } });
@@ -32,6 +33,7 @@ export const updateTeamMember = async (storeId: string, memberId: string, input:
   const before = { staffTier: member.staffTier, isActive: member.isActive };
   Object.assign(member, input);
   await member.save();
+  if (!member.isActive) await endSessions(member.id);
 
   const [actorEmail, store] = await Promise.all([resolveActorEmail(actor), StoreModel.findById(storeId).select("slug")]);
   await recordAuditLog({
@@ -43,6 +45,11 @@ export const updateTeamMember = async (storeId: string, memberId: string, input:
     metadata: { targetAdminEmail: member.email, before, after: { staffTier: member.staffTier, isActive: member.isActive }, ...viaPlatform(actor) }
   });
   return member.toSafeUser();
+};
+
+export const helpWithSecondStep = async (storeId: string, memberId: string, actor: Actor) => {
+  if (memberId === actor.userId) throw new ApiError(400, "Switch off your own second step on the page about your sign-in.");
+  return { member: await removeSecondStep(storeId, memberId, actor) };
 };
 
 export const giveNewPassword = async (storeId: string, memberId: string, actor: Actor) => {

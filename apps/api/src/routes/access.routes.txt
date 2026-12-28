@@ -9,10 +9,19 @@ GET    /api/analytics/sales                                       viewer manager
 GET    /api/analytics/trend                                       viewer manager owner
 POST   /api/auth/forgot-password                                  everybody
 POST   /api/auth/login                                            everybody
+POST   /api/auth/login/code                                       everybody
+POST   /api/auth/logout                                           viewer staff manager owner platform
 GET    /api/auth/me                                               customer viewer staff manager owner platform
 PATCH  /api/auth/password                                         customer viewer staff manager owner platform
 POST   /api/auth/register                                         everybody
 POST   /api/auth/reset-password                                   everybody
+GET    /api/auth/safety                                           viewer staff manager owner platform
+POST   /api/auth/second-step/confirm                              viewer staff manager owner platform
+POST   /api/auth/second-step/off                                  viewer staff manager owner platform
+POST   /api/auth/second-step/spare-codes                          viewer staff manager owner platform
+POST   /api/auth/second-step/start                                viewer staff manager owner platform
+DELETE /api/auth/sessions/:id                                     viewer staff manager owner platform
+POST   /api/auth/sessions/end-others                              viewer staff manager owner platform
 GET    /api/banners                                               everybody
 POST   /api/banners                                               manager owner
 DELETE /api/banners/:id                                           manager owner
@@ -318,6 +327,7 @@ GET    /api/stores/:id                                            platform
 PATCH  /api/stores/:id                                            platform
 POST   /api/stores/:id/admins                                     platform
 PATCH  /api/stores/:id/admins/:adminId/reset-password             platform
+DELETE /api/stores/:id/admins/:adminId/second-step                platform
 POST   /api/stores/:id/impersonate                                platform
 GET    /api/stores/audit-log                                      platform
 GET    /api/stores/kits                                           platform
@@ -339,6 +349,7 @@ GET    /api/team                                                  owner
 POST   /api/team                                                  owner
 PATCH  /api/team/:id                                              owner
 POST   /api/team/:id/new-password                                 owner
+DELETE /api/team/:id/second-step                                  owner
 POST   /api/uploads/image                                         manager owner
 DELETE /api/wishlist                                              customer viewer staff manager owner platform
 GET    /api/wishlist                                              customer viewer staff manager owner platform

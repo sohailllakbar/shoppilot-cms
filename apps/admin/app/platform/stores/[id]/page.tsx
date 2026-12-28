@@ -104,6 +104,15 @@ function Shop({ shop: { store, overview, admins, planUsage }, reload }: { shop: 
     }, "The password could not be changed. Please try again.");
   };
 
+  const helpWithPhone = async (admin: StoreOverviewAdmin) => {
+    if (!(await ask({ title: `Has ${admin.name} lost their phone?`, text: "Then their password alone is enough to sign in, until they set up a new phone. All their devices are signed out now. First make sure that it is really them who asks: call them.", yes: "Let them in without a code", danger: true }))) return;
+    void act(async () => {
+      await apiFetch(`/api/stores/${store._id}/admins/${admin._id}/second-step`, { method: "DELETE" });
+      await reload();
+      toast.success(`${admin.name} can sign in with only the password now.`);
+    }, "This could not be changed. Please try again.");
+  };
+
   return (
     <div className="space-y-6">
       {signIn ? <SignInDetails key={signIn.password} {...signIn} onClose={() => setSignIn(null)} /> : null}
@@ -137,11 +146,12 @@ function Shop({ shop: { store, overview, admins, planUsage }, reload }: { shop: 
               <div className="min-w-0 flex-1 basis-60 text-sm leading-6">
                 <p className="break-words text-base font-semibold text-strong">{admin.name}</p>
                 <p className="break-all text-zinc-400">{admin.email}</p>
-                <p className="text-zinc-400">{admin.isActive ? levelName(admin.staffTier) : <span className="text-amber-300">Switched off</span>}, {admin.lastLoginAt ? `last signed in on ${day(admin.lastLoginAt)}` : "has not signed in yet"}</p>
+                <p className="text-zinc-400">{admin.isActive ? levelName(admin.staffTier) : <span className="text-amber-300">Switched off</span>}, {admin.lastLoginAt ? `last signed in on ${day(admin.lastLoginAt)}` : "has not signed in yet"}{admin.secondStepSince ? ", with a code from the phone" : ""}</p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <RowButton disabled={isBusy || !admin.isActive || !isOpen} onClick={() => open(admin)}>Open as {admin.name.split(" ")[0]}</RowButton>
                 <RowButton disabled={isBusy} onClick={() => void newPassword(admin)}>New password</RowButton>
+                {admin.secondStepSince ? <RowButton disabled={isBusy} onClick={() => void helpWithPhone(admin)}>Lost their phone</RowButton> : null}
               </div>
             </li>
           ))}

@@ -18,7 +18,8 @@ const atOnce = 3;
 // These compare totals for the whole platform, so nothing else may create or delete a store meanwhile.
 const runAlone = ["verify-platform-overview"];
 const timeLimitMs = 6 * 60 * 1000;
-const environment = { ...process.env, API_BASE_URL: apiUrl, API_PORT: port };
+// A check may say from which address it calls, so that the limits for one visitor do not stop it.
+const environment = { ...process.env, API_BASE_URL: apiUrl, API_PORT: port, TRUST_PROXY: "true" };
 
 const startFile = (file: string) => spawn(process.execPath, ["--import", "tsx", file], { cwd: join(folder, "../.."), env: environment });
 

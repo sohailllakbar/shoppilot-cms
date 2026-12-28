@@ -21,7 +21,7 @@ export const savePushDeviceController: RequestHandler = async (req, res, next) =
     const userId = readUserId(req);
     // The platform owner looks into a shop for a while. Its orders must not ring on their phone ever after.
     if (req.authUser?.impersonatedBy) throw new ApiError(403, "Only the person themself can turn this on");
-    sendSuccess(res, 200, "Device saved successfully", { device: await savePushDevice(userId, req.body) });
+    sendSuccess(res, 200, "Device saved successfully", { device: await savePushDevice(userId, req.body, req.authUser?.sessionId) });
   } catch (error) {
     next(error);
   }

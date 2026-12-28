@@ -49,6 +49,8 @@ export type StoreOverviewAdmin = {
   staffTier: StaffTier | null;
   isActive: boolean;
   lastLoginAt: string | null;
+  /** Since when they need a code from the phone. */
+  secondStepSince?: string | null;
   createdAt: string;
 };
 
@@ -132,6 +134,7 @@ export type AuditLogAction =
   | "store.admin_created"
   | "store.admin_updated"
   | "store.admin_password_reset"
+  | "store.admin_second_step_removed"
   | "store.impersonation_started";
 
 export type AuditLogEntry = {

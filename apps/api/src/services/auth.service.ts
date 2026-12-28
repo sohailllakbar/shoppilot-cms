@@ -4,9 +4,12 @@ import { publicLogin } from "../config/public-login.js";
 import { getTenantContext } from "../context/tenant-context.js";
 import { StoreModel } from "../models/store.model.js";
 import { ApiError } from "../utils/api-error.js";
-import { signAuthToken } from "../utils/jwt.js";
+import { readSignInTicket, signAuthToken, signSignInTicket } from "../utils/jwt.js";
+import { tidyCode } from "../utils/second-step.js";
 import { UserModel, type SafeUser, type UserDocument } from "../models/user.model.js";
-import type { ChangePasswordInput, LoginInput, RegisterInput } from "../validators/auth.validation.js";
+import type { ChangePasswordInput, LoginCodeInput, LoginInput, RegisterInput } from "../validators/auth.validation.js";
+import { openSession, renewSession } from "./adminSession.service.js";
+import { checkCode } from "./secondStep.service.js";
 
 type AuthResult = {
   token: string;
@@ -55,8 +58,24 @@ export const registerUser = async (input: RegisterInput): Promise<AuthResult> =>
 const nobodysPassword = "$2b$12$rA439J4tMuc8sy1s5tGtIe86ymN40MLWKsi8e.I3QhWfAyHQlRPL.";
 const comparePasswordOf = (user: UserDocument | null, password: string) => (user ? user.comparePassword(password) : bcrypt.compare(password, nobodysPassword));
 
+// Reject at login time too, not just on later protected requests: a suspended store's admin should get a clear
+// message at once, not a token that then mysteriously fails on the very next call.
+const assertStoreIsActive = async (user: UserDocument) => {
+  if (!user.storeId) return;
+  const store = await StoreModel.findById(user.storeId).select("status");
+  if (!store || store.status !== "active") throw new ApiError(403, "This store is not currently active");
+};
+
+const letIn = async (user: UserDocument, device?: string): Promise<AuthResult> => {
+  await UserModel.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } }).setOptions({ skipTenantScope: true });
+  const safeUser = user.toSafeUser();
+  // Shoppers keep a simple token: their store asks the API far more often, and has no list of devices.
+  const token = user.role === "customer" ? signAuthToken({ userId: safeUser.id, role: safeUser.role, storeId: safeUser.storeId }) : await openSession(user, device);
+  return { token, user: safeUser };
+};
+
 /** `fromStore`: the request came from a store's website, not from the admin. */
-export const loginUser = async (input: LoginInput, fromStore = false): Promise<AuthResult> => {
+export const loginUser = async (input: LoginInput, fromStore = false): Promise<AuthResult | { needsCode: true; ticket: string }> => {
   const contextStoreId = getTenantContext()?.storeId ?? null;
 
   // Staff email is globally unique, so a bypassed lookup is unambiguous for
@@ -96,35 +115,35 @@ export const loginUser = async (input: LoginInput, fromStore = false): Promise<A
     throw new ApiError(403, "This account is switched off. Please ask the owner of the store.");
   }
 
-  if (user.storeId) {
-    // Reject at login time too, not just on later protected requests — a
-    // suspended store's admin should get a clear "this store isn't active"
-    // message immediately, not a token that then mysteriously fails on the
-    // very next call.
-    const store = await StoreModel.findById(user.storeId).select("status");
+  await assertStoreIsActive(user);
 
-    if (!store || store.status !== "active") {
-      throw new ApiError(403, "This store is not currently active");
-    }
+  if (user.secondStepSince) {
+    // The store has no field for a code. Without this, its sign-in would be a way around the second step.
+    if (fromStore) throw new ApiError(403, "This account is for the admin of the shop. Please sign in there.");
+    return { needsCode: true, ticket: signSignInTicket(user.id) };
   }
 
-  user.lastLoginAt = new Date();
-  await user.save();
+  return letIn(user, input.device);
+};
 
-  const safeUser = user.toSafeUser();
+/** The second half of signing in: what the first half gave, and a code from the phone or a spare one. */
+export const finishLogin = async (input: LoginCodeInput): Promise<AuthResult & { spareCodesLeft: number }> => {
+  const tooLate = new ApiError(401, "This took too long. Please type your email and password again.");
+  const ticket = readSignInTicket(input.ticket);
+  if (!ticket) throw tooLate;
 
-  return {
-    token: signAuthToken({
-      userId: safeUser.id,
-      role: safeUser.role,
-      storeId: safeUser.storeId
-    }),
-    user: safeUser
-  };
+  const user = await UserModel.findById(ticket.userId).select("+secondStep").setOptions({ skipTenantScope: true });
+  if (!user?.isActive || (user.passwordChangedAt && ticket.issuedAt < Math.floor(user.passwordChangedAt.getTime() / 1000))) throw tooLate;
+  await assertStoreIsActive(user);
+  // Switched off a moment ago by somebody who helps: the password was right, so that is enough now.
+  if (user.secondStepSince) await checkCode(user, input.code);
+
+  const isSpare = !/^\d{6}$/.test(tidyCode(input.code));
+  return { ...(await letIn(user, input.device)), spareCodesLeft: Math.max(0, (user.secondStep?.codes?.length ?? 0) - (isSpare ? 1 : 0)) };
 };
 
 /** Somebody who is signed in chooses a new password. Ends every other session, and gives this one a new token. */
-export const changePassword = async (userId: string, input: ChangePasswordInput): Promise<AuthResult> => {
+export const changePassword = async (userId: string, input: ChangePasswordInput, sessionId?: string | null): Promise<AuthResult> => {
   const user = await UserModel.findById(userId).select("+password").setOptions({ skipTenantScope: true });
 
   if (!user || !(await user.comparePassword(input.currentPassword))) throw new ApiError(400, "This is not the password you have now");
@@ -136,5 +155,7 @@ export const changePassword = async (userId: string, input: ChangePasswordInput)
   await user.save();
 
   const safeUser = user.toSafeUser();
-  return { token: signAuthToken({ userId: safeUser.id, role: safeUser.role, storeId: safeUser.storeId }), user: safeUser };
+  if (user.role === "customer") return { token: signAuthToken({ userId: safeUser.id, role: safeUser.role, storeId: safeUser.storeId }), user: safeUser };
+  // The other devices leave the list, and hear no news anymore.
+  return { token: await renewSession(user, sessionId, input.device), user: safeUser };
 };

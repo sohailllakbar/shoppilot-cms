@@ -15,7 +15,6 @@ export const savePushDeviceSchema = z.object({
       /** Left out when the admin only says "I am still here". */
       kinds: kinds.optional()
     })
-    .strict()
     .refine(isPushReader, "This browser cannot get news from us")
 });
 

@@ -14,6 +14,8 @@ export type AuthTokenPayload = {
   // it just lets /api/auth/me tell the admin UI "you're looking at this
   // store as someone else right now" so it can show a banner.
   impersonatedBy?: { userId: string; email: string } | null;
+  /** The device of somebody who works in the admin. Gone from the list of devices: signed out. */
+  sessionId?: string;
   // Issue time in seconds, added by jsonwebtoken itself.
   iat?: number;
 };
@@ -25,10 +27,23 @@ export const signAuthToken = (payload: AuthTokenPayload, options?: { expiresIn?:
 };
 
 export const verifyAuthToken = (token: string) => {
-  const payload = jwt.verify(token, env.jwtSecret) as AuthTokenPayload & { guestId?: string; design?: string };
-  // A guest bag and a design to look at are signed with the same secret, but must never count as a sign-in.
-  if (payload.guestId || payload.design) throw new jwt.JsonWebTokenError("Not a sign-in token");
+  const payload = jwt.verify(token, env.jwtSecret) as AuthTokenPayload & { guestId?: string; design?: string; secondStepOf?: string };
+  // These are signed with the same secret, but must never count as a sign-in: a guest bag, a design to look at,
+  // and a right password that still needs its code.
+  if (payload.guestId || payload.design || payload.secondStepOf) throw new jwt.JsonWebTokenError("Not a sign-in token");
   return payload;
+};
+
+/** The password was right. With this and a code from the phone somebody is in. */
+export const signSignInTicket = (userId: string) => jwt.sign({ secondStepOf: userId }, env.jwtSecret, { expiresIn: "10m" });
+
+export const readSignInTicket = (token: string) => {
+  try {
+    const { secondStepOf, iat } = jwt.verify(token, env.jwtSecret) as { secondStepOf?: string; iat?: number };
+    return secondStepOf && iat ? { userId: secondStepOf, issuedAt: iat } : null;
+  } catch {
+    return null;
+  }
 };
 
 export type GuestTokenPayload = {

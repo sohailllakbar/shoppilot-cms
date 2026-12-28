@@ -10,6 +10,7 @@ import {
   getStoreOverview,
   impersonateStore,
   listStores,
+  removeSecondStep,
   resetStoreAdminPassword,
   updateStore
 } from "../services/store.service.js";
@@ -167,6 +168,14 @@ export const resetStoreAdminPasswordController: RequestHandler = async (req, res
     const result = await resetStoreAdminPassword(readIdParam(req), readAdminIdParam(req), readActor(req));
 
     sendSuccess(res, 200, "Store admin password reset successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const removeSecondStepController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "The second step is off", { admin: await removeSecondStep(readIdParam(req), readAdminIdParam(req), readActor(req)) });
   } catch (error) {
     next(error);
   }

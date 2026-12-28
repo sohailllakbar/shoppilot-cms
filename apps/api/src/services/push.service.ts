@@ -22,13 +22,13 @@ export const listPushDevices = async (userId: string) => {
   return { publicKey: ourKeys().publicKey, devices: devices.map(forOwner) };
 };
 
-export const savePushDevice = async (userId: string, { endpoint, kinds, ...input }: SavePushDeviceInput) => {
+export const savePushDevice = async (userId: string, { endpoint, kinds, ...input }: SavePushDeviceInput, session: string | null = null) => {
   const before = await PushDeviceModel.findOne({ endpoint }).select("user").lean();
   // Somebody else signed in on this phone: it starts anew, with what everybody hears about at first.
   if (before && String(before.user) !== userId) await PushDeviceModel.deleteOne({ _id: before._id });
   const device = await PushDeviceModel.findOneAndUpdate(
     { endpoint },
-    { $set: { ...input, user: userId, seenAt: new Date(), ...(kinds ? { kinds } : {}) } },
+    { $set: { ...input, user: userId, session, seenAt: new Date(), ...(kinds ? { kinds } : {}) } },
     { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }
   ).lean();
 

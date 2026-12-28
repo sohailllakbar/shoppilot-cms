@@ -11,6 +11,8 @@ export type PushDevice = {
   _id: Types.ObjectId;
   storeId: Types.ObjectId;
   user: Types.ObjectId;
+  /** Where they are signed in. Signing that device out also ends its news. */
+  session: Types.ObjectId | null;
   /** The address at the maker of the browser, and the two keys that only this phone can open. */
   endpoint: string;
   p256dh: string;
@@ -28,6 +30,7 @@ const pushDeviceSchema = new Schema<PushDevice>(
   {
     storeId: { type: Schema.Types.ObjectId, ref: "Store", required: true, index: true },
     user: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    session: { type: Schema.Types.ObjectId, ref: "AdminSession", default: null },
     endpoint: { type: String, required: true, maxlength: 1000 },
     p256dh: { type: String, required: true, maxlength: 200 },
     auth: { type: String, required: true, maxlength: 100 },

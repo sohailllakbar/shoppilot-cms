@@ -8,7 +8,7 @@ Words in **bold** are exactly what you see on the screen.
 
 Open the admin address you got, for example `admin.example.com`, and sign in with your email and password.
 
-1. Press the round button with your first letter at the top right, then **Change my password**. Choose a password that only you know.
+1. Press the round button with your first letter at the top right, then **Password and safety**. Choose a password that only you know, and switch on the [second step](#keep-thieves-out).
 2. Look at the **Dashboard**. The list **Fix these first** shows what your shop still needs. Do it from top to bottom. When the list is empty, you are ready.
 3. Press **See your store** at the bottom of the menu. This is what your customers see. Look at it often.
 
@@ -28,7 +28,22 @@ You need no app store, and it costs nothing.
 
 Press **Try it** to hear it. Below, you choose what it tells you: orders, payments, messages, stock or reviews. A tap on the news opens the right page. It works for each person and each phone, so your helper can hear about orders on their own phone too.
 
-It goes quiet by itself when you sign out, and after a new password until you sign in again. A phone is lost? Open **Notifications** on another one and press **Turn off** beside it, then change your password.
+It goes quiet by itself when you sign out there.
+
+### Keep thieves out
+
+Your admin holds the names, addresses and phone numbers of your customers. A password can be guessed, or seen over your shoulder. With the **second step**, a stolen password alone is worth nothing: we also ask for a code from your phone.
+
+1. Get a free code app: Google Authenticator or Microsoft Authenticator. On an iPhone, **Passwords** can do it too.
+2. Press the round button at the top right, then **Password and safety**, then **Switch it on**.
+3. Point the app at the picture. If you work on the phone itself, press **Open my code app**.
+4. Type the 6 numbers. Then you get ten **spare codes**. Write them on paper, and keep them where you keep your papers.
+
+From then on you type your password, and then the 6 numbers. They change every half minute.
+
+**Your phone is lost or broken?** Press **I do not have my phone** when you sign in, and type a spare code. Then open **Password and safety**: sign the lost phone out, choose a new password, switch the second step off, and set it up again on the new phone. No spare codes either? Another owner of your shop can help under **Settings → Your team → Lost their phone**. If you are the only owner, ask the person who set up your shop.
+
+**Where am I signed in?** The same page shows every phone and computer. Do you not know one? Press **Sign out** beside it, then choose a new password. A device that nobody uses for two weeks signs itself out.
 
 ## Your shop is already full. Why?
 
@@ -321,6 +336,8 @@ On the same page you can change the level, make a new password when somebody for
 Your plan has a number of places, and you see on the page how many are used.
 
 Never share your own password. Give every helper their own.
+
+A helper with a [second step](#keep-thieves-out) has lost their phone and their spare codes? Call them first, to be sure that it is really them. Then press **Lost their phone**: their password alone is enough again, and the lost phone is signed out.
 
 ## Every day, five minutes
 

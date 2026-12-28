@@ -9,6 +9,7 @@ import { createECDH } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { connectDatabase, disconnectDatabase } from "../config/database.js";
 import { tenantContextStorage } from "../context/tenant-context.js";
+import { AdminSessionModel } from "../models/adminSession.model.js";
 import { CartModel } from "../models/cart.model.js";
 import { StockRequestModel } from "../models/stockRequest.model.js";
 import { StoreModel } from "../models/store.model.js";
@@ -145,6 +146,7 @@ const run = async () => {
     const phoneKey = createECDH("prime256v1");
     phoneKey.generateKeys();
     ids["push/devices"] = await add("/api/push/devices", { endpoint: "https://fcm.googleapis.com/fcm/send/verify", p256dh: phoneKey.getPublicKey().toString("base64url"), auth: "c2l4dGVlbiBieXRlcyBvaw", name: secret, kinds: [] });
+    ids["auth/sessions"] = String((await AdminSessionModel.create({ user: a.owner._id, storeId: a.store._id, device: secret }))._id);
     // Its id is an order.
     ids["day-messages"] = ids.orders;
     await UserModel.collection.updateOne({ _id: a.owner._id }, { $set: { name: secret } });
@@ -154,7 +156,7 @@ const run = async () => {
     assert(leakedIn.flatMap(([, records]) => records).length === 1, "naming another store in a request puts nothing into it");
     assert(owned.filter(([, records]) => records.length).length >= 18, "the first store has a record of every kind");
     // Searches by the email and code, because an answer may repeat the searched word itself.
-    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "offers", "left-bags", "day-messages", "push/devices", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
+    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "offers", "left-bags", "day-messages", "push/devices", "auth/safety", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
     const readable = async (store: typeof a) => {
       const answers = await Promise.all(listPaths.map((path) => store.call("GET", `/api/${path}`)));
       return listPaths.filter((_path, index) => answers[index]!.status !== 200 || answers[index]!.text.includes(secret));

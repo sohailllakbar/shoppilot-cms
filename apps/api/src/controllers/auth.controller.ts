@@ -3,7 +3,7 @@ import { getTenantContext } from "../context/tenant-context.js";
 import { requestedStoreSlug } from "../middleware/tenant-context.middleware.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
-import { changePassword, registerUser, loginUser } from "../services/auth.service.js";
+import { changePassword, finishLogin, registerUser, loginUser } from "../services/auth.service.js";
 import { requestPasswordReset, resetPassword } from "../services/passwordReset.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
@@ -24,6 +24,14 @@ export const loginController: RequestHandler = async (req, res, next) => {
     const result = await loginUser(req.body, Boolean(requestedStoreSlug(req)));
 
     sendSuccess(res, 200, "Login successful", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const finishLoginController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Login successful", await finishLogin(req.body));
   } catch (error) {
     next(error);
   }
@@ -87,7 +95,7 @@ export const changePasswordController: RequestHandler = async (req, res, next) =
     if (!req.authUser) throw new ApiError(401, "Authentication required");
     if (req.authUser.impersonatedBy) throw new ApiError(403, "Only the person themself can change this password");
 
-    sendSuccess(res, 200, "Your password was changed", await changePassword(req.authUser.userId, req.body));
+    sendSuccess(res, 200, "Your password was changed", await changePassword(req.authUser.userId, req.body, req.authUser.sessionId));
   } catch (error) {
     next(error);
   }

@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { addTeamMemberController, giveNewPasswordController, listTeamController, updateTeamMemberController } from "../controllers/team.controller.js";
+import { addTeamMemberController, giveNewPasswordController, helpWithSecondStepController, listTeamController, updateTeamMemberController } from "../controllers/team.controller.js";
 import { authenticate } from "../middleware/auth.middleware.js";
 import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
@@ -15,3 +15,4 @@ teamRoutes.get("/", ...adminOnly, requirePermission("staff", "view"), listTeamCo
 teamRoutes.post("/", ...canManage, validate(addTeamMemberSchema), addTeamMemberController);
 teamRoutes.patch("/:id", ...canManage, validate(updateTeamMemberSchema), updateTeamMemberController);
 teamRoutes.post("/:id/new-password", ...canManage, validate(teamMemberIdSchema), giveNewPasswordController);
+teamRoutes.delete("/:id/second-step", ...canManage, validate(teamMemberIdSchema), helpWithSecondStepController);

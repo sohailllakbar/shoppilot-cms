@@ -11,6 +11,7 @@ import {
   listShopKitsController,
   listStoresController,
   openShopController,
+  removeSecondStepController,
   resetStoreAdminPasswordController,
   updateStoreController
 } from "../controllers/store.controller.js";
@@ -51,6 +52,7 @@ storeRoutes.patch(
   validate(resetStoreAdminPasswordSchema),
   resetStoreAdminPasswordController
 );
+storeRoutes.delete("/:id/admins/:adminId/second-step", validate(resetStoreAdminPasswordSchema), removeSecondStepController);
 storeRoutes.post("/:id/impersonate", validate(impersonateStoreSchema), impersonateStoreController);
 storeRoutes.get("/:id", validate(storeIdSchema), getStoreOverviewController);
 storeRoutes.patch("/:id", validate(updateStoreSchema), updateStoreController);
