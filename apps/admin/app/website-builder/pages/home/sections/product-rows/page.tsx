@@ -1,1222 +1,180 @@
 "use client";
 
-import Link from "next/link";
-import { ExternalLink, LayoutTemplate, PackageSearch, Palette, Rocket, Type } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
-import { AdminLayout } from "../../../../../components/AdminLayout";
-import { useAdminToast } from "../../../../../components/AdminToast";
-import { AuthGuard } from "../../../../../components/AuthGuard";
-import { apiFetch, getApiErrorMessage } from "../../../../../lib/api";
-import { keepPlace, rememberSection, sectionToOpen } from "../../../../homeSection";
-import { storefrontUrl } from "../../../../../lib/storefront";
-import type {
-  Category,
-  CategoryListResponse,
-  Product,
-  ProductListResponse,
-} from "../../../../../products/types";
-import type {
-  PageSection,
-  PageSectionDataSource,
-  PageSectionDetailResponse,
-  PageSectionListResponse,
-} from "../../../../../website-builder/types";
-import { ProductRowPreview } from "../../../../SectionPreviews";
-import { SaveBar, useSectionForm } from "../../../../SaveBar";
-import { StandardSectionNote } from "../../../../StandardSectionNote";
-import { ask } from "../../../../../components/AskWindow";
+import { hrefForLink, linkFromPath, readProductRow, type HeroLink } from "@shoppilot/shared";
+import { ChosenProducts } from "../../../../../components/ChosenProducts";
+import { FieldGrid, MoreSettings } from "../../../../../components/formParts";
+import type { PickedProduct } from "../../../../../components/ProductPicker";
+import { Select, Toggle } from "../../../../../components/simpleForm";
+import { Panel } from "../../../../../dashboard/Panel";
+import { useData } from "../../../../../lib/useData";
+import type { Category } from "../../../../../products/types";
+import type { PageSection } from "../../../../types";
+import { ButtonFields } from "../ButtonFields";
+import { buttonProblem, choiceOf, optionsOf, titlePlaces, type TitlePlace } from "../settingsOf";
+import { PreviewHint, productsIn, ShopBlockPage } from "../ShopBlockPage";
+import { RowPicture, type RowPictureProps, type RowProduct } from "./RowPicture";
 
-type ProductRowSource =
-  | "latest_products"
-  | "featured_products"
-  | "sale_products"
-  | "category_products"
-  | "manual";
-type HeadingAlign = "center" | "left";
-type DesktopColumns = "3" | "4" | "5";
-type CardDensity = "editorial" | "standard" | "compact";
-type RowLayout = "carousel" | "grid";
-type AnimationSpeed = "slow" | "normal" | "fast";
-type CarouselDirection = "left" | "right";
-type MobileColumns = "1" | "2";
-type CarouselRows = "1" | "2" | "3";
-type ProductsPerRow = "6" | "8" | "10" | "12";
-type PreviewDevice = "desktop" | "tablet" | "mobile";
-type EditorStep = "setup" | "content" | "products" | "design" | "publish";
+const sources = [["latest_products", "Newest products"], ["sale_products", "Products on sale"], ["featured_products", "Featured products"], ["category_products", "Products from one category"], ["manual", "Products you choose"]] as const;
+type Source = (typeof sources)[number][0];
+/** A good title, until the owner writes their own. */
+const titles: Record<Source, string> = { latest_products: "New Arrivals", sale_products: "On Sale", featured_products: "Our Favourites", category_products: "", manual: "Chosen for You" };
 
-const editorSteps: Array<{
-  value: EditorStep;
-  label: string;
-  text: string;
-  icon: typeof LayoutTemplate;
-}> = [
-  { value: "setup", label: "Setup", text: "Choose row type", icon: LayoutTemplate },
-  { value: "content", label: "Content", text: "Heading & links", icon: Type },
-  { value: "products", label: "Products", text: "Source & selection", icon: PackageSearch },
-  { value: "design", label: "Design", text: "Cards & movement", icon: Palette },
-  { value: "publish", label: "Publish", text: "Visibility & save", icon: Rocket },
-];
+const layouts = [["carousel", "Swipe from side to side"], ["grid", "All at once, one below the other"]] as const;
+const onComputer = [["4", "4"], ["3", "3"], ["5", "5"]] as const;
+const onPhone = [["2", "2"], ["1", "1, large"]] as const;
+const rowCounts = [["1", "1"], ["2", "2"], ["3", "3"]] as const;
+const inRow = [["10", "10"], ["6", "6"], ["8", "8"], ["12", "12"]] as const;
+const cards = [["editorial", "Photo, name and price"], ["standard", "The category too"], ["compact", "Small letters"]] as const;
+/** All at once, only the number of products counts. The store keeps it as rows. */
+const rowsFor: Record<string, { rows: string; perRow: string }> = Object.fromEntries(
+  rowCounts.flatMap(([rows]) => inRow.map(([perRow]) => [String(Number(rows) * Number(perRow)), { rows, perRow }] as const))
+);
+const numbers = (choices: ReadonlyArray<readonly [string, string]>) => optionsOf(choices).sort(([first], [second]) => Number(first) - Number(second));
 
-type ProductRowForm = {
-  title: string;
-  subtitle: string;
-  description: string;
-  showDescription: boolean;
+type RowForm = {
+  source: Source;
+  category: string;
+  products: PickedProduct[];
+  layout: (typeof layouts)[number][0];
+  desktopColumns: string;
+  mobileColumns: string;
+  rows: string;
+  perRow: string;
+  card: (typeof cards)[number][0];
+  heart: boolean;
+  quickAdd: boolean;
+  cardText: boolean;
+  stock: boolean;
+  titlePlace: TitlePlace;
   buttonText: string;
-  buttonLink: string;
-  dataSource: ProductRowSource;
-  linkedCategory: string;
-  linkedProducts: string[];
-  sortOrder: string;
-  isActive: boolean;
-  layout: RowLayout;
-  headingAlign: HeadingAlign;
-  desktopColumns: DesktopColumns;
-  mobileColumns: MobileColumns;
-  cardDensity: CardDensity;
-  showQuickAdd: boolean;
-  showWishlist: boolean;
-  showStock: boolean;
-  animateCards: boolean;
-  animationSpeed: AnimationSpeed;
-  carouselDirection: CarouselDirection;
-  carouselRows: CarouselRows;
-  productsPerRow: ProductsPerRow;
+  link: HeroLink;
 };
 
-const emptyForm: ProductRowForm = {
-  title: "New Arrivals",
-  subtitle: "",
-  description: "",
-  showDescription: false,
-  buttonText: "View all",
-  buttonLink: "/products",
-  dataSource: "latest_products",
-  linkedCategory: "",
-  linkedProducts: [],
-  sortOrder: "30",
-  isActive: true,
-  layout: "carousel",
-  headingAlign: "center",
-  desktopColumns: "4",
-  mobileColumns: "2",
-  cardDensity: "editorial",
-  showQuickAdd: false,
-  showWishlist: true,
-  showStock: false,
-  animateCards: true,
-  animationSpeed: "normal",
-  carouselDirection: "left",
-  carouselRows: "2",
-  productsPerRow: "10",
+const emptyForm: RowForm = { source: "latest_products", category: "", products: [], layout: "carousel", desktopColumns: "4", mobileColumns: "2", rows: "1", perRow: "10", card: "editorial", heart: true, quickAdd: true, cardText: false, stock: false, titlePlace: "center", buttonText: "View all", link: linkFromPath("/products") };
+
+/** The API brings the category along as a record, not only its id. */
+const categoryIn = ({ linkedCategory }: PageSection) => (typeof linkedCategory === "string" ? linkedCategory : ((linkedCategory as { _id: string } | null)?._id ?? ""));
+
+const listPath = ({ source, category, products }: Pick<RowForm, "source" | "category" | "products">) => {
+  const all = "/api/products?page=1&limit=36&isActive=true";
+  if (source === "manual") return products.length ? `${all}&ids=${products.map(({ _id }) => _id).join(",")}` : null;
+  if (source === "category_products") return category ? `${all}&category=${category}` : null;
+  return source === "sale_products" ? `${all}&onSale=true` : source === "featured_products" ? `${all}&isFeatured=true` : all;
 };
 
-const rowPresets = [
-  {
-    label: "New Arrivals",
-    title: "New Arrivals",
-    subtitle: "",
-    source: "latest_products" as ProductRowSource,
-  },
-  {
-    label: "Trending Products",
-    title: "Trending Now",
-    subtitle: "Most wanted",
-    source: "featured_products" as ProductRowSource,
-  },
-  {
-    label: "Featured Products",
-    title: "Featured Products",
-    subtitle: "Editor selected",
-    source: "featured_products" as ProductRowSource,
-  },
-  {
-    label: "Sale Picks",
-    title: "Sale Picks",
-    subtitle: "Limited offers",
-    source: "sale_products" as ProductRowSource,
-  },
-  {
-    label: "Custom Row",
-    title: "Curated Products",
-    subtitle: "Hand-picked",
-    source: "manual" as ProductRowSource,
-  },
-];
-
-const sourceLabels: Record<ProductRowSource, string> = {
-  latest_products: "Latest active products",
-  featured_products: "Featured products",
-  sale_products: "Products on sale",
-  category_products: "Products from category",
-  manual: "Manually selected products",
-};
-
-const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T) => {
-  return typeof value === "string" && allowed.includes(value as T) ? (value as T) : fallback;
-};
-
-const firstBoolean = (value: unknown, fallback: boolean) =>
-  typeof value === "boolean" ? value : fallback;
-const productId = (product: Product | string) =>
-  typeof product === "string" ? product : product._id;
-
-const formFromSection = (section: PageSection): ProductRowForm => {
-  const settings = section.settings ?? {};
-
-  return {
-    title: section.title || "Product Row",
-    subtitle: section.subtitle,
-    description: section.description,
-    showDescription: firstBoolean(settings.showDescription, false),
-    buttonText: section.buttonText || "View all",
-    buttonLink: section.buttonLink || "/products",
-    dataSource: oneOf(
-      section.dataSource,
-      [
-        "latest_products",
-        "featured_products",
-        "sale_products",
-        "category_products",
-        "manual",
-      ] as const,
-      "latest_products",
-    ),
-    linkedCategory: typeof section.linkedCategory === "string" ? section.linkedCategory : "",
-    linkedProducts: section.linkedProducts.map(productId),
-    sortOrder: String(section.sortOrder),
-    isActive: section.isActive,
-    layout: oneOf(
-      settings.rowLayout,
-      ["carousel", "grid"] as const,
-      oneOf(section.layout, ["carousel", "grid"] as const, "carousel"),
-    ),
-    headingAlign: oneOf(settings.headingAlign, ["center", "left"] as const, "center"),
-    desktopColumns: oneOf(settings.desktopColumns, ["3", "4", "5"] as const, "4"),
-    mobileColumns: oneOf(settings.mobileColumns, ["1", "2"] as const, "2"),
-    cardDensity: oneOf(
-      settings.cardDensity,
-      ["editorial", "standard", "compact"] as const,
-      "editorial",
-    ),
-    showQuickAdd: firstBoolean(settings.showQuickAdd, false),
-    showWishlist: firstBoolean(settings.showWishlist, true),
-    showStock: firstBoolean(settings.showStock, false),
-    animateCards: firstBoolean(settings.animateCards, true),
-    animationSpeed: oneOf(settings.animationSpeed, ["slow", "normal", "fast"] as const, "normal"),
-    carouselDirection: oneOf(settings.carouselDirection, ["left", "right"] as const, "left"),
-    carouselRows: oneOf(settings.carouselRows, ["1", "2", "3"] as const, "2"),
-    productsPerRow: oneOf(settings.productsPerRow, ["6", "8", "10", "12"] as const, "10"),
-  };
-};
-
-const payloadFromForm = (form: ProductRowForm) => ({
-  pageKey: "home",
-  type: "product_grid",
-  title: form.title.trim(),
-  subtitle: form.subtitle.trim(),
-  description: form.description.trim(),
-  image: "",
-  buttonText: form.buttonText.trim(),
-  buttonLink: form.buttonLink.trim(),
-  dataSource: form.dataSource as PageSectionDataSource,
-  linkedCategory: form.dataSource === "category_products" ? form.linkedCategory || null : null,
-  linkedProducts: form.dataSource === "manual" ? form.linkedProducts : [],
-  linkedBanner: null,
-  layout: form.layout,
-  sortOrder: Number(form.sortOrder),
-  isActive: form.isActive,
-  settings: {
-    showDescription: form.showDescription,
-    headingAlign: form.headingAlign,
-    desktopColumns: form.desktopColumns,
-    cardDensity: form.cardDensity,
-    showQuickAdd: form.showQuickAdd,
-    showWishlist: form.showWishlist,
-    showStock: form.showStock,
-    animateCards: form.animateCards,
-    rowLayout: form.layout,
-    animationSpeed: form.animationSpeed,
-    carouselDirection: form.carouselDirection,
-    mobileColumns: form.mobileColumns,
-    carouselRows: form.carouselRows,
-    productsPerRow: form.productsPerRow,
-  },
-});
-
-export default function ProductRowsBuilderPage() {
-  const toast = useAdminToast();
-  const [sections, setSections] = useState<PageSection[]>([]);
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const { form, setForm, isDirty, isLoaded, open, markLoaded, markSaved, discard, mayLeave } = useSectionForm<ProductRowForm>(emptyForm);
-  const [editorStep, setEditorStep] = useState<EditorStep>("setup");
-  const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
-  const [editingId, setEditingId] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState("");
-  const firstEditableSection = sections.find((section) => section.isActive) ?? sections[0] ?? null;
-  const editorStepIndex = editorSteps.findIndex((step) => step.value === editorStep);
-
-  // Products with no photo at all come first: they need it most.
-  const needSecondPhoto = useMemo(
-    () => products.filter((product) => product.images.length < 2).sort((a, b) => a.images.length - b.images.length),
-    [products],
-  );
-
-  const previewProducts = useMemo(() => {
-    if (form.dataSource === "manual") {
-      const selected = new Set(form.linkedProducts);
-      return products.filter((product) => selected.has(product._id)).slice(0, 15);
-    }
-
-    if (form.dataSource === "featured_products")
-      return products.filter((product) => product.isFeatured).slice(0, 15);
-    if (form.dataSource === "sale_products")
-      return products
-        .filter((product) => product.discountPrice !== null || Boolean(product.saleLabel))
-        .slice(0, 15);
-    if (form.dataSource === "category_products" && form.linkedCategory)
-      return products
-        .filter(
-          (product) =>
-            typeof product.category !== "string" && product.category?._id === form.linkedCategory,
-        )
-        .slice(0, 15);
-    return products.slice(0, 15);
-  }, [form.dataSource, form.linkedCategory, form.linkedProducts, products]);
-
-  const loadData = async () => {
-    setIsLoading(true);
-    setError("");
-    try {
-      const sectionQuery = new URLSearchParams({
-        page: "1",
-        limit: "100",
-        pageKey: "home",
-        type: "product_grid",
-        sortBy: "sortOrder",
-        sortOrder: "asc",
-      });
-      const [sectionResponse, productResponse, categoryResponse] = await Promise.all([
-        apiFetch<PageSectionListResponse>(`/api/page-sections?${sectionQuery.toString()}`),
-        apiFetch<ProductListResponse>("/api/products?page=1&limit=100&isActive=true"),
-        apiFetch<CategoryListResponse>("/api/categories?page=1&limit=100"),
-      ]);
-      setSections(sectionResponse.data?.sections ?? []);
-      setProducts(productResponse.data?.items ?? []);
-      setCategories(categoryResponse.data?.items ?? []);
-      markLoaded();
-      return sectionResponse.data?.sections ?? [];
-    } catch (loadError) {
-      setError(
-        loadError instanceof Error ? loadError.message : "Unable to load product row builder",
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void loadData().then((rows) => {
-      // The Home page screen opens one row by name.
-      const chosen = window.location.search.includes("id=") ? sectionToOpen(rows) : null;
-      if (chosen) void startEdit(chosen);
-    });
-  }, []);
-
-  const updateForm = (field: keyof ProductRowForm, value: string | boolean | string[]) => {
-    setForm((current) => ({ ...current, [field]: value }));
-  };
-
-  const applyPreset = (preset: (typeof rowPresets)[number]) => {
-    setForm((current) => ({
-      ...current,
-      title: preset.title,
-      subtitle: preset.subtitle,
-      dataSource: preset.source,
-      buttonLink: preset.source === "sale_products" ? "/products?sale=true" : "/products",
-    }));
-  };
-
-  const startEdit = async (section: PageSection) => {
-    if (!(await mayLeave())) return;
-    open(formFromSection(section));
-    setEditingId(section._id);
-    setEditorStep("setup");
-    setError("");
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const resetForm = () => {
-    open(emptyForm);
-    setEditingId("");
-    setEditorStep("setup");
-    setError("");
-  };
-
-  const toggleProduct = (product: Product) => {
-    const selected = new Set(form.linkedProducts);
-    if (selected.has(product._id)) {
-      selected.delete(product._id);
-    } else {
-      selected.add(product._id);
-    }
-    updateForm("linkedProducts", Array.from(selected));
-  };
-
-  const saveRow = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const problem: [EditorStep, string] | null = !form.title.trim()
-      ? ["content", "Please write the title of this row."]
-      : form.dataSource === "category_products" && !form.linkedCategory
-        ? ["products", "Please choose a category for this row."]
-        : form.dataSource === "manual" && !form.linkedProducts.length
-          ? ["products", "Please choose at least one product for this row."]
-          : null;
-    setError(problem?.[1] ?? "");
-    if (problem) {
-      setEditorStep(problem[0]);
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      const response = await apiFetch<PageSectionDetailResponse>(editingId ? `/api/page-sections/${editingId}` : "/api/page-sections", {
-        method: editingId ? "PATCH" : "POST",
-        body: JSON.stringify(keepPlace(payloadFromForm(form), !editingId)),
-      });
-      // The new row stays open: a second press on Save changes it instead of adding it again.
-      markSaved(form);
-      setEditingId(response.data?.section._id ?? editingId);
-      rememberSection(response.data?.section._id);
-      toast.success(editingId ? "The product row is saved." : `The row "${form.title.trim()}" is added.`);
-      await loadData();
-    } catch (saveError) {
-      setError(getApiErrorMessage(saveError, "This could not be saved. Please try again."));
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const deleteRow = async (section: PageSection) => {
-    if (!(await ask({ title: `Delete the row "${section.title}"?`, text: "It is gone from your home page, and you cannot undo this. The products in it stay.", yes: "Delete", danger: true }))) return;
-    try {
-      await apiFetch(`/api/page-sections/${section._id}`, { method: "DELETE" });
-      toast.success("The product row is deleted.");
-      // The deleted row must not stay open, or saving it would fail.
-      if (editingId === section._id) resetForm();
-      await loadData();
-    } catch (deleteError) {
-      toast.error(getApiErrorMessage(deleteError, "The row could not be deleted. Please try again."));
-    }
-  };
+export default function ProductRowPage() {
+  const { data } = useData<{ items: Category[] }>("/api/categories?page=1&limit=100&isActive=true");
+  const categories = data?.items ?? [];
+  const titleOf = ({ source, category }: Pick<RowForm, "source" | "category">) => titles[source] || categories.find(({ _id }) => _id === category)?.name || "";
 
   return (
-    <AuthGuard>
-      <AdminLayout>
-        <div className="mx-auto w-full max-w-[1800px] space-y-5 px-3 py-5 pb-24 sm:px-4 lg:px-5">
-          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
-            <div className="flex flex-col gap-6 bg-gradient-to-br from-zinc-950 via-zinc-950 to-emerald-950/40 p-5 sm:p-6 lg:p-7 xl:flex-row xl:items-end xl:justify-between">
-              <div className="min-w-0">
-                <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">
-                  Website Builder / Home
-                </p>
-                <h1 className="font-admin-heading mt-2 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
-                  New Arrivals & Product Rows
-                </h1>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
-                  Build polished New Arrivals, Trending, Featured, Sale, or custom product sections
-                  without changing storefront code.
-                </p>
-              </div>
-              <div className="grid w-full gap-3 sm:grid-cols-2 xl:w-auto">
-                {!editingId && firstEditableSection ? (
-                  <button
-                    type="button"
-                    onClick={() => startEdit(firstEditableSection)}
-                    className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                  >
-                    Edit live row
-                  </button>
-                ) : null}
-                <Link
-                  href={storefrontUrl()}
-                  target="_blank"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 sm:col-span-2"
-                >
-                  Preview storefront <ExternalLink className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-          </section>
-
-          <p className="rounded-2xl border border-zinc-800 bg-zinc-950 px-5 py-4 text-sm text-zinc-400">
-            <strong className="font-semibold text-white">
-              {editingId ? `You are changing: ${form.title || "Product row"}.` : "You are adding a new row."}
-            </strong>
-            {!editingId && sections.length ? " To change a row you already have, press Edit in the list." : ""}
-          </p>
-
-          {!isLoading && !sections.length ? <StandardSectionNote section="products" /> : null}
-
-          <nav
-            aria-label="Product row builder steps"
-            className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl"
-          >
-            <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-4">
-              <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">
-                Build Workflow
-              </p>
-              <h2 className="font-admin-heading mt-1 text-lg font-semibold text-white">
-                Edit one part at a time
-              </h2>
-              <p className="mt-1 text-sm text-zinc-500">
-                Choose a row type, connect products, style it, then publish.
-              </p>
-            </div>
-            <div className="flex gap-2 overflow-x-auto p-3 lg:grid lg:grid-cols-5 lg:gap-3 lg:p-4">
-              {editorSteps.map((step, index) => {
-                const Icon = step.icon;
-                const active = editorStep === step.value;
-                return (
-                  <button
-                    key={step.value}
-                    type="button"
-                    aria-current={active ? "step" : undefined}
-                    onClick={() => setEditorStep(step.value)}
-                    className={`group flex min-w-[165px] items-center gap-3 rounded-2xl border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 lg:min-w-0 ${active ? "border-emerald-500 bg-emerald-500/10" : "border-zinc-800 bg-zinc-900 hover:border-zinc-600"}`}
-                  >
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${active ? "border-emerald-500 bg-emerald-500 text-zinc-950" : "border-zinc-700 bg-zinc-950 text-zinc-500"}`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0">
-                      <span
-                        className={`block text-sm font-semibold ${active ? "text-white" : "text-zinc-300"}`}
-                      >
-                        {index + 1}. {step.label}
-                      </span>
-                      <span className="mt-0.5 block truncate text-[11px] text-zinc-500">
-                        {step.text}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
-
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(380px,440px)]">
-            <form id="product-row-form" onSubmit={saveRow} className="space-y-5">
-              {editorStep === "setup" ? (
-                <Panel
-                  title={editingId ? "Edit Product Row" : "Choose a Product Row"}
-                  description="Start with a familiar row type, then customize it in the next steps."
-                >
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {rowPresets.map((preset) => (
-                      <button
-                        key={preset.label}
-                        type="button"
-                        onClick={() => applyPreset(preset)}
-                        className={`rounded-2xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${form.title === preset.title ? "border-emerald-500 bg-emerald-500/10 text-white" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-600 hover:bg-zinc-800"}`}
-                      >
-                        <span className="block text-sm font-semibold">{preset.label}</span>
-                        <span
-                          className={`mt-1 block text-xs ${form.title === preset.title ? "text-emerald-100/70" : "text-zinc-500"}`}
-                        >
-                          {sourceLabels[preset.source]}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </Panel>
-              ) : null}
-
-              {editorStep === "content" ? (
-                <Panel
-                  title="Section Text"
-                  description="Keep it short. Strong product rows sell through product images, not long paragraphs."
-                >
-                  <div className="grid gap-4 lg:grid-cols-[1fr_160px]">
-                    <Input
-                      label="Section title"
-                      value={form.title}
-                      onChange={(value) => updateForm("title", value)}
-                      required
-                    />
-                  </div>
-                  <div className="mt-4 grid gap-4 lg:grid-cols-2">
-                    <Input
-                      label="Small label"
-                      value={form.subtitle}
-                      onChange={(value) => updateForm("subtitle", value)}
-                      helper="A few words above the title. Can stay empty."
-                    />
-                    <Input
-                      label="Button text"
-                      value={form.buttonText}
-                      onChange={(value) => updateForm("buttonText", value)}
-                      helper="Example: View all"
-                    />
-                  </div>
-                  <div className="mt-4">
-                    <Input
-                      label="Button link"
-                      value={form.buttonLink}
-                      onChange={(value) => updateForm("buttonLink", value)}
-                      helper="Example: /products"
-                    />
-                  </div>
-                  <div className="mt-4">
-                    <Textarea
-                      label="Optional subtitle"
-                      value={form.description}
-                      onChange={(value) => updateForm("description", value)}
-                      helper="Shown only when enabled below."
-                    />
-                  </div>
-                  <div className="mt-4">
-                    <ToggleCard
-                      title="Show subtitle"
-                      description="Most premium product rows look cleaner without a paragraph."
-                      checked={form.showDescription}
-                      onChange={(value) => updateForm("showDescription", value)}
-                    />
-                  </div>
-                </Panel>
-              ) : null}
-
-              {editorStep === "products" ? (
-                <Panel
-                  title="Product Source"
-                  description="Choose how products are selected for this row."
-                >
-                  <div className="grid gap-4 lg:grid-cols-2">
-                    <SelectInput
-                      label="Product source"
-                      value={form.dataSource}
-                      options={Object.entries(sourceLabels)}
-                      onChange={(value) => updateForm("dataSource", value)}
-                    />
-                    {form.dataSource === "category_products" ? (
-                      <SelectInput
-                        label="Choose category"
-                        value={form.linkedCategory}
-                        options={[
-                          ["", "Select category"],
-                          ...categories.map(
-                            (category) => [category._id, category.name] as [string, string],
-                          ),
-                        ]}
-                        onChange={(value) => updateForm("linkedCategory", value)}
-                      />
-                    ) : null}
-                  </div>
-                  {form.dataSource === "manual" ? (
-                    <div className="mt-4 max-h-[360px] overflow-y-auto rounded-2xl border border-zinc-800 bg-zinc-900 p-3">
-                      <div className="grid gap-2 md:grid-cols-2">
-                        {products.map((product) => (
-                          <button
-                            key={product._id}
-                            type="button"
-                            onClick={() => toggleProduct(product)}
-                            className={`flex items-center gap-3 rounded-2xl border p-2 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${form.linkedProducts.includes(product._id) ? "border-emerald-500 bg-emerald-500/10" : "border-zinc-800 bg-zinc-950 hover:border-zinc-600"}`}
-                          >
-                            <span className="h-12 w-12 shrink-0 overflow-hidden rounded-xl bg-zinc-800">
-                              {product.images[0] ? (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={product.images[0]}
-                                  alt={product.name}
-                                  className="h-full w-full object-cover"
-                                />
-                              ) : null}
-                            </span>
-                            <span className="min-w-0">
-                              <span className="block truncate text-sm font-semibold text-white">
-                                {product.name}
-                              </span>
-                              <span className="block text-xs text-zinc-500">
-                                {product.stock > 0 ? `${product.stock} in stock` : "Sold out"}
-                              </span>
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ) : null}
-                </Panel>
-              ) : null}
-
-              {editorStep === "design" ? (
-                <Panel
-                  title="Homepage Card Presentation"
-                  description="Keep homepage rows image-led and calm. Product details such as colors and stock belong on product detail or catalog pages."
-                >
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <SelectInput
-                      label="Row layout"
-                      value={form.layout}
-                      options={[
-                        ["carousel", "Moving carousel"],
-                        ["grid", "Static grid"],
-                      ]}
-                      onChange={(value) => updateForm("layout", value)}
-                    />
-                    {form.layout === "carousel" ? (
-                      <SelectInput
-                        label="Carousel speed"
-                        value={form.animationSpeed}
-                        options={[
-                          ["slow", "Slow"],
-                          ["normal", "Normal"],
-                          ["fast", "Fast"],
-                        ]}
-                        onChange={(value) => updateForm("animationSpeed", value)}
-                      />
-                    ) : null}
-                    {form.layout === "carousel" ? (
-                      <SelectInput
-                        label="Slide direction"
-                        value={form.carouselDirection}
-                        options={[
-                          ["left", "Move left"],
-                          ["right", "Move right"],
-                        ]}
-                        onChange={(value) => updateForm("carouselDirection", value)}
-                      />
-                    ) : null}
-                    <SelectInput
-                      label="Mobile products"
-                      value={form.mobileColumns}
-                      options={[
-                        ["1", "1 product"],
-                        ["2", "2 products"],
-                      ]}
-                      onChange={(value) => updateForm("mobileColumns", value)}
-                    />
-                    {form.layout === "carousel" ? (
-                      <SelectInput
-                        label="Moving rows"
-                        value={form.carouselRows}
-                        options={[
-                          ["1", "1 row"],
-                          ["2", "2 rows"],
-                          ["3", "3 rows"],
-                        ]}
-                        onChange={(value) => updateForm("carouselRows", value)}
-                      />
-                    ) : null}
-                    {form.layout === "carousel" ? (
-                      <SelectInput
-                        label="Products per row"
-                        value={form.productsPerRow}
-                        options={[
-                          ["6", "6 products"],
-                          ["8", "8 products"],
-                          ["10", "10 products"],
-                          ["12", "12 products"],
-                        ]}
-                        onChange={(value) => updateForm("productsPerRow", value)}
-                      />
-                    ) : null}
-                    <SelectInput
-                      label="Desktop columns"
-                      value={form.desktopColumns}
-                      options={[
-                        ["3", "3 columns"],
-                        ["4", "4 columns"],
-                        ["5", "5 columns"],
-                      ]}
-                      onChange={(value) => updateForm("desktopColumns", value)}
-                    />
-                    <SelectInput
-                      label="Card style"
-                      value={form.cardDensity}
-                      options={[
-                        ["editorial", "Editorial"],
-                        ["standard", "Standard"],
-                        ["compact", "Compact"],
-                      ]}
-                      onChange={(value) => updateForm("cardDensity", value)}
-                    />
-                    <SelectInput
-                      label="Heading alignment"
-                      value={form.headingAlign}
-                      options={[
-                        ["center", "Centered"],
-                        ["left", "Left aligned"],
-                      ]}
-                      onChange={(value) => updateForm("headingAlign", value)}
-                    />
-                  </div>
-                  <div className="mt-4 grid gap-3 lg:grid-cols-2">
-                    <ToggleCard
-                      title="Animate cards"
-                      description="Cards fade upward in a gentle stagger when the row loads."
-                      checked={form.animateCards}
-                      onChange={(value) => updateForm("animateCards", value)}
-                    />
-                    <ToggleCard
-                      title="Show stock badge"
-                      description="Best left off for premium homepage rows."
-                      checked={form.showStock}
-                      onChange={(value) => updateForm("showStock", value)}
-                    />
-                    <ToggleCard
-                      title="Show quick add"
-                      description="Usually off for premium homepage rows. Turn on only for high-conversion sale sections."
-                      checked={form.showQuickAdd}
-                      onChange={(value) => updateForm("showQuickAdd", value)}
-                    />
-                    <ToggleCard
-                      title="Show wishlist heart"
-                      description="Lets customers save products from the image."
-                      checked={form.showWishlist}
-                      onChange={(value) => updateForm("showWishlist", value)}
-                    />
-                  </div>
-                  {needSecondPhoto.length ? (
-                    <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
-                      <p className="text-sm font-semibold text-white">
-                        {needSecondPhoto.length === 1 ? "1 product needs" : `${needSecondPhoto.length} products need`} a second photo
-                      </p>
-                      <p className="mt-1 text-xs leading-5 text-zinc-400">
-                        On a computer, shoppers see the second photo when they point at a product. A back
-                        view or a photo of someone wearing it works well.
-                      </p>
-                      <ul className="mt-3 flex flex-wrap gap-2">
-                        {needSecondPhoto.slice(0, 6).map((product) => (
-                          <li key={product._id} className="min-w-0">
-                            <Link
-                              href={`/products/${product._id}`}
-                              target="_blank"
-                              className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-950 px-3 text-xs font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                            >
-                              <span className="truncate">{product.name}</span>
-                              <span className="shrink-0 text-zinc-400">{product.images.length ? "1 photo" : "No photo"}</span>
-                            </Link>
-                          </li>
-                        ))}
-                      </ul>
-                      {needSecondPhoto.length > 6 ? (
-                        <p className="mt-3 text-xs text-zinc-400">
-                          And {needSecondPhoto.length - 6} more on the{" "}
-                          <Link href="/products" target="_blank" className="font-semibold text-emerald-400 underline underline-offset-4">Products page</Link>.
-                        </p>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </Panel>
-              ) : null}
-
-              {editorStep === "publish" ? (
-                <Panel
-                  title="Publish Product Row"
-                  description="Review storefront visibility and save when the row is ready."
-                >
-                  <ToggleCard
-                    title="Show on storefront"
-                    description="Hide this row without deleting its settings."
-                    checked={form.isActive}
-                    onChange={(value) => updateForm("isActive", value)}
-                  />
-                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
-                    <ReadinessItem
-                      label="Products"
-                      value={`${previewProducts.length || products.length} available`}
-                      ready={Boolean(previewProducts.length || products.length)}
-                    />
-                    <ReadinessItem
-                      label="Section title"
-                      value={form.title.trim() ? "Ready" : "Missing"}
-                      ready={Boolean(form.title.trim())}
-                    />
-                    <ReadinessItem
-                      label="Status"
-                      value={form.isActive ? "Visible" : "Hidden"}
-                      ready={form.isActive}
-                    />
-                  </div>
-                </Panel>
-              ) : null}
-
-              <SaveBar
-                words={form}
-                step={editorStepIndex}
-                steps={editorSteps.length}
-                onStep={(index) => setEditorStep(editorSteps[index]!.value)}
-                isLoaded={isLoaded}
-                isDirty={isDirty}
-                isNew={!editingId}
-                isSaving={isSaving}
-                error={error}
-                onDiscard={() => {
-                  discard();
-                  setError("");
-                }}
-                onRetry={() => void loadData()}
-              >
-                {editingId && editorStep === "setup" ? (
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      if (await mayLeave()) resetForm();
-                    }}
-                    className="min-h-11 shrink-0 rounded-2xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                  >
-                    New row
-                  </button>
-                ) : null}
-              </SaveBar>
-            </form>
-
-            <aside className="min-w-0 space-y-5 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7.5rem)] xl:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin] xl:h-fit">
-              <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
-                <div className="border-b border-zinc-800 bg-zinc-900 p-5">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">
-                        Existing Rows
-                      </p>
-                      <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">
-                        Home Product Sections
-                      </h2>
-                      <p className="mt-1 text-xs leading-5 text-zinc-500">
-                        Select a row to edit its settings.
-                      </p>
-                    </div>
-                    <span className="rounded-full border border-zinc-700 bg-zinc-950 px-3 py-1 text-xs font-semibold text-zinc-400">
-                      {sections.length}
-                    </span>
-                  </div>
-                </div>
-                <div className="m-4 max-h-[430px] space-y-2 overflow-y-auto pr-1">
-                  {sections.map((section) => (
-                    <div
-                      key={section._id}
-                      className={`rounded-2xl border p-3 ${editingId === section._id ? "border-emerald-500 bg-emerald-500/10" : "border-zinc-800 bg-zinc-900"}`}
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-white">
-                            {section.title || "Product Row"}
-                          </p>
-                          <p className="mt-1 text-xs capitalize text-zinc-500">
-                            {section.dataSource.replaceAll("_", " ")} |{" "}
-                            {String(section.settings?.rowLayout ?? section.layout).replaceAll(
-                              "_",
-                              " ",
-                            )}
-                          </p>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-full border px-2 py-1 text-[10px] font-semibold uppercase ${section.isActive ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400" : "border-zinc-700 bg-zinc-800 text-zinc-500"}`}
-                        >
-                          {section.isActive ? "Active" : "Hidden"}
-                        </span>
-                      </div>
-                      <div className="mt-3 flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => startEdit(section)}
-                          className="min-h-10 rounded-xl border border-zinc-700 px-3 text-xs font-semibold text-zinc-300 transition hover:border-zinc-500 hover:bg-zinc-800"
-                        >
-                          Edit
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void deleteRow(section)}
-                          className="min-h-10 rounded-xl border border-red-500/40 px-3 text-xs font-semibold text-red-400 transition hover:bg-red-500/10"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                  {!isLoading && !sections.length ? (
-                    <p className="border border-dashed border-zinc-700 p-4 text-sm text-zinc-500">
-                      No product rows created yet.
-                    </p>
-                  ) : null}
-                </div>
-              </section>
-
-              <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-                <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-4">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">
-                        Live Preview
-                      </p>
-                      <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">
-                        {form.title || "Product Row"}
-                      </h2>
-                    </div>
-                    <div className="grid grid-cols-3 gap-1 rounded-2xl bg-zinc-950 p-1">
-                      {(["desktop", "tablet", "mobile"] as PreviewDevice[]).map((device) => (
-                        <button
-                          key={device}
-                          type="button"
-                          onClick={() => setPreviewDevice(device)}
-                          className={`min-h-10 rounded-xl px-2 py-2 text-[10px] font-semibold capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${previewDevice === device ? "bg-emerald-500 text-zinc-950" : "text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"}`}
-                        >
-                          {device}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-                <div className="bg-zinc-950 p-4 sm:p-5">
-                  <ProductRowPreview
-                    device={previewDevice}
-                    heading={{ eyebrow: form.subtitle.trim(), title: form.title.trim() || "New Arrivals", description: form.showDescription ? form.description.trim() : undefined, align: form.headingAlign }}
-                    linkText={form.buttonLink.trim() ? form.buttonText.trim() : ""}
-                    products={previewProducts.length ? previewProducts : previewFallbackProducts}
-                    columns={{ mobile: Number(form.mobileColumns), desktop: Number(form.desktopColumns) }}
-                    rows={Number(form.carouselRows)}
-                    showHeart={form.showWishlist}
-                    showQuickAdd={form.showQuickAdd}
-                    showDescription={form.showDescription}
-                    showStock={form.showStock && form.cardDensity !== "editorial"}
-                  />
-                </div>
-              </section>
-            </aside>
-          </div>
-        </div>
-      </AdminLayout>
-    </AuthGuard>
-  );
-}
-
-function Panel({
-  title,
-  description,
-  children,
-}: {
-  title: string;
-  description: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
-      <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-4">
-        <h2 className="font-admin-heading text-xl font-semibold text-white">{title}</h2>
-        <p className="mt-1 text-sm leading-6 text-zinc-500">{description}</p>
-      </div>
-      <div className="p-4 sm:p-5">{children}</div>
-    </section>
-  );
-}
-
-function Input({
-  label,
-  value,
-  onChange,
-  helper,
-  type = "text",
-  required = false,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  helper?: string;
-  type?: string;
-  required?: boolean;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-medium text-zinc-300">{label}</span>
-      <input
-        type={type}
-        required={required}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="min-h-12 w-full rounded-2xl border border-zinc-700 bg-zinc-900 px-3.5 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-      />
-      {helper ? <span className="mt-1 block text-xs leading-5 text-zinc-500">{helper}</span> : null}
-    </label>
-  );
-}
-
-function Textarea({
-  label,
-  value,
-  onChange,
-  helper,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  helper?: string;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-medium text-zinc-300">{label}</span>
-      <textarea
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        rows={3}
-        className="w-full rounded-2xl border border-zinc-700 bg-zinc-900 px-3.5 py-3 text-sm leading-6 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-      />
-      {helper ? <span className="mt-1 block text-xs leading-5 text-zinc-500">{helper}</span> : null}
-    </label>
-  );
-}
-
-function SelectInput({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  options: Array<[string, string]>;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-medium text-zinc-300">{label}</span>
-      <select
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="min-h-12 w-full rounded-2xl border border-zinc-700 bg-zinc-900 px-3.5 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-      >
-        {options.map(([optionValue, labelText]) => (
-          <option key={optionValue} value={optionValue}>
-            {labelText}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-}
-
-function ToggleCard({
-  title,
-  description,
-  checked,
-  onChange,
-}: {
-  title: string;
-  description: string;
-  checked: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={`flex w-full items-center justify-between gap-4 rounded-2xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${checked ? "border-emerald-500/40 bg-emerald-500/10" : "border-zinc-800 bg-zinc-900"}`}
-    >
-      <span>
-        <span className="block text-sm font-semibold text-white">{title}</span>
-        <span className="mt-1 block text-xs leading-5 text-zinc-500">{description}</span>
-      </span>
-      <span
-        className={`relative h-7 w-12 shrink-0 rounded-full transition ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}
-      >
-        <span
-          className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${checked ? "left-6" : "left-1"}`}
+    <ShopBlockPage<RowForm>
+      type="product_grid"
+      standardTitle={(form) => titleOf(form) || "New Arrivals"}
+      place={30}
+      automatic="products"
+      empty={emptyForm}
+      read={(section) => {
+        const { settings } = section;
+        const row = readProductRow(section);
+        return {
+          source: choiceOf(section.dataSource, sources),
+          category: categoryIn(section),
+          products: productsIn(section),
+          layout: row.layout,
+          desktopColumns: choiceOf(settings.desktopColumns, onComputer),
+          mobileColumns: choiceOf(settings.mobileColumns, onPhone),
+          rows: choiceOf(settings.carouselRows, rowCounts, "2"),
+          perRow: choiceOf(settings.productsPerRow, inRow),
+          card: choiceOf(settings.cardDensity, cards),
+          heart: settings.showWishlist !== false,
+          quickAdd: settings.showQuickAdd !== false,
+          cardText: row.showCardText,
+          stock: settings.showStock === true,
+          titlePlace: choiceOf(settings.headingAlign, titlePlaces),
+          buttonText: section.buttonText,
+          link: linkFromPath(section.buttonLink),
+          description: settings.showDescription === true ? section.description : ""
+        };
+      }}
+      write={({ title, description, source, category, products, layout, desktopColumns, mobileColumns, rows, perRow, card, heart, quickAdd, cardText, stock, titlePlace, buttonText, link }) => ({
+        title: title.trim() || titleOf({ source, category }),
+        dataSource: source,
+        linkedCategory: source === "category_products" ? category : null,
+        linkedProducts: source === "manual" ? products.map(({ _id }) => _id) : [],
+        layout,
+        buttonText: buttonText.trim(),
+        buttonLink: buttonText.trim() ? (hrefForLink(link) ?? "") : "",
+        settings: { rowLayout: layout, desktopColumns, mobileColumns, carouselRows: rows, productsPerRow: perRow, cardDensity: card, showWishlist: heart, showQuickAdd: quickAdd, showCardText: cardText, showStock: stock, headingAlign: titlePlace, showDescription: Boolean(description.trim()) }
+      })}
+      problemOf={({ source, category, products, buttonText, link }) => (source === "category_products" && !category ? "Please choose a category." : source === "manual" && !products.length ? "Please choose at least one product." : buttonProblem(buttonText, link))}
+      preview={(form, device) => (
+        <RowPreview
+          form={form}
+          look={{ device, heading: { title: form.title.trim() || titleOf(form) || "New Arrivals", eyebrow: form.subtitle.trim(), description: form.description.trim(), align: form.titlePlace }, linkText: form.buttonText.trim(), columns: { mobile: Number(form.mobileColumns), desktop: Number(form.desktopColumns) }, isGrid: form.layout === "grid", showHeart: form.heart, showQuickAdd: form.quickAdd, showDescription: form.cardText, showStock: form.stock }}
         />
-      </span>
-    </button>
-  );
-}
-
-function ReadinessItem({ label, value, ready }: { label: string; value: string; ready: boolean }) {
-  return (
-    <div
-      className={`rounded-2xl border p-3 ${ready ? "border-emerald-500/30 bg-emerald-500/10" : "border-amber-500/30 bg-amber-500/10"}`}
+      )}
     >
-      <span className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-        {label}
-      </span>
-      <span
-        className={`mt-1 block text-sm font-semibold ${ready ? "text-emerald-400" : "text-amber-300"}`}
-      >
-        {value}
-      </span>
-    </div>
+      {(form, change) => (
+        <>
+          <Panel title="Which products">
+            <div className="space-y-5 p-4 sm:p-5">
+              <Select label="Show" value={form.source} onChange={(value) => {
+                const source = value as Source;
+                // "View all" leads to what the row shows, until the owner chooses another place.
+                const isOwnLink = !["/products", "/products?sale=true"].includes(hrefForLink(form.link) ?? "/products");
+                change({ source, ...(isOwnLink ? {} : { link: linkFromPath(source === "sale_products" ? "/products?sale=true" : "/products") }) });
+              }} options={optionsOf(sources)} />
+              {form.source === "category_products" ? <Select label="Category" value={form.category} onChange={(category) => change({ category })} options={[["", data ? "Choose a category" : "Loading…"], ...categories.map(({ _id, name }): [string, string] => [_id, name])]} /> : null}
+              {form.source === "manual" ? <ChosenProducts isOrdered label="Products in this row" max={36} value={form.products} onChange={(products) => change({ products })} /> : null}
+              {form.source === "featured_products" ? <p className="text-sm leading-6 text-zinc-400">You mark a product as featured on its own page.</p> : null}
+            </div>
+          </Panel>
+          <Panel title="Look">
+            <FieldGrid>
+              <Select label="How people see them" value={form.layout} onChange={(layout) => change({ layout: layout as RowForm["layout"] })} options={optionsOf(layouts)} />
+              <Select label="What stands below a photo" value={form.card} onChange={(card) => change({ card: card as RowForm["card"] })} options={optionsOf(cards)} />
+              <Select label="Side by side on a computer" value={form.desktopColumns} onChange={(desktopColumns) => change({ desktopColumns })} options={numbers(onComputer)} />
+              <Select label="Side by side on a phone" value={form.mobileColumns} onChange={(mobileColumns) => change({ mobileColumns })} options={numbers(onPhone)} />
+              {form.layout === "grid" ? (
+                <Select label="How many products at most" value={String(Number(form.rows) * Number(form.perRow))} onChange={(total) => change(rowsFor[total] ?? {})} options={Object.keys(rowsFor).map((total): [string, string] => [total, total])} />
+              ) : (
+                <>
+                  <Select label="Rows" value={form.rows} onChange={(rows) => change({ rows })} options={numbers(rowCounts)} />
+                  <Select label="Products in one row" value={form.perRow} onChange={(perRow) => change({ perRow })} options={numbers(inRow)} />
+                </>
+              )}
+            </FieldGrid>
+          </Panel>
+          <Panel title="Link to more products" hint="It stands beside the title, and below the products on a phone.">
+            <div className="p-4 sm:p-5"><ButtonFields label="Words of the link" hint="Leave it empty for no link." placeholder="View all" words={form.buttonText} link={form.link} onChange={({ words, link }) => change({ ...(words === undefined ? {} : { buttonText: words }), ...(link ? { link } : {}) })} /></div>
+          </Panel>
+          <MoreSettings title="Small details">
+            <Toggle label="A heart to save it" checked={form.heart} onChange={(heart) => change({ heart })} />
+            <Toggle label="A quick “add to bag” button" checked={form.quickAdd} onChange={(quickAdd) => change({ quickAdd })} />
+            <Toggle label="The short text of the product" checked={form.cardText} onChange={(cardText) => change({ cardText })} />
+            <Toggle label="How many are left" checked={form.stock} onChange={(stock) => change({ stock })} />
+            <Select label="Title" value={form.titlePlace} onChange={(titlePlace) => change({ titlePlace: titlePlace as TitlePlace })} options={optionsOf(titlePlaces)} />
+          </MoreSettings>
+        </>
+      )}
+    </ShopBlockPage>
   );
 }
 
-const previewFallbackProducts: Product[] = [
-  {
-    _id: "preview-1",
-    name: "Cotton Shirt Set",
-    slug: "cotton-shirt-set",
-    description: "",
-    shortDescription: "",
-    category: null,
-    price: 5490,
-    discountPrice: null,
-    images: [],
-    sizes: [],
-    colors: [],
-    stock: 8,
-    sku: "",
-    tags: [],
-    isFeatured: true,
-    isActive: true,
-    saleLabel: "",
-    metaTitle: "",
-    metaDescription: "",
-    createdAt: "",
-    updatedAt: "",
-  },
-  {
-    _id: "preview-2",
-    name: "Printed Dress",
-    slug: "printed-dress",
-    description: "",
-    shortDescription: "",
-    category: null,
-    price: 6290,
-    discountPrice: 5490,
-    images: [],
-    sizes: [],
-    colors: [],
-    stock: 4,
-    sku: "",
-    tags: [],
-    isFeatured: false,
-    isActive: true,
-    saleLabel: "Sale",
-    metaTitle: "",
-    metaDescription: "",
-    createdAt: "",
-    updatedAt: "",
-  },
-  {
-    _id: "preview-3",
-    name: "Everyday Denim",
-    slug: "everyday-denim",
-    description: "",
-    shortDescription: "",
-    category: null,
-    price: 3990,
-    discountPrice: null,
-    images: [],
-    sizes: [],
-    colors: [],
-    stock: 12,
-    sku: "",
-    tags: [],
-    isFeatured: false,
-    isActive: true,
-    saleLabel: "",
-    metaTitle: "",
-    metaDescription: "",
-    createdAt: "",
-    updatedAt: "",
-  },
-];
-
+/** The products this row would show now, from the store's own list. */
+function RowPreview({ form, look }: { form: Pick<RowForm, "source" | "category" | "products" | "rows" | "perRow">; look: Omit<RowPictureProps, "rowsOfProducts"> }) {
+  const path = listPath(form);
+  const { data, isLoading } = useData<{ items: RowProduct[] }>(path);
+  const found = path ? (data?.items ?? []) : [];
+  const shown = form.source === "manual" ? form.products.flatMap(({ _id }) => found.filter((product) => product._id === _id)) : found;
+  if (shown.length) {
+    const inRow = Number(form.perRow);
+    const rowsOfProducts = Array.from({ length: Number(form.rows) }, (_, row) => shown.slice(row * inRow, (row + 1) * inRow));
+    return <RowPicture {...look} rowsOfProducts={rowsOfProducts} />;
+  }
+  if (isLoading) return <PreviewHint>Loading…</PreviewHint>;
+  if (form.source === "manual") return <PreviewHint>Choose a product to see it here.</PreviewHint>;
+  if (!path) return <PreviewHint>Choose a category to see its products here.</PreviewHint>;
+  return <PreviewHint>{form.source === "sale_products" ? "Nothing is on sale now." : "No product is in here yet."} Until then, your customers do not see this part.</PreviewHint>;
+}

@@ -1,654 +1,87 @@
 "use client";
 
-import Link from "next/link";
-import { ExternalLink, Mail, Palette, Rocket, Type } from "lucide-react";
-import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
-import { AdminLayout } from "../../../../../components/AdminLayout";
-import { useAdminToast } from "../../../../../components/AdminToast";
-import { AuthGuard } from "../../../../../components/AuthGuard";
-import { apiFetch, getApiErrorMessage } from "../../../../../lib/api";
-import { keepPlace, rememberSection, sectionToOpen } from "../../../../homeSection";
-import { storefrontUrl } from "../../../../../lib/storefront";
-import type {
-  PageSection,
-  PageSectionDetailResponse,
-  PageSectionListResponse,
-} from "../../../../../website-builder/types";
-import { NewsletterPreview } from "../../../../SectionPreviews";
-import { SaveBar, useSectionForm } from "../../../../SaveBar";
-import { StandardSectionNote } from "../../../../StandardSectionNote";
+import { NewsletterBand } from "@shoppilot/shared/react";
+import { FieldGrid, MoreSettings } from "../../../../../components/formParts";
+import { Input, Select } from "../../../../../components/simpleForm";
+import { Panel } from "../../../../../dashboard/Panel";
+import { toneOptions } from "../blockWords";
+import { choiceOf, optionsOf, wordsOf } from "../settingsOf";
+import { ShopBlockPage } from "../ShopBlockPage";
 
-type NewsletterLayout = "editorial" | "split" | "minimal";
-type NewsletterTone = "dark" | "light" | "soft";
-type PreviewDevice = "desktop" | "tablet" | "mobile";
-type EditorStep = "content" | "form" | "style" | "publish";
+const standardTitle = "Be the first to know";
+const standardPlaceholder = "Your email address";
+const layouts = [["editorial", "In the middle"], ["split", "Words on the left, the box on the right"], ["minimal", "Small"]] as const;
+const tones = toneOptions as Array<["light" | "soft" | "dark", string]>;
 
-const editorSteps: Array<{ value: EditorStep; label: string; text: string; icon: typeof Type }> = [
-  { value: "content", label: "Content", text: "Heading & copy", icon: Type },
-  { value: "form", label: "Signup Form", text: "Field & incentive", icon: Mail },
-  { value: "style", label: "Style", text: "Layout & tone", icon: Palette },
-  { value: "publish", label: "Publish", text: "Review & save", icon: Rocket },
-];
+type NewsletterForm = { layout: (typeof layouts)[number][0]; tone: "light" | "soft" | "dark"; incentive: string; privacy: string; placeholder: string; submitText: string };
 
-type NewsletterForm = {
-  sectionName: string;
-  eyebrow: string;
-  heading: string;
-  description: string;
-  layout: NewsletterLayout;
-  tone: NewsletterTone;
-  incentiveText: string;
-  showIncentive: boolean;
-  emailPlaceholder: string;
-  submitButtonText: string;
-  privacyText: string;
-  sortOrder: string;
-  isActive: boolean;
-};
-
-const emptyForm: NewsletterForm = {
-  sectionName: "Homepage Newsletter",
-  eyebrow: "",
-  heading: "Be the first to know",
-  description: "New arrivals and private offers, sent with care.",
-  layout: "editorial",
-  tone: "dark",
-  incentiveText: "",
-  showIncentive: false,
-  emailPlaceholder: "Enter your email address",
-  submitButtonText: "Subscribe",
-  privacyText: "No spam. Only news from our shop.",
-  sortOrder: "80",
-  isActive: true,
-};
-
-const oneOf = <T extends string>(value: unknown, allowed: readonly T[], fallback: T) => {
-  return typeof value === "string" && allowed.includes(value as T) ? (value as T) : fallback;
-};
-
-const boolValue = (value: unknown, fallback: boolean) =>
-  typeof value === "boolean" ? value : fallback;
-const stringValue = (value: unknown, fallback = "") =>
-  typeof value === "string" ? value : fallback;
-
-const formFromSection = (section: PageSection): NewsletterForm => {
-  const settings = section.settings ?? {};
-
-  return {
-    sectionName: stringValue(settings.sectionName, "Homepage Newsletter"),
-    eyebrow: section.subtitle,
-    heading: section.title || emptyForm.heading,
-    description: section.description,
-    layout: oneOf(
-      settings.newsletterLayout,
-      ["editorial", "split", "minimal"] as const,
-      "editorial",
-    ),
-    tone: oneOf(settings.newsletterTone, ["dark", "light", "soft"] as const, "dark"),
-    incentiveText: stringValue(settings.incentiveText, emptyForm.incentiveText),
-    showIncentive: boolValue(settings.showIncentive, true),
-    emailPlaceholder: stringValue(settings.emailPlaceholder, emptyForm.emailPlaceholder),
-    submitButtonText:
-      section.buttonText || stringValue(settings.submitButtonText, emptyForm.submitButtonText),
-    privacyText: stringValue(settings.privacyText, emptyForm.privacyText),
-    sortOrder: String(section.sortOrder),
-    isActive: section.isActive,
-  };
-};
-
-const payloadFromForm = (form: NewsletterForm) => ({
-  pageKey: "home",
-  type: "newsletter",
-  title: form.heading.trim() || emptyForm.heading,
-  subtitle: form.eyebrow.trim(),
-  description: form.description.trim(),
-  image: "",
-  buttonText: form.submitButtonText.trim() || "Join Now",
-  buttonLink: "",
-  dataSource: "manual",
-  linkedCategory: null,
-  linkedProducts: [],
-  linkedBanner: null,
-  layout: form.layout === "split" ? "split" : form.layout === "minimal" ? "compact" : "full_bleed",
-  sortOrder: Number(form.sortOrder),
-  isActive: form.isActive,
-  settings: {
-    sectionName: form.sectionName.trim() || "Homepage Newsletter",
-    newsletterLayout: form.layout,
-    newsletterTone: form.tone,
-    incentiveText: form.incentiveText.trim(),
-    showIncentive: form.showIncentive,
-    emailPlaceholder: form.emailPlaceholder.trim() || "Email address",
-    submitButtonText: form.submitButtonText.trim() || "Join Now",
-    privacyText: form.privacyText.trim(),
-  },
-});
-
-export default function NewsletterSectionBuilderPage() {
-  const toast = useAdminToast();
-  const [section, setSection] = useState<PageSection | null>(null);
-  const { form, setForm, isDirty, isLoaded, open, markSaved, discard } = useSectionForm<NewsletterForm>(emptyForm);
-  const [editorStep, setEditorStep] = useState<EditorStep>("content");
-  const [previewDevice, setPreviewDevice] = useState<PreviewDevice>("desktop");
-  const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState("");
-  const editorStepIndex = editorSteps.findIndex((step) => step.value === editorStep);
-
-  const loadSection = async () => {
-    setError("");
-    try {
-      const query = new URLSearchParams({
-        page: "1",
-        limit: "20",
-        pageKey: "home",
-        type: "newsletter",
-        sortBy: "sortOrder",
-        sortOrder: "asc",
-      });
-      const response = await apiFetch<PageSectionListResponse>(
-        `/api/page-sections?${query.toString()}`,
-      );
-      const currentSection = sectionToOpen(response.data?.sections);
-      setSection(currentSection);
-      open(currentSection ? formFromSection(currentSection) : emptyForm);
-    } catch (loadError) {
-      setError(
-        loadError instanceof Error ? loadError.message : "Unable to load Newsletter section.",
-      );
-    }
-  };
-
-  useEffect(() => {
-    void loadSection();
-  }, []);
-
-  const updateForm = (field: keyof NewsletterForm, value: string | boolean) => {
-    setForm((current) => ({ ...current, [field]: value }));
-  };
-
-  const saveSection = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setError("");
-    setIsSaving(true);
-    try {
-      const response = await apiFetch<PageSectionDetailResponse>(section ? `/api/page-sections/${section._id}` : "/api/page-sections", {
-        method: section ? "PATCH" : "POST",
-        body: JSON.stringify(keepPlace(payloadFromForm(form), !section)),
-      });
-      setSection(response.data?.section ?? section);
-      rememberSection(response.data?.section._id);
-      markSaved(form);
-      toast.success("The newsletter section is saved.");
-    } catch (saveError) {
-      setError(getApiErrorMessage(saveError, "This could not be saved. Please try again."));
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
+export default function NewsletterSectionPage() {
   return (
-    <AuthGuard>
-      <AdminLayout>
-        <div className="mx-auto w-full max-w-[1800px] space-y-5 px-3 py-5 pb-24 sm:px-4 lg:px-5">
-          <section className="relative overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-950 via-zinc-950 to-emerald-950/40 shadow-2xl">
-            <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
-            <div className="relative flex flex-col gap-6 p-5 sm:p-6 lg:p-7 xl:flex-row xl:items-end xl:justify-between">
-              <div className="min-w-0">
-                <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.24em] text-emerald-400">
-                  Website Builder / Home
-                </p>
-                <h1 className="font-admin-heading mt-2 text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">
-                  Newsletter Builder
-                </h1>
-                <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">
-                  Create the email signup block that converts visitors into future buyers.
-                </p>
-              </div>
-              <div className="grid w-full gap-3 sm:grid-cols-2 xl:w-auto">
-                <Link
-                  href={storefrontUrl()}
-                  target="_blank"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                >
-                  Preview Storefront <ExternalLink className="h-4 w-4" />
-                </Link>
-                <Link
-                  href="/newsletter"
-                  className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                >
-                  Subscribers
-                </Link>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 border-t border-zinc-800 bg-zinc-900/60 px-5 py-3 sm:px-6">
-              <StatusBadge tone={form.isActive ? "success" : "muted"}>
-                {form.isActive ? "Visible" : "Hidden"}
-              </StatusBadge>
-              <StatusBadge tone="muted">{form.layout} layout</StatusBadge>
-              <StatusBadge tone="muted">{form.tone} tone</StatusBadge>
-            </div>
-          </section>
-
-          {isLoaded && !section ? <StandardSectionNote section="newsletter" /> : null}
-
-          <nav
-            aria-label="Newsletter builder steps"
-            className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl"
-          >
-            <div className="border-b border-zinc-800 bg-zinc-900 px-5 py-4">
-              <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">
-                Build Workflow
-              </p>
-              <h2 className="font-admin-heading mt-1 text-lg font-semibold text-white">
-                Edit one part at a time
-              </h2>
-              <p className="mt-1 text-sm text-zinc-500">
-                Keep the message focused: one benefit, one field, one action.
-              </p>
-            </div>
-            <div className="flex gap-2 overflow-x-auto p-3 md:grid md:grid-cols-4 md:gap-3 md:p-4">
-              {editorSteps.map((step, index) => {
-                const Icon = step.icon;
-                const active = editorStep === step.value;
-                return (
-                  <button
-                    key={step.value}
-                    type="button"
-                    aria-current={active ? "step" : undefined}
-                    onClick={() => setEditorStep(step.value)}
-                    className={`group flex min-w-[175px] items-center gap-3 rounded-2xl border px-3 py-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 md:min-w-0 ${active ? "border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-950/20" : "border-zinc-800 bg-zinc-900 hover:border-zinc-600"}`}
-                  >
-                    <span
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${active ? "border-emerald-500 bg-emerald-500 text-zinc-950" : "border-zinc-700 bg-zinc-950 text-zinc-500"}`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0">
-                      <span
-                        className={`block text-sm font-semibold ${active ? "text-white" : "text-zinc-300"}`}
-                      >
-                        {index + 1}. {step.label}
-                      </span>
-                      <span className="mt-0.5 block truncate text-[11px] text-zinc-500">
-                        {step.text}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
-
-          <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(380px,440px)]">
-            <form onSubmit={saveSection} className="space-y-5">
-              {editorStep === "content" ? (
-                <BuilderBlock
-                  number="1"
-                  title="Newsletter Content"
-                  description="Write the words customers see before they subscribe."
-                >
-                  <div className="grid gap-4 lg:grid-cols-2">
-                    <Input
-                      label="Section name"
-                      value={form.sectionName}
-                      onChange={(value) => updateForm("sectionName", value)}
-                      helper="Admin-only name."
-                    />
-                    <Input
-                      label="Eyebrow / small label"
-                      value={form.eyebrow}
-                      onChange={(value) => updateForm("eyebrow", value)}
-                    />
-                    <Input
-                      label="Heading"
-                      value={form.heading}
-                      onChange={(value) => updateForm("heading", value)}
-                    />
-                  </div>
-                  <Textarea
-                    label="Short description"
-                    value={form.description}
-                    onChange={(value) => updateForm("description", value)}
-                  />
-                </BuilderBlock>
-              ) : null}
-
-              {editorStep === "form" ? (
-                <BuilderBlock
-                  number="2"
-                  title="Offer and Form"
-                  description="Make the signup feel valuable without adding clutter."
-                >
-                  <div className="grid gap-4 lg:grid-cols-2">
-                    <Input
-                      label="Email placeholder"
-                      value={form.emailPlaceholder}
-                      onChange={(value) => updateForm("emailPlaceholder", value)}
-                    />
-                    <Input
-                      label="Button text"
-                      value={form.submitButtonText}
-                      onChange={(value) => updateForm("submitButtonText", value)}
-                    />
-                    <Input
-                      label="Incentive text"
-                      value={form.incentiveText}
-                      onChange={(value) => updateForm("incentiveText", value)}
-                    />
-                    <Input
-                      label="Privacy/helper text"
-                      value={form.privacyText}
-                      onChange={(value) => updateForm("privacyText", value)}
-                    />
-                  </div>
-                  <div>
-                    <Toggle
-                      label="Show incentive badge"
-                      checked={form.showIncentive}
-                      onChange={(value) => updateForm("showIncentive", value)}
-                    />
-                  </div>
-                </BuilderBlock>
-              ) : null}
-
-              {editorStep === "style" ? (
-                <BuilderBlock
-                  number="3"
-                  title="Design Style"
-                  description="Choose a professional layout for the Home page."
-                >
-                  <div className="grid gap-3 md:grid-cols-3">
-                    <ChoiceCard
-                      active={form.layout === "editorial"}
-                      title="Editorial"
-                      description="Large premium signup block with strong headline."
-                      onClick={() => updateForm("layout", "editorial")}
-                    />
-                    <ChoiceCard
-                      active={form.layout === "split"}
-                      title="Split"
-                      description="Copy on one side, signup form on the other."
-                      onClick={() => updateForm("layout", "split")}
-                    />
-                    <ChoiceCard
-                      active={form.layout === "minimal"}
-                      title="Minimal"
-                      description="Small centered signup section for quieter pages."
-                      onClick={() => updateForm("layout", "minimal")}
-                    />
-                  </div>
-                  <div className="grid gap-3 md:grid-cols-3">
-                    <ChoiceCard
-                      active={form.tone === "dark"}
-                      title="Dark"
-                      description="Dark, with a strong contrast."
-                      onClick={() => updateForm("tone", "dark")}
-                    />
-                    <ChoiceCard
-                      active={form.tone === "soft"}
-                      title="Soft"
-                      description="Warm and quiet."
-                      onClick={() => updateForm("tone", "soft")}
-                    />
-                    <ChoiceCard
-                      active={form.tone === "light"}
-                      title="Light"
-                      description="Clean and minimal white section."
-                      onClick={() => updateForm("tone", "light")}
-                    />
-                  </div>
-                </BuilderBlock>
-              ) : null}
-
-              {editorStep === "publish" ? (
-                <BuilderBlock
-                  number="4"
-                  title="Publish Newsletter"
-                  description="Review visibility and signup content before saving."
-                >
-                  <Toggle
-                    label="Show section on storefront"
-                    checked={form.isActive}
-                    onChange={(value) => updateForm("isActive", value)}
-                  />
-                  <div className="grid gap-3 sm:grid-cols-3">
-                    <ReadinessItem
-                      label="Heading"
-                      value={form.heading.trim() ? "Ready" : "Missing"}
-                      ready={Boolean(form.heading.trim())}
-                    />
-                    <ReadinessItem
-                      label="Email field"
-                      value={form.emailPlaceholder.trim() ? "Ready" : "Missing"}
-                      ready={Boolean(form.emailPlaceholder.trim())}
-                    />
-                    <ReadinessItem
-                      label="Status"
-                      value={form.isActive ? "Visible" : "Hidden"}
-                      ready={form.isActive}
-                    />
-                  </div>
-                </BuilderBlock>
-              ) : null}
-
-              <SaveBar
-                words={form}
-                step={editorStepIndex}
-                steps={editorSteps.length}
-                onStep={(index) => setEditorStep(editorSteps[index]!.value)}
-                isLoaded={isLoaded}
-                isDirty={isDirty}
-                isNew={!section}
-                isSaving={isSaving}
-                error={error}
-                onDiscard={() => {
-                  discard();
-                  setError("");
-                }}
-                onRetry={() => void loadSection()}
-              />
-            </form>
-
-            <aside className="min-w-0 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7.5rem)] xl:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin] xl:h-fit">
-              <div className="border-b border-zinc-800 bg-zinc-900 p-5">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
-                    <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">
-                      Responsive Canvas
-                    </p>
-                    <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">
-                      Live Preview
-                    </h2>
-                  </div>
-                  <div className="grid grid-cols-3 gap-1 rounded-2xl bg-zinc-950 p-1 text-xs font-semibold">
-                    {(["desktop", "tablet", "mobile"] as PreviewDevice[]).map((device) => (
-                      <button
-                        key={device}
-                        type="button"
-                        onClick={() => setPreviewDevice(device)}
-                        className={`min-h-10 rounded-xl px-3 py-2 capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${previewDevice === device ? "bg-emerald-500 text-zinc-950" : "text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200"}`}
-                      >
-                        {device}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <div className="bg-zinc-950 p-4 sm:p-5">
-                <NewsletterPreview
-                  device={previewDevice}
-                  eyebrow={form.eyebrow.trim()}
-                  title={form.heading.trim() || "Be the first to know"}
-                  description={form.description.trim() || "New arrivals and private offers, sent with care."}
-                  incentive={form.showIncentive ? form.incentiveText.trim() : ""}
-                  privacy={form.privacyText.trim() || "No spam. Only news from our shop."}
-                  layout={form.layout}
-                  tone={form.tone}
-                  placeholder={form.emailPlaceholder}
-                  submitText={form.submitButtonText}
-                />
-              </div>
-            </aside>
-          </div>
-        </div>
-      </AdminLayout>
-    </AuthGuard>
-  );
-}
-
-function BuilderBlock({
-  number,
-  title,
-  description,
-  children,
-}: {
-  number: string;
-  title: string;
-  description: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-xl">
-      <div className="flex gap-4 border-b border-zinc-800 bg-zinc-900 px-5 py-4">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-sm font-semibold text-emerald-400">
-          {number}
-        </span>
-        <div className="min-w-0">
-          <h2 className="font-admin-heading text-xl font-semibold text-white">{title}</h2>
-          <p className="mt-1 text-sm leading-6 text-zinc-500">{description}</p>
-        </div>
-      </div>
-      <div className="space-y-4 p-4 sm:p-5">{children}</div>
-    </section>
-  );
-}
-
-function ChoiceCard({
-  active,
-  title,
-  description,
-  onClick,
-}: {
-  active: boolean;
-  title: string;
-  description: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`min-h-32 rounded-2xl border p-4 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${active ? "border-emerald-500 bg-emerald-500/10 text-white shadow-lg shadow-emerald-950/20" : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-600 hover:bg-zinc-800"}`}
+    <ShopBlockPage<NewsletterForm>
+      type="newsletter"
+      standardTitle={standardTitle}
+      place={1000}
+      automatic="newsletter"
+      empty={{ layout: "editorial", tone: "dark", incentive: "", privacy: "No spam. Only news from our shop.", placeholder: standardPlaceholder, submitText: "Subscribe" }}
+      read={({ settings, buttonText }) => ({
+        layout: choiceOf(settings.newsletterLayout, layouts),
+        tone: choiceOf(settings.newsletterTone, tones, "dark"),
+        incentive: settings.showIncentive === false ? "" : wordsOf(settings.incentiveText),
+        privacy: wordsOf(settings.privacyText),
+        placeholder: wordsOf(settings.emailPlaceholder) || standardPlaceholder,
+        submitText: wordsOf(settings.submitButtonText) || buttonText || "Subscribe"
+      })}
+      write={({ title, layout, tone, incentive, privacy, placeholder, submitText }) => ({
+        title: title.trim() || standardTitle,
+        layout: layout === "split" ? "split" : layout === "minimal" ? "compact" : "full_bleed",
+        buttonText: submitText.trim() || "Subscribe",
+        settings: { newsletterLayout: layout, newsletterTone: tone, incentiveText: incentive.trim(), showIncentive: Boolean(incentive.trim()), privacyText: privacy.trim(), emailPlaceholder: placeholder.trim() || standardPlaceholder, submitButtonText: submitText.trim() || "Subscribe" }
+      })}
+      problemOf={() => ""}
+      preview={({ title, subtitle, description, layout, tone, incentive, privacy, placeholder, submitText }, device) => (
+        <NewsletterBand
+          eyebrow={subtitle.trim()}
+          title={title.trim() || standardTitle}
+          description={description.trim() || "New arrivals and private offers, sent with care."}
+          incentive={incentive.trim()}
+          privacy={privacy.trim() || "No spam. Only news from our shop."}
+          layout={layout}
+          tone={tone}
+          form={<FormPicture isWide={device !== "mobile"} isDark={tone === "dark"} placeholder={placeholder.trim() || standardPlaceholder} submitText={submitText.trim() || "Subscribe"} />}
+        />
+      )}
     >
-      <span className="text-sm font-semibold">{title}</span>
-      <span
-        className={`mt-2 block text-xs leading-5 ${active ? "text-emerald-100/70" : "text-zinc-500"}`}
-      >
-        {description}
-      </span>
-    </button>
+      {(form, change) => (
+        <>
+          <Panel title="The box" link={["Who signed up", "/newsletter"]}>
+            <FieldGrid>
+              <Input label="Words on the button" placeholder="Subscribe" value={form.submitText} onChange={(submitText) => change({ submitText: submitText.slice(0, 24) })} />
+              <Input label="A reason to sign up" hint="Only what is true, such as: We write once a month. You can leave this empty." value={form.incentive} onChange={(incentive) => change({ incentive: incentive.slice(0, 120) })} />
+            </FieldGrid>
+          </Panel>
+          <Panel title="Look">
+            <FieldGrid>
+              <Select label="Background" value={form.tone} onChange={(tone) => change({ tone: tone as NewsletterForm["tone"] })} options={toneOptions} />
+              <Select label="On a computer" value={form.layout} onChange={(layout) => change({ layout: layout as NewsletterForm["layout"] })} options={optionsOf(layouts)} />
+            </FieldGrid>
+          </Panel>
+          <MoreSettings title="Small words">
+            <Input label="In the empty box" value={form.placeholder} onChange={(placeholder) => change({ placeholder: placeholder.slice(0, 40) })} />
+            <Input label="Below the box" value={form.privacy} onChange={(privacy) => change({ privacy: privacy.slice(0, 120) })} />
+          </MoreSettings>
+        </>
+      )}
+    </ShopBlockPage>
   );
 }
 
-function Input({
-  label,
-  value,
-  onChange,
-  type = "text",
-  helper,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  type?: string;
-  helper?: string;
-}) {
+/** A picture of the form: the real one would sign people up. */
+function FormPicture({ isWide, isDark, placeholder, submitText }: { isWide: boolean; isDark: boolean; placeholder: string; submitText: string }) {
+  const part = { display: "flex", alignItems: "center", minHeight: 52, borderRadius: "var(--radius-control)", fontSize: 14 } as const;
   return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-medium text-zinc-300">{label}</span>
-      <input
-        type={type}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="min-h-12 w-full rounded-2xl border border-zinc-700 bg-zinc-900 px-3.5 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-      />
-      {helper ? <span className="mt-1 block text-xs leading-5 text-zinc-500">{helper}</span> : null}
-    </label>
-  );
-}
-
-function Textarea({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-medium text-zinc-300">{label}</span>
-      <textarea
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        rows={4}
-        className="w-full resize-none rounded-2xl border border-zinc-700 bg-zinc-900 px-3.5 py-3 text-sm leading-6 text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-      />
-    </label>
-  );
-}
-
-function Toggle({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-3 transition hover:border-zinc-700 focus-within:ring-2 focus-within:ring-emerald-500/30">
-      <span className="text-sm font-semibold text-zinc-300">{label}</span>
-      <input
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-        className="h-4 w-4 accent-emerald-500"
-      />
-    </label>
-  );
-}
-
-function StatusBadge({ tone, children }: { tone: "success" | "muted"; children: React.ReactNode }) {
-  const className =
-    tone === "success"
-      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
-      : "border-zinc-700 bg-zinc-800 text-zinc-400";
-  return (
-    <span
-      className={`rounded-full border px-3 py-1 text-[11px] font-semibold uppercase tracking-wider ${className}`}
-    >
-      {children}
-    </span>
-  );
-}
-
-function ReadinessItem({ label, value, ready }: { label: string; value: string; ready: boolean }) {
-  return (
-    <div
-      className={`rounded-2xl border p-3 ${ready ? "border-emerald-500/30 bg-emerald-500/10" : "border-amber-500/30 bg-amber-500/10"}`}
-    >
-      <span className="block text-[10px] font-semibold uppercase tracking-wider text-zinc-500">
-        {label}
-      </span>
-      <span
-        className={`mt-1 block text-sm font-semibold ${ready ? "text-emerald-400" : "text-amber-300"}`}
-      >
-        {value}
-      </span>
+    <div style={{ display: "grid", gap: 8, gridTemplateColumns: isWide ? "minmax(0,1fr) auto" : "1fr", textAlign: "left" }}>
+      <span style={{ ...part, padding: "0 16px", border: "1px solid #cbd5e1", background: "#ffffff", color: "#64748b" }}>{placeholder}</span>
+      <span style={{ ...part, justifyContent: "center", padding: "0 24px", borderRadius: "var(--radius-button)", fontWeight: 600, background: isDark ? "#ffffff" : "rgb(var(--brand))", color: isDark ? "#111827" : "rgb(var(--on-brand))" }}>{submitText}</span>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { emptyLink, hrefForLink, mostFacts, readStory, type StorySettings } from "@shoppilot/shared";
 import { Story } from "@shoppilot/shared/react";
 import { useState } from "react";
+import { FieldGrid } from "../../../../../components/formParts";
 import { PhotosField } from "../../../../../components/PhotosField";
 import { Area, Input, Select } from "../../../../../components/simpleForm";
 import { Panel } from "../../../../../dashboard/Panel";
@@ -63,10 +64,10 @@ export default function StoryPage() {
             </ListEditor>
           </Panel>
           <Panel title="Look">
-            <div className="grid gap-5 p-4 sm:grid-cols-2 sm:p-5">
+            <FieldGrid>
               <Select label="Photo on a computer" value={form.side} onChange={(side) => change({ side: side as StorySettings["side"] })} options={[["left", "On the left"], ["right", "On the right"]]} />
               <Select label="Background" value={form.tone} onChange={(tone) => change({ tone: tone as StorySettings["tone"] })} options={toneOptions} />
-            </div>
+            </FieldGrid>
           </Panel>
         </>
       )}

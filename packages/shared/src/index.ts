@@ -38,6 +38,7 @@ export * from "./tracking";
 export * from "./offers";
 
 export * from "./homeSections";
+export * from "./productRow";
 export * from "./homeBlocks/photoRows";
 export * from "./homeBlocks/blockSettings";
 

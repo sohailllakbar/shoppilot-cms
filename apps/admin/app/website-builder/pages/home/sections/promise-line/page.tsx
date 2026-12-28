@@ -2,6 +2,7 @@
 
 import { mostPromises, promiseIcons, readPromiseLine, type PromiseIcon, type PromiseLineSettings } from "@shoppilot/shared";
 import { PromiseLine } from "@shoppilot/shared/react";
+import { FieldGrid } from "../../../../../components/formParts";
 import { Input, Select } from "../../../../../components/simpleForm";
 import { Panel } from "../../../../../dashboard/Panel";
 import { toneOptions } from "../blockWords";
@@ -36,10 +37,10 @@ export default function PromiseLinePage() {
             </ListEditor>
           </Panel>
           <Panel title="Look">
-            <div className="grid gap-5 p-4 sm:grid-cols-2 sm:p-5">
+            <FieldGrid>
               <Select label="Background" value={tone} onChange={(value) => change({ tone: value as PromiseLineSettings["tone"] })} options={toneOptions} />
               <Select label="How fast it moves" hint="It stands still for people who switched off movement." value={speed} onChange={(value) => change({ speed: value as PromiseLineSettings["speed"] })} options={[["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]]} />
-            </div>
+            </FieldGrid>
           </Panel>
         </>
       )}

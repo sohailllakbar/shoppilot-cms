@@ -15,43 +15,52 @@ import { keepPlace, rememberSection, sectionToOpen } from "../../../homeSection"
 import { DevicePreviewFrame } from "../../../hero-kit/DevicePreviewFrame";
 import { SaveBar, useSectionForm } from "../../../SaveBar";
 import { sectionKinds } from "../../../sections";
+import { StandardSectionNote } from "../../../StandardSectionNote";
 import type { PageSection, PageSectionDetailResponse, PageSectionListResponse } from "../../../types";
 
 type Words = { title: string; subtitle: string; description: string; isActive: boolean };
-type ShopBlockType = "shop_look" | "product_tabs" | "shop_videos" | "promise_line" | "need_links" | "before_after" | "story" | "faqs";
-type Device = "mobile" | "tablet" | "desktop";
-type Change<Form> = (change: Partial<Form> | ((form: Form) => Partial<Form>)) => void;
+type ShopBlockType = "product_grid" | "category_grid" | "collection_grid" | "banner" | "reviews" | "newsletter" | "shop_look" | "product_tabs" | "shop_videos" | "promise_line" | "need_links" | "before_after" | "story" | "content" | "faqs";
+export type Device = "mobile" | "tablet" | "desktop";
+export type Change<Form> = (change: Partial<Form> | ((form: Form) => Partial<Form>)) => void;
 
 /** The list from the API brings the products along, not only their ids. */
 export const productsIn = (section: PageSection) => (section.linkedProducts as unknown[]).filter((product): product is PickedProduct => Boolean(product) && typeof product === "object");
 
+type WordsShown = "all" | "short" | "none";
+
 type ShopBlockPageProps<Own extends object> = {
   type: ShopBlockType;
   /** What the store shows as the title when the owner writes none. */
-  standardTitle: string;
+  standardTitle: string | ((form: Own & Words) => string);
   /** Where a new one goes on the page. */
   place: number;
   empty: Own;
-  read: (section: PageSection) => Own;
-  write: (form: Own) => Partial<Pick<PageSection, "image" | "buttonText" | "buttonLink" | "linkedProducts" | "settings">>;
+  read: (section: PageSection) => Own & Partial<Words>;
+  /** Settings that are not named here stay as they were saved. */
+  write: (form: Own & Words) => Partial<Pick<PageSection, "title" | "subtitle" | "description" | "image" | "buttonText" | "buttonLink" | "dataSource" | "linkedCategory" | "linkedProducts" | "linkedBanner" | "layout" | "settings">>;
   /** What still has to be done before it can be saved. */
-  problemOf: (form: Own) => string;
+  problemOf: (form: Own & Words) => string;
   isUploading?: boolean;
   /** "none" for a block that shows no title. "short" leaves out the text under the title, when the block asks for it itself. */
-  words?: "all" | "short" | "none";
+  words?: WordsShown | ((form: Own & Words) => WordsShown);
   /** The block as the store draws it, with what the form says now. */
-  preview?: (form: Own & Words) => ReactNode;
-  children: (form: Own, change: Change<Own>) => ReactNode;
+  preview?: (form: Own & Words, device: Device) => ReactNode;
+  /** What the store shows by itself until the owner saves one. */
+  automatic?: "categories" | "products" | "reviews" | "newsletter";
+  children: (form: Own & Words, change: Change<Own>) => ReactNode;
 };
 
 /** One simple page to edit one shopping block of the home page: its own part first, then the words. */
-export function ShopBlockPage<Own extends object>({ type, standardTitle, place, empty, read, write, problemOf, isUploading = false, words = "all", preview, children }: ShopBlockPageProps<Own>) {
+export function ShopBlockPage<Own extends object>({ type, standardTitle, place, empty, read, write, problemOf, isUploading = false, words = "all", preview, automatic, children }: ShopBlockPageProps<Own>) {
   const toast = useAdminToast();
   const kind = sectionKinds[type];
   const [section, setSection] = useState<PageSection | null>(null);
+  const [isFirst, setIsFirst] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
   const { form, setForm, isDirty, isLoaded, open, markSaved, discard } = useSectionForm<Own & Words>({ title: "", subtitle: "", description: "", isActive: true, ...empty });
+
+  const shownWords = typeof words === "function" ? words(form) : words;
 
   const change: Change<Own & Words> = (next) => {
     setError("");
@@ -63,7 +72,10 @@ export function ShopBlockPage<Own extends object>({ type, standardTitle, place, 
     try {
       const query = new URLSearchParams({ page: "1", limit: "50", pageKey: "home", type, sortBy: "sortOrder", sortOrder: "asc" });
       const response = await apiFetch<PageSectionListResponse>(`/api/page-sections?${query.toString()}`);
-      const found = sectionToOpen(response.data?.sections);
+      const wanted = sectionToOpen(response.data?.sections);
+      // The database leaves out settings that are empty.
+      const found = wanted ? { ...wanted, settings: wanted.settings ?? {} } : null;
+      setIsFirst(!response.data?.sections.length);
       setSection(found);
       open(found ? { title: found.title, subtitle: found.subtitle, description: found.description, isActive: found.isActive, ...read(found) } : { title: "", subtitle: "", description: "", isActive: true, ...empty });
     } catch (cause) {
@@ -85,8 +97,10 @@ export function ShopBlockPage<Own extends object>({ type, standardTitle, place, 
     try {
       const { title, subtitle, description, isActive } = form;
       const body = { pageKey: "home", type, dataSource: "manual", layout: "grid", title: title.trim(), subtitle: subtitle.trim(), description: description.trim(), isActive, sortOrder: place, ...write(form) };
+      body.settings = { ...section?.settings, ...body.settings };
       const response = await apiFetch<PageSectionDetailResponse>(section ? `/api/page-sections/${section._id}` : "/api/page-sections", { method: section ? "PATCH" : "POST", body: JSON.stringify(keepPlace(body, !section)) });
       setSection(response.data?.section ?? section);
+      setIsFirst(false);
       rememberSection(response.data?.section._id);
       markSaved(form);
       toast.success(isActive ? "Saved. Your customers see it now." : "Saved. It is hidden from your customers.");
@@ -113,21 +127,22 @@ export function ShopBlockPage<Own extends object>({ type, standardTitle, place, 
           {isLoaded ? (
             <div className={preview ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" : ""}>
               <div className="min-w-0 space-y-6">
+                {automatic && isFirst ? <StandardSectionNote section={automatic} /> : null}
                 {children(form, change as Change<Own>)}
-                <Panel title={words === "none" ? "In your store" : "Words"}>
+                <Panel title={shownWords === "none" ? "In your store" : "Words"}>
                   <div className="space-y-5 p-4 sm:p-5">
-                    {words === "none" ? null : (
+                    {shownWords === "none" ? null : (
                       <>
-                        <Input label="Title" value={form.title} placeholder={standardTitle} onChange={(title) => change({ title } as Partial<Own & Words>)} />
+                        <Input label="Title" value={form.title} placeholder={typeof standardTitle === "function" ? standardTitle(form) : standardTitle} onChange={(title) => change({ title } as Partial<Own & Words>)} />
                         <Input label="Small line above the title" hint="You can leave this empty." value={form.subtitle} onChange={(subtitle) => change({ subtitle } as Partial<Own & Words>)} />
-                        {words === "short" ? null : <Area label="Text under the title" hint="You can leave this empty." value={form.description} onChange={(description) => change({ description } as Partial<Own & Words>)} />}
+                        {shownWords === "short" ? null : <Area label="Text under the title" hint="You can leave this empty." value={form.description} onChange={(description) => change({ description } as Partial<Own & Words>)} />}
                       </>
                     )}
                     <Toggle label="Show it in your store" checked={form.isActive} onChange={(isActive) => change({ isActive } as Partial<Own & Words>)} />
                   </div>
                 </Panel>
               </div>
-              {preview ? <Preview>{preview(form)}</Preview> : null}
+              {preview ? <Preview>{(device) => preview(form, device)}</Preview> : null}
             </div>
           ) : null}
 
@@ -160,7 +175,7 @@ export const PreviewHint = ({ children }: { children: ReactNode }) => <p style={
 const devices: Array<[Device, string]> = [["mobile", "Phone"], ["tablet", "Tablet"], ["desktop", "Computer"]];
 
 /** The very parts the store draws, in a box as wide as a real phone, tablet or computer. */
-function Preview({ children }: { children: ReactNode }) {
+function Preview({ children }: { children: (device: Device) => ReactNode }) {
   const [device, setDevice] = useState<Device>("mobile");
   return (
     <Panel
@@ -175,7 +190,7 @@ function Preview({ children }: { children: ReactNode }) {
       }
     >
       <div className="max-h-[75vh] overflow-y-auto p-4 sm:p-5">
-        <DevicePreviewFrame device={device} chrome={false}>{() => <div style={{ background: "rgb(var(--page))", color: "rgb(var(--grey-900))" }}>{children}</div>}</DevicePreviewFrame>
+        <DevicePreviewFrame device={device} chrome={false}>{() => <div style={{ background: "rgb(var(--page))", color: "rgb(var(--grey-900))" }}>{children(device)}</div>}</DevicePreviewFrame>
       </div>
     </Panel>
   );

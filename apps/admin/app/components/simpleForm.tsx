@@ -24,11 +24,11 @@ export function Input({ label, hint, value, onChange, placeholder, numeric = fal
   );
 }
 
-export function Area({ label, hint, value, onChange, placeholder }: { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string }) {
+export function Area({ label, hint, value, onChange, placeholder, rows = 3 }: { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string; rows?: number }) {
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <textarea value={value} placeholder={placeholder} rows={3} onChange={(event) => onChange(event.target.value)} className={`py-3 leading-6 ${controlClass}`} />
+      <textarea value={value} placeholder={placeholder} rows={rows} onChange={(event) => onChange(event.target.value)} className={`py-3 leading-6 ${controlClass}`} />
       {hint ? <span className="mt-1.5 block text-sm leading-6 text-zinc-400">{hint}</span> : null}
     </label>
   );

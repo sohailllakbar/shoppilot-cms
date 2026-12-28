@@ -26,11 +26,16 @@ export function FormSection({ title, text, children }: { title: string; text?: s
 /** Closed until somebody wants it: what most owners never need. */
 export function MoreSettings({ title = "More settings", hint = "You can leave these alone", children }: { title?: string; hint?: string; children: ReactNode }) {
   return (
-    <details className="group rounded-3xl border border-zinc-800 bg-zinc-950">
+    <details className="group @container rounded-3xl border border-zinc-800 bg-zinc-950">
       <summary className="flex min-h-14 cursor-pointer items-center px-4 text-lg font-semibold text-white sm:px-6">{title}<span className="ml-3 text-sm font-normal text-zinc-400">{hint}</span></summary>
-      <div className="grid gap-5 px-4 pb-6 sm:px-6 md:grid-cols-2">{children}</div>
+      <div className="grid gap-5 px-4 pb-6 sm:px-6 @lg:grid-cols-2">{children}</div>
     </details>
   );
+}
+
+/** Two fields side by side where the panel has the room, also when a preview stands beside it. */
+export function FieldGrid({ children }: { children: ReactNode }) {
+  return <div className="@container"><div className="grid items-start gap-5 p-4 @lg:grid-cols-2 sm:p-5">{children}</div></div>;
 }
 
 /** Fixed, not sticky: the page frame hides its overflow. The left edge leaves room for the menu. */

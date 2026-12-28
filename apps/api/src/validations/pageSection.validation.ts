@@ -81,6 +81,7 @@ const settingsSchemas: Partial<Record<(typeof pageSectionTypes)[number], z.ZodTy
     link: linkSchema.optional(),
     facts: z.array(z.object({ big: words(16, "A fact").min(1, "Please fill in every fact, or remove it"), small: words(60, "The line under a fact") })).max(3, "You can have 3 facts").optional()
   }),
+  content: z.object({ align: z.enum(["left", "center"]).optional(), tone: blockTone }),
   // Older sections have other settings, or none.
   faqs: z.object({ most: z.number().int().min(2).max(12, "You can show 12 questions").optional(), topic: z.enum([...faqCategories, ""]).optional() })
 };
