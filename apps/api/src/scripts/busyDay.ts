@@ -9,7 +9,7 @@
  * with an empty one. What it found, and what that means for a real server, is in docs/BUSY_DAYS.md.
  */
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { appendFileSync, mkdtempSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { Agent } from "node:http";
 import { cpus, tmpdir, totalmem } from "node:os";
 import { dirname, join } from "node:path";
@@ -87,6 +87,46 @@ http { access_log off; keepalive_timeout 65; ${temporary}${server("api", ports.f
   await Promise.all([waitFor(ports.frontOfApi, "/health"), waitFor(ports.frontOfStore, "/robots.txt")]);
   Object.assign(place, { apiPort: ports.frontOfApi, storePort: ports.frontOfStore });
   return true;
+};
+
+const profileFolder = mkdtempSync(join(tmpdir(), "busy-profile-"));
+type Profile = { nodes: Array<{ id: number; callFrame: { functionName: string; url: string; lineNumber: number }; children?: number[] }>; samples: number[]; timeDeltas: number[] };
+/** What the API was busy with, from Node's own record of it. */
+const sayWhatTookTime = async () => {
+  const api = started.api!;
+  await new Promise((resolve) => {
+    api.once("exit", resolve);
+    api.kill("SIGTERM");
+    setTimeout(resolve, 15_000);
+  });
+  const file = readdirSync(profileFolder).find((name) => name.endsWith(".cpuprofile"));
+  if (!file) return say("\nNo record of the API's work was written.");
+  const { nodes, samples, timeDeltas } = JSON.parse(readFileSync(join(profileFolder, file), "utf8")) as Profile;
+  const own = new Map<number, number>();
+  samples.forEach((id, index) => own.set(id, (own.get(id) ?? 0) + (timeDeltas[index] ?? 0)));
+  const byId = new Map(nodes.map((node) => [node.id, node]));
+  const nameOf = ({ callFrame: { functionName, url, lineNumber } }: Profile["nodes"][number]) => `${functionName || "(no name)"} ${url.replace(/^.*node_modules\/(\.pnpm\/[^/]+\/node_modules\/)?/, "").replace(/^.*\/dist\//, "OURS ")}:${lineNumber + 1}`;
+  const alone = new Map<string, number>();
+  const withAll = new Map<string, number>();
+  const walk = (id: number, above: Set<string>): number => {
+    const node = byId.get(id)!;
+    const name = nameOf(node);
+    const isFirst = !above.has(name);
+    if (isFirst) above.add(name);
+    const mine = own.get(id) ?? 0;
+    const total = mine + (node.children ?? []).reduce((sum, child) => sum + walk(child, above), 0);
+    if (isFirst) {
+      above.delete(name);
+      withAll.set(name, (withAll.get(name) ?? 0) + total);
+    }
+    alone.set(name, (alone.get(name) ?? 0) + mine);
+    return total;
+  };
+  walk(nodes[0]!.id, new Set());
+  const idle = alone.get("(idle) :0") ?? 0;
+  const all = [...alone.values()].reduce((sum, each) => sum + each, 0) - idle;
+  const top = (map: Map<string, number>, count: number) => [...map].filter(([name]) => !/^\((idle|root)\)/.test(name)).sort((a, b) => b[1] - a[1]).slice(0, count).map(([name, time]) => `${((time / all) * 100).toFixed(1)}% ${name}`).join("\n");
+  say(`\n### What the API did\n\n${Math.round(all / 1e6)} seconds of work.\n\nAlone:\n${top(alone, 45)}\n\nWith everything it called:\n${top(withAll, 90)}`);
 };
 
 /** Copies what the sample shop has until it is as big as a real one, with full shelves. */
@@ -199,7 +239,7 @@ const run = async () => {
 
   await tenantContextStorage.run({ storeId: store.id, role: null, userId: null, isPlatformAdmin: false }, async () => {
     await makeBig();
-    start("api", "api", ["dist/server.js"], { PORT: String(ports.api), TRUST_PROXY: "1", STOREFRONT_URL: `http://{slug}.localhost:${ports.store}` });
+    start("api", "api", ["--cpu-prof", `--cpu-prof-dir=${profileFolder}`, "dist/server.js"], { PORT: String(ports.api), TRUST_PROXY: "1", STOREFRONT_URL: `http://{slug}.localhost:${ports.store}` });
     start("store", "storefront", ["build/main.mjs"], { PORT: String(ports.store), API_URL: `http://localhost:${ports.api}` });
     await Promise.all([waitFor(ports.api, "/health"), waitFor(ports.store, "/robots.txt")]);
     const hasFront = await startFront();
@@ -257,6 +297,7 @@ const run = async () => {
     }
 
     const [orders, notices] = await Promise.all([OrderModel.find({ createdAt: { $gte: new Date(Date.now() - 60 * 60 * 1000) }, customerName: "Busy Shopper" }).select("_id").lean(), NotificationModel.countDocuments({ entityType: "order", title: /^New order/ })]);
+    await sayWhatTookTime();
     say("\n### At the end of the day\n");
     check(new Set(orders.map(({ _id }) => String(_id).slice(-6))).size === orders.length, `all ${orders.length} orders have a number of their own`);
     check(notices === orders.length, `the owner got a notice for each of them (${notices})`);
