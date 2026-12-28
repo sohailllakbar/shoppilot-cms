@@ -78,7 +78,7 @@ const run = async () => {
     // Also names the other store as the owner of each record, which must be ignored.
     const add = async (path: string, body: Record<string, unknown>, signedIn = true) => {
       const answer = await a.call("POST", path, { ...body, storeId: b.store.id }, signedIn);
-      if (answer.status !== 201) throw new Error(`FAILED: could not prepare ${path}: ${answer.status} ${answer.text.slice(0, 300)}`);
+      if (answer.status >= 300) throw new Error(`FAILED: could not prepare ${path}: ${answer.status} ${answer.text.slice(0, 300)}`);
       return idIn(answer);
     };
 

@@ -1,7 +1,9 @@
+import { pipeline } from "node:stream";
 import type { Request, RequestHandler } from "express";
 import { listAuditLogs } from "../services/audit-log.service.js";
 import { getPlatformOverview } from "../services/platform.service.js";
 import { listShopKits, openShop } from "../services/openShop.service.js";
+import { makeShopCopy, openShopCopy } from "../services/shopCopy.service.js";
 import {
   createStore,
   createStoreAdmin,
@@ -16,7 +18,8 @@ import {
 } from "../services/store.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
-import type { ListAuditLogsQuery, ListStoresQuery } from "../validators/store.validation.js";
+import { logger } from "../utils/logger.js";
+import type { ListAuditLogsQuery, ListStoresQuery, OpenCopyInput } from "../validators/store.validation.js";
 
 const readSlugParam = (req: Request) => {
   const slug = req.params.slug;
@@ -78,6 +81,28 @@ export const openShopController: RequestHandler = async (req, res, next) => {
     const result = await openShop(req.body, readActor(req));
 
     sendSuccess(res, 201, "Shop opened successfully", result);
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const makeShopCopyController: RequestHandler = async (req, res, next) => {
+  try {
+    const file = await makeShopCopy(readIdParam(req), readActor(req));
+    res.setHeader("Content-Type", "application/gzip");
+    res.setHeader("Cache-Control", "no-store");
+    // Something went wrong half way: the browser must see that the file is cut off.
+    pipeline(file, res, (error) => {
+      if (error) logger.warn("A copy of a shop was not finished", { error: error.message });
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const openShopCopyController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 201, "The copy is open", await openShopCopy(req, req.query as unknown as OpenCopyInput, readActor(req)));
   } catch (error) {
     next(error);
   }

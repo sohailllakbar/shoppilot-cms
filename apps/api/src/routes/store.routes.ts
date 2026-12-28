@@ -10,7 +10,9 @@ import {
   listAuditLogsController,
   listShopKitsController,
   listStoresController,
+  makeShopCopyController,
   openShopController,
+  openShopCopyController,
   removeSecondStepController,
   resetStoreAdminPasswordController,
   updateStoreController
@@ -26,6 +28,7 @@ import {
   impersonateStoreSchema,
   listAuditLogsSchema,
   listStoresSchema,
+  openCopySchema,
   openShopSchema,
   resetStoreAdminPasswordSchema,
   storeIdSchema,
@@ -41,6 +44,9 @@ storeRoutes.get("/", validate(listStoresSchema), listStoresController);
 // A finished shop with sample products and the sign-in of its owner.
 storeRoutes.post("/open", validate(openShopSchema), openShopController);
 storeRoutes.get("/kits", listShopKitsController);
+// The body is the packed file itself, so it goes past the limit for forms and is never whole in the memory.
+storeRoutes.post("/copies", validate(openCopySchema), openShopCopyController);
+storeRoutes.get("/:id/copy", validate(storeIdSchema), makeShopCopyController);
 // Namespaced under /slug/ so this never collides with the single-segment /:id routes below.
 storeRoutes.get("/slug/:slug", validate(getStoreBySlugSchema), getStoreBySlugController);
 // Must stay registered before /:id below, for the same reason.

@@ -1,6 +1,6 @@
 import type { Model } from "mongoose";
 import { AdminSessionModel } from "../models/adminSession.model.js";
-import { AnnouncementBarSettingsModel } from "../models/announcementBar.model.js";
+import { AnnouncementBarSettingsModel, AnnouncementItemModel } from "../models/announcementBar.model.js";
 import { BannerModel } from "../models/banner.model.js";
 import { CartModel } from "../models/cart.model.js";
 import { CategoryModel } from "../models/category.model.js";
@@ -54,6 +54,7 @@ import { WishlistModel } from "../models/wishlist.model.js";
 export const tenantScopedModels: Model<any>[] = [
   AdminSessionModel,
   AnnouncementBarSettingsModel,
+  AnnouncementItemModel,
   BannerModel,
   CartModel,
   CategoryModel,

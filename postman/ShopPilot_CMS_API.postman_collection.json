@@ -18936,6 +18936,110 @@
             }
           },
           "response": []
+        },
+        {
+          "name": "Copy Of A Shop That Is Not There",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is one of 404', function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/stores/000000000000000000000000/copy",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stores",
+                "000000000000000000000000",
+                "copy"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Open A Copy (choose the file under Body)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is one of 201, 400, 409', function () { pm.expect(pm.response.code).to.be.oneOf([201, 400, 409]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/gzip"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/stores/copies?name=Copy of a shop&slug=copy-of-a-shop&withLife=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "stores",
+                "copies"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Copy of a shop"
+                },
+                {
+                  "key": "slug",
+                  "value": "copy-of-a-shop"
+                },
+                {
+                  "key": "withLife",
+                  "value": "true"
+                }
+              ]
+            },
+            "body": {
+              "mode": "file",
+              "file": {}
+            }
+          },
+          "response": []
         }
       ]
     },

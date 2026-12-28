@@ -328,8 +328,10 @@ PATCH  /api/stores/:id                                            platform
 POST   /api/stores/:id/admins                                     platform
 PATCH  /api/stores/:id/admins/:adminId/reset-password             platform
 DELETE /api/stores/:id/admins/:adminId/second-step                platform
+GET    /api/stores/:id/copy                                       platform
 POST   /api/stores/:id/impersonate                                platform
 GET    /api/stores/audit-log                                      platform
+POST   /api/stores/copies                                         platform
 GET    /api/stores/kits                                           platform
 POST   /api/stores/open                                           platform
 GET    /api/stores/overview                                       platform

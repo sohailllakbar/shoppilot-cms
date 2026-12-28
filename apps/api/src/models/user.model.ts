@@ -6,7 +6,7 @@ export const userRoles = ["platform_admin", "super_admin", "store_admin", "custo
 
 export type UserRole = (typeof userRoles)[number];
 
-const staffRoles: UserRole[] = ["platform_admin", "super_admin", "store_admin"];
+export const staffRoles: UserRole[] = ["platform_admin", "super_admin", "store_admin"];
 
 /**
  * Per-store staff permission tier (see the "Staff Permission Tiers" spec).

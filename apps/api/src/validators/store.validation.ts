@@ -60,6 +60,16 @@ export const openShopSchema = z.object({
   })
 });
 
+/** The file itself is the body, so everything else stands in the address. */
+export const openCopySchema = z.object({
+  query: z.object({
+    name: createStoreSchema.shape.body.shape.name,
+    slug: newStoreSlugSchema,
+    /** Also the customers, orders and people, not only the shop itself. */
+    withLife: z.enum(["true", "false"]).default("true").transform((value) => value === "true")
+  })
+});
+
 export const listStoresSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
@@ -158,6 +168,7 @@ export const listAuditLogsSchema = z.object({
   })
 });
 
+export type OpenCopyInput = z.infer<typeof openCopySchema>["query"];
 export type CreateStoreInput = z.infer<typeof createStoreSchema>["body"];
 export type OpenShopInput = z.infer<typeof openShopSchema>["body"];
 export type ListStoresQuery = z.infer<typeof listStoresSchema>["query"];
