@@ -90,7 +90,7 @@ const css = (p: Required<Pick<PromoBannerProps, "layout" | "sectionWidth" | "hei
     `.pb__btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 28px;${buttonLook};line-height:1.3;text-decoration:none;border:1px solid transparent;transition:background .2s,color .2s,transform .2s}` +
     ".pb__btn:focus-visible,.pb__cover:focus-visible{outline:3px solid currentColor;outline-offset:3px}" +
     ".pb__btn--min{min-height:44px;padding:12px 2px;border-radius:0;border-width:0 0 1px;border-color:currentColor}" +
-    ".pb__cover{position:absolute;inset:0;z-index:2}" +
+    ".pb__cover{position:absolute;inset:0;z-index:2}.pb__whole{position:relative;overflow:hidden}.pb__whole img{display:block;width:100%;height:auto}" +
     `.pb__panel{display:grid;overflow:hidden;background:${softColour}}` +
     ".pb__panel-text{display:flex;align-items:center;padding:28px 24px;min-height:260px}" +
     ".pb__panel-pic{position:relative;min-height:260px;background:#e2e8f0;order:-1;aspect-ratio:4/3}" +
@@ -118,7 +118,7 @@ const css = (p: Required<Pick<PromoBannerProps, "layout" | "sectionWidth" | "hei
 
 export function PromoBanner(props: PromoBannerProps) {
   const {
-    layout = "overlay",
+    layout: wantedLayout = "overlay",
     imageOnly = false,
     sectionWidth = "full",
     height = "standard",
@@ -142,6 +142,8 @@ export function PromoBanner(props: PromoBannerProps) {
     renderLink = defaultRenderLink,
     scopeKey = "main"
   } = props;
+  // Whatever layout was saved with it: a picture with its own words is shown whole, and nothing is drawn over it.
+  const layout = imageOnly ? "overlay" : wantedLayout;
   const scope = safeScope(scopeKey);
   const editor = previewDevice !== undefined;
   const stylesheet = useMemo(() => css({ layout, sectionWidth, height, textPosition, overlay, textColor, focalPoint }, scope).replace(/<\/(style)/gi, "<\\/$1"), [layout, sectionWidth, height, textPosition, overlay, textColor, focalPoint, scope]);
@@ -196,7 +198,9 @@ export function PromoBanner(props: PromoBannerProps) {
   );
 
   let body: ReactNode;
-  if (layout === "split") {
+  if (imageOnly) {
+    body = <div className="pb__whole">{primaryLink ? link(primaryLink, "pb__cover", null, alt) : null}{pic("")}</div>;
+  } else if (layout === "split") {
     body = (
       <div className="pb__panel">
         <div className="pb__panel-text">{text}</div>
@@ -208,13 +212,7 @@ export function PromoBanner(props: PromoBannerProps) {
       <div className="pb__box">
         {!minimal && image ? pic("pb__pic") : null}
         {!minimal && overlay !== "none" ? <div className="pb__shade" aria-hidden="true" /> : null}
-        {imageOnly ? (
-          primaryLink ? (
-            link(primaryLink, "pb__cover", null, headline || "Open promotional banner")
-          ) : null
-        ) : (
-          <div className="pb__content">{text}</div>
-        )}
+        <div className="pb__content">{text}</div>
       </div>
     );
   }

@@ -1,71 +1,35 @@
-export type CustomerStats = {
-  totalOrders: number;
-  totalSpent: number;
-  averageOrderValue: number;
-  lastOrderAt: string | null;
-  totalInvoices: number;
-  paidInvoices: number;
-  totalPaid: number;
-  totalDue: number;
-  totalReturns: number;
-  totalRefunded: number;
-  totalReviews: number;
-  totalContactMessages: number;
-  wishlistItems: number;
-  cartItems: number;
-  cartSubtotal: number;
-  newsletter: {
-    status: string;
-    acceptsMarketing: boolean;
-    subscribedAt: string | null;
-    unsubscribedAt: string | null;
-  } | null;
-};
+import type { Order } from "../orders/types";
+import type { ReturnRequest } from "../returns/types";
 
+/** Somebody who bought here, or has an account. */
 export type Customer = {
-  id: string;
-  name: string;
   email: string;
-  role: string;
-  isActive: boolean;
-  status: "active" | "blocked";
-  lastLoginAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-  profile: {
-    id?: string;
-    phone: string;
-    tags: string[];
-    internalNotes: string;
-    lastContactedAt: string | null;
-  };
-  stats: CustomerStats;
+  name: string;
+  phone: string;
+  tags: string[];
+  hasAccount: boolean;
+  isBlocked: boolean;
+  joinedAt: string | null;
+  lastOrderAt: string | null;
+  /** Without cancelled ones. */
+  orders: number;
+  /** Not delivered yet. */
+  open: number;
+  cancelled: number;
+  /** Delivered, and not given back. */
+  spent: number;
 };
 
 export type CustomerListResponse = {
   customers: Customer[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
+  counts: { all: number; again: number; none: number };
+  pagination: { page: number; totalPages: number; total: number };
 };
 
-export type CustomerSummaryResponse = {
-  summary: {
-    totalCustomers: number;
-    activeCustomers: number;
-    inactiveCustomers: number;
-    blockedCustomers: number;
-    newsletterSubscribers: number;
-    totalOrders: number;
-    totalRevenue: number;
-    totalReturnRequests: number;
-    totalRefunded: number;
-  };
-};
-
-export type CustomerDetailResponse = {
-  customer: Customer;
+export type CustomerResponse = {
+  customer: Customer & { notes: string };
+  orders: Order[];
+  returns: Array<Pick<ReturnRequest, "_id" | "requestNumber" | "requestType" | "requestStatus" | "refundStatus" | "returnStatus" | "approvedRefundAmount" | "createdAt">>;
+  reviews: Array<{ _id: string; rating: number; title?: string; comment?: string; status: string; createdAt: string }>;
+  messages: Array<{ _id: string; subject: string; message: string; status: string; createdAt: string }>;
 };

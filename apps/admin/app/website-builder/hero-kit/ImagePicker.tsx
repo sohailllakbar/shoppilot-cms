@@ -3,6 +3,7 @@
 import type { HeroImage } from "@shoppilot/shared";
 import { ImagePlus, Images, Loader2, Replace, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { getApiErrorMessage } from "../../lib/api";
 import { preparePhoto } from "../../lib/photoFile";
 import { Notice, buttonClass } from "./controls";
 import { fetchSiteImages, measureImage, uploadHeroImage, type SiteImage } from "./upload";
@@ -49,7 +50,7 @@ export function ImagePicker({ label, value, onChange, onBusyChange, helper, reco
       const uploaded = await uploadHeroImage(await preparePhoto(file), setProgress);
       onChange(uploaded);
     } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "The upload failed. Try again.");
+      setError(getApiErrorMessage(uploadError, "The upload failed. Try again."));
     } finally {
       setProgress(null);
     }
@@ -63,7 +64,7 @@ export function ImagePicker({ label, value, onChange, onBusyChange, helper, reco
       onChange({ url: image.url, ...size });
       setLibraryOpen(false);
     } catch (measureError) {
-      setError(measureError instanceof Error ? measureError.message : "That image couldn't be loaded.");
+      setError(getApiErrorMessage(measureError, "That image couldn't be loaded."));
     } finally {
       setProgress(null);
     }
@@ -96,7 +97,7 @@ export function ImagePicker({ label, value, onChange, onBusyChange, helper, reco
             // eslint-disable-next-line @next/next/no-img-element
             <img src={value.url} alt="" className="h-full w-full object-cover" />
           ) : (
-            <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-zinc-600">
+            <span className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-zinc-500">
               <ImagePlus className="h-4 w-4" />
               <span className="text-[10px]">{fallbackName ? `Uses ${fallbackName}` : "No photo"}</span>
             </span>
@@ -198,14 +199,14 @@ export function SiteImageLibrary({ onClose, onPick }: { onClose: () => void; onP
         aria-modal="true"
         aria-label="Choose a photo already on your site"
         tabIndex={-1}
-        className="flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-lg border border-zinc-700 bg-zinc-950 shadow-2xl outline-none"
+        className="flex max-h-[80vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-950 shadow-xl shadow-black/20 outline-none"
       >
         <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">Photos already on your site</h2>
+            <h2 className="text-sm font-semibold text-strong">Photos already on your site</h2>
             <p className="text-[11px] text-zinc-500">Products, collections and banners. Choose one to use it again.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
+          <button type="button" onClick={onClose} aria-label="Close" className="rounded p-1 text-zinc-400 hover:bg-zinc-800 hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
             <X className="h-4 w-4" />
           </button>
         </div>

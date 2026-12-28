@@ -2,8 +2,8 @@
 
 import type { StoreType } from "@shoppilot/shared";
 import { useState, type ReactNode } from "react";
+import { ChosenProducts } from "../components/ChosenProducts";
 import { PhotosField } from "../components/PhotosField";
-import { ProductPhoto, ProductPicker } from "../components/ProductPicker";
 import { Area, Input, RowButton, Toggle } from "../components/simpleForm";
 import { maxPhotoRows, maxTogether, type ProductForm } from "./productData";
 
@@ -16,7 +16,6 @@ const emptyText = { label: "", hint: "", maxLength: "20", isRequired: false };
 /** Parts of the page that help some products a lot and most products not at all. Closed until the owner wants one. */
 export function ExtrasSection({ type, form, onChange }: { type: StoreType; form: Form; onChange: (patch: Partial<Form>) => void }) {
   const [opened, setOpened] = useState<Part[]>([]);
-  const [isPicking, setIsPicking] = useState(false);
   const parts: Array<{ id: Part; name: string; text: string; isUsed: boolean; empty: Partial<Form>; start?: Partial<Form>; body: ReactNode }> = [
     {
       id: "goesWith",
@@ -24,28 +23,7 @@ export function ExtrasSection({ type, form, onChange }: { type: StoreType; form:
       text: `They stand below the buy button, under the title "${type.togetherTitle}".`,
       isUsed: form.goesWith.length > 0,
       empty: { goesWith: [] },
-      body: (
-        <>
-          {form.goesWith.length ? (
-            <ul className="space-y-2">
-              {form.goesWith.map((product) => (
-                <li key={product._id} className="flex items-center gap-3 rounded-xl border border-zinc-800 p-2 pr-3">
-                  <ProductPhoto product={product} />
-                  <span className="min-w-0 flex-1 break-words text-sm font-semibold text-white">{product.name}{product.isActive ? null : <span className="block font-normal text-amber-300">Hidden in your store, so shoppers do not see it here</span>}</span>
-                  <RowButton danger onClick={() => onChange({ goesWith: form.goesWith.filter((item) => item !== product) })}>Remove</RowButton>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          {form.goesWith.length >= maxTogether ? (
-            <p className="text-sm text-zinc-400">This is the most that fits. Remove one to add another.</p>
-          ) : form.goesWith.length && !isPicking ? (
-            <RowButton onClick={() => setIsPicking(true)}>Add another product</RowButton>
-          ) : (
-            <ProductPicker label="Choose products" chosenIds={form.goesWith.map(({ _id }) => _id)} onPick={({ _id, name, images, isActive }) => { setIsPicking(true); onChange({ goesWith: [...form.goesWith, { _id, name, images, isActive }] }); }} />
-          )}
-        </>
-      )
+      body: <ChosenProducts label="Choose products" max={maxTogether} value={form.goesWith} onChange={(goesWith) => onChange({ goesWith })} />
     },
     {
       id: "personalText",
@@ -118,7 +96,7 @@ export function ExtrasSection({ type, form, onChange }: { type: StoreType; form:
         <div key={part.id} role="group" aria-label={part.name} className="space-y-5 border-b border-zinc-800 pb-6 last:border-0 last:pb-0">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <h3 className="text-base font-semibold text-white">{part.name}</h3>
+              <h3 className="text-base font-semibold text-strong">{part.name}</h3>
               <p className="mt-1 text-sm leading-6 text-zinc-400">{part.text}</p>
             </div>
             <RowButton
@@ -144,7 +122,7 @@ export function ExtrasSection({ type, form, onChange }: { type: StoreType; form:
                 setOpened((current) => [...current, part.id]);
                 if (part.start) onChange(part.start);
               }}
-              className="min-h-11 rounded-full border border-zinc-700 px-4 text-left text-sm text-zinc-300 transition hover:border-emerald-500 hover:text-white"
+              className="min-h-11 rounded-full border border-zinc-700 px-4 text-left text-sm text-zinc-300 transition hover:border-emerald-500 hover:text-strong"
             >
               + {part.name}
             </button>

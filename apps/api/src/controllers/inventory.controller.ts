@@ -15,13 +15,15 @@ import {
   updateInventory,
   updateInventoryStatus
 } from "../services/inventory.service.js";
+import { listStockChanges, listStockShelf, setStock } from "../services/stockShelf.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
 import type {
   DeleteInventoryQuery,
   InventoryHistoryQuery,
   ListInventoryQuery,
-  ListLowStockInventoryQuery
+  ListLowStockInventoryQuery,
+  ListStockShelfQuery
 } from "../validations/inventory.validation.js";
 
 const readAuthUserId = (req: Request) => {
@@ -30,6 +32,30 @@ const readAuthUserId = (req: Request) => {
 };
 
 const readId = (req: Request) => req.params.id ?? "";
+
+export const listStockShelfController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Stock fetched successfully", await listStockShelf(req.query as unknown as ListStockShelfQuery));
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const setStockController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Stock saved", await setStock(req.body, readAuthUserId(req)));
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const listStockChangesController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Stock changes fetched successfully", await listStockChanges(req.params.productId ?? ""));
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const createInventoryController: RequestHandler = async (req, res, next) => {
   try {

@@ -4,13 +4,13 @@ import type { ReactNode } from "react";
 
 export function RowButton({ children, onClick, disabled = false, danger = false }: { children: ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${danger ? "border-red-900/70 text-red-400 hover:border-red-600 hover:text-white" : "border-zinc-700 text-zinc-200 hover:border-zinc-500 hover:bg-zinc-900"}`}>
+    <button type="button" disabled={disabled} onClick={onClick} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${danger ? "border-red-900/70 text-red-400 hover:border-red-600 hover:text-strong" : "border-zinc-700 text-zinc-200 hover:border-zinc-500 hover:bg-zinc-900"}`}>
       {children}
     </button>
   );
 }
 
-const controlClass = "w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm";
+const controlClass = "w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm";
 
 type InputProps = { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string; numeric?: boolean; type?: "text" | "password" | "email"; autoComplete?: string; /** What is wrong with the answer. It takes the place of the hint. */ problem?: string; onBlur?: () => void };
 
@@ -24,22 +24,23 @@ export function Input({ label, hint, value, onChange, placeholder, numeric = fal
   );
 }
 
-export function Area({ label, hint, value, onChange, placeholder }: { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string }) {
+export function Area({ label, hint, value, onChange, placeholder, rows = 3 }: { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string; rows?: number }) {
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <textarea value={value} placeholder={placeholder} rows={3} onChange={(event) => onChange(event.target.value)} className={`py-3 leading-6 ${controlClass}`} />
+      <textarea value={value} placeholder={placeholder} rows={rows} onChange={(event) => onChange(event.target.value)} className={`py-3 leading-6 ${controlClass}`} />
       {hint ? <span className="mt-1.5 block text-sm leading-6 text-zinc-400">{hint}</span> : null}
     </label>
   );
 }
 
-export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
+/** `name` says more than the label, for people who listen to the page: which of the many switches this is. */
+export function Toggle({ label, name, checked, onChange }: { label: string; name?: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-zinc-200">
       <span>{label}</span>
       <span className="relative">
-        <input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} className="peer sr-only" />
+        <input type="checkbox" role="switch" aria-label={name} checked={checked} onChange={(event) => onChange(event.target.checked)} className="peer sr-only" />
         <span className={`block h-7 w-12 rounded-full p-0.5 transition peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-zinc-950 ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}>
           <span className={`block h-6 w-6 rounded-full bg-white transition ${checked ? "translate-x-5" : ""}`} />
         </span>
@@ -65,7 +66,7 @@ export function DateInput({ label, value, min, onChange }: { label: string; valu
   return (
     <label className="block min-w-0">
       <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <input type="date" value={value} min={min || undefined} onChange={(event) => onChange(event.target.value)} className={`h-12 [color-scheme:dark] ${controlClass}`} />
+      <input type="date" value={value} min={min || undefined} onChange={(event) => onChange(event.target.value)} className={`h-12 ${controlClass}`} />
     </label>
   );
 }

@@ -2,6 +2,7 @@
 
 import { ArrowLeft, ArrowRight, ImagePlus, Images, Loader2, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { getApiErrorMessage } from "../lib/api";
 import { preparePhoto } from "../lib/photoFile";
 import { SiteImageLibrary } from "../website-builder/hero-kit/ImagePicker";
 import { uploadHeroImage } from "../website-builder/hero-kit/upload";
@@ -9,7 +10,7 @@ import { uploadHeroImage } from "../website-builder/hero-kit/upload";
 type Upload = { id: string; name: string; preview: string; percent: number };
 
 const buttonClass = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900 disabled:cursor-not-allowed disabled:opacity-40";
-const iconClass = "grid h-11 flex-1 place-items-center text-zinc-300 transition hover:bg-zinc-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-30";
+const iconClass = "grid h-11 flex-1 place-items-center text-zinc-300 transition hover:bg-zinc-800 hover:text-strong disabled:cursor-not-allowed disabled:opacity-30";
 
 const isWebAddress = (value: string) => {
   try {
@@ -64,7 +65,7 @@ export function PhotosField({ label, hint, value, onChange, single = false, look
           const { url } = await uploadHeroImage(await preparePhoto(file), (percent) => setUploads((current) => current.map((item, at) => (at === index ? { ...item, percent } : item))));
           urls[index] = url;
         } catch (cause) {
-          failed.push(`${file.name}: ${cause instanceof Error ? cause.message : "The upload failed. Please try again."}`);
+          failed.push(`${file.name}: ${getApiErrorMessage(cause, "The upload failed. Please try again.")}`);
         }
       }
     };
@@ -147,7 +148,7 @@ export function PhotosField({ label, hint, value, onChange, single = false, look
               <li key={item.id} className={`relative ${shape} overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={item.preview} alt="" style={background} className={`h-full w-full opacity-40 ${fit}`} />
-                <span className="absolute inset-0 grid place-items-center text-sm font-semibold text-white">{item.percent >= 100 ? <Loader2 className="h-6 w-6 animate-spin" /> : `${item.percent}%`}</span>
+                <span className="absolute inset-0 grid place-items-center text-sm font-semibold text-strong">{item.percent >= 100 ? <Loader2 className="h-6 w-6 animate-spin" /> : `${item.percent}%`}</span>
               </li>
             ))}
           </ul>
@@ -171,7 +172,7 @@ export function PhotosField({ label, hint, value, onChange, single = false, look
             <ImagePlus className="h-4 w-4" /> {isBusy ? "Uploading…" : single ? (value.length ? "Change photo" : "Add photo") : "Add photos"}
           </button>
           <button type="button" disabled={isBusy} onClick={() => setIsLibraryOpen(true)} className={buttonClass}><Images className="h-4 w-4" /> Photos in your store</button>
-          {link === null ? <button type="button" disabled={isBusy} onClick={() => setLink("")} className="min-h-11 px-2 text-sm text-zinc-400 underline underline-offset-4 hover:text-white">Use a link</button> : null}
+          {link === null ? <button type="button" disabled={isBusy} onClick={() => setLink("")} className="min-h-11 px-2 text-sm text-zinc-400 underline underline-offset-4 hover:text-strong">Use a link</button> : null}
         </div>
 
         {link !== null ? (
@@ -188,7 +189,7 @@ export function PhotosField({ label, hint, value, onChange, single = false, look
                 event.preventDefault(); // Enter would save the whole form.
                 addLink();
               }}
-              className="h-11 min-w-0 flex-1 basis-48 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none focus:border-emerald-500 sm:text-sm"
+              className="h-11 min-w-0 flex-1 basis-48 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none focus:border-emerald-500 sm:text-sm"
             />
             <button type="button" onClick={addLink} className={buttonClass}>Add</button>
             <button type="button" onClick={() => setLink(null)} className={buttonClass}>Cancel</button>

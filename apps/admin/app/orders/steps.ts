@@ -1,0 +1,45 @@
+import type { Order, OrderStatus } from "./types";
+
+export const orderNumber = (order: Pick<Order, "_id">) => `ORD-${order._id.slice(-6).toUpperCase()}`;
+
+/** The words for where an order is. They say what is left to do, not what a computer calls it. */
+export const statusName: Record<OrderStatus, string> = { pending: "New", confirmed: "To pack", processing: "To send", shipped: "On its way", delivered: "Delivered", cancelled: "Cancelled" };
+export const statusTone: Record<OrderStatus, string> = { pending: "text-amber-300", confirmed: "text-sky-300", processing: "text-sky-300", shipped: "text-violet-300", delivered: "text-emerald-300", cancelled: "text-zinc-400" };
+/** The road of an order. A cancelled one has left it. */
+export const road: OrderStatus[] = ["pending", "confirmed", "processing", "shipped", "delivered"];
+
+export type NextStep = { to: OrderStatus | "paid"; button: string; done: string };
+
+const steps: Partial<Record<OrderStatus, NextStep>> = {
+  pending: { to: "confirmed", button: "Confirm", done: "Confirmed" },
+  confirmed: { to: "processing", button: "Packed", done: "Packed" },
+  processing: { to: "shipped", button: "Sent", done: "Sent" },
+  shipped: { to: "delivered", button: "Delivered", done: "Delivered" }
+};
+
+export const isMoneyMissing = (order: Pick<Order, "status" | "paymentStatus">) => order.status !== "cancelled" && (order.paymentStatus === "unpaid" || order.paymentStatus === "failed");
+
+/** The one thing to do now, or null when nothing is left. */
+export const nextStep = (order: Pick<Order, "status" | "paymentStatus">): NextStep | null => steps[order.status] ?? (order.status === "delivered" && isMoneyMissing(order) ? { to: "paid", button: "Money received", done: "Paid" } : null);
+
+/** Is the money there? For cash on delivery that is no question before the parcel has arrived. */
+export const paymentText = (order: Pick<Order, "status" | "paymentStatus" | "paymentMethod">): { text: string; tone: string } => {
+  if (order.paymentStatus === "paid") return { text: "Paid", tone: "text-emerald-300" };
+  if (order.paymentStatus === "refunded") return { text: "Money given back", tone: "text-zinc-400" };
+  if (order.status === "cancelled") return { text: "Not paid", tone: "text-zinc-400" };
+  if (order.paymentStatus === "failed") return { text: "Payment failed", tone: "text-red-300" };
+  if (order.paymentMethod === "cash_on_delivery") return order.status === "delivered" ? { text: "Cash not received yet", tone: "text-amber-300" } : { text: "Cash on delivery", tone: "text-zinc-400" };
+  return { text: "Not paid yet", tone: "text-amber-300" };
+};
+
+/** "Today, 14:30", "Yesterday, 09:05" or "12 Dec, 18:20". */
+export const when = (value: string, now = new Date()) => {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(date);
+  const dayOf = (each: Date) => new Date(each.getFullYear(), each.getMonth(), each.getDate()).getTime();
+  const days = Math.round((dayOf(now) - dayOf(date)) / 86_400_000);
+  if (days === 0) return `Today, ${time}`;
+  if (days === 1) return `Yesterday, ${time}`;
+  return `${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) }).format(date)}, ${time}`;
+};

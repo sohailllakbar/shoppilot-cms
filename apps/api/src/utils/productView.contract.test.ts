@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { galleryStrips, isChoiceUnavailable, normalizeProductOptions, productView, selectOption, shownSections } from "../../../../packages/shared/src";
+import { galleryStrips, isChoiceUnavailable, normalizeProductOptions, productPromises, productView, selectOption, shownSections } from "../../../../packages/shared/src";
 import { previewNotes } from "../../../admin/app/website-builder/pages/product-detail/previewNotes";
-import { defaultForm } from "../../../admin/app/website-builder/pages/product-detail/productPageForm";
+import { changesIn, defaultForm, readingStyle, toForm, withReadingStyle } from "../../../admin/app/website-builder/pages/product-detail/productPageForm";
 import { defaultSettings } from "../services/settings.service.js";
 import { bestForPreview, exampleProduct } from "../../../admin/app/website-builder/pages/product-detail/usePreviewProduct";
 
@@ -85,6 +85,38 @@ describe("the information sections", () => {
     const ids = (sections: ReturnType<typeof on>[]) => shownSections(sections).map((section) => section.id);
     expect(ids([on("description"), on("specifications"), on("dynamicAttributes")])).toEqual(["description", "specifications"]);
     expect(ids([on("specifications", false), on("dynamicAttributes")])).toEqual(["dynamicAttributes"]);
+  });
+});
+
+describe("the promises near the button", () => {
+  it("does not call the help for choosing \"Care instructions\", as older stores saved it", () => {
+    const saved = [{ id: "support" as const, title: "Care instructions", text: "Follow the product label and handle delicate materials with care." }];
+    const help = productPromises(saved, { productPageCareInfoTitle: "Care instructions" }).find(({ id }) => id === "support");
+    expect(help).toMatchObject({ title: "Product support", text: "Need help choosing? Contact support before ordering." });
+    expect(productPromises([{ id: "support", title: "Talk to us" }]).find(({ id }) => id === "support")?.title).toBe("Talk to us");
+  });
+
+  it("keeps the owner's order and what they switched off", () => {
+    const promises = productPromises([{ id: "payment", order: -1 }, { id: "delivery", order: 9, enabled: false }]);
+    expect(promises[0]?.id).toBe("payment");
+    expect(promises.at(-1)).toMatchObject({ id: "delivery", enabled: false });
+  });
+});
+
+describe("the form of the product page editor", () => {
+  const settings = defaultSettings as unknown as Parameters<typeof toForm>[0];
+
+  it("sends only what the owner changed", () => {
+    expect(changesIn(toForm(settings), settings)).toEqual({});
+    expect(changesIn({ ...toForm(settings), productPagePrimaryCtaLabel: "Add to cart" }, settings)).toEqual({ productPagePrimaryCtaLabel: "Add to cart" });
+  });
+
+  it("goes back to parts that open with a tap", () => {
+    const sections = defaultForm.productPageInfoSections;
+    expect(readingStyle(sections)).toBe("tap");
+    expect(readingStyle(withReadingStyle(sections, "open"))).toBe("open");
+    expect(readingStyle(withReadingStyle(sections, "cards"))).toBe("cards");
+    expect(withReadingStyle(withReadingStyle(sections, "cards"), "tap").map(({ displayMode }) => displayMode)).toEqual(sections.map(({ displayMode }) => displayMode));
   });
 });
 

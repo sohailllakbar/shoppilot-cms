@@ -5,8 +5,6 @@ import { ProductCard } from "./ProductCard";
 type ProductRowCarouselProps = {
   products: Product[];
   currency: string;
-  animationSpeed?: "slow" | "normal" | "fast";
-  carouselDirection?: "left" | "right";
   mobileColumns?: "1" | "2";
   desktopColumns?: "3" | "4" | "5";
   carouselRows?: "1" | "2" | "3";
@@ -164,7 +162,7 @@ export function ProductRowCarousel({
                   showCategory={!isEditorial}
                   showQuickAdd={showQuickAdd}
                   showWishlist={showWishlist}
-                  showStock={!isEditorial && showStock}
+                  showStock={showStock}
                 />
               </div>
             ))}

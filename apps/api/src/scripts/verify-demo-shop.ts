@@ -9,7 +9,7 @@ import { tenantContextStorage } from "../context/tenant-context.js";
 import { CategoryModel } from "../models/category.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
-import { getOnboardingStatus } from "../services/analytics.service.js";
+import { getAnalyticsKpis, getAnalyticsTrend, getOnboardingStatus } from "../services/analytics.service.js";
 import { getPublicHeroSection } from "../services/heroSection.service.js";
 import { getOrderSummary } from "../services/order.service.js";
 import { listSales } from "../services/sale.service.js";
@@ -66,6 +66,9 @@ const run = async () => {
         check(!saleRow || saleRow.linkedProducts.length === kit.demo.sale.collection.products.length, `${type}: the sale row shows what is cheaper, and nothing else`);
         check(home.sections.length === kit.home.length, `${type}: its home page has all parts`);
         check(orders.totalOrders === shop.orders && orders.deliveredRevenue > 10000, `${type}: its orders are counted, and there is money in the dashboard`);
+        const [numbers, chart] = await Promise.all([getAnalyticsKpis({ range: "last_30_days" }), getAnalyticsTrend({ range: "last_30_days" })]);
+        const drawn = (key: "orders" | "revenue") => Math.round(chart.points.reduce((total, point) => total + point[key], 0));
+        check(numbers.metrics.orders.current > 0 && drawn("orders") === numbers.metrics.orders.current && Math.abs(drawn("revenue") - numbers.metrics.revenue.current) < 2, `${type}: the chart shows the same orders and sales as the numbers above it`);
         check(setup.steps.filter((step) => ["true-offers", "delivery-promise"].includes(step.id)).every((step) => step.done), `${type}: its messages promise only what is true`);
       });
       check(await removeDemoShop(slug), `${type}: it can be removed`);

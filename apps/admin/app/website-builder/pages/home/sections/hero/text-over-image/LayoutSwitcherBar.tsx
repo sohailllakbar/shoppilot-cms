@@ -26,7 +26,7 @@ export function LayoutSwitcherBar<T extends string>({ options, value, live, onCh
           >
             <Icon className={`h-5 w-5 shrink-0 ${selected ? "text-emerald-400" : "text-zinc-400"}`} />
             <span className="min-w-0">
-              <span className="block text-sm font-semibold text-white">{title}</span>
+              <span className="block text-sm font-semibold text-strong">{title}</span>
               <span className="hidden text-xs leading-5 text-zinc-400 sm:block">{text}</span>
               {option === live ? <span className="block text-xs font-semibold leading-5 text-emerald-400">In your store now</span> : null}
             </span>

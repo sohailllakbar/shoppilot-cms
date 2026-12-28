@@ -81,6 +81,7 @@ export type StoreOverviewResponse = {
     orderSummary: OrderSummary;
     productCount: number;
     customerCount: number;
+    currencySymbol: string;
   };
   admins: StoreOverviewAdmin[];
   planUsage: PlanUsage;
@@ -97,6 +98,7 @@ export type TopStore = {
   name: string;
   slug: string;
   revenue: number;
+  currencySymbol: string;
   orders: number;
 };
 
@@ -108,6 +110,8 @@ export type PlatformOverviewResponse = {
   orderSummary: OrderSummary;
   productCount: number;
   customerCount: number;
+  /** One amount for each currency. */
+  sales: Array<{ currency: string; symbol: string; revenue: number; orders: number }>;
   topStores: TopStore[];
 };
 

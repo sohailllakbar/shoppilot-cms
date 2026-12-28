@@ -95,17 +95,9 @@ PATCH  /api/coupons/:id                                           manager owner
 GET    /api/coupons/:id                                           viewer manager owner
 POST   /api/coupons/validate                                      everybody
 GET    /api/customers                                             viewer manager owner
-PATCH  /api/customers/:id                                         manager owner
-GET    /api/customers/:id                                         viewer manager owner
-GET    /api/customers/:id/activity                                viewer manager owner
-GET    /api/customers/:id/invoices                                viewer manager owner
-GET    /api/customers/:id/orders                                  viewer manager owner
-GET    /api/customers/:id/returns                                 viewer manager owner
-GET    /api/customers/:id/reviews                                 viewer manager owner
-PATCH  /api/customers/:id/status                                  manager owner
+PATCH  /api/customers/email/:email                                manager owner
 GET    /api/customers/email/:email                                viewer manager owner
 GET    /api/customers/me                                          customer
-GET    /api/customers/summary                                     viewer manager owner
 GET    /api/faqs                                                  everybody
 POST   /api/faqs                                                  manager owner
 DELETE /api/faqs/:id                                              manager owner
@@ -127,6 +119,9 @@ PATCH  /api/inventory/:id/status                                  manager owner
 GET    /api/inventory/low-stock                                   viewer manager owner
 GET    /api/inventory/out-of-stock                                viewer manager owner
 GET    /api/inventory/product/:productId                          viewer manager owner
+PATCH  /api/inventory/shelf                                       manager owner
+GET    /api/inventory/shelf                                       viewer manager owner
+GET    /api/inventory/shelf/:productId/changes                    viewer manager owner
 POST   /api/invoices                                              manager owner
 GET    /api/invoices                                              viewer staff manager owner
 DELETE /api/invoices/:id                                          manager owner
@@ -148,6 +143,7 @@ GET    /api/navigation/:id                                        viewer staff m
 PATCH  /api/navigation/:id/status                                 manager owner
 GET    /api/navigation/active                                     everybody
 POST   /api/newsletter/subscribe                                  everybody
+POST   /api/newsletter/subscribers                                manager owner
 GET    /api/newsletter/subscribers                                viewer manager owner
 DELETE /api/newsletter/subscribers/:id                            manager owner
 PATCH  /api/newsletter/subscribers/:id                            manager owner
@@ -220,6 +216,8 @@ GET    /api/products/:id                                          viewer staff m
 POST   /api/products/ai/copy                                      manager owner
 GET    /api/products/filters                                      everybody
 DELETE /api/products/samples                                      manager owner
+DELETE /api/products/several                                      manager owner
+PATCH  /api/products/several                                      manager owner
 GET    /api/products/slug/:slug                                   everybody
 POST   /api/returns                                               manager owner
 GET    /api/returns                                               viewer staff manager owner

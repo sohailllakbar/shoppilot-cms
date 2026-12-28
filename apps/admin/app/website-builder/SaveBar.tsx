@@ -84,14 +84,14 @@ export function SaveBar({ step, steps, onStep, onSave, isLoaded, isDirty, isNew,
           : [`Step ${step + 1} of ${steps}`, isNew ? "" : "Everything is saved."];
 
   return (
-    <section ref={barRef} aria-label="Save" className={`sticky bottom-3 z-20 flex flex-col gap-2 rounded-3xl border p-3 shadow-[0_-16px_40px_rgba(0,0,0,0.28)] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:p-4 ${error ? "border-red-500/60" : isDirty ? "border-amber-500/50" : "border-zinc-700"} bg-zinc-950`}>
+    <section ref={barRef} aria-label="Save" className={`sticky bottom-3 z-20 flex flex-col gap-2 rounded-3xl border p-3 shadow-[0_-12px_32px_rgba(0,0,0,0.14)] sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:p-4 ${error ? "border-red-500/60" : isDirty ? "border-amber-500/50" : "border-zinc-700"} bg-zinc-950`}>
       {words ? <div className="sm:w-full"><OfferWarning content={words} className="rounded-xl border px-3 py-2 text-xs leading-5" /></div> : null}
       <div className="flex min-w-0 items-center justify-between gap-3 px-1 sm:block sm:flex-[1_1_10rem] sm:px-0">
         <div role="status" className="min-w-0">
-          <p className={`text-sm font-semibold ${error ? "text-red-300" : isDirty ? "text-amber-200" : "text-white"}`}>{title}</p>
+          <p className={`text-sm font-semibold ${error ? "text-red-300" : isDirty ? "text-amber-200" : "text-strong"}`}>{title}</p>
           {text ? <p className="mt-0.5 hidden text-xs leading-5 text-zinc-400 sm:block">{text}</p> : null}
         </div>
-        {isDirty ? <button type="button" disabled={isSaving} onClick={onDiscard} className="shrink-0 py-1 text-xs font-semibold text-zinc-400 underline underline-offset-4 hover:text-white">Remove changes</button> : null}
+        {isDirty ? <button type="button" disabled={isSaving} onClick={onDiscard} className="shrink-0 py-1 text-xs font-semibold text-zinc-400 underline underline-offset-4 hover:text-strong">Remove changes</button> : null}
       </div>
 
       <div className="flex gap-2 sm:ml-auto">

@@ -32,7 +32,9 @@ const getTimeZoneOffsetMs = (instant: Date, timeZone: string): number => {
   // the real UTC instant it corresponds to, gives that zone's current offset.
   const wallClockAsUtc = Date.UTC(read("year"), read("month") - 1, read("day"), read("hour"), read("minute"), read("second"));
 
-  return wallClockAsUtc - instant.getTime();
+  // The wall clock has no milliseconds. Left in, they would move "midnight" to 00:00:00.345, and the
+  // days of the database (which start at .000) would never match.
+  return wallClockAsUtc - Math.floor(instant.getTime() / 1000) * 1000;
 };
 
 /** Midnight, in `timeZone`, on the day containing `instant` — returned as a real UTC Date. */

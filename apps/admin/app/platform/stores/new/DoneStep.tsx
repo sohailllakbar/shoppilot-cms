@@ -42,13 +42,13 @@ export function DoneStep({ opened: { store, owner }, wish, onAgain }: { opened: 
       <div className="min-w-0 space-y-6">
         <SignInDetails name={wish.ownerName.trim()} email={owner.email} password={owner.password} emailed={owner.emailed} about={`your shop "${store.name}" is ready. Here is your sign-in.`} />
         <section aria-label="What comes next" className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 sm:p-5">
-          <h2 className="text-xl font-semibold text-white">What comes next</h2>
+          <h2 className="text-xl font-semibold text-strong">What comes next</h2>
           <ol className="mt-4 space-y-4">
             {(isShown ? next : [["Switch the shop on", "Nobody can open it yet. You find the switch on its page under Client stores."] as [string, string], ...next]).map(([title, text], index) => (
               <li key={title} className="flex gap-3">
-                <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-zinc-800 text-sm font-semibold text-white">{index + 1}</span>
+                <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-zinc-800 text-sm font-semibold text-strong">{index + 1}</span>
                 <span className="min-w-0">
-                  <span className="block font-semibold leading-7 text-white">{title}</span>
+                  <span className="block font-semibold leading-7 text-strong">{title}</span>
                   <span className="block text-sm leading-6 text-zinc-400">{text}</span>
                 </span>
               </li>

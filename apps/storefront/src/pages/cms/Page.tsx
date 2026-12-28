@@ -1,10 +1,9 @@
+import { isHtml, textBlocks, type TextBlock } from "@shoppilot/shared";
 import { Link, useLoaderData } from "react-router-dom";
 import { PageBanner } from "../../components/PageBanner";
 import { safeHtml } from "../../lib/safeHtml";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import type { CmsPage } from "./loader";
-
-const hasHtml = (content: string) => /<\/?[a-z][\s\S]*>/i.test(content);
 
 export default function CmsPageRoute() {
   const { page } = useLoaderData() as { page: CmsPage };
@@ -22,7 +21,7 @@ export default function CmsPageRoute() {
 }
 
 function CmsContent({ content }: { content: string }) {
-  if (hasHtml(content)) {
+  if (isHtml(content)) {
     return (
       <div
         className="cms-content overflow-x-auto break-words text-slate-700"
@@ -31,60 +30,17 @@ function CmsContent({ content }: { content: string }) {
     );
   }
 
-  const blocks = content
-    .split(/\n{2,}/)
-    .map((block) => block.trim())
-    .filter(Boolean);
   return (
     <div className="space-y-6 break-words text-slate-700">
-      {blocks.map((block, index) => (
-        <PlainTextBlock key={`${block.slice(0, 24)}-${index}`} block={block} />
-      ))}
+      {textBlocks(content).map((block, index) => <Block key={index} block={block} />)}
     </div>
   );
 }
 
-function PlainTextBlock({ block }: { block: string }) {
-  if (/^#{1,3}\s/.test(block)) {
-    const text = block.replace(/^#{1,3}\s/, "");
-    return (
-      <h2 className="heading pt-2 text-xl text-slate-950 sm:text-2xl">
-        {text}
-      </h2>
-    );
-  }
-
-  const lines = block
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean);
-  if (lines.every((line) => /^[-*]\s+/.test(line))) {
-    return (
-      <ul className="list-disc space-y-2.5 pl-5 text-base leading-8 marker:text-slate-400">
-        {lines.map((line) => (
-          <li key={line}>{line.replace(/^[-*]\s+/, "")}</li>
-        ))}
-      </ul>
-    );
-  }
-
-  if (lines.every((line) => /^\d+\.\s+/.test(line))) {
-    return (
-      <ol className="list-decimal space-y-2.5 pl-5 text-base leading-8 marker:text-slate-500">
-        {lines.map((line) => (
-          <li key={line}>{line.replace(/^\d+\.\s+/, "")}</li>
-        ))}
-      </ol>
-    );
-  }
-
-  if (block.startsWith(">")) {
-    return (
-      <blockquote className="border-l-2 border-brand-ink pl-5 text-lg leading-8 text-slate-800">
-        {block.replace(/^>\s?/, "")}
-      </blockquote>
-    );
-  }
-
-  return <p className="whitespace-pre-line text-base leading-8 text-slate-600">{block}</p>;
+function Block({ block }: { block: TextBlock }) {
+  if (block.kind === "heading") return <h2 className="heading pt-2 text-xl text-slate-950 sm:text-2xl">{block.text}</h2>;
+  if (block.kind === "list") return <ul className="list-disc space-y-2.5 pl-5 text-base leading-8 marker:text-slate-400">{block.lines.map((line, index) => <li key={index}>{line}</li>)}</ul>;
+  if (block.kind === "numbers") return <ol className="list-decimal space-y-2.5 pl-5 text-base leading-8 marker:text-slate-500">{block.lines.map((line, index) => <li key={index}>{line}</li>)}</ol>;
+  if (block.kind === "quote") return <blockquote className="whitespace-pre-line border-l-2 border-brand-ink pl-5 text-lg leading-8 text-slate-800">{block.text}</blockquote>;
+  return <p className="whitespace-pre-line text-base leading-8 text-slate-600">{block.text}</p>;
 }

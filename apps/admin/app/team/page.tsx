@@ -3,13 +3,16 @@
 import { useRef, useState, type FormEvent } from "react";
 import useSWR from "swr";
 import { AdminLayout } from "../components/AdminLayout";
+import { useAdminToast } from "../components/AdminToast";
 import { ask } from "../components/AskWindow";
 import { AuthGuard } from "../components/AuthGuard";
+import { LevelChoice } from "../components/LevelChoice";
+import { ListPage, Loading, PageHead, primaryButton, Problem } from "../components/listParts";
 import { SignInDetails } from "../components/SignInDetails";
 import { Input, RowButton } from "../components/simpleForm";
 import { ApiClientError, apiFetch, getApiErrorMessage } from "../lib/api";
 import { getStoredUser, getToken } from "../lib/auth";
-import { levelName, levels, type Level } from "../lib/levels";
+import { levelName, type Level } from "../lib/levels";
 import { useStoreSettings } from "../lib/useMoney";
 
 type Member = { id: string; name: string; email: string; staffTier: Level | null; isActive: boolean; lastLoginAt: string | null };
@@ -31,7 +34,7 @@ export default function TeamPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState("");
   const [changing, setChanging] = useState<{ id: string; level: Level } | null>(null);
-  const [message, setMessage] = useState("");
+  const toast = useAdminToast();
   const [error, setError] = useState("");
   const [signIn, setSignIn] = useState<SignIn | null>(null);
   const formRef = useRef<HTMLElement>(null);
@@ -43,7 +46,6 @@ export default function TeamPage() {
   const day = (value: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone }).format(new Date(value));
 
   const clear = () => {
-    setMessage("");
     setError("");
   };
 
@@ -93,7 +95,7 @@ export default function TeamPage() {
       await apiFetch(`/api/team/${member.id}`, { method: "PATCH", body: JSON.stringify(body) });
       // A password that is still on the screen no longer helps somebody who was switched off.
       if ("isActive" in body && !body.isActive && signIn?.member.id === member.id) setSignIn(null);
-      setMessage(done);
+      toast.success(done);
     });
 
   const saveLevel = async (member: Member, level: Level) => {
@@ -116,23 +118,16 @@ export default function TeamPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-          <header className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Your team</h1>
-              <p className="mt-3 max-w-3xl text-base leading-7 text-zinc-400">Give every helper their own sign-in, and choose what they may do. Never share your own password.</p>
-            </div>
-            {team.data && !isFull ? <button type="button" onClick={() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} className="min-h-12 w-full rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 sm:w-auto lg:hidden">Add a helper</button> : null}
-          </header>
+        <ListPage>
+          <PageHead title="Your team" action={team.data && !isFull ? <button type="button" onClick={() => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} className={`${primaryButton} lg:hidden`}>Add a helper</button> : null}>Give every helper their own sign-in, and choose what they may do. Never share your own password.</PageHead>
 
           {signIn ? <SignInDetails key={signIn.password} name={signIn.member.name} email={signIn.member.email} password={signIn.password} emailed={signIn.emailed} onClose={() => setSignIn(null)} /> : null}
-          {message ? <p role="status" className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 px-4 py-3 text-sm font-semibold leading-6 text-emerald-400">{message}</p> : null}
-          {error || loadProblem ? <p role="alert" className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold leading-6 text-red-400">{error || loadProblem}</p> : null}
+          {error || loadProblem ? <Problem>{error || loadProblem}</Problem> : null}
 
           {loadProblem ? null : (
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
               <section aria-label="People in your team" className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-                {places ? <p className="border-b border-zinc-800 px-5 py-4 text-sm font-semibold text-zinc-300">{places.limit === null ? `${places.used} ${places.used === 1 ? "person" : "people"} can sign in` : `${places.used} of ${places.limit} places used`}</p> : <p className="px-5 py-14 text-center text-sm text-zinc-400">Loading your team...</p>}
+                {places ? <p className="border-b border-zinc-800 px-5 py-4 text-sm font-semibold text-zinc-300">{places.limit === null ? `${places.used} ${places.used === 1 ? "person" : "people"} can sign in` : `${places.used} of ${places.limit} places used`}</p> : <div className="p-4"><Loading /></div>}
                 <ul className="divide-y divide-zinc-800">
                   {team.data?.members.map((member) => {
                     const isMe = member.id === myId;
@@ -140,7 +135,7 @@ export default function TeamPage() {
                     return (
                       <li key={member.id} className="p-5">
                         <div className="flex items-start justify-between gap-4">
-                          <h2 className="min-w-0 break-words text-lg font-semibold text-white">{member.name}{isMe ? <span className="font-normal text-zinc-400"> (you)</span> : null}</h2>
+                          <h2 className="min-w-0 break-words text-lg font-semibold text-strong">{member.name}{isMe ? <span className="font-normal text-zinc-400"> (you)</span> : null}</h2>
                           <p className={`shrink-0 text-sm font-semibold leading-7 ${member.isActive ? "text-emerald-300" : "text-amber-300"}`}>{member.isActive ? levelName(member.staffTier) : "Switched off"}</p>
                         </div>
                         <p className="mt-1 break-all text-sm leading-6 text-zinc-400">{member.email}</p>
@@ -173,7 +168,7 @@ export default function TeamPage() {
               </section>
 
               <section ref={formRef} aria-label="Add a helper" className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24">
-                <h2 className="text-xl font-semibold text-white">Add a helper</h2>
+                <h2 className="text-xl font-semibold text-strong">Add a helper</h2>
                 {isFull ? (
                   <p className="mt-3 text-sm leading-6 text-zinc-400">All {places?.limit} places of your plan are used. Switch off somebody who no longer helps you, or ask the person who set up your store for a bigger plan.</p>
                 ) : (
@@ -189,29 +184,10 @@ export default function TeamPage() {
               </section>
             </div>
           )}
-        </div>
+        </ListPage>
       </AdminLayout>
     </AuthGuard>
   );
 }
 
 const askForOwner = (name: string) => ask({ title: `Make ${name} an owner?`, text: "An owner may do everything in your store. They can also change your team, and even switch you off.", yes: "Make them an owner", danger: true });
-
-function LevelChoice({ name, value, onChange }: { name: string; value: Level; onChange: (level: Level) => void }) {
-  return (
-    <fieldset>
-      <legend className="mb-2 text-sm font-semibold text-zinc-300">What may they do?</legend>
-      <div className="space-y-2">
-        {levels.map((level) => (
-          <label key={level.id} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition focus-within:ring-2 focus-within:ring-emerald-500/40 ${value === level.id ? "border-emerald-500 bg-emerald-500/10" : "border-zinc-700 hover:border-zinc-500"}`}>
-            <input type="radio" name={name} value={level.id} checked={value === level.id} onChange={() => onChange(level.id)} className="mt-1 h-4 w-4 shrink-0 accent-emerald-500" />
-            <span className="min-w-0">
-              <span className="block text-sm font-semibold text-white">{level.name}</span>
-              <span className="mt-0.5 block text-sm leading-6 text-zinc-400">{level.text}</span>
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}

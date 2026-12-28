@@ -8,8 +8,9 @@ import { useAdminToast } from "../components/AdminToast";
 import { ask } from "../components/AskWindow";
 import { OfferWarning } from "../components/OfferWarning";
 import { AuthGuard } from "../components/AuthGuard";
+import { ListPage, Loading, PageHead, Problem } from "../components/listParts";
 import { RowButton, Toggle } from "../components/simpleForm";
-import { apiFetch } from "../lib/api";
+import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { hrefOf, loadDestinations, useDeadAddresses, type DestinationGroup } from "../lib/destinations";
 import { toStoreDay } from "../lib/storeDay";
 import { useStoreSettings } from "../lib/useMoney";
@@ -72,7 +73,7 @@ export default function AnnouncementBarPage() {
 
   useEffect(() => {
     Promise.all([loadItems(), apiFetch<AnnouncementSettingsResponse>(`${barPath}/settings`).then(({ data }) => showSettings(data?.settings))]).catch((loadError: unknown) =>
-      setError(loadError instanceof Error ? loadError.message : "Unable to load your announcement bar")
+      setError(getApiErrorMessage(loadError, "Unable to load your announcement bar"))
     );
     void loadDestinations().then(setGroups);
   }, []);
@@ -84,7 +85,7 @@ export default function AnnouncementBarPage() {
       if (done) toast.success(done);
       return true;
     } catch (changeError) {
-      toast.error(changeError instanceof Error ? changeError.message : "Unable to save this");
+      toast.error(getApiErrorMessage(changeError, "Unable to save this"));
       // Show what the store has now, not what we hoped for.
       await loadItems().catch(() => undefined);
       return false;
@@ -183,16 +184,13 @@ export default function AnnouncementBarPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[900px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-          <header>
-            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Announcement bar</h1>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-zinc-400">Short news at the top of every page, for example free delivery or a sale.</p>
-          </header>
-          {error ? <p role="alert" className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}
-          {!settings || !look ? (error ? null : <p className="py-14 text-center text-sm text-zinc-400">Loading your announcement bar...</p>) : (
+        <ListPage isNarrow>
+          <PageHead title="Announcement bar">Short news at the top of every page, for example free delivery or a sale.</PageHead>
+          {error ? <Problem>{error}</Problem> : null}
+          {!settings || !look ? (error ? null : <Loading />) : (
             <>
               {/* Stays in view while the owner writes below. */}
-              <section aria-label="Preview" className="sticky top-[76px] z-10 overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-950 shadow-2xl shadow-black/60">
+              <section aria-label="Preview" className="sticky top-[76px] z-10 overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-950 shadow-xl shadow-black/20">
                 {settings.isEnabled ? (
                   <AnnouncementBar
                     // A day that was just chosen lasts until midnight, as it will once saved.
@@ -210,7 +208,7 @@ export default function AnnouncementBarPage() {
 
               <section aria-label="Messages" className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
                 <div className="border-b border-zinc-800 p-5">
-                  <h2 className="text-xl font-semibold text-white">Messages</h2>
+                  <h2 className="text-xl font-semibold text-strong">Messages</h2>
                   <p className="mt-2 text-base leading-7 text-zinc-400">Two or three short ones are best. The first one comes first.</p>
                 </div>
                 <ul className="divide-y divide-zinc-800">
@@ -222,7 +220,7 @@ export default function AnnouncementBarPage() {
                       <li key={item._id} className="p-4">
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                           <div className="min-w-0 flex-1 basis-48">
-                            <p className={`break-words text-base font-semibold ${item.isActive ? "text-white" : "text-zinc-400"}`}>{item.icon ? `${item.icon} ` : ""}{fillFreeDelivery(item.text, delivery)}</p>
+                            <p className={`break-words text-base font-semibold ${item.isActive ? "text-strong" : "text-zinc-400"}`}>{item.icon ? `${item.icon} ` : ""}{fillFreeDelivery(item.text, delivery)}</p>
                             <p className="mt-0.5 break-words text-sm leading-6 text-zinc-400"><span className={isOff ? "font-semibold text-amber-300" : ""}>{text}</span>{item.href ? ` · Opens ${placeName(item.href)}` : ""}</p>
                           </div>
                           <div className="ml-auto flex items-center gap-2">
@@ -255,15 +253,15 @@ export default function AnnouncementBarPage() {
               </section>
 
               <section aria-label="Look" className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
-                <h2 className="mb-5 text-xl font-semibold text-white">Look</h2>
+                <h2 className="mb-5 text-xl font-semibold text-strong">Look</h2>
                 <LookForm look={look} lastDay={toStoreDay(look.countdownEndDate, store?.timezone)} onChange={setLook} isSaving={isBusy} onSave={saveLook} onReset={() => void resetLook()} />
               </section>
             </>
           )}
-        </div>
+        </ListPage>
       </AdminLayout>
     </AuthGuard>
   );
 }
 
-const arrow = "grid h-11 w-9 shrink-0 place-items-center rounded-xl text-zinc-300 transition hover:bg-zinc-900 hover:text-white disabled:cursor-default disabled:text-zinc-700 disabled:hover:bg-transparent sm:w-11";
+const arrow = "grid h-11 w-9 shrink-0 place-items-center rounded-xl text-zinc-300 transition hover:bg-zinc-900 hover:text-strong disabled:cursor-default disabled:text-zinc-700 disabled:hover:bg-transparent sm:w-11";

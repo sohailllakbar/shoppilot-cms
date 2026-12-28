@@ -44,7 +44,7 @@ export function DetailsStep({ kit, countries, wish, problems, onChange, onStep }
           </div>
         </Panel>
         <details className="group rounded-3xl border border-zinc-800 bg-zinc-950">
-          <summary className="flex min-h-14 cursor-pointer items-center px-4 text-sm font-semibold text-zinc-300 transition hover:text-white sm:px-5">More choices</summary>
+          <summary className="flex min-h-14 cursor-pointer items-center px-4 text-sm font-semibold text-zinc-300 transition hover:text-strong sm:px-5">More choices</summary>
           <div className="grid gap-5 border-t border-zinc-800 p-4 sm:grid-cols-2 sm:p-5">
             <Select label="Plan" hint="Sample products do not count." value={wish.plan} onChange={(plan) => onChange({ plan: plan as Wish["plan"] })} options={[["free", "Free: 25 products, 2 people"], ["starter", "Starter: 200 products, 5 people"], ["pro", "Pro: no limits"]]} />
             <div>
@@ -61,7 +61,7 @@ export function DetailsStep({ kit, countries, wish, problems, onChange, onStep }
           {choices.map(([label, value, step]) => (
             <div key={label} className="flex min-h-14 items-center gap-3">
               <dt className="w-14 shrink-0 text-sm text-zinc-400">{label}</dt>
-              <dd className="flex min-w-0 flex-1 items-center justify-between gap-2 text-sm font-semibold text-white">
+              <dd className="flex min-w-0 flex-1 items-center justify-between gap-2 text-sm font-semibold text-strong">
                 {value}
                 <button type="button" aria-label={`Change: ${label}`} onClick={() => onStep(step)} className={linkClass}>Change</button>
               </dd>

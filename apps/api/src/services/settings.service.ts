@@ -237,10 +237,8 @@ export const updateStoreSettings = async (input: UpdateSettingsInput, userId: st
   const updatePayload = {
     ...input,
     ...forgetOldName(input, currentSettings),
-    socialLinks: {
-      ...currentSettings.socialLinks,
-      ...(input.socialLinks ?? {})
-    },
+    // toObject: copied as it is, a part of a saved record brings its old values along, and those win over the new ones.
+    ...(input.socialLinks ? { socialLinks: { ...currentSettings.toObject().socialLinks, ...input.socialLinks } } : {}),
     updatedBy: userId
   };
 

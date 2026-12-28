@@ -15,7 +15,7 @@ export function LookCard({ look, dress, storeName, photos, isChosen, isWorn, tag
       <LookPicture dress={dress} storeName={storeName} photos={photos} />
       <span className={`block w-full flex-1 border-t border-zinc-800 p-3 sm:p-4 ${isChosen ? "bg-emerald-500/10" : "bg-zinc-950"}`}>
         <span className="flex min-h-7 flex-wrap items-center justify-between gap-2">
-          <span className="text-base font-semibold text-white">{look.name}</span>
+          <span className="text-base font-semibold text-strong">{look.name}</span>
           {isChosen || isWorn ? <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${isChosen ? "bg-emerald-500 text-zinc-950" : "bg-zinc-800 text-zinc-200"}`}>{isWorn ? "Now" : "Chosen"}</span> : null}
         </span>
         {tag ? <span className="mt-1 block text-sm font-semibold leading-6 text-emerald-300">{tag}</span> : null}

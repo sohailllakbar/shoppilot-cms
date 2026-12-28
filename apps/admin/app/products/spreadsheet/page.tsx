@@ -1,12 +1,13 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
+import { ListPage, PageHead } from "../../components/listParts";
 import { RowButton, Toggle } from "../../components/simpleForm";
 import { useStoreType } from "../../lib/useStoreType";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
+import { downloadCsv } from "../../lib/csv";
 import { withOwnPrices } from "../productData";
 import type { Category, CategoryListResponse, Product, ProductListResponse } from "../types";
 import { decodeFile, exampleCsv, productsToCsv, readProductFile, type FileRow } from "./productFile";
@@ -33,15 +34,6 @@ const loadCatalog = async () => {
   ]);
   // The file holds the owner's own prices, so saving it back after a sale does not make the sale permanent.
   return { products: products.map(withOwnPrices), categories };
-};
-
-const download = (name: string, text: string) => {
-  const url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
 const count = (number: number, one: string, many = `${one}s`) => `${number} ${number === 1 ? one : many}`;
@@ -95,13 +87,13 @@ export default function ProductSpreadsheetPage() {
   const downloadProducts = () =>
     run("download", async () => {
       const { products, categories } = await loadCatalog();
-      download(`products-${new Date().toLocaleDateString("en-CA")}.csv`, productsToCsv(products, categories));
+      downloadCsv(`products-${new Date().toLocaleDateString("en-CA")}.csv`, productsToCsv(products, categories));
     });
 
   const downloadExample = () =>
     run("example", async () => {
       const { categories } = await loadCatalog();
-      download("products-example.csv", exampleCsv(categories.find((category) => category.isActive)?.name ?? type.categoryExamples[0] ?? "", type));
+      downloadCsv("products-example.csv", exampleCsv(categories.find((category) => category.isActive)?.name ?? type.categoryExamples[0] ?? "", type));
     });
 
   const readFile = (file: File) =>
@@ -144,15 +136,11 @@ export default function ProductSpreadsheetPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 pb-24 sm:px-6">
-          <header>
-            <Link href="/products" className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 hover:text-white">← Products</Link>
-            <h1 className="text-2xl font-semibold text-white sm:text-3xl">Products by spreadsheet</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">Add or change many products at once with Excel or Google Sheets. You see every change before anything is saved.</p>
-          </header>
+        <ListPage isNarrow>
+          <PageHead title="Products by spreadsheet" back={["Products", "/products"]}>Add or change many products at once with Excel or Google Sheets. You see every change before anything is saved.</PageHead>
 
           <section className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 sm:p-6">
-            <h2 className="text-lg font-semibold text-white">1. Get the file</h2>
+            <h2 className="text-lg font-semibold text-strong">1. Get the file</h2>
             <p className="mt-1 text-sm leading-6 text-zinc-400">Download your products to change them, or an example to add your first ones. Each row is one product, and the SKU tells us which one.</p>
             <div className="mt-4 flex flex-wrap gap-3">
               <RowButton disabled={Boolean(busy)} onClick={() => void downloadProducts()}>{busy === "download" ? "Preparing..." : "Download my products"}</RowButton>
@@ -161,7 +149,7 @@ export default function ProductSpreadsheetPage() {
           </section>
 
           <section className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 sm:p-6">
-            <h2 className="text-lg font-semibold text-white">2. Choose your finished file</h2>
+            <h2 className="text-lg font-semibold text-strong">2. Choose your finished file</h2>
             <p className="mt-1 text-sm leading-6 text-zinc-400">Save it as CSV first (in Excel: File, Save As, CSV UTF-8). An empty cell changes nothing, except an empty sale price, which ends the sale. Products missing from the file stay as they are.</p>
             <label className={`mt-4 inline-flex min-h-12 items-center rounded-xl px-5 text-sm font-semibold focus-within:ring-2 focus-within:ring-emerald-300 ${busy ? "cursor-not-allowed bg-zinc-800 text-zinc-500" : "cursor-pointer bg-emerald-500 text-zinc-950 hover:bg-emerald-400"}`}>
               {busy === "read" ? "Reading the file..." : "Choose file"}
@@ -184,7 +172,7 @@ export default function ProductSpreadsheetPage() {
 
           {rows.length ? (
             <section className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 sm:p-6">
-              <h2 className="text-lg font-semibold text-white">3. Check and save</h2>
+              <h2 className="text-lg font-semibold text-strong">3. Check and save</h2>
               <p className="mt-1 text-sm leading-6 text-zinc-300">
                 {count(total("create"), "new product")}, {count(total("update"), "change")}, {total("same")} without changes{total("problem") ? `, ${count(total("problem"), "row")} with a problem` : ""}.
               </p>
@@ -219,7 +207,7 @@ export default function ProductSpreadsheetPage() {
                     <li key={row.line} className="flex items-start gap-3 py-3">
                       <span className={`mt-0.5 w-20 shrink-0 rounded-md py-1 text-center text-xs font-semibold ${colours}`}>{label}</span>
                       <div className="min-w-0 flex-1">
-                        <p className="break-words text-sm font-semibold text-white">{row.name || "No name"}</p>
+                        <p className="break-words text-sm font-semibold text-strong">{row.name || "No name"}</p>
                         <p className="break-words text-xs text-zinc-500">Row {row.line}{row.sku ? ` · ${row.sku}` : ""}</p>
                         {[...row.problems, ...(outcome?.state === "failed" ? [outcome.reason] : [])].map((problem) => <p key={problem} className="mt-1 break-words text-sm leading-6 text-red-300">{problem}</p>)}
                         {row.action === "problem" ? null : [...row.notes, stockNote].filter(Boolean).map((note) => <p key={note} className="mt-1 break-words text-sm leading-6 text-zinc-400">{note}</p>)}
@@ -231,7 +219,7 @@ export default function ProductSpreadsheetPage() {
               {rows.length > shownRows ? <p className="pt-4 text-sm text-zinc-400">Showing the first {shownRows} of {rows.length} rows. The others are saved too.</p> : null}
             </section>
           ) : null}
-        </div>
+        </ListPage>
       </AdminLayout>
     </AuthGuard>
   );

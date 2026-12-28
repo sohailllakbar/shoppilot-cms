@@ -7,17 +7,16 @@ import { startOfDayInTimeZone, startOfMonthInTimeZone } from "./timezone.js";
  *
  * Comparison semantics (documented because "vs what?" is exactly the kind of
  * thing that goes silently wrong otherwise):
- *  - today / yesterday: compared to the single day immediately before it.
- *  - last_7_days / last_30_days: the N most recently *completed* days
- *    (today itself is excluded — a partial "today" bucket next to N full
- *    days would understate today's average without saying so), compared to
- *    the N days immediately before that window. Because these are rolling
- *    windows rather than calendar-anchored, this is automatically
- *    weekday-aligned (e.g. Fri-Thu vs the Fri-Thu before it).
- *  - month_to_date: the 1st of this month through the end of today,
- *    compared to the *same number of days* from the start of last month —
- *    not the full previous month, so a comparison made on the 5th isn't
- *    penalized against all 28-31 days of last month.
+ *  - Every range that holds today is compared with the earlier days up to
+ *    the *same time of day*. At nine in the morning, a whole earlier day
+ *    would make every shop look bad.
+ *  - today: compared to yesterday until this time.
+ *  - yesterday: compared to the whole day before it.
+ *  - last_7_days / last_30_days: today and the 6 / 29 days before it. An
+ *    owner who got an order this morning expects to see it here. Compared
+ *    to the same days one window earlier, so the weekdays match.
+ *  - month_to_date: the 1st of this month through today, compared to the
+ *    same days and time of last month, not to the whole of it.
  *  - last_month: the full previous calendar month, compared to the full
  *    month before that.
  *  - custom: whatever [from, to) the caller supplies, compared to the
@@ -46,7 +45,7 @@ export const resolveAnalyticsRange = (key: AnalyticsRangeKey, timeZone: string, 
     case "today":
       return {
         current: { from: todayStart, to: tomorrowStart },
-        previous: { from: addDays(todayStart, -1), to: todayStart }
+        previous: { from: addDays(todayStart, -1), to: addDays(now, -1) }
       };
 
     case "yesterday":
@@ -57,19 +56,18 @@ export const resolveAnalyticsRange = (key: AnalyticsRangeKey, timeZone: string, 
 
     case "last_7_days":
       return {
-        current: { from: addDays(todayStart, -7), to: todayStart },
-        previous: { from: addDays(todayStart, -14), to: addDays(todayStart, -7) }
+        current: { from: addDays(todayStart, -6), to: tomorrowStart },
+        previous: { from: addDays(todayStart, -13), to: addDays(now, -7) }
       };
 
     case "last_30_days":
       return {
-        current: { from: addDays(todayStart, -30), to: todayStart },
-        previous: { from: addDays(todayStart, -60), to: addDays(todayStart, -30) }
+        current: { from: addDays(todayStart, -29), to: tomorrowStart },
+        previous: { from: addDays(todayStart, -59), to: addDays(now, -30) }
       };
 
     case "month_to_date": {
       const monthStart = startOfMonthInTimeZone(now, timeZone);
-      const daysElapsed = Math.round((tomorrowStart.getTime() - monthStart.getTime()) / DAY_MS);
       // The month before this one, found by stepping into the middle of the
       // previous month and taking its own start — safe against variable
       // month lengths (e.g. asking for "day 31 of February").
@@ -77,7 +75,8 @@ export const resolveAnalyticsRange = (key: AnalyticsRangeKey, timeZone: string, 
 
       return {
         current: { from: monthStart, to: tomorrowStart },
-        previous: { from: previousMonthStart, to: addDays(previousMonthStart, daysElapsed) }
+        // On the 31st, last month may be shorter: it never reaches into this month.
+        previous: { from: previousMonthStart, to: new Date(Math.min(previousMonthStart.getTime() + (now.getTime() - monthStart.getTime()), monthStart.getTime())) }
       };
     }
 

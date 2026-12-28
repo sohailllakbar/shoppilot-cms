@@ -176,7 +176,7 @@ function BuilderEditor({ initialState, legacyHero, legacyPhotoSize, onDirtyChang
             ) : (
               <>
             <details className="border-b border-zinc-800 px-4 py-3" open={galleryOpen} onToggle={(event) => setGalleryOpen(event.currentTarget.open)}>
-              <summary className="cursor-pointer text-xs font-semibold text-white">Start from a style</summary>
+              <summary className="cursor-pointer text-xs font-semibold text-strong">Start from a style</summary>
               <p className="mb-2 mt-1 text-[11px] leading-4 text-zinc-400">Each one is shown with your own words and photo. It changes the look only; you can undo it.</p>
               <SplitStyleGallery
                 config={config}

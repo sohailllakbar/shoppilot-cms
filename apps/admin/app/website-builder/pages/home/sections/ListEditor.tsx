@@ -26,7 +26,7 @@ export function ListEditor<Item extends object>({ items, most, one, empty, onCha
         {items.map((item, index) => (
           <li key={index} className="space-y-4 p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-semibold text-white">{name} {index + 1}</h3>
+              <h3 className="font-semibold text-strong">{name} {index + 1}</h3>
               <div className="flex gap-2">
                 {items.length > 1 ? (
                   <>

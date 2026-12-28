@@ -16,6 +16,8 @@ export * from "./heroSlider/index";
 export * from "./brand";
 export * from "./storeLook";
 export * from "./storeTypes";
+export * from "./textBlocks";
+export * from "./countries";
 export * from "./findStoreType";
 
 export * from "./whatsapp";
@@ -24,6 +26,7 @@ export * from "./sizeChart";
 export * from "./sizeFinder";
 
 export * from "./storePromises";
+export * from "./productPage/promises";
 
 export * from "./colorNames";
 
@@ -36,6 +39,7 @@ export * from "./tracking";
 export * from "./offers";
 
 export * from "./homeSections";
+export * from "./productRow";
 export * from "./homeBlocks/photoRows";
 export * from "./homeBlocks/blockSettings";
 

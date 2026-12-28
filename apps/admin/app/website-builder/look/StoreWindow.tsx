@@ -7,7 +7,7 @@ import { storefrontUrl } from "../../lib/storefront";
 
 type Device = "mobile" | "desktop";
 
-const choiceClass = (isOn: boolean) => `min-h-10 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${isOn ? "bg-emerald-500 text-zinc-950" : "text-zinc-300 hover:text-white"}`;
+const choiceClass = (isOn: boolean) => `min-h-10 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${isOn ? "bg-emerald-500 text-zinc-950" : "text-zinc-300 hover:text-strong"}`;
 
 type StoreWindowProps = {
   dress: StoreDress;

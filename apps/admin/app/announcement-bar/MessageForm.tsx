@@ -68,7 +68,7 @@ export function MessageForm({ draft, onChange, groups, delivery, ideas = [], isS
         <div>
           <p className="mb-2 text-sm font-semibold text-zinc-300">Ideas to start with</p>
           <div className="flex flex-wrap gap-2">
-            {ideas.map(({ label, text, icon }) => <button key={label} type="button" onClick={() => onChange({ ...draft, text, icon })} className="min-h-11 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-emerald-500 hover:text-white">{icon} {label}</button>)}
+            {ideas.map(({ label, text, icon }) => <button key={label} type="button" onClick={() => onChange({ ...draft, text, icon })} className="min-h-11 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-emerald-500 hover:text-strong">{icon} {label}</button>)}
           </div>
         </div>
       ) : null}
@@ -127,7 +127,7 @@ export function MessageForm({ draft, onChange, groups, delivery, ideas = [], isS
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={isSaving} className="min-h-12 flex-1 rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400 sm:flex-none">{isSaving ? "Saving..." : "Save message"}</button>
         <button type="button" onClick={onCancel} className="min-h-12 rounded-xl border border-zinc-700 px-5 text-sm font-semibold text-zinc-200 transition hover:bg-zinc-900">Cancel</button>
-        {onDelete ? <button type="button" disabled={isSaving} onClick={onDelete} className="min-h-12 rounded-xl border border-red-900/70 px-5 text-sm font-semibold text-red-400 transition hover:border-red-600 hover:text-white disabled:opacity-50 sm:ml-auto">Delete</button> : null}
+        {onDelete ? <button type="button" disabled={isSaving} onClick={onDelete} className="min-h-12 rounded-xl border border-red-900/70 px-5 text-sm font-semibold text-red-400 transition hover:border-red-600 hover:text-strong disabled:opacity-50 sm:ml-auto">Delete</button> : null}
       </div>
     </form>
   );

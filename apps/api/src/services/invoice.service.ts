@@ -5,8 +5,9 @@ import { OrderModel, type Order } from "../models/order.model.js";
 import { PaymentTransactionModel } from "../models/paymentTransaction.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
-import { nextDocumentNumber } from "../utils/document-number.js";
+import { nextDocumentNumber, saveWithNumber } from "../utils/document-number.js";
 import { roundMoney } from "../utils/money.js";
+import { phonePattern } from "../utils/phone-search.js";
 import type {
   CancelInvoiceInput,
   CreateInvoiceInput,
@@ -81,10 +82,9 @@ const ensureInvoiceNumberUnique = async (invoiceNumber: string, invoiceId?: stri
 
 export const createInvoice = async (input: CreateInvoiceInput, userId: string) => {
   if (input.orderId && !(await OrderModel.exists({ _id: input.orderId }))) throw new ApiError(404, "Order not found");
-  const invoiceNumber = input.invoiceNumber ?? (await generateInvoiceNumber(input.invoicePrefix));
-  await ensureInvoiceNumberUnique(invoiceNumber);
+  if (input.invoiceNumber) await ensureInvoiceNumberUnique(input.invoiceNumber);
   const totals = calculateInvoiceTotals(input);
-  const invoice = await InvoiceModel.create({
+  const invoice = await saveWithNumber("invoiceNumber", input.invoiceNumber, () => generateInvoiceNumber(input.invoicePrefix), (invoiceNumber) => InvoiceModel.create({
     ...input,
     invoiceNumber,
     items: totals.items,
@@ -98,7 +98,7 @@ export const createInvoice = async (input: CreateInvoiceInput, userId: string) =
     createdBy: userId,
     issuedBy: userId,
     updatedBy: userId
-  });
+  }));
   await createInvoiceHistory({ invoice, actionType: "create", performedBy: userId });
   return invoice;
 };
@@ -194,6 +194,19 @@ export const cancelOpenInvoicesOfOrder = async (orderId: Types.ObjectId, session
   );
 };
 
+const goneStatuses: Invoice["invoiceStatus"][] = ["cancelled", "void", "refunded"];
+/** A cancelled invoice is in neither of the first two, whatever was paid on it. */
+const folders: Record<NonNullable<ListInvoicesQuery["folder"]>, QueryFilter<Invoice>> = {
+  unpaid: { invoiceStatus: { $nin: goneStatuses }, paymentStatus: { $ne: "paid" } },
+  paid: { invoiceStatus: { $nin: goneStatuses }, paymentStatus: "paid" },
+  cancelled: { invoiceStatus: { $in: goneStatuses } }
+};
+
+const countFolders = async () => {
+  const [unpaid, paid, cancelled] = await Promise.all([folders.unpaid, folders.paid, folders.cancelled].map((filter) => InvoiceModel.countDocuments(filter)));
+  return { unpaid, paid, cancelled };
+};
+
 const buildInvoiceFilter = (query: ListInvoicesQuery): QueryFilter<Invoice> => {
   const filter: QueryFilter<Invoice> = {};
   if (query.invoiceStatus) filter.invoiceStatus = query.invoiceStatus;
@@ -205,7 +218,7 @@ const buildInvoiceFilter = (query: ListInvoicesQuery): QueryFilter<Invoice> => {
   if (query.minAmount || query.maxAmount) filter.grandTotal = { ...(query.minAmount ? { $gte: query.minAmount } : {}), ...(query.maxAmount ? { $lte: query.maxAmount } : {}) };
   if (query.search) {
     const pattern = new RegExp(escapeRegex(query.search), "i");
-    filter.$or = [{ invoiceNumber: pattern }, { customerName: pattern }, { customerEmail: pattern }, { customerPhone: pattern }, { paymentReference: pattern }, { notes: pattern }, { internalNotes: pattern }];
+    filter.$or = [{ invoiceNumber: pattern }, { customerName: pattern }, { customerEmail: pattern }, { customerPhone: phonePattern(query.search) ?? pattern }, { paymentReference: pattern }, { notes: pattern }, { internalNotes: pattern }];
   }
   return filter;
 };
@@ -233,12 +246,13 @@ const invoiceSummary = async (filter: QueryFilter<Invoice> = {}) => {
 export const listInvoices = async (query: ListInvoicesQuery) => {
   const filter = buildInvoiceFilter(query);
   const skip = (query.page - 1) * query.limit;
-  const [invoices, total, summary] = await Promise.all([
+  const [invoices, total, summary, folderCounts] = await Promise.all([
     InvoiceModel.find(filter).sort(invoiceSort(query)).skip(skip).limit(query.limit),
     InvoiceModel.countDocuments(filter),
-    invoiceSummary(filter)
+    invoiceSummary(filter),
+    countFolders()
   ]);
-  return { invoices, pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) }, summary };
+  return { invoices, pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) }, summary, folders: folderCounts };
 };
 
 export const getInvoiceById = async (id: string) => getInvoiceOrThrow(id);

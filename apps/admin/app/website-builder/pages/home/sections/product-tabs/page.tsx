@@ -73,7 +73,7 @@ export default function ProductTabsPage() {
               {tabs.map((tab, index) => (
                 <li key={index} className="space-y-4 p-4 sm:p-5">
                   <div className="flex items-center justify-between gap-3">
-                    <h3 className="min-w-0 truncate font-semibold text-white">Tab {index + 1}{tab.label ? `: ${tab.label}` : ""}</h3>
+                    <h3 className="min-w-0 truncate font-semibold text-strong">Tab {index + 1}{tab.label ? `: ${tab.label}` : ""}</h3>
                     <div className="flex shrink-0 gap-1">
                       <MoveButton label={`Move tab ${index + 1} up`} isOff={index === 0} onClick={() => move(index, index - 1)}><ArrowUp className="h-5 w-5" /></MoveButton>
                       <MoveButton label={`Move tab ${index + 1} down`} isOff={index === tabs.length - 1} onClick={() => move(index, index + 1)}><ArrowDown className="h-5 w-5" /></MoveButton>
@@ -102,5 +102,5 @@ export default function ProductTabsPage() {
 }
 
 function MoveButton({ label, isOff, onClick, children }: { label: string; isOff: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" aria-label={label} title={label} disabled={isOff} onClick={onClick} className="grid h-11 w-11 place-items-center rounded-xl text-zinc-300 transition hover:bg-zinc-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:opacity-30">{children}</button>;
+  return <button type="button" aria-label={label} title={label} disabled={isOff} onClick={onClick} className="grid h-11 w-11 place-items-center rounded-xl text-zinc-300 transition hover:bg-zinc-900 hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:opacity-30">{children}</button>;
 }

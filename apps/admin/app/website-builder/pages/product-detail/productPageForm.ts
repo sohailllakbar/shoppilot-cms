@@ -1,5 +1,4 @@
-import { ownWords } from "@shoppilot/shared";
-import { BadgeCheck, Box, CircleDollarSign, Hash, Heart, MessageCircleQuestion, PackageCheck, Tag, Text, Type } from "lucide-react";
+import { ownWords, productPromises, standardPromises, type ProductPromise, type PromiseId } from "@shoppilot/shared";
 import type { StoreSettings } from "../../../settings/types";
 
 export type Template = "balanced" | "editorial" | "compact";
@@ -10,14 +9,9 @@ export type ImageAspectRatio = "portrait" | "square" | "landscape" | "natural";
 export type ZoomMode = "hover" | "click" | "disabled";
 export type BadgePosition = "top_left" | "top_right" | "bottom_left" | "bottom_right";
 export type MobileGalleryMode = "thumbnails" | "swipe_only";
-export type InfoStyle = "clean" | "card" | "editorial";
-export type ProductType = "general" | "clothing" | "shoes" | "handbag" | "accessories";
-export type AttributeDisplayMode = "table" | "stacked" | "accordion";
 export type MobileAttributesMode = "accordion" | "stacked";
 export type InfoSectionDisplayMode = "accordion" | "tabs" | "stacked" | "cards" | "spec_table";
 export type ProductPageInfoSectionId = "description" | "sizeGuide" | "shipping" | "returns" | "care" | "specifications" | "faqs" | "reviews" | "dynamicAttributes";
-export type ProductPageTrustBlockId = "delivery" | "returns" | "secureCheckout" | "support" | "guarantee" | "payment";
-export type ProductPageTrustBlockIcon = "truck" | "refresh" | "shield" | "support" | "badge" | "payment";
 export type ProductPageTrustBlockLayout = "compact" | "cards" | "inline";
 export type CartFeedbackStyle = "inline" | "toast" | "redirect";
 export type PurchaseButtonLayout = "stacked" | "inline";
@@ -56,24 +50,14 @@ export type ProductPageInfoSection = {
   settings?: Record<string, unknown>;
 };
 
-export type ProductPageTrustBlock = {
-  id: ProductPageTrustBlockId;
-  enabled: boolean;
-  order: number;
-  title: string;
-  text: string;
-  icon: ProductPageTrustBlockIcon;
-  settings?: Record<string, unknown>;
-};
-
 export type ProductInfoBlockDefinition = {
   id: ProductInfoBlockId;
   title: string;
-  description: string;
+  description?: string;
   defaultLabel: string;
-  editableLabel: boolean;
+  /** What the owner's own words are for. Without it, there are none to write. */
+  words?: string;
   required?: boolean;
-  icon: typeof Type;
 };
 
 export type ProductPageForm = {
@@ -86,7 +70,6 @@ export type ProductPageForm = {
   productPageShowThumbnails: boolean;
   productPageBadgePosition: BadgePosition;
   productPageMobileGalleryMode: MobileGalleryMode;
-  productPageInfoStyle: InfoStyle;
   productPagePrimaryCtaLabel: string;
   productPageShowBuyNow: boolean;
   productPageBuyNowLabel: string;
@@ -115,7 +98,6 @@ export type ProductPageForm = {
   productPageStickyBuyEnabled: boolean;
   productPageShowTrustNotes: boolean;
   productPageShowRelatedProducts: boolean;
-  productPageDefaultProductType: ProductType;
   productPageShowSizeGuide: boolean;
   productPageSizeGuideLabel: string;
   productPageSizeGuideUrl: string;
@@ -130,10 +112,9 @@ export type ProductPageForm = {
   productPageShippingInfoText: string;
   productPageShowAskQuestion: boolean;
   productPageTrustBlockLayout: ProductPageTrustBlockLayout;
-  productPageTrustBlocks: ProductPageTrustBlock[];
+  productPageTrustBlocks: ProductPromise[];
   productPageShowAttributes: boolean;
   productPageAttributesTitle: string;
-  productPageAttributesDisplayMode: AttributeDisplayMode;
   productPageShowAttributeGroups: boolean;
   productPageShowVariantSummary: boolean;
   productPageVariantSummaryLabel: string;
@@ -144,17 +125,17 @@ export type ProductPageForm = {
 
 /** Every list of defaults here matches what the API gives a new store (settings.service.ts). A test checks it. */
 export const productInfoBlockDefinitions: ProductInfoBlockDefinition[] = [
-  { id: "productLabel", title: "Product label", description: "A few words of your own above the name, such as New season. The standard words are not shown.", defaultLabel: "Product detail", editableLabel: true, icon: Tag },
-  { id: "title", title: "Product title", description: "The product name from the catalog.", defaultLabel: "Product title", editableLabel: false, required: true, icon: Type },
-  { id: "shortDescription", title: "Short description", description: "A compact product summary when available.", defaultLabel: "Short description", editableLabel: false, icon: Text },
-  { id: "price", title: "Price", description: "Current price and compare-at price when discounted.", defaultLabel: "Price", editableLabel: false, required: true, icon: CircleDollarSign },
-  { id: "discountBadge", title: "Discount badge", description: "Sale percentage badge shown only when a discount exists.", defaultLabel: "Save", editableLabel: true, icon: BadgeCheck },
-  { id: "category", title: "Category", description: "Product category or collection context when available.", defaultLabel: "Category", editableLabel: true, icon: Box },
-  { id: "stockStatus", title: "Stock status", description: "Availability or sold-out state.", defaultLabel: "Availability", editableLabel: true, icon: PackageCheck },
-  { id: "wishlist", title: "Wishlist action", description: "Secondary save-for-later action.", defaultLabel: "Wishlist", editableLabel: true, icon: Heart },
-  { id: "sku", title: "SKU", description: "Catalog SKU when the product has one.", defaultLabel: "SKU", editableLabel: true, icon: Hash },
-  { id: "tags", title: "Tags", description: "Useful product tags from the catalog.", defaultLabel: "Tags", editableLabel: true, icon: Tag },
-  { id: "supportLink", title: "Support link", description: "Ask about this product contact action.", defaultLabel: "Ask about this product", editableLabel: true, icon: MessageCircleQuestion }
+  { id: "productLabel", title: "A small line above the name", description: "Your own words, such as Made by hand.", defaultLabel: "Product detail", words: "The line" },
+  { id: "title", title: "Name", defaultLabel: "Product title", required: true },
+  { id: "shortDescription", title: "Short text", defaultLabel: "Short description" },
+  { id: "price", title: "Price", defaultLabel: "Price", required: true },
+  { id: "discountBadge", title: "How much people save", description: "Beside the price, when it is on sale.", defaultLabel: "Save" },
+  { id: "category", title: "Category", defaultLabel: "Category", words: "The word in front" },
+  { id: "stockStatus", title: "In stock or sold out", defaultLabel: "Availability", words: "The word in front" },
+  { id: "wishlist", title: "Save it for later", description: "A heart that puts it on the wishlist.", defaultLabel: "Wishlist", words: "The words" },
+  { id: "sku", title: "Product number (SKU)", defaultLabel: "SKU", words: "The word in front" },
+  { id: "tags", title: "Tags", defaultLabel: "Tags", words: "The word in front" },
+  { id: "supportLink", title: "Ask a question", description: "Leads to your contact page.", defaultLabel: "Ask about this product", words: "The words" }
 ];
 
 export const defaultProductInfoBlocks = productInfoBlockDefinitions.map((block, index) => ({
@@ -165,17 +146,22 @@ export const defaultProductInfoBlocks = productInfoBlockDefinitions.map((block, 
   settings: {}
 }));
 
-export const infoSectionDefinitions: Array<{ id: ProductPageInfoSectionId; label: string; description: string; displayMode: InfoSectionDisplayMode }> = [
-  { id: "description", label: "Description", description: "Main product description from the product catalog.", displayMode: "accordion" },
-  { id: "sizeGuide", label: "Size guide", description: "Size help when the product has sizes or a size-guide URL.", displayMode: "accordion" },
-  { id: "shipping", label: "Shipping", description: "Your real delivery price for each city, from Settings and Shipping. Your own text appears above it.", displayMode: "accordion" },
-  { id: "returns", label: "Returns & exchange", description: "Your return days from Settings, and your own text. Hidden when both are empty.", displayMode: "accordion" },
-  { id: "care", label: "Care instructions", description: "Care, material handling, warranty, or support notes.", displayMode: "accordion" },
-  { id: "specifications", label: "Specifications", description: "Structured product attributes shown as a table or cards.", displayMode: "spec_table" },
-  { id: "faqs", label: "FAQs", description: "Product or store questions when available.", displayMode: "accordion" },
-  { id: "reviews", label: "Reviews", description: "Customer review entry point.", displayMode: "stacked" },
-  { id: "dynamicAttributes", label: "Product attributes", description: "The same details as Specifications. Shown only when Specifications is off.", displayMode: "spec_table" }
+type InfoSectionDefinition = { id: ProductPageInfoSectionId; label: string; description: string; displayMode: InfoSectionDisplayMode; /** The place of the owner's own text. */ text?: string };
+
+export const infoSectionDefinitions: InfoSectionDefinition[] = [
+  { id: "description", label: "Description", description: "The long text of the product.", displayMode: "accordion" },
+  { id: "sizeGuide", label: "Size guide", description: "The size chart of its category.", displayMode: "accordion", text: "It stands above the chart." },
+  { id: "shipping", label: "Shipping", description: "Your real delivery prices, by themselves.", displayMode: "accordion", text: "It stands above your prices." },
+  { id: "returns", label: "Returns & exchange", description: "Your return days, from Settings.", displayMode: "accordion", text: "It stands above your return days." },
+  { id: "care", label: "Care instructions", description: "How to wash or keep it.", displayMode: "accordion", text: "It stands below what the product says itself." },
+  { id: "specifications", label: "Specifications", description: "What you answered for the product.", displayMode: "spec_table" },
+  { id: "faqs", label: "FAQs", description: "A part of your own. Every product shows it.", displayMode: "accordion", text: "Without it, this part does not show." },
+  { id: "reviews", label: "Reviews", description: "", displayMode: "stacked" },
+  { id: "dynamicAttributes", label: "Product attributes", description: "", displayMode: "spec_table" }
 ];
+
+/** Reviews have a part of their own on the page, and the last one only says the same as Specifications. */
+export const sectionsNobodyNeeds = new Set<ProductPageInfoSectionId>(["reviews", "dynamicAttributes"]);
 
 export const defaultInfoSections: ProductPageInfoSection[] = infoSectionDefinitions.map((section, index) => ({
   id: section.id,
@@ -189,26 +175,11 @@ export const defaultInfoSections: ProductPageInfoSection[] = infoSectionDefiniti
 }));
 
 /** These blocks write themselves from the store's settings while their text is empty. */
-export const automaticTexts: Partial<Record<ProductPageTrustBlockId, string>> = {
-  delivery: "Empty: your real delivery prices",
-  returns: "Empty: your return days, hidden when you take no returns",
-  payment: "Empty: the ways customers can pay you"
+export const automaticTexts: Partial<Record<PromiseId, string>> = {
+  delivery: "Your real delivery prices",
+  returns: "Your return days",
+  payment: "The ways people can pay you"
 };
-
-export const trustBlockDefinitions: Array<{ id: ProductPageTrustBlockId; title: string; text: string; icon: ProductPageTrustBlockIcon; enabled: boolean }> = [
-  { id: "delivery", title: "Delivery", text: "", icon: "truck", enabled: true },
-  { id: "returns", title: "Returns & exchange", text: "", icon: "refresh", enabled: true },
-  { id: "secureCheckout", title: "Secure checkout", text: "Order details and payment steps are handled safely.", icon: "shield", enabled: true },
-  { id: "support", title: "Product support", text: "Need help choosing? Contact support before ordering.", icon: "support", enabled: true },
-  { id: "guarantee", title: "Quality checked", text: "Products are checked before dispatch.", icon: "badge", enabled: false },
-  { id: "payment", title: "Payment options", text: "", icon: "payment", enabled: true }
-];
-
-export const defaultTrustBlocks: ProductPageTrustBlock[] = trustBlockDefinitions.map((block, index) => ({
-  ...block,
-  order: index,
-  settings: {}
-}));
 
 export const normalizeInfoSections = (sections: ProductPageInfoSection[] | undefined): ProductPageInfoSection[] => {
   const saved = new Map<ProductPageInfoSectionId, ProductPageInfoSection>();
@@ -220,47 +191,6 @@ export const normalizeInfoSections = (sections: ProductPageInfoSection[] | undef
     .map((section) => ({ ...section, ...saved.get(section.id), content: ownWords(saved.get(section.id)?.content) }))
     .sort((first, second) => first.order - second.order)
     .map((section, index) => ({ ...section, order: index }));
-};
-
-export const normalizeTrustBlocks = (
-  blocks: ProductPageTrustBlock[] | undefined,
-  legacy?: Partial<ProductPageForm | StoreSettings>
-): ProductPageTrustBlock[] => {
-  const saved = new Map<ProductPageTrustBlockId, ProductPageTrustBlock>();
-  blocks?.forEach((block) => {
-    if (trustBlockDefinitions.some((definition) => definition.id === block.id)) saved.set(block.id, block);
-  });
-  const hasSavedBlocks = Boolean(blocks?.length);
-
-  return defaultTrustBlocks
-    .map((block) => {
-      const savedBlock = saved.get(block.id);
-      const legacyEnabled =
-        block.id === "delivery" ? legacy?.productPageShowShippingInfo !== false :
-        block.id === "support" ? legacy?.productPageShowAskQuestion !== false :
-        block.id === "guarantee" ? false :
-        block.enabled;
-      const legacyTitle =
-        block.id === "delivery" ? ownWords(legacy?.productPageShippingInfoTitle) :
-        block.id === "support" ? legacy?.productPageCareInfoTitle :
-        undefined;
-      const legacyText =
-        block.id === "delivery" ? ownWords(legacy?.productPageShippingInfoText) :
-        block.id === "support" ? ownWords(legacy?.productPageCareInfoText) :
-        undefined;
-
-      return {
-        ...block,
-        ...savedBlock,
-        enabled: savedBlock?.enabled ?? (hasSavedBlocks ? block.enabled : legacyEnabled),
-        title: savedBlock?.title || legacyTitle || block.title,
-        text: ownWords(savedBlock?.text) || legacyText || block.text,
-        icon: savedBlock?.icon || block.icon,
-        settings: savedBlock?.settings ?? block.settings ?? {}
-      };
-    })
-    .sort((first, second) => first.order - second.order)
-    .map((block, order) => ({ ...block, order }));
 };
 
 export const productInfoBlockDefinitionMap = new Map(productInfoBlockDefinitions.map((block) => [block.id, block]));
@@ -275,7 +205,6 @@ export const defaultForm: ProductPageForm = {
   productPageShowThumbnails: true,
   productPageBadgePosition: "top_left",
   productPageMobileGalleryMode: "thumbnails",
-  productPageInfoStyle: "clean",
   productPagePrimaryCtaLabel: "Add to bag",
   productPageShowBuyNow: true,
   productPageBuyNowLabel: "Buy it now",
@@ -304,7 +233,6 @@ export const defaultForm: ProductPageForm = {
   productPageStickyBuyEnabled: true,
   productPageShowTrustNotes: true,
   productPageShowRelatedProducts: true,
-  productPageDefaultProductType: "clothing",
   productPageShowSizeGuide: true,
   productPageSizeGuideLabel: "Size guide",
   productPageSizeGuideUrl: "",
@@ -319,10 +247,9 @@ export const defaultForm: ProductPageForm = {
   productPageShippingInfoText: "",
   productPageShowAskQuestion: true,
   productPageTrustBlockLayout: "compact",
-  productPageTrustBlocks: defaultTrustBlocks,
+  productPageTrustBlocks: standardPromises,
   productPageShowAttributes: true,
   productPageAttributesTitle: "Specifications",
-  productPageAttributesDisplayMode: "table",
   productPageShowAttributeGroups: true,
   productPageShowVariantSummary: false,
   productPageVariantSummaryLabel: "Selected options",
@@ -368,75 +295,38 @@ export const normalizeProductInfoBlocks = (
     .map((block, index) => ({ ...block, order: index }));
 };
 
-export const toForm = (settings: StoreSettings | null): ProductPageForm => ({
-  ...defaultForm,
-  productPageTemplate: settings?.productPageTemplate ?? defaultForm.productPageTemplate,
-  productPageBreadcrumbStyle: settings?.productPageBreadcrumbStyle ?? defaultForm.productPageBreadcrumbStyle,
-  productPageMediaLayout: settings?.productPageMediaLayout ?? defaultForm.productPageMediaLayout,
-  productPageImageFit: settings?.productPageImageFit ?? defaultForm.productPageImageFit,
-  productPageImageAspectRatio: settings?.productPageImageAspectRatio ?? defaultForm.productPageImageAspectRatio,
-  productPageZoomMode: settings?.productPageZoomMode ?? defaultForm.productPageZoomMode,
-  productPageShowThumbnails: settings?.productPageShowThumbnails ?? defaultForm.productPageShowThumbnails,
-  productPageBadgePosition: settings?.productPageBadgePosition ?? defaultForm.productPageBadgePosition,
-  productPageMobileGalleryMode: settings?.productPageMobileGalleryMode ?? defaultForm.productPageMobileGalleryMode,
-  productPageInfoStyle: settings?.productPageInfoStyle ?? defaultForm.productPageInfoStyle,
-  productPagePrimaryCtaLabel: settings?.productPagePrimaryCtaLabel ?? defaultForm.productPagePrimaryCtaLabel,
-  productPageShowBuyNow: settings?.productPageShowBuyNow ?? defaultForm.productPageShowBuyNow,
-  productPageBuyNowLabel: settings?.productPageBuyNowLabel ?? defaultForm.productPageBuyNowLabel,
-  productPageShowWishlistButton: settings?.productPageShowWishlistButton ?? defaultForm.productPageShowWishlistButton,
-  productPageWishlistLabel: settings?.productPageWishlistLabel ?? defaultForm.productPageWishlistLabel,
-  productPageShowQuantitySelector: settings?.productPageShowQuantitySelector ?? defaultForm.productPageShowQuantitySelector,
-  productPageCartFeedbackStyle: settings?.productPageCartFeedbackStyle ?? defaultForm.productPageCartFeedbackStyle,
-  productPageSoldOutLabel: settings?.productPageSoldOutLabel ?? defaultForm.productPageSoldOutLabel,
-  productPageShowLowStockMessage: settings?.productPageShowLowStockMessage ?? defaultForm.productPageShowLowStockMessage,
-  productPageLowStockThreshold: settings?.productPageLowStockThreshold ?? defaultForm.productPageLowStockThreshold,
-  productPagePurchaseButtonLayout: settings?.productPagePurchaseButtonLayout ?? defaultForm.productPagePurchaseButtonLayout,
-  productPagePurchaseButtonSize: settings?.productPagePurchaseButtonSize ?? defaultForm.productPagePurchaseButtonSize,
-  productPageBackLinkLabel: settings?.productPageBackLinkLabel ?? defaultForm.productPageBackLinkLabel,
-  productPageProductLabel: settings?.productPageProductLabel ?? defaultForm.productPageProductLabel,
-  productPageRelatedTitle: settings?.productPageRelatedTitle ?? defaultForm.productPageRelatedTitle,
-  productPageRelatedEyebrow: ownWords(settings?.productPageRelatedEyebrow),
-  productPageRelatedDescription: ownWords(settings?.productPageRelatedDescription),
-  productPageRelatedSource: settings?.productPageRelatedSource ?? defaultForm.productPageRelatedSource,
-  productPageRelatedLimit: settings?.productPageRelatedLimit ?? defaultForm.productPageRelatedLimit,
-  productPageRelatedLayout: settings?.productPageRelatedLayout ?? defaultForm.productPageRelatedLayout,
-  productPageRelatedDesktopColumns: settings?.productPageRelatedDesktopColumns ?? defaultForm.productPageRelatedDesktopColumns,
-  productPageRelatedMobileColumns: settings?.productPageRelatedMobileColumns ?? defaultForm.productPageRelatedMobileColumns,
-  productPageRelatedShowPrice: settings?.productPageRelatedShowPrice ?? defaultForm.productPageRelatedShowPrice,
-  productPageRelatedShowWishlist: settings?.productPageRelatedShowWishlist ?? defaultForm.productPageRelatedShowWishlist,
-  productPageRelatedShowViewAll: settings?.productPageRelatedShowViewAll ?? defaultForm.productPageRelatedShowViewAll,
-  productPageStickyBuyEnabled: settings?.productPageStickyBuyEnabled ?? defaultForm.productPageStickyBuyEnabled,
-  productPageShowTrustNotes: settings?.productPageShowTrustNotes ?? defaultForm.productPageShowTrustNotes,
-  productPageShowRelatedProducts: settings?.productPageShowRelatedProducts ?? defaultForm.productPageShowRelatedProducts,
-  productPageDefaultProductType: settings?.productPageDefaultProductType ?? defaultForm.productPageDefaultProductType,
-  productPageShowSizeGuide: settings?.productPageShowSizeGuide ?? defaultForm.productPageShowSizeGuide,
-  productPageSizeGuideLabel: settings?.productPageSizeGuideLabel ?? defaultForm.productPageSizeGuideLabel,
-  productPageSizeGuideUrl: settings?.productPageSizeGuideUrl ?? defaultForm.productPageSizeGuideUrl,
-  productPageShowSku: settings?.productPageShowSku ?? defaultForm.productPageShowSku,
-  productPageShowCategoryMeta: settings?.productPageShowCategoryMeta ?? defaultForm.productPageShowCategoryMeta,
-  productPageShowTags: settings?.productPageShowTags ?? defaultForm.productPageShowTags,
-  productPageShowCareInfo: settings?.productPageShowCareInfo ?? defaultForm.productPageShowCareInfo,
-  productPageCareInfoTitle: settings?.productPageCareInfoTitle ?? defaultForm.productPageCareInfoTitle,
-  productPageCareInfoText: ownWords(settings?.productPageCareInfoText),
-  productPageShowShippingInfo: settings?.productPageShowShippingInfo ?? defaultForm.productPageShowShippingInfo,
-  productPageShippingInfoTitle: ownWords(settings?.productPageShippingInfoTitle),
-  productPageShippingInfoText: ownWords(settings?.productPageShippingInfoText),
-  productPageShowAskQuestion: settings?.productPageShowAskQuestion ?? defaultForm.productPageShowAskQuestion,
-  productPageTrustBlockLayout: settings?.productPageTrustBlockLayout ?? defaultForm.productPageTrustBlockLayout,
-  productPageTrustBlocks: normalizeTrustBlocks(settings?.productPageTrustBlocks as ProductPageTrustBlock[] | undefined, settings ?? defaultForm),
-  productPageShowAttributes: settings?.productPageShowAttributes ?? defaultForm.productPageShowAttributes,
-  productPageAttributesTitle: settings?.productPageAttributesTitle ?? defaultForm.productPageAttributesTitle,
-  productPageAttributesDisplayMode: settings?.productPageAttributesDisplayMode ?? defaultForm.productPageAttributesDisplayMode,
-  productPageShowAttributeGroups: settings?.productPageShowAttributeGroups ?? defaultForm.productPageShowAttributeGroups,
-  productPageShowVariantSummary: settings?.productPageShowVariantSummary ?? defaultForm.productPageShowVariantSummary,
-  productPageVariantSummaryLabel: settings?.productPageVariantSummaryLabel ?? defaultForm.productPageVariantSummaryLabel,
-  productPageMobileAttributesMode: settings?.productPageMobileAttributesMode ?? defaultForm.productPageMobileAttributesMode,
-  productPageInfoBlocks: normalizeProductInfoBlocks(settings?.productPageInfoBlocks, settings ?? defaultForm),
-  productPageInfoSections: normalizeInfoSections(settings?.productPageInfoSections as ProductPageInfoSection[] | undefined)
-});
+/** A sentence that we once wrote for every store is not the owner's own. */
+const ownWordsOnly = ["productPageRelatedEyebrow", "productPageRelatedDescription", "productPageCareInfoText", "productPageShippingInfoTitle", "productPageShippingInfoText"] as const;
 
-export const serialize = (form: ProductPageForm) => JSON.stringify({
-  ...form,
-  productPageInfoBlocks: normalizeProductInfoBlocks(form.productPageInfoBlocks, form),
-  productPageTrustBlocks: normalizeTrustBlocks(form.productPageTrustBlocks, form)
-});
+export const toForm = (settings: StoreSettings | null): ProductPageForm => {
+  const saved = (settings ?? {}) as unknown as Partial<Record<string, unknown>>;
+  const form = Object.fromEntries(Object.entries(defaultForm).map(([name, standard]) => [name, saved[name] ?? standard])) as ProductPageForm;
+  for (const name of ownWordsOnly) form[name] = ownWords(settings?.[name]);
+  return {
+    ...form,
+    productPageTrustBlocks: productPromises(settings?.productPageTrustBlocks, settings ?? defaultForm),
+    productPageInfoBlocks: normalizeProductInfoBlocks(settings?.productPageInfoBlocks, settings ?? defaultForm),
+    productPageInfoSections: normalizeInfoSections(settings?.productPageInfoSections as ProductPageInfoSection[] | undefined)
+  };
+};
+
+/** Only what is different now. Another page may have changed the other settings in the meantime. */
+export const changesIn = (form: ProductPageForm, settings: StoreSettings | null): Partial<ProductPageForm> => {
+  const saved = toForm(settings);
+  return Object.fromEntries((Object.keys(form) as Array<keyof ProductPageForm>).filter((name) => JSON.stringify(form[name]) !== JSON.stringify(saved[name])).map((name) => [name, form[name]]));
+};
+
+export type ReadingStyle = "tap" | "open" | "cards";
+
+/** One choice for all sections: the store draws them all alike as soon as one of them asks for it. */
+export const readingStyle = (sections: ProductPageInfoSection[]): ReadingStyle => {
+  const shown = sections.filter((section) => section.enabled);
+  return shown.some((section) => section.displayMode === "tabs") ? "open" : shown.some((section) => section.displayMode === "cards") ? "cards" : "tap";
+};
+
+export const withReadingStyle = (sections: ProductPageInfoSection[], style: ReadingStyle): ProductPageInfoSection[] =>
+  sections.map((section) => {
+    if (style !== "tap") return { ...section, displayMode: style === "open" ? "tabs" : "cards" };
+    const standard = infoSectionDefinitions.find(({ id }) => id === section.id)?.displayMode ?? "accordion";
+    return section.displayMode === "tabs" || section.displayMode === "cards" ? { ...section, displayMode: standard } : section;
+  });

@@ -1,12 +1,11 @@
-import { questionsOf, readBeforeAfter, readNeedLinks, readPromiseLine, readQuestions, readStory, standardHomeSections } from "@shoppilot/shared";
-import { BeforeAfter, NeedLinks, NewsletterBand, PhotoLinks, PromiseLine, PromoBanner, Questions, ReviewWall, SectionHeading, Story } from "@shoppilot/shared/react";
+import { questionsOf, readBeforeAfter, readNeedLinks, readProductRow, readPromiseLine, readQuestions, readStory, readTextBlock, standardHomeSections } from "@shoppilot/shared";
+import { BeforeAfter, NeedLinks, NewsletterBand, PhotoLinks, PromiseLine, PromoBanner, Questions, ReviewWall, SectionHeading, Story, TextBlock } from "@shoppilot/shared/react";
 import type { ReactNode } from "react";
 import { Link, useLoaderData } from "react-router-dom";
 import { HeroSection, hasMainHeading } from "../../components/HeroSection";
 import { NewsletterSignup } from "../../components/NewsletterSignup";
 import { ProductCard } from "../../components/ProductCard";
 import { ProductRowCarousel } from "../../components/ProductRowCarousel";
-import { WidePhoto } from "../../components/StorePhoto";
 import { paymentOptions, productImage, shopEmail, type Category, type Collection, type Product } from "../../lib/storefront";
 import { fallbackSettings, type HomeLoaderData, type PageSection, type Question, type Settings, type Testimonial } from "./loader";
 import { standardSections } from "./standardSections";
@@ -97,16 +96,15 @@ function DynamicSection({ section, settings, categories, collections, products, 
     const desktopColumns = sectionSettings.desktopColumns ?? "4";
     // Fewer products than columns: they share the row instead of leaving a hole at its end.
     const columns = Math.min(Number(desktopColumns) || 4, sectionProducts.length);
-    const columnClass = { 1: "mx-auto max-w-sm", 2: "mx-auto max-w-3xl grid-cols-2", 3: "grid-cols-2 md:grid-cols-3", 4: "grid-cols-2 md:grid-cols-3 lg:grid-cols-4", 5: "grid-cols-2 md:grid-cols-3 lg:grid-cols-5" }[columns];
+    const columnClass = { 1: "mx-auto max-w-sm", 2: "mx-auto max-w-3xl sm:grid-cols-2", 3: "sm:grid-cols-2 md:grid-cols-3", 4: "sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4", 5: "sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5" }[columns];
     const compact = sectionSettings.cardDensity === "compact";
     const headingCentered = sectionSettings.headingAlign !== "left";
     const isEditorial = sectionSettings.cardDensity === "editorial" || !sectionSettings.cardDensity;
-    const showDescription = sectionSettings.showDescription === true;
-    const animateCards = sectionSettings.animateCards !== false;
-    const rowLayout = isEditorial && animateCards ? "carousel" : sectionSettings.rowLayout ?? section.layout;
+    const { layout: rowLayout, showCardText: showDescription } = readProductRow(section);
     const isCarousel = rowLayout === "carousel" && sectionProducts.length > 3;
+    const phoneColumn = sectionSettings.mobileColumns === "1" || columns === 1 ? "grid-cols-1" : "grid-cols-2";
     const productCard = (product: Product) => (
-      <div key={product._id} className={animateCards ? "rise" : undefined}>
+      <div key={product._id} className="rise">
         <ProductCard
           product={product}
           currency={settings.currencySymbol || settings.currency}
@@ -115,7 +113,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
           showCategory={!isEditorial}
           showQuickAdd={sectionSettings.showQuickAdd !== false}
           showWishlist={sectionSettings.showWishlist !== false}
-          showStock={!isEditorial && sectionSettings.showStock === true}
+          showStock={sectionSettings.showStock === true}
         />
       </div>
     );
@@ -138,8 +136,6 @@ function DynamicSection({ section, settings, categories, collections, products, 
             <ProductRowCarousel
               products={sectionProducts}
               currency={settings.currencySymbol || settings.currency}
-              animationSpeed={sectionSettings.animationSpeed}
-              carouselDirection={sectionSettings.carouselDirection}
               mobileColumns={sectionSettings.mobileColumns}
               desktopColumns={productDesktopColumns}
               carouselRows={sectionSettings.carouselRows}
@@ -152,7 +148,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
               showStock={sectionSettings.showStock === true}
             />
           ) : (
-            <div className={`mt-6 grid gap-x-3 gap-y-8 sm:mt-9 sm:gap-x-4 lg:gap-x-5 lg:gap-y-10 ${columnClass}`}>
+            <div className={`mt-6 grid gap-x-3 gap-y-8 sm:mt-9 sm:gap-x-4 lg:gap-x-5 lg:gap-y-10 ${phoneColumn} ${columnClass}`}>
               {sectionProducts.map(productCard)}
             </div>
           )}
@@ -217,18 +213,7 @@ function DynamicSection({ section, settings, categories, collections, products, 
     );
   }
 
-  return (
-    <section className="mx-auto max-w-4xl px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
-      <SectionHeading eyebrow={section.subtitle} title={section.title || "About us"} align="center" />
-      {section.image ? <WidePhoto src={section.image} sizes="(min-width: 960px) 850px, 95vw" alt="" loading="lazy" decoding="async" className="mt-8 aspect-[16/9] w-full rounded-photo object-cover" /> : null}
-      {section.description ? <p className="mx-auto mt-6 max-w-2xl whitespace-pre-wrap text-[15px] leading-7 text-slate-700">{section.description}</p> : null}
-      {section.buttonText && section.buttonLink ? (
-        <p className="mt-8 text-center">
-          <SmartLink href={section.buttonLink} className="btn btn-primary">{section.buttonText}</SmartLink>
-        </p>
-      ) : null}
-    </section>
-  );
+  return <TextBlock {...readTextBlock(section.settings)} eyebrow={section.subtitle?.trim()} title={section.title?.trim()} text={section.description ?? ""} image={section.image} buttonText={section.buttonText} buttonLink={section.buttonLink} renderLink={renderRouterLink} />;
 }
 
 function getSectionProducts(section: PageSection, sources: { products: Product[]; latestProducts: Product[]; featuredProducts: Product[] }) {

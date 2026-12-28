@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { ApiClientError, apiFetch } from "../lib/api";
 import {
   type AuthUser,
@@ -11,125 +11,79 @@ import {
   isAdminUser,
   setAuth,
 } from "../lib/auth";
+import { refreshData } from "../lib/useData";
 
 type MeResponse = {
   user: AuthUser;
 };
 
-export function AuthGuard({ children }: { children: React.ReactNode }) {
+/** Whom the API knew last. Every page has a guard of its own, and nobody should wait again on each of them. */
+let lastChecked: { token: string; user: AuthUser } | null = null;
+const knownUser = () => (lastChecked && lastChecked.token === getToken() ? lastChecked.user : null);
+
+/**
+ * Only people who may use the admin see a page. Somebody who was here before sees it at once, and the API is
+ * asked in the meantime. That is safe: the API itself refuses every request of a person it does not know.
+ */
+export function AuthGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [isChecking, setIsChecking] = useState(true);
+  const [user, setUser] = useState<AuthUser | null>(knownUser);
   const [isUnreachable, setIsUnreachable] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     // Signing in again brings people back here, for example from the link in a new-order email.
     const signIn = () => {
+      lastChecked = null;
       clearAuth();
       router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
     };
 
-    const verifySession = async () => {
+    const checkSession = async () => {
       const token = getToken();
       const storedUser = getStoredUser();
-
-      if (!token || !isAdminUser(storedUser)) {
-        signIn();
-        return;
-      }
+      if (!token || !isAdminUser(storedUser)) return signIn();
+      setUser((current) => current ?? storedUser);
 
       try {
-        const response = await apiFetch<MeResponse>("/api/auth/me", { token });
-        const verifiedUser = response.data?.user ?? null;
-        if (!isAdminUser(verifiedUser)) {
-          clearAuth();
-          router.replace("/login");
-          return;
-        }
-
-        setAuth(token, verifiedUser);
-        setUser(verifiedUser);
+        const { data } = await apiFetch<MeResponse>("/api/auth/me", { token });
+        const person = data?.user;
+        if (!isAdminUser(person)) return signIn();
+        lastChecked = { token, user: person };
+        setAuth(token, person);
+        setUser(person);
         setIsUnreachable(false);
+        if (attempt) void refreshData("/api/");
       } catch (cause) {
         // Only the API saying no ends the session. A dropped connection must not sign anyone out.
         if (cause instanceof ApiClientError && (cause.status === 401 || cause.status === 403)) signIn();
         else setIsUnreachable(true);
-      } finally {
-        setIsChecking(false);
       }
     };
 
-    void verifySession();
+    void checkSession();
   }, [pathname, router, attempt]);
 
-  if (isChecking) {
+  if (!user) {
     return (
-      <main
-        suppressHydrationWarning
-        className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#07020f] px-4 py-10 text-zinc-100 sm:px-6"
-      >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(52,211,153,0.16),transparent_34%),radial-gradient(circle_at_bottom_right,rgba(34,211,238,0.12),transparent_32%)]" />
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/40 to-transparent" />
-
-        <div
-          suppressHydrationWarning
-          className="relative w-full max-w-md overflow-hidden rounded-[2rem] border border-white/10 bg-[#0d031b]/90 p-5 text-center shadow-[0_24px_90px_rgba(0,0,0,0.42)] ring-1 ring-white/5 backdrop-blur-xl sm:p-6"
-        >
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-300 to-cyan-300 text-sm font-black text-zinc-950 shadow-lg shadow-emerald-950/30">
-            SP
-          </div>
-
-          <div className="mx-auto mt-5 h-1.5 w-32 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full w-1/2 animate-pulse rounded-full bg-emerald-300" />
-          </div>
-
-          <p className="font-admin-heading mt-5 text-xl font-semibold tracking-tight text-white">
-            Checking admin session
-          </p>
-          <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-zinc-400">
-            Preparing your secure ShopPilot CMS workspace.
-          </p>
-
-          <div className="mt-5 grid gap-2 rounded-3xl border border-white/10 bg-white/[0.03] p-3 text-left">
-            {[
-              "Verifying access token",
-              "Loading admin permissions",
-              "Opening protected workspace",
-            ].map((item) => (
-              <div
-                key={item}
-                className="flex items-center gap-2 text-xs font-semibold text-zinc-400"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-                {item}
-              </div>
-            ))}
-          </div>
-        </div>
+      <main role="status" className="flex min-h-screen items-center justify-center bg-page">
+        <span className="admin-late grid h-14 w-14 animate-pulse place-items-center rounded-2xl bg-emerald-500 text-sm font-black text-zinc-950">SP</span>
+        <span className="sr-only">Loading…</span>
       </main>
     );
   }
 
-  if (!user && isUnreachable) {
-    const retry = () => {
-      setIsChecking(true);
-      setAttempt((current) => current + 1);
-    };
-
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#07020f] px-4 text-center text-zinc-100">
-        <div role="alert" className="max-w-md">
-          <h1 className="font-admin-heading text-2xl font-semibold text-white">We could not reach the server</h1>
-          <p className="mt-3 text-base leading-7 text-zinc-400">You are still signed in. Check your internet connection, or try again in a moment.</p>
-          <button type="button" onClick={retry} className="mt-6 inline-flex h-12 items-center justify-center rounded-xl bg-emerald-400 px-6 text-sm font-bold text-zinc-950 transition hover:bg-emerald-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/30">Try again</button>
+  return (
+    <>
+      {isUnreachable ? (
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-red-600 px-4 py-2 text-center text-sm font-semibold leading-6 text-white lg:pl-[304px]">
+          <span>We could not reach the server. You are still signed in. Check your internet connection.</span>
+          <button type="button" onClick={() => setAttempt((current) => current + 1)} className="min-h-11 underline underline-offset-4">Try again</button>
         </div>
-      </main>
-    );
-  }
-
-  if (!user) return null;
-
-  return children;
+      ) : null}
+      {/* Somebody whose level was changed meanwhile gets the page that belongs to the new level. */}
+      <Fragment key={`${user.id} ${user.role} ${user.staffTier}`}>{children}</Fragment>
+    </>
+  );
 }

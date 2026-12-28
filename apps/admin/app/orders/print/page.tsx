@@ -16,11 +16,11 @@ const formatDate = (value: string) => {
   return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(date);
 };
 
-/** One order with ?id=, otherwise every order that is ready to pack. */
-const loadOrders = async (id: string | null) => {
-  if (id) {
-    const response = await apiFetch<OrderDetailResponse>(`/api/orders/${encodeURIComponent(id)}`);
-    return { orders: response.data?.order ? [response.data.order] : [], left: 0 };
+/** One order with ?id=, those that were ticked with ?ids=, otherwise every order that is ready to pack. */
+const loadOrders = async (ids: string[]) => {
+  if (ids.length) {
+    const chosen = await Promise.all(ids.slice(0, mostSlips).map((id) => apiFetch<OrderDetailResponse>(`/api/orders/${encodeURIComponent(id)}`)));
+    return { orders: chosen.flatMap(({ data }) => data?.order ?? []), left: Math.max(ids.length - mostSlips, 0) };
   }
   const answers = await Promise.all(readyStatuses.map((status) => apiFetch<OrderListResponse>(`/api/orders?page=1&limit=${mostSlips}&status=${status}`)));
   const orders = answers.flatMap((answer) => answer.data?.orders ?? []);
@@ -38,9 +38,10 @@ function PackingSlips() {
   const [orderId, setOrderId] = useState<string | null>(null);
 
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get("id");
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get("id");
     setOrderId(id);
-    loadOrders(id)
+    loadOrders(id ? [id] : (params.get("ids") ?? "").split(",").filter(Boolean))
       .then((result) => {
         setOrders(result.orders);
         setLeft(result.left);
@@ -49,7 +50,7 @@ function PackingSlips() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-white text-black">
+    <main className="own-colours min-h-screen bg-white text-black">
       <div className="border-b border-zinc-300 bg-zinc-100 print:hidden">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 px-4 py-4">
           <Link href={orderId ? `/orders/${orderId}` : "/orders"} className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-700 hover:text-black">← Back</Link>
@@ -61,8 +62,8 @@ function PackingSlips() {
       <div className="mx-auto max-w-3xl px-4 pb-10 print:max-w-none print:p-0">
         {error ? <p role="alert" className="py-10 text-base font-semibold text-red-700">{error}</p> : null}
         {!error && (!orders || !store) ? <p role="status" className="py-10 text-base">Loading orders...</p> : null}
-        {left > 0 ? <p className="pt-6 text-base print:hidden">These are {orders?.length} of your orders. {left} more are waiting: mark these as shipped, then open this page again.</p> : null}
-        {store && orders && !orders.length ? <p className="py-10 text-base leading-7">No orders are ready to pack. Orders appear here once their status is Confirmed or Processing.</p> : null}
+        {left > 0 ? <p className="pt-6 text-base print:hidden">These are {orders?.length} of your orders. {left} more are waiting: press Sent for these, then open this page again.</p> : null}
+        {store && orders && !orders.length ? <p className="py-10 text-base leading-7">No orders are ready to pack. Orders come here once you press Confirm.</p> : null}
 
         {store && orders?.map((order) => {
           const due = moneyDue(order);

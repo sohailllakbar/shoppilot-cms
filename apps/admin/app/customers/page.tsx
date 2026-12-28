@@ -1,336 +1,118 @@
 "use client";
 
+import { whatsappLink } from "@shoppilot/shared";
+import { MessageCircle } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import { useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
-import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
-import { apiFetch } from "../lib/api";
-import { useMoney } from "../lib/useMoney";
-import type { Customer, CustomerListResponse, CustomerSummaryResponse } from "./types";
+import { listFrame, ListPage, ListState, PageHead, Pager, SearchBox, Tabs } from "../components/listParts";
+import { useData } from "../lib/useData";
+import { useMoney, useStoreSettings } from "../lib/useMoney";
+import { when } from "../orders/steps";
+import { customerAddress, greeting, ordersText } from "./customerText";
+import type { Customer, CustomerListResponse } from "./types";
 
-
-const customerInitials = (customer: Customer) => {
-  const name = customer.name?.trim() || customer.email?.trim() || "Customer";
-  return name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join("")
-    .toUpperCase();
-};
-
-const statusStyles: Record<string, string> = {
-  active: "border-emerald-500/50 bg-emerald-500/10 text-emerald-400",
-  blocked: "border-red-500/50 bg-red-500/10 text-red-400",
+type Show = "all" | "again" | "none";
+const nothing: Record<Show, string> = {
+  all: "Everybody who buys from you comes here by themselves.",
+  again: "Nobody has bought twice yet. A message after the parcel arrives often helps.",
+  none: "Everybody with an account has bought something."
 };
 
 export default function CustomersPage() {
-  const { formatMoney } = useMoney();
-  const toast = useAdminToast();
-  const [customers, setCustomers] = useState<Customer[]>([]);
-  const [summary, setSummary] = useState<CustomerSummaryResponse["summary"] | null>(null);
-  const [search, setSearch] = useState("");
-  const [appliedSearch, setAppliedSearch] = useState("");
-  const [status, setStatus] = useState("");
-  const [tag, setTag] = useState("");
-  const [appliedTag, setAppliedTag] = useState("");
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  const query = useMemo(() => {
-    const params = new URLSearchParams({ page: String(page), limit: "10" });
-    if (appliedSearch.trim()) params.set("search", appliedSearch.trim());
-    if (status) params.set("status", status);
-    if (appliedTag.trim()) params.set("tag", appliedTag.trim());
-    return params.toString();
-  }, [page, appliedSearch, status, appliedTag]);
-
-  const loadCustomers = async () => {
-    setIsLoading(true);
-    setError("");
-    try {
-      const [listResponse, summaryResponse] = await Promise.all([
-        apiFetch<CustomerListResponse>(`/api/customers?${query}`),
-        apiFetch<CustomerSummaryResponse>("/api/customers/summary"),
-      ]);
-      setCustomers(listResponse.data?.customers ?? []);
-      setTotalPages(Math.max(1, listResponse.data?.pagination.totalPages || 1));
-      setSummary(summaryResponse.data?.summary ?? null);
-    } catch (loadError) {
-      const loadMessage =
-        loadError instanceof Error ? loadError.message : "Unable to load customers";
-      setError(loadMessage);
-      toast.error(loadMessage);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void loadCustomers();
-  }, [query]);
-
-  const handleSearch = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setAppliedSearch(search.trim());
-    setAppliedTag(tag.trim());
-    setPage(1);
-  };
-
-  const clearFilters = () => {
-    setSearch("");
-    setAppliedSearch("");
-    setStatus("");
-    setTag("");
-    setAppliedTag("");
-    setPage(1);
-  };
-
-  const averageCustomerValue =
-    summary?.totalCustomers && summary.totalCustomers > 0
-      ? (summary.totalRevenue ?? 0) / summary.totalCustomers
-      : 0;
-
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[1800px] space-y-6 px-4 py-6 sm:space-y-8 sm:px-6 sm:py-8">
-          {/* Header */}
-          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 xl:flex-row xl:items-center xl:justify-between">
-            <div className="min-w-0">
-              <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Customers</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">People with an account in your store, what they ordered and what they spent.</p>
-            </div>
-            <Link
-              href="/dashboard"
-              className="inline-flex h-11 w-fit items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800"
-            >
-              Back to Dashboard
-            </Link>
-          </section>
-
-          {/* Summary Cards */}
-          <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4">
-            <SummaryCard label="Total Customers" value={String(summary?.totalCustomers ?? 0)} helper={`${summary?.newsletterSubscribers ?? 0} subscribed`} />
-            <SummaryCard label="Active Customers" value={String(summary?.activeCustomers ?? 0)} helper={`${summary?.blockedCustomers ?? 0} blocked`} />
-            <SummaryCard label="Average Customer Value" value={formatMoney(averageCustomerValue)} helper={`${summary?.totalOrders ?? 0} total orders`} />
-            <SummaryCard label="Total Revenue" value={formatMoney(summary?.totalRevenue)} helper={`${summary?.totalReturnRequests ?? 0} returns / ${formatMoney(summary?.totalRefunded)} refunded`} />
-          </section>
-
-          {/* Messages */}
-          {error && (
-            <div className="rounded-3xl border border-red-900/50 bg-red-950/50 p-5 text-red-400">
-              {error}
-            </div>
-          )}
-
-          {/* ==================== BEAUTIFUL CUSTOMERS TABLE ==================== */}
-          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-            {/* Top Header */}
-            <div className="flex flex-col gap-4 border-b border-zinc-800 bg-zinc-900 px-5 py-5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="min-w-0">
-                <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">
-                  All Customers
-                </h2>
-                <p className="mt-1 text-sm text-zinc-400">
-                  Complete customer database and analytics
-                </p>
-              </div>
-            </div>
-
-            {/* Filters */}
-            <form
-              className="grid gap-3 border-b border-zinc-800 p-4 sm:p-5 xl:grid-cols-[minmax(240px,1fr)_180px_180px_110px_110px]"
-              onSubmit={handleSearch}
-            >
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search by name or email..."
-                className="h-11 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-              />
-              <select
-                value={status}
-                onChange={(e) => {
-                  setStatus(e.target.value);
-                  setPage(1);
-                }}
-                className="h-11 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm capitalize text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-              >
-                <option value="">All Statuses</option>
-                <option value="active">Active</option>
-                <option value="blocked">Blocked</option>
-              </select>
-              <input
-                value={tag}
-                onChange={(e) => setTag(e.target.value)}
-                placeholder="Filter by tag..."
-                className="h-11 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-              />
-              <button
-                type="submit"
-                className="h-11 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400"
-              >
-                Search
-              </button>
-              <button
-                type="button"
-                onClick={clearFilters}
-                className="h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-4 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900"
-              >
-                Clear
-              </button>
-            </form>
-
-            <div className="overflow-x-auto">
-              <table className="min-w-[1080px] border-collapse text-sm">
-                <thead className="bg-zinc-900 text-xs uppercase tracking-[0.16em]">
-                  <tr className="border-b-2 border-zinc-700">
-                    <th className="border-r border-zinc-700 px-5 py-4 text-left font-semibold text-zinc-200">
-                      Customer
-                    </th>
-                    <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">
-                      Status
-                    </th>
-                    <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">
-                      Orders
-                    </th>
-                    <th className="border-r border-zinc-700 px-5 py-4 text-right font-semibold text-zinc-200">
-                      Spent
-                    </th>
-                    <th className="border-r border-zinc-700 px-5 py-4 text-left font-semibold text-zinc-200">
-                      Tags
-                    </th>
-                    <th className="px-5 py-4 text-center font-semibold text-zinc-200">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-800">
-                  {isLoading ? (
-                    <tr>
-                      <td colSpan={6} className="px-5 py-20 text-center text-zinc-400">
-                        Loading customers...
-                      </td>
-                    </tr>
-                  ) : customers.length > 0 ? (
-                    customers.map((customer) => (
-                      <tr
-                        key={customer.id}
-                        className="group transition-all duration-200 hover:bg-zinc-900/70"
-                      >
-                        <td className="border-r border-zinc-800 px-5 py-5">
-                          <div className="flex items-center gap-4">
-                            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-800 text-sm font-bold text-zinc-400">
-                              {customerInitials(customer)}
-                            </div>
-                            <div className="min-w-0">
-                              <p
-                                className="max-w-[260px] truncate font-semibold text-white"
-                                title={customer.name || "Unnamed Customer"}
-                              >
-                                {customer.name || "Unnamed Customer"}
-                              </p>
-                              <p
-                                className="max-w-[260px] truncate text-xs text-zinc-500"
-                                title={customer.email}
-                              >
-                                {customer.email}
-                              </p>
-                            </div>
-                          </div>
-                        </td>
-                        <td className="border-r border-zinc-800 px-5 py-5 text-center">
-                          <span
-                            className={`inline-flex rounded-full border px-3 py-2 text-[11px] font-semibold ${statusStyles[customer.status] || statusStyles.active}`}
-                          >
-                            {customer.status.toUpperCase()}
-                          </span>
-                        </td>
-                        <td className="border-r border-zinc-800 px-5 py-5 text-center font-semibold text-emerald-400">
-                          {customer.stats?.totalOrders ?? 0}
-                        </td>
-                        <td className="border-r border-zinc-800 px-5 py-5 text-right font-semibold text-white">
-                          {formatMoney(customer.stats?.totalSpent)}
-                        </td>
-                        <td className="border-r border-zinc-800 px-5 py-5">
-                          <div className="flex flex-wrap gap-2">
-                            {customer.profile?.tags?.length ? (
-                              customer.profile.tags.map((item, i) => (
-                                <span
-                                  key={i}
-                                  className="inline-flex rounded-full border border-zinc-700 bg-zinc-800 px-3 py-1 text-xs text-zinc-300"
-                                >
-                                  {item}
-                                </span>
-                              ))
-                            ) : (
-                              <span className="text-zinc-500 text-sm">No tags</span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-5 py-5 text-center">
-                          <Link
-                            href={`/customers/${customer.id}`}
-                            className="inline-flex h-10 items-center rounded-xl border border-zinc-600 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800"
-                          >
-                            View
-                          </Link>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={6} className="px-5 py-20 text-center text-zinc-400">
-                        No customers found
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination */}
-            <div className="flex flex-col gap-4 border-t border-zinc-800 px-5 py-5 text-sm sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-zinc-400">
-                Page {page} of {totalPages} - Showing {customers.length} of {summary?.totalCustomers ?? customers.length} customers
-              </p>
-              <div className="flex gap-3">
-                <button
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="h-10 rounded-xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50"
-                >
-                  Previous
-                </button>
-                <button
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="h-10 rounded-xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          </section>
-        </div>
+        <Customers />
       </AdminLayout>
     </AuthGuard>
   );
 }
 
-/* ==================== DARK THEME COMPONENTS ==================== */
+function Customers() {
+  const [show, setShow] = useState<Show>("all");
+  const [sort, setSort] = useState("recent");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const { data, error, isLoading, mutate } = useData<CustomerListResponse>(`/api/customers?${new URLSearchParams({ page: String(page), limit: "20", show, sort, ...(search ? { search } : {}) })}`);
+  const { counts, customers = [] } = data ?? {};
 
-function SummaryCard({ label, value, helper }: { label: string; value: string; helper?: string }) {
   return (
-    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700 sm:p-6">
-      <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">
-        {label}
-      </p>
-      <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
-      {helper ? <p className="mt-3 text-sm leading-5 text-zinc-500">{helper}</p> : null}
-    </article>
+    <ListPage>
+      <PageHead title="Customers">Everybody who bought from you, with or without an account.</PageHead>
+
+      <div className="space-y-3">
+        <Tabs<Show>
+          label="Which customers"
+          value={show}
+          onChange={(next) => {
+            setShow(next);
+            setPage(1);
+          }}
+          tabs={[["all", "Everybody", counts?.all], ["again", "Bought again", counts?.again], ["none", "Nothing bought yet", counts?.none]]}
+        />
+        <div className="flex gap-2 sm:gap-3">
+          <SearchBox
+            label="Find a customer"
+            placeholder="Name, phone, email or tag"
+            onSearch={(next) => {
+              setSearch(next);
+              setPage(1);
+            }}
+          />
+          <select
+            aria-label="Who comes first"
+            value={sort}
+            onChange={(event) => {
+              setSort(event.target.value);
+              setPage(1);
+            }}
+            className="h-12 w-32 shrink-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:w-52"
+          >
+            <option value="recent">Newest first</option>
+            <option value="spent">Spent the most</option>
+            <option value="orders">Most orders</option>
+            <option value="name">By name</option>
+          </select>
+        </div>
+      </div>
+
+      <ListState error={error} problem="Your customers could not load. Please try again." onRetry={() => void mutate()} isLoading={!data} isChanging={isLoading} isEmpty={!customers.length} empty={search ? `Nobody found for “${search}”.` : nothing[show]}>
+        <div className={listFrame}>
+          <ul className="divide-y divide-zinc-800">{customers.map((customer) => <CustomerRow key={customer.email} customer={customer} />)}</ul>
+        </div>
+      </ListState>
+      {data ? <Pager page={data.pagination.page} totalPages={data.pagination.totalPages} onChange={setPage} /> : null}
+    </ListPage>
+  );
+}
+
+function CustomerRow({ customer }: { customer: Customer }) {
+  const { formatMoney } = useMoney();
+  const store = useStoreSettings();
+  const whatsapp = store ? whatsappLink(customer.phone, { currency: store.currency, text: greeting(customer.name, store.storeName) }) : "";
+  const last = customer.lastOrderAt ?? customer.joinedAt;
+
+  return (
+    <li className="flex items-center gap-3 p-4 sm:gap-5 sm:p-5">
+      <span aria-hidden="true" className="hidden h-12 w-12 shrink-0 place-items-center rounded-full bg-zinc-800 text-base font-semibold text-zinc-200 sm:grid">{customer.name.charAt(0).toUpperCase()}</span>
+      <div className="min-w-0 flex-1">
+        <Link href={customerAddress(customer.email)} className="break-words font-semibold leading-6 text-strong underline-offset-4 hover:underline">{customer.name}</Link>
+        <p className={`text-sm leading-6 text-zinc-400 ${customer.phone ? "whitespace-nowrap" : "break-all"}`}>{customer.phone || customer.email}</p>
+        {customer.isBlocked || customer.tags.length ? (
+          <ul aria-label="Tags" className="mt-1 flex flex-wrap gap-1.5">
+            {customer.isBlocked ? <li className="rounded-lg border border-red-500/40 bg-red-500/10 px-2 text-xs font-semibold leading-6 text-red-200">Blocked</li> : null}
+            {customer.tags.map((tag) => <li key={tag} className="rounded-lg border border-zinc-700 bg-zinc-900 px-2 text-xs font-semibold leading-6 text-zinc-300">{tag}</li>)}
+          </ul>
+        ) : null}
+      </div>
+      <div className="max-w-[45%] shrink-0 text-right sm:max-w-none">
+        {customer.spent ? <p className="font-semibold leading-6 text-strong">{formatMoney(customer.spent)}</p> : null}
+        <p className="text-sm leading-6 text-zinc-400">{ordersText(customer)}</p>
+        {last ? <p className="hidden text-sm leading-6 text-zinc-500 sm:block">{customer.lastOrderAt ? "Last order" : "Joined"}: {when(last).replace(/, \d\d:\d\d$/, "")}</p> : null}
+      </div>
+      {whatsapp ? <a href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`Write to ${customer.name} on WhatsApp`} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-zinc-700 text-zinc-300 transition hover:border-emerald-500 hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"><MessageCircle aria-hidden="true" className="h-5 w-5" /></a> : null}
+    </li>
   );
 }

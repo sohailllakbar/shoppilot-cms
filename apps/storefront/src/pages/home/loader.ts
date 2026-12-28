@@ -87,14 +87,13 @@ export type PageSection = {
     overlayStrength?: "light" | "medium" | "dark";
     showButton?: boolean;
     showDescription?: boolean;
+    showCardText?: boolean;
+    animateCards?: boolean;
     cardDensity?: "editorial" | "standard" | "compact";
     showQuickAdd?: boolean;
     showWishlist?: boolean;
     showStock?: boolean;
-    animateCards?: boolean;
     rowLayout?: "carousel" | "grid";
-    animationSpeed?: "slow" | "normal" | "fast";
-    carouselDirection?: "left" | "right";
     carouselRows?: "1" | "2" | "3";
     productsPerRow?: "6" | "8" | "10" | "12";
     imageFit?: "cover" | "contain";

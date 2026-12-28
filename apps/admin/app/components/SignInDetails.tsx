@@ -23,13 +23,13 @@ export function SignInDetails({ name, email, password, emailed, about = "here is
 
   return (
     <section aria-label={`Sign-in for ${name}`} role="status" className="rounded-3xl border border-emerald-500/40 bg-emerald-500/10 p-5">
-      <h2 className="break-words text-xl font-semibold text-white">Sign-in for {name}</h2>
+      <h2 className="break-words text-xl font-semibold text-strong">Sign-in for {name}</h2>
       <p className="mt-2 text-sm leading-6 text-emerald-100">{emailed ? "We sent it by email too. " : "Send it to them now, for example on WhatsApp. "}You see this password only once.</p>
       <dl className="mt-4 space-y-3 rounded-2xl bg-zinc-950 p-4">
         {rows.map(([label, value]) => (
           <div key={label} className="sm:flex sm:gap-4">
             <dt className="text-sm text-zinc-400 sm:w-24 sm:shrink-0">{label}</dt>
-            <dd className={`select-all break-all text-base text-white ${label === "Password" ? "font-mono font-semibold" : ""}`}>{value}</dd>
+            <dd className={`select-all break-all text-base text-strong ${label === "Password" ? "font-mono font-semibold" : ""}`}>{value}</dd>
           </div>
         ))}
       </dl>

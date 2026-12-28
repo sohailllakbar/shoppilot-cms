@@ -9,6 +9,7 @@ import {
   updateProduct
 } from "../services/product.service.js";
 import { removeSampleProducts } from "../services/sampleProducts.service.js";
+import { changeSeveralProducts, deleteSeveralProducts } from "../services/severalProducts.service.js";
 import { isStaff } from "../middleware/public-read.middleware.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
@@ -91,6 +92,22 @@ export const updateProductController: RequestHandler = async (req, res, next) =>
     });
 
     sendSuccess(res, 200, "Product updated successfully", { product });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const changeSeveralProductsController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "The products are changed", await changeSeveralProducts(req.body, readAuthUserId(req)));
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteSeveralProductsController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "The products are deleted", await deleteSeveralProducts(req.body.ids));
   } catch (error) {
     next(error);
   }

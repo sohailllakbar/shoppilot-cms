@@ -4,6 +4,7 @@ import { ReturnRequestModel } from "../models/returnRequest.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
+import { phonePattern } from "../utils/phone-search.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD, releaseProductStock, reserveProductStock } from "../utils/stock.js";
 import { changeCouponUse } from "./coupon.service.js";
 import { cancelOpenInvoicesOfOrder } from "./invoice.service.js";
@@ -68,10 +69,11 @@ export const buildOrderFilter = (query: Pick<ListOrdersQuery, "status" | "search
     const normalizedSearch = query.search.trim();
     const orderNumberSearch = normalizedSearch.replace(/^ord-/i, "");
     const searchPattern = new RegExp(escapeRegex(normalizedSearch), "i");
+    const phone = phonePattern(normalizedSearch);
     const searchConditions: QueryFilter<Order>[] = [
       { customerName: searchPattern },
       { customerEmail: searchPattern },
-      { customerPhone: searchPattern }
+      { customerPhone: phone ?? searchPattern }
     ];
 
     if (/^[a-f\d]{6,24}$/i.test(orderNumberSearch)) {

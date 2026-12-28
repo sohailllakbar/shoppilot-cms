@@ -9,9 +9,12 @@ import {
   listInventoryHistoryController,
   listLowStockInventoryController,
   listOutOfStockInventoryController,
+  listStockChangesController,
+  listStockShelfController,
   releaseReservedStockController,
   reserveStockController,
   restockInventoryController,
+  setStockController,
   updateInventoryController,
   updateInventoryStatusController
 } from "../controllers/inventory.controller.js";
@@ -28,9 +31,12 @@ import {
   inventoryHistoryQuerySchema,
   listInventorySchema,
   listLowStockInventorySchema,
+  listStockShelfSchema,
   releaseInventorySchema,
   reserveInventorySchema,
   restockInventorySchema,
+  setStockSchema,
+  stockChangesSchema,
   updateInventorySchema,
   updateInventoryStatusSchema
 } from "../validations/inventory.validation.js";
@@ -46,6 +52,9 @@ const canManage = requirePermission("products", "manage");
 
 inventoryRoutes.post("/", canManage, validate(createInventorySchema), createInventoryController);
 inventoryRoutes.get("/", canView, validate(listInventorySchema), listInventoryController);
+inventoryRoutes.get("/shelf", canView, validate(listStockShelfSchema), listStockShelfController);
+inventoryRoutes.patch("/shelf", canManage, validate(setStockSchema), setStockController);
+inventoryRoutes.get("/shelf/:productId/changes", canView, validate(stockChangesSchema), listStockChangesController);
 inventoryRoutes.get("/low-stock", canView, validate(listLowStockInventorySchema), listLowStockInventoryController);
 inventoryRoutes.get("/out-of-stock", canView, validate(listLowStockInventorySchema), listOutOfStockInventoryController);
 inventoryRoutes.get("/product/:productId", canView, validate(getInventoryByProductSchema), getInventoryByProductController);

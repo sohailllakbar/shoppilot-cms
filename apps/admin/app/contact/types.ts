@@ -14,6 +14,9 @@ export type ContactMessageCategory = "general" | "orders" | "shipping" | "return
 
 export type ContactMessageStatus = "new" | "read" | "in_progress" | "replied" | "resolved" | "closed" | "spam";
 
+/** Still to answer, answered, or spam. */
+export type MessageFolder = "open" | "answered" | "spam";
+
 export type ContactMessagePriority = "low" | "normal" | "high" | "urgent";
 
 export type ContactMessageSource = "website_contact_form" | "product_page" | "order_page" | "checkout_page" | "footer" | "admin" | "other";
@@ -89,6 +92,9 @@ export type ContactMessagesSummary = {
   resolved: number;
   urgent: number;
   unread: number;
+  open: number;
+  answered: number;
+  spam: number;
 };
 
 export type ContactMessageListResponse = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { promiseIcons, questionsOf, readBeforeAfter, readNeedLinks, readPromiseLine, readQuestions, readStory } from "../../../../packages/shared/src/homeBlocks/blockSettings";
+import { promiseIcons, questionsOf, readBeforeAfter, readNeedLinks, readPromiseLine, readQuestions, readStory, readTextBlock } from "../../../../packages/shared/src/homeBlocks/blockSettings";
 import { createPageSectionSchema } from "./pageSection.validation";
 
 const problems = (type: string, settings: unknown) => {
@@ -24,6 +24,8 @@ describe("the newer blocks of the home page", () => {
     expect(readBeforeAfter(saved.before_after)).toEqual(saved.before_after);
     expect(readStory(saved.story)).toEqual(saved.story);
     expect(readQuestions(saved.faqs)).toEqual(saved.faqs);
+    expect(problems("content", { align: "left", tone: "soft" })).toEqual([]);
+    expect(readTextBlock({ align: "left", tone: "soft" })).toEqual({ align: "left", tone: "soft" });
   });
 
   it("reads broken settings without failing", () => {
@@ -33,6 +35,7 @@ describe("the newer blocks of the home page", () => {
       expect(readBeforeAfter(broken).before).toBe("");
       expect(readStory(broken).link.type).toBe("none");
       expect(readQuestions(broken)).toEqual({ most: 6, topic: "" });
+      expect(readTextBlock(broken)).toEqual({ align: "center", tone: "light" });
     }
   });
 

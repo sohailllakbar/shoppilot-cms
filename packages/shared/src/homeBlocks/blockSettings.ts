@@ -85,6 +85,13 @@ export const readStory = (settings: unknown): StorySettings => {
   };
 };
 
+export type TextBlockSettings = { align: "left" | "center"; tone: BlockTone };
+
+export const readTextBlock = (settings: unknown): TextBlockSettings => {
+  const { align, tone } = record(settings);
+  return { align: oneOf(align, ["center", "left"] as const, "center"), tone: oneOf(tone, tones, "light") };
+};
+
 export type QuestionsSettings = { most: number; topic: string };
 export const mostQuestions = 12;
 

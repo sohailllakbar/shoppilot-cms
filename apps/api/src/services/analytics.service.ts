@@ -102,7 +102,7 @@ type ProductVelocityRow = { _id: Types.ObjectId; unitsSold: number };
 // default — orders created by QA/Postman/verify-*.ts scripts, tagged going
 // forward (see order.model.ts's orderSources comment; nothing retroactively
 // tags existing untagged orders, so those keep showing exactly as before).
-const notTestOrderFilter = { source: { $ne: "test" } } satisfies QueryFilter<Order>;
+export const notTestOrderFilter = { source: { $ne: "test" } } satisfies QueryFilter<Order>;
 
 // "Revenue" here is net of refunds: delivered orders whose payment was never
 // refunded. A delivered order that's later refunded must not keep counting
@@ -125,7 +125,7 @@ const refundedRevenueFilter = {
 
 // Orders marked as refunded before refundedAmount existed were refunded in full.
 const refundedPart = { $cond: [{ $eq: ["$paymentStatus", "refunded"] }, "$totalAmount", { $ifNull: ["$refundedAmount", 0] }] };
-const keptPart = { $subtract: ["$totalAmount", refundedPart] };
+export const keptPart = { $subtract: ["$totalAmount", refundedPart] };
 
 
 const startOfToday = (timeZone: string) => startOfDayInTimeZone(new Date(), timeZone);

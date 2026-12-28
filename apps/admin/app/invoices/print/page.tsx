@@ -5,18 +5,18 @@ import { useEffect, useState } from "react";
 import { AuthGuard } from "../../components/AuthGuard";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
+import { methodText } from "../../payments/paymentText";
+import { isGone } from "../invoiceText";
 import type { Invoice, InvoiceDetailResponse } from "../types";
 
 const formatDate = (value: string | null) => {
   const date = value ? new Date(value) : null;
   return date && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(date) : "";
 };
-const paymentNames: Record<string, string> = { cod: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card", online: "Online payment", wallet: "Mobile wallet", cash: "Cash" };
 
 /** What the customer reads first: is there still something to pay? */
 const stampFor = (invoice: Invoice) => {
-  if (["cancelled", "void"].includes(invoice.invoiceStatus)) return "Cancelled";
-  if (invoice.invoiceStatus === "refunded") return "Refunded";
+  if (isGone(invoice)) return invoice.invoiceStatus === "refunded" ? "Refunded" : "Cancelled";
   return invoice.amountDue > 0 ? "" : "Paid";
 };
 
@@ -39,10 +39,10 @@ function PrintInvoice() {
   const place = address ? [address.addressLine1, address.addressLine2, [address.city, address.postalCode].filter(Boolean).join(" "), address.province, address.country].filter(Boolean) : [];
 
   return (
-    <main className="min-h-screen bg-white text-black">
+    <main className="own-colours min-h-screen bg-white text-black">
       <div className="border-b border-zinc-300 bg-zinc-100 print:hidden">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 px-4 py-4">
-          <Link href={invoice?.orderId ? `/orders/${invoice.orderId}` : "/invoices"} className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-700 hover:text-black">← Back</Link>
+          <Link href={invoice ? `/invoices/${invoice._id}` : "/invoices"} className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-700 hover:text-black">← Back</Link>
           <h1 className="min-w-0 flex-1 text-lg font-semibold">Invoice</h1>
           <button type="button" disabled={!store || !invoice} onClick={() => window.print()} className="min-h-11 rounded-xl bg-black px-6 text-sm font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2 disabled:bg-zinc-400">Print or save as PDF</button>
         </div>
@@ -111,7 +111,7 @@ function PrintInvoice() {
               {invoice.amountDue > 0 && !stampFor(invoice) ? <Row label="Still to pay" value={money(invoice.amountDue)} strong /> : null}
             </dl>
 
-            {invoice.paymentMethod ? <p className="mt-8">Payment: {paymentNames[invoice.paymentMethod] ?? "Other"}</p> : null}
+            {invoice.paymentMethod ? <p className="mt-8">Payment: {methodText[invoice.paymentMethod] ?? "Other"}</p> : null}
             {invoice.notes ? <p className="mt-4 whitespace-pre-wrap break-words">{invoice.notes}</p> : null}
             {invoice.termsAndConditions ? <p className="mt-4 whitespace-pre-wrap break-words text-xs leading-5">{invoice.termsAndConditions}</p> : null}
           </article>

@@ -20,28 +20,10 @@ type AdminToastContextValue = {
 
 const AdminToastContext = createContext<AdminToastContextValue | null>(null);
 
-const toneStyles: Record<ToastTone, string> = {
-  success: "border-emerald-400/30 bg-emerald-950/95 text-emerald-50 shadow-emerald-950/40",
-  error: "border-rose-400/30 bg-rose-950/95 text-rose-50 shadow-rose-950/40",
-  info: "border-cyan-400/25 bg-zinc-950/95 text-zinc-50 shadow-black/40",
-};
-
-const toneAccentStyles: Record<ToastTone, string> = {
-  success: "bg-emerald-300 text-emerald-950",
-  error: "bg-rose-300 text-rose-950",
-  info: "bg-cyan-300 text-cyan-950",
-};
-
-const toneIcons: Record<ToastTone, string> = {
-  success: "✓",
-  error: "!",
-  info: "i",
-};
-
-const toneLabels: Record<ToastTone, string> = {
-  success: "Success",
-  error: "Action needed",
-  info: "Notice",
+const tones: Record<ToastTone, { frame: string; mark: string; sign: string }> = {
+  success: { frame: "border-emerald-500/40", mark: "bg-emerald-500 text-zinc-950", sign: "✓" },
+  error: { frame: "border-red-500/50", mark: "bg-red-600 text-white", sign: "!" },
+  info: { frame: "border-zinc-700", mark: "bg-zinc-700 text-strong", sign: "i" }
 };
 
 export function AdminToastProvider({ children }: { children: ReactNode }) {
@@ -85,32 +67,10 @@ export function AdminToastProvider({ children }: { children: ReactNode }) {
         aria-atomic="true"
       >
         {toasts.map((toast) => (
-          <div
-            key={toast.id}
-            className={`pointer-events-auto overflow-hidden rounded-3xl border px-4 py-3 shadow-2xl ring-1 ring-white/10 backdrop-blur-xl ${toneStyles[toast.tone]}`}
-          >
-            <div className="flex items-start gap-3">
-              <div
-                className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-2xl text-sm font-black shadow-lg shadow-black/20 ${toneAccentStyles[toast.tone]}`}
-                aria-hidden="true"
-              >
-                {toneIcons[toast.tone]}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="font-admin-mono text-[10px] font-black uppercase tracking-[0.2em] opacity-70">
-                  {toneLabels[toast.tone]}
-                </p>
-                <p className="mt-1 text-sm font-semibold leading-5 text-current">{toast.message}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => dismiss(toast.id)}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-2xl text-lg leading-none opacity-70 transition hover:bg-white/10 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40"
-                aria-label="Dismiss notification"
-              >
-                &times;
-              </button>
-            </div>
+          <div key={toast.id} role={toast.tone === "error" ? "alert" : undefined} className={`pointer-events-auto flex items-center gap-3 rounded-2xl border bg-zinc-900 py-2 pl-4 pr-2 shadow-xl shadow-black/20 ${tones[toast.tone].frame}`}>
+            <span aria-hidden="true" className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-sm font-bold ${tones[toast.tone].mark}`}>{tones[toast.tone].sign}</span>
+            <p className="min-w-0 flex-1 break-words py-1 text-sm font-semibold leading-6 text-strong">{toast.message}</p>
+            <button type="button" aria-label="Close this message" onClick={() => dismiss(toast.id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-xl leading-none text-zinc-400 transition hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">&times;</button>
           </div>
         ))}
       </div>

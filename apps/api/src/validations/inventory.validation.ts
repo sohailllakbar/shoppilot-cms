@@ -20,6 +20,33 @@ const stockMovementSchema = z.object({
   referenceId: optionalReferenceId
 });
 
+/** The simple stock list: every product and size, and one number for each. */
+export const listStockShelfSchema = z.object({
+  query: z.object({
+    page: z.coerce.number().int().positive().optional().default(1),
+    limit: z.coerce.number().int().positive().max(100).optional().default(20),
+    search: z.string().trim().max(120).optional().default(""),
+    show: z.enum(["all", "low", "out"]).optional().default("all")
+  })
+});
+
+const pieces = z.number({ required_error: "Please write a number", invalid_type_error: "Please write a number" }).int("Please write a whole number").min(0, "The number cannot be below 0").max(1_000_000, "This number is too big");
+
+export const setStockSchema = z.object({
+  body: z.object({
+    product: objectIdSchema("Please choose a product"),
+    variantId: z.string().trim().max(200).optional().default(""),
+    /** The number the person saw. Only the difference is added, so no order gets lost. */
+    from: pieces,
+    to: pieces
+  })
+});
+
+export const stockChangesSchema = z.object({ params: z.object({ productId: objectIdSchema("Invalid product ID") }) });
+
+export type ListStockShelfQuery = z.infer<typeof listStockShelfSchema>["query"];
+export type SetStockInput = z.infer<typeof setStockSchema>["body"];
+
 export const createInventorySchema = z.object({
   body: z
     .object({

@@ -69,7 +69,7 @@ export function SplitGuided({ onPickStyle, onUploadBusy, onSaveDraft, onPublish,
       {step === 0 ? (
         <section className="space-y-3">
           <div>
-            <h3 className="text-sm font-semibold text-white">What kind of campaign is this?</h3>
+            <h3 className="text-sm font-semibold text-strong">What kind of campaign is this?</h3>
             <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">Pick a look. It restyles the hero only: your words and photo stay. You can change it any time.</p>
           </div>
           <SplitStyleGallery config={config} onPick={onPickStyle} />
@@ -79,7 +79,7 @@ export function SplitGuided({ onPickStyle, onUploadBusy, onSaveDraft, onPublish,
       {step === 1 && photo ? (
         <section className="space-y-3">
           <div>
-            <h3 className="text-sm font-semibold text-white">Add your campaign photo</h3>
+            <h3 className="text-sm font-semibold text-strong">Add your campaign photo</h3>
             <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">A tall or square photo around 1200px works best next to text. Phones use it too.</p>
           </div>
           <ImagePicker
@@ -129,7 +129,7 @@ export function SplitGuided({ onPickStyle, onUploadBusy, onSaveDraft, onPublish,
       {step === 2 && words ? (
         <section className="space-y-3">
           <div>
-            <h3 className="text-sm font-semibold text-white">What do you want to tell customers?</h3>
+            <h3 className="text-sm font-semibold text-strong">What do you want to tell customers?</h3>
             <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">Short and clear works best. Fonts and sizes are already chosen for you.</p>
           </div>
           <Field label="Small label (optional)">
@@ -153,7 +153,7 @@ export function SplitGuided({ onPickStyle, onUploadBusy, onSaveDraft, onPublish,
       {step === 3 ? (
         <section className="space-y-3">
           <div>
-            <h3 className="text-sm font-semibold text-white">See how it looks</h3>
+            <h3 className="text-sm font-semibold text-strong">See how it looks</h3>
             <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">Use the Desktop / Tablet / Mobile buttons above the preview. Then choose one thing:</p>
           </div>
           {canSwap && side ? (
@@ -176,7 +176,7 @@ export function SplitGuided({ onPickStyle, onUploadBusy, onSaveDraft, onPublish,
       {step === 4 ? (
         <section className="space-y-3">
           <div>
-            <h3 className="text-sm font-semibold text-white">Ready when you are</h3>
+            <h3 className="text-sm font-semibold text-strong">Ready when you are</h3>
             <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">Saving keeps this as a draft. Publishing puts it on your live website.</p>
           </div>
           {problems.length ? (

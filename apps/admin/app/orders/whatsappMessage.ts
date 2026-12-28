@@ -3,7 +3,8 @@ import type { Order } from "./types";
 
 type MessageContext = { storeName: string; orderNumber: string; formatMoney: (value: number) => string };
 
-const itemLine = (item: Order["items"][number]) => {
+/** "2 × Lawn Suit (M, Black)" */
+export const itemLine = (item: Order["items"][number]) => {
   // "M, Black" explains itself. A name to engrave does not.
   const chosen = item.selectedOptions?.map((option) => (option.optionId === personalTextId ? `${option.optionLabel}: ${option.valueLabel}` : option.valueLabel)).filter(Boolean).join(", ");
   return `${item.quantity} × ${item.name}${chosen ? ` (${chosen})` : ""}`;

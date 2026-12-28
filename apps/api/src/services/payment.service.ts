@@ -6,8 +6,9 @@ import { PaymentTransactionModel, type PaymentTransaction } from "../models/paym
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { escapeRegex } from "../utils/search.js";
-import { nextDocumentNumber } from "../utils/document-number.js";
+import { nextDocumentNumber, saveWithNumber } from "../utils/document-number.js";
 import { roundMoney } from "../utils/money.js";
+import { phonePattern } from "../utils/phone-search.js";
 import type {
   CreatePaymentInput,
   DeletePaymentQuery,
@@ -181,13 +182,12 @@ const validateReferences = async (input: { orderId?: string | null; invoiceId?: 
 
 export const createPaymentTransaction = async (input: CreatePaymentInput, userId: string) => {
   await validateReferences(input);
-  const transactionNumber = input.transactionNumber ?? (await generatePaymentTransactionNumber(input.transactionPrefix));
-  await ensureTransactionNumberUnique(transactionNumber);
+  if (input.transactionNumber) await ensureTransactionNumberUnique(input.transactionNumber);
   const amount = roundMoney(input.amount);
   const refundedAmount = roundMoney(input.refundedAmount);
   if (refundedAmount > amount) throw new ApiError(400, "Refunded amount cannot exceed payment amount");
 
-  const payment = await PaymentTransactionModel.create({
+  const payment = await saveWithNumber("transactionNumber", input.transactionNumber, () => generatePaymentTransactionNumber(input.transactionPrefix), (transactionNumber) => PaymentTransactionModel.create({
     ...input,
     transactionNumber,
     amount,
@@ -197,15 +197,29 @@ export const createPaymentTransaction = async (input: CreatePaymentInput, userId
     failedAt: input.paymentStatus === "failed" ? new Date() : null,
     createdBy: userId,
     updatedBy: userId
-  });
+  }));
   await createPaymentHistory({ newPayment: snapshotPayment(payment), actionType: "create", performedBy: userId });
   await syncLinkedPaymentStatus(payment, userId);
   return payment;
 };
 
+/** Is the money there? What the owner has to look at first is "check". */
+export const paymentFolders: Record<NonNullable<ListPaymentsQuery["folder"]>, PaymentTransaction["paymentStatus"][]> = {
+  check: ["pending", "authorized"],
+  received: ["paid", "verified"],
+  returned: ["refunded", "partially_refunded"],
+  failed: ["failed", "cancelled"]
+};
+
+const countFolders = async () => {
+  const [check, received, returned, failed] = await Promise.all([paymentFolders.check, paymentFolders.received, paymentFolders.returned, paymentFolders.failed].map((statuses) => PaymentTransactionModel.countDocuments({ paymentStatus: { $in: statuses } })));
+  return { check, received, returned, failed };
+};
+
 const buildFilter = (query: ListPaymentsQuery): QueryFilter<PaymentTransaction> => {
   const filter: QueryFilter<PaymentTransaction> = {};
   if (query.paymentStatus) filter.paymentStatus = query.paymentStatus;
+  else if (query.folder) filter.paymentStatus = { $in: paymentFolders[query.folder] };
   if (query.paymentMethod) filter.paymentMethod = query.paymentMethod;
   if (query.paymentProvider) filter.paymentProvider = query.paymentProvider;
   if (query.customerEmail) filter.customerEmail = query.customerEmail;
@@ -219,7 +233,7 @@ const buildFilter = (query: ListPaymentsQuery): QueryFilter<PaymentTransaction> 
       { transactionNumber: pattern },
       { customerName: pattern },
       { customerEmail: pattern },
-      { customerPhone: pattern },
+      { customerPhone: phonePattern(query.search) ?? pattern },
       { paymentReference: pattern },
       { gatewayTransactionId: pattern },
       { notes: pattern },
@@ -250,12 +264,13 @@ export const listPaymentTransactions = async (query: ListPaymentsQuery) => {
   const filter = buildFilter(query);
   const skip = (query.page - 1) * query.limit;
   const sort: Record<string, SortOrder> = { [query.sortBy]: query.sortOrder === "asc" ? 1 : -1 };
-  const [payments, total, summary] = await Promise.all([
+  const [payments, total, summary, folderCounts] = await Promise.all([
     PaymentTransactionModel.find(filter).sort(sort).skip(skip).limit(query.limit),
     PaymentTransactionModel.countDocuments(filter),
-    getListSummary(filter)
+    getListSummary(filter),
+    countFolders()
   ]);
-  return { payments, pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) }, summary };
+  return { payments, pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) }, summary, folders: folderCounts };
 };
 
 export const getPaymentTransactionById = (id: string) => getPaymentOrThrow(id);

@@ -1,5 +1,5 @@
 
-import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productParts, productView, returnsSummary, saleEndText, selectionOfVariant, shownSections, sizeFinderFor, splitInfoBlocks, whatsappLink, type DeliveryRate, type PublicDeliveryZone } from "@shoppilot/shared";
+import { attributeText, deliveryRates, deliverySummary, galleryStrips, ownWords, productParts, productPromises, productView, returnsSummary, saleEndText, selectionOfVariant, shownSections, sizeFinderFor, splitInfoBlocks, whatsappLink, type DeliveryRate, type ProductPromise, type PublicDeliveryZone } from "@shoppilot/shared";
 import { BeforeAfter, PhotoStory, ProductPartBand, ProductPoints } from "@shoppilot/shared/react";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
@@ -109,7 +109,7 @@ type DetailSettings = {
   productPageShippingInfoText?: string;
   productPageShowAskQuestion?: boolean;
   productPageTrustBlockLayout?: "compact" | "cards" | "inline";
-  productPageTrustBlocks?: ProductPageTrustBlock[];
+  productPageTrustBlocks?: Array<Partial<ProductPromise>>;
   productPageShowAttributes?: boolean;
   productPageAttributesTitle?: string;
   productPageAttributesDisplayMode?: "table" | "stacked" | "accordion";
@@ -131,18 +131,6 @@ type ProductPageInfoSection = {
   displayMode?: "accordion" | "tabs" | "stacked" | "cards" | "spec_table";
   defaultOpen?: boolean;
   content?: string;
-  settings?: Record<string, unknown>;
-};
-
-type ProductPageTrustBlockId = "delivery" | "returns" | "secureCheckout" | "support" | "guarantee" | "payment";
-
-type ProductPageTrustBlock = {
-  id: ProductPageTrustBlockId;
-  enabled?: boolean;
-  order?: number;
-  title?: string;
-  text?: string;
-  icon?: "truck" | "refresh" | "shield" | "support" | "badge" | "payment";
   settings?: Record<string, unknown>;
 };
 
@@ -208,53 +196,6 @@ const normalizeInfoSections = (sections: ProductPageInfoSection[] | undefined) =
   });
   return defaultInfoSections
     .map((section) => ({ ...section, ...saved.get(section.id) }))
-    .sort((first, second) => (first.order ?? 0) - (second.order ?? 0));
-};
-
-const defaultTrustBlocks: Required<Pick<ProductPageTrustBlock, "id" | "enabled" | "order" | "title" | "text" | "icon">>[] = [
-  { id: "delivery", enabled: true, order: 0, title: "Delivery", text: "", icon: "truck" },
-  { id: "returns", enabled: true, order: 1, title: "Returns & exchange", text: "", icon: "refresh" },
-  { id: "secureCheckout", enabled: true, order: 2, title: "Secure checkout", text: "Order details and payment steps are handled safely.", icon: "shield" },
-  { id: "support", enabled: true, order: 3, title: "Product support", text: "Need help choosing? Contact support before ordering.", icon: "support" },
-  { id: "guarantee", enabled: false, order: 4, title: "Quality checked", text: "Products are checked before dispatch.", icon: "badge" },
-  { id: "payment", enabled: true, order: 5, title: "Payment options", text: "", icon: "payment" }
-];
-
-const normalizeTrustBlocks = (blocks: ProductPageTrustBlock[] | undefined, settings: DetailSettings, facts: Partial<Record<ProductPageTrustBlockId, string>>) => {
-  const saved = new Map<ProductPageTrustBlockId, ProductPageTrustBlock>();
-  blocks?.forEach((block) => {
-    if (defaultTrustBlocks.some((item) => item.id === block.id)) saved.set(block.id, block);
-  });
-  const hasSavedBlocks = Boolean(blocks?.length);
-
-  return defaultTrustBlocks
-    .map((block) => {
-      const savedBlock = saved.get(block.id);
-      const legacyTitle =
-        block.id === "delivery" ? ownWords(settings.productPageShippingInfoTitle) :
-        block.id === "support" ? settings.productPageCareInfoTitle :
-        undefined;
-      const legacyText =
-        block.id === "delivery" ? ownWords(settings.productPageShippingInfoText) :
-        block.id === "support" ? ownWords(settings.productPageCareInfoText) :
-        undefined;
-      const legacyEnabled =
-        block.id === "delivery" ? settings.productPageShowShippingInfo !== false :
-        block.id === "support" ? settings.productPageShowAskQuestion !== false :
-        block.id === "guarantee" ? false :
-        block.enabled;
-
-      return {
-        ...block,
-        ...savedBlock,
-        enabled: savedBlock?.enabled ?? (hasSavedBlocks ? block.enabled : legacyEnabled),
-        title: savedBlock?.title || legacyTitle || block.title,
-        text: ownWords(savedBlock?.text) || legacyText || facts[block.id] || block.text,
-        icon: savedBlock?.icon || block.icon
-      };
-    })
-    // Without the owner's words and without a fact there is nothing true to say.
-    .filter((block) => block.text)
     .sort((first, second) => (first.order ?? 0) - (second.order ?? 0));
 };
 
@@ -367,11 +308,15 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const strips = galleryStrips(settings, images.length);
   const showTrustNotes = settings.productPageShowTrustNotes !== false;
   const rates = zones && settings.deliveryFee !== undefined ? deliveryRates(settings, zones) : [];
-  const trustBlocks = normalizeTrustBlocks(settings.productPageTrustBlocks, settings, {
+  const promiseFacts: Partial<Record<ProductPromise["id"], string>> = {
     delivery: rates.length ? deliverySummary(rates, (amount) => formatMoney(amount, currency)) : "The price for your city is shown at checkout.",
     returns: returnsSummary(settings.returnDays),
     payment: paymentOptions(settings).map((method) => method.label).join(" or ")
-  }).filter((block) => block.enabled !== false);
+  };
+  // Without the owner's words and without a fact there is nothing true to say.
+  const trustBlocks = productPromises(settings.productPageTrustBlocks, settings)
+    .map((promise) => ({ ...promise, text: promise.text || promiseFacts[promise.id] || "" }))
+    .filter((promise) => promise.enabled && promise.text);
   const trustBlockLayout = settings.productPageTrustBlockLayout || "compact";
   const showRelatedProducts = settings.productPageShowRelatedProducts !== false;
   const relatedLayout = settings.productPageRelatedLayout || "grid";
@@ -402,7 +347,8 @@ export function ProductDetailExperience({ product, relatedProducts, settings, zo
   const productGridClass = template === "editorial" ? "lg:grid-cols-[minmax(0,1.5fr)_minmax(360px,1fr)]" : template === "compact" ? "lg:grid-cols-[minmax(0,1fr)_minmax(380px,1fr)]" : "lg:grid-cols-[minmax(0,1.3fr)_minmax(370px,1fr)]";
   const purchaseButtonHeightClass = purchaseButtonSize === "large" ? "h-[3.75rem]" : purchaseButtonSize === "compact" ? "h-11 !min-h-11" : "h-[3.25rem]";
   const quantityButtonClass = "grid h-full w-11 place-items-center text-lg text-slate-700 transition-colors hover:bg-slate-100 hover:text-slate-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-slate-950 disabled:text-slate-300 disabled:hover:bg-transparent";
-  const purchaseButtonGridClass = purchaseButtonLayout === "inline" && showBuyNow ? "sm:grid-cols-2" : "";
+  // The amount stands beside the main button, so that side needs more room.
+  const purchaseButtonGridClass = purchaseButtonLayout === "inline" && showBuyNow ? (showQuantitySelector ? "sm:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]" : "sm:grid-cols-2") : "";
 
   useEffect(() => {
     setActiveImage(images[0] || noPhotoImage);
@@ -1126,10 +1072,7 @@ function ProductLongFormSections({
   if (hasTabs) {
     return (
       <div className="mt-6 rounded-box border border-slate-200 bg-white p-5">
-        <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
-          {renderableSections.map((section) => <span key={section.key} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-600">{section.label}</span>)}
-        </div>
-        <div className="mt-4 space-y-5">
+        <div className="space-y-6">
           {renderableSections.map((section) => <section key={section.key}><h3 className="text-sm font-semibold text-slate-950">{section.label}</h3><div className="mt-2">{section.content}</div></section>)}
         </div>
       </div>
@@ -1214,7 +1157,7 @@ function NoticeBox({ notice, floating = false, signInUrl }: { notice: Notice; fl
   );
 }
 
-function ProductTrustBlocks({ blocks, layout }: { blocks: ProductPageTrustBlock[]; layout: "compact" | "cards" | "inline" }) {
+function ProductTrustBlocks({ blocks, layout }: { blocks: ProductPromise[]; layout: "compact" | "cards" | "inline" }) {
   const containerClass =
     layout === "inline"
       ? "mt-6 space-y-4 border-t border-slate-200 pt-5"
@@ -1231,8 +1174,8 @@ function ProductTrustBlocks({ blocks, layout }: { blocks: ProductPageTrustBlock[
             {trustIconPath(block.icon)}
           </svg>
           <div className="min-w-0">
-            <p className="text-sm font-medium leading-5 text-slate-900">{block.title || "Store support"}</p>
-            {block.text ? <p className="mt-0.5 text-[13px] leading-5 text-slate-600">{block.text}</p> : null}
+            <p className="text-sm font-medium leading-5 text-slate-900">{block.title}</p>
+            <p className="mt-0.5 text-[13px] leading-5 text-slate-600">{block.text}</p>
           </div>
         </li>
       ))}
@@ -1240,7 +1183,7 @@ function ProductTrustBlocks({ blocks, layout }: { blocks: ProductPageTrustBlock[
   );
 }
 
-function trustIconPath(icon: ProductPageTrustBlock["icon"]) {
+function trustIconPath(icon: ProductPromise["icon"]) {
   if (icon === "truck") return <><path d="M3 6h11v10H3zM14 10h4l3 3v3h-7z" /><circle cx="7" cy="17.5" r="1.5" /><circle cx="17" cy="17.5" r="1.5" /></>;
   if (icon === "refresh") return <><path d="M4 12a8 8 0 1 0 2.5-5.8L4 8.5" /><path d="M4 4v4.5h4.5" /></>;
   if (icon === "shield") return <><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.700 7-5.500 7-10V6Z" /><path d="m9 12 2 2 4-4" /></>;

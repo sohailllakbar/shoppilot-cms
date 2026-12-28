@@ -66,6 +66,8 @@ export const listContactMessagesSchema = z.object({
       ...paginationQuerySchema,
       search: z.string().trim().max(120).optional(),
       status: z.enum(contactMessageStatuses).optional(),
+      /** Still to answer, answered, or spam. `status` is more exact and wins. */
+      folder: z.enum(["open", "answered", "spam"]).optional(),
       priority: z.enum(contactMessagePriorities).optional(),
       type: z.enum(contactMessageTypes).optional(),
       category: z.enum(contactMessageCategories).optional(),

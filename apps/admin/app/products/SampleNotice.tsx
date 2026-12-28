@@ -29,10 +29,10 @@ export function SampleNotice({ samples, own, onGone }: { samples: number; own: n
   return (
     <section aria-label="Sample products" className="flex flex-col gap-4 rounded-3xl border border-sky-500/30 bg-sky-500/10 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
       <div className="min-w-0">
-        <h2 className="text-lg font-semibold text-white">{many} show you how a full store looks</h2>
+        <h2 className="text-lg font-semibold text-strong">{many} show you how a full store looks</h2>
         <p className="mt-1 max-w-3xl text-sm leading-6 text-sky-100">Make one yours: open it, change the photo, name and price, and save. {own ? "" : "Nobody can order a sample. "}When you have your own products, take the rest away.</p>
       </div>
-      <button type="button" disabled={isBusy} onClick={() => void takeAway()} className="min-h-12 shrink-0 rounded-2xl border border-sky-400/50 px-5 text-sm font-semibold text-white transition hover:bg-sky-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 disabled:opacity-60">{isBusy ? "Taking them away…" : "Take the samples away"}</button>
+      <button type="button" disabled={isBusy} onClick={() => void takeAway()} className="min-h-12 shrink-0 rounded-2xl border border-sky-400/50 px-5 text-sm font-semibold text-strong transition hover:bg-sky-400/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 disabled:opacity-60">{isBusy ? "Taking them away…" : "Take the samples away"}</button>
     </section>
   );
 }

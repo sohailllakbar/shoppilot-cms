@@ -1,518 +1,152 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
+import type { ProductAnalytics } from "../analytics/types";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
-import type { ProductAnalytics } from "../analytics/types";
-import { apiFetch } from "../lib/api";
-import { useMoney } from "../lib/useMoney";
-import type {
-  Category,
-  CategoryListResponse,
-  Product,
-  ProductListResponse,
-} from "./types";
-import { ask } from "../components/AskWindow";
-import { deleteProductQuestion } from "./productData";
-import { SampleBadge, SampleNotice } from "./SampleNotice";
+import { listFrame, ListPage, ListState, PageHead, Pager, primaryButton, SearchBox, Tabs, TickAll } from "../components/listParts";
+import { waitingText } from "../inventory/stockNumber";
+import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { getStoredUser } from "../lib/auth";
+import { useData } from "../lib/useData";
+import { productColumns, ProductRow } from "./ProductRow";
+import { SampleNotice } from "./SampleNotice";
+import { SeveralBar } from "./SeveralBar";
+import type { CategoryListResponse, Product, ProductDetailResponse, ProductListResponse } from "./types";
 
-const categoryName = (category: Product["category"]) => {
-  if (!category) return "No category";
-  return typeof category === "string" ? category : category.name;
+type View = "all" | "shown" | "hidden" | "featured" | "reduced";
+const filters: Record<View, Record<string, string>> = { all: {}, shown: { isActive: "true" }, hidden: { isActive: "false" }, featured: { isFeatured: "true" }, reduced: { onSale: "true" } };
+const nothing: Record<View, string> = {
+  all: "You have no products yet. Add your first one: a photo, a name and a price are enough.",
+  shown: "No product can be seen in your store. Turn on “In the store” for the ones you want to sell.",
+  hidden: "Nothing is hidden. Shoppers can see all your products.",
+  featured: "No product is featured yet. Tick your best ones, and choose “Make featured”.",
+  reduced: "No product has a lower price now. You can make a sale for many products at once under Sales."
 };
+const moreLink = "inline-flex min-h-11 items-center font-semibold text-zinc-400 underline underline-offset-4 transition hover:text-strong";
+const summaryPath = "/api/analytics/products?lowStockThreshold=5";
+
 export default function ProductsPage() {
-  const { formatMoney } = useMoney();
-  const toast = useAdminToast();
-  const [products, setProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
-  const [isActive, setIsActive] = useState("");
-  const [isFeatured, setIsFeatured] = useState("");
-  // The dashboard links here with ?stock=sold_out.
-  const [stock, setStock] = useState(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("stock") === "sold_out" ? "sold_out" : ""));
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [totalProducts, setTotalProducts] = useState(0);
-  const [catalogSummary, setCatalogSummary] = useState<ProductAnalytics | null>(null);
-  const [deletingProductId, setDeletingProductId] = useState("");
-
-  const query = useMemo(() => {
-    const params = new URLSearchParams({ page: String(page), limit: "10" });
-    if (search.trim()) params.set("search", search.trim());
-    if (category) params.set("category", category);
-    if (isActive) params.set("isActive", isActive);
-    if (isFeatured) params.set("isFeatured", isFeatured);
-    if (stock) params.set("soldOutOnly", "true");
-    return params.toString();
-  }, [page, search, category, isActive, isFeatured, stock]);
-
-  const loadProducts = async () => {
-    setIsLoading(true);
-    setError("");
-    try {
-      const response = await apiFetch<ProductListResponse>(`/api/products?${query}`);
-      setProducts(response.data?.items ?? []);
-      setTotalPages(response.data?.pagination.totalPages || 1);
-      setTotalProducts(response.data?.pagination.total ?? 0);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load products");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const loadCatalogSummary = async () => {
-    try {
-      const response = await apiFetch<ProductAnalytics>("/api/analytics/products?lowStockThreshold=5");
-      setCatalogSummary(response.data ?? null);
-    } catch {
-      setCatalogSummary(null);
-    }
-  };
-
-  const loadCategories = async () => {
-    try {
-      const response = await apiFetch<CategoryListResponse>("/api/categories?page=1&limit=100");
-      setCategories(response.data?.items ?? []);
-    } catch {
-      setCategories([]);
-    }
-  };
-
-  useEffect(() => {
-    void loadProducts();
-  }, [query]);
-
-  useEffect(() => {
-    void loadCategories();
-    void loadCatalogSummary();
-  }, []);
-
-  const deleteProduct = async (product: Product) => {
-    if (!(await ask(deleteProductQuestion(product.name)))) return;
-
-    setDeletingProductId(product._id);
-    setError("");
-
-    try {
-      await apiFetch(`/api/products/${product._id}`, { method: "DELETE" });
-
-      if (products.length === 1 && page > 1) {
-        setPage((currentPage) => Math.max(1, currentPage - 1));
-      } else {
-        await loadProducts();
-      }
-      await loadCatalogSummary();
-      toast.success(`Product "${product.name}" deleted successfully.`);
-    } catch (deleteError) {
-      const deleteMessage =
-        deleteError instanceof Error ? deleteError.message : "Unable to delete product";
-      toast.error(deleteMessage);
-    } finally {
-      setDeletingProductId("");
-    }
-  };
-
-  const visibleProducts = products.length;
-  const activeProducts = catalogSummary?.activeProducts ?? products.filter((product) => product.isActive).length;
-  const featuredProducts = catalogSummary?.featuredProducts ?? products.filter((product) => product.isFeatured).length;
-  const lowStockProducts = catalogSummary?.lowStockProducts ?? products.filter((product) => product.stock > 0 && product.stock <= 5).length;
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[1800px] space-y-5 px-3 py-5 pb-24 sm:px-4 lg:px-5">
-          {/* Header */}
-          <section className="relative flex flex-col gap-6 overflow-hidden rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-950 via-zinc-950 to-emerald-950/40 p-5 shadow-2xl sm:p-6 lg:p-7 xl:flex-row xl:items-end xl:justify-between">
-            <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
-            <div className="min-w-0">
-              <h1 className="font-admin-heading text-3xl font-semibold leading-tight tracking-tight text-white sm:text-4xl lg:text-5xl">Products</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Everything you sell: photos, prices, sizes and stock.</p>
-            </div>
-            <div className="relative grid w-full gap-3 sm:grid-cols-2 xl:w-auto">
-              <Link
-                href="/products/attributes"
-                className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-5 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-              >
-                Product Attributes
-              </Link>
-              <Link
-                href="/products/spreadsheet"
-                className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-5 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-              >
-                Import or export
-              </Link>
-              <Link
-                href="/dashboard"
-                className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-5 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-              >
-                Back to Dashboard
-              </Link>
-            </div>
-          </section>
-
-          {catalogSummary?.sampleProducts ? (
-            <SampleNotice
-              samples={catalogSummary.sampleProducts}
-              own={catalogSummary.totalProducts - catalogSummary.sampleProducts}
-              onGone={() => {
-                setPage(1);
-                void loadProducts();
-                void loadCatalogSummary();
-              }}
-            />
-          ) : null}
-
-          {/* Summary Cards */}
-          <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4">
-            <SummaryCard label="Total products" value={String(totalProducts)} />
-            <SummaryCard label="Active catalog" value={String(activeProducts)} />
-            <SummaryCard label="Featured catalog" value={String(featuredProducts)} />
-            <SummaryCard label="Low stock" value={String(lowStockProducts)} />
-          </section>
-
-          {error && (
-            <div className="rounded-3xl border border-red-900/50 bg-red-950/50 p-5 text-red-400">
-              {error}
-            </div>
-          )}
-
-          {/* ==================== BEAUTIFUL FULL-GRID PRODUCT TABLE ==================== */}
-          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-            {/* Top Header */}
-            <div className="flex flex-col gap-4 border-b border-zinc-800 bg-zinc-900 px-5 py-5 lg:flex-row lg:items-center lg:justify-between">
-              <div className="min-w-0">
-                <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">
-                  All Products
-                </h2>
-                <p className="mt-1 text-sm text-zinc-400">Complete catalog management</p>
-              </div>
-              <div className="grid w-full gap-3 sm:grid-cols-2 lg:w-auto">
-                <Link
-                  href="/products/new"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                >
-                  + Add New Product
-                </Link>
-                <Link
-                  href="/products/attributes"
-                  className="inline-flex min-h-12 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                >
-                  Attributes
-                </Link>
-              </div>
-            </div>
-
-            {/* Filters */}
-            <div className="grid gap-3 border-b border-zinc-800 p-4 sm:p-5 xl:grid-cols-[minmax(200px,1fr)_190px_150px_160px_150px]">
-              <input
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value);
-                  setPage(1);
-                }}
-                placeholder="Search by name, SKU, slug or tag..."
-                className="min-h-12 min-w-0 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30"
-              />
-              <select
-                value={category}
-                onChange={(event) => {
-                  setCategory(event.target.value);
-                  setPage(1);
-                }}
-                className="min-h-12 min-w-0 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30"
-              >
-                <option value="">All Categories</option>
-                {categories.map((item) => (
-                  <option key={item._id} value={item._id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={isActive}
-                onChange={(event) => {
-                  setIsActive(event.target.value);
-                  setPage(1);
-                }}
-                className="min-h-12 min-w-0 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30"
-              >
-                <option value="">All Status</option>
-                <option value="true">Active Only</option>
-                <option value="false">Inactive Only</option>
-              </select>
-              <select
-                value={isFeatured}
-                onChange={(event) => {
-                  setIsFeatured(event.target.value);
-                  setPage(1);
-                }}
-                className="min-h-12 min-w-0 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30"
-              >
-                <option value="">All Featured</option>
-                <option value="true">Featured Only</option>
-                <option value="false">Not Featured</option>
-              </select>
-              <select
-                aria-label="Stock"
-                value={stock}
-                onChange={(event) => {
-                  setStock(event.target.value);
-                  setPage(1);
-                }}
-                className="min-h-12 min-w-0 rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30"
-              >
-                <option value="">All Stock</option>
-                <option value="sold_out">Sold Out</option>
-              </select>
-            </div>
-
-            {/* Mobile product cards */}
-            <div className="space-y-3 p-3 sm:p-4 lg:hidden">
-              {isLoading ? (
-                <div className="rounded-2xl border border-zinc-800 p-8 text-center text-sm text-zinc-400">
-                  Loading products...
-                </div>
-              ) : null}
-              {!isLoading && products.length
-                ? products.map((product) => (
-                    <article
-                      key={product._id}
-                      className="rounded-3xl border border-zinc-800 bg-gradient-to-br from-zinc-950 to-zinc-900/60 p-4"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <h3 className="truncate font-admin-heading text-lg font-semibold text-white">
-                            {product.name}
-                          </h3>
-                          {product.isSample ? <SampleBadge /> : null}
-                          <p className="mt-1 truncate font-admin-mono text-xs text-zinc-500">
-                            {product.sku}
-                          </p>
-                        </div>
-                        <span
-                          className={`shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase ${product.isActive ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300" : "border-red-500/30 bg-red-500/10 text-red-300"}`}
-                        >
-                          {product.isActive ? "Active" : "Inactive"}
-                        </span>
-                      </div>
-                      <div className="mt-4 grid grid-cols-2 gap-3 rounded-2xl border border-zinc-800 bg-zinc-950/70 p-3">
-                        <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-                            Category
-                          </p>
-                          <p className="mt-1 truncate text-sm font-semibold text-zinc-200">
-                            {categoryName(product.category)}
-                          </p>
-                        </div>
-                        <div>
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-                            Stock
-                          </p>
-                          <p className="mt-1 text-sm font-semibold text-emerald-300">
-                            {product.stock}
-                          </p>
-                        </div>
-                        <div className="col-span-2">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-500">
-                            Price
-                          </p>
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-semibold text-white">
-                              {formatMoney(product.discountPrice ?? product.price)}
-                            </p>
-                            {product.discountPrice ? (
-                              <p className="text-xs text-zinc-500 line-through">
-                                {formatMoney(product.price)}
-                              </p>
-                            ) : null}
-                            {product.isFeatured ? (
-                              <span className="rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold uppercase text-sky-300">
-                                Featured
-                              </span>
-                            ) : null}
-                          </div>
-                        </div>
-                      </div>
-                      <div className="mt-4 grid grid-cols-2 gap-2">
-                        <Link
-                          href={`/products/${product._id}`}
-                          className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300"
-                        >
-                          Edit product
-                        </Link>
-                        <button
-                          type="button"
-                          disabled={deletingProductId === product._id}
-                          onClick={() => void deleteProduct(product)}
-                          className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-red-500/30 bg-red-500/10 px-4 text-sm font-semibold text-red-300 transition hover:bg-red-500/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:cursor-not-allowed disabled:opacity-60"
-                        >
-                          {deletingProductId === product._id ? "Deleting..." : "Delete"}
-                        </button>
-                      </div>
-                    </article>
-                  ))
-                : null}
-              {!isLoading && !products.length ? (
-                <div className="rounded-2xl border border-dashed border-zinc-700 p-8 text-center text-sm text-zinc-400">
-                  No products found
-                </div>
-              ) : null}
-            </div>
-
-            {/* Full Grid Table */}
-            <div className="hidden overflow-x-auto lg:block">
-              <table className="min-w-[980px] border-collapse text-sm">
-                <thead className="bg-zinc-900 text-xs uppercase tracking-[0.16em]">
-                  <tr className="border-b-2 border-zinc-700">
-                    <th className="border-r border-zinc-700 px-5 py-4 text-left font-semibold text-zinc-200">
-                      Product
-                    </th>
-                    <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">
-                      Category
-                    </th>
-                    <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">
-                      Price
-                    </th>
-                    <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">
-                      Stock
-                    </th>
-                    <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">
-                      Status
-                    </th>
-                    <th className="px-5 py-4 text-center font-semibold text-zinc-200">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-800 text-center">
-                  {isLoading ? (
-                    <tr>
-                      <td colSpan={6} className="px-5 py-20 text-center text-zinc-400">
-                        Loading products...
-                      </td>
-                    </tr>
-                  ) : products.length > 0 ? (
-                    products.map((product) => (
-                      <tr
-                        key={product._id}
-                        className="group text-sm transition-all duration-200 hover:bg-zinc-900/70"
-                      >
-                        <td className="border-r border-zinc-800 px-5 py-5 text-left">
-                          <div
-                            className="max-w-[320px] truncate font-semibold text-white"
-                            title={product.name}
-                          >
-                            {product.name}
-                          </div>
-                          <div className="mt-1 font-mono text-xs text-zinc-500">{product.sku} {product.isSample ? <SampleBadge /> : null}</div>
-                        </td>
-                        <td className="border-r border-zinc-800 px-5 py-5 text-zinc-300">
-                          {categoryName(product.category)}
-                        </td>
-                        <td className="border-r border-zinc-800 px-5 py-5">
-                          <div className="font-semibold text-white">
-                            {formatMoney(product.discountPrice ?? product.price)}
-                          </div>
-                          {product.discountPrice && (
-                            <div className="text-xs text-zinc-500 line-through">
-                              {formatMoney(product.price)}
-                            </div>
-                          )}
-                        </td>
-                        <td className="border-r border-zinc-800 px-5 py-5 font-semibold text-emerald-400">
-                          {product.stock}
-                        </td>
-                        <td className="border-r border-zinc-800 px-5 py-5">
-                          <div className="flex flex-wrap justify-center gap-2">
-                            <span
-                              className={`inline-flex border px-3 py-2 text-[11px] font-semibold ${
-                                product.isActive
-                                  ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400"
-                                  : "border-red-500/50 bg-red-500/10 text-red-400"
-                              }`}
-                            >
-                              {product.isActive ? "ACTIVE" : "INACTIVE"}
-                            </span>
-                            {product.isFeatured && (
-                              <span className="inline-flex border border-blue-500/50 bg-blue-500/10 px-3 py-2 text-[11px] font-semibold text-blue-400">
-                                FEATURED
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-5 py-5">
-                          <div className="flex flex-wrap justify-center gap-2">
-                            <Link
-                              href={`/products/${product._id}`}
-                              className="inline-flex h-10 items-center border border-zinc-600 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-white hover:bg-zinc-800"
-                            >
-                              Edit
-                            </Link>
-                            <button
-                              type="button"
-                              disabled={deletingProductId === product._id}
-                              onClick={() => void deleteProduct(product)}
-                              className="inline-flex h-10 items-center border border-red-500/50 bg-red-500/10 px-4 text-sm font-semibold text-red-300 transition hover:border-red-400 hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                              {deletingProductId === product._id ? "Deleting..." : "Delete"}
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={6} className="px-5 py-20 text-center text-zinc-400">
-                        No products found
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Pagination */}
-            <div className="flex flex-col gap-4 border-t border-zinc-800 px-5 py-5 text-sm sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-zinc-400">
-                Page {page} of {totalPages} - Showing {visibleProducts} of {totalProducts} products
-              </p>
-              <div className="grid grid-cols-2 gap-3 sm:flex">
-                <button
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="min-h-11 rounded-2xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:opacity-50"
-                >
-                  Previous
-                </button>
-                <button
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="min-h-11 rounded-2xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 disabled:opacity-50"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          </section>
-
-        </div>
+        <Products />
       </AdminLayout>
     </AuthGuard>
   );
 }
 
-/* ==================== DARK THEME COMPONENTS ==================== */
+function Products() {
+  const toast = useAdminToast();
+  const mayChange = getStoredUser()?.staffTier !== "viewer";
+  const [asked, setAsked] = useState({ view: "all" as View, search: "", category: "", page: 1 });
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  const { view, search, category, page } = asked;
 
-function SummaryCard({ label, value }: { label: string; value: string }) {
+  // Newest first, but a search shows the best answer first.
+  const path = `/api/products?${new URLSearchParams({ page: String(page), limit: "25", ...filters[view], ...(search ? { search } : { sort: "newest" }), ...(category ? { category } : {}) })}`;
+  const { data, error, isLoading, mutate } = useData<ProductListResponse>(path);
+  const summary = useData<ProductAnalytics>(summaryPath);
+  const categories = useData<CategoryListResponse>("/api/categories?page=1&limit=100").data?.items ?? [];
+
+  const show = (next: Partial<typeof asked>) => {
+    setAsked((now) => ({ ...now, page: 1, ...next }));
+    setChosen(new Set());
+  };
+  const reload = () => {
+    setChosen(new Set());
+    void mutate();
+    void summary.mutate();
+  };
+  /** Changes one row and leaves the rest where it is, so nothing jumps under somebody's finger. */
+  const write = (id: string, change: (product: Product) => Product) => void mutate((current) => (current ? { ...current, items: current.items.map((item) => (item._id === id ? change(item) : item)) } : current), { revalidate: false });
+
+  const save = async (product: Product, changes: Partial<Product>) => {
+    if ("isActive" in changes) write(product._id, (now) => ({ ...now, ...changes }));
+    try {
+      const { data: answer } = await apiFetch<ProductDetailResponse>(`/api/products/${product._id}`, { method: "PATCH", body: JSON.stringify(changes) });
+      if (answer) write(product._id, (now) => ({ ...now, ...answer.product }));
+      void summary.mutate();
+      return true;
+    } catch (cause) {
+      write(product._id, () => product);
+      toast.error(getApiErrorMessage(cause, `${product.name} could not be saved. Please try again.`));
+      return false;
+    }
+  };
+
+  const keepStock = (id: string, variantId: string, stock: number, waiting: number) => {
+    write(id, (product) => {
+      if (!variantId) return { ...product, stock };
+      const variants = product.variants?.map((variant) => (variant.id === variantId ? { ...variant, stock } : variant)) ?? [];
+      return { ...product, variants, stock: variants.reduce((sum, variant) => sum + (variant.enabled ? variant.stock : 0), 0) };
+    });
+    if (waiting) toast.success(waitingText(waiting));
+  };
+
+  const products = data?.items ?? [];
+  const picked = products.filter(({ _id }) => chosen.has(_id));
+  const counts = summary.data;
+
   return (
-    <article className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 shadow-xl transition hover:border-emerald-500/30 hover:bg-zinc-900 sm:p-5">
-      <p className="text-sm font-medium text-zinc-300">{label}</p>
-      <p className="font-admin-mono mt-4 text-3xl font-semibold tracking-tight text-white">
-        {value}
+    <ListPage>
+      <PageHead title="Products" action={mayChange ? <Link href="/products/new" className={primaryButton}><Plus aria-hidden="true" className="h-5 w-5" /> Add a product</Link> : undefined}>
+        {mayChange ? "Change a price, a number or the switch right here. Tick several to change them together." : "Everything this store sells."}
+      </PageHead>
+
+      {counts?.sampleProducts ? <SampleNotice samples={counts.sampleProducts} own={counts.totalProducts - counts.sampleProducts} onGone={() => { show({}); reload(); }} /> : null}
+
+      <div className="space-y-3">
+        <Tabs<View> label="Which products" value={view} onChange={(next) => show({ view: next })} tabs={[["all", "All", counts?.totalProducts], ["shown", "In the store", counts?.activeProducts], ["hidden", "Hidden", counts?.inactiveProducts], ["featured", "Featured", counts?.featuredProducts], ["reduced", "Lower price"]]} />
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <SearchBox label="Find a product" placeholder="Name, code or colour" onSearch={(next) => show({ search: next })} />
+          <select aria-label="Category" value={category} onChange={(event) => show({ category: event.target.value })} className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:w-64">
+            <option value="">All categories</option>
+            {categories.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
+          </select>
+        </div>
+      </div>
+
+      <ListState error={error} problem="Your products could not load. Please try again." onRetry={() => void mutate()} isLoading={!data} isChanging={isLoading} isEmpty={!products.length} empty={
+        <>
+          <p className="mx-auto max-w-lg">{search ? `Nothing found for “${search}”.` : category ? "Nothing here in this category." : nothing[view]}</p>
+          {!search && !category && view === "all" && mayChange ? <Link href="/products/new" className={`mt-5 ${primaryButton}`}>Add a product</Link> : null}
+        </>
+      }>
+        <div className={listFrame}>
+          <div className={`flex min-h-12 items-center gap-3 px-4 text-sm text-zinc-400 sm:px-5 ${productColumns} lg:!items-center`}>
+            {mayChange ? (
+              <TickAll count={products.length} chosen={picked.length} onChange={(all) => setChosen(new Set(all ? products.map(({ _id }) => _id) : []))} />
+            ) : <span>Product</span>}
+            <span className="hidden lg:block">Price</span>
+            <span className="hidden lg:block">Pieces</span>
+          </div>
+          <ul className="divide-y divide-zinc-800">
+            {products.map((product) => (
+              <ProductRow
+                key={product._id}
+                product={product}
+                mayChange={mayChange}
+                isChosen={chosen.has(product._id)}
+                onChoose={(isChosen) => setChosen((now) => new Set(isChosen ? [...now, product._id] : [...now].filter((id) => id !== product._id)))}
+                onSave={(changes) => save(product, changes)}
+                onStock={(variantId, stock, waiting) => keepStock(product._id, variantId, stock, waiting)}
+                onProblem={() => void mutate()}
+              />
+            ))}
+          </ul>
+        </div>
+      </ListState>
+
+      {data ? <Pager page={data.pagination.page} totalPages={data.pagination.totalPages} onChange={(next) => show({ page: next })} /> : null}
+      <p className="flex flex-wrap gap-x-6 text-sm">
+        <Link href="/products/spreadsheet" className={moreLink}>{mayChange ? "Add or change many with a spreadsheet" : "All products as a spreadsheet"}</Link>
+        {mayChange ? <Link href="/products/attributes" className={moreLink}>Your own questions, asked on every product</Link> : null}
       </p>
-    </article>
+      {picked.length ? <SeveralBar chosen={picked} categories={categories} onDone={reload} onClear={() => setChosen(new Set())} /> : null}
+    </ListPage>
   );
 }

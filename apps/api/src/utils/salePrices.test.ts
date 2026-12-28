@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentPrice, ownPrices, reducedPrice, salePriceChanges, type PricedProduct, type RunningSale } from "./salePrices.js";
+import { currentPrice, movedPrice, movedPriceChanges, ownPrices, reducedPrice, salePriceChanges, type PricedProduct, type RunningSale } from "./salePrices.js";
 
 const until = new Date("2026-12-31T18:59:59.999Z");
 const sale = (percent: number, id = "aaaaaaaaaaaaaaaaaaaaaaaa"): RunningSale => ({ id, name: `${percent}% off`, percent, endDate: until });
@@ -9,7 +9,7 @@ const save = (product: PricedProduct, changes: Record<string, unknown> | null): 
   const saved = structuredClone(product);
   for (const [path, value] of Object.entries(changes ?? {})) {
     const [field, index] = path.split(".");
-    if (field === "variants") saved.variants![Number(index)]!.discountPrice = value as number | null;
+    if (field === "variants" && index) Object.assign(saved.variants![Number(index)]!, { [path.split(".")[2]!]: value });
     else Object.assign(saved, { [path]: value });
   }
   return saved;
@@ -77,5 +77,34 @@ describe("sale prices", () => {
     expect(currentPrice({ price: 100, discountPrice: 80 }, { price: null, discountPrice: 5 })).toBe(80);
     expect(currentPrice({ price: 100, discountPrice: 80 }, { price: 120 })).toBe(120);
     expect(currentPrice({ price: 100 }, { price: 120, discountPrice: 0 })).toBe(0);
+  });
+});
+
+describe("prices that go up or down together", () => {
+  it("keeps round prices round, and small ones exact", () => {
+    expect([movedPrice(1999, 10), movedPrice(2500, -5), movedPrice(45, 10), movedPrice(19.99, 10), movedPrice(0, 10)]).toEqual([2199, 2375, 49.5, 21.99, 0]);
+  });
+
+  const dress: PricedProduct = { price: 2000, discountPrice: 1500, variants: [{ id: "s", price: null, discountPrice: null }, { id: "xl", price: 3000, discountPrice: 2000 }] };
+
+  it("moves every price of the product, and invents none", () => {
+    expect(save(dress, movedPriceChanges(dress, 10))).toEqual({ price: 2200, discountPrice: 1650, variants: [{ id: "s", price: null, discountPrice: null }, { id: "xl", price: 3300, discountPrice: 2200 }] });
+  });
+
+  it("keeps a running sale right, before and after it ends", () => {
+    const inSale = save(dress, salePriceChanges(dress, sale(50)));
+    expect(shopperPrices(inSale)).toEqual([1000, null, 1500]);
+    const moved = save(inSale, movedPriceChanges(inSale, 10));
+    expect([moved.price, ...shopperPrices(moved)]).toEqual([2200, 1100, null, 1650]);
+    // Nothing is left to do for the sale, and its end brings back the owner's prices, 10% higher.
+    expect(salePriceChanges(moved, sale(50))).toBeNull();
+    expect(shopperPrices(save(moved, salePriceChanges(moved, null)))).toEqual([1650, null, 2200]);
+  });
+
+  it("never leaves a sale price above the normal one, not even for a moment", () => {
+    const inSale = save(dress, salePriceChanges(dress, sale(10)));
+    const cheaper = movedPriceChanges(inSale, -60);
+    expect(cheaper.price).toBe(800);
+    expect(cheaper.discountPrice).toBeLessThan(800);
   });
 });

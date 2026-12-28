@@ -5,9 +5,9 @@ import { useMoney } from "../lib/useMoney";
 import { Panel } from "./Panel";
 import { TrendChart } from "./TrendChart";
 
-/** What the numbers are compared with, so nobody has to count days. */
+/** What the numbers are compared with, so nobody has to count days. Today is always compared up to the same time. */
 const before: Record<AnalyticsRangeKey, string> = {
-  today: "yesterday",
+  today: "yesterday at this time",
   yesterday: "the day before",
   last_7_days: "in the 7 days before",
   last_30_days: "in the 30 days before",
@@ -54,7 +54,7 @@ export function SalesPanel({ link, className }: { link?: [label: string, href: s
           return (
             <div key={label} className="min-w-0 bg-zinc-950 p-4 sm:p-5">
               <dt className="text-sm text-zinc-400">{label}</dt>
-              <dd className="mt-1 break-words text-lg font-semibold leading-7 text-white sm:text-2xl">{format(metric.current)}</dd>
+              <dd className="mt-1 break-words text-lg font-semibold leading-7 text-strong sm:text-2xl">{format(metric.current)}</dd>
               <dd className={`mt-1 text-xs font-semibold leading-5 ${tone}`}>{text}</dd>
             </div>
           );

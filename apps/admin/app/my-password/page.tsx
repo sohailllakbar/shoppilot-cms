@@ -4,8 +4,8 @@ import { useState, type FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
+import { listFrame, PageHead, primaryButton } from "../components/listParts";
 import { Input, Toggle } from "../components/simpleForm";
-import { Panel } from "../dashboard/Panel";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { getImpersonatorSession, setAuth, type AuthUser } from "../lib/auth";
 
@@ -41,8 +41,9 @@ export default function MyPasswordPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-xl">
-          <Panel title="Change my password" hint="Other phones and computers where you are signed in have to sign in again.">
+        <div className="mx-auto w-full max-w-xl space-y-6 px-4 py-6 sm:py-8">
+          <PageHead title="Change my password">Other phones and computers where you are signed in have to sign in again.</PageHead>
+          <div className={listFrame}>
             {getImpersonatorSession() ? (
               <p className="p-4 text-sm leading-6 text-amber-300 sm:p-5">You are looking at this store as somebody else. Only they can change their password.</p>
             ) : (
@@ -52,12 +53,12 @@ export default function MyPasswordPage() {
                 <Input label="New password again" type={isShown ? "text" : "password"} autoComplete="new-password" value={form.again} onChange={set("again")} />
                 <Toggle label="Show what I type" checked={isShown} onChange={setIsShown} />
                 {error ? <p role="alert" className="text-sm font-semibold leading-6 text-red-300">{error}</p> : null}
-                <button type="submit" disabled={isSaving} className="min-h-12 w-full rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60">
+                <button type="submit" disabled={isSaving} className={`${primaryButton} w-full disabled:opacity-60`}>
                   {isSaving ? "Saving…" : "Change my password"}
                 </button>
               </form>
             )}
-          </Panel>
+          </div>
         </div>
       </AdminLayout>
     </AuthGuard>

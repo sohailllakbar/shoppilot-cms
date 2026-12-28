@@ -124,7 +124,8 @@ const run = async () => {
     await add("/api/stock-requests", { product: soldOut, phone: "0300 0000000", name: secret }, false);
     ids["stock-requests"] = String((await StockRequestModel.collection.findOne({ storeId: a.store._id }))?._id);
     await add("/api/auth/register", { name: secret, email: person.customerEmail, password: `Shopper-${stamp}` }, false);
-    ids.customers = idIn(await a.call("GET", `/api/customers/email/${person.customerEmail}`)) || String((await UserModel.collection.findOne({ storeId: a.store._id, role: "customer" }))?._id);
+    ids.customers = person.customerEmail;
+    await a.call("PATCH", `/api/customers/email/${person.customerEmail}`, { notes: secret });
     // Not running, so it leaves the prices of the other records alone.
     bodies.sales = { name: secret, percent: 10, isActive: false };
     ids.sales = await add("/api/sales", bodies.sales);
@@ -136,7 +137,7 @@ const run = async () => {
     assert(leakedIn.flatMap(([, records]) => records).length === 1, "naming another store in a request puts nothing into it");
     assert(owned.filter(([, records]) => records.length).length >= 18, "the first store has a record of every kind");
     // Searches by the email and code, because an answer may repeat the searched word itself.
-    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
+    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
     const readable = async (store: typeof a) => {
       const answers = await Promise.all(listPaths.map((path) => store.call("GET", `/api/${path}`)));
       return listPaths.filter((_path, index) => answers[index]!.status !== 200 || answers[index]!.text.includes(secret));
@@ -148,11 +149,11 @@ const run = async () => {
 
     // --- What the owner of store B sends to each address ---
     const extra: Record<string, unknown> = {
-      name: "Changed", isActive: false, status: "resolved", priority: "high", isRead: true, isFeatured: true, note: "x", internalNotes: "x", reason: "x", adminNotes: "x", quantity: 1, quantityChanged: 1,
+      name: "Changed", isActive: false, status: "resolved", priority: "high", isRead: true, isFeatured: true, note: "x", notes: "x", internalNotes: "x", reason: "x", adminNotes: "x", quantity: 1, quantityChanged: 1,
       stockStatus: "discontinued", invoiceStatus: "sent", amountPaid: 1, paymentStatus: "failed", failureReason: "x", refundedAmount: 1, requestStatus: "under_review", approvedRefundAmount: 1,
       rejectionReason: "x", itemCondition: "unused", cancellationReason: "x", paymentReference: "x", paymentMethod: "cod", assignedTo: b.owner.id, lowStockThreshold: 1, expectedRevision: 0
     };
-    const statusOf: Record<string, unknown> = { orders: "confirmed", pages: "draft", reviews: "approved", "newsletter/subscribers": "unsubscribed", "contact/messages": "resolved", customers: "blocked", "stock-requests": "told" };
+    const statusOf: Record<string, unknown> = { orders: "confirmed", pages: "draft", reviews: "approved", "newsletter/subscribers": "unsubscribed", "contact/messages": "resolved", "stock-requests": "told" };
 
     const addresses = readFileSync(new URL("../routes/access.routes.txt", import.meta.url), "utf8")
       .trim()
@@ -197,6 +198,7 @@ const run = async () => {
       b.call("POST", "/api/products", { ...bodies.products, slug: "b-product", sku: "B-1" }),
       b.call("POST", "/api/orders", { ...person, shippingAddress: "x", items: [line], deliveryFee: 0, discount: 0, paymentMethod: "cash_on_delivery" }),
       b.call("POST", "/api/inventory", bodies.inventory),
+      b.call("PATCH", "/api/inventory/shelf", { product: ids.products, from: 9, to: 3 }),
       b.call("POST", "/api/reviews/staff", bodies.reviews),
       b.call("POST", "/api/payments", bodies.payments),
       b.call("POST", "/api/returns", bodies.returns),

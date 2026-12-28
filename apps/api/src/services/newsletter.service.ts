@@ -110,13 +110,15 @@ export const listSubscribers = async (query: ListSubscribersQuery) => {
   const filter = buildSubscriberFilter(query);
   const skip = (query.page - 1) * query.limit;
 
-  const [subscribers, total] = await Promise.all([
+  const [subscribers, total, subscribed, unsubscribed, blocked] = await Promise.all([
     NewsletterSubscriberModel.find(filter).sort(buildSubscriberSort(query)).skip(skip).limit(query.limit),
-    NewsletterSubscriberModel.countDocuments(filter)
+    NewsletterSubscriberModel.countDocuments(filter),
+    ...(["subscribed", "unsubscribed", "blocked"] as const).map((status) => NewsletterSubscriberModel.countDocuments({ status }))
   ]);
 
   return {
     subscribers,
+    counts: { subscribed, unsubscribed, blocked },
     pagination: {
       page: query.page,
       limit: query.limit,
@@ -137,7 +139,7 @@ export const listActiveSubscribers = async (query: ListActiveSubscribersQuery) =
     filter.source = query.source;
   }
 
-  const subscribers = await NewsletterSubscriberModel.find(filter).sort({ createdAt: -1 }).limit(query.limit);
+  const subscribers = await NewsletterSubscriberModel.find(filter).select("email name phone subscribedAt createdAt").sort({ createdAt: -1 }).limit(query.limit).lean();
 
   return { subscribers };
 };

@@ -79,14 +79,14 @@ export default function OpenShopPage() {
       <AdminLayout>
         <form noValidate onSubmit={(event) => void openIt(event)} className="mx-auto w-full max-w-[1280px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
           <header>
-            <Link href="/platform/stores" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-zinc-400 hover:text-white"><ArrowLeft aria-hidden="true" className="h-4 w-4" /> Client stores</Link>
+            <Link href="/platform/stores" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-zinc-400 hover:text-strong"><ArrowLeft aria-hidden="true" className="h-4 w-4" /> Client stores</Link>
             <h1 className="mt-1 text-sm font-semibold text-emerald-400">Open a new shop</h1>
-            <h2 ref={title} tabIndex={-1} className="font-admin-heading mt-1 break-words text-3xl font-semibold tracking-tight text-white outline-none sm:text-4xl">{opened ? `${opened.store.name} is ready` : question}</h2>
+            <h2 ref={title} tabIndex={-1} className="mt-1 break-words text-3xl font-semibold tracking-tight text-strong outline-none sm:text-4xl">{opened ? `${opened.store.name} is ready` : question}</h2>
             <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">{opened ? "Look at it, and give the sign-in to its owner." : help}</p>
             <ol aria-label="Steps" className="mt-5 grid grid-cols-4 gap-2">
               {steps.map(([short], index) => {
                 const isPast = index < step && !opened && !isOpening;
-                const bar = <><span className={`block h-1.5 rounded-full transition ${index <= step ? "bg-emerald-500" : "bg-zinc-800"}`} /><span className={`sr-only text-sm font-semibold sm:not-sr-only sm:mt-2 sm:block ${index === step ? "text-white" : "text-zinc-500"}`}>{short}</span></>;
+                const bar = <><span className={`block h-1.5 rounded-full transition ${index <= step ? "bg-emerald-500" : "bg-zinc-800"}`} /><span className={`sr-only text-sm font-semibold sm:not-sr-only sm:mt-2 sm:block ${index === step ? "text-strong" : "text-zinc-500"}`}>{short}</span></>;
                 return <li key={short} aria-current={index === step ? "step" : undefined}>{isPast ? <button type="button" aria-label={`Back to: ${short}`} onClick={() => goTo(index)} className="block w-full py-2 text-left hover:opacity-80">{bar}</button> : <div className="py-2">{bar}</div>}</li>;
               })}
             </ol>
@@ -98,7 +98,7 @@ export default function OpenShopPage() {
               <RowButton onClick={() => void mutate()}>Try again</RowButton>
             </div>
           ) : !data ? (
-            <div role="status" aria-label="Loading" className="grid grid-cols-2 gap-4 lg:grid-cols-3">{Array.from({ length: 6 }, (_, index) => <div key={index} className="aspect-[4/3] animate-pulse rounded-3xl bg-zinc-900" />)}</div>
+            <div role="status" aria-label="Loading" className="grid grid-cols-2 gap-4 lg:grid-cols-3">{Array.from({ length: 6 }, (_, index) => <div key={index} className="aspect-[4/3] animate-pulse rounded-3xl bg-zinc-800/60" />)}</div>
           ) : opened ? (
             <DoneStep
               opened={opened}
@@ -126,7 +126,7 @@ export default function OpenShopPage() {
           )}
 
           {step > 0 && !opened && kit ? (
-            <section aria-label="Next" className="sticky bottom-3 z-20 flex flex-col gap-3 rounded-3xl border border-zinc-700 bg-zinc-950 p-3 shadow-[0_-16px_40px_rgba(0,0,0,0.28)] sm:flex-row sm:items-center sm:p-4">
+            <section aria-label="Next" className="sticky bottom-3 z-20 flex flex-col gap-3 rounded-3xl border border-zinc-700 bg-zinc-950 p-3 shadow-[0_-12px_32px_rgba(0,0,0,0.14)] sm:flex-row sm:items-center sm:p-4">
               <p role="status" className={`min-w-0 flex-1 px-1 text-sm leading-6 ${status && !isOpening ? "text-red-300" : "text-zinc-300"} ${status ? "" : "hidden sm:block"}`}>{status}</p>
               <div className="flex gap-2">
                 <button type="button" disabled={isOpening} onClick={() => goTo(step - 1)} className="min-h-12 rounded-2xl border border-zinc-700 px-5 text-sm font-semibold text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50">Back</button>

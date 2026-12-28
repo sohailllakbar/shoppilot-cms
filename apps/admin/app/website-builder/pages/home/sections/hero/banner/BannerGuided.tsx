@@ -55,7 +55,7 @@ export function BannerGuided({ onUploadBusy, onSaveDraft, onPublish, onOpenAdvan
       {step === 0 ? (
         <section className="space-y-3">
           <div>
-            <h3 className="text-sm font-semibold text-white">Add your banner</h3>
+            <h3 className="text-sm font-semibold text-strong">Add your banner</h3>
             <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">
               Upload the finished design from Canva or Figma. About {bannerRecommendedSize.desktop.width} × {bannerRecommendedSize.desktop.height}px works best. It is shown whole, never cropped.
             </p>
@@ -70,7 +70,7 @@ export function BannerGuided({ onUploadBusy, onSaveDraft, onPublish, onOpenAdvan
       {step === 1 ? (
         <section className="space-y-3">
           <div>
-            <h3 className="text-sm font-semibold text-white">Add a phone version (recommended)</h3>
+            <h3 className="text-sm font-semibold text-strong">Add a phone version (recommended)</h3>
             <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">A wide banner is small on a phone. A tall version ({bannerRecommendedSize.mobile.width} × {bannerRecommendedSize.mobile.height}px) keeps its words easy to read. Skip this to show the desktop banner.</p>
           </div>
           <ImagePicker label="Phone banner" value={config.images.mobile} onChange={setImage("mobile")} onBusyChange={onUploadBusy} optional fallbackName="desktop banner" recommendedWidth={700} />
@@ -81,7 +81,7 @@ export function BannerGuided({ onUploadBusy, onSaveDraft, onPublish, onOpenAdvan
       {step === 2 ? (
         <section className="space-y-3">
           <div>
-            <h3 className="text-sm font-semibold text-white">Where should it go?</h3>
+            <h3 className="text-sm font-semibold text-strong">Where should it go?</h3>
             <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">The whole banner becomes a link. Leave it empty to show a plain picture.</p>
           </div>
           <Field label="Where the banner goes (optional)">
@@ -97,7 +97,7 @@ export function BannerGuided({ onUploadBusy, onSaveDraft, onPublish, onOpenAdvan
       {step === 3 ? (
         <section className="space-y-3">
           <div>
-            <h3 className="text-sm font-semibold text-white">Ready when you are</h3>
+            <h3 className="text-sm font-semibold text-strong">Ready when you are</h3>
             <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">Saving keeps this as a draft. Publishing puts it on your live website.</p>
           </div>
           {problems.length ? (

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ClipboardEvent } from "react";
@@ -8,6 +7,7 @@ import { visibleSizeChart } from "@shoppilot/shared";
 import { AdminLayout } from "../../../components/AdminLayout";
 import { useAdminToast } from "../../../components/AdminToast";
 import { AuthGuard } from "../../../components/AuthGuard";
+import { ListPage, Loading, PageHead, Problem } from "../../../components/listParts";
 import { Area, RowButton, Select } from "../../../components/simpleForm";
 import { useStoreType } from "../../../lib/useStoreType";
 import { apiFetch, getApiErrorMessage } from "../../../lib/api";
@@ -120,24 +120,20 @@ export default function SizeChartPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 pb-24 sm:px-6 sm:py-8">
-          <header>
-            <Link href="/categories" className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 hover:text-white">← All categories</Link>
-            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white">Size chart{category ? `: ${category.name}` : ""}</h1>
-            <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">Shoppers can open this chart next to the sizes on every product in this category. A good chart means fewer returns.</p>
-          </header>
+        <ListPage isNarrow>
+          <PageHead title={`Size chart${category ? `: ${category.name}` : ""}`} back={["All categories", "/categories"]}>Shoppers can open this chart next to the sizes on every product in this category. A good chart means fewer returns.</PageHead>
 
-          {error ? <p role="alert" className="rounded-2xl border border-red-900/60 bg-red-950/50 p-4 text-sm text-red-300">{error}</p> : null}
-          {!category && !error ? <p className="py-16 text-center text-zinc-400">Loading the size chart…</p> : null}
+          {error ? <Problem>{error}</Problem> : null}
+          {!category && !error ? <Loading /> : null}
 
           {category && !grid ? (
             <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 sm:p-6">
-              <h2 className="text-xl font-semibold text-white">What do you sell here?</h2>
+              <h2 className="text-xl font-semibold text-strong">What do you sell here?</h2>
               <p className="mt-1 text-sm leading-6 text-zinc-400">We prepare the table. You fill in your own measurements, and you can change every name.</p>
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {startersFor(type.id).map((starter) => (
                   <button key={starter.label} type="button" onClick={() => { change(starter.grid); setUnit(starter.unit); }} className="min-h-20 rounded-2xl border border-zinc-700 bg-zinc-900 p-4 text-left transition hover:border-emerald-500">
-                    <span className="block font-semibold text-white">{starter.label}</span>
+                    <span className="block font-semibold text-strong">{starter.label}</span>
                     <span className="mt-1 block text-sm text-zinc-400">{starter.grid[0]?.slice(1).join(", ")}</span>
                   </button>
                 ))}
@@ -178,7 +174,7 @@ export default function SizeChartPage() {
                                     inputMode={!isName && unit ? "decimal" : undefined}
                                     onPaste={(event) => paste(event, row, column)}
                                     onChange={(event) => change(grid.map((line, y) => (y === row ? line.map((value, x) => (x === column ? event.target.value : value)) : line)))}
-                                    className={`h-12 rounded-xl border px-3 text-base text-white outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm ${column === 0 ? "w-24" : "w-32"} ${isName ? "bg-zinc-800 font-semibold" : "bg-zinc-900"} ${problem ? "border-red-500" : "border-zinc-700"}`}
+                                    className={`h-12 rounded-xl border px-3 text-base text-strong outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm ${column === 0 ? "w-24" : "w-32"} ${isName ? "bg-zinc-800 font-semibold" : "bg-zinc-900"} ${problem ? "border-red-500" : "border-zinc-700"}`}
                                   />
                                 )}
                               </div>
@@ -226,7 +222,7 @@ export default function SizeChartPage() {
               </div>
             </>
           ) : null}
-        </div>
+        </ListPage>
       </AdminLayout>
     </AuthGuard>
   );

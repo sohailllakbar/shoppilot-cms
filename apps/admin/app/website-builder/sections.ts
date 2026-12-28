@@ -20,7 +20,7 @@ export const sectionKinds: Record<Exclude<PageSectionType, "hero">, SectionKind>
   need_links: { name: "Shop by need", about: "Small photos or words, such as Dry skin or For a wedding", editor: `${builders}/shop-by-need` },
   before_after: { name: "Before and after", about: "Two photos with a line to pull from one to the other", editor: `${builders}/before-and-after` },
   story: { name: "Your story", about: "A large photo beside your own words", editor: `${builders}/story` },
-  content: { name: "Text", about: "Your own words" },
+  content: { name: "Text", about: "Your own words, with or without a photo", editor: `${builders}/text` },
   faqs: { name: "Questions and answers", about: "The first questions of your list. Each opens with a tap", editor: `${builders}/questions`, single: true }
 };
 

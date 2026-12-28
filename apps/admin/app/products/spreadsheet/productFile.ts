@@ -1,4 +1,5 @@
 import { storeType, type StoreType } from "@shoppilot/shared";
+import { toCsv } from "../../lib/csv";
 import type { Category, Product } from "../types";
 
 // Reads and writes the products file (CSV) that owners edit in Excel or Google Sheets.
@@ -82,17 +83,6 @@ export const decodeFile = (bytes: ArrayBuffer) => {
     return new TextDecoder("windows-1252").decode(bytes);
   }
 };
-
-const startsLikeFormula = /^[=+\-@\t]/;
-
-const writeCell = (value: string | number) => {
-  const text = String(value);
-  // A spreadsheet would run "=..." as a formula. The quote mark is taken off again when reading.
-  const safe = typeof value === "string" && startsLikeFormula.test(text) ? `'${text}` : text;
-  return /[",;\t\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
-
-const toCsv = (rows: (string | number)[][]) => `\uFEFF${rows.map((row) => row.map(writeCell).join(",")).join("\r\n")}\r\n`;
 
 const categoryIdOf = (product: Product) => (typeof product.category === "string" ? product.category : product.category?._id ?? "");
 

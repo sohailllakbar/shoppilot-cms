@@ -2,6 +2,7 @@ import type { Types } from "mongoose";
 import { tenantContextStorage } from "../context/tenant-context.js";
 import { OrderModel } from "../models/order.model.js";
 import { ProductModel } from "../models/product.model.js";
+import { SettingsModel } from "../models/settings.model.js";
 import { type StoreStatus, StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 import { roundMoney } from "../utils/money.js";
@@ -19,7 +20,7 @@ const runAcrossAllStores = <TResult>(task: () => Promise<TResult>) =>
     task
   );
 
-type TopStoreRow = {
+type StoreRow = {
   _id: Types.ObjectId;
   revenue: number;
   orders: number;
@@ -38,17 +39,18 @@ export const getPlatformOverview = async () => {
     { $group: { _id: "$status", count: { $sum: 1 } } }
   ]);
 
-  const [orderSummary, productCount, customerCount, topStoreRows] = await runAcrossAllStores(() =>
+  const [orderSummary, productCount, customerCount, storeRows, moneySettings] = await runAcrossAllStores(() =>
     Promise.all([
       getOrderSummary(),
       ProductModel.countDocuments(),
       UserModel.countDocuments({ role: "customer" }),
-      OrderModel.aggregate<TopStoreRow>([
+      OrderModel.aggregate<StoreRow>([
         { $match: { status: "delivered" } },
         { $group: { _id: "$storeId", revenue: { $sum: "$totalAmount" }, orders: { $sum: 1 } } },
-        { $sort: { revenue: -1 } },
-        { $limit: 5 }
-      ])
+        // By orders first: 100 dollars and 100 rupees are not the same, so the amounts cannot be compared.
+        { $sort: { orders: -1, revenue: -1 } }
+      ]),
+      SettingsModel.find().select("storeId currency currencySymbol").lean()
     ])
   );
 
@@ -57,6 +59,18 @@ export const getPlatformOverview = async () => {
     storesByStatus[row._id] = row.count;
   }
 
+  const moneyOf = new Map(moneySettings.map((settings) => [String(settings.storeId), settings]));
+  const symbolOf = (row: StoreRow) => moneyOf.get(String(row._id))?.currencySymbol || "Rs";
+
+  // One amount for each currency. Adding them up would give a number that means nothing.
+  const sales = new Map<string, { currency: string; symbol: string; revenue: number; orders: number }>();
+  for (const row of storeRows) {
+    const currency = moneyOf.get(String(row._id))?.currency || "PKR";
+    const known = sales.get(currency) ?? { currency, symbol: symbolOf(row), revenue: 0, orders: 0 };
+    sales.set(currency, { ...known, revenue: roundMoney(known.revenue + row.revenue), orders: known.orders + row.orders });
+  }
+
+  const topStoreRows = storeRows.slice(0, 5);
   const topStoreDocs = await StoreModel.find({ _id: { $in: topStoreRows.map((row) => row._id) } }).select("name slug");
   const topStoreById = new Map(topStoreDocs.map((store) => [store._id.toString(), store]));
 
@@ -68,6 +82,7 @@ export const getPlatformOverview = async () => {
       name: store?.name ?? "Unknown store",
       slug: store?.slug ?? "",
       revenue: roundMoney(row.revenue),
+      currencySymbol: symbolOf(row),
       orders: row.orders
     };
   });
@@ -80,6 +95,7 @@ export const getPlatformOverview = async () => {
     orderSummary,
     productCount,
     customerCount,
+    sales: [...sales.values()].sort((first, second) => second.orders - first.orders),
     topStores
   };
 };

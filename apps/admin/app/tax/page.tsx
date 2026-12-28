@@ -3,9 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
+import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
+import { ListPage, Loading, PageHead, Problem } from "../components/listParts";
 import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
-import { apiFetch } from "../lib/api";
+import { apiFetch, getApiErrorMessage } from "../lib/api";
 import type { TaxListResponse, TaxQuote, TaxRule, TaxSettings } from "./types";
 import { ask } from "../components/AskWindow";
 
@@ -88,7 +90,7 @@ export default function TaxPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState("");
-  const [message, setMessage] = useState("");
+  const toast = useAdminToast();
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
   const formRef = useRef<HTMLElement>(null);
@@ -113,7 +115,7 @@ export default function TaxPage() {
       setRules(response.data?.rules ?? []);
       setTotal(response.data?.pagination.total ?? 0);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load your taxes");
+      setError(getApiErrorMessage(loadError, "Unable to load your taxes"));
     } finally {
       setIsLoading(false);
     }
@@ -131,14 +133,13 @@ export default function TaxPage() {
     const list = waiting.map((rule) => `• ${ruleName(rule)}: ${amountOf(rule)} (${describe(rule)})`).join("\n");
     if (!isTaxOn && waiting.length && !(await ask({ title: "Switch tax on?", text: `Checkout uses these from now on:\n\n${list}\n\nYou can switch it off at any time.`, yes: "Switch on" }))) return;
     setBusyId("switch");
-    setMessage("");
     setError("");
     try {
       const response = await apiFetch<{ settings: TaxSettings }>("/api/settings", { method: "PATCH", body: JSON.stringify({ taxEnabled: !isTaxOn }) });
       setSettings(response.data?.settings ?? null);
-      setMessage(isTaxOn ? "Tax is off. Customers pay no tax or extra charges." : "Tax is on. Checkout uses your list now.");
+      toast.success(isTaxOn ? "Tax is off. Customers pay no tax or extra charges." : "Tax is on. Checkout uses your list now.");
     } catch (switchError) {
-      setError(switchError instanceof Error ? switchError.message : "Unable to change this");
+      setError(getApiErrorMessage(switchError, "Unable to change this"));
     } finally {
       setBusyId("");
     }
@@ -154,13 +155,11 @@ export default function TaxPage() {
     setEditing(rule);
     setForm(formFromRule(rule));
     setFormError("");
-    setMessage("");
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const saveRule = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMessage("");
     const problem = formProblem(form);
     setFormError(problem);
     if (problem) return;
@@ -180,11 +179,11 @@ export default function TaxPage() {
         const slug = `${payload.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "tax"}-${Date.now()}`;
         await apiFetch("/api/tax/rules", { method: "POST", body: JSON.stringify({ ...payload, slug }) });
       }
-      setMessage(`${payload.name} saved.${isTaxOn ? "" : " Customers do not pay it yet, because tax is off."}`);
+      toast.success(`${payload.name} saved.${isTaxOn ? "" : " Customers do not pay it yet, because tax is off."}`);
       startCreate();
       await loadRules();
     } catch (saveError) {
-      setFormError(saveError instanceof Error ? saveError.message : "Unable to save this");
+      setFormError(getApiErrorMessage(saveError, "Unable to save this"));
     } finally {
       setIsSaving(false);
     }
@@ -192,15 +191,14 @@ export default function TaxPage() {
 
   const changeRule = async (rule: TaxRule, request: () => Promise<unknown>, done: string) => {
     setBusyId(rule._id);
-    setMessage("");
     setError("");
     try {
       await request();
       if (editing?._id === rule._id) startCreate();
-      setMessage(done);
+      toast.success(done);
       await loadRules();
     } catch (changeError) {
-      setError(changeError instanceof Error ? changeError.message : "Unable to change this");
+      setError(getApiErrorMessage(changeError, "Unable to change this"));
     } finally {
       setBusyId("");
     }
@@ -221,38 +219,34 @@ export default function TaxPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-          <header>
-            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Tax and charges</h1>
-            <p className="mt-3 max-w-3xl text-base leading-7 text-zinc-400">
+        <ListPage>
+          <PageHead title="Tax and charges">
               Add a tax, or a charge such as a cash on delivery fee. Customers see every charge before they order. Ask your accountant which taxes your shop must charge.
-            </p>
-          </header>
+            </PageHead>
 
           <section className={`flex flex-col gap-4 rounded-3xl border p-5 sm:flex-row sm:items-center sm:justify-between ${isTaxOn ? "border-emerald-800 bg-emerald-950/40" : "border-zinc-800 bg-zinc-950"}`}>
             <div>
-              <h2 className="text-lg font-semibold text-white">{settings ? (isTaxOn ? "Tax is on" : "Tax is off") : "Checking..."}</h2>
+              <h2 className="text-lg font-semibold text-strong">{settings ? (isTaxOn ? "Tax is on" : "Tax is off") : "Checking..."}</h2>
               <p className="mt-1 text-sm leading-6 text-zinc-300">{isTaxOn ? "Checkout uses the list below." : "Customers pay no tax or extra charges. You can prepare your list first."}</p>
             </div>
-            <button type="button" disabled={!settings || busyId === "switch"} onClick={() => void switchTax()} className={`min-h-12 shrink-0 rounded-xl px-6 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${isTaxOn ? "border border-zinc-600 text-white hover:border-white" : "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"}`}>
+            <button type="button" disabled={!settings || busyId === "switch"} onClick={() => void switchTax()} className={`min-h-12 shrink-0 rounded-xl px-6 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${isTaxOn ? "border border-zinc-600 text-strong hover:border-strong" : "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"}`}>
               {isTaxOn ? "Switch off" : "Switch on"}
             </button>
           </section>
 
-          {message ? <p role="status" className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 px-4 py-3 text-sm font-semibold leading-6 text-emerald-400">{message}</p> : null}
-          {error ? <p role="alert" className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}
+          {error ? <Problem>{error}</Problem> : null}
 
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
             <div className="space-y-6">
               <section aria-label="Your taxes and charges" className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-                {isLoading ? <p className="px-5 py-14 text-center text-sm text-zinc-400">Loading your list...</p> : null}
-                {!isLoading && !rules.length ? <p className="px-5 py-14 text-center text-sm leading-6 text-zinc-400">Nothing here yet. Customers pay only for products and delivery.</p> : null}
+                {isLoading ? <div className="p-4"><Loading /></div> : null}
+                {!isLoading && !rules.length && !error ? <p className="px-5 py-14 text-center text-sm leading-6 text-zinc-400">Nothing here yet. Customers pay only for products and delivery.</p> : null}
                 <ul className="divide-y divide-zinc-800">
                   {rules.map((rule) => (
                     <li key={rule._id} className="p-5">
                       <div className="flex items-start justify-between gap-4">
-                        <h2 className="min-w-0 break-words text-lg font-semibold text-white">{ruleName(rule)}</h2>
-                        <p className="shrink-0 text-lg font-semibold text-white">{amountOf(rule)}</p>
+                        <h2 className="min-w-0 break-words text-lg font-semibold text-strong">{ruleName(rule)}</h2>
+                        <p className="shrink-0 text-lg font-semibold text-strong">{amountOf(rule)}</p>
                       </div>
                       <p className="mt-2 text-sm leading-6 text-zinc-400">{describe(rule)}</p>
                       {!rule.isActive ? <p className="mt-2 text-sm font-semibold text-amber-300">Switched off</p> : null}
@@ -271,8 +265,8 @@ export default function TaxPage() {
               <TaxTester money={money} isTaxOn={isTaxOn} />
             </div>
 
-            <section ref={formRef} aria-label={editing ? `Edit ${ruleName(editing)}` : "Add a tax or charge"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin]">
-              <h2 className="text-xl font-semibold text-white">{editing ? `Edit ${ruleName(editing)}` : "Add a tax or charge"}</h2>
+            <section ref={formRef} aria-label={editing ? `Edit ${ruleName(editing)}` : "Add a tax or charge"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
+              <h2 className="text-xl font-semibold text-strong">{editing ? `Edit ${ruleName(editing)}` : "Add a tax or charge"}</h2>
               <form className="mt-5 space-y-5" onSubmit={saveRule} noValidate>
                 <Input label="Name" hint="Customers see this name at checkout." value={form.name} onChange={(value) => update("name", value)} placeholder="GST" />
                 <Select label="Type" value={form.kind} onChange={(value) => update("kind", value as TaxForm["kind"])} options={[["percentage", "Percent of the order"], ["fixed", "Fixed amount per order"]]} />
@@ -307,7 +301,7 @@ export default function TaxPage() {
               </form>
             </section>
           </div>
-        </div>
+        </ListPage>
       </AdminLayout>
     </AuthGuard>
   );
@@ -330,7 +324,7 @@ function TaxTester({ money, isTaxOn }: { money: (value: number) => string; isTax
       setQuote(response.data?.quote ?? null);
     } catch (checkError) {
       setQuote(null);
-      setError(checkError instanceof Error ? checkError.message : "Unable to check this order.");
+      setError(getApiErrorMessage(checkError, "Unable to check this order."));
     } finally {
       setIsChecking(false);
     }
@@ -346,19 +340,19 @@ function TaxTester({ money, isTaxOn }: { money: (value: number) => string; isTax
 
   return (
     <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
-      <h2 className="text-lg font-semibold text-white">Check what a customer pays</h2>
+      <h2 className="text-lg font-semibold text-strong">Check what a customer pays</h2>
       {!isTaxOn ? <p className="mt-1 text-sm leading-6 text-zinc-400">This shows the total after you switch tax on.</p> : null}
       <form onSubmit={check} className="mt-4 grid items-end gap-3 sm:grid-cols-2">
         <Input label="City" value={city} onChange={setCity} placeholder="Lahore" />
         <Input label="Order amount" value={amount} onChange={setAmount} numeric />
         <Select label="Way to pay" value={payment} onChange={setPayment} options={[["cash_on_delivery", "Cash on delivery"], ["bank_transfer", "Bank transfer"]]} />
-        <button type="submit" disabled={isChecking} className="min-h-12 rounded-xl border border-zinc-600 bg-zinc-900 px-6 text-sm font-semibold text-white transition hover:border-white disabled:opacity-50">{isChecking ? "Checking..." : "Check"}</button>
+        <button type="submit" disabled={isChecking} className="min-h-12 rounded-xl border border-zinc-600 bg-zinc-900 px-6 text-sm font-semibold text-strong transition hover:border-strong disabled:opacity-50">{isChecking ? "Checking..." : "Check"}</button>
       </form>
       {error ? <p role="alert" className="mt-4 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}
       {quote ? (
         <dl role="status" className="mt-5 space-y-2 border-t border-zinc-800 pt-4 text-base">
           {rows.map(([label, value]) => (
-            <div key={label} className={`flex justify-between gap-4 ${label === "Total" ? "font-semibold text-white" : "text-zinc-300"}`}><dt>{label}</dt><dd>{value}</dd></div>
+            <div key={label} className={`flex justify-between gap-4 ${label === "Total" ? "font-semibold text-strong" : "text-zinc-300"}`}><dt>{label}</dt><dd>{value}</dd></div>
           ))}
         </dl>
       ) : null}

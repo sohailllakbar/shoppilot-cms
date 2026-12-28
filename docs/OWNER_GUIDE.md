@@ -8,11 +8,15 @@ Words in **bold** are exactly what you see on the screen.
 
 Open the admin address you got, for example `admin.example.com`, and sign in with your email and password.
 
-1. Press **Change my password** at the bottom of the menu. Choose a password that only you know.
+1. Press the round button with your first letter at the top right, then **Change my password**. Choose a password that only you know.
 2. Look at the **Dashboard**. The list **Fix these first** shows what your shop still needs. Do it from top to bottom. When the list is empty, you are ready.
 3. Press **See your store** at the bottom of the menu. This is what your customers see. Look at it often.
 
-On a phone, press **Menu** at the top to open the menu.
+On a phone, press the three lines at the top left to open the menu.
+
+**Find anything.** Type two letters in **Search** at the top: a product, an order number, a customer, or a page such as *delivery*. It works on a phone too.
+
+**Dark or light?** Press the round button at the top right and choose **Dark**, **Light** or **Auto**. Auto does the same as your phone or computer. Outside in the sun, light is easier to read.
 
 ## Your shop is already full. Why?
 
@@ -57,12 +61,14 @@ Not what you wanted? Press **Go back to …** at the top. Your products, photos 
 
 ## Add a product
 
-1. First make your categories, for example "Women" and "Shoes": **Products → Categories**.
+1. First make your categories, for example "Women" and "Shoes": **Products → Categories**. The arrows change their order in your shop.
 2. Open **Products → Products** and add a product.
 3. Fill in four things: **photos**, **name**, **price** and **how many you have**. The page finds the rest for you.
 4. Does it come in sizes, colours or other choices? Add them, and say how many you have of each. Customers can only buy what is there.
 5. Under **What shoppers ask**, tap the answers that fit. Skip the rest: your customers never see an empty line.
 6. Press **Add product**, or **Add and start another** for the next one.
+
+**A question that only your shop asks?** On the products page, open **Your own questions**, for example *Fabric weight*. From then on it stands in the form of every product.
 
 **A special product?** Under **More for its page** you can add four things. Most products do not need them.
 
@@ -79,24 +85,69 @@ Not what you wanted? Press **Go back to …** at the top. Your products, photos 
 
 **A product is finished?** Do not delete it. Switch off **Show this product in the store**. Old orders keep working.
 
+## Change prices, or many products at once
+
+Open **Products → Products**.
+
+- Tap a price, write the new one and press **Save**.
+- The switch takes a product out of the store, and brings it back.
+- Tick several products. A bar appears at the bottom: hide them, change their prices by a percentage, move them to another category, or delete them.
+
+A lower price for some days only? Do not change the prices. Make a sale under **Products → Sales**: the old prices come back by themselves.
+
+## How many do you have?
+
+Open **Products → Stock**. Every product is there, with every size and colour.
+
+- Press **+** or **−**, or type the new number. It is saved by itself.
+- Ten new pieces arrived? Type **+10**.
+- **Running low** and **Sold out** show only what needs you.
+- **Who changed it** shows which helper changed a number, and when.
+
+Orders take their pieces away by themselves. A cancelled order puts them back.
+
 ## An order comes in
 
-You get an email (if emails are set up), and the order is on top under **Orders → Orders**.
+You get an email (if emails are set up), and the order is on top under **Orders → Orders**. Each order has one green button: what comes next.
 
-| Step | What you do | What to choose under **New status** |
+| The order is | What you do | Then press |
 | --- | --- | --- |
-| 1 | Read it. Call or write to the customer if something is not clear. | **Confirmed** |
-| 2 | Pack it. **Print packing slip** gives you the paper for the box. | **Processing** |
-| 3 | Give it to the courier. Type the courier and the tracking number. | **Shipped** |
-| 4 | The customer has it. | **Delivered** |
-| 5 | You have the money. | Press **Mark … as received** |
+| **New** | Read it. Call or write to the customer if something is not clear. | **Confirm** |
+| **To pack** | Pack it. **Print packing slips** gives you the paper for every box. | **Packed** |
+| **To send** | Give it to the courier. Type the courier and the tracking number, if you have one. | **Sent** |
+| **On its way** | The customer has it. | **Delivered** |
+| **Money to check** | You have the cash or the transfer. | **Money received** |
 
-After each step you find a ready message under **Message for the customer**. Press **Open in WhatsApp**, read it, and send it.
-
+- **Many at once.** Tick the orders, and press the button at the bottom. Good for the day when the courier brings the cash of twenty parcels.
+- **The WhatsApp button** beside each order opens a ready message for that customer. Read it, change it if you like, and send it.
+- **Find an order** by a name, a phone number, an email or the order number.
+- Click on the customer's name to see everything about the order. **Something else happened** is there for a cancelled order, or when you pressed a button by mistake.
 - **Cancelled** puts the products back in stock by itself.
-- "Delivered" and "paid" are two things. With cash on delivery the courier often pays you days later. **Money to Collect** on the orders page shows how much is still on its way to you.
+- "Delivered" and "paid" are two things. With cash on delivery the courier often pays you days later. The line under **Orders** says how much you can still collect.
 
-**A customer sends something back?** Open **Orders → Returns**. You decide about each request. The stock and the money are counted for you.
+## A customer sends something back
+
+Open **Orders → Returns**. **To answer** shows who waits for you. Open one, and you see one step after the other:
+
+1. **Accept** it, and write how much you will give back. Or press **Say no** and write why. The customer reads your answer.
+2. The parcel arrived? Press **It is here**, and say if you can sell the product again. If yes, it goes back into your stock.
+3. You sent the money? Press **I gave it back**.
+
+Your sales become smaller by the money you gave back. You do not have to count anything.
+
+## Money and papers
+
+- **Payments** (**Orders → Payments**): money that came in, and money you gave back. **To check** is for bank transfers: look in your bank account first, then press **The money is here**.
+- **Invoices** (**Orders → Invoices**): you make an invoice on the page of an order. Press **Print or save as PDF** to print it or to send it. When the order is paid, the invoice is paid too.
+
+## Your customers
+
+**Customers → Customers** shows everybody who bought from you. Most people buy without an account, and they are in the list too.
+
+- **Bought again** shows who came back. **Spent the most** puts your best customers on top. Send them a message before a sale starts.
+- **Find a customer** by a name, an email or a phone number. It does not matter if you write 0300 or +92 300.
+- Click on a name to see what they bought. **Your notes** are only for you and your team: "Call before 5 pm", or "Sends parcels back". You see them again on that person's next order, before you pack it.
+- **Tags** put people in groups. Give ten people the tag *wholesale*, and a search for *wholesale* shows all ten.
 
 ## Your home page
 
@@ -120,19 +171,35 @@ Under **Add a part** you find more:
 | **Customer reviews** | What happy customers wrote |
 | **Questions and answers** | The first questions of your list. A shopper who knows is a shopper who buys. |
 | **Newsletter sign-up** | Customers leave their email |
+| **Text** | Your own words, with a heading and a button if you like |
 
 **Less is more.** A hero, new arrivals, categories and one more part are enough for a start.
 
+Each part has a page to change it. You write on one side and see the part on the other, on a phone or on a computer.
+
 The hero has a draft. What you change is only for you until you publish it. The other parts are in your shop as soon as you press **Save**.
+
+## The page of a product
+
+Open **Your website → Product page**. What you choose here is for all products, and beside it you see one of your own products. The page is good as it is, so change only what you want: where the photos are, the words on the buttons, and the promises below them, such as "Cash on delivery". Promise only what is true.
+
+## Pages, rules and questions
+
+- **About, policies and more** (**Your website**): the pages at the end of your shop. Press **Add a page**, choose what it is about, and you get a text to start with. Read it and make it yours.
+- **Questions (FAQs)** (**Your website**): write the questions people really ask on WhatsApp. The first ones can stand on your home page too.
+- **Menu and footer** (**Your website**): what stands at the top and at the end of every page.
 
 ## Sell more
 
+- **Collections** (**Products → Collections**): a page of its own for some of your products, such as *Eid gifts*. Give it a name and say what is in it. You choose the products yourself and put them in order, or it fills itself: a category, the newest, or everything on sale. Then put it in your menu, so people find it.
 - **Sales** (**Products → Sales**): make everything, one category or one collection cheaper, for example 20% until Sunday. You see the new prices before you start. When it is over, the old prices come back by themselves. Shoppers see "20% off" on the photo and the last day next to the price.
 - **Coupons** (**Products → Coupons**): for example EID10. Always set a last day.
 - **Announcement bar** (**Your website → Announcement bar**): the thin line at the very top. One short message is best. If a message opens a page that your store does not have, you see a yellow note there. Press **Choose a page** to fix it.
 - **Waiting for stock** (**Customers → Waiting for stock**): people who want something that was sold out. When it is back, one press writes to them on WhatsApp. These people want to buy, so do this first.
-- **Reviews** (**Customers → Reviews**): read them and press **Show in store**. A few honest ones with a photo sell more than ten perfect ones.
-- **Messages** (**Customers → Messages**): answer on the same day.
+- **Reviews** (**Customers → Reviews**): read them and press **Show in store**, or **Hide**. Somebody told you something nice on WhatsApp? Ask them first, then press **Add a review**. A few honest ones with a photo sell more than ten perfect ones.
+- **Messages** (**Customers → Messages**): answer on the same day. Open a message and press **Answer on WhatsApp**. Then press **I have answered**, and it leaves your list. On your dashboard you see how many people still wait.
+- **Newsletter list** (**Customers → Newsletter list**): people who want your news. Press **Download the list**, and send your news with a mail program. If somebody asks you to stop, press **Take off**.
+- **The bell** at the top tells you about new orders, messages and reviews. Click on one, and you are in the right place.
 
 ## Holidays
 
@@ -161,9 +228,9 @@ Never share your own password. Give every helper their own.
 ## Every day, five minutes
 
 1. New orders: confirm them.
-2. **Money to Collect**: what has arrived?
+2. **Orders → Money to check**: what has arrived?
 3. Messages and people waiting for stock.
-4. **Almost sold out** on the dashboard: what do you have to order again?
+4. **Products → Stock → Running low**: what do you have to order again?
 
 ## If something is wrong
 

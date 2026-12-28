@@ -10,7 +10,12 @@ const answerNothing = (name: string) => ({
 });
 vi.mock("../models/product.model.js", () => ({ ProductModel: answerNothing("products") }));
 vi.mock("../models/order.model.js", () => ({ OrderModel: answerNothing("orders") }));
-vi.mock("../models/user.model.js", async (original) => ({ ...(await original<object>()), UserModel: answerNothing("customers") }));
+vi.mock("./customer.service.js", () => ({
+  listCustomers: async () => {
+    asked.push("customers");
+    return { customers: [] };
+  }
+}));
 
 const { globalSearch } = await import("./search.service.js");
 

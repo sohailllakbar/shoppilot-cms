@@ -41,6 +41,7 @@ export const createPaymentSchema = z.object({
 export const listPaymentsSchema = z.object({
   query: z.object({
     ...paginationQuerySchema,
+    folder: z.enum(["check", "received", "returned", "failed"]).optional(),
     paymentStatus: z.enum(paymentStatuses).optional(),
     paymentMethod: z.enum(paymentMethods).optional(),
     paymentProvider: z.enum(paymentProviders).optional(),

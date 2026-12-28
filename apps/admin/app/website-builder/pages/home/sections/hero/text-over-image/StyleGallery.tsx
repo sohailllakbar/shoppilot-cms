@@ -58,7 +58,7 @@ export function StyleGallery({ config, onPick }: { config: TextOverImageConfig; 
           className="group rounded-md border border-zinc-700 bg-zinc-900 p-1.5 text-left transition hover:border-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
         >
           <Thumb config={styled} scopeKey={`gallery-${preset.id}`} />
-          <span className="mt-1 block truncate text-[11px] font-medium text-zinc-300 group-hover:text-white">{preset.name}</span>
+          <span className="mt-1 block truncate text-[11px] font-medium text-zinc-300 group-hover:text-strong">{preset.name}</span>
         </button>
       ))}
     </div>

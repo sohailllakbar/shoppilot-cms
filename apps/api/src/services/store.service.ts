@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import mongoose, { type QueryFilter } from "mongoose";
 import { tenantContextStorage } from "../context/tenant-context.js";
 import { ProductModel } from "../models/product.model.js";
+import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel, type Store } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 import { ApiError } from "../utils/api-error.js";
@@ -277,7 +278,7 @@ export const getStoreOverview = async (id: string) => {
     throw new ApiError(404, "Store not found");
   }
 
-  const [orderSummary, productCount, customerCount, admins, planUsage] = await runAsStore(id, () =>
+  const [orderSummary, productCount, customerCount, admins, planUsage, settings] = await runAsStore(id, () =>
     Promise.all([
       getOrderSummary(),
       ProductModel.countDocuments(),
@@ -285,13 +286,14 @@ export const getStoreOverview = async (id: string) => {
       UserModel.find({ role: { $in: ["super_admin", "store_admin"] } })
         .select("name email staffTier isActive lastLoginAt createdAt")
         .sort({ createdAt: 1 }),
-      getPlanUsage(id)
+      getPlanUsage(id),
+      SettingsModel.findOne().select("currencySymbol").lean()
     ])
   );
 
   return {
     store,
-    overview: { orderSummary, productCount, customerCount },
+    overview: { orderSummary, productCount, customerCount, currencySymbol: settings?.currencySymbol || "Rs" },
     admins,
     planUsage
   };

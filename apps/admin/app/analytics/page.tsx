@@ -4,10 +4,16 @@ import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
+import { ListPage, PageHead } from "../components/listParts";
+import { Numbers } from "../components/Numbers";
+import { customerAddress } from "../customers/customerText";
 import { ListRow, Nothing, Panel } from "../dashboard/Panel";
 import { SalesPanel } from "../dashboard/SalesPanel";
+import { chartColours } from "../lib/chartColours";
 import { useData } from "../lib/useData";
 import { useMoney } from "../lib/useMoney";
+import { statusName } from "../orders/steps";
+import type { OrderStatus } from "../orders/types";
 import type { CustomerOverview, DashboardOverview, OrderAnalytics, ProductAnalytics, SalesAnalytics } from "./types";
 
 const thisYear = new Date().getFullYear();
@@ -34,11 +40,8 @@ function Analytics() {
   const people = customers.data;
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header>
-        <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Analytics</h1>
-        <p className="mt-2 text-base leading-7 text-zinc-400">How your store is doing over time.</p>
-      </header>
+    <ListPage>
+      <PageHead title="Analytics">How your store is doing over time.</PageHead>
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <SalesPanel />
         <YearPanel />
@@ -52,7 +55,7 @@ function Analytics() {
             <ul className="space-y-4 p-4 sm:p-5">
               {orders.data.statusBreakdown.map(({ status, count }) => (
                 <li key={status}>
-                  <span className="flex justify-between gap-3 text-sm text-zinc-300"><span className="capitalize">{status}</span><span className="font-semibold text-white">{count}</span></span>
+                  <span className="flex justify-between gap-3 text-sm text-zinc-300"><span>{statusName[status as OrderStatus] ?? status}</span><span className="font-semibold text-strong">{count}</span></span>
                   <span className="mt-2 block h-2 overflow-hidden rounded-full bg-zinc-800"><span className="block h-full rounded-full bg-emerald-400" style={{ width: `${(count / orders.data!.totalOrders) * 100}%` }} /></span>
                 </li>
               ))}
@@ -64,7 +67,7 @@ function Analytics() {
             <>
               <Numbers items={[["People who bought", people.purchasers], ["Bought again", `${people.repeatCustomerRate ?? 0}%`], ["One customer spends", formatMoney(Math.round(people.averageLifetimeValue))]]} />
               <ul className="divide-y divide-zinc-800 border-t border-zinc-800">
-                {people.topCustomers.map((customer) => <ListRow key={customer.email} title={customer.name || customer.email} text={`${customer.orderCount} ${customer.orderCount === 1 ? "order" : "orders"}`} end={formatMoney(customer.totalSpent)} />)}
+                {people.topCustomers.map((customer) => <ListRow key={customer.email} href={customerAddress(customer.email)} title={customer.name || customer.email} text={`${customer.orderCount} ${customer.orderCount === 1 ? "order" : "orders"}`} end={formatMoney(customer.totalSpent)} />)}
               </ul>
             </>
           ) : <Nothing>Your best customers will stand here.</Nothing>}
@@ -84,20 +87,7 @@ function Analytics() {
           ) : <Nothing>No product is running out.</Nothing>}
         </Panel>
       </div>
-    </div>
-  );
-}
-
-function Numbers({ items }: { items: Array<[label: string, value: string | number]> }) {
-  return (
-    <dl className="flex flex-wrap gap-px bg-zinc-800">
-      {items.map(([label, value]) => (
-        <div key={label} className="min-w-0 flex-1 basis-36 bg-zinc-950 p-4 sm:p-5">
-          <dt className="text-sm text-zinc-400">{label}</dt>
-          <dd className="mt-1 break-words text-lg font-semibold leading-7 text-white sm:text-2xl">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    </ListPage>
   );
 }
 
@@ -124,11 +114,11 @@ function YearPanel() {
         <div className="h-72 p-4 sm:p-5 xl:h-96">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.chartData} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#27272a" vertical={false} />
-              <XAxis dataKey="label" stroke="#a1a1aa" fontSize={12} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-              <YAxis stroke="#a1a1aa" fontSize={12} tickLine={false} axisLine={false} width={44} tickFormatter={(value: number) => shortNumber.format(value)} />
-              <Tooltip cursor={{ fill: "#27272a" }} contentStyle={{ background: "#09090b", border: "1px solid #3f3f46", borderRadius: 12 }} labelStyle={{ color: "#a1a1aa", fontSize: 12 }} itemStyle={{ color: "#ffffff" }} formatter={(value) => [formatMoney(Number(value ?? 0)), "Sales"]} />
-              <Bar dataKey="revenue" fill="#34d399" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+              <CartesianGrid stroke={chartColours.line} vertical={false} />
+              <XAxis dataKey="label" stroke={chartColours.words} fontSize={12} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+              <YAxis stroke={chartColours.words} fontSize={12} tickLine={false} axisLine={false} width={44} tickFormatter={(value: number) => shortNumber.format(value)} />
+              <Tooltip cursor={{ fill: chartColours.line }} contentStyle={chartColours.window} labelStyle={chartColours.windowTitle} itemStyle={chartColours.windowText} formatter={(value) => [formatMoney(Number(value ?? 0)), "Sales"]} />
+              <Bar dataKey="revenue" fill={chartColours.mark} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
           <table className="sr-only">

@@ -10,6 +10,8 @@ export type Collection = {
   image: string;
   /** Its own photo, or a photo of one of its products. Only in lists. */
   coverImage?: string;
+  /** How many products shoppers find in it now. Only in lists. */
+  productCount?: number;
   mobileImage: string;
   sourceType: CollectionSourceType;
   linkedCategory: string | { _id: string; name: string; slug: string } | null;
