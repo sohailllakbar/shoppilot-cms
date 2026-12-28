@@ -92,6 +92,7 @@ export const defaultSettings = {
   taxEnabled: false,
   guestCheckoutEnabled: true,
   giftsEnabled: false,
+  bagRemindersEnabled: false,
   giftWrapEnabled: true,
   giftWrapPrice: 0,
   giftWrapText: "",

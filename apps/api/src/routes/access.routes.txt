@@ -25,7 +25,9 @@ GET    /api/cart                                                  customer viewe
 POST   /api/cart                                                  everybody
 DELETE /api/cart/:productId                                       customer viewer staff manager owner platform
 PATCH  /api/cart/:productId                                       customer viewer staff manager owner platform
+POST   /api/cart/contact                                          customer viewer staff manager owner platform
 POST   /api/cart/merge                                            customer viewer staff manager owner platform
+POST   /api/cart/open                                             everybody
 POST   /api/cart/together                                         everybody
 GET    /api/categories                                            everybody
 POST   /api/categories                                            manager owner
@@ -136,6 +138,9 @@ GET    /api/invoices/number/:invoiceNumber                        viewer staff m
 POST   /api/invoices/order/:orderId                               manager owner
 GET    /api/invoices/order/:orderId                               viewer staff manager owner
 GET    /api/invoices/summary                                      viewer staff manager owner
+GET    /api/left-bags                                             viewer manager owner
+DELETE /api/left-bags/:id                                         manager owner
+POST   /api/left-bags/:id/written                                 manager owner
 GET    /api/navigation                                            everybody
 POST   /api/navigation                                            manager owner
 DELETE /api/navigation/:id                                        manager owner

@@ -121,6 +121,7 @@ export const updateSettingsSchema = z.object({
       taxEnabled: z.boolean().optional(),
       guestCheckoutEnabled: z.boolean().optional(),
       giftsEnabled: z.boolean().optional(),
+      bagRemindersEnabled: z.boolean().optional(),
       giftWrapEnabled: z.boolean().optional(),
       giftWrapPrice: z.number().min(0, "The price of gift wrapping cannot be negative").optional(),
       giftWrapText: z.string().trim().max(160, "Please use up to 160 letters for the gift wrapping").optional(),

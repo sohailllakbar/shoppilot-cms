@@ -19,6 +19,7 @@ import { contactRoutes } from "./routes/contact.routes.js";
 import { couponRoutes } from "./routes/coupon.routes.js";
 import { saleRoutes } from "./routes/sale.routes.js";
 import { offerRoutes } from "./routes/offer.routes.js";
+import { leftBagRoutes } from "./routes/leftBag.routes.js";
 import { customerRoutes } from "./routes/customer.routes.js";
 import { faqRoutes } from "./routes/faq.routes.js";
 import { healthRouter } from "./routes/health.routes.js";
@@ -98,6 +99,7 @@ export const createApp = () => {
   app.use("/api/coupons", couponRoutes);
   app.use("/api/sales", saleRoutes);
   app.use("/api/offers", offerRoutes);
+  app.use("/api/left-bags", leftBagRoutes);
   app.use("/api/customers", customerRoutes);
   app.use("/api/faqs", faqRoutes);
   app.use("/api/inventory", inventoryRoutes);

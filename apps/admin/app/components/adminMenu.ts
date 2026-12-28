@@ -26,6 +26,7 @@ import {
   Settings,
   Shield,
   ShoppingBag,
+  ShoppingBasket,
   Star,
   Tag,
   Truck,
@@ -50,6 +51,7 @@ const storeMenu: MenuEntry[] = [
     icon: ShoppingBag,
     links: [
       { label: "Orders", href: "/orders", icon: ShoppingBag, staff: true },
+      { label: "Bags left behind", href: "/left-bags", icon: ShoppingBasket },
       { label: "Returns", href: "/returns", icon: RotateCcw, staff: true },
       { label: "Payments", href: "/payments", icon: CreditCard, staff: true },
       { label: "Invoices", href: "/invoices", icon: Receipt, staff: true }

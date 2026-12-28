@@ -118,6 +118,7 @@ export type StoreSettings = {
   maintenanceMessage: string;
   isStoreActive: boolean;
   guestCheckoutEnabled: boolean;
+  bagRemindersEnabled?: boolean;
   giftsEnabled?: boolean;
   giftWrapEnabled?: boolean;
   giftWrapPrice?: number;

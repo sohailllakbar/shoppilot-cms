@@ -157,6 +157,8 @@ const settingsSchema = new Schema(
     giftWrapPrice: { type: Number, default: 0, min: 0 },
     /** What the wrapping looks like, in the owner's words. */
     giftWrapText: { type: String, default: "", trim: true },
+    /** Keeps the phone number with a bag at the checkout, so the shop can write once about a bag that was left. */
+    bagRemindersEnabled: { type: Boolean, default: false },
     // Days after delivery in which shoppers may ask for a return. 0: they cannot ask online.
     returnDays: { type: Number, default: 0, min: 0, max: 90 },
     taxRate: { type: Number, default: 0, min: 0, max: 100 },

@@ -32,6 +32,8 @@ type CheckoutOrder = {
 };
 
 type CheckoutSettings = GiftSettings & {
+  /** The shop may write once about a bag that was left here. */
+  bagRemindersEnabled?: boolean;
   cashOnDeliveryEnabled?: boolean;
   bankTransferEnabled?: boolean;
   bankTransferDetails?: string;
@@ -211,6 +213,18 @@ export default function CheckoutPage() {
     return () => window.clearTimeout(timer);
   }, [priceKey, token]);
 
+  // The page says under the phone number that this happens.
+  const contactKey = settings?.bagRemindersEnabled && hasSummary && form.customerPhone.replace(/\D/g, "").length >= 10 ? JSON.stringify([form.customerName.trim(), form.customerPhone.trim(), /^\S+@\S+\.\S+$/.test(form.customerEmail.trim()) ? form.customerEmail.trim() : ""]) : "";
+  useEffect(() => {
+    if (!token || !contactKey) return;
+    const timer = window.setTimeout(() => {
+      const [customerName, customerPhone, customerEmail] = JSON.parse(contactKey) as string[];
+      // Only a help for the shop: when it fails, the shopper has lost nothing.
+      void requestStorefrontApi("/api/cart/contact", { method: "POST", body: JSON.stringify({ customerName, customerPhone, customerEmail }) }, token).catch(() => undefined);
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [contactKey, token]);
+
   const submitCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!token) return;
@@ -341,7 +355,7 @@ export default function CheckoutPage() {
             </div>
             <div className="mt-3 space-y-3">
               <TextField label="Email" type="email" autoComplete="email" value={form.customerEmail} onChange={set("customerEmail")} hint="For news about your order." required />
-              <TextField label="Phone" type="tel" autoComplete="tel" value={form.customerPhone} onChange={set("customerPhone")} hint="The courier may call this number." missing="Please enter your phone number." required />
+              <TextField label="Phone" type="tel" autoComplete="tel" value={form.customerPhone} onChange={set("customerPhone")} hint={settings?.bagRemindersEnabled ? "The courier may call this number. If you do not finish, we may write to you once about your bag." : "The courier may call this number."} missing="Please enter your phone number." required />
             </div>
           </section>
 

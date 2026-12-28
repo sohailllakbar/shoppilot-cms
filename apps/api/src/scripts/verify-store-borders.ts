@@ -8,6 +8,7 @@
 import { readFileSync } from "node:fs";
 import { connectDatabase, disconnectDatabase } from "../config/database.js";
 import { tenantContextStorage } from "../context/tenant-context.js";
+import { CartModel } from "../models/cart.model.js";
 import { StockRequestModel } from "../models/stockRequest.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
@@ -133,6 +134,12 @@ const run = async () => {
     bodies.sales = { name: secret, percent: 10, isActive: false };
     ids.sales = await add("/api/sales", bodies.sales);
     ids.team = idIn(await a.call("POST", "/api/team", { name: secret, email: `verify-borders-helper-${stamp}@example.invalid`, staffTier: "staff" }));
+    // A bag that was left at the checkout two hours ago.
+    await a.call("PATCH", "/api/settings", { bagRemindersEnabled: true });
+    await a.call("POST", "/api/cart", { product: ids.products, quantity: 1 });
+    await a.call("POST", "/api/cart/contact", { customerName: secret, customerPhone: person.customerPhone });
+    await CartModel.collection.updateOne({ storeId: a.store._id }, { $set: { updatedAt: new Date(Date.now() - 2 * 60 * 60 * 1000), "contact.phone": "0309 9999999" } });
+    ids["left-bags"] = String((await CartModel.collection.findOne({ storeId: a.store._id }))?._id);
     await UserModel.collection.updateOne({ _id: a.owner._id }, { $set: { name: secret } });
 
     const owned = JSON.parse(await contentsOf(a.store._id)) as Array<[string, unknown[]]>;
@@ -140,7 +147,7 @@ const run = async () => {
     assert(leakedIn.flatMap(([, records]) => records).length === 1, "naming another store in a request puts nothing into it");
     assert(owned.filter(([, records]) => records.length).length >= 18, "the first store has a record of every kind");
     // Searches by the email and code, because an answer may repeat the searched word itself.
-    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "offers", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
+    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "offers", "left-bags", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
     const readable = async (store: typeof a) => {
       const answers = await Promise.all(listPaths.map((path) => store.call("GET", `/api/${path}`)));
       return listPaths.filter((_path, index) => answers[index]!.status !== 200 || answers[index]!.text.includes(secret));

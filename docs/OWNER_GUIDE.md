@@ -125,6 +125,7 @@ You get an email (if emails are set up), and the order is on top under **Orders 
 - Click on the customer's name to see everything about the order. **Something else happened** is there for a cancelled order, or when you pressed a button by mistake.
 - **Cancelled** puts the products back in stock by itself.
 - **A gift** has a violet line in the list. The order and the packing slip say whether to wrap it, and what to write on the card. You can cut the card out of the slip. Leave the invoice out of the parcel: the shopper was told that no prices are in it.
+- **Bags left behind** (**Orders → Bags left behind**): people who were at the checkout and did not order. Switch it on first. From then on the checkout says that you may write once, and an hour after somebody leaves, they are in your list. Press **Write on WhatsApp**: the words and a link to their bag are ready, and you only press send. You can add a coupon. Each bag gets one message, and after 30 days the number is forgotten. The page tells you how many orders came back this way.
 - "Delivered" and "paid" are two things. With cash on delivery the courier often pays you days later. The line under **Orders** says how much you can still collect.
 
 ## A customer sends something back

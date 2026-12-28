@@ -102,6 +102,8 @@ const orderSchema = new Schema(
       required: true,
       index: true
     },
+    /** Came after the shop wrote about a bag that was left behind. */
+    broughtBack: { type: Boolean },
     /** The account that placed the order. Empty for guests, and for orders older than this field. */
     customer: {
       type: Schema.Types.ObjectId,

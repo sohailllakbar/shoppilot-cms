@@ -15,6 +15,7 @@ import { assertOptionsChosen } from "../utils/product-options.js";
 import { currentPrice } from "../utils/salePrices.js";
 import { orderingClosedReason } from "../utils/store-open.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD } from "../utils/stock.js";
+import { forgetContact } from "./cart.service.js";
 import { applyCouponToAmount } from "./coupon.service.js";
 import { createSystemNotification } from "./notification.service.js";
 import { firstOrderSaving, isFirstOrder, readBagOffers, type FreeGift } from "./offer.service.js";
@@ -91,7 +92,7 @@ const notifyLowStockCrossing = async (productName: string, stockAfter: number, p
 };
 
 const getCartOrFail = async (userId: string, session?: ClientSession) => {
-  const query = CartModel.findOne({ user: userId });
+  const query = CartModel.findOne({ user: userId }).select("+remindedAt");
   const cart = session ? await query.session(session) : await query;
 
   if (!cart || cart.items.length === 0) {
@@ -325,7 +326,8 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
             totalAmount: totals.totalAmount,
             paymentMethod: input.paymentMethod,
             paymentStatus: "unpaid",
-            status: "pending"
+            status: "pending",
+            ...(cart.remindedAt ? { broughtBack: true } : {})
           }
         ],
         { session }
@@ -368,6 +370,7 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
       cart.items.splice(0, cart.items.length);
       cart.subtotal = 0;
       cart.totalItems = 0;
+      forgetContact(cart);
       await cart.save({ session });
     });
 

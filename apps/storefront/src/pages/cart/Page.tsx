@@ -10,7 +10,7 @@ import { EmptyNote } from "../../components/EmptyNote";
 import { PageBanner } from "../../components/PageBanner";
 import { ProductRowCarousel } from "../../components/ProductRowCarousel";
 import { Notice } from "../../components/TextField";
-import { addToBag } from "../../lib/bag";
+import { addToBag, openBagFromLink } from "../../lib/bag";
 import { notifyCartUpdated } from "../../lib/bagEvents";
 import { fetchStorefrontApi, formatMoney, getCustomerToken, useStoreCurrency, useStoreStatus, type Product } from "../../lib/storefront";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
@@ -19,7 +19,9 @@ export default function CartPage() {
   useDocumentMeta({ title: "Your bag", noindex: true });
   const currency = useStoreCurrency();
   const { taxEnabled } = useStoreStatus().settings;
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // The link in a message from the shop opens the bag that was left behind.
+  const bagCode = searchParams.get("bag");
   // A link such as /cart?product=... puts that product in the bag.
   const productToAdd = searchParams.get("product");
   const added = useRef("");
@@ -31,6 +33,16 @@ export default function CartPage() {
   useEffect(() => {
     const open = async () => {
       setIsSignedIn(Boolean(getCustomerToken()));
+      if (bagCode && added.current !== bagCode) {
+        added.current = bagCode;
+        try {
+          await openBagFromLink(bagCode);
+          notifyCartUpdated();
+        } catch (cause) {
+          setAddError(cause instanceof Error ? `${cause.message}. Please choose again.` : "We could not open this bag.");
+        }
+        setSearchParams({}, { replace: true });
+      }
       if (productToAdd && added.current !== productToAdd) {
         added.current = productToAdd;
         try {
@@ -43,7 +55,7 @@ export default function CartPage() {
       await used.load();
     };
     void open();
-  }, [productToAdd]);
+  }, [productToAdd, bagCode]);
 
   const empty = async () => {
     if (await ask({ title: "Empty your bag?", text: "Everything in it is removed.", yes: "Empty bag", no: "Keep my bag", danger: true })) await used.clear();

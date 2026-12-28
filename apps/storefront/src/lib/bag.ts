@@ -52,6 +52,16 @@ export const addToBag = (item: BagItem, about?: About) => addInTurn("/api/cart",
 /** A set, or a few products at once: all of them are added, or none. */
 export const addSeveralToBag = (added: Array<{ item: BagItem; about: About }>) => addInTurn("/api/cart/together", { items: added.map(({ item }) => item) }, added);
 
+/** The link in a message from the shop. What this browser has in its bag already comes first. */
+export const openBagFromLink = async (code: string) => {
+  if (getCustomerToken()) return;
+  const own = getGuestToken();
+  const current = own ? await requestStorefrontApi<{ cart?: { items: unknown[] } }>("/api/cart", {}, own).catch(() => null) : null;
+  if (current?.data?.cart?.items.length) return;
+  const { data } = await requestStorefrontApi<{ guestToken: string }>("/api/cart/open", { method: "POST", body: JSON.stringify({ code }) });
+  if (data?.guestToken) setStorefrontStorageItem(guestBagKey, data.guestToken);
+};
+
 /** Saves the sign-in and moves what the shopper collected as a guest into their account. */
 export const startCustomerSession = async (token: string) => {
   saveCustomerToken(token);
