@@ -48,6 +48,7 @@ import { settingsRoutes } from "./routes/settings.routes.js";
 import { shippingRoutes } from "./routes/shipping.routes.js";
 import { storeRoutes } from "./routes/store.routes.js";
 import { teamRoutes } from "./routes/team.routes.js";
+import { shopFilesRoutes } from "./routes/shopFiles.routes.js";
 import { taxRoutes } from "./routes/tax.routes.js";
 import { uploadRouter } from "./routes/upload.routes.js";
 import { wishlistRoutes } from "./routes/wishlist.routes.js";
@@ -107,6 +108,7 @@ export const createApp = () => {
   app.use("/api/day-messages", dayMessageRoutes);
   app.use("/api/finder", finderRoutes);
   app.use("/api/designs", designRoutes);
+  app.use("/api/files", shopFilesRoutes);
   app.use("/api/customers", customerRoutes);
   app.use("/api/faqs", faqRoutes);
   app.use("/api/inventory", inventoryRoutes);

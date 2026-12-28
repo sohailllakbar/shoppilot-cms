@@ -30,7 +30,7 @@ const mail = (user: UserDocument, title: string, text: string) =>
 const countTry = async (user: UserDocument) => {
   const longAgo = new Date(Date.now() - pauseMs);
   await UserModel.updateOne({ _id: user._id, "secondStep.wrong": { $gte: mostWrong }, "secondStep.wrongAt": { $lt: longAgo } }, { $set: { "secondStep.wrong": 0 } }).setOptions(everywhere);
-  const counted = await UserModel.findOneAndUpdate({ _id: user._id, "secondStep.wrong": { $lt: mostWrong } }, { $inc: { "secondStep.wrong": 1 }, $set: { "secondStep.wrongAt": new Date() } }, { new: true })
+  const counted = await UserModel.findOneAndUpdate({ _id: user._id, "secondStep.wrong": { $lt: mostWrong } }, { $inc: { "secondStep.wrong": 1 }, $set: { "secondStep.wrongAt": new Date() } }, { returnDocument: "after" })
     .select("+secondStep")
     .setOptions(everywhere);
   if (!counted) throw new ApiError(429, "Too many wrong codes. Please use one of your spare codes, or try again tomorrow.");

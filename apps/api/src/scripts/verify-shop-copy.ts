@@ -86,7 +86,7 @@ const run = async () => {
       await CouponModel.create({ code: "VERIFY", title: "Verify", discountType: "percentage", discountValue: 10, usedCount: 7, startDate: new Date(), endDate: new Date(Date.now() + 86_400_000) });
       const [product] = await ProductModel.find().limit(1);
       const orders = await OrderModel.insertMany(
-        Array.from({ length: 620 }, (_, index) => ({ storeId: store._id, customer: index % 2 ? shopper._id : null, customerName: `Shopper ${index} نور`, customerEmail: mail("shopper"), customerPhone: "03001234567", shippingAddress: "Verify Street 1", items: [{ product: product!._id, name: product!.name, price: 1999.5, quantity: 1, total: 1999.5 }], subtotal: 1999.5, totalAmount: 1999.5, paymentMethod: "cod", source: "storefront" }))
+        Array.from({ length: 620 }, (_, index) => ({ storeId: store._id, customer: index % 2 ? shopper._id : null, customerName: `Shopper ${index} نور`, customerEmail: mail("shopper"), customerPhone: "03001234567", shippingAddress: "Verify Street 1", items: [{ product: product!._id, name: product!.name, price: 1999.5, quantity: 1, total: 1999.5 }], subtotal: 1999.5, totalAmount: 1999.5, paymentMethod: "cash_on_delivery", source: "storefront" }))
       );
       await ReviewModel.create({ product: product!._id, order: orders[0]!._id, customerName: "Verify Shopper", customerEmail: mail("shopper"), rating: 5, title: "Good", comment: "Verify review", status: "approved" });
       await NotificationModel.create({ title: "Verify", message: `About ${orders[0]!.id}`, type: "info", category: "order", recipientType: "all_admins", actionUrl: `/orders/${orders[0]!.id}`, metadata: { orderId: orders[0]!.id } });

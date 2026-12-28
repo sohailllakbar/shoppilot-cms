@@ -693,6 +693,15 @@ The checkout works out delivery itself. `quote` is the admin's "try a city" box 
 | PATCH | `/api/tax/rules/:id` | Store team: manager, owner | `updateTaxRuleController` / `updateTaxRule` | Address: `id`. Body: optional `name`, `slug`, `description`, `ruleType` (tax / vat / gst / sales_tax / service_fee / platform_fee / processing_fee / environmental_fee / other_fee), `taxType` (percentage / fixed), `feeType` (tax / fee), `rate`, `fixedAmount`, `calculationType` (percentage / fixed), `priceMode` (exclusive / inclusive), `country`, `province`, `city`, `postalCodes` (list), `appliesTo` (order / shipping / products / specific_products / categories / payment_method / customer_type), `productCategories` (list), `productIds` (list), `customerTypes` (list), `paymentMethods` (list), `shippingMethods` (list), `minOrderAmount`, `maxOrderAmount`, `isCompound` (yes/no), `compoundOn` (list), `priority`, `isDefault` (yes/no), `startsAt`, `endsAt`, `label`, `displayOnInvoice` (yes/no), `displayOnCheckout` (yes/no), `isActive` (yes/no), `sortOrder`, `notes` | `rule` | access test |
 | DELETE | `/api/tax/rules/:id` | Store team: manager, owner | `deleteTaxRuleController` / `deleteTaxRule` | Address: `id` | Message only | access test |
 
+## Files Endpoints
+
+What an owner takes along as a spreadsheet. The admin writes the file itself (`apps/admin/app/files`). Products come from the product list, and newsletter addresses from `/api/newsletter/subscribers/active`.
+
+| Method | Path | Auth/Role | Controller/Service | Request | Response | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| GET | `/api/files/orders` | Store team: owner, manager | `ordersFileController` / `listOrdersForFile` | Query: `from`, `to` (days like `2026-12-28`, in the time of the shop), `after` | `orders`, up to 1,000 with the oldest first, and `next` for the part after them | access test, `verify shop-files` |
+| GET | `/api/files/customers` | Store team: owner, manager | `customersFileController` / `listCustomersForFile` | Query: `page` | `customers`, up to 5,000, with the notes of the shop, and `next` | access test, `verify shop-files` |
+
 ## P1: Team
 
 The people who sign in to one store's admin. Only its owner, and only their own store: the store comes from the session. A person who is switched off does not count for the plan's limit; switching them on again needs a free place. Nobody changes their own level or switches themself off, so a store always keeps an owner.
