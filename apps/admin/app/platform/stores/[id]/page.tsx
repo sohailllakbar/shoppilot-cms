@@ -19,6 +19,7 @@ import { addressOfStore } from "../../../lib/storefront";
 import { refreshData, useData } from "../../../lib/useData";
 import { openAsOwner } from "../../openAsOwner";
 import { day, money, planName, statusText } from "../../storeText";
+import { downloadCopy } from "../shopCopy";
 import type { ResetPasswordResponse, StoreAdminResponse, StoreOverviewAdmin, StoreOverviewResponse, StorePlan } from "../../types";
 
 const linkButton = "inline-flex min-h-11 items-center rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900";
@@ -120,6 +121,7 @@ function Shop({ shop: { store, overview, admins, planUsage }, reload }: { shop: 
       <div className="flex flex-wrap gap-2">
         {isOpen && address ? <a href={address} target="_blank" rel="noopener noreferrer" className={linkButton}>See the shop</a> : null}
         <Link href={`/platform/audit-log?storeId=${store._id}`} className={linkButton}>What was done here</Link>
+        <RowButton disabled={isBusy} onClick={() => void act(async () => { await downloadCopy(store); toast.success("The copy is in your downloads. Keep it where only you can open it."); }, "The copy could not be made. Please try again.")}>{isBusy ? "One moment…" : "Take a copy"}</RowButton>
         <RowButton danger={isOpen} disabled={isBusy} onClick={() => void switchShop()}>{isOpen ? "Switch off" : "Switch on"}</RowButton>
       </div>
 
@@ -251,7 +253,7 @@ function DeleteShop({ storeId, slug, name }: { storeId: string; slug: string; na
     <details className="rounded-3xl border border-red-900/60 bg-zinc-950">
       <summary className="flex min-h-14 cursor-pointer items-center px-4 text-base font-semibold text-red-300 sm:px-6">Delete this shop</summary>
       <form onSubmit={(event) => void remove(event)} className="space-y-4 px-4 pb-6 sm:px-6">
-        <p className="text-sm leading-6 text-zinc-300">Everything goes with it: products, orders, customers, pages and the sign-ins of its people. Nothing can bring it back. If you only want to close it, switch it off.</p>
+        <p className="text-sm leading-6 text-zinc-300">Everything goes with it: products, orders, customers, pages and the sign-ins of its people. Please press “Take a copy” above first: only with that file can you bring it back. If you only want to close the shop, switch it off.</p>
         <Input label={`Write “${slug}” to go on`} autoComplete="off" value={typed} onChange={setTyped} />
         <button type="submit" disabled={isBusy || typed.trim() !== slug} className="min-h-12 rounded-xl bg-red-600 px-6 text-sm font-semibold text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">{isBusy ? "Deleting…" : "Delete for ever"}</button>
       </form>

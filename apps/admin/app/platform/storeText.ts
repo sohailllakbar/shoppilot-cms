@@ -23,6 +23,8 @@ const actions: Record<AuditLogEntry["action"], string> = {
   "store.admin_updated": "Changed a person",
   "store.admin_password_reset": "Made a new password",
   "store.admin_second_step_removed": "Helped after a lost phone",
+  "store.copy_made": "Took a copy of the shop",
+  "store.copy_opened": "Opened a copy of a shop",
   "store.impersonation_started": "Opened the shop as its owner"
 };
 

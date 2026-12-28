@@ -128,7 +128,8 @@ export const settingsForSomebodyElse = {
   storeEmail: defaultSettings.storeEmail, supportEmail: defaultSettings.supportEmail, storePhone: "", storeAddress: "", logo: "", logoPublicId: "", favicon: "", faviconPublicId: "", ogImage: "", ogImagePublicId: "",
   metaTitle: "", metaDescription: "", socialLinks: { facebook: "", instagram: "", twitter: "", linkedin: "", youtube: "", tiktok: "", whatsapp: "" },
   payTo: [], payNote: "", bankTransferDetails: "", bankTransferEnabled: false, metaPixelId: "", tiktokPixelId: "", googleAnalyticsId: "", copyrightText: "",
-  onboardingDismissedAt: null, updatedBy: null
+  // Like every new shop: people can look around, and order when the owner is ready.
+  isStoreActive: false, maintenanceMessage: "We open soon. You can look around already.", onboardingDismissedAt: null, updatedBy: null
 };
 
 /** Opens a copy as a new shop, beside the old one or instead of it. */

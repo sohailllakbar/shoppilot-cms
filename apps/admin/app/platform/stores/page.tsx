@@ -34,7 +34,7 @@ function ClientStores() {
 
   return (
     <ListPage>
-      <PageHead title="Client stores" action={<Link href="/platform/stores/new" className={primaryButton}>Open a new shop</Link>}>Every shop has its own products, orders and customers, and never sees those of another one.</PageHead>
+      <PageHead title="Client stores" action={<div className="flex flex-wrap items-center gap-x-5 gap-y-2"><Link href="/platform/stores/copy" className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-300 underline underline-offset-4 transition hover:text-strong">Open a copy</Link><Link href="/platform/stores/new" className={primaryButton}>Open a new shop</Link></div>}>Every shop has its own products, orders and customers, and never sees those of another one.</PageHead>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <Tabs<View> label="Which shops" value={view} onChange={(next) => show({ view: next })} tabs={[["all", "All", all?.stores.total], ["active", "Open", all?.stores.byStatus.active], ["pending", "Not on yet", all?.stores.byStatus.pending], ["suspended", "Switched off", all?.stores.byStatus.suspended]]} />

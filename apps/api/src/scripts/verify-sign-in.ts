@@ -149,7 +149,7 @@ const run = async () => {
       await send("POST", "/auth/second-step/start", { password }, helpers);
       const helperLock = (await UserModel.findById(helper._id).select("+secondStep").lean())!.secondStep!.pending!;
       await send("POST", "/auth/second-step/confirm", { code: codeAt(openSecret(helperLock, env.jwtSecret)!, Math.floor(Date.now() / 30_000)) }, helpers);
-      same((await send("GET", "/team", undefined, here)).data.members.map(({ name, hasSecondStep }) => `${name} ${hasSecondStep}`), ["owner false", "helper true"], "the owner sees who has it");
+      same((await send("GET", "/team", undefined, here)).data.members.map(({ name, hasSecondStep }) => `${name} ${hasSecondStep}`).sort(), ["helper true", "owner false"], "the owner sees who has it");
       same((await send("DELETE", `/team/${owner.id}/second-step`, undefined, helpers)).status, 403, "a helper cannot take it from the owner");
       same((await send("DELETE", `/team/${helper.id}/second-step`, undefined, here)).status, 200, "the owner can help somebody of the team");
       same([await works(helpers), typeof (await signIn("New phone", helper)).data.token], [401, "string"], "the lost phone is out, and the password is enough again");

@@ -107,9 +107,10 @@ const run = async () => {
     const beside = await open(first.file, copySlug);
     same([beside.status, beside.data.store.status, beside.data.counts.Order, beside.data.leftOut], [201, "active", 620, [mail("owner")]], "the copy opens beside the old shop, without people who sign in to the old one");
     same(beside.data.withoutPassword, 0, "on the same server all passwords stay");
+    // Read before anybody signs in: that alone changes when a person was last touched.
+    const second = read((await download(beside.data.store._id)).file);
     same([await signIn(mail("shopper"), copySlug), await signIn(mail("shopper"), store.slug)], ["in", "in"], "a customer signs in to both");
 
-    const second = read((await download(beside.data.store._id)).file);
     // The new ids differ only in the marks: which one became which, the shared rest of each id tells.
     const rest = (id: unknown) => String(id).slice(0, 8) + String(id).slice(18);
     const idOf = (records: Record_[]) => new Map(records.map(([modelName, record]) => [modelName + rest(record._id), String(record._id).slice(8, 18)]));
