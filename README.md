@@ -112,9 +112,10 @@ pnpm --filter @shoppilot/api run test
 pnpm build
 ```
 
-These two need a database:
+These need a database:
 
 - `pnpm --filter @shoppilot/api run verify` makes temporary stores, shops in them, tries to break in, and deletes them again. Your own stores are left alone.
 - `pnpm --filter @shoppilot/api run fresh-start` follows the going-live guide from an empty database. It refuses to run when there is something in it.
+- `pnpm --filter @shoppilot/api run busy-day` lets up to 1,000 pretend shoppers into a big shop at once (needs `pnpm build` first, and a database on the same computer). What it found is in [docs/BUSY_DAYS.md](docs/BUSY_DAYS.md).
 
 GitHub runs all of this for every pull request.

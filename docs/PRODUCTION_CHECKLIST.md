@@ -34,6 +34,7 @@ Run through this before pointing a real domain at a client store. [GOING_LIVE.md
 
 ## 4. Known gaps (decide before or after launch)
 
+- **How many people at once?** Measured up to 1,000, see [Busy days](BUSY_DAYS.md). One copy of the API and one of the store were quick for 600.
 - **Rate limiting is per API instance** (in memory). Running several instances means each counts separately; move to a shared store (for example Redis) if you scale out.
 - **Public answers are kept in each API instance for up to one minute.** Saving in the admin clears them at once on the instance that saved. With several instances, or a change made directly in the database, shoppers can see the old version for up to a minute.
 - **Pages are drawn on the store's own server.** `pnpm --filter @shoppilot/storefront start` draws the home, product list, product, category and collection pages, and the browser takes them over. If the API answers too slowly (over half a second), or on the other pages, the browser draws the page itself. A static-only host still works, but then every page is drawn in the browser, slower, and without titles and link previews per page.
