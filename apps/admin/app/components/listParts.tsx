@@ -1,4 +1,4 @@
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { getApiErrorMessage } from "../lib/api";
 import { RowButton } from "./simpleForm";
@@ -36,7 +36,7 @@ export function Tabs<Value extends string>({ label, value, onChange, tabs }: { l
 }
 
 /** Looks a moment after the last letter, so not every letter asks the store. */
-export function SearchBox({ label, placeholder, onSearch }: { label: string; placeholder: string; onSearch: (search: string) => void }) {
+export function SearchBox({ label, placeholder, start = "", onSearch }: { label: string; placeholder: string; /** What was already searched, for example from the address. */ start?: string; onSearch: (search: string) => void }) {
   const [text, setText] = useState<string | null>(null);
   useEffect(() => {
     if (text === null) return;
@@ -49,15 +49,25 @@ export function SearchBox({ label, placeholder, onSearch }: { label: string; pla
     <label className="relative block min-w-0 flex-1">
       <span className="sr-only">{label}</span>
       <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-500" />
-      <input type="search" value={text ?? ""} placeholder={placeholder} onChange={(event) => setText(event.target.value)} className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 pl-12 pr-4 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+      <input type="search" value={text ?? start} placeholder={placeholder} onChange={(event) => setText(event.target.value)} className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 pl-12 pr-4 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
     </label>
   );
 }
 
-type ListStateProps = { error: unknown; problem: string; onRetry: () => void; isLoading: boolean; isEmpty: boolean; empty: ReactNode; children: ReactNode };
+type ListStateProps = {
+  error: unknown;
+  problem: string;
+  onRetry: () => void;
+  isLoading: boolean;
+  /** Another list was asked for, and the last one is still shown. Nobody may tap on it any more. */
+  isChanging?: boolean;
+  isEmpty: boolean;
+  empty: ReactNode;
+  children: ReactNode;
+};
 
 /** The list itself, or why there is none: it still loads, it could not load, or nothing is in it. */
-export function ListState({ error, problem, onRetry, isLoading, isEmpty, empty, children }: ListStateProps) {
+export function ListState({ error, problem, onRetry, isLoading, isChanging = false, isEmpty, empty, children }: ListStateProps) {
   if (isLoading && error) {
     return (
       <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-red-900/60 bg-red-950/40 p-5 text-sm text-red-200">
@@ -67,8 +77,11 @@ export function ListState({ error, problem, onRetry, isLoading, isEmpty, empty, 
     );
   }
   if (isLoading) return <div role="status" aria-label="Loading" className="space-y-3">{[0, 1, 2, 3].map((row) => <div key={row} className="h-24 animate-pulse rounded-3xl bg-zinc-900" />)}</div>;
-  if (isEmpty) return <div className="rounded-3xl border border-zinc-800 bg-zinc-950 px-5 py-14 text-center text-base leading-7 text-zinc-300">{empty}</div>;
-  return children;
+  return (
+    <div aria-busy={isChanging} className={`transition-opacity ${isChanging ? "pointer-events-none opacity-50" : ""}`}>
+      {isEmpty ? <div className="rounded-3xl border border-zinc-800 bg-zinc-950 px-5 py-14 text-center text-base leading-7 text-zinc-300">{empty}</div> : children}
+    </div>
+  );
 }
 
 /** The frame around the rows. */
@@ -86,5 +99,36 @@ export function Pager({ page, totalPages, onChange }: { page: number; totalPages
       <span className="text-sm text-zinc-400">Page {page} of {totalPages}</span>
       <RowButton disabled={page >= totalPages} onClick={() => go(page + 1)}>Next</RowButton>
     </nav>
+  );
+}
+
+/** The box that ticks one row. The space around it counts too, so a thumb finds it. */
+export const Tick = ({ label, checked, onChange, className = "" }: { label: string; checked: boolean; onChange: (checked: boolean) => void; className?: string }) => (
+  <label className={`-m-3 shrink-0 cursor-pointer p-3 ${className}`}>
+    <input type="checkbox" aria-label={label} checked={checked} onChange={(event) => onChange(event.target.checked)} className="block h-5 w-5 cursor-pointer accent-emerald-500" />
+  </label>
+);
+
+/** Ticks everything on this page. */
+export const TickAll = ({ count, chosen, onChange }: { count: number; chosen: number; onChange: (all: boolean) => void }) => (
+  <label className="flex min-h-12 cursor-pointer items-center gap-3">
+    <input type="checkbox" checked={count > 0 && chosen === count} ref={(box) => { if (box) box.indeterminate = chosen > 0 && chosen < count; }} onChange={(event) => onChange(event.target.checked)} className="h-5 w-5 accent-emerald-500" />
+    {count === 1 ? "Choose this one" : `Choose these ${count}`}
+  </label>
+);
+
+/** What can be done with the rows that are ticked. It stays in reach at the bottom of the screen. */
+export function ChosenBar({ text, onClear, panel, children }: { text: string; onClear: () => void; panel?: ReactNode; children: ReactNode }) {
+  return (
+    <div role="region" aria-label="Chosen" className="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-700 bg-zinc-950/95 backdrop-blur lg:left-[304px]">
+      <div className="mx-auto w-full max-w-[1280px] space-y-3 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+        {panel}
+        <div className="flex items-center gap-2">
+          <button type="button" aria-label="Choose none" onClick={onClear} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-zinc-400 transition hover:bg-zinc-800 hover:text-white"><X aria-hidden="true" className="h-5 w-5" /></button>
+          <p role="status" className="shrink-0 text-sm font-semibold text-white">{text}</p>
+          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0">{children}</div>
+        </div>
+      </div>
+    </div>
   );
 }

@@ -1,7 +1,7 @@
-import { X } from "lucide-react";
 import { useState } from "react";
 import { useAdminToast } from "../components/AdminToast";
 import { ask } from "../components/AskWindow";
+import { ChosenBar } from "../components/listParts";
 import { RowButton } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { useMoney } from "../lib/useMoney";
@@ -14,7 +14,7 @@ type SeveralBarProps = { chosen: Product[]; categories: Category[]; onDone: () =
 const control = "h-12 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
 const go = "min-h-12 shrink-0 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50";
 
-/** What can be done with the products that are ticked. It stays in reach at the bottom of the screen. */
+/** What can be done with the products that are ticked. */
 export function SeveralBar({ chosen, categories, onDone, onClear }: SeveralBarProps) {
   const toast = useAdminToast();
   const { formatMoney } = useMoney();
@@ -50,8 +50,8 @@ export function SeveralBar({ chosen, categories, onDone, onClear }: SeveralBarPr
   const by = isDown ? -amount : amount;
 
   return (
-    <div role="region" aria-label="Chosen products" className="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-700 bg-zinc-950/95 backdrop-blur lg:left-[304px]">
-      <div className="mx-auto w-full max-w-[1280px] space-y-3 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+    <ChosenBar text={many} onClear={onClear} panel={
+      <>
         {panel === "price" ? (
           <form
             onSubmit={(event) => {
@@ -89,19 +89,14 @@ export function SeveralBar({ chosen, categories, onDone, onClear }: SeveralBarPr
             <button type="submit" disabled={!category || isBusy} className={go}>{isBusy ? "Saving…" : "Move"}</button>
           </form>
         ) : null}
-        <div className="flex items-center gap-2">
-          <button type="button" aria-label="Choose none" onClick={onClear} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-zinc-400 transition hover:bg-zinc-800 hover:text-white"><X aria-hidden="true" className="h-5 w-5" /></button>
-          <p role="status" className="shrink-0 text-sm font-semibold text-white">{many}</p>
-          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0">
-            {chosen.some(({ isActive }) => !isActive) ? <RowButton disabled={isBusy} onClick={() => void change({ isActive: true }, `${many} can be seen in the store now.`)}>Show in store</RowButton> : null}
-            {chosen.some(({ isActive }) => isActive) ? <RowButton disabled={isBusy} onClick={() => void change({ isActive: false }, `${many} hidden. Shoppers cannot see them.`)}>Hide</RowButton> : null}
-            <RowButton disabled={isBusy} onClick={() => setPanel(panel === "price" ? "" : "price")}>Change prices</RowButton>
-            <RowButton disabled={isBusy} onClick={() => setPanel(panel === "category" ? "" : "category")}>Move to category</RowButton>
-            {chosen.every(({ isFeatured }) => isFeatured) ? <RowButton disabled={isBusy} onClick={() => void change({ isFeatured: false }, `${many} not featured any more.`)}>Not featured</RowButton> : <RowButton disabled={isBusy} onClick={() => void change({ isFeatured: true }, `${many} featured now.`)}>Make featured</RowButton>}
-            <RowButton danger disabled={isBusy} onClick={() => void remove()}>Delete</RowButton>
-          </div>
-        </div>
-      </div>
-    </div>
+      </>
+    }>
+      {chosen.some(({ isActive }) => !isActive) ? <RowButton disabled={isBusy} onClick={() => void change({ isActive: true }, `${many} can be seen in the store now.`)}>Show in store</RowButton> : null}
+      {chosen.some(({ isActive }) => isActive) ? <RowButton disabled={isBusy} onClick={() => void change({ isActive: false }, `${many} hidden. Shoppers cannot see them.`)}>Hide</RowButton> : null}
+      <RowButton disabled={isBusy} onClick={() => setPanel(panel === "price" ? "" : "price")}>Change prices</RowButton>
+      <RowButton disabled={isBusy} onClick={() => setPanel(panel === "category" ? "" : "category")}>Move to category</RowButton>
+      {chosen.every(({ isFeatured }) => isFeatured) ? <RowButton disabled={isBusy} onClick={() => void change({ isFeatured: false }, `${many} not featured any more.`)}>Not featured</RowButton> : <RowButton disabled={isBusy} onClick={() => void change({ isFeatured: true }, `${many} featured now.`)}>Make featured</RowButton>}
+      <RowButton danger disabled={isBusy} onClick={() => void remove()}>Delete</RowButton>
+    </ChosenBar>
   );
 }

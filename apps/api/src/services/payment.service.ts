@@ -6,7 +6,7 @@ import { PaymentTransactionModel, type PaymentTransaction } from "../models/paym
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { escapeRegex } from "../utils/search.js";
-import { nextDocumentNumber } from "../utils/document-number.js";
+import { nextDocumentNumber, saveWithNumber } from "../utils/document-number.js";
 import { roundMoney } from "../utils/money.js";
 import type {
   CreatePaymentInput,
@@ -181,13 +181,12 @@ const validateReferences = async (input: { orderId?: string | null; invoiceId?: 
 
 export const createPaymentTransaction = async (input: CreatePaymentInput, userId: string) => {
   await validateReferences(input);
-  const transactionNumber = input.transactionNumber ?? (await generatePaymentTransactionNumber(input.transactionPrefix));
-  await ensureTransactionNumberUnique(transactionNumber);
+  if (input.transactionNumber) await ensureTransactionNumberUnique(input.transactionNumber);
   const amount = roundMoney(input.amount);
   const refundedAmount = roundMoney(input.refundedAmount);
   if (refundedAmount > amount) throw new ApiError(400, "Refunded amount cannot exceed payment amount");
 
-  const payment = await PaymentTransactionModel.create({
+  const payment = await saveWithNumber("transactionNumber", input.transactionNumber, () => generatePaymentTransactionNumber(input.transactionPrefix), (transactionNumber) => PaymentTransactionModel.create({
     ...input,
     transactionNumber,
     amount,
@@ -197,7 +196,7 @@ export const createPaymentTransaction = async (input: CreatePaymentInput, userId
     failedAt: input.paymentStatus === "failed" ? new Date() : null,
     createdBy: userId,
     updatedBy: userId
-  });
+  }));
   await createPaymentHistory({ newPayment: snapshotPayment(payment), actionType: "create", performedBy: userId });
   await syncLinkedPaymentStatus(payment, userId);
   return payment;

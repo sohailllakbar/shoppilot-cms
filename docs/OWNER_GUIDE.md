@@ -102,20 +102,22 @@ Orders take their pieces away by themselves. A cancelled order puts them back.
 
 ## An order comes in
 
-You get an email (if emails are set up), and the order is on top under **Orders → Orders**.
+You get an email (if emails are set up), and the order is on top under **Orders → Orders**. Each order has one green button: what comes next.
 
-| Step | What you do | What to choose under **New status** |
+| The order is | What you do | Then press |
 | --- | --- | --- |
-| 1 | Read it. Call or write to the customer if something is not clear. | **Confirmed** |
-| 2 | Pack it. **Print packing slip** gives you the paper for the box. | **Processing** |
-| 3 | Give it to the courier. Type the courier and the tracking number. | **Shipped** |
-| 4 | The customer has it. | **Delivered** |
-| 5 | You have the money. | Press **Mark … as received** |
+| **New** | Read it. Call or write to the customer if something is not clear. | **Confirm** |
+| **To pack** | Pack it. **Print packing slips** gives you the paper for every box. | **Packed** |
+| **To send** | Give it to the courier. Type the courier and the tracking number, if you have one. | **Sent** |
+| **On its way** | The customer has it. | **Delivered** |
+| **Money to check** | You have the cash or the transfer. | **Money received** |
 
-After each step you find a ready message under **Message for the customer**. Press **Open in WhatsApp**, read it, and send it.
-
+- **Many at once.** Tick the orders, and press the button at the bottom. Good for the day when the courier brings the cash of twenty parcels.
+- **The WhatsApp button** beside each order opens a ready message for that customer. Read it, change it if you like, and send it.
+- **Find an order** by a name, a phone number, an email or the order number.
+- Click on the customer's name to see everything about the order. **Something else happened** is there for a cancelled order, or when you pressed a button by mistake.
 - **Cancelled** puts the products back in stock by itself.
-- "Delivered" and "paid" are two things. With cash on delivery the courier often pays you days later. **Money to Collect** on the orders page shows how much is still on its way to you.
+- "Delivered" and "paid" are two things. With cash on delivery the courier often pays you days later. The line under **Orders** says how much you can still collect.
 
 **A customer sends something back?** Open **Orders → Returns**. You decide about each request. The stock and the money are counted for you.
 

@@ -1,6 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { Tick } from "../components/listParts";
 import { SmallPhoto } from "../components/SmallPhoto";
 import { Toggle } from "../components/simpleForm";
 import { StockLine } from "../inventory/StockLine";
@@ -38,10 +39,7 @@ export function ProductRow({ product, mayChange, isChosen, onChoose, onSave, onS
     <li className={`space-y-2 p-4 transition sm:p-5 lg:space-y-0 ${productColumns} ${isChosen ? "bg-emerald-500/10" : ""}`}>
       <div className="flex min-w-0 items-start gap-3">
         {mayChange ? (
-          // The whole corner is the target, not only the small box.
-          <label className="-m-3 shrink-0 cursor-pointer p-3 pt-7">
-            <input type="checkbox" aria-label={`Choose ${product.name}`} checked={isChosen} onChange={(event) => onChoose(event.target.checked)} className="block h-5 w-5 cursor-pointer accent-emerald-500" />
-          </label>
+          <Tick label={`Choose ${product.name}`} checked={isChosen} onChange={onChoose} className="pt-7" />
         ) : null}
         <SmallPhoto src={product.images[0]} className={`h-20 w-16 rounded-xl ${product.isActive ? "" : "opacity-50"}`} />
         <div className="min-w-0">

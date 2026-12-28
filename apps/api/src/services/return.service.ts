@@ -5,7 +5,7 @@ import { PaymentTransactionModel } from "../models/paymentTransaction.model.js";
 import { ReturnRequestHistoryModel, type ReturnRequestHistory } from "../models/returnRequestHistory.model.js";
 import { ReturnRequestModel, type ReturnRequest } from "../models/returnRequest.model.js";
 import { ApiError } from "../utils/api-error.js";
-import { nextDocumentNumber } from "../utils/document-number.js";
+import { nextDocumentNumber, saveWithNumber } from "../utils/document-number.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
 import { releaseProductStock } from "../utils/stock.js";
@@ -114,18 +114,17 @@ const ensureRequestNumberUnique = async (requestNumber: string) => {
 export const createReturnRequest = async (input: CreateReturnRequestInput, userId?: string | null) => {
   if (input.orderId && !(await OrderModel.exists({ _id: input.orderId }))) throw new ApiError(404, "Order not found");
   if (input.invoiceId && !(await InvoiceModel.exists({ _id: input.invoiceId }))) throw new ApiError(404, "Invoice not found");
-  const requestNumber = input.requestNumber ?? (await generateReturnRequestNumber(input.requestPrefix));
-  await ensureRequestNumberUnique(requestNumber);
+  if (input.requestNumber) await ensureRequestNumberUnique(input.requestNumber);
   const amounts = calculateReturnAmounts(input);
   const statuses = getDefaultStatusesByRequestType(input.requestType);
-  const request = await ReturnRequestModel.create({
+  const request = await saveWithNumber("requestNumber", input.requestNumber, () => generateReturnRequestNumber(input.requestPrefix), (requestNumber) => ReturnRequestModel.create({
     ...input,
     ...amounts,
     ...statuses,
     requestNumber,
     createdBy: userId ?? null,
     updatedBy: userId ?? null
-  });
+  }));
   await createReturnRequestHistory({ newRequest: snapshotReturnRequest(request), actionType: "create", performedBy: userId });
   return request;
 };

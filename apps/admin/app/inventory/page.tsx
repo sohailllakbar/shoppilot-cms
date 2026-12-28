@@ -34,7 +34,7 @@ function Stock() {
   const [show, setShow] = useState<Show>(askedView);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
-  const { data, error, isValidating, mutate } = useData<Shelf>(`/api/inventory/shelf?${new URLSearchParams({ show, search, page: String(page) })}`);
+  const { data, error, isLoading, mutate } = useData<Shelf>(`/api/inventory/shelf?${new URLSearchParams({ show, search, page: String(page) })}`);
 
   const open = (next: Show) => {
     setShow(next);
@@ -61,7 +61,7 @@ function Stock() {
         </div>
       </div>
 
-      <ListState error={error} problem="The stock could not load. Please try again." onRetry={reload} isLoading={!data} isEmpty={!data?.products.length} empty={
+      <ListState error={error} problem="The stock could not load. Please try again." onRetry={reload} isLoading={!data} isChanging={isLoading} isEmpty={!data?.products.length} empty={
         <>
           <p>{search ? `Nothing found for “${search}”.` : nothing[show]}</p>
           {!search && show === "all" && mayChange ? <Link href="/products/new" className={`mt-5 ${primaryButton}`}>Add a product</Link> : null}
@@ -69,7 +69,7 @@ function Stock() {
       }>
         {data ? (
           // A new list starts from zero: what was open in the last one is closed.
-          <ul key={`${data.show} ${data.search} ${data.pagination.page}`} aria-busy={isValidating} className={listFrame}>
+          <ul key={`${data.show} ${data.search} ${data.pagination.page}`} className={listFrame}>
             {data.products.map((product) => <StockProduct key={product._id} product={product} show={data.show} lowFrom={data.lowStockFrom} mayChange={mayChange} onSaved={(variantId, stock, waiting) => keep(product._id, variantId, stock, waiting)} onProblem={reload} />)}
           </ul>
         ) : null}

@@ -7,7 +7,7 @@ import type { ProductAnalytics } from "../analytics/types";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
-import { listFrame, ListPage, ListState, PageHead, Pager, primaryButton, SearchBox, Tabs } from "../components/listParts";
+import { listFrame, ListPage, ListState, PageHead, Pager, primaryButton, SearchBox, Tabs, TickAll } from "../components/listParts";
 import { waitingText } from "../inventory/stockNumber";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { getStoredUser } from "../lib/auth";
@@ -48,7 +48,7 @@ function Products() {
 
   // Newest first, but a search shows the best answer first.
   const path = `/api/products?${new URLSearchParams({ page: String(page), limit: "25", ...filters[view], ...(search ? { search } : { sort: "newest" }), ...(category ? { category } : {}) })}`;
-  const { data, error, isValidating, mutate } = useData<ProductListResponse>(path);
+  const { data, error, isLoading, mutate } = useData<ProductListResponse>(path);
   const summary = useData<ProductAnalytics>(summaryPath);
   const categories = useData<CategoryListResponse>("/api/categories?page=1&limit=100").data?.items ?? [];
 
@@ -110,7 +110,7 @@ function Products() {
         </div>
       </div>
 
-      <ListState error={error} problem="Your products could not load. Please try again." onRetry={() => void mutate()} isLoading={!data} isEmpty={!products.length} empty={
+      <ListState error={error} problem="Your products could not load. Please try again." onRetry={() => void mutate()} isLoading={!data} isChanging={isLoading} isEmpty={!products.length} empty={
         <>
           <p className="mx-auto max-w-lg">{search ? `Nothing found for “${search}”.` : category ? "Nothing here in this category." : nothing[view]}</p>
           {!search && !category && view === "all" && mayChange ? <Link href="/products/new" className={`mt-5 ${primaryButton}`}>Add a product</Link> : null}
@@ -119,15 +119,12 @@ function Products() {
         <div className={listFrame}>
           <div className={`flex min-h-12 items-center gap-3 px-4 text-sm text-zinc-400 sm:px-5 ${productColumns} lg:!items-center`}>
             {mayChange ? (
-              <label className="flex min-h-12 cursor-pointer items-center gap-3">
-                <input type="checkbox" checked={picked.length === products.length} ref={(box) => { if (box) box.indeterminate = picked.length > 0 && picked.length < products.length; }} onChange={(event) => setChosen(new Set(event.target.checked ? products.map(({ _id }) => _id) : []))} className="h-5 w-5 accent-emerald-500" />
-                {products.length === 1 ? "Choose this one" : `Choose these ${products.length}`}
-              </label>
+              <TickAll count={products.length} chosen={picked.length} onChange={(all) => setChosen(new Set(all ? products.map(({ _id }) => _id) : []))} />
             ) : <span>Product</span>}
             <span className="hidden lg:block">Price</span>
             <span className="hidden lg:block">Pieces</span>
           </div>
-          <ul aria-busy={isValidating} className="divide-y divide-zinc-800">
+          <ul className="divide-y divide-zinc-800">
             {products.map((product) => (
               <ProductRow
                 key={product._id}

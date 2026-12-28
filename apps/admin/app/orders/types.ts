@@ -4,6 +4,9 @@ export type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
 
 export type PaymentMethod = "cash_on_delivery" | "bank_transfer" | "card";
 
+/** What the customer needs to follow the parcel. */
+export type Tracking = { courier?: string; number?: string; url?: string };
+
 export type OrderItem = {
   product: string;
   name: string;
@@ -32,7 +35,9 @@ export type Order = {
   /** Given back so far, after a return or a refund. */
   refundedAmount?: number;
   isGuest?: boolean;
-  tracking?: { courier?: string; number?: string; url?: string };
+  tracking?: Tracking;
+  /** When it took each step. Older orders have none. */
+  statusHistory?: Array<{ status: OrderStatus; at: string }>;
   taxLines?: Array<{ label: string; amount: number; included: boolean }>;
   totalAmount: number;
   paymentMethod: PaymentMethod;

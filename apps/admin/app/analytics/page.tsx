@@ -8,6 +8,8 @@ import { ListRow, Nothing, Panel } from "../dashboard/Panel";
 import { SalesPanel } from "../dashboard/SalesPanel";
 import { useData } from "../lib/useData";
 import { useMoney } from "../lib/useMoney";
+import { statusName } from "../orders/steps";
+import type { OrderStatus } from "../orders/types";
 import type { CustomerOverview, DashboardOverview, OrderAnalytics, ProductAnalytics, SalesAnalytics } from "./types";
 
 const thisYear = new Date().getFullYear();
@@ -52,7 +54,7 @@ function Analytics() {
             <ul className="space-y-4 p-4 sm:p-5">
               {orders.data.statusBreakdown.map(({ status, count }) => (
                 <li key={status}>
-                  <span className="flex justify-between gap-3 text-sm text-zinc-300"><span className="capitalize">{status}</span><span className="font-semibold text-white">{count}</span></span>
+                  <span className="flex justify-between gap-3 text-sm text-zinc-300"><span>{statusName[status as OrderStatus] ?? status}</span><span className="font-semibold text-white">{count}</span></span>
                   <span className="mt-2 block h-2 overflow-hidden rounded-full bg-zinc-800"><span className="block h-full rounded-full bg-emerald-400" style={{ width: `${(count / orders.data!.totalOrders) * 100}%` }} /></span>
                 </li>
               ))}

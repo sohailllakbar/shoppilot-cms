@@ -15,8 +15,9 @@ const isMongoDuplicateKeyError = (error: unknown): error is MongoDuplicateKeyErr
 };
 
 const formatDuplicateKeyMessage = (error: MongoDuplicateKeyError) => {
-  const field = Object.keys(error.keyValue ?? {})[0] ?? "field";
-  const readableField = field === "sku" ? "SKU" : field;
+  // Names are unique inside one shop, so the shop itself is part of the key and says nothing here.
+  const field = Object.keys(error.keyValue ?? {}).find((key) => key !== "storeId") ?? "this";
+  const readableField = field === "sku" ? "SKU" : field.replace(/([A-Z])/g, (letter) => ` ${letter.toLowerCase()}`);
 
   return `${readableField.charAt(0).toUpperCase()}${readableField.slice(1)} already exists`;
 };

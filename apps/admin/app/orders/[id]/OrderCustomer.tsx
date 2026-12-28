@@ -1,0 +1,45 @@
+import { whatsappLink } from "@shoppilot/shared";
+import { Panel } from "../../dashboard/Panel";
+import { useMoney, useStoreSettings } from "../../lib/useMoney";
+import { orderNumber } from "../steps";
+import type { Order } from "../types";
+import { orderWhatsappMessage } from "../whatsappMessage";
+
+const line = "inline-flex min-h-11 max-w-full items-center break-all font-semibold text-zinc-200 underline underline-offset-4 hover:text-white";
+
+/** Who gets it and where, and a ready message for WhatsApp. */
+export function OrderCustomer({ order }: { order: Order }) {
+  const { formatMoney } = useMoney();
+  const store = useStoreSettings();
+  const message = store ? orderWhatsappMessage(order, { storeName: store.storeName || "our store", orderNumber: orderNumber(order), formatMoney }) : "";
+  const whatsapp = store ? whatsappLink(order.customerPhone, { currency: store.currency, text: message }) : "";
+
+  return (
+    <Panel title="Customer">
+      <div className="space-y-4 p-4 text-sm leading-6 sm:p-5">
+        <div>
+          <p className="break-words text-base font-semibold text-white">{order.customerName}{order.isGuest ? <span className="ml-2 text-sm font-normal text-zinc-400">without an account</span> : null}</p>
+          <p className="flex flex-wrap gap-x-5">
+            {order.customerPhone ? <a href={`tel:${order.customerPhone.replace(/[^\d+]/g, "")}`} className={line}>{order.customerPhone}</a> : null}
+            {order.customerEmail ? <a href={`mailto:${order.customerEmail}`} className={line}>{order.customerEmail}</a> : null}
+          </p>
+        </div>
+        <div>
+          <p className="text-zinc-400">Deliver to</p>
+          <p className="whitespace-pre-line break-words text-base text-zinc-100">{order.shippingAddress}</p>
+        </div>
+        {order.deliveryNote ? <p className="whitespace-pre-line break-words rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-100">Note for the courier: {order.deliveryNote}</p> : null}
+        {whatsapp ? (
+          <div className="space-y-2 border-t border-zinc-800 pt-4">
+            <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-emerald-500/60 px-5 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">Write on WhatsApp</a>
+            <details>
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-zinc-400 hover:text-white">See the message</summary>
+              <p className="whitespace-pre-line break-words rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-3 text-zinc-300">{message}</p>
+              <p className="mt-2 text-zinc-400">You can change it in WhatsApp. Nothing is sent until you press send there.</p>
+            </details>
+          </div>
+        ) : store ? <p className="border-t border-zinc-800 pt-4 text-zinc-400">This phone number does not work with WhatsApp. It may be missing a digit or the country code.</p> : null}
+      </div>
+    </Panel>
+  );
+}

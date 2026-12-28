@@ -12,6 +12,7 @@ import { apiFetch } from "../lib/api";
 import { getStoredUser } from "../lib/auth";
 import { useData } from "../lib/useData";
 import { useMoney } from "../lib/useMoney";
+import { statusName, statusTone } from "../orders/steps";
 import type { OrderListResponse, OrderSummaryResponse } from "../orders/types";
 import { OnboardingCard } from "./OnboardingCard";
 import { ListRow, Nothing, Panel } from "./Panel";
@@ -19,7 +20,6 @@ import { SalesPanel } from "./SalesPanel";
 
 type Task = { count: number; text: string; hint: string; href: string };
 
-const statusTones: Record<string, string> = { pending: "text-amber-300", delivered: "text-emerald-400", cancelled: "text-red-300" };
 const countOf = (count: number, one: string, many: string) => (count === 1 ? one : many);
 
 export default function DashboardPage() {
@@ -134,7 +134,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
             <ul className="divide-y divide-zinc-800">
               {latest.data.orders.map((order) => {
                 const pieces = order.items.reduce((sum, item) => sum + item.quantity, 0);
-                return <ListRow key={order._id} href={`/orders/${order._id}`} title={order.customerName || order.customerEmail || "Customer"} text={`${pieces} ${countOf(pieces, "item", "items")} · ${day(order.createdAt)}`} end={<>{formatMoney(order.totalAmount)}<span className={`mt-0.5 block text-sm capitalize leading-6 ${statusTones[order.status] ?? "text-sky-300"}`}>{order.status}</span></>} />;
+                return <ListRow key={order._id} href={`/orders/${order._id}`} title={order.customerName || order.customerEmail || "Customer"} text={`${pieces} ${countOf(pieces, "item", "items")} · ${day(order.createdAt)}`} end={<>{formatMoney(order.totalAmount)}<span className={`mt-0.5 block text-sm leading-6 ${statusTone[order.status]}`}>{statusName[order.status]}</span></>} />;
               })}
             </ul>
           ) : <Nothing>No orders yet. New ones show here by themselves.</Nothing>}

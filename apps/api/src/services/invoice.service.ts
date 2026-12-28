@@ -5,7 +5,7 @@ import { OrderModel, type Order } from "../models/order.model.js";
 import { PaymentTransactionModel } from "../models/paymentTransaction.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
-import { nextDocumentNumber } from "../utils/document-number.js";
+import { nextDocumentNumber, saveWithNumber } from "../utils/document-number.js";
 import { roundMoney } from "../utils/money.js";
 import type {
   CancelInvoiceInput,
@@ -81,10 +81,9 @@ const ensureInvoiceNumberUnique = async (invoiceNumber: string, invoiceId?: stri
 
 export const createInvoice = async (input: CreateInvoiceInput, userId: string) => {
   if (input.orderId && !(await OrderModel.exists({ _id: input.orderId }))) throw new ApiError(404, "Order not found");
-  const invoiceNumber = input.invoiceNumber ?? (await generateInvoiceNumber(input.invoicePrefix));
-  await ensureInvoiceNumberUnique(invoiceNumber);
+  if (input.invoiceNumber) await ensureInvoiceNumberUnique(input.invoiceNumber);
   const totals = calculateInvoiceTotals(input);
-  const invoice = await InvoiceModel.create({
+  const invoice = await saveWithNumber("invoiceNumber", input.invoiceNumber, () => generateInvoiceNumber(input.invoicePrefix), (invoiceNumber) => InvoiceModel.create({
     ...input,
     invoiceNumber,
     items: totals.items,
@@ -98,7 +97,7 @@ export const createInvoice = async (input: CreateInvoiceInput, userId: string) =
     createdBy: userId,
     issuedBy: userId,
     updatedBy: userId
-  });
+  }));
   await createInvoiceHistory({ invoice, actionType: "create", performedBy: userId });
   return invoice;
 };
