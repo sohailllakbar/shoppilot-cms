@@ -1,5 +1,6 @@
 import express from "express";
 import { env } from "./config/env.js";
+import { isShopOrigin } from "./services/ownAddress.service.js";
 import { isAllowedOrigin } from "./utils/allowed-origin.js";
 import { compressJson } from "./middleware/compress-json.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
@@ -48,6 +49,7 @@ import { settingsRoutes } from "./routes/settings.routes.js";
 import { shippingRoutes } from "./routes/shipping.routes.js";
 import { storeRoutes } from "./routes/store.routes.js";
 import { teamRoutes } from "./routes/team.routes.js";
+import { ownAddressRoutes } from "./routes/ownAddress.routes.js";
 import { shopFilesRoutes } from "./routes/shopFiles.routes.js";
 import { taxRoutes } from "./routes/tax.routes.js";
 import { uploadRouter } from "./routes/upload.routes.js";
@@ -63,7 +65,7 @@ export const createApp = () => {
   app.use((req, res, next) => {
     const requestOrigin = req.headers.origin;
 
-    if (requestOrigin && isAllowedOrigin(requestOrigin, env.corsOrigins)) {
+    if (requestOrigin && (isAllowedOrigin(requestOrigin, env.corsOrigins) || isShopOrigin(requestOrigin))) {
       res.header("Access-Control-Allow-Origin", requestOrigin);
       res.header("Vary", "Origin");
     }
@@ -109,6 +111,7 @@ export const createApp = () => {
   app.use("/api/finder", finderRoutes);
   app.use("/api/designs", designRoutes);
   app.use("/api/files", shopFilesRoutes);
+  app.use("/api/own-address", ownAddressRoutes);
   app.use("/api/customers", customerRoutes);
   app.use("/api/faqs", faqRoutes);
   app.use("/api/inventory", inventoryRoutes);

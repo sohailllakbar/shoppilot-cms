@@ -7,6 +7,7 @@ import { UserModel } from "../models/user.model.js";
 import { isEmailedReturnDecision, isEmailedStatus, newOrderAlertEmail, orderConfirmationEmail, orderStatusEmail, paymentAnswerEmail, returnDecisionEmail, type OrderEmailDetails } from "../utils/email-templates.js";
 import { sendEmail } from "../utils/mailer.js";
 import { roundMoney } from "../utils/money.js";
+import { shopUrlOf } from "../utils/shop-url.js";
 
 export type ConfirmableOrder = Omit<OrderEmailDetails, "orderNumber"> & {
   _id: Types.ObjectId | string;
@@ -21,12 +22,12 @@ export const realAddress = (email?: string | null) => (email && !/@example\.com$
 const loadStore = async (storeId: Types.ObjectId | string) => {
   const [settings, store] = await Promise.all([
     SettingsModel.findOne({}).select("storeName currencySymbol supportEmail storeEmail bankTransferDetails").lean(),
-    StoreModel.findById(storeId).select("name slug")
+    StoreModel.findById(storeId).select("name slug ownAddress")
   ]);
   if (!store) return null;
 
   return {
-    shopUrl: env.storefrontUrl.replace("{slug}", store.slug).replace(/\/+$/, ""),
+    shopUrl: shopUrlOf(store),
     storeName: settings?.storeName || store.name,
     currency: settings?.currencySymbol || "Rs",
     supportEmail: realAddress(settings?.supportEmail),

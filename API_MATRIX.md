@@ -693,6 +693,19 @@ The checkout works out delivery itself. `quote` is the admin's "try a city" box 
 | PATCH | `/api/tax/rules/:id` | Store team: manager, owner | `updateTaxRuleController` / `updateTaxRule` | Address: `id`. Body: optional `name`, `slug`, `description`, `ruleType` (tax / vat / gst / sales_tax / service_fee / platform_fee / processing_fee / environmental_fee / other_fee), `taxType` (percentage / fixed), `feeType` (tax / fee), `rate`, `fixedAmount`, `calculationType` (percentage / fixed), `priceMode` (exclusive / inclusive), `country`, `province`, `city`, `postalCodes` (list), `appliesTo` (order / shipping / products / specific_products / categories / payment_method / customer_type), `productCategories` (list), `productIds` (list), `customerTypes` (list), `paymentMethods` (list), `shippingMethods` (list), `minOrderAmount`, `maxOrderAmount`, `isCompound` (yes/no), `compoundOn` (list), `priority`, `isDefault` (yes/no), `startsAt`, `endsAt`, `label`, `displayOnInvoice` (yes/no), `displayOnCheckout` (yes/no), `isActive` (yes/no), `sortOrder`, `notes` | `rule` | access test |
 | DELETE | `/api/tax/rules/:id` | Store team: manager, owner | `deleteTaxRuleController` / `deleteTaxRule` | Address: `id` | Message only | access test |
 
+## Own Web Address Endpoints
+
+A shop at `noor.pk` instead of `noor.example.com`. Only possible when `STOREFRONT_URL` holds `{slug}`. The server looks by itself too (`startAddressClock`): new names every ten minutes, open ones every hour. A name that is silent for three hours gives the shop back to its old address.
+
+| Method | Path | Auth/Role | Controller/Service | Request | Response | Status |
+| --- | --- | --- | --- | --- | --- | --- |
+| GET | `/api/own-address` | Store team: owner, manager | `getOwnAddressController` / `getOwnAddress` | None | `canHave`, `url`, `oldUrl` and `own`: `name`, `other`, `state` (`lines`, `proof`, `lock`, `elsewhere`, `open`, `silent`), `lines` with `state` and `found` | access test, `verify own-address` |
+| PUT | `/api/own-address` | Store team: owner, manager; 20 in 10 minutes together with the check | `wishForAddressController` / `wishForAddress` | `name` | The same | access test, `verify own-address` |
+| POST | `/api/own-address/check` | Store team: owner, manager | `checkOwnAddressController` / `checkOwnAddress` | None | The same. 409 when another shop has proven this name | access test, `verify own-address` |
+| DELETE | `/api/own-address` | Store team: owner, manager | `removeOwnAddressController` / `removeOwnAddress` | None | The same | access test, `verify own-address` |
+| GET | `/api/own-address/shop` | Public | `shopAtController` / `findShopAt` | Query: `host` | `slug`, `goTo`, `isUnknown`, for the web server of the stores | `verify own-address` |
+| GET | `/api/own-address/certificate` | Public | `certificateController` / `mayHaveCertificate` | Query: `domain` | 200 or 404, for a server that makes certificates by itself | `verify own-address` |
+
 ## Files Endpoints
 
 What an owner takes along as a spreadsheet. The admin writes the file itself (`apps/admin/app/files`). Products come from the product list, and newsletter addresses from `/api/newsletter/subscribers/active`.

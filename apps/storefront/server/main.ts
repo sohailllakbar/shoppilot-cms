@@ -3,7 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { extname, join, relative, sep } from "node:path";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 import { closedBarCookie, closedBarValue, firstPageAt } from "../src/lib/firstAnswers";
-import { resolveStoreSlugFromHost, storeSlugHeaderName } from "../src/lib/store-slug";
+import { noShop, resolveStoreSlugFromHost, shopOfPage, storeSlugHeaderName } from "../src/lib/store-slug";
 import { drawPage, fillPage, loadPages } from "./draw";
 import { withQuery } from "../src/lib/shortAddress";
 import { describePage, sitemapXml, type SeoPage } from "./html";
@@ -22,6 +22,10 @@ const freshMs = 60 * 1000;
 const shopperPatienceMs = 500;
 const previewBots = /bot|crawl|spider|slurp|whatsapp|facebookexternalhit|facebookcatalog|embedly|pinterest|snapchat|skype|vkshare|preview|lighthouse|google-inspectiontool|curl/i;
 const cacheLimit = 2000;
+// Asked once for each address, and then kept. Everything else waits for it.
+const addressPatienceMs = 3000;
+/** The API looks here whether a web address of a shop really leads to this server. */
+const helloPath = "/.well-known/shoppilot";
 
 const contentTypes: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -193,6 +197,16 @@ const readOrigin = (req: IncomingMessage) => {
   return { host, origin: `${protocol === "http" || protocol === "https" ? protocol : isLocal ? "http" : "https"}://${host}` };
 };
 
+type ShopAt = { slug: string | null; goTo: string | null; isUnknown: boolean };
+
+/** Most shops are at "noor.example.com", and some at an address of their own. Only the API knows those. */
+const findShop = async (host: string): Promise<{ slug: string | null; goTo: string | null }> => {
+  const name = host.split(":")[0]!.toLowerCase();
+  const named = resolveStoreSlugFromHost(host);
+  const at = await readApi<ShopAt>(`/api/own-address/shop?host=${encodeURIComponent(name)}`, null, addressPatienceMs);
+  return { slug: at?.slug ?? named ?? (at?.isUnknown ? noShop : null), goTo: at?.goTo ?? null };
+};
+
 /** The product lists that the owner gives to these companies. The admin shows the addresses under Settings. */
 const feedReaders: Record<string, FeedReader | undefined> = { "/products-google.xml": "google", "/products-meta.xml": "meta" };
 
@@ -205,7 +219,15 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
     return send(req, res, 405, contentTypes[".txt"]!, "Method not allowed\n", "no-store");
   }
 
-  const slug = resolveStoreSlugFromHost(site.host);
+  // Also for a name that nobody has proven yet: this is how it is proven.
+  if (path === helloPath) return send(req, res, 200, contentTypes[".json"]!, JSON.stringify({ shoppilot: site.host.split(":")[0]!.toLowerCase() }), "no-store");
+
+  const { slug, goTo } = await findShop(site.host);
+  // Search engines and saved links follow the shop. A browser keeps this for an hour only, because an owner can take it back.
+  if (goTo && !files.has(path)) {
+    res.writeHead(301, { Location: `${goTo}${req.url}`, "Cache-Control": "public, max-age=3600" });
+    return res.end();
+  }
 
   if (path === "/robots.txt") return send(req, res, 200, contentTypes[".txt"]!, `${robotsTxt.trimEnd()}\n\nSitemap: ${site.origin}/sitemap.xml\n`, "public, max-age=3600");
   if (path === "/sitemap.xml") {
@@ -235,7 +257,10 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
     firstPage ? readFirstAnswers(firstPage, slug, patienceMs) : {}
   ]);
   forgetClosedBar(answers, req.headers.cookie);
-  const page = firstPage ? fillPage(indexHtml, answers, [...codeOf(firstPage.file)], await drawFirstPage(firstPage, answers, site.origin, req.url!)) : indexHtml;
+  const isNamed = slug === resolveStoreSlugFromHost(site.host);
+  const filled = firstPage ? fillPage(indexHtml, answers, [...codeOf(firstPage.file)], await drawFirstPage(firstPage, answers, site.origin, req.url!)) : indexHtml;
+  // The address does not say which shop this is, so the page does.
+  const page = isNamed ? filled : filled.replace(/<html lang="[^"]*"/, (start) => `${start} ${shopOfPage}="${slug}"`);
   // Always checked again, so a new version of the shop is seen at once.
   const cacheControl = "no-cache";
   if (!seo) return send(req, res, 200, contentTypes[".html"]!, page, cacheControl);

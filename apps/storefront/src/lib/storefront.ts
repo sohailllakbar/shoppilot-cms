@@ -1,7 +1,7 @@
 import type { PayToAccount, PersonalText, PhotoStoryRow, ProductBeforeAfter, SizeChart, TrackingSettings } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { readFirstAnswers } from "./firstAnswers";
-import { resolveStoreSlugFromHost, storeSlugHeaderName } from "./store-slug";
+import { resolveStoreSlugFromHost, shopOfPage, storeSlugHeaderName } from "./store-slug";
 
 export type ApiResponse<TData> = {
   success: boolean;
@@ -281,10 +281,10 @@ export const setDrawing = (read: typeof currentDrawing) => {
 
 export const siteOrigin = () => currentDrawing()?.origin ?? window.location.origin;
 
-/** The store is named by the page's own address. */
+/** The store is named by the page itself, or by its address. */
 export const resolveCurrentStoreSlug = (): string | undefined => {
   if (typeof window === "undefined") return undefined;
-  return resolveStoreSlugFromHost(window.location.host) ?? undefined;
+  return document.documentElement.getAttribute(shopOfPage) ?? resolveStoreSlugFromHost(window.location.host) ?? undefined;
 };
 
 const scopedStorageKey = (baseKey: string, storeSlug = resolveCurrentStoreSlug()) =>

@@ -8,6 +8,7 @@ import { requestPasswordReset, resetPassword } from "../services/passwordReset.s
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
 import { logger } from "../utils/logger.js";
+import { shopUrlOf } from "../utils/shop-url.js";
 
 export const registerController: RequestHandler = async (req, res, next) => {
   try {
@@ -53,10 +54,10 @@ export const meController: RequestHandler = async (req, res, next) => {
     }
 
     // The admin links to the store of the person who is signed in.
-    const store = user.storeId && user.role !== "customer" ? await StoreModel.findById(user.storeId).select("slug") : null;
+    const store = user.storeId && user.role !== "customer" ? await StoreModel.findById(user.storeId).select("slug ownAddress") : null;
 
     sendSuccess(res, 200, "Authenticated user fetched successfully", {
-      user: { ...user.toSafeUser(), ...(store ? { storeSlug: store.slug } : {}) },
+      user: { ...user.toSafeUser(), ...(store ? { storeSlug: store.slug, ...(store.ownAddress?.liveSince ? { storeAddress: shopUrlOf(store) } : {}) } : {}) },
       impersonatedBy: req.authUser.impersonatedBy ?? null
     });
   } catch (error) {

@@ -19845,6 +19845,249 @@
       ]
     },
     {
+      "name": "41 - Own Web Address",
+      "item": [
+        {
+          "name": "My Web Address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/own-address",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "own-address"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Write Down A Name (409 On Your Own Computer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Saved, or not possible on this server', function () { pm.expect(pm.response.code).to.be.oneOf([200, 409]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/own-address",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "own-address"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"noor.pk\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Look Now",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Looked, or nothing to look for', function () { pm.expect(pm.response.code).to.be.oneOf([200, 404, 409]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/own-address/check",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "own-address",
+                "check"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remove It",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/own-address",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "own-address"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Which Shop Is At This Address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/own-address/shop?host=noor.example.com",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "own-address",
+                "shop"
+              ],
+              "query": [
+                {
+                  "key": "host",
+                  "value": "noor.example.com"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "May This Name Have A Certificate",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Yes or no', function () { pm.expect(pm.response.code).to.be.oneOf([200, 404]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/own-address/certificate?domain=nobody.example.com",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "own-address",
+                "certificate"
+              ],
+              "query": [
+                {
+                  "key": "domain",
+                  "value": "nobody.example.com"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "99 - Sign Out",
       "description": "Last on purpose: these end the sign-in of the browser too, and the token of this collection.",
       "item": [

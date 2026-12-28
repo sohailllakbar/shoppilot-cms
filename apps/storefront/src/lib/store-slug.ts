@@ -22,4 +22,10 @@ export const resolveStoreSlugFromHost = (host: string): string | null => {
   return first;
 };
 
+/** On a page at an address of its own ("noor.pk"), the web server writes the short name of the shop here. */
+export const shopOfPage = "data-shop";
+
+/** An address that leads to us and belongs to no shop. The API knows no shop with this name, so nothing is shown. */
+export const noShop = "?";
+
 export const storeSlugHeaderName = "x-store-slug";
