@@ -55,7 +55,7 @@ const run = async () => {
     const [dress, shoes, kurta] = await inShop(async () => {
       const category = await CategoryModel.create({ name: "Clothes", slug: "clothes", ...by });
       const make = (name: string, price: number, more: object = {}) => ProductModel.create({ name, slug: name.toLowerCase(), category: category._id, price, stock: 50, sku: `${name}-${stamp}`, ...by, ...more });
-      const size = (id: string) => ({ id, title: id.toUpperCase(), optionValues: [], stock: 10, enabled: true, sku: `${id}-${stamp}`, price: null, discountPrice: null });
+      const size = (id: string) => ({ id, title: id.toUpperCase(), optionSignature: `size:${id}`, optionValues: [{ optionId: "size", optionLabel: "Size", valueId: id, valueLabel: id.toUpperCase() }], stock: 10, enabled: true, sku: `${id}-${stamp}`, price: null, discountPrice: null });
       return [(await make("Dress", 1000)).id as string, (await make("Shoes", 3000)).id as string, (await make("Kurta", 2000, { variants: [size("s"), size("xl")] })).id as string];
     }) as [string, string, string];
 

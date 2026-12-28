@@ -5,6 +5,7 @@ import { ProductModel, type Product } from "../models/product.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { logger } from "../utils/logger.js";
 import type { ListCostsQuery, SaveCostsInput, SaveParcelCostsInput } from "../validations/earnings.validation.js";
+import { getStoreSettings } from "./settings.service.js";
 import { stockRecordOf } from "./stockShelf.service.js";
 
 // What the shop pays: for one piece, and for one parcel. Only for the owner, never for shoppers.
@@ -133,6 +134,8 @@ export const saveCosts = async ({ costs, forOldOrders }: SaveCostsInput, userId:
 };
 
 export const saveParcelCosts = async ({ parcel, back, forOldOrders }: SaveParcelCostsInput) => {
+  // A shop that never opened its settings has none yet, and there would be nothing to write on.
+  await getStoreSettings();
   const before = await readParcelCosts();
   await SettingsModel.updateOne({}, { $set: { parcelCosts: { parcel, back } } });
   // An order without its own number follows the one of today.
