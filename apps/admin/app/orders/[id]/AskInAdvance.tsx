@@ -21,7 +21,7 @@ export function AskInAdvance({ order }: { order: Order }) {
 
   const asked = Number(amount) || 0;
   const isPart = asked > 0 && asked < toCollect(order);
-  const { language, prefix } = writingTo(store, order.language);
+  const { language, prefix } = writingTo(store, order.shopperLanguage);
   const text = isPart ? advanceMessage(order, { storeName: store.storeName || "our store", orderNumber: orderNumber(order), formatMoney, language, bankDetails: store.bankTransferDetails, link: storefrontUrl(`${prefix}/track-order?order=${orderNumber(order)}`) }, asked) : "";
   const link = text ? whatsappLink(order.customerPhone, { currency: store.currency, text }) : "";
 

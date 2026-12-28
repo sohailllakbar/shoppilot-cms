@@ -18,7 +18,7 @@ export type ConfirmableOrder = Omit<OrderEmailDetails, "orderNumber"> & {
   customerEmail: string;
   isGuest?: boolean;
   /** The one the shopper used, when it is not the first of the shop. */
-  language?: string | null;
+  shopperLanguage?: string | null;
 };
 
 // New stores start with an example.com placeholder, which must never be shown or written to.
@@ -54,7 +54,7 @@ const speakerFor = async (language: Speaker["language"], items: NamedItem[], lab
   speaker(language, await ownWordsIn([...items.flatMap(({ name, selectedOptions }) => [name, name.replace(/ \(free gift\)$/, ""), ...(selectedOptions ?? []).flatMap(({ optionLabel, valueLabel }) => [optionLabel, valueLabel])]), ...labels], language));
 
 const loadSender = async (order: ConfirmableOrder) => {
-  const shop = await loadStore(order.storeId, order.language);
+  const shop = await loadStore(order.storeId, order.shopperLanguage);
   if (!shop) return null;
   const { shopUrl, language, ...sender } = shop;
   const orderNumber = shortNumber(order._id);
@@ -110,8 +110,8 @@ type DecidedReturn = {
 /** Tells the shopper that the shop has accepted, rejected or refunded a return. Other steps send nothing. */
 export const sendReturnDecision = async (request: DecidedReturn) => {
   if (!isEmailedReturnDecision(request.requestStatus)) return false;
-  const order = request.orderId ? await OrderModel.findById(request.orderId).select("language").lean() : null;
-  const shop = await loadStore(request.storeId, order?.language);
+  const order = request.orderId ? await OrderModel.findById(request.orderId).select("shopperLanguage").lean() : null;
+  const shop = await loadStore(request.storeId, order?.shopperLanguage);
   if (!shop) return false;
   // The tracking page shows the request and works with or without an account.
   const orderLink = request.orderId ? trackingLink(shop.shopUrl, shortNumber(request.orderId)) : null;

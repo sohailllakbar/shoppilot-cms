@@ -93,7 +93,7 @@ const run = async () => {
       const person = { customerName: "Ayesha Khan", customerEmail: "ayesha@example.invalid", customerPhone: "0300 1234567", shippingAddress: "House 1, Street 2", city: "Lahore", paymentMethod: "cash_on_delivery" };
       const placed = await noor.send<{ order: { _id: string } }>("POST", `/api/checkout${language}`, person, null, bag.guestToken);
       const order = await OrderModel.findById(placed.data.order._id).setOptions({ skipTenantScope: true }).lean();
-      return [order?.language, order?.items[0]?.name];
+      return [order?.shopperLanguage, order?.items[0]?.name];
     };
     same([await buy("?_lang=ur"), await buy("")], [["ur", "Silk scarf"], ["", "Silk scarf"]], "an order knows the language of its shopper");
 

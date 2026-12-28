@@ -31,7 +31,7 @@ export type OrderItem = {
 export type Order = {
   _id: string;
   /** The second language of the shop, when the shopper used it. */
-  language?: string;
+  shopperLanguage?: string;
   customerName: string;
   /** Empty when nobody asked for one, on an order somebody in the shop wrote down. */
   customerEmail: string;

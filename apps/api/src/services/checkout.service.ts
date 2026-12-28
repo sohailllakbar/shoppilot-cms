@@ -315,7 +315,7 @@ export const writeOrder = async (bought: CheckoutItem[], totals: CheckoutTotals,
         paymentMethod: input.paymentMethod,
         paymentStatus: "unpaid",
         status: "pending",
-        language: getTenantContext()?.language ?? "",
+        shopperLanguage: getTenantContext()?.language ?? "",
         ...more
       }
     ],

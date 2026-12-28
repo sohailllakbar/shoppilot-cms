@@ -21,7 +21,7 @@ export function OrderCustomer({ order }: { order: Order }) {
   const store = useStoreSettings();
   // Packers work without the customer list, so they get no error either.
   const person = useData<CustomerResponse>(getStoredUser()?.staffTier === "staff" || !personOf(order) ? null : `/api/customers/email/${encodeURIComponent(personOf(order))}`).data?.customer;
-  const message = store ? orderWhatsappMessage(order, { storeName: store.storeName || "our store", orderNumber: orderNumber(order), formatMoney, language: writingTo(store, order.language).language }) : "";
+  const message = store ? orderWhatsappMessage(order, { storeName: store.storeName || "our store", orderNumber: orderNumber(order), formatMoney, language: writingTo(store, order.shopperLanguage).language }) : "";
   const whatsapp = store ? whatsappLink(order.customerPhone, { currency: store.currency, text: message }) : "";
 
   return (

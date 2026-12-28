@@ -6,7 +6,7 @@ const settings = { current: null as Record<string, string> | null };
 
 vi.mock("../config/env.js", () => ({ env: { storefrontUrl: "https://{slug}.example.com/", adminUrl: "https://admin.example.com" } }));
 vi.mock("../models/settings.model.js", () => ({ SettingsModel: { findOne: () => ({ select: () => ({ lean: () => Promise.resolve(settings.current) }) }) } }));
-const savedOrder = { current: null as { language: string } | null };
+const savedOrder = { current: null as { shopperLanguage: string } | null };
 vi.mock("../models/order.model.js", () => ({ OrderModel: { findById: () => ({ select: () => ({ lean: () => Promise.resolve(savedOrder.current) }) }) } }));
 vi.mock("../models/store.model.js", () => ({ StoreModel: { findById: () => ({ select: () => Promise.resolve({ name: "Demo", slug: "demo" }) }) } }));
 vi.mock("../models/user.model.js", () => ({ UserModel: { find: (filter: unknown) => ({ select: () => ({ lean: () => Promise.resolve(ownerFind(filter)) }) }) } }));
@@ -51,12 +51,12 @@ describe("sendOrderConfirmation", () => {
 
   it("writes in the language the shopper used, and leads back to the shop in it", async () => {
     Object.assign(settings.current!, { language: "en", secondLanguage: "ur" });
-    await sendOrderConfirmation({ ...order, language: "ur" });
+    await sendOrderConfirmation({ ...order, shopperLanguage: "ur" });
     expect(sent().subject).toBe("Demo Boutique پر آپ کا آرڈر ORD-ABC123");
     expect(sent().text).toContain("https://demo.example.com/ur/account");
     // The owner has taken the second language away since.
     settings.current!.secondLanguage = "";
-    await sendOrderConfirmation({ ...order, language: "ur" });
+    await sendOrderConfirmation({ ...order, shopperLanguage: "ur" });
     expect((sendEmail.mock.calls[1]![0] as { subject: string }).subject).toBe("Your Demo Boutique order ORD-ABC123");
   });
 
