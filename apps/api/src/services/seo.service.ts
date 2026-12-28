@@ -10,6 +10,7 @@ import { oldShopPath } from "../utils/old-shop-path.js";
 import { currentPrice } from "../utils/salePrices.js";
 import { getFinder } from "./finder.service.js";
 import { getLiveSets } from "./offer.service.js";
+import { inShopperLanguage } from "./ownWords.service.js";
 
 export type SeoPage = {
   /** False when the shop has no such page, so the web server can answer 404. */
@@ -21,6 +22,8 @@ export type SeoPage = {
   storeName: string;
   language: string;
   title: string;
+  /** The title without the name of the shop, for a store that puts its own words into another language. Empty on the home page. */
+  titleStart: string;
   description: string;
   image: string;
   /** Pages that are private or worthless in search results. */
@@ -60,7 +63,7 @@ export const plainText = (value: string | null | undefined, limit = 200) => {
   return text.length <= limit ? text : `${text.slice(0, limit).replace(/\s+\S*$/, "")}…`;
 };
 
-type Content = Partial<Pick<SeoPage, "title" | "description" | "image" | "noindex">> & { product?: Omit<NonNullable<SeoPage["product"]>, "currency"> };
+type Content = Partial<Pick<SeoPage, "title" | "description" | "image" | "noindex">> & { product?: Omit<NonNullable<SeoPage["product"]>, "currency">; /** What to say of it when the owner wrote nothing. The storefront's web server knows these sentences in every language. */ usual?: (title: string) => string };
 
 const readProduct = async (slug: string): Promise<Content | null> => {
   const product = await ProductModel.findOne({ ...(/^[a-f\d]{24}$/i.test(slug) ? { $or: [{ slug }, { _id: slug }] } : { slug }), isActive: true }).select("name sku images price discountPrice stock shortDescription description variants").lean();
@@ -104,15 +107,15 @@ const readContent = async (path: string): Promise<Content | null> => {
   if (section === "products") return readProduct(slug);
   if (section === "categories") {
     const category = await CategoryModel.findOne({ slug, isActive: true }).select("name description image").lean();
-    return category && { title: category.name, description: category.description || `Browse products in ${category.name}`, image: category.image ?? "" };
+    return category && { title: category.name, description: category.description ?? "", usual: (title) => `Browse products in ${title}`, image: category.image ?? "" };
   }
   if (section === "collections") {
     const collection = await CollectionModel.findOne({ slug, isActive: true }).select("name description image").lean();
-    return collection && { title: collection.name, description: collection.description || `Browse ${collection.name}`, image: collection.image ?? "" };
+    return collection && { title: collection.name, description: collection.description ?? "", usual: (title) => `Browse ${title}`, image: collection.image ?? "" };
   }
   if (section === "pages") {
     const page = await PageModel.findOne({ slug, status: "published" }).select("title excerpt metaTitle metaDescription featuredImage ogImage").lean();
-    return page && { title: page.metaTitle || page.title, description: page.metaDescription || page.excerpt || `Read ${page.title}.`, image: page.ogImage || page.featuredImage || "" };
+    return page && { title: page.metaTitle || page.title, description: page.metaDescription || page.excerpt || "", usual: (title) => `Read ${title}.`, image: page.ogImage || page.featuredImage || "" };
   }
   return null;
 };
@@ -161,6 +164,8 @@ export const getSeoPage = async (requestedPath: string): Promise<SeoPage> => {
   const [shortAddress, oldAddress, hasSamples] = await Promise.all([content ? "" : readShortAddress(path), content ? null : readOldAddress(path), settings?.isStoreActive === false ? ProductModel.exists({ isSample: true }) : null]);
 
   const movedTo = shortAddress || oldAddress?.movedTo || "";
+  const inLanguage = await inShopperLanguage([content?.title, content?.description, content?.product?.name, settings?.metaTitle, settings?.metaDescription]);
+  const titleStart = content?.title ? inLanguage(content.title) : "";
 
   return {
     found: content !== null || movedTo !== "",
@@ -168,12 +173,13 @@ export const getSeoPage = async (requestedPath: string): Promise<SeoPage> => {
     movedForGood: !shortAddress && Boolean(oldAddress?.isForGood),
     storeName,
     language: settings?.language || "en",
-    title: content?.title ? `${content.title} | ${storeName}` : content ? settings?.metaTitle?.trim() || storeName : `Page not found | ${storeName}`,
-    description: plainText(content?.description || settings?.metaDescription),
+    titleStart: content ? titleStart : "Page not found",
+    title: titleStart ? `${titleStart} | ${storeName}` : content ? inLanguage(settings?.metaTitle ?? "").trim() || storeName : `Page not found | ${storeName}`,
+    description: plainText(inLanguage(content?.description ?? "") || content?.usual?.(titleStart) || inLanguage(settings?.metaDescription ?? "")),
     image: content?.image || settings?.ogImage || settings?.logo || "",
     // A closed shop shows only a message, which should not replace its pages in search results. A demo shop sells nothing.
     noindex: Boolean(demo) || Boolean(hasSamples) || content === null || content.noindex === true || settings?.maintenanceMode === true,
-    product: content?.product ? { ...content.product, currency: settings?.currency || "PKR" } : null
+    product: content?.product ? { ...content.product, name: inLanguage(content.product.name), currency: settings?.currency || "PKR" } : null
   };
 };
 

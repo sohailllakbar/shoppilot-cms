@@ -6,6 +6,7 @@ import { useAdminToast } from "../components/AdminToast";
 import { Tick } from "../components/listParts";
 import { SmallPhoto } from "../components/SmallPhoto";
 import { getApiErrorMessage } from "../lib/api";
+import { writingTo } from "../lib/shopperWords";
 import { useMoney, useStoreSettings } from "../lib/useMoney";
 import { askForMoney, saveStep } from "./saveStep";
 import { cameFrom, nextStep, orderNumber, paymentText, stateName, statusTone, when } from "./steps";
@@ -39,7 +40,7 @@ export function OrderRow({ order, may, isChosen, onChoose, onSaved, onSeen }: Or
   const isAllowed = step && (step.to === "paid" ? may.money : may.move);
   const payment = paymentText(order);
   const number = orderNumber(order);
-  const whatsapp = store ? whatsappLink(order.customerPhone, { currency: store.currency, text: orderWhatsappMessage(order, { storeName: store.storeName || "our store", orderNumber: number, formatMoney }) }) : "";
+  const whatsapp = store ? whatsappLink(order.customerPhone, { currency: store.currency, text: orderWhatsappMessage(order, { storeName: store.storeName || "our store", orderNumber: number, formatMoney, language: writingTo(store, order.language).language }) }) : "";
 
   useEffect(() => {
     if (!done) return;

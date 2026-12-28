@@ -115,7 +115,7 @@ function ReturnDetail() {
               ) : null}
 
               <Panel title="The customer">
-                <div className="p-4 sm:p-5"><ContactButtons name={request.customerName} phone={request.customerPhone} email={request.customerEmail} text={`It is about your return ${request.requestNumber}. `} subject={`Your return ${request.requestNumber}`} /></div>
+                <div className="p-4 sm:p-5"><ContactButtons name={request.customerName} phone={request.customerPhone} email={request.customerEmail} about={(say) => say("It is about your return {number}.", { number: request.requestNumber })} subject={`Your return ${request.requestNumber}`} /></div>
                 <ul className="divide-y divide-zinc-800 border-t border-zinc-800">
                   {request.orderId ? <ListRow href={`/orders/${request.orderId}`} title="Their order" text={`ORD-${request.orderId.slice(-6).toUpperCase()}`} end="See it" /> : null}
                   <ListRow href={addressOf(request) || undefined} title={request.customerName} text={request.customerEmail || request.customerPhone} end={addressOf(request) ? "See more" : null} />

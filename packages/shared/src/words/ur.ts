@@ -931,6 +931,7 @@ export const ur: WordList = {
   "Enter your city": "اپنا شہر لکھیں",
   "{used} of {maxLength} letters": "{maxLength} میں سے {used} حروف",
   "{name} is not available like this. Please choose another one.": "{name} اس انتخاب میں دستیاب نہیں۔ براہِ کرم کوئی اور منتخب کریں۔",
+  "{name} (free gift)": "{name} (مفت تحفہ)",
 
   // The details, choices and colours of products, as the product form suggests them.
   "Fabric": "کپڑا",

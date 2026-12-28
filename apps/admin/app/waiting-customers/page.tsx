@@ -10,6 +10,7 @@ import { ListPage, Loading, PageHead } from "../components/listParts";
 import { RowButton } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { getStoredUser } from "../lib/auth";
+import { helloTo, sayIn, writingTo } from "../lib/shopperWords";
 import { storefrontUrl } from "../lib/storefront";
 import { useStoreSettings } from "../lib/useMoney";
 import { ask } from "../components/AskWindow";
@@ -71,8 +72,10 @@ export default function WaitingCustomersPage() {
     if (await ask({ title: `Remove ${person.name || person.phone} from this list?`, text: "You lose their phone number for this product, and you cannot undo this.", yes: "Remove", danger: true })) void act(person, () => apiFetch(`/api/stock-requests/${person.id}`, { method: "DELETE" }), "Removed.");
   };
 
-  const messageFor = (group: Group, person: Person) =>
-    `Hello ${person.name.split(/\s+/)[0] || "there"}, this is ${settings?.storeName || "our store"}. ${group.productName}${group.choice ? ` (${group.choice})` : ""} is back in stock. You can order it here: ${storefrontUrl(`/products/${group.slug}`)}`;
+  const messageFor = (group: Group, person: Person) => {
+    const say = sayIn(writingTo(settings).language);
+    return `${helloTo(person.name, settings?.storeName || "our store", say)} ${say("{product} is back in stock. You can order it here: {link}", { product: `${group.productName}${group.choice ? ` (${group.choice})` : ""}`, link: storefrontUrl(`/products/${group.slug}`) })}`;
+  };
 
   return (
     <AuthGuard>

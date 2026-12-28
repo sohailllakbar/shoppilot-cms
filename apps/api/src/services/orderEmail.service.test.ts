@@ -6,6 +6,8 @@ const settings = { current: null as Record<string, string> | null };
 
 vi.mock("../config/env.js", () => ({ env: { storefrontUrl: "https://{slug}.example.com/", adminUrl: "https://admin.example.com" } }));
 vi.mock("../models/settings.model.js", () => ({ SettingsModel: { findOne: () => ({ select: () => ({ lean: () => Promise.resolve(settings.current) }) }) } }));
+const savedOrder = { current: null as { language: string } | null };
+vi.mock("../models/order.model.js", () => ({ OrderModel: { findById: () => ({ select: () => ({ lean: () => Promise.resolve(savedOrder.current) }) }) } }));
 vi.mock("../models/store.model.js", () => ({ StoreModel: { findById: () => ({ select: () => Promise.resolve({ name: "Demo", slug: "demo" }) }) } }));
 vi.mock("../models/user.model.js", () => ({ UserModel: { find: (filter: unknown) => ({ select: () => ({ lean: () => Promise.resolve(ownerFind(filter)) }) }) } }));
 vi.mock("../utils/mailer.js", () => ({ sendEmail }));
@@ -32,6 +34,7 @@ const sent = () => sendEmail.mock.calls[0]![0] as { to: string; subject: string;
 beforeEach(() => {
   vi.clearAllMocks();
   sendEmail.mockResolvedValue(true);
+  savedOrder.current = null;
   settings.current = { storeName: "Demo Boutique", currencySymbol: "Rs", supportEmail: "help@demo.pk" };
 });
 
@@ -44,6 +47,17 @@ describe("sendOrderConfirmation", () => {
       expect(sent().text).toContain(part);
     }
     expect(sent().replyTo).toBe("help@demo.pk");
+  });
+
+  it("writes in the language the shopper used, and leads back to the shop in it", async () => {
+    Object.assign(settings.current!, { language: "en", secondLanguage: "ur" });
+    await sendOrderConfirmation({ ...order, language: "ur" });
+    expect(sent().subject).toBe("Demo Boutique پر آپ کا آرڈر ORD-ABC123");
+    expect(sent().text).toContain("https://demo.example.com/ur/account");
+    // The owner has taken the second language away since.
+    settings.current!.secondLanguage = "";
+    await sendOrderConfirmation({ ...order, language: "ur" });
+    expect((sendEmail.mock.calls[1]![0] as { subject: string }).subject).toBe("Your Demo Boutique order ORD-ABC123");
   });
 
   it("tells a bank-transfer customer where to send the money, and nobody else", async () => {

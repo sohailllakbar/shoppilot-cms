@@ -100,7 +100,7 @@ function SupplierForm({ record, price, productId }: { record: InventoryRecord; p
       <FormSection title="Where it comes from">
         <Input label="Supplier" placeholder="For example: Karim Textiles" value={form.supplierName} onChange={(supplierName) => change({ supplierName })} />
         <Input label="Phone or email of the supplier" value={form.supplierContact} onChange={(supplierContact) => change({ supplierContact })} />
-        {form.supplierContact.trim() ? <ContactButtons name={form.supplierName || "the supplier"} phone={isEmail ? "" : form.supplierContact} email={isEmail ? form.supplierContact.trim() : ""} text="" subject="New order" verb="Write" /> : null}
+        {form.supplierContact.trim() ? <ContactButtons name={form.supplierName || "the supplier"} phone={isEmail ? "" : form.supplierContact} email={isEmail ? form.supplierContact.trim() : ""} subject="New order" verb="Write" /> : null}
       </FormSection>
       <FormSection title="What you paid">
         <Input numeric label={`Price for one piece (${symbol})`} value={form.costPrice} onChange={(costPrice) => change({ costPrice })} />

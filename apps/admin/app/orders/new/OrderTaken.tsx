@@ -5,6 +5,7 @@ import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { ListPage, primaryButton } from "../../components/listParts";
+import { writingTo } from "../../lib/shopperWords";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
 import { storefrontUrl } from "../../lib/storefront";
 import { orderNumber } from "../steps";
@@ -20,7 +21,7 @@ export function OrderTaken({ order, onNext }: { order: Order; onNext: () => void
   const title = useRef<HTMLHeadingElement>(null);
   const number = orderNumber(order);
   const isDone = order.status === "delivered";
-  const message = store ? takenOrderMessage(order, { storeName: store.storeName || "our store", orderNumber: number, formatMoney, bankDetails: store.bankTransferDetails, link: storefrontUrl(`/track-order?order=${number}`) }) : "";
+  const message = store ? takenOrderMessage(order, { storeName: store.storeName || "our store", orderNumber: number, formatMoney, language: writingTo(store).language, bankDetails: store.bankTransferDetails, link: storefrontUrl(`/track-order?order=${number}`) }) : "";
   const whatsapp = store && order.customerPhone ? whatsappLink(order.customerPhone, { currency: store.currency, text: message }) : "";
 
   useEffect(() => {

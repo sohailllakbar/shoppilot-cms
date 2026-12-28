@@ -931,6 +931,7 @@ export const ar: WordList = {
   "Enter your city": "اكتب مدينتك",
   "{used} of {maxLength} letters": "{used} من {maxLength} حرفًا",
   "{name} is not available like this. Please choose another one.": "{name} غير متوفر بهذا الاختيار. اختر خيارًا آخر من فضلك.",
+  "{name} (free gift)": "{name} (هدية مجانية)",
 
   // The details, choices and colours of products, as the product form suggests them.
   "Fabric": "القماش",

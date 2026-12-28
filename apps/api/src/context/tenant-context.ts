@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { UserRole } from "../models/user.model.js";
+import type { ShopLanguage } from "../utils/shop-language.js";
 
 export type TenantContext = {
   storeId: string | null;
@@ -7,6 +8,8 @@ export type TenantContext = {
   userId: string | null;
   isPlatformAdmin: boolean;
   bypassTenantScope?: boolean;
+  /** The shopper reads the shop in its second language. */
+  language?: ShopLanguage;
 };
 
 export const tenantContextStorage = new AsyncLocalStorage<TenantContext>();

@@ -8,6 +8,7 @@ import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
 import { listFrame, ListPage, ListState, PageHead, Pager, SearchBox, Tabs } from "../components/listParts";
 import { useData } from "../lib/useData";
+import { writingTo } from "../lib/shopperWords";
 import { useMoney, useStoreSettings } from "../lib/useMoney";
 import { when } from "../orders/steps";
 import { customerAddress, greeting, ordersText } from "./customerText";
@@ -91,7 +92,7 @@ function Customers() {
 function CustomerRow({ customer }: { customer: Customer }) {
   const { formatMoney } = useMoney();
   const store = useStoreSettings();
-  const whatsapp = store ? whatsappLink(customer.phone, { currency: store.currency, text: greeting(customer.name, store.storeName) }) : "";
+  const whatsapp = store ? whatsappLink(customer.phone, { currency: store.currency, text: greeting(customer.name, store.storeName, writingTo(store).language) }) : "";
   const last = customer.lastOrderAt ?? customer.joinedAt;
 
   return (

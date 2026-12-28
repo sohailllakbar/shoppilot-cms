@@ -5,29 +5,36 @@ import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 import { isEmailedReturnDecision, isEmailedStatus, newOrderAlertEmail, orderConfirmationEmail, orderStatusEmail, paymentAnswerEmail, returnDecisionEmail, type OrderEmailDetails } from "../utils/email-templates.js";
+import { speaker, type Speaker } from "../utils/email-words.js";
 import { sendEmail } from "../utils/mailer.js";
 import { roundMoney } from "../utils/money.js";
+import { languageFor } from "../utils/shop-language.js";
 import { shopUrlOf } from "../utils/shop-url.js";
+import { ownWordsIn } from "./ownWords.service.js";
 
 export type ConfirmableOrder = Omit<OrderEmailDetails, "orderNumber"> & {
   _id: Types.ObjectId | string;
   storeId: Types.ObjectId | string;
   customerEmail: string;
   isGuest?: boolean;
+  /** The one the shopper used, when it is not the first of the shop. */
+  language?: string | null;
 };
 
 // New stores start with an example.com placeholder, which must never be shown or written to.
 export const realAddress = (email?: string | null) => (email && !/@example\.com$/i.test(email) ? email : "");
 
-const loadStore = async (storeId: Types.ObjectId | string) => {
+const loadStore = async (storeId: Types.ObjectId | string, wanted?: string | null) => {
   const [settings, store] = await Promise.all([
-    SettingsModel.findOne({}).select("storeName currencySymbol supportEmail storeEmail bankTransferDetails").lean(),
+    SettingsModel.findOne({}).select("storeName currencySymbol supportEmail storeEmail bankTransferDetails language secondLanguage").lean(),
     StoreModel.findById(storeId).select("name slug ownAddress")
   ]);
   if (!store) return null;
+  const { language, prefix } = languageFor(settings, wanted);
 
   return {
-    shopUrl: shopUrlOf(store),
+    language,
+    shopUrl: `${shopUrlOf(store)}${prefix}`,
     storeName: settings?.storeName || store.name,
     currency: settings?.currencySymbol || "Rs",
     supportEmail: realAddress(settings?.supportEmail),
@@ -38,18 +45,25 @@ const loadStore = async (storeId: Types.ObjectId | string) => {
 
 /** Same short number the storefront and the admin show. */
 const shortNumber = (orderId: unknown) => `ORD-${String(orderId).slice(-6).toUpperCase()}`;
-const trackingLink = (shopUrl: string, orderNumber: string) => ({ label: "Track your order", url: `${shopUrl}/track-order?order=${orderNumber}` });
+const trackingLink = (shopUrl: string, orderNumber: string) => ({ label: "Track your order" as const, url: `${shopUrl}/track-order?order=${orderNumber}` });
+
+type NamedItem = { name: string; selectedOptions?: Array<{ optionLabel: string; valueLabel: string }> | null };
+
+/** Knows the names of what was bought in the language of the shopper. */
+const speakerFor = async (language: Speaker["language"], items: NamedItem[], labels: string[] = []) =>
+  speaker(language, await ownWordsIn([...items.flatMap(({ name, selectedOptions }) => [name, name.replace(/ \(free gift\)$/, ""), ...(selectedOptions ?? []).flatMap(({ optionLabel, valueLabel }) => [optionLabel, valueLabel])]), ...labels], language));
 
 const loadSender = async (order: ConfirmableOrder) => {
-  const shop = await loadStore(order.storeId);
+  const shop = await loadStore(order.storeId, order.language);
   if (!shop) return null;
-  const { shopUrl, ...sender } = shop;
+  const { shopUrl, language, ...sender } = shop;
   const orderNumber = shortNumber(order._id);
 
   return {
     ...sender,
+    speak: await speakerFor(language, order.items, [...(order.discountLines ?? []), ...(order.taxLines ?? [])].map(({ label }) => label)),
     // A guest has no account page to look at.
-    ordersLink: order.isGuest ? trackingLink(shopUrl, orderNumber) : { label: "View your orders", url: `${shopUrl}/account` },
+    ordersLink: order.isGuest ? trackingLink(shopUrl, orderNumber) : { label: "View your orders" as const, url: `${shopUrl}/account` },
     order: { ...order, orderNumber }
   };
 };
@@ -96,11 +110,12 @@ type DecidedReturn = {
 /** Tells the shopper that the shop has accepted, rejected or refunded a return. Other steps send nothing. */
 export const sendReturnDecision = async (request: DecidedReturn) => {
   if (!isEmailedReturnDecision(request.requestStatus)) return false;
-  const shop = await loadStore(request.storeId);
+  const order = request.orderId ? await OrderModel.findById(request.orderId).select("language").lean() : null;
+  const shop = await loadStore(request.storeId, order?.language);
   if (!shop) return false;
   // The tracking page shows the request and works with or without an account.
   const orderLink = request.orderId ? trackingLink(shop.shopUrl, shortNumber(request.orderId)) : null;
-  return deliver(request.customerEmail, shop.supportEmail, returnDecisionEmail({ ...shop, orderLink, request, decision: request.requestStatus }));
+  return deliver(request.customerEmail, shop.supportEmail, returnDecisionEmail({ ...shop, speak: await speakerFor(shop.language, request.items), orderLink, request, decision: request.requestStatus }));
 };
 
 /**

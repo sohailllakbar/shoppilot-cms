@@ -577,6 +577,21 @@ A few questions that lead a shopper to products, or to a routine with one produc
 | GET | `/api/finder/edit` | Store team: viewer, manager, owner | `getFinderForTeamController` / `getFinderForTeam` | None | `finder` with everything, also a hidden one, or null | access test, `verify finder` |
 | PUT | `/api/finder` | Store team: manager, owner | `saveFinderController` / `saveFinder` | Body: `title`, `questions` (1 to 8: `text`, `isMany`, `answers` with `label` and `fits`); optional `text`, `result`, `steps` (`label`, `category`; needed for a routine), `isActive` (yes/no) | `finder` | access test, `verify finder` |
 
+## P1: Second Language
+
+The owner chooses a second language in the settings (`language`, `secondLanguage`), and shoppers read the shop at `/ur/...` or `/ar/...`. What the shop itself says is in the storefront. These addresses are for the owner's own texts: names, descriptions, pages, menus. A translation belongs to the text and not to one product, so "Cotton" is written once, and a text that changes asks for a new one.
+
+**Every public address takes `_lang`** (`ur`, `ar`, `en`). The data stays as it is, and the answer brings `words` along: each of its texts that the owner has translated, with the translation. Search also finds products by words in that language, and `/api/seo/page` gives its title and description in it.
+
+An order placed in the second language keeps it in `language` (empty for the first one). Every email about the order, and the link to reset a password, follows it. The names on the order stay in the first language, for the owner.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+| --- | --- | --- | --- | --- | --- | --- |
+| GET | `/api/translations/summary` | Store team: viewer, manager, owner | `getTranslationSummaryController` / `getTranslationSummary` | None | `first`, `language` (the second one, or null), `isAiReady`, `total` and `done` (each text once), `kinds` (`kind`, `total`, `done`; the same text can be in two of them) | access test, `verify translations` |
+| GET | `/api/translations` | Store team: viewer, manager, owner | `listTranslationsController` / `listTranslations` | Query: `kind` (home / menu / products / groups / pages / questions / offers / shop); optional `show` (missing / done / all), `search`, `page`, `limit` (up to 200) | `language`, `items` (`key`, `where`, `field`, `source`, `text`, `by`: hand / file / ai), `pagination`. 400 without a second language | access test, `verify translations` |
+| PUT | `/api/translations` | Store team: manager, owner | `saveTranslationsController` / `saveTranslations` | Body: `items` (up to 200: `source`, `text`; an empty text takes the translation away); optional `by` (hand / file) | `saved` | access test, `verify translations` |
+| POST | `/api/translations/write` | Store team: manager, owner | `writeTranslationsController` / `writeMissingTranslations` | Body: optional `kind`. Needs `ANTHROPIC_API_KEY` | `written`, `left`. The assistant writes up to 40 missing texts for each call, and never changes one that is there | access test, unit tests |
+
 ## P1: Wishlist
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |

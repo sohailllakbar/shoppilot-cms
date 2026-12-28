@@ -1,4 +1,5 @@
 import mongoose, { type ClientSession, type Types } from "mongoose";
+import { getTenantContext } from "../context/tenant-context.js";
 import { CartModel } from "../models/cart.model.js";
 import { CouponModel } from "../models/coupon.model.js";
 import { OrderModel, type Order } from "../models/order.model.js";
@@ -314,6 +315,7 @@ export const writeOrder = async (bought: CheckoutItem[], totals: CheckoutTotals,
         paymentMethod: input.paymentMethod,
         paymentStatus: "unpaid",
         status: "pending",
+        language: getTenantContext()?.language ?? "",
         ...more
       }
     ],

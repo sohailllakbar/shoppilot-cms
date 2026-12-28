@@ -1,4 +1,4 @@
-import { dressCssVariables, inShopperLanguage, storeLook, type StoreDress } from "@shoppilot/shared";
+import { dressCssVariables, inShopperLanguage, storeLook, t, type StoreDress } from "@shoppilot/shared";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
@@ -7,6 +7,7 @@ import { appReadyEvent, firstAnswersId, type FirstAnswers } from "../src/lib/fir
 import { setPageLanguage } from "../src/lib/language";
 import { setDrawing, type Drawing } from "../src/lib/storefront";
 import { routes } from "../src/router";
+import type { SeoPage } from "./html";
 
 // Several shoppers, also of different stores, are served at the same moment. Each page only sees its own answers.
 const drawing = new AsyncLocalStorage<Drawing>();
@@ -28,6 +29,19 @@ export const loadPages = async (pages = routes): Promise<void> => {
 
 /** The answers with the owner's texts in the language of this page. */
 export const translateAnswers = (page: Drawing) => drawing.run(page, () => (page.words ? inShopperLanguage(page.answers) : page.answers));
+
+/** What search engines read, in the language of this page. The API sends the owner's words in it already, and the shop's own are here. */
+export const translateSeo = (seo: SeoPage, page: Drawing): SeoPage =>
+  drawing.run(page, () => {
+    const name = seo.titleStart;
+    if (!page.words || !name) return seo;
+    const usual: Record<string, string> = {
+      [`Browse products in ${name}`]: t("Browse products in {name}", { name }),
+      [`Browse ${name}`]: t("Browse {name}", { name }),
+      [`Read ${name}.`]: t("Read {title}.", { title: name })
+    };
+    return { ...seo, title: `${t(name)} | ${seo.storeName}`, description: usual[seo.description] ?? seo.description };
+  });
 
 /** The page's HTML, or null when it cannot be drawn. The shopper's browser then draws it, as it does with every next page. */
 export const drawPage = (address: string, page: Drawing): Promise<string | null> =>

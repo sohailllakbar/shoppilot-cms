@@ -1,12 +1,12 @@
-import { isRtl, knownText } from "./words";
+import { isRtl, knownText, t } from "./words";
 
 /**
  * Puts the shopper's language into an answer of the API, for the texts that the owner wrote. The answer keeps
  * its original words where the shop reads them again: a size goes back to the API with the bag, and an order is
  * read by the owner. Those are translated with t() at the place where they are shown.
  */
-const shownKeys = /^(?:name|title|subtitle|text|heading|subheading|eyebrow|label|description|question|answer|content|note|caption|message|badge|items|lines|trust|words)$|(?:Title|Text|Label|Description|Eyebrow|Message|Tagline|Note|Heading|Subtitle)$/;
-const keepsItsWords = new Set(["options", "variants", "attributes", "selectedOptions", "personalText", "sizeChart", "colors", "gift", "payTo"]);
+export const shownKeys = /^(?:name|title|subtitle|text|heading|subheading|eyebrow|label|description|excerpt|question|answer|content|note|caption|message|badge|alt|items|lines|trust|words)$|(?:Title|Text|Label|Description|Eyebrow|Message|Tagline|Note|Heading|Subtitle|Alt)$/;
+export const keepsItsWords = new Set(["options", "variants", "attributes", "selectedOptions", "personalText", "sizeChart", "colors", "gift", "payTo"]);
 
 /**
  * A text that nobody has put into the shopper's language yet is still English, on a page that is read from the
@@ -18,7 +18,11 @@ const withMarks = (text: string) =>
     ? text.split("\n").map((line) => `${/^[a-z\s]/i.test(line) ? "" : leftToRightMark}${line}${/[a-z\s]$/i.test(line) ? "" : leftToRightMark}`).join("\n")
     : text;
 
-const shown = (text: string) => {
+/** An order keeps "Silk scarf (free gift)" as the name of what came along for nothing. */
+const freeGift = " (free gift)";
+
+const shown = (text: string): string => {
+  if (text.endsWith(freeGift)) return t("{name} (free gift)", { name: shown(text.slice(0, -freeGift.length)) });
   const known = knownText(text);
   return isRtl() ? withMarks(known) : known;
 };

@@ -21,7 +21,7 @@ export const neverCopied = ["AdminSession", "PushDevice"];
 /** The shop itself: what somebody needs who opens the same shop for another client. */
 export const shopItself = [
   "AnnouncementBarSettings", "AnnouncementItem", "Banner", "Category", "Collection", "Coupon", "FAQ", "Finder", "HeroSection", "Inventory", "NavigationItem", "Offer", "Page",
-  "PageSection", "Product", "AttributeGroup", "AttributeDefinition", "Sale", "Settings", "ShippingZone", "TaxRule"
+  "PageSection", "Product", "AttributeGroup", "AttributeDefinition", "Sale", "Settings", "ShippingZone", "TaxRule", "Translation"
 ];
 /** What has happened in it, and with whom. */
 export const lifeOfShop = [

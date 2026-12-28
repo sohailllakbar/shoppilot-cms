@@ -16,6 +16,7 @@ import {
   Home,
   Image,
   Images,
+  Languages,
   LayoutDashboard,
   LayoutTemplate,
   Mail,
@@ -106,6 +107,7 @@ const storeMenu: MenuEntry[] = [
       { label: "Menu and footer", href: "/navigation", icon: Menu, words: "header links" },
       { label: "About, policies and more", href: "/pages", icon: FileText, words: "privacy terms contact" },
       { label: "Questions (FAQs)", href: "/faqs", icon: HelpCircle },
+      { label: "Second language", href: "/translations", icon: Languages, words: "translate translation urdu arabic english" },
       { label: "Upload photos", href: "/uploads", icon: Images, words: "images pictures" }
     ]
   },

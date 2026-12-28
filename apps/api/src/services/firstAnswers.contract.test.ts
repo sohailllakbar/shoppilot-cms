@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { drawPage, fillPage, loadPages, translateAnswers } from "../../../storefront/server/draw";
+import { drawPage, fillPage, loadPages, translateAnswers, translateSeo } from "../../../storefront/server/draw";
 import { firstPageAt } from "../../../storefront/src/lib/firstAnswers";
 import { loadWords, readPageLanguage } from "../../../storefront/src/lib/language";
 import { categoryDetailLoader } from "../../../storefront/src/pages/categories/detailLoader";
@@ -155,6 +155,22 @@ describe("the first page as the store's server draws it", () => {
     expect(english).toContain("Lawn suit");
     expect(english).toContain("Add to bag");
     expect(english).not.toMatch(/لان سوٹ|href="\/ur\/products"/);
+  });
+
+  it("tells search engines the name of a page in its language", async () => {
+    const seo = { found: true, storeName: "Noor", language: "en", image: "", noindex: false, product: null };
+    const say = async (path: string, title: string, titleStart: string | undefined, description: string) => {
+      const language = readPageLanguage(path, { language: "en", secondLanguage: "ur" });
+      const said = translateSeo({ ...seo, title, titleStart, description }, { origin: "https://store.test", answers: {}, language, words: await loadWords(language) });
+      // Without the invisible marks around a name inside a sentence.
+      return [said.title, said.description.replace(/[\u2066-\u2069]/g, "")];
+    };
+    expect(await say("/ur/products", "All products | Noor", "All products", "")).toEqual(["تمام پروڈکٹس | Noor", ""]);
+    // The name of a category is the owner's own, and comes translated from the API.
+    expect(await say("/ur/categories/lawn", "لان | Noor", "لان", "Browse products in لان")).toEqual(["لان | Noor", "لان کی پروڈکٹس دیکھیں"]);
+    expect(await say("/ur/pages/about", "ہم | Noor", "ہم", "Read what we do.")).toEqual(["ہم | Noor", "Read what we do."]);
+    expect(await say("/categories/lawn", "Lawn | Noor", "Lawn", "Browse products in Lawn")).toEqual(["Lawn | Noor", "Browse products in Lawn"]);
+    expect(await say("/ur/products", "All products | Noor", undefined, "")).toEqual(["All products | Noor", ""]);
   });
 
   it("lets the main photo go before the app's code, and starts the app in every other case", () => {

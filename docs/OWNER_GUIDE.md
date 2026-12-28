@@ -347,6 +347,26 @@ Your shop has an address from the first day. With a name of your own, such as **
 
 Old links lead to the new address, so you do not have to change anything on Facebook or WhatsApp. And please pay for the name each year: when it ends, your shop goes back to its old address.
 
+## Your shop in Urdu or Arabic
+
+Your shop can speak two languages. People choose with a small button at the top, and in Urdu and Arabic the whole page turns around.
+
+1. Open **Settings → Languages** and choose the second language. From then on the buttons, the checkout and the emails about an order are there in both. The WhatsApp message on an order is ready in the language its shopper used.
+2. Your own texts, such as the names of your products, are still in the first language. Open **Your website → Second language**. It lists every text that is waiting, sorted by place.
+3. Write them there, one under the other, and press **Save**. Start with the home page and the products you sell most. What is not written yet is shown in the first language, so nothing is ever empty.
+
+Two quicker ways:
+
+- **Get a file for a translator**: a list for Excel. Somebody fills the last column, and you give it back with **Bring the file back**.
+- **Let the assistant write**: it writes everything that is missing, and never touches what you wrote. It costs a little money for each text, and only works when the person who runs ShopPilot has switched it on. Read its words before you tell people about them.
+
+Good to know:
+
+- You changed a text in the first language? Then it stands in the list again, because the old words may not fit any more.
+- People find your products with Urdu and Arabic words too.
+- Orders reach you in the first language, whatever the shopper read. Names, addresses and reviews stay as people wrote them.
+- Ask somebody who grew up with the language to read your shop once, also the ready-made words.
+
 ## Holidays
 
 Open **Settings → Store settings**, **Open or closed**.

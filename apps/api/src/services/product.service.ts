@@ -9,6 +9,7 @@ import { getLiveCollectionFilter } from "./collection.service.js";
 import { assertProductLimitNotReached } from "./plan-limit.service.js";
 import { findProductsInOrder } from "./productOrder.service.js";
 import { applySales, takeOffSale } from "./sale.service.js";
+import { findSourcesOfWords } from "./ownWords.service.js";
 import type {
   CreateProductInput,
   ListProductsQuery,
@@ -50,7 +51,7 @@ const searchedFields = [
 
 const readProductSearch = async (text: string): Promise<ProductSearch> => {
   const patterns = searchPatterns(text);
-  const categories = await CategoryModel.find().select("name slug").lean();
+  const [categories, sources] = await Promise.all([CategoryModel.find().select("name slug").lean(), findSourcesOfWords(text)]);
   // The office searches for a part of a product code, which is not always the start of a word.
   const bySku: QueryFilter<Product> = { sku: new RegExp(escapeRegex(text), "i") };
 
@@ -59,12 +60,15 @@ const readProductSearch = async (text: string): Promise<ProductSearch> => {
     patterns,
     categories: new Map(categories.map(({ _id, name, slug }) => [String(_id), { _id, name, slug }])),
     filters: patterns.length
-      ? patterns.map((pattern) => {
+      ? patterns.map((pattern, index) => {
           const word = new RegExp(pattern, "iu");
-          const inCategories = categories.filter((category) => word.test(`${category.name} ${category.slug}`)).map((category) => category._id);
+          // What a shopper typed in the second language stands in the translations, and those lead to the owner's own words.
+          const known = sources[index] ?? [];
+          const inCategories = categories.filter((category) => word.test(`${category.name} ${category.slug}`) || known.includes(category.name)).map((category) => category._id);
           return {
             $or: [
               ...searchedFields.map((field) => ({ [field]: { $regex: pattern, $options: "i" } })),
+              ...(known.length ? searchedFields.map((field) => ({ [field]: { $in: known } })) : []),
               bySku,
               ...(inCategories.length ? [{ category: { $in: inCategories } }] : [])
             ]

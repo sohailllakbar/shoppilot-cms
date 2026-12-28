@@ -37,6 +37,7 @@ import { ShippingZoneModel } from "../models/shippingZone.model.js";
 import { StockRequestModel } from "../models/stockRequest.model.js";
 import { TaxCalculationLogModel } from "../models/taxCalculationLog.model.js";
 import { TaxRuleModel } from "../models/taxRule.model.js";
+import { TranslationModel } from "../models/translation.model.js";
 import { UserModel } from "../models/user.model.js";
 import { WishlistModel } from "../models/wishlist.model.js";
 
@@ -92,6 +93,7 @@ export const tenantScopedModels: Model<any>[] = [
   StockRequestModel,
   TaxCalculationLogModel,
   TaxRuleModel,
+  TranslationModel,
   UserModel,
   WishlistModel
 ];

@@ -1,6 +1,7 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
 import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
 import { dayMessageKinds } from "../utils/day-messages.js";
+import { shopLanguageCodes } from "../utils/shop-language.js";
 
 export const orderStatuses = [
   "pending",
@@ -287,6 +288,8 @@ const orderSchema = new Schema(
       required: true,
       index: true
     },
+    /** The second language of the shop, when the shopper used it. Emails about the order are in it too. */
+    language: { type: String, enum: ["", ...shopLanguageCodes], default: "" },
     /** Who in the shop wrote it down. */
     takenBy: {
       type: new Schema({ user: { type: Schema.Types.ObjectId, ref: "User", required: true }, name: { type: String, default: "" } }, { _id: false }),

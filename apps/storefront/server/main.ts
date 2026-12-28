@@ -6,7 +6,7 @@ import { splitLanguage, type LanguageSettings, type Words } from "@shoppilot/sha
 import { closedBarCookie, closedBarValue, firstPageAt } from "../src/lib/firstAnswers";
 import { inLanguage, languageLinks, loadWords, readPageLanguage, type PageLanguage } from "../src/lib/language";
 import { resolveStoreSlugFromHost, shopOfPage, storeSlugHeaderName } from "../src/lib/store-slug";
-import { drawPage, fillPage, loadPages, translateAnswers } from "./draw";
+import { drawPage, fillPage, loadPages, translateAnswers, translateSeo } from "./draw";
 import { withQuery } from "../src/lib/shortAddress";
 import type { Drawing } from "../src/lib/storefront";
 import { describePage, pageInLanguage, noShopPage, sitemapXml, type SeoPage } from "./html";
@@ -300,7 +300,7 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
     res.writeHead(seo.page.movedForGood ? 301 : 302, { Location: `${language.prefix}${withQuery(seo.page.movedTo, query)}`, "Cache-Control": seo.page.movedForGood ? "public, max-age=3600" : cacheControl });
     return res.end();
   }
-  return send(req, res, seo.page.found ? 200 : 404, contentTypes[".html"]!, describePage(page, seo.page, site.origin, path, new URLSearchParams(query).get("variant"), languageLinks(site.origin, shown, language)), cacheControl);
+  return send(req, res, seo.page.found ? 200 : 404, contentTypes[".html"]!, describePage(page, translateSeo(seo.page, drawing), site.origin, path, new URLSearchParams(query).get("variant"), languageLinks(site.origin, shown, language)), cacheControl);
 };
 
 const server = createServer((req, res) => {

@@ -10,6 +10,8 @@ export type SeoPage = {
   storeName: string;
   language: string;
   title: string;
+  /** The title without the name of the shop. Not there when the API is an older version. */
+  titleStart?: string;
   description: string;
   image: string;
   noindex: boolean;

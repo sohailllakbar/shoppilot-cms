@@ -2,6 +2,7 @@ import { whatsappLink } from "@shoppilot/shared";
 import { useState } from "react";
 import { Input } from "../../components/simpleForm";
 import { apiFetch } from "../../lib/api";
+import { writingTo } from "../../lib/shopperWords";
 import { storefrontUrl } from "../../lib/storefront";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
 import { orderNumber, toCollect } from "../steps";
@@ -20,7 +21,8 @@ export function AskInAdvance({ order }: { order: Order }) {
 
   const asked = Number(amount) || 0;
   const isPart = asked > 0 && asked < toCollect(order);
-  const text = isPart ? advanceMessage(order, { storeName: store.storeName || "our store", orderNumber: orderNumber(order), formatMoney, bankDetails: store.bankTransferDetails, link: storefrontUrl(`/track-order?order=${orderNumber(order)}`) }, asked) : "";
+  const { language, prefix } = writingTo(store, order.language);
+  const text = isPart ? advanceMessage(order, { storeName: store.storeName || "our store", orderNumber: orderNumber(order), formatMoney, language, bankDetails: store.bankTransferDetails, link: storefrontUrl(`${prefix}/track-order?order=${orderNumber(order)}`) }, asked) : "";
   const link = text ? whatsappLink(order.customerPhone, { currency: store.currency, text }) : "";
 
   // The page of the order shows the same sum. The message works without it, so a failure stays quiet.

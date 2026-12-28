@@ -7,6 +7,7 @@ import { errorMiddleware } from "./middleware/error.middleware.js";
 import { createPublicCache } from "./middleware/public-cache.middleware.js";
 import { readTrustProxy, securityHeaders } from "./middleware/security.middleware.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
+import { shopperLanguage } from "./middleware/shopper-language.middleware.js";
 import { tenantContextMiddleware } from "./middleware/tenant-context.middleware.js";
 import { analyticsRoutes } from "./routes/analytics.routes.js";
 import { announcementBarRoutes } from "./routes/announcementBar.routes.js";
@@ -52,6 +53,7 @@ import { teamRoutes } from "./routes/team.routes.js";
 import { ownAddressRoutes } from "./routes/ownAddress.routes.js";
 import { shopFilesRoutes } from "./routes/shopFiles.routes.js";
 import { taxRoutes } from "./routes/tax.routes.js";
+import { translationRoutes } from "./routes/translation.routes.js";
 import { uploadRouter } from "./routes/upload.routes.js";
 import { wishlistRoutes } from "./routes/wishlist.routes.js";
 
@@ -92,6 +94,7 @@ export const createApp = () => {
   if (env.nodeEnv !== "test") app.use(createPublicCache());
   app.use(express.json({ limit: "1mb" }));
   app.use(tenantContextMiddleware);
+  app.use(shopperLanguage);
 
   app.use("/api/analytics", analyticsRoutes);
   app.use("/api/cms/announcement-bar", announcementBarRoutes);
@@ -136,6 +139,7 @@ export const createApp = () => {
   app.use("/api/stores", storeRoutes);
   app.use("/api/team", teamRoutes);
   app.use("/api/tax", taxRoutes);
+  app.use("/api/translations", translationRoutes);
   app.use("/api/uploads", uploadRouter);
   app.use("/api/wishlist", wishlistRoutes);
   app.use("/health", healthRouter);

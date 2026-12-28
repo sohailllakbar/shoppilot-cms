@@ -49,6 +49,7 @@ Each app has a file `.env.example` that explains every setting. Type the names a
 
 - The settings of the admin and the store are built in. After a change, **build again**.
 - With many shops, write `https://{slug}.example.com` in `STOREFRONT_URL` and `NEXT_PUBLIC_STOREFRONT_URL`, exactly with `{slug}`. Then every email and every "See your store" button leads to the right shop. In `CORS_ORIGIN`, `https://*.example.com` stands for all of them.
+- `ANTHROPIC_API_KEY` is not needed. With it, owners can let an assistant write product texts and the second language of their shop. Every use costs you money, so set a limit in the account it belongs to.
 - Never use the `JWT_SECRET` of your own computer. Whoever knows it can sign in as anybody.
 - Sounds for new orders on the phone need nothing else, only `https` for the admin. Changing `JWT_SECRET` signs everybody out, and their phones ask for the news again when they open the admin. The codes from code apps stop working too: everybody with a second step signs in once with a spare code, and sets it up again.
 

@@ -360,6 +360,10 @@ POST   /api/team                                                  owner
 PATCH  /api/team/:id                                              owner
 POST   /api/team/:id/new-password                                 owner
 DELETE /api/team/:id/second-step                                  owner
+PUT    /api/translations                                          manager owner
+GET    /api/translations                                          viewer manager owner
+GET    /api/translations/summary                                  viewer manager owner
+POST   /api/translations/write                                    manager owner
 POST   /api/uploads/copy                                          manager owner
 POST   /api/uploads/image                                         manager owner
 DELETE /api/wishlist                                              customer viewer staff manager owner platform

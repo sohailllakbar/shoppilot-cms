@@ -218,7 +218,7 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
       </MoreSettings>
 
       <Part id="languages">
-        <FormSection title="Languages of your store" text="The buttons, the checkout and every message to shoppers are ready in each of these.">
+        <FormSection title="Languages of your store" text="The buttons, the checkout, the emails and the ready WhatsApp messages are there in each of these.">
           <div className="grid gap-5 sm:grid-cols-2">
             <Select
               label="Your first language"
@@ -229,6 +229,7 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
             />
             <Select label="A second language" hint="Shoppers change it at the top of your store." value={form.secondLanguage} onChange={(secondLanguage) => change({ secondLanguage })} options={[["", "No second language"], ...languageOptions.filter(([code]) => code !== readLanguage(form.language))]} />
           </div>
+          {saved.secondLanguage ? <p className="text-sm leading-6 text-zinc-400">Your own words, such as names and descriptions: <Link href="/translations" className={textLink}>write them in your second language</Link>.</p> : null}
         </FormSection>
       </Part>
 

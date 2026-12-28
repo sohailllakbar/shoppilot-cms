@@ -103,7 +103,7 @@ function MessageDetail() {
               ) : null}
 
               <section aria-label="Answer" className="space-y-4">
-                <ContactButtons verb="Answer" name={message.name} phone={message.phone} email={message.email} text={`You wrote to us about “${message.subject}”. `} subject={`Re: ${message.subject}`} />
+                <ContactButtons verb="Answer" name={message.name} phone={message.phone} email={message.email} about={(say) => say("You wrote to us about “{subject}”.", { subject: message.subject })} subject={`Re: ${message.subject}`} />
                 {mayAnswer ? (
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
                     {isAnswered(message) ? (
