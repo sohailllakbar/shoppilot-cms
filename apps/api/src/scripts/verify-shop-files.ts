@@ -32,7 +32,7 @@ const run = async () => {
   try {
     await tenantContextStorage.run({ storeId: store.id, role: null, userId: null, isPlatformAdmin: false }, async () => {
       const tiers: StaffTier[] = ["owner", "manager", "staff", "viewer"];
-      const team = await UserModel.create(tiers.map((staffTier) => ({ name: staffTier, email: `verify-files-${staffTier}-${stamp}@example.invalid`, password: `Files-${stamp}`, role: "store_admin", staffTier, storeId: store._id })));
+      const team = await UserModel.create(tiers.map((staffTier) => ({ name: staffTier, email: `verify-files-${staffTier}-${stamp}@example.invalid`, password: `Files-${stamp}`, role: "store_admin" as const, staffTier, storeId: store._id })));
       const ask = async (path: string, who = 0) => {
         const response = await fetch(`${API_BASE_URL}/api/files/${path}`, { headers: { Authorization: `Bearer ${signAuthToken({ userId: team[who]!.id, role: "store_admin", storeId: store.id })}` } });
         return { status: response.status, data: ((await response.json()) as { data?: Data }).data ?? ({} as Data) };
