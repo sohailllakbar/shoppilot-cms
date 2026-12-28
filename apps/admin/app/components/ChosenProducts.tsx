@@ -21,7 +21,7 @@ export function ChosenProducts({ label, value, onChange, max = 100, isOrdered = 
           {value.map((product, index) => (
             <li key={product._id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-zinc-800 p-2 pr-3">
               <ProductPhoto product={product} />
-              <span className="min-w-0 flex-1 basis-40 break-words text-sm font-semibold text-white">{product.name}{product.isActive ? null : <span className="block font-normal text-amber-300">Hidden in your store</span>}</span>
+              <span className="min-w-0 flex-1 basis-40 break-words text-sm font-semibold text-strong">{product.name}{product.isActive ? null : <span className="block font-normal text-amber-300">Hidden in your store</span>}</span>
               <span className="ml-auto flex items-center gap-2">
                 {isOrdered && value.length > 1 ? (
                   <span className="flex">

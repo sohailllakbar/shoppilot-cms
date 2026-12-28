@@ -50,7 +50,7 @@ export default function ShopTheLookPage() {
                       <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-500 text-sm font-bold text-zinc-950">{index + 1}</span>
                       <ProductPhoto product={product} />
                       <span className="min-w-0 flex-1">
-                        <span className="line-clamp-2 break-words text-sm font-semibold text-white">{product.name}</span>
+                        <span className="line-clamp-2 break-words text-sm font-semibold text-strong">{product.name}</span>
                         {product.isActive === false ? <span className="text-sm text-amber-300">Hidden in your store, so shoppers do not see it here</span> : null}
                       </span>
                       <RowButton danger onClick={() => change(({ products, points }) => ({ products: products.filter(({ _id }) => _id !== product._id), points: points.filter((point) => point.product !== product._id) }))}>Remove</RowButton>
@@ -124,7 +124,7 @@ function LookPhoto({ look, onMeasure, onMove }: { look: Look; onMeasure: (ratio:
             style={{ left: `${point.x}%`, top: `${point.y}%` }}
             className="absolute grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-full outline-none active:cursor-grabbing focus-visible:ring-4 focus-visible:ring-emerald-400"
           >
-            <span className="grid h-8 w-8 place-items-center rounded-full border-2 border-white bg-emerald-500 text-sm font-bold text-zinc-950 shadow-[0_2px_8px_rgba(0,0,0,0.5)]">{index + 1}</span>
+            <span className="grid h-8 w-8 place-items-center rounded-full own-colours border-2 border-white bg-emerald-500 text-sm font-bold text-zinc-950 shadow-[0_2px_8px_rgba(0,0,0,0.5)]">{index + 1}</span>
           </button>
         ) : null;
       })}

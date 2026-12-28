@@ -95,7 +95,7 @@ export function MyStyles({ config, onApply }: { config: TextOverImageConfig; onA
           </button>
         </div>
       ) : null}
-      <p className="text-[10px] leading-4 text-zinc-600">Saved in this browser. Holds the design only, never your words or photos.</p>
+      <p className="text-[10px] leading-4 text-zinc-500">Saved in this browser. Holds the design only, never your words or photos.</p>
     </div>
   );
 }

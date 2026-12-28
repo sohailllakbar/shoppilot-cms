@@ -60,7 +60,7 @@ function Questions() {
               {open === faq._id ? <QuestionForm faq={faq} onDone={done} onCancel={close} /> : (
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-2 md:flex-nowrap">
                   <button type="button" onClick={() => setOpen(faq._id)} className="group min-w-0 flex-1 basis-72 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
-                    <span className="block break-words font-semibold leading-6 text-white underline-offset-4 group-hover:underline">{faq.question}</span>
+                    <span className="block break-words font-semibold leading-6 text-strong underline-offset-4 group-hover:underline">{faq.question}</span>
                     <span className="line-clamp-2 break-words text-sm leading-6 text-zinc-400">{faq.answer}</span>
                     <span className="block text-sm leading-6 text-zinc-500">{topicName(faq.category)}</span>
                   </button>
@@ -80,7 +80,7 @@ function Questions() {
           <h2 className="text-sm font-semibold text-zinc-300">Shoppers also ask</h2>
           <div className="mt-3 flex flex-wrap gap-2">
             {missing.map(([question, category]) => (
-              <button key={question} type="button" onClick={() => { setOpen({ question, category }); window.scrollTo({ top: 0 }); }} className="min-h-11 rounded-full border border-zinc-700 px-4 text-left text-sm text-zinc-300 transition hover:border-emerald-500 hover:text-white">{question}</button>
+              <button key={question} type="button" onClick={() => { setOpen({ question, category }); window.scrollTo({ top: 0 }); }} className="min-h-11 rounded-full border border-zinc-700 px-4 text-left text-sm text-zinc-300 transition hover:border-emerald-500 hover:text-strong">{question}</button>
             ))}
           </div>
         </section>

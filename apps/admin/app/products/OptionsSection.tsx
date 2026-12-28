@@ -8,8 +8,8 @@ import { RowButton, Toggle } from "../components/simpleForm";
 import { countCombinations, isColorOption, isSizeOption, maxVariants, namedOption, newOption, photoOptionOf, splitList, syncVariants, withChoices, type ProductForm } from "./productData";
 import type { ProductOption, ProductVariant } from "./types";
 
-export const inputClass = "h-12 w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm";
-const suggestionClass = "min-h-10 rounded-full border border-zinc-700 px-3.5 text-sm text-zinc-300 transition hover:border-emerald-500 hover:text-white";
+export const inputClass = "h-12 w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm";
+const suggestionClass = "min-h-10 rounded-full border border-zinc-700 px-3.5 text-sm text-zinc-300 transition hover:border-emerald-500 hover:text-strong";
 
 const totalOf = (variants: ProductVariant[]) => variants.reduce((sum, variant) => sum + (variant.enabled ? variant.stock : 0), 0);
 
@@ -125,10 +125,10 @@ function ChoicesField({ label, option, asked, showColor = false, onChange }: { l
           {option.choices.map((choice) => {
             const swatch = showColor ? choice.colorHex || cssColor(choice.label) : "";
             return (
-              <li key={choice.id} className="inline-flex max-w-full items-center rounded-full border border-emerald-500/50 bg-emerald-500/10 pl-3.5 text-sm font-semibold text-white">
+              <li key={choice.id} className="inline-flex max-w-full items-center rounded-full border border-emerald-500/50 bg-emerald-500/10 pl-3.5 text-sm font-semibold text-strong">
                 {swatch ? <span aria-hidden="true" style={{ backgroundColor: swatch }} className="mr-2 h-4 w-4 shrink-0 rounded-full border border-zinc-500" /> : null}
                 <span className="truncate">{choice.label}</span>
-                <button type="button" onClick={() => onChange(labels.filter((item) => item !== choice.label))} aria-label={`Remove ${choice.label}`} className="grid h-10 w-10 shrink-0 place-items-center text-zinc-400 hover:text-white"><X className="h-4 w-4" /></button>
+                <button type="button" onClick={() => onChange(labels.filter((item) => item !== choice.label))} aria-label={`Remove ${choice.label}`} className="grid h-10 w-10 shrink-0 place-items-center text-zinc-400 hover:text-strong"><X className="h-4 w-4" /></button>
               </li>
             );
           })}
@@ -174,7 +174,7 @@ function StockRows({ form, onChange }: { form: ProductForm; onChange: (variants:
     <div className="space-y-5">
       <div>
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <p className="text-sm text-zinc-400"><strong className="text-lg font-semibold text-white">{total}</strong> {total === 1 ? "piece" : "pieces"} in total</p>
+          <p className="text-sm text-zinc-400"><strong className="text-lg font-semibold text-strong">{total}</strong> {total === 1 ? "piece" : "pieces"} in total</p>
           <div className="flex items-center gap-2">
             <input inputMode="numeric" aria-label="The same number for all" placeholder="For all" value={all} onChange={(event) => setAll(event.target.value.replace(/\D/g, ""))} className={`${inputClass} !h-11 !w-24`} />
             <RowButton disabled={!all} onClick={() => { onChange(form.variants.map((variant) => ({ ...variant, stock: digits(all) }))); setAll(""); }}>Fill in all</RowButton>
@@ -185,9 +185,9 @@ function StockRows({ form, onChange }: { form: ProductForm; onChange: (variants:
           {form.variants.map((variant) => (
             <li key={variant.id} className="p-3 sm:px-4">
               <div className="flex items-center gap-3">
-                <span className={`min-w-0 flex-1 break-words text-sm font-semibold ${variant.enabled ? "text-white" : "text-zinc-500 line-through"}`}>{variant.title}</span>
+                <span className={`min-w-0 flex-1 break-words text-sm font-semibold ${variant.enabled ? "text-strong" : "text-zinc-500 line-through"}`}>{variant.title}</span>
                 {variant.enabled ? <input inputMode="numeric" aria-label={`Pieces of ${variant.title}`} placeholder="0" value={variant.stock || ""} onChange={(event) => update(variant.id, { stock: digits(event.target.value) })} className={`${inputClass} !h-11 !w-20 text-center`} /> : <span className="text-sm text-zinc-500">Not for sale</span>}
-                <button type="button" aria-expanded={openId === variant.id} aria-label={`More about ${variant.title}`} onClick={() => setOpenId(openId === variant.id ? "" : variant.id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-zinc-400 hover:bg-zinc-900 hover:text-white"><ChevronDown className={`h-5 w-5 transition ${openId === variant.id ? "rotate-180" : ""}`} /></button>
+                <button type="button" aria-expanded={openId === variant.id} aria-label={`More about ${variant.title}`} onClick={() => setOpenId(openId === variant.id ? "" : variant.id)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-zinc-400 hover:bg-zinc-900 hover:text-strong"><ChevronDown className={`h-5 w-5 transition ${openId === variant.id ? "rotate-180" : ""}`} /></button>
               </div>
               {openId === variant.id ? (
                 <div className="mt-3 grid gap-3 pb-2 sm:grid-cols-3">
@@ -209,7 +209,7 @@ function StockRows({ form, onChange }: { form: ProductForm; onChange: (variants:
           <ul className="mt-3 space-y-3">
             {photoOption.choices.map((choice) => (
               <li key={choice.id} className="flex items-center gap-3">
-                <span className="w-24 shrink-0 truncate text-sm text-white">{choice.label}</span>
+                <span className="w-24 shrink-0 truncate text-sm text-strong">{choice.label}</span>
                 <PhotoChoice label={`Photo for ${choice.label}`} photos={form.images} value={form.variants.find((variant) => hasValue(variant, choice.id))?.image ?? ""} onChange={(image) => onChange(form.variants.map((variant) => (hasValue(variant, choice.id) ? { ...variant, image } : variant)))} />
               </li>
             ))}

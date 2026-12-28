@@ -77,11 +77,11 @@ function PaymentRow({ payment }: { payment: PaymentTransaction }) {
     <li>
       <Link href={`/payments/${payment._id}`} className="flex items-start justify-between gap-4 p-4 transition hover:bg-zinc-900 focus-visible:bg-zinc-900 focus-visible:outline-none sm:p-5">
         <span className="min-w-0">
-          <span className="block break-words font-semibold leading-6 text-white">{payment.customerName || payment.customerEmail}</span>
+          <span className="block break-words font-semibold leading-6 text-strong">{payment.customerName || payment.customerEmail}</span>
           <span className="mt-0.5 block text-sm leading-6 text-zinc-400">{when(payment.transactionDate)} · {methodText[payment.paymentMethod] ?? "Another way"}</span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="block font-semibold leading-6 text-white">{formatMoney(payment.amount, payment.currency)}</span>
+          <span className="block font-semibold leading-6 text-strong">{formatMoney(payment.amount, payment.currency)}</span>
           <span className={`mt-0.5 block text-sm font-semibold leading-6 ${state.tone}`}>{state.text}</span>
         </span>
       </Link>

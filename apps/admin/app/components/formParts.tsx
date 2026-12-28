@@ -16,7 +16,7 @@ export function FormPage({ title, back, text, children }: { title: string; back?
 export function FormSection({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
     <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 sm:p-6">
-      <h2 className="font-admin-heading text-lg font-semibold text-white">{title}</h2>
+      <h2 className="text-lg font-semibold text-strong">{title}</h2>
       {text ? <p className="mt-1 text-sm leading-6 text-zinc-400">{text}</p> : null}
       <div className="mt-5 space-y-5">{children}</div>
     </section>
@@ -27,7 +27,7 @@ export function FormSection({ title, text, children }: { title: string; text?: s
 export function MoreSettings({ title = "More settings", hint = "You can leave these alone", children }: { title?: string; hint?: string; children: ReactNode }) {
   return (
     <details className="group @container rounded-3xl border border-zinc-800 bg-zinc-950">
-      <summary className="flex min-h-14 cursor-pointer items-center px-4 text-lg font-semibold text-white sm:px-6">{title}<span className="ml-3 text-sm font-normal text-zinc-400">{hint}</span></summary>
+      <summary className="flex min-h-14 cursor-pointer items-center px-4 text-lg font-semibold text-strong sm:px-6">{title}<span className="ml-3 text-sm font-normal text-zinc-400">{hint}</span></summary>
       <div className="grid gap-5 px-4 pb-6 sm:px-6 @lg:grid-cols-2">{children}</div>
     </details>
   );

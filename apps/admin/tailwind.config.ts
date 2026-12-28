@@ -1,10 +1,27 @@
 import type { Config } from "tailwindcss";
 import containerQueries from "@tailwindcss/container-queries";
 
+const steps = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+const colour = (name: string) => `rgb(var(--${name}) / <alpha-value>)`;
+const scale = (name: string) => Object.fromEntries(steps.map((step) => [step, colour(`${name}-${step}`)]));
+
 const config: Config = {
   content: ["./app/**/*.{ts,tsx}"],
   theme: {
+    /* The only colours of the admin. Their numbers are in app/theme.css, once for dark and once for light. */
+    colors: {
+      transparent: "transparent",
+      current: "currentColor",
+      white: "#ffffff",
+      black: "#000000",
+      strong: colour("strong"),
+      page: colour("admin-page"),
+      bar: colour("admin-bar"),
+      ...Object.fromEntries(["zinc", "emerald", "amber", "red", "sky", "violet"].map((name) => [name, scale(name)]))
+    },
     extend: {
+      borderColor: { DEFAULT: colour("zinc-800") },
+      ringColor: { DEFAULT: colour("emerald-500") },
       /**
        * The two smallest steps are bumped a pixel each.
        *
@@ -17,7 +34,8 @@ const config: Config = {
       fontSize: {
         "2xs": ["0.6875rem", { lineHeight: "1rem" }],
         xs: ["0.8125rem", { lineHeight: "1.125rem" }]
-      },}
+      }
+    }
   },
   // Builder panels (website-builder section editors) sit in a form column
   // whose *rendered* width varies with the live-preview panel next to it,

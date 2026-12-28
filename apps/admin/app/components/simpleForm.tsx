@@ -4,13 +4,13 @@ import type { ReactNode } from "react";
 
 export function RowButton({ children, onClick, disabled = false, danger = false }: { children: ReactNode; onClick: () => void; disabled?: boolean; danger?: boolean }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${danger ? "border-red-900/70 text-red-400 hover:border-red-600 hover:text-white" : "border-zinc-700 text-zinc-200 hover:border-zinc-500 hover:bg-zinc-900"}`}>
+    <button type="button" disabled={disabled} onClick={onClick} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${danger ? "border-red-900/70 text-red-400 hover:border-red-600 hover:text-strong" : "border-zinc-700 text-zinc-200 hover:border-zinc-500 hover:bg-zinc-900"}`}>
       {children}
     </button>
   );
 }
 
-const controlClass = "w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm";
+const controlClass = "w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm";
 
 type InputProps = { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string; numeric?: boolean; type?: "text" | "password" | "email"; autoComplete?: string; /** What is wrong with the answer. It takes the place of the hint. */ problem?: string; onBlur?: () => void };
 
@@ -66,7 +66,7 @@ export function DateInput({ label, value, min, onChange }: { label: string; valu
   return (
     <label className="block min-w-0">
       <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <input type="date" value={value} min={min || undefined} onChange={(event) => onChange(event.target.value)} className={`h-12 [color-scheme:dark] ${controlClass}`} />
+      <input type="date" value={value} min={min || undefined} onChange={(event) => onChange(event.target.value)} className={`h-12 ${controlClass}`} />
     </label>
   );
 }

@@ -68,7 +68,7 @@ function Customers() {
               setSort(event.target.value);
               setPage(1);
             }}
-            className="h-12 w-32 shrink-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:w-52"
+            className="h-12 w-32 shrink-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:w-52"
           >
             <option value="recent">Newest first</option>
             <option value="spent">Spent the most</option>
@@ -98,7 +98,7 @@ function CustomerRow({ customer }: { customer: Customer }) {
     <li className="flex items-center gap-3 p-4 sm:gap-5 sm:p-5">
       <span aria-hidden="true" className="hidden h-12 w-12 shrink-0 place-items-center rounded-full bg-zinc-800 text-base font-semibold text-zinc-200 sm:grid">{customer.name.charAt(0).toUpperCase()}</span>
       <div className="min-w-0 flex-1">
-        <Link href={customerAddress(customer.email)} className="break-words font-semibold leading-6 text-white underline-offset-4 hover:underline">{customer.name}</Link>
+        <Link href={customerAddress(customer.email)} className="break-words font-semibold leading-6 text-strong underline-offset-4 hover:underline">{customer.name}</Link>
         <p className={`text-sm leading-6 text-zinc-400 ${customer.phone ? "whitespace-nowrap" : "break-all"}`}>{customer.phone || customer.email}</p>
         {customer.isBlocked || customer.tags.length ? (
           <ul aria-label="Tags" className="mt-1 flex flex-wrap gap-1.5">
@@ -108,7 +108,7 @@ function CustomerRow({ customer }: { customer: Customer }) {
         ) : null}
       </div>
       <div className="max-w-[45%] shrink-0 text-right sm:max-w-none">
-        {customer.spent ? <p className="font-semibold leading-6 text-white">{formatMoney(customer.spent)}</p> : null}
+        {customer.spent ? <p className="font-semibold leading-6 text-strong">{formatMoney(customer.spent)}</p> : null}
         <p className="text-sm leading-6 text-zinc-400">{ordersText(customer)}</p>
         {last ? <p className="hidden text-sm leading-6 text-zinc-500 sm:block">{customer.lastOrderAt ? "Last order" : "Joined"}: {when(last).replace(/, \d\d:\d\d$/, "")}</p> : null}
       </div>

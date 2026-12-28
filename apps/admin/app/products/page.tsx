@@ -26,7 +26,7 @@ const nothing: Record<View, string> = {
   featured: "No product is featured yet. Tick your best ones, and choose “Make featured”.",
   reduced: "No product has a lower price now. You can make a sale for many products at once under Sales."
 };
-const moreLink = "inline-flex min-h-11 items-center font-semibold text-zinc-400 underline underline-offset-4 transition hover:text-white";
+const moreLink = "inline-flex min-h-11 items-center font-semibold text-zinc-400 underline underline-offset-4 transition hover:text-strong";
 const summaryPath = "/api/analytics/products?lowStockThreshold=5";
 
 export default function ProductsPage() {
@@ -103,7 +103,7 @@ function Products() {
         <Tabs<View> label="Which products" value={view} onChange={(next) => show({ view: next })} tabs={[["all", "All", counts?.totalProducts], ["shown", "In the store", counts?.activeProducts], ["hidden", "Hidden", counts?.inactiveProducts], ["featured", "Featured", counts?.featuredProducts], ["reduced", "Lower price"]]} />
         <div className="flex flex-col gap-3 sm:flex-row">
           <SearchBox label="Find a product" placeholder="Name, code or colour" onSearch={(next) => show({ search: next })} />
-          <select aria-label="Category" value={category} onChange={(event) => show({ category: event.target.value })} className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:w-64">
+          <select aria-label="Category" value={category} onChange={(event) => show({ category: event.target.value })} className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:w-64">
             <option value="">All categories</option>
             {categories.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
           </select>

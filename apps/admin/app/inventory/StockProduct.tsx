@@ -9,7 +9,7 @@ import type { ShelfProduct, Show, StockChanges } from "./types";
 type StockProductProps = { product: ShelfProduct; show: Show; lowFrom: number; mayChange: boolean; onSaved: (variantId: string, stock: number, waiting: number) => void; onProblem: () => void };
 
 const shownAtOnce = 6;
-const smallLink = "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-zinc-400 transition hover:text-white";
+const smallLink = "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-zinc-400 transition hover:text-strong";
 
 export function StockProduct({ product, show, lowFrom, mayChange, onSaved, onProblem }: StockProductProps) {
   const [isWhole, setIsWhole] = useState(false);
@@ -24,7 +24,7 @@ export function StockProduct({ product, show, lowFrom, mayChange, onSaved, onPro
       <div className="flex min-w-0 gap-3">
         <SmallPhoto src={product.image} className="h-20 w-16 rounded-xl" />
         <div className="min-w-0">
-          <Link href={`/products/${product._id}`} className="line-clamp-2 break-words font-semibold leading-6 text-white underline-offset-4 hover:underline">{product.name}</Link>
+          <Link href={`/products/${product._id}`} className="flex min-h-11 items-center font-semibold leading-6 text-strong underline-offset-4 hover:underline"><span className="line-clamp-2 break-words">{product.name}</span></Link>
           <p className="text-sm leading-6 text-zinc-400">{product.lines.length > 1 ? `${total} pieces in ${product.lines.length} kinds` : product.sku}</p>
           {product.isActive ? null : <p className="text-sm leading-6 text-amber-300">Hidden in the store</p>}
           <button type="button" aria-expanded={hasChanges} onClick={() => setHasChanges((open) => !open)} className={smallLink}>Who changed it <ChevronDown aria-hidden="true" className={`h-4 w-4 transition ${hasChanges ? "rotate-180" : ""}`} /></button>
@@ -51,13 +51,13 @@ function Changes({ productId }: { productId: string }) {
         <ul className="space-y-1.5">
           {data.changes.map((change) => (
             <li key={change._id} className="flex flex-wrap justify-between gap-x-4 text-zinc-300">
-              <span>{change.label ? `${change.label}: ` : ""}<strong className="font-semibold text-white">{change.before} → {change.after}</strong></span>
+              <span>{change.label ? `${change.label}: ` : ""}<strong className="font-semibold text-strong">{change.before} → {change.after}</strong></span>
               <span className="text-zinc-400">{change.who ? `${change.who}, ` : ""}{moment.format(new Date(change.at))}</span>
             </li>
           ))}
         </ul>
       ) : <p className="text-zinc-400">Nobody has changed a number here yet.</p>}
-      <p className="mt-2 text-zinc-500">Orders also take pieces away. You find them under Orders.{data?.recordId ? <> <Link href={`/inventory/${data.recordId}`} className="font-semibold text-zinc-300 underline underline-offset-4 hover:text-white">Supplier and shelf place</Link></> : null}</p>
+      <p className="mt-2 text-zinc-500">Orders also take pieces away. You find them under Orders.{data?.recordId ? <> <Link href={`/inventory/${data.recordId}`} className="font-semibold text-zinc-300 underline underline-offset-4 hover:text-strong">Supplier and shelf place</Link></> : null}</p>
     </div>
   );
 }

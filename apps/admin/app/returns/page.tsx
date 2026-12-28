@@ -74,7 +74,7 @@ function ReturnRow({ request }: { request: ReturnRequest }) {
     <li>
       <Link href={`/returns/${request._id}`} className="block p-4 transition hover:bg-zinc-900 focus-visible:bg-zinc-900 focus-visible:outline-none sm:p-5">
         <span className="flex flex-wrap items-baseline justify-between gap-x-4">
-          <span className="break-words font-semibold leading-6 text-white">{request.customerName}</span>
+          <span className="break-words font-semibold leading-6 text-strong">{request.customerName}</span>
           <span className={`text-sm font-semibold leading-6 ${state.tone}`}>{state.text}</span>
         </span>
         <span className="mt-0.5 line-clamp-2 break-words text-sm leading-6 text-zinc-300">{wishText(request.requestType)}: {request.items.map((item) => (item.quantity > 1 ? `${item.quantity} × ${item.name}` : item.name)).join(", ")}</span>

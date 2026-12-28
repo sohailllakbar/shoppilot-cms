@@ -1,12 +1,13 @@
 "use client";
 
 import { ImageIcon, Images, PanelLeft, Type } from "lucide-react";
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { PageHead } from "../../../../../components/listParts";
+import { storefrontUrl } from "../../../../../lib/storefront";
 import { AdminLayout } from "../../../../../components/AdminLayout";
 import { ask } from "../../../../../components/AskWindow";
 import { AuthGuard } from "../../../../../components/AuthGuard";
-import { apiFetch } from "../../../../../lib/api";
+import { apiFetch, getApiErrorMessage } from "../../../../../lib/api";
 import { toStoreDay } from "../../../../../lib/storeDay";
 import { leaveQuestion } from "../../../../../lib/useLeaveWarning";
 import { BuilderLoadError, BuilderLoading } from "../../../../hero-kit/BuilderChrome";
@@ -52,7 +53,7 @@ export default function HeroPage() {
       setHero(stored);
       setLayout(layoutOf(stored));
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Your hero could not load.");
+      setError(getApiErrorMessage(loadError, "Your hero could not load."));
     }
   }, []);
 
@@ -76,11 +77,7 @@ export default function HeroPage() {
     <AuthGuard>
       <AdminLayout>
         <div className="mx-auto w-full max-w-[1800px] space-y-4 pb-24 lg:px-5 lg:pt-5">
-          <header>
-            <Link href="/website-builder" className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 transition hover:text-white">← Home page</Link>
-            <h1 className="font-admin-heading text-2xl font-semibold tracking-tight text-white sm:text-3xl">Hero</h1>
-            <p className="mt-1 text-base leading-7 text-zinc-400">The big picture at the top of your home page.</p>
-          </header>
+          <PageHead title="Hero" back={["Home page", "/website-builder"]} store={["See your store", storefrontUrl()]}>The big picture at the top of your home page.</PageHead>
           {error ? <BuilderLoadError message={error} onRetry={() => void load()} /> : null}
           {!props && !error ? <BuilderLoading /> : null}
           {hero && props ? (

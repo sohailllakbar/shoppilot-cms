@@ -47,7 +47,7 @@ function SideGrid({ angle, onChange }: { angle: number; onChange: (angle: number
           />
         );
       })}
-      <span style={{ gridColumn: 2, gridRow: 2 }} aria-hidden="true" className="rounded bg-[repeating-linear-gradient(45deg,#27272a,#27272a_3px,#18181b_3px,#18181b_6px)]" />
+      <span style={{ gridColumn: 2, gridRow: 2 }} aria-hidden="true" className="rounded bg-[repeating-linear-gradient(45deg,rgb(var(--zinc-800)),rgb(var(--zinc-800))_3px,rgb(var(--zinc-900))_3px,rgb(var(--zinc-900))_6px)]" />
     </div>
   );
 }
@@ -188,7 +188,7 @@ export function DesignPanel() {
                         draft.overlay.preset = "custom";
                       })
                     }
-                    className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-zinc-600 px-2.5 text-[11px] font-medium text-zinc-300 transition hover:border-zinc-400 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-zinc-600 px-2.5 text-[11px] font-medium text-zinc-300 transition hover:border-zinc-400 hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
                     <Plus className="h-3 w-3" /> Add a colour
                   </button>

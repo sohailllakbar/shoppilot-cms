@@ -82,7 +82,7 @@ export default function WaitingCustomersPage() {
 
           <div role="group" aria-label="Which customers to show" className="inline-flex rounded-xl border border-zinc-800 bg-zinc-950 p-1">
             {([["waiting", "Waiting"], ["told", "Already told"]] as const).map(([value, label]) => (
-              <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)} className={`min-h-11 rounded-lg px-5 text-sm font-semibold ${status === value ? "bg-emerald-500 text-zinc-950" : "text-zinc-300 hover:text-white"}`}>{label}</button>
+              <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)} className={`min-h-11 rounded-lg px-5 text-sm font-semibold ${status === value ? "bg-emerald-500 text-zinc-950" : "text-zinc-300 hover:text-strong"}`}>{label}</button>
             ))}
           </div>
 
@@ -106,11 +106,11 @@ export default function WaitingCustomersPage() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {group.image ? <img src={group.image} alt="" className="h-16 w-14 shrink-0 rounded-lg object-cover" /> : null}
                   <div className="min-w-0 flex-1">
-                    <h2 className="break-words text-lg font-semibold text-white">{group.productId ? <Link href={`/products/${group.productId}`} className="hover:underline">{group.productName}</Link> : group.productName}</h2>
+                    <h2 className="break-words text-lg font-semibold text-strong">{group.productId ? <Link href={`/products/${group.productId}`} className="hover:underline">{group.productName}</Link> : group.productName}</h2>
                     {group.choice ? <p className="text-sm text-zinc-300">{group.choice}</p> : null}
                     <span className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-semibold ${colours}`}>{text}</span>
                   </div>
-                  <p className="shrink-0 text-right text-sm text-zinc-400"><strong className="block text-2xl font-semibold text-white">{group.people.length}</strong>{group.people.length === 1 ? "person" : "people"}</p>
+                  <p className="shrink-0 text-right text-sm text-zinc-400"><strong className="block text-2xl font-semibold text-strong">{group.people.length}</strong>{group.people.length === 1 ? "person" : "people"}</p>
                 </div>
                 <ul className="divide-y divide-zinc-800">
                   {group.people.map((person) => {
@@ -118,7 +118,7 @@ export default function WaitingCustomersPage() {
                     return (
                       <li key={person.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                         <div className="min-w-0">
-                          <p className="break-words font-semibold text-white">{person.name || "No name given"}</p>
+                          <p className="break-words font-semibold text-strong">{person.name || "No name given"}</p>
                           <p className="text-sm text-zinc-400">
                             <a href={`tel:${person.phone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-8 items-center text-zinc-200 underline underline-offset-4">{person.phone}</a>
                             {person.toldAt ? `, told on ${day.format(new Date(person.toldAt))}` : `, asked on ${day.format(new Date(person.askedAt))}`}

@@ -48,7 +48,7 @@ export function FocalPicker({ image, value, onChange }: { image: HeroImage | nul
       <img src={image.url} alt="" draggable={false} className="block max-h-44 w-full select-none object-contain" />
       <span className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_right,transparent_33%,rgba(255,255,255,0.25)_33.5%,transparent_34%,transparent_66%,rgba(255,255,255,0.25)_66.5%,transparent_67%),linear-gradient(to_bottom,transparent_33%,rgba(255,255,255,0.25)_33.5%,transparent_34%,transparent_66%,rgba(255,255,255,0.25)_66.5%,transparent_67%)]" />
       <span
-        className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-emerald-500/60 shadow-[0_0_0_2px_rgba(0,0,0,0.5)]"
+        className="pointer-events-none absolute h-5 w-5 -translate-x-1/2 -translate-y-1/2 own-colours rounded-full border-2 border-white bg-emerald-500/60 shadow-[0_0_0_2px_rgba(0,0,0,0.5)]"
         style={{ left: `${value.x}%`, top: `${value.y}%` }}
       />
     </div>

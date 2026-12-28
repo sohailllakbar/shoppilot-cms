@@ -1,4 +1,4 @@
-import { Search, X } from "lucide-react";
+import { ExternalLink, Search, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { getApiErrorMessage } from "../lib/api";
@@ -14,16 +14,28 @@ export const ListPage = ({ children, isNarrow = false }: { children: ReactNode; 
 /** What went wrong, above everything else on the page. */
 export const Problem = ({ children }: { children: ReactNode }) => <p role="alert" className="rounded-2xl border border-red-900/60 bg-red-950/40 p-4 text-sm font-semibold leading-6 text-red-300">{children}</p>;
 
-/** The name of the page, one line about it, and the one thing people come here to do. `back` leads to the list this comes from. */
-export function PageHead({ title, children, action, back }: { title: string; children: ReactNode; action?: ReactNode; back?: readonly [label: string, href: string] }) {
+type PageHeadProps = { title: string; children: ReactNode; action?: ReactNode; back?: readonly [label: string, href: string]; store?: readonly [label: string, href: string] };
+
+/**
+ * The name of the page, one line about it, and the one thing people come here to do. `back` leads to the
+ * list this comes from, and `store` to the same thing in the store, in a new tab.
+ */
+export function PageHead({ title, children, action, back, store }: PageHeadProps) {
   return (
-    <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="min-w-0">
-        {back ? <Link href={back[1]} className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 transition hover:text-white">← {back[0]}</Link> : null}
-        <h1 className="font-admin-heading break-words text-3xl font-semibold tracking-tight text-white sm:text-4xl">{title}</h1>
-        <div className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">{children}</div>
+    <header>
+      {back || store ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          {back ? <Link href={back[1]} className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 transition hover:text-strong">← {back[0]}</Link> : <span />}
+          {store ? <a href={store[1]} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-emerald-400 underline-offset-4 hover:underline">{store[0]} <ExternalLink aria-hidden="true" className="h-4 w-4" /></a> : null}
+        </div>
+      ) : null}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="break-words text-3xl font-semibold tracking-tight text-strong sm:text-4xl">{title}</h1>
+          <div className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">{children}</div>
+        </div>
+        {action ? <div className="shrink-0 [&>*]:w-full sm:[&>*]:w-auto">{action}</div> : null}
       </div>
-      {action ? <div className="shrink-0 [&>*]:w-full sm:[&>*]:w-auto">{action}</div> : null}
     </header>
   );
 }
@@ -32,7 +44,7 @@ export function Tabs<Value extends string>({ label, value, onChange, tabs }: { l
   return (
     <div role="group" aria-label={label} className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
       {tabs.map(([tab, name, count]) => (
-        <button key={tab} type="button" aria-pressed={value === tab} onClick={() => onChange(tab)} className={`min-h-11 shrink-0 rounded-xl border px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300 ${value === tab ? "border-emerald-500 bg-emerald-500 text-zinc-950" : "border-zinc-700 text-zinc-300 hover:border-zinc-500 hover:text-white"}`}>
+        <button key={tab} type="button" aria-pressed={value === tab} onClick={() => onChange(tab)} className={`min-h-11 shrink-0 rounded-xl border px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300 ${value === tab ? "border-emerald-500 bg-emerald-500 text-zinc-950" : "border-zinc-700 text-zinc-300 hover:border-zinc-500 hover:text-strong"}`}>
           {name}{count === undefined ? null : <span className={`ml-2 ${value === tab ? "" : "text-zinc-500"}`}>{count}</span>}
         </button>
       ))}
@@ -54,13 +66,13 @@ export function SearchBox({ label, placeholder, start = "", onSearch }: { label:
     <label className="relative block min-w-0 flex-1">
       <span className="sr-only">{label}</span>
       <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-500" />
-      <input type="search" value={text ?? start} placeholder={placeholder} onChange={(event) => setText(event.target.value)} className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 pl-12 pr-4 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+      <input type="search" value={text ?? start} placeholder={placeholder} onChange={(event) => setText(event.target.value)} className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 pl-12 pr-4 text-base text-strong outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
     </label>
   );
 }
 
 /** Grey rows where the list will be. */
-export const Loading = () => <div role="status" aria-label="Loading" className="space-y-3">{[0, 1, 2, 3].map((row) => <div key={row} className="h-24 animate-pulse rounded-3xl bg-zinc-900" />)}</div>;
+export const Loading = () => <div role="status" aria-label="Loading" className="space-y-3">{[0, 1, 2, 3].map((row) => <div key={row} className="h-24 animate-pulse rounded-3xl bg-zinc-800/60" />)}</div>;
 
 type ListStateProps = {
   error: unknown;
@@ -132,8 +144,8 @@ export function ChosenBar({ text, onClear, panel, children }: { text: string; on
       <div className="mx-auto w-full max-w-[1280px] space-y-3 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
         {panel}
         <div className="flex items-center gap-2">
-          <button type="button" aria-label="Choose none" onClick={onClear} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-zinc-400 transition hover:bg-zinc-800 hover:text-white"><X aria-hidden="true" className="h-5 w-5" /></button>
-          <p role="status" className="shrink-0 text-sm font-semibold text-white">{text}</p>
+          <button type="button" aria-label="Choose none" onClick={onClear} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-zinc-400 transition hover:bg-zinc-800 hover:text-strong"><X aria-hidden="true" className="h-5 w-5" /></button>
+          <p role="status" className="shrink-0 text-sm font-semibold text-strong">{text}</p>
           <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none] [&>*]:shrink-0">{children}</div>
         </div>
       </div>

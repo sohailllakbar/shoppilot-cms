@@ -135,7 +135,7 @@ export default function TeamPage() {
                     return (
                       <li key={member.id} className="p-5">
                         <div className="flex items-start justify-between gap-4">
-                          <h2 className="min-w-0 break-words text-lg font-semibold text-white">{member.name}{isMe ? <span className="font-normal text-zinc-400"> (you)</span> : null}</h2>
+                          <h2 className="min-w-0 break-words text-lg font-semibold text-strong">{member.name}{isMe ? <span className="font-normal text-zinc-400"> (you)</span> : null}</h2>
                           <p className={`shrink-0 text-sm font-semibold leading-7 ${member.isActive ? "text-emerald-300" : "text-amber-300"}`}>{member.isActive ? levelName(member.staffTier) : "Switched off"}</p>
                         </div>
                         <p className="mt-1 break-all text-sm leading-6 text-zinc-400">{member.email}</p>
@@ -168,7 +168,7 @@ export default function TeamPage() {
               </section>
 
               <section ref={formRef} aria-label="Add a helper" className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24">
-                <h2 className="text-xl font-semibold text-white">Add a helper</h2>
+                <h2 className="text-xl font-semibold text-strong">Add a helper</h2>
                 {isFull ? (
                   <p className="mt-3 text-sm leading-6 text-zinc-400">All {places?.limit} places of your plan are used. Switch off somebody who no longer helps you, or ask the person who set up your store for a bigger plan.</p>
                 ) : (

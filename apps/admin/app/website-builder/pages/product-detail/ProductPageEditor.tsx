@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { PageHead } from "../../../components/listParts";
 import { AdminLayout } from "../../../components/AdminLayout";
 import { useAdminToast } from "../../../components/AdminToast";
 import { AuthGuard } from "../../../components/AuthGuard";
@@ -118,14 +118,9 @@ export function ProductPageEditor() {
     <AuthGuard>
       <AdminLayout>
         <form onSubmit={(event) => void save(event)} className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-          <header>
-            <div className="flex flex-wrap items-center justify-between gap-x-4">
-              <Link href="/website-builder" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-zinc-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> Home page</Link>
-              <a href={storefrontUrl(product ? `/products/${product.slug}` : "/products")} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-emerald-400 underline-offset-4 hover:underline">{product ? "See it in your store" : "See your store"} <ExternalLink className="h-4 w-4" /></a>
-            </div>
-            <h1 className="font-admin-heading mt-1 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Product page</h1>
-            <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">How the page of every product looks. It is good as it is, so change only what you want.</p>
-          </header>
+          <PageHead title="Product page" back={["Home page", "/website-builder"]} store={product ? ["See it in your store", storefrontUrl(`/products/${product.slug}`)] : ["See your store", storefrontUrl("/products")]}>
+            How the page of every product looks. It is good as it is, so change only what you want.
+          </PageHead>
 
           {isLoaded ? (
             <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
@@ -280,7 +275,7 @@ function Chapter({ title, hint, startsOpen = false, children }: { title: string;
     <details open={startsOpen || undefined} className="group/chapter @container overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
       <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 p-4 transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400 sm:px-5 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
-          <span className="block text-xl font-semibold text-white">{title}</span>
+          <span className="block text-xl font-semibold text-strong">{title}</span>
           <span className="block text-sm leading-6 text-zinc-400">{hint}</span>
         </span>
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 text-zinc-400 transition group-open/chapter:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>

@@ -75,7 +75,7 @@ export function OrderRow({ order, may, isChosen, onChoose, onSaved, onSeen }: Or
           {order.items.length > 1 ? <span className="absolute -bottom-1.5 -right-1.5 rounded-full border border-zinc-950 bg-zinc-200 px-1.5 text-xs font-bold leading-5 text-zinc-950">+{order.items.length - 1}</span> : null}
         </span>
         <div className="min-w-0">
-          <Link href={`/orders/${order._id}`} className="block break-words font-semibold leading-6 text-white underline-offset-4 hover:underline">{order.customerName || order.customerEmail || "Customer"}</Link>
+          <Link href={`/orders/${order._id}`} className="flex min-h-11 items-center font-semibold leading-6 text-strong underline-offset-4 hover:underline"><span className="min-w-0 break-words">{order.customerName || order.customerEmail || "Customer"}</span></Link>
           <p className="text-sm leading-6 text-zinc-400"><span className="whitespace-nowrap">{number}</span> · <span className="whitespace-nowrap">{when(order.createdAt)}</span></p>
           <p className="line-clamp-2 break-words text-sm leading-6 text-zinc-300">{order.items.map(itemLine).join(", ")}</p>
           {order.deliveryNote ? <p className="line-clamp-1 text-sm leading-6 text-amber-200">Note: {order.deliveryNote}</p> : null}
@@ -83,7 +83,7 @@ export function OrderRow({ order, may, isChosen, onChoose, onSaved, onSeen }: Or
       </div>
 
       <div className="flex items-baseline justify-between gap-3 lg:block">
-        <p className="text-base font-semibold text-white">{formatMoney(order.totalAmount)}</p>
+        <p className="text-base font-semibold text-strong">{formatMoney(order.totalAmount)}</p>
         <p className={`text-sm leading-6 ${payment.tone}`}>{payment.text}</p>
       </div>
 

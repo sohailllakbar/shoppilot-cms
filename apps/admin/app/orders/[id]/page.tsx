@@ -111,12 +111,12 @@ function OrderDetail() {
                     <li key={`${item.product}-${index}`} className="flex gap-3 p-4 sm:p-5">
                       <SmallPhoto src={item.image} className="h-20 w-16 rounded-xl" />
                       <div className="min-w-0 flex-1">
-                        <p className="break-words font-semibold leading-6 text-white">{item.name}</p>
+                        <p className="break-words font-semibold leading-6 text-strong">{item.name}</p>
                         {item.selectedOptions?.length ? (
                           <ul aria-label="Chosen" className="mt-1.5 flex flex-wrap gap-1.5">
                             {item.selectedOptions.map((option) => (
                               <li key={option.optionId} className={`rounded-lg border px-2 py-1 text-sm ${option.optionId === personalTextId ? "border-amber-500/40 bg-amber-500/10 text-amber-100" : "border-zinc-700 bg-zinc-900 text-zinc-300"}`}>
-                                <span className="capitalize">{option.optionLabel.replace(/^(select|choose)\s+/i, "")}</span>: <strong className="break-words font-semibold text-white">{option.valueLabel}</strong>
+                                <span className="capitalize">{option.optionLabel.replace(/^(select|choose)\s+/i, "")}</span>: <strong className="break-words font-semibold text-strong">{option.valueLabel}</strong>
                               </li>
                             ))}
                           </ul>
@@ -124,7 +124,7 @@ function OrderDetail() {
                         {item.sku ? <p className="mt-1.5 break-all text-xs leading-5 text-zinc-500">{item.sku}</p> : null}
                       </div>
                       <div className="shrink-0 text-right text-sm leading-6 text-zinc-400">
-                        <p className={`text-base font-semibold ${item.quantity > 1 ? "text-amber-300" : "text-white"}`}>{item.quantity} ×</p>
+                        <p className={`text-base font-semibold ${item.quantity > 1 ? "text-amber-300" : "text-strong"}`}>{item.quantity} ×</p>
                         <p>{formatMoney(item.price)}</p>
                       </div>
                     </li>

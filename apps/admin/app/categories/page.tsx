@@ -39,7 +39,7 @@ function Categories() {
               <Link href={`/categories/${category._id}`} className="group flex min-w-0 flex-1 basis-64 items-center gap-4 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
                 <SmallPhoto src={category.coverImage || category.image} className="h-16 w-16 rounded-xl" />
                 <span className="min-w-0">
-                  <span className="block break-words font-semibold leading-6 text-white underline-offset-4 group-hover:underline">{category.name}</span>
+                  <span className="block break-words font-semibold leading-6 text-strong underline-offset-4 group-hover:underline">{category.name}</span>
                   <span className={`block text-sm leading-6 ${category.productCount ? "text-zinc-400" : "text-amber-300"}`}>{category.productCount === 1 ? "1 product" : category.productCount ? `${category.productCount} products` : "No products yet"}</span>
                   {category.hasSizeChart ? <span className="block text-sm leading-6 text-zinc-400">With a size chart</span> : null}
                 </span>

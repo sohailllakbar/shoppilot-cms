@@ -135,7 +135,7 @@ function Shop({ shop: { store, overview, admins, planUsage }, reload }: { shop: 
           {admins.map((admin) => (
             <li key={admin._id} className="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
               <div className="min-w-0 flex-1 basis-60 text-sm leading-6">
-                <p className="break-words text-base font-semibold text-white">{admin.name}</p>
+                <p className="break-words text-base font-semibold text-strong">{admin.name}</p>
                 <p className="break-all text-zinc-400">{admin.email}</p>
                 <p className="text-zinc-400">{admin.isActive ? levelName(admin.staffTier) : <span className="text-amber-300">Switched off</span>}, {admin.lastLoginAt ? `last signed in on ${day(admin.lastLoginAt)}` : "has not signed in yet"}</p>
               </div>

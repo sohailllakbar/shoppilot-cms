@@ -10,7 +10,7 @@ export function ColourPairs({ look, dress, onChoose }: { look: StoreLook; dress:
       {look.pairs.map((pair) => {
         const isChosen = isPair(dress, pair);
         return (
-          <button key={pair.name} type="button" role="radio" aria-checked={isChosen} onClick={() => onChoose({ primaryColor: pair.primary, secondaryColor: pair.secondary })} className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-3 text-left text-sm font-semibold text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${isChosen ? "border-emerald-500 bg-emerald-500/10" : "border-zinc-800 hover:border-zinc-600"}`}>
+          <button key={pair.name} type="button" role="radio" aria-checked={isChosen} onClick={() => onChoose({ primaryColor: pair.primary, secondaryColor: pair.secondary })} className={`flex min-h-14 items-center gap-3 rounded-2xl border-2 px-3 text-left text-sm font-semibold text-strong transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${isChosen ? "border-emerald-500 bg-emerald-500/10" : "border-zinc-800 hover:border-zinc-600"}`}>
             <span aria-hidden="true" className="flex shrink-0 -space-x-2">
               <span className="h-8 w-8 rounded-full border-2 border-zinc-600" style={{ background: pair.primary }} />
               <span className="h-8 w-8 rounded-full border-2 border-zinc-600" style={{ background: pair.secondary }} />

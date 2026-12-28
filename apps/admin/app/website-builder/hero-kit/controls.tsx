@@ -18,10 +18,10 @@ import type { ComponentType, ReactNode } from "react";
 /* -------------------------------------------------------------------------- */
 
 export const inputClass =
-  "h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 text-xs text-zinc-100 outline-none transition placeholder:text-zinc-600 hover:border-zinc-600 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-50";
+  "h-8 w-full rounded-md border border-zinc-700 bg-zinc-900 px-2.5 text-xs text-zinc-100 outline-none transition placeholder:text-zinc-500 hover:border-zinc-600 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-50";
 
 export const textareaClass =
-  "w-full resize-y rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-2 text-xs leading-5 text-zinc-100 outline-none transition placeholder:text-zinc-600 hover:border-zinc-600 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40";
+  "w-full resize-y rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-2 text-xs leading-5 text-zinc-100 outline-none transition placeholder:text-zinc-500 hover:border-zinc-600 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/40";
 
 export const buttonClass =
   "inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-zinc-700 bg-zinc-900 px-3 text-xs font-medium text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 disabled:cursor-not-allowed disabled:opacity-40";
@@ -83,7 +83,7 @@ export function Disclosure({ label, children, defaultOpen = false }: { label: st
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-zinc-300 transition hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
+        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-zinc-300 transition hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400"
       >
         {label}
         <ChevronDown className={`h-3.5 w-3.5 text-zinc-500 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -182,7 +182,7 @@ export function TextArea({
     <div className="relative">
       <textarea id={id} value={value} rows={rows} maxLength={maxLength} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className={textareaClass} />
       {maxLength ? (
-        <span className={`pointer-events-none absolute bottom-1.5 right-2 text-[10px] ${value.length >= maxLength ? "text-amber-400" : "text-zinc-600"}`}>
+        <span className={`pointer-events-none absolute bottom-1.5 right-2 text-[10px] ${value.length >= maxLength ? "text-amber-400" : "text-zinc-500"}`}>
           {value.length}/{maxLength}
         </span>
       ) : null}
@@ -256,7 +256,7 @@ export function Segmented<T extends string>({
             aria-checked={active}
             title={option.title ?? option.label}
             onClick={() => onChange(option.value)}
-            className={`flex h-7 items-center justify-center gap-1 rounded px-1.5 text-[11px] max-lg:px-0.5 font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${active ? "bg-zinc-700 text-white shadow-sm" : "text-zinc-400 hover:text-zinc-100"}`}
+            className={`flex h-7 items-center justify-center gap-1 rounded px-1.5 text-[11px] max-lg:px-0.5 font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${active ? "bg-zinc-700 text-strong shadow-sm" : "text-zinc-400 hover:text-zinc-100"}`}
           >
             {Icon ? <Icon className="h-3.5 w-3.5" /> : null}
             <span className="truncate max-lg:whitespace-normal max-lg:leading-tight">{option.label}</span>
@@ -407,7 +407,7 @@ export function ColorInput({ id, value, onChange, label, allowTransparent }: { i
               onChange("transparent");
             }}
             className={`hero-dot h-5 w-5 rounded-full border max-lg:h-9 max-lg:w-9 text-[9px] leading-none text-zinc-400 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${isTransparent ? "border-emerald-400 ring-1 ring-emerald-400" : "border-zinc-600 hover:border-zinc-300"}`}
-            style={{ backgroundImage: "repeating-conic-gradient(#52525b 0% 25%, #27272a 0% 50%)", backgroundSize: "8px 8px" }}
+            style={{ backgroundImage: "repeating-conic-gradient(rgb(var(--zinc-600)) 0% 25%, rgb(var(--zinc-800)) 0% 50%)", backgroundSize: "8px 8px" }}
           />
         ) : null}
       </div>

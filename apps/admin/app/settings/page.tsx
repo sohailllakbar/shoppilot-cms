@@ -113,7 +113,7 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
   return (
     <form noValidate onSubmit={(event) => void submit(event)} className="space-y-5">
       <nav aria-label="On this page" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
-        {parts.map(([id, name]) => <a key={id} href={`#${id}`} className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-zinc-800 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400">{name}</a>)}
+        {parts.map(([id, name]) => <a key={id} href={`#${id}`} className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-zinc-800 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-600 hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400">{name}</a>)}
       </nav>
 
       <Part id="identity">
@@ -185,7 +185,7 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
             }}
             options={[["", form.country ? `${form.country} (your own words)` : "Another country"], ...countries.map(({ name }): [string, string] => [name, name])]}
           />
-          <p className="text-sm leading-6 text-zinc-400">Prices look like this: <strong className="font-semibold text-white">{symbol} 1,500</strong></p>
+          <p className="text-sm leading-6 text-zinc-400">Prices look like this: <strong className="font-semibold text-strong">{symbol} 1,500</strong></p>
         </FormSection>
       </Part>
       <MoreSettings title="Another country or currency" hint="Only if yours is not in the list">

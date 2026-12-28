@@ -1,8 +1,7 @@
 "use client";
 
-import { ArrowLeft, ExternalLink } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { PageHead } from "../../../../components/listParts";
 import { AdminLayout } from "../../../../components/AdminLayout";
 import { useAdminToast } from "../../../../components/AdminToast";
 import { AuthGuard } from "../../../../components/AuthGuard";
@@ -115,14 +114,7 @@ export function ShopBlockPage<Own extends object>({ type, standardTitle, place, 
     <AuthGuard>
       <AdminLayout>
         <form onSubmit={(event) => void save(event)} className={`mx-auto w-full ${preview ? "max-w-[1440px]" : "max-w-[900px]"} space-y-6 px-4 py-6 sm:px-6 sm:py-8`}>
-          <header>
-            <div className="flex flex-wrap items-center justify-between gap-x-4">
-              <Link href="/website-builder" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-zinc-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> Home page</Link>
-              <a href={storefrontUrl()} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-emerald-400 underline-offset-4 hover:underline">See your store <ExternalLink className="h-4 w-4" /></a>
-            </div>
-            <h1 className="font-admin-heading mt-1 text-3xl font-semibold tracking-tight text-white sm:text-4xl">{kind.name}</h1>
-            <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">{kind.about}</p>
-          </header>
+          <PageHead title={kind.name} back={["Home page", "/website-builder"]} store={["See your store", storefrontUrl()]}>{kind.about}</PageHead>
 
           {isLoaded ? (
             <div className={preview ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]" : ""}>

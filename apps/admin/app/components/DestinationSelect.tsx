@@ -8,7 +8,7 @@ export function DestinationSelect({ value, onChange, groups, first }: { value: s
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-zinc-300">What it opens</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm">
+      <select value={value} onChange={(event) => onChange(event.target.value)} className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm">
         {first.map(([key, label]) => <option key={key} value={key}>{label}</option>)}
         <option value={otherAddress}>Another address, for example Instagram</option>
         {isListed ? null : <option value={value}>{value.slice(value.indexOf(":") + 1)} (not in your store)</option>}

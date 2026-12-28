@@ -148,7 +148,7 @@ function Sender({ message }: { message: ContactMessage }) {
   return (
     <Panel title="Who wrote">
       <div className="space-y-1 p-4 text-sm leading-6 text-zinc-300 sm:p-5">
-        <p className="text-base font-semibold text-white">{message.name}</p>
+        <p className="text-base font-semibold text-strong">{message.name}</p>
         <p className="break-all">{message.email}</p>
         {message.phone ? <p>{message.phone}</p> : null}
       </div>

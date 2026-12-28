@@ -103,7 +103,7 @@ export function TextOverImageBuilder(props: Props) {
     return (
       <div className="mx-auto max-w-md space-y-3 rounded-lg border border-zinc-800 bg-zinc-950 p-6 text-center">
         <AlertCircle className="mx-auto h-6 w-6 text-red-400" />
-        <p className="text-sm font-medium text-white">The hero builder couldn't load</p>
+        <p className="text-sm font-medium text-strong">The hero builder couldn't load</p>
         <p className="text-xs text-zinc-400">{error}</p>
         <button type="button" className={buttonClass} onClick={() => setAttempt((value) => value + 1)}>
           <RefreshCw className="h-3.5 w-3.5" /> Try again
@@ -346,7 +346,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
         {/* ------------------------------------------------------------ toolbar */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-800 bg-zinc-900 px-3 py-2.5">
           <div className="mr-1 min-w-0">
-            <h2 className="text-sm font-semibold text-white">Text Over Image</h2>
+            <h2 className="text-sm font-semibold text-strong">Text Over Image</h2>
             <p className="text-[11px] text-zinc-500">{seeded && server.publishedAt === initialState.publishedAt ? "Started from your current hero" : "Hero layout"}</p>
           </div>
 
@@ -374,7 +374,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
                   type="button"
                   aria-pressed={active}
                   onClick={() => setDevice(tab.value)}
-                  className={`inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${active ? "bg-zinc-700 text-white" : "text-zinc-400 hover:text-zinc-100"}`}
+                  className={`inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${active ? "bg-zinc-700 text-strong" : "text-zinc-400 hover:text-zinc-100"}`}
                 >
                   <Icon className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">{tab.label}</span>
@@ -489,7 +489,7 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
                     type="button"
                     title={preset.description}
                     onClick={() => applyPreset(preset.id)}
-                    className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-emerald-500 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                    className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-emerald-500 hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
                     {preset.name}
                   </button>

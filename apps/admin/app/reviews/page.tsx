@@ -11,7 +11,7 @@ import { FormSection } from "../components/formParts";
 import { listFrame, ListPage, ListState, PageHead, Pager, SearchBox, Tabs } from "../components/listParts";
 import { PhotosField } from "../components/PhotosField";
 import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
-import { apiFetch } from "../lib/api";
+import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { refreshData, useData } from "../lib/useData";
 import type { Review, ReviewDetailResponse, ReviewListResponse, ReviewStatus } from "./types";
 
@@ -102,7 +102,7 @@ function Reviews() {
       toast.success(done);
       await loadReviews();
     } catch (changeError) {
-      toast.error(changeError instanceof Error ? changeError.message : "Unable to change this review");
+      toast.error(getApiErrorMessage(changeError, "Unable to change this review"));
     } finally {
       setBusyId("");
     }
@@ -144,7 +144,7 @@ function Reviews() {
 
   return (
     <ListPage isNarrow>
-      <PageHead title="Reviews" action={<button type="button" aria-expanded={isAdding} onClick={() => setIsAdding(!isAdding)} className="min-h-12 rounded-xl border border-zinc-600 bg-zinc-900 px-6 text-sm font-semibold text-white transition hover:border-zinc-400">{isAdding ? "Close" : "Add a review"}</button>}>
+      <PageHead title="Reviews" action={<button type="button" aria-expanded={isAdding} onClick={() => setIsAdding(!isAdding)} className="min-h-12 rounded-xl border border-zinc-600 bg-zinc-900 px-6 text-sm font-semibold text-strong transition hover:border-zinc-400">{isAdding ? "Close" : "Add a review"}</button>}>
         What customers say about your products. You choose which ones shoppers see.
         {summary?.total ? ` ${summary.averageRating} out of 5 stars so far.` : ""}
       </PageHead>
@@ -176,7 +176,7 @@ function Reviews() {
               if (editingId === review._id) {
                 return (
                   <li key={review._id} className="p-5">
-                    <h2 className="text-lg font-semibold text-white">Edit the review of {customerOf(review)}</h2>
+                    <h2 className="text-lg font-semibold text-strong">Edit the review of {customerOf(review)}</h2>
                     <p className="mt-2 text-sm leading-6 text-zinc-400">Fix typing mistakes or take out private details, but keep what the customer meant.</p>
                     <ReviewFields review={review} onSave={(form) => save(form, review)} onCancel={() => setEditingId("")} />
                   </li>
@@ -188,7 +188,7 @@ function Reviews() {
                     <Stars rating={review.rating} />
                     <p className={`text-sm font-semibold ${status.color}`}>{status.text}{review.isFeatured && review.status === "approved" ? " and on your home page" : ""}</p>
                   </div>
-                  {review.title ? <h2 className="mt-3 break-words text-base font-semibold text-white">{review.title}</h2> : null}
+                  {review.title ? <h2 className="mt-3 break-words text-base font-semibold text-strong">{review.title}</h2> : null}
                   {review.comment ? <p className="mt-2 whitespace-pre-line break-words text-base leading-7 text-zinc-300">{review.comment}</p> : null}
                   {review.images?.length ? (
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -223,7 +223,7 @@ function Reviews() {
 function Stars({ rating }: { rating: number }) {
   return (
     <p role="img" aria-label={`${rating} out of 5 stars`} className="flex gap-0.5">
-      {[1, 2, 3, 4, 5].map((star) => <Star key={star} aria-hidden className={`h-5 w-5 ${star <= Math.round(rating) ? "fill-amber-400 text-amber-400" : "text-zinc-600"}`} />)}
+      {[1, 2, 3, 4, 5].map((star) => <Star key={star} aria-hidden className={`h-5 w-5 ${star <= Math.round(rating) ? "fill-amber-400 text-amber-400" : "text-zinc-500"}`} />)}
     </p>
   );
 }
@@ -243,7 +243,7 @@ function ReviewFields({ review, products, onSave, onCancel }: { review?: Review;
     try {
       await onSave(form);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : "Unable to save this review");
+      setError(getApiErrorMessage(saveError, "Unable to save this review"));
       setIsSaving(false);
     }
   };
@@ -256,7 +256,7 @@ function ReviewFields({ review, products, onSave, onCancel }: { review?: Review;
         <div className="flex gap-1">
           {[1, 2, 3, 4, 5].map((star) => (
             <button key={star} type="button" aria-label={`${star} ${star === 1 ? "star" : "stars"}`} aria-pressed={form.rating === star} onClick={() => update("rating", star)} className="grid h-12 w-12 place-items-center rounded-xl transition hover:bg-zinc-900">
-              <Star aria-hidden className={`h-7 w-7 ${star <= form.rating ? "fill-amber-400 text-amber-400" : "text-zinc-600"}`} />
+              <Star aria-hidden className={`h-7 w-7 ${star <= form.rating ? "fill-amber-400 text-amber-400" : "text-zinc-500"}`} />
             </button>
           ))}
         </div>

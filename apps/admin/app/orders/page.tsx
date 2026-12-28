@@ -97,7 +97,7 @@ function Orders() {
   return (
     <ListPage>
       <PageHead title="Orders" action={toPack ? <Link href="/orders/print" className={`${status === "confirmed" || status === "processing" ? "inline-flex" : "hidden sm:inline-flex"} min-h-12 items-center justify-center rounded-xl border border-zinc-700 px-5 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900`}>Print packing slips ({toPack})</Link> : undefined}>
-        {counts?.outstandingOrders ? <>You can still collect <strong className="font-semibold text-white">{formatMoney(counts.outstandingValue)}</strong> from {counts.outstandingOrders} {counts.outstandingOrders === 1 ? "order" : "orders"}.</> : "The button on each order is what comes next."}
+        {counts?.outstandingOrders ? <>You can still collect <strong className="font-semibold text-strong">{formatMoney(counts.outstandingValue)}</strong> from {counts.outstandingOrders} {counts.outstandingOrders === 1 ? "order" : "orders"}.</> : "The button on each order is what comes next."}
       </PageHead>
 
       <div className="space-y-3">
@@ -109,7 +109,7 @@ function Orders() {
         />
         <div className="flex gap-2 sm:gap-3">
           <SearchBox label="Find an order" placeholder="Name, phone, email or order number" start={search} onSearch={(next) => show({ search: next })} />
-          <select aria-label="Payment" value={payment} onChange={(event) => show({ payment: event.target.value })} className="h-12 w-32 shrink-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:w-52">
+          <select aria-label="Payment" value={payment} onChange={(event) => show({ payment: event.target.value })} className="h-12 w-32 shrink-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:w-52">
             {payments.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </div>

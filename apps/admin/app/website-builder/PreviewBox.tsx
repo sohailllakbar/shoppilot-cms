@@ -14,7 +14,7 @@ export function PreviewBox({ device, onDevice, top, children }: { device: Device
       action={
         <div role="group" aria-label="Show it on" className="flex rounded-xl border border-zinc-700 p-1">
           {devices.map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={device === value} onClick={() => onDevice(value)} className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${device === value ? "bg-emerald-500 text-zinc-950" : "text-zinc-300 hover:text-white"}`}>{label}</button>
+            <button key={value} type="button" aria-pressed={device === value} onClick={() => onDevice(value)} className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${device === value ? "bg-emerald-500 text-zinc-950" : "text-zinc-300 hover:text-strong"}`}>{label}</button>
           ))}
         </div>
       }

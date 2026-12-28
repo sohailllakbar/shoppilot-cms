@@ -49,7 +49,7 @@ function Pages() {
           {pages.map((item) => (
             <li key={item._id} className="flex items-center gap-4 p-4 sm:p-5">
               <Link href={`/pages/${item._id}`} className="group min-w-0 flex-1 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
-                <span className="block break-words font-semibold leading-6 text-white underline-offset-4 group-hover:underline">{item.title}</span>
+                <span className="block break-words font-semibold leading-6 text-strong underline-offset-4 group-hover:underline">{item.title}</span>
                 <span className="line-clamp-1 text-sm leading-6 text-zinc-400">{item.excerpt || item.content.replace(/<[^>]+>|^[#>*-]+\s/gm, "")}</span>
                 {unfinished(item.content).length ? <span className="block text-sm leading-6 text-amber-300">Some words in brackets are still to fill in</span> : null}
               </Link>

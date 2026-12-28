@@ -53,10 +53,10 @@ export function VersionHistory<TConfig>({
   return (
     <div role="dialog" aria-label="Published versions" className="absolute right-0 top-full z-30 mt-1 w-[360px] max-w-[92vw] overflow-hidden max-sm:fixed max-sm:inset-x-3 max-sm:top-20 max-sm:w-auto max-sm:max-w-none rounded-md border border-zinc-700 bg-zinc-900 shadow-xl">
       <div className="flex items-center justify-between border-b border-zinc-800 px-3 py-2">
-        <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
+        <p className="flex items-center gap-1.5 text-xs font-semibold text-strong">
           <History className="h-3.5 w-3.5 text-emerald-400" /> Published versions
         </p>
-        <button type="button" onClick={onClose} className="text-[11px] text-zinc-400 hover:text-white">
+        <button type="button" onClick={onClose} className="text-[11px] text-zinc-400 hover:text-strong">
           Close
         </button>
       </div>

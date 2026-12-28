@@ -49,11 +49,7 @@ import { exampleProduct, useDeliveryZones, useRelatedProducts, type usePreviewPr
 
 type PreviewSource = ReturnType<typeof usePreviewProduct>;
 
-/*
- * The canvas is the shopper's white page inside a dark admin. globals.css recolours <p>, headings,
- * <section>, <details> and classes such as `text-slate-500`, `bg-white` and `uppercase`. So in here:
- * only <div> and <span>, and colours written out in full.
- */
+/* The shopper's page inside the admin, so its colours are the store's and written out in full. */
 const ink = "text-[rgb(var(--grey-950))]";
 const soft = "text-[rgb(var(--grey-600))]";
 const faint = "text-[#94a3b8]";
@@ -83,7 +79,7 @@ export function PreviewProductChoice({ source }: { source: PreviewSource }) {
 
 export function ProductPagePreview({ form, settings, source, device }: { form: ProductPageForm; settings: StoreSettings | null; source: PreviewSource; device: Device }) {
   const product = source.product ?? exampleProduct;
-  return source.isLoading ? <div className="aspect-[3/4] animate-pulse rounded-3xl bg-zinc-900" /> : <PreviewCanvas key={product._id} product={product} form={form} settings={settings} device={device} />;
+  return source.isLoading ? <div className="aspect-[3/4] animate-pulse rounded-3xl bg-zinc-800/60" /> : <PreviewCanvas key={product._id} product={product} form={form} settings={settings} device={device} />;
 }
 
 /** The computer has photos and words side by side, so it is drawn wide and made smaller to fit. */
@@ -101,7 +97,7 @@ function Fitted({ width, children }: { width: number; children: ReactNode }) {
     observer.observe(node);
     return () => observer.disconnect();
   }, [width]);
-  return <div ref={ref} className="min-w-0 overflow-hidden"><div className="mx-auto" style={{ width, zoom }}>{children}</div></div>;
+  return <div ref={ref} className="own-colours min-w-0 overflow-hidden"><div className="mx-auto" style={{ width, zoom }}>{children}</div></div>;
 }
 
 function PreviewCanvas({ product, form, settings, device }: { product: Product; form: ProductPageForm; settings: StoreSettings | null; device: Device }) {
@@ -415,7 +411,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
 
       {notes.length ? (
         <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
-          <h3 className="text-sm font-semibold text-white">Good to know</h3>
+          <h3 className="text-sm font-semibold text-strong">Good to know</h3>
           <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm leading-6 text-zinc-400">
             {notes.map((note) => <li key={note}>{note}</li>)}
           </ul>

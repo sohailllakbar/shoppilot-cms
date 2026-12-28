@@ -11,7 +11,7 @@ import type { Category, Product } from "./types";
 type Change = { isActive: boolean } | { isFeatured: boolean } | { category: string } | { pricePercent: number };
 type SeveralBarProps = { chosen: Product[]; categories: Category[]; onDone: () => void; onClear: () => void };
 
-const control = "h-12 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
+const control = "h-12 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
 const go = "min-h-12 shrink-0 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50";
 
 /** What can be done with the products that are ticked. */

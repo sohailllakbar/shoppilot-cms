@@ -1,9 +1,8 @@
 "use client";
 
 import { brandPalette, isTooLightForButtons, storeLook, storeLooks, storeType, type StoreDress } from "@shoppilot/shared";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { useEffect, useState } from "react";
+import { PageHead } from "../../components/listParts";
 import { AdminLayout } from "../../components/AdminLayout";
 import { useAdminToast } from "../../components/AdminToast";
 import { AuthGuard } from "../../components/AuthGuard";
@@ -88,11 +87,9 @@ export default function LookPage() {
     <AuthGuard>
       <AdminLayout>
         <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-          <header>
-            <Link href="/website-builder" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-zinc-400 hover:text-white"><ArrowLeft className="h-4 w-4" /> Home page</Link>
-            <h1 className="font-admin-heading mt-1 text-3xl font-semibold tracking-tight text-white sm:text-4xl">Look and colours</h1>
-            <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">One tap changes the letters, colours, corners and photos of every page. Your products and words stay as they are.{kind && kind !== "other" ? ` For ${storeType(kind).name.toLowerCase()} we like ${storeLook(storeType(kind).look).name}.` : ""}</p>
-          </header>
+          <PageHead title="Look and colours" back={["Home page", "/website-builder"]}>
+            One tap changes the letters, colours, corners and photos of every page. Your products and words stay as they are.{kind && kind !== "other" ? ` For ${storeType(kind).name.toLowerCase()} we like ${storeLook(storeType(kind).look).name}.` : ""}
+          </PageHead>
 
           {isLoaded ? (
             <>

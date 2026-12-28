@@ -9,7 +9,7 @@ import { slugify } from "./productData";
 import type { ProductAttributeValue } from "./types";
 
 const ownSuggestions = ["Made in", "Warranty"];
-const suggestionClass = "min-h-10 rounded-full border border-zinc-700 px-3.5 text-sm text-zinc-300 transition hover:border-emerald-500 hover:text-white";
+const suggestionClass = "min-h-10 rounded-full border border-zinc-700 px-3.5 text-sm text-zinc-300 transition hover:border-emerald-500 hover:text-strong";
 const savedAs = { text: "text", choice: "select", choices: "multiSelect", long: "textarea", yes: "boolean" } as const;
 
 export const textOf = ({ value }: ProductAttributeValue) => (Array.isArray(value) ? value.join(", ") : value === null || value === undefined ? "" : value === true ? "Yes" : value === false ? "No" : String(value));
@@ -101,13 +101,13 @@ function Chips({ fact, value, onChange }: { fact: ProductFact; value: ProductAtt
         {shown.map((item) => {
           const isOn = given.some((other) => same(other, item));
           return (
-            <button key={item} type="button" aria-pressed={isOn} onClick={() => toggle(item)} className={`inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-left text-sm transition ${isOn ? "border-emerald-500 bg-emerald-500/15 font-semibold text-white" : "border-zinc-700 text-zinc-300 hover:border-emerald-500 hover:text-white"}`}>
+            <button key={item} type="button" aria-pressed={isOn} onClick={() => toggle(item)} className={`inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-left text-sm transition ${isOn ? "border-emerald-500 bg-emerald-500/15 font-semibold text-strong" : "border-zinc-700 text-zinc-300 hover:border-emerald-500 hover:text-strong"}`}>
               {isOn ? <Check aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-400" /> : null}
               {item}
             </button>
           );
         })}
-        {fact.kind === "yes" || text !== null ? null : <button type="button" onClick={() => setText("")} className="min-h-10 px-2 text-sm text-zinc-400 underline underline-offset-4 hover:text-white">Something else</button>}
+        {fact.kind === "yes" || text !== null ? null : <button type="button" onClick={() => setText("")} className="min-h-10 px-2 text-sm text-zinc-400 underline underline-offset-4 hover:text-strong">Something else</button>}
       </div>
       {text === null ? null : (
         <div className="mt-3 flex gap-2">

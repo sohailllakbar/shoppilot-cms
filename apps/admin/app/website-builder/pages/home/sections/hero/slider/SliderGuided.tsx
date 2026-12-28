@@ -50,7 +50,7 @@ export function SliderGuided({ onUploadBusy, onSaveDraft, onPublish, onOpenAdvan
       {step === 0 ? (
         <section className="space-y-3">
           <div>
-            <h3 className="text-sm font-semibold text-white">Add your banners</h3>
+            <h3 className="text-sm font-semibold text-strong">Add your banners</h3>
             <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">Each slide is a finished banner from Canva or Figma. Two to four slides works best. Tap a slide to add its pictures and link.</p>
           </div>
           <SlidesGroup onBusyChange={onUploadBusy} selected={selected} onSelect={onSelect} />
@@ -60,7 +60,7 @@ export function SliderGuided({ onUploadBusy, onSaveDraft, onPublish, onOpenAdvan
       {step === 1 ? (
         <section className="space-y-3">
           <div>
-            <h3 className="text-sm font-semibold text-white">Choose how it moves</h3>
+            <h3 className="text-sm font-semibold text-strong">Choose how it moves</h3>
             <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">Watch the preview — it plays your choice.</p>
           </div>
           <Segmented
@@ -76,7 +76,7 @@ export function SliderGuided({ onUploadBusy, onSaveDraft, onPublish, onOpenAdvan
       {step === 2 ? (
         <section className="space-y-3">
           <div>
-            <h3 className="text-sm font-semibold text-white">Ready when you are</h3>
+            <h3 className="text-sm font-semibold text-strong">Ready when you are</h3>
             <p className="mt-0.5 text-[11px] leading-4 text-zinc-500">Saving keeps this as a draft. Publishing puts it on your live website.</p>
           </div>
           {problems.length ? (

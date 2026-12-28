@@ -96,7 +96,7 @@ export function ExtrasSection({ type, form, onChange }: { type: StoreType; form:
         <div key={part.id} role="group" aria-label={part.name} className="space-y-5 border-b border-zinc-800 pb-6 last:border-0 last:pb-0">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <h3 className="text-base font-semibold text-white">{part.name}</h3>
+              <h3 className="text-base font-semibold text-strong">{part.name}</h3>
               <p className="mt-1 text-sm leading-6 text-zinc-400">{part.text}</p>
             </div>
             <RowButton
@@ -122,7 +122,7 @@ export function ExtrasSection({ type, form, onChange }: { type: StoreType; form:
                 setOpened((current) => [...current, part.id]);
                 if (part.start) onChange(part.start);
               }}
-              className="min-h-11 rounded-full border border-zinc-700 px-4 text-left text-sm text-zinc-300 transition hover:border-emerald-500 hover:text-white"
+              className="min-h-11 rounded-full border border-zinc-700 px-4 text-left text-sm text-zinc-300 transition hover:border-emerald-500 hover:text-strong"
             >
               + {part.name}
             </button>

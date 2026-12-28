@@ -71,7 +71,7 @@ function VideoRow({ number, video, onChange, onRemove }: { number: number; video
 
   return (
     <li className="space-y-4 p-4 sm:p-5">
-      <h3 className="font-semibold text-white">Video {number}</h3>
+      <h3 className="font-semibold text-strong">Video {number}</h3>
       <div>
         <Input label="Link of the video" placeholder="https://" value={video.url} onChange={(url) => {
           setIsPlaying(false);
@@ -88,7 +88,7 @@ function VideoRow({ number, video, onChange, onRemove }: { number: number; video
         <div className="flex items-center gap-3 rounded-2xl border border-zinc-800 p-3">
           <ProductPhoto product={video.product} />
           <span className="min-w-0 flex-1">
-            <span className="line-clamp-2 break-words text-sm font-semibold text-white">{video.product.name}</span>
+            <span className="line-clamp-2 break-words text-sm font-semibold text-strong">{video.product.name}</span>
             {video.product.isActive === false ? <span className="text-sm text-amber-300">Hidden in your store, so this video is not shown</span> : null}
           </span>
           <RowButton onClick={() => onChange({ product: null })}>Change</RowButton>

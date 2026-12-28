@@ -7,7 +7,7 @@ import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { ask } from "../components/AskWindow";
 import { AuthGuard } from "../components/AuthGuard";
-import { ListPage, Loading, PageHead, primaryButton, Problem } from "../components/listParts";
+import { listFrame, ListPage, ListState, PageHead, primaryButton, Problem } from "../components/listParts";
 import { SmallPhoto } from "../components/SmallPhoto";
 import { DateInput, Input, RowButton, Select } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
@@ -121,7 +121,6 @@ export default function SalesPage() {
     void change(sale, () => apiFetch(`/api/sales/${sale._id}`, { method: "DELETE" }), `"${sale.name}" was deleted.`);
   };
 
-  const loadProblem = sales.error ? getApiErrorMessage(sales.error, "Your sales could not be loaded. Please reload the page.") : "";
 
   return (
     <AuthGuard>
@@ -129,19 +128,19 @@ export default function SalesPage() {
         <ListPage>
           <PageHead title="Sales" action={<button type="button" onClick={() => { startNew(); showForm(); }} className={`${primaryButton} lg:hidden`}>New sale</button>}>Make many products cheaper at once. When the sale is over, the old prices come back by themselves.</PageHead>
 
-          {error || loadProblem ? <Problem>{error || loadProblem}</Problem> : null}
+          {error ? <Problem>{error}</Problem> : null}
 
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
-            <section aria-label="Your sales" className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-              {sales.isLoading ? <div className="p-4"><Loading /></div> : null}
-              {sales.data?.length === 0 ? <p className="px-5 py-14 text-center text-sm leading-6 text-zinc-400">No sales yet. Start your first one, for example 20% off for Eid.</p> : null}
-              <ul className="divide-y divide-zinc-800">
-                {sales.data?.map((sale) => <SaleRow key={sale._id} sale={sale} day={day} isBusy={busyId === sale._id} onEdit={() => startEdit(sale)} onSwitch={() => void setActive(sale, !sale.isActive)} onDelete={() => void remove(sale)} />)}
-              </ul>
+            <section aria-label="Your sales">
+              <ListState error={sales.error} problem="Your sales could not load. Please try again." onRetry={() => void sales.mutate()} isLoading={!sales.data} isEmpty={!sales.data?.length} empty="No sales yet. Start your first one, for example 20% off for Eid.">
+                <ul className={listFrame}>
+                  {sales.data?.map((sale) => <SaleRow key={sale._id} sale={sale} day={day} isBusy={busyId === sale._id} onEdit={() => startEdit(sale)} onSwitch={() => void setActive(sale, !sale.isActive)} onDelete={() => void remove(sale)} />)}
+                </ul>
+              </ListState>
             </section>
 
-            <section ref={formRef} aria-label={editing ? `Change ${editing.name}` : "New sale"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin]">
-              <h2 className="break-words text-xl font-semibold text-white">{editing ? `Change "${editing.name}"` : "New sale"}</h2>
+            <section ref={formRef} aria-label={editing ? `Change ${editing.name}` : "New sale"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
+              <h2 className="break-words text-xl font-semibold text-strong">{editing ? `Change "${editing.name}"` : "New sale"}</h2>
               <form className="mt-5 space-y-5" onSubmit={save} noValidate>
                 <div>
                   <Input label="Percent off" value={form.percent} onChange={(percent) => update({ percent })} numeric placeholder="20" />
@@ -192,8 +191,8 @@ function SaleRow({ sale, day, isBusy, onEdit, onSwitch, onDelete }: { sale: Sale
   return (
     <li className="p-5">
       <div className="flex items-start justify-between gap-4">
-        <h2 className="min-w-0 break-words text-lg font-semibold text-white">{sale.name}</h2>
-        <p className="shrink-0 text-lg font-semibold text-white">{sale.percent}% off</p>
+        <h2 className="min-w-0 break-words text-lg font-semibold text-strong">{sale.name}</h2>
+        <p className="shrink-0 text-lg font-semibold text-strong">{sale.percent}% off</p>
       </div>
       <p className="mt-2 text-sm leading-6 text-zinc-400">
         {[sale.scope === "all" ? "Everything" : sale.targetName, sale.status === "ended" || isGone ? "" : products(sale.productCount)].filter(Boolean).join(" · ")}
@@ -228,7 +227,7 @@ function Preview({ form, token, formatMoney }: { form: SaleForm; token: string |
 
   return (
     <div role="status" className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-4">
-      <p className="text-sm font-semibold leading-6 text-white">{cheaper ? `${products(cheaper)} ${cheaper === 1 ? "gets" : "get"} cheaper` : data.productCount ? "Nothing changes: all prices are lower already" : "There are no products here"}</p>
+      <p className="text-sm font-semibold leading-6 text-strong">{cheaper ? `${products(cheaper)} ${cheaper === 1 ? "gets" : "get"} cheaper` : data.productCount ? "Nothing changes: all prices are lower already" : "There are no products here"}</p>
       {data.examples.length ? (
         <ul className="mt-3 space-y-2">
           {data.examples.map((example) => (

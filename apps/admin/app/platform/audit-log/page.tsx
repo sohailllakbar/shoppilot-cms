@@ -43,7 +43,7 @@ function ActivityLog() {
             return (
               <li key={entry._id} className="flex flex-wrap justify-between gap-x-6 gap-y-1 p-4 text-sm leading-6 sm:p-5">
                 <div className="min-w-0 flex-1 basis-72">
-                  <p className="break-words text-base font-semibold text-white">{title}{entry.storeSlug ? <span className="font-normal text-zinc-400">: {entry.storeId && entry.action !== "store.deleted" ? <Link href={`/platform/stores/${entry.storeId}`} className="text-emerald-400 underline-offset-4 hover:underline">{entry.storeSlug}</Link> : entry.storeSlug}</span> : null}</p>
+                  <p className="break-words text-base font-semibold text-strong">{title}{entry.storeSlug ? <span className="font-normal text-zinc-400">: {entry.storeId && entry.action !== "store.deleted" ? <Link href={`/platform/stores/${entry.storeId}`} className="text-emerald-400 underline-offset-4 hover:underline">{entry.storeSlug}</Link> : entry.storeSlug}</span> : null}</p>
                   {details ? <p className="break-words text-zinc-400">{details}</p> : null}
                 </div>
                 <p className="text-zinc-400 sm:text-right"><span className="block break-all text-zinc-300">{entry.actorEmail}</span>{moment(entry.createdAt)}</p>

@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { ApiClientError, apiFetch } from "../lib/api";
 import {
   type AuthUser,
@@ -11,6 +11,7 @@ import {
   isAdminUser,
   setAuth,
 } from "../lib/auth";
+import { refreshData } from "../lib/useData";
 
 type MeResponse = {
   user: AuthUser;
@@ -20,11 +21,14 @@ type MeResponse = {
 let lastChecked: { token: string; user: AuthUser } | null = null;
 const knownUser = () => (lastChecked && lastChecked.token === getToken() ? lastChecked.user : null);
 
-export function AuthGuard({ children }: { children: React.ReactNode }) {
+/**
+ * Only people who may use the admin see a page. Somebody who was here before sees it at once, and the API is
+ * asked in the meantime. That is safe: the API itself refuses every request of a person it does not know.
+ */
+export function AuthGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const [user, setUser] = useState<AuthUser | null>(knownUser);
-  const [isChecking, setIsChecking] = useState(() => !knownUser());
   const [isUnreachable, setIsUnreachable] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -36,67 +40,50 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
       router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
     };
 
-    const verifySession = async () => {
+    const checkSession = async () => {
       const token = getToken();
       const storedUser = getStoredUser();
-
-      if (!token || !isAdminUser(storedUser)) {
-        signIn();
-        return;
-      }
+      if (!token || !isAdminUser(storedUser)) return signIn();
+      setUser((current) => current ?? storedUser);
 
       try {
-        const response = await apiFetch<MeResponse>("/api/auth/me", { token });
-        const verifiedUser = response.data?.user ?? null;
-        if (!isAdminUser(verifiedUser)) {
-          clearAuth();
-          router.replace("/login");
-          return;
-        }
-
-        lastChecked = { token, user: verifiedUser };
-        setAuth(token, verifiedUser);
-        setUser(verifiedUser);
+        const { data } = await apiFetch<MeResponse>("/api/auth/me", { token });
+        const person = data?.user;
+        if (!isAdminUser(person)) return signIn();
+        lastChecked = { token, user: person };
+        setAuth(token, person);
+        setUser(person);
         setIsUnreachable(false);
+        if (attempt) void refreshData("/api/");
       } catch (cause) {
         // Only the API saying no ends the session. A dropped connection must not sign anyone out.
         if (cause instanceof ApiClientError && (cause.status === 401 || cause.status === 403)) signIn();
         else setIsUnreachable(true);
-      } finally {
-        setIsChecking(false);
       }
     };
 
-    void verifySession();
+    void checkSession();
   }, [pathname, router, attempt]);
 
-  if (isChecking) {
+  if (!user) {
     return (
-      <main role="status" className="flex min-h-screen items-center justify-center bg-zinc-950">
+      <main role="status" className="flex min-h-screen items-center justify-center bg-page">
         <span className="admin-late grid h-14 w-14 animate-pulse place-items-center rounded-2xl bg-emerald-500 text-sm font-black text-zinc-950">SP</span>
         <span className="sr-only">Loading…</span>
       </main>
     );
   }
 
-  if (!user && isUnreachable) {
-    const retry = () => {
-      setIsChecking(true);
-      setAttempt((current) => current + 1);
-    };
-
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-zinc-950 px-4 text-center text-zinc-100">
-        <div role="alert" className="max-w-md">
-          <h1 className="font-admin-heading text-2xl font-semibold text-white">We could not reach the server</h1>
-          <p className="mt-3 text-base leading-7 text-zinc-400">You are still signed in. Check your internet connection, or try again in a moment.</p>
-          <button type="button" onClick={retry} className="mt-6 inline-flex h-12 items-center justify-center rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/30">Try again</button>
+  return (
+    <>
+      {isUnreachable ? (
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-red-600 px-4 py-2 text-center text-sm font-semibold leading-6 text-white lg:pl-[304px]">
+          <span>We could not reach the server. You are still signed in. Check your internet connection.</span>
+          <button type="button" onClick={() => setAttempt((current) => current + 1)} className="min-h-11 underline underline-offset-4">Try again</button>
         </div>
-      </main>
-    );
-  }
-
-  if (!user) return null;
-
-  return children;
+      ) : null}
+      {/* Somebody whose level was changed meanwhile gets the page that belongs to the new level. */}
+      <Fragment key={`${user.id} ${user.role} ${user.staffTier}`}>{children}</Fragment>
+    </>
+  );
 }

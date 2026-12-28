@@ -22,7 +22,7 @@ export function BuilderLoadError({ message, onRetry }: { message: string; onRetr
   return (
     <div className="mx-auto max-w-md space-y-3 rounded-lg border border-zinc-800 bg-zinc-950 p-6 text-center">
       <AlertCircle className="mx-auto h-6 w-6 text-red-400" />
-      <p className="text-sm font-medium text-white">The hero builder couldn't load</p>
+      <p className="text-sm font-medium text-strong">The hero builder couldn't load</p>
       <p className="text-xs text-zinc-400">{message}</p>
       <button type="button" className={buttonClass} onClick={onRetry}>
         <RefreshCw className="h-3.5 w-3.5" /> Try again
@@ -61,7 +61,7 @@ export function DeviceTabs({ device, onChange }: { device: HeroDevice; onChange:
             type="button"
             aria-pressed={active}
             onClick={() => onChange(tab.value)}
-            className={`inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${active ? "bg-zinc-700 text-white" : "text-zinc-400 hover:text-zinc-100"}`}
+            className={`inline-flex h-7 items-center gap-1.5 rounded px-2.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${active ? "bg-zinc-700 text-strong" : "text-zinc-400 hover:text-zinc-100"}`}
           >
             <Icon className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">{tab.label}</span>
@@ -128,7 +128,7 @@ export function BuilderToolbar({
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-zinc-800 bg-zinc-900 px-3 py-2.5">
       <div className="mr-1 min-w-0">
-        <h2 className="text-sm font-semibold text-white">{title}</h2>
+        <h2 className="text-sm font-semibold text-strong">{title}</h2>
         <p className="text-[11px] text-zinc-500">{subtitle}</p>
       </div>
 
@@ -281,8 +281,8 @@ export function ProblemsBanner({ problems }: { problems: string[] }) {
 export function PublishDialog({ replacing, notes = [], onCancel, onConfirm }: { replacing: boolean; notes?: string[]; onCancel: () => void; onConfirm: () => void }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onCancel()}>
-      <div role="alertdialog" aria-modal="true" aria-labelledby="publish-title" className="w-full max-w-sm rounded-lg border border-zinc-700 bg-zinc-950 p-5 shadow-2xl">
-        <h2 id="publish-title" className="text-sm font-semibold text-white">Publish this hero?</h2>
+      <div role="alertdialog" aria-modal="true" aria-labelledby="publish-title" className="w-full max-w-sm rounded-2xl border border-zinc-700 bg-zinc-950 p-5 shadow-xl shadow-black/20">
+        <h2 id="publish-title" className="text-sm font-semibold text-strong">Publish this hero?</h2>
         <p className="mt-1.5 text-xs leading-5 text-zinc-400">
           Your website's home page will switch to this hero straight away{replacing ? ", replacing the current one" : ""}. You can keep editing afterwards.
         </p>

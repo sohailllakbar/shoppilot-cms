@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { AnalyticsTrendPoint } from "../analytics/types";
+import { chartColours } from "../lib/chartColours";
 
 type Metric = "revenue" | "orders";
 
@@ -55,10 +56,10 @@ export function TrendChart({
 
       <div className="mt-5 h-56 sm:h-64">
         {loading ? (
-          <div className="h-full animate-pulse rounded-2xl bg-zinc-900" />
+          <div className="h-full animate-pulse rounded-2xl bg-zinc-800/60" />
         ) : !hasData ? (
           <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-zinc-700 bg-zinc-900/40 text-center">
-            <p className="font-semibold text-white">No orders in these days</p>
+            <p className="font-semibold text-strong">No orders in these days</p>
             <p className="mt-1 max-w-xs text-sm text-zinc-400">Choose more days above, or come back when orders arrive.</p>
           </div>
         ) : (
@@ -66,20 +67,21 @@ export function TrendChart({
             <AreaChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="trendFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#34d399" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="#34d399" stopOpacity={0} />
+                  <stop offset="0%" stopColor={chartColours.mark} stopOpacity={0.35} />
+                  <stop offset="100%" stopColor={chartColours.mark} stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="#27272a" strokeDasharray="4 4" vertical={false} />
-              <XAxis dataKey="label" stroke="#a1a1aa" fontSize={12} tickLine={false} axisLine={false} minTickGap={24} />
-              <YAxis stroke="#a1a1aa" fontSize={12} tickLine={false} axisLine={false} width={44} allowDecimals={false} tickFormatter={(value: number) => compactNumber(value)} />
+              <CartesianGrid stroke={chartColours.line} strokeDasharray="4 4" vertical={false} />
+              <XAxis dataKey="label" stroke={chartColours.words} fontSize={12} tickLine={false} axisLine={false} minTickGap={24} />
+              <YAxis stroke={chartColours.words} fontSize={12} tickLine={false} axisLine={false} width={44} allowDecimals={false} tickFormatter={(value: number) => compactNumber(value)} />
               <Tooltip
-                cursor={{ stroke: "#3f3f46" }}
-                contentStyle={{ background: "#0d031b", border: "1px solid #27272a", borderRadius: 12, color: "#fff" }}
-                labelStyle={{ color: "#a1a1aa", fontSize: 12, fontWeight: 600 }}
+                cursor={{ stroke: chartColours.pointer }}
+                contentStyle={chartColours.window}
+                labelStyle={chartColours.windowTitle}
+                itemStyle={chartColours.windowText}
                 formatter={(value) => [formatValue(typeof value === "number" ? value : Number(value ?? 0)), metric === "revenue" ? "Sales" : "Orders"]}
               />
-              <Area type="monotone" dataKey={metric} stroke="#34d399" strokeWidth={2} fill="url(#trendFill)" isAnimationActive={false} />
+              <Area type="monotone" dataKey={metric} stroke={chartColours.mark} strokeWidth={2} fill="url(#trendFill)" isAnimationActive={false} />
             </AreaChart>
           </ResponsiveContainer>
         )}

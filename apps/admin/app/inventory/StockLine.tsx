@@ -18,7 +18,7 @@ type StockLineProps = {
   onProblem: () => void;
 };
 
-const stepClass = "grid h-11 w-11 shrink-0 place-items-center text-zinc-300 transition hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400 disabled:text-zinc-600 disabled:hover:bg-transparent";
+const stepClass = "grid h-11 w-11 shrink-0 place-items-center text-zinc-300 transition hover:bg-zinc-800 hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400 disabled:text-zinc-500 disabled:hover:bg-transparent";
 
 /** One size, one number. It saves by itself a moment after the last change. */
 export function StockLine({ productId, productName, line, lowFrom, mayChange, isColumn = false, onSaved, onProblem }: StockLineProps) {
@@ -116,11 +116,11 @@ export function StockLine({ productId, productName, line, lowFrom, mayChange, is
               if (event.key === "Enter") void save();
               if (event.key === "Escape") write(String(saved.current));
             }}
-            className="h-11 w-14 border-x border-zinc-800 bg-transparent text-center text-base font-semibold text-white outline-none"
+            className="h-11 w-14 border-x border-zinc-800 bg-transparent text-center text-base font-semibold text-strong outline-none"
           />
           <button type="button" aria-label={`One more: ${name}`} onClick={() => step(1)} className={stepClass}><Plus aria-hidden="true" className="h-4 w-4" /></button>
         </span>
-      ) : <span className="text-base font-semibold text-white">{line.stock}</span>}
+      ) : <span className="text-base font-semibold text-strong">{line.stock}</span>}
     </div>
   );
 }

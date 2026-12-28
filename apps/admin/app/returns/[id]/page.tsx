@@ -98,7 +98,7 @@ function ReturnDetail() {
             <div className="min-w-0 space-y-6">
               <Panel title="Why">
                 <div className="space-y-2 p-4 text-base leading-7 text-zinc-300 sm:p-5">
-                  <p className="font-semibold text-white">{reasonText(request.reason)}</p>
+                  <p className="font-semibold text-strong">{reasonText(request.reason)}</p>
                   {request.reasonDetails ? <p className="whitespace-pre-wrap break-words">“{request.reasonDetails}”</p> : null}
                   {request.customerNotes ? <p className="whitespace-pre-wrap break-words">“{request.customerNotes}”</p> : null}
                   {request.attachments.map((file) => <a key={file.url} href={file.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center break-all text-sm font-semibold text-emerald-400 underline-offset-4 hover:underline">{file.fileName || "See what they sent"}</a>)}
@@ -108,7 +108,7 @@ function ReturnDetail() {
               {request.refundedAmount > 0 ? (
                 <Panel title="Money given back">
                   <div className="space-y-1 p-4 text-sm leading-6 text-zinc-300 sm:p-5">
-                    <p className="text-2xl font-semibold text-white">{money(request.refundedAmount)}</p>
+                    <p className="text-2xl font-semibold text-strong">{money(request.refundedAmount)}</p>
                     <p>{[request.refundProcessedAt ? when(request.refundProcessedAt) : "", way ?? "", request.refundReference].filter(Boolean).join(" · ")}</p>
                   </div>
                 </Panel>

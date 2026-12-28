@@ -9,6 +9,7 @@ import { Numbers } from "../components/Numbers";
 import { customerAddress } from "../customers/customerText";
 import { ListRow, Nothing, Panel } from "../dashboard/Panel";
 import { SalesPanel } from "../dashboard/SalesPanel";
+import { chartColours } from "../lib/chartColours";
 import { useData } from "../lib/useData";
 import { useMoney } from "../lib/useMoney";
 import { statusName } from "../orders/steps";
@@ -54,7 +55,7 @@ function Analytics() {
             <ul className="space-y-4 p-4 sm:p-5">
               {orders.data.statusBreakdown.map(({ status, count }) => (
                 <li key={status}>
-                  <span className="flex justify-between gap-3 text-sm text-zinc-300"><span>{statusName[status as OrderStatus] ?? status}</span><span className="font-semibold text-white">{count}</span></span>
+                  <span className="flex justify-between gap-3 text-sm text-zinc-300"><span>{statusName[status as OrderStatus] ?? status}</span><span className="font-semibold text-strong">{count}</span></span>
                   <span className="mt-2 block h-2 overflow-hidden rounded-full bg-zinc-800"><span className="block h-full rounded-full bg-emerald-400" style={{ width: `${(count / orders.data!.totalOrders) * 100}%` }} /></span>
                 </li>
               ))}
@@ -113,11 +114,11 @@ function YearPanel() {
         <div className="h-72 p-4 sm:p-5 xl:h-96">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data.chartData} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
-              <CartesianGrid stroke="#27272a" vertical={false} />
-              <XAxis dataKey="label" stroke="#a1a1aa" fontSize={12} tickLine={false} axisLine={false} interval="preserveStartEnd" />
-              <YAxis stroke="#a1a1aa" fontSize={12} tickLine={false} axisLine={false} width={44} tickFormatter={(value: number) => shortNumber.format(value)} />
-              <Tooltip cursor={{ fill: "#27272a" }} contentStyle={{ background: "#09090b", border: "1px solid #3f3f46", borderRadius: 12 }} labelStyle={{ color: "#a1a1aa", fontSize: 12 }} itemStyle={{ color: "#ffffff" }} formatter={(value) => [formatMoney(Number(value ?? 0)), "Sales"]} />
-              <Bar dataKey="revenue" fill="#34d399" radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
+              <CartesianGrid stroke={chartColours.line} vertical={false} />
+              <XAxis dataKey="label" stroke={chartColours.words} fontSize={12} tickLine={false} axisLine={false} interval="preserveStartEnd" />
+              <YAxis stroke={chartColours.words} fontSize={12} tickLine={false} axisLine={false} width={44} tickFormatter={(value: number) => shortNumber.format(value)} />
+              <Tooltip cursor={{ fill: chartColours.line }} contentStyle={chartColours.window} labelStyle={chartColours.windowTitle} itemStyle={chartColours.windowText} formatter={(value) => [formatMoney(Number(value ?? 0)), "Sales"]} />
+              <Bar dataKey="revenue" fill={chartColours.mark} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false} />
             </BarChart>
           </ResponsiveContainer>
           <table className="sr-only">

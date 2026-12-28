@@ -39,7 +39,7 @@ export function ProductPicker({ label, chosenIds, onPick }: { label: string; cho
           onKeyDown={(event) => {
             if (event.key === "Enter") event.preventDefault(); // Enter would save the whole form.
           }}
-          className="h-full min-w-0 flex-1 bg-transparent text-base text-white outline-none placeholder:text-zinc-500 sm:text-sm"
+          className="h-full min-w-0 flex-1 bg-transparent text-base text-strong outline-none placeholder:text-zinc-500 sm:text-sm"
         />
       </label>
       {list.error && !list.data ? (
@@ -58,7 +58,7 @@ export function ProductPicker({ label, chosenIds, onPick }: { label: string; cho
                 <button type="button" disabled={isChosen} onClick={() => onPick(product)} className="flex min-h-16 w-full items-center gap-3 px-4 py-2 text-left transition hover:bg-zinc-900 focus-visible:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-300 disabled:opacity-60">
                   <ProductPhoto product={product} />
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 break-words text-sm font-semibold text-white">{product.name}</span>
+                    <span className="line-clamp-2 break-words text-sm font-semibold text-strong">{product.name}</span>
                     {product.stock > 0 ? null : <span className="text-sm text-amber-300">Sold out</span>}
                   </span>
                   {isChosen ? <Check aria-label="Chosen" className="h-5 w-5 shrink-0 text-emerald-400" /> : <Plus aria-hidden="true" className="h-5 w-5 shrink-0 text-emerald-400" />}

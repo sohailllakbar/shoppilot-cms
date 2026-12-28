@@ -76,11 +76,11 @@ function InvoiceRow({ invoice }: { invoice: Invoice }) {
     <li>
       <Link href={`/invoices/${invoice._id}`} className="flex items-start justify-between gap-4 p-4 transition hover:bg-zinc-900 focus-visible:bg-zinc-900 focus-visible:outline-none sm:p-5">
         <span className="min-w-0">
-          <span className="block break-words font-semibold leading-6 text-white">{invoice.customerName}</span>
+          <span className="block break-words font-semibold leading-6 text-strong">{invoice.customerName}</span>
           <span className="mt-0.5 block text-sm leading-6 text-zinc-400">{invoice.invoiceNumber} · {when(invoice.invoiceDate)}</span>
         </span>
         <span className="shrink-0 text-right">
-          <span className="block font-semibold leading-6 text-white">{formatMoney(invoice.grandTotal, invoice.currency)}</span>
+          <span className="block font-semibold leading-6 text-strong">{formatMoney(invoice.grandTotal, invoice.currency)}</span>
           <span className={`mt-0.5 block text-sm font-semibold leading-6 ${state.tone}`}>{state.text}</span>
         </span>
       </Link>

@@ -50,7 +50,7 @@ function PackingSlips() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-white text-black">
+    <main className="own-colours min-h-screen bg-white text-black">
       <div className="border-b border-zinc-300 bg-zinc-100 print:hidden">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-3 px-4 py-4">
           <Link href={orderId ? `/orders/${orderId}` : "/orders"} className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-700 hover:text-black">← Back</Link>

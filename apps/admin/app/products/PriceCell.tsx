@@ -6,7 +6,7 @@ import { useMoney } from "../lib/useMoney";
 import { withOwnPrices } from "./productData";
 import type { Product } from "./types";
 
-const field = "h-11 w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
+const field = "h-11 w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20";
 const onlyAmount = (text: string) => text.replace(/[^\d.]/g, "");
 
 type PriceCellProps = { product: Product; mayChange: boolean; onSave: (prices: { price: number; discountPrice: number | null }) => Promise<boolean> };
@@ -25,15 +25,15 @@ export function PriceCell({ product, mayChange, onSave }: PriceCellProps) {
     const [low, high] = [Math.min(...all), Math.max(...all)];
     return (
       <div className="min-w-0">
-        <p className="font-semibold text-white">{low === high ? formatMoney(low) : `${formatMoney(low)} to ${formatMoney(high)}`}</p>
-        <Link href={`/products/${product._id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 transition hover:text-white lg:min-h-8">Sizes have their own price</Link>
+        <p className="font-semibold text-strong">{low === high ? formatMoney(low) : `${formatMoney(low)} to ${formatMoney(high)}`}</p>
+        <Link href={`/products/${product._id}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 transition hover:text-strong lg:min-h-8">Sizes have their own price</Link>
       </div>
     );
   }
 
   const shown = (
     <span className="flex flex-wrap items-baseline gap-x-2">
-      <span className="font-semibold text-white">{formatMoney(product.discountPrice ?? product.price)}</span>
+      <span className="font-semibold text-strong">{formatMoney(product.discountPrice ?? product.price)}</span>
       {product.discountPrice !== null && product.discountPrice < product.price ? <s className="text-sm text-zinc-500">{formatMoney(product.price)}</s> : null}
     </span>
   );
@@ -45,7 +45,7 @@ export function PriceCell({ product, mayChange, onSave }: PriceCellProps) {
         {mayChange ? (
           <button type="button" aria-label={`Change the price of ${product.name}`} onClick={() => setDraft({ price: String(own.price), reduced: own.discountPrice === null ? "" : String(own.discountPrice) })} className="group -mx-2 flex min-h-11 items-center gap-2 rounded-xl px-2 text-left transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
             {shown}
-            <Pencil aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-500 transition group-hover:text-white" />
+            <Pencil aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-500 transition group-hover:text-strong" />
           </button>
         ) : shown}
         {inSale}

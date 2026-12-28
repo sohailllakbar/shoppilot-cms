@@ -12,7 +12,7 @@ import { ListPage, PageHead, Problem } from "../components/listParts";
 import { Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { DestinationSelect, otherAddress } from "../components/DestinationSelect";
 import { useStoreType } from "../lib/useStoreType";
-import { apiFetch } from "../lib/api";
+import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { destinationKey, loadDestinations, sameDestination, tidyAddress, useDeadAddresses, type DestinationGroup } from "../lib/destinations";
 import type { SettingsResponse, StoreSettings } from "../settings/types";
 import type { NavigationItem, NavigationLinkType, NavigationListResponse, NavigationLocation } from "./types";
@@ -58,7 +58,7 @@ export default function NavigationPage() {
 
   useEffect(() => {
     Promise.all([loadItems(), apiFetch<SettingsResponse>("/api/settings").then(({ data }) => setSettings(data?.settings ?? null)), loadDestinations().then(setGroups)])
-      .catch((loadError: unknown) => setError(loadError instanceof Error ? loadError.message : "Unable to load your menu"))
+      .catch((loadError: unknown) => setError(getApiErrorMessage(loadError, "Unable to load your menu")))
       .finally(() => setIsLoading(false));
   }, []);
 
@@ -74,7 +74,7 @@ export default function NavigationPage() {
       await loadItems();
       return true;
     } catch (changeError) {
-      toast.error(changeError instanceof Error ? changeError.message : "Unable to change your menu");
+      toast.error(getApiErrorMessage(changeError, "Unable to change your menu"));
       // Part of it may be saved: show what the store has now.
       await loadItems().catch(() => undefined);
       return false;
@@ -135,7 +135,7 @@ export default function NavigationPage() {
       <li key={item._id}>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 p-4">
           <div className="min-w-0 flex-1 basis-32">
-            <p className={`break-words text-base font-semibold ${item.isActive ? "text-white" : "text-zinc-400"}`}>{item.label}</p>
+            <p className={`break-words text-base font-semibold ${item.isActive ? "text-strong" : "text-zinc-400"}`}>{item.label}</p>
             <p className="mt-0.5 break-words text-sm leading-6 text-zinc-400">{text}{item.isActive ? "" : " · Hidden"}</p>
             {isMissing || (item.linkType === "custom" && deadAddresses.has(item.linkValue)) ? <p className="mt-0.5 text-sm font-semibold leading-6 text-amber-300">This page is not in your store{isMissing ? " any more" : ""}. Choose another one.</p> : null}
           </div>
@@ -169,7 +169,7 @@ export default function NavigationPage() {
     return (
       <section aria-label={title} className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
         <div className="border-b border-zinc-800 p-5">
-          <h2 className="text-xl font-semibold text-white">{title}</h2>
+          <h2 className="text-xl font-semibold text-strong">{title}</h2>
           <p className="mt-2 text-base leading-7 text-zinc-400">{help}</p>
           {location === "header" && list.filter((item) => item.isActive).length > roomOnComputers ? <p className="mt-2 text-sm font-semibold leading-6 text-amber-300">Computers have room for the first {roomOnComputers} links. Phones show all of them. Put some under another link.</p> : null}
         </div>
@@ -196,7 +196,7 @@ export default function NavigationPage() {
           {oldPhoneLinks.length ? (
             <section aria-label="Old phone links" className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
               <div className="border-b border-zinc-800 p-5">
-                <h2 className="text-xl font-semibold text-white">Old phone links</h2>
+                <h2 className="text-xl font-semibold text-strong">Old phone links</h2>
                 <p className="mt-2 text-base leading-7 text-zinc-400">Shoppers do not see these. Phones show your top menu. Move a link there, or delete it.</p>
               </div>
               <ul className="divide-y divide-zinc-800">
@@ -222,7 +222,7 @@ export default function NavigationPage() {
 
 function MoveButton({ label, disabled, onClick, children }: { label: string; disabled: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="grid h-11 w-9 shrink-0 place-items-center rounded-xl text-zinc-300 transition hover:bg-zinc-900 hover:text-white disabled:cursor-default disabled:text-zinc-700 disabled:hover:bg-transparent sm:w-11">
+    <button type="button" aria-label={label} title={label} disabled={disabled} onClick={onClick} className="grid h-11 w-9 shrink-0 place-items-center rounded-xl text-zinc-300 transition hover:bg-zinc-900 hover:text-strong disabled:cursor-default disabled:text-zinc-700 disabled:hover:bg-transparent sm:w-11">
       {children}
     </button>
   );
@@ -279,7 +279,7 @@ function LinkFields({ start, groups, parents, canOpenList, isBusy, onSave, onCan
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={isBusy} className="min-h-12 flex-1 rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400 sm:flex-none">{isBusy ? "Saving..." : "Save link"}</button>
         <button type="button" onClick={onCancel} className="min-h-12 rounded-xl border border-zinc-700 px-5 text-sm font-semibold text-zinc-200 transition hover:bg-zinc-900">Cancel</button>
-        {onDelete ? <button type="button" disabled={isBusy} onClick={onDelete} className="min-h-12 rounded-xl border border-red-900/70 px-5 text-sm font-semibold text-red-400 transition hover:border-red-600 hover:text-white disabled:opacity-50 sm:ml-auto">Delete</button> : null}
+        {onDelete ? <button type="button" disabled={isBusy} onClick={onDelete} className="min-h-12 rounded-xl border border-red-900/70 px-5 text-sm font-semibold text-red-400 transition hover:border-red-600 hover:text-strong disabled:opacity-50 sm:ml-auto">Delete</button> : null}
       </div>
     </form>
   );
@@ -308,7 +308,7 @@ function HeaderParts({ settings, onSaved }: { settings: StoreSettings; onSaved: 
       if (data?.settings) onSaved(data.settings);
       toast.success("Saved. Your store shows it now.");
     } catch (saveError) {
-      toast.error(saveError instanceof Error ? saveError.message : "Unable to save this");
+      toast.error(getApiErrorMessage(saveError, "Unable to save this"));
     } finally {
       setIsSaving(false);
     }
@@ -316,7 +316,7 @@ function HeaderParts({ settings, onSaved }: { settings: StoreSettings; onSaved: 
 
   return (
     <section aria-label="Next to the top menu" className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
-      <h2 className="text-xl font-semibold text-white">Next to the top menu</h2>
+      <h2 className="text-xl font-semibold text-strong">Next to the top menu</h2>
       <p className="mt-2 text-base leading-7 text-zinc-400">
         Choose what shoppers see. Change the logo and the name itself in <Link href="/settings" className="font-semibold text-emerald-400 underline underline-offset-4 hover:text-emerald-300">Settings</Link>.
       </p>

@@ -31,7 +31,7 @@ export function OnboardingCard({ status, onDismiss, dismissing, isFolded = false
         <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-3xl px-4 py-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60 sm:px-5 [&::-webkit-details-marker]:hidden">
           {mustFix.length ? <AlertTriangle aria-hidden="true" className="h-5 w-5 shrink-0 text-amber-400" /> : <Circle aria-hidden="true" className="h-5 w-5 shrink-0 text-zinc-500" />}
           <span className="min-w-0 flex-1">
-            <span className="block font-semibold leading-6 text-white">{mustFix.length ? `Fix ${things} in your store` : `${suggestions.length} ${suggestions.length === 1 ? "idea" : "ideas"} for your store`}</span>
+            <span className="block font-semibold leading-6 text-strong">{mustFix.length ? `Fix ${things} in your store` : `${suggestions.length} ${suggestions.length === 1 ? "idea" : "ideas"} for your store`}</span>
             <span className="block truncate text-sm leading-6 text-zinc-400">{(mustFix.length ? mustFix : suggestions).map((step) => step.label).join(" · ")}</span>
           </span>
           <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 text-zinc-500 transition group-open:rotate-180" />
@@ -46,10 +46,10 @@ export function OnboardingCard({ status, onDismiss, dismissing, isFolded = false
   }
 
   return (
-    <section aria-label="Setting up your store" className={`overflow-hidden rounded-3xl border bg-zinc-950 shadow-2xl ${mustFix.length ? "border-amber-500/40" : "border-emerald-500/20"}`}>
+    <section aria-label="Setting up your store" className={`overflow-hidden rounded-3xl border bg-zinc-950 ${mustFix.length ? "border-amber-500/40" : "border-emerald-500/20"}`}>
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-zinc-800 bg-zinc-900 px-5 py-5">
         <div className="min-w-0">
-          <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">
+          <h2 className="text-2xl font-semibold tracking-tight text-strong">
             {mustFix.length ? `Fix ${things} before you sell` : suggestions.length ? "Your store is ready to sell" : "You're all set up!"}
           </h2>
           <p className="mt-1 text-sm leading-6 text-zinc-400">
@@ -66,7 +66,7 @@ export function OnboardingCard({ status, onDismiss, dismissing, isFolded = false
         {suggestions.length ? <SetupStepList title="Good to have" steps={suggestions} /> : null}
         {done.length ? (
           <details>
-            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-zinc-400 transition hover:text-white">Show {done.length} finished {done.length === 1 ? "step" : "steps"}</summary>
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-zinc-400 transition hover:text-strong">Show {done.length} finished {done.length === 1 ? "step" : "steps"}</summary>
             <ul className="mt-2 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
               {done.map((step) => (
                 <li key={step.id} className="flex items-center gap-2 text-sm leading-6 text-zinc-400">
@@ -93,10 +93,10 @@ function SetupStepList({ title, steps, isNarrow = false }: { title: string; step
             <>
               <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${step.required ? "text-amber-400" : "text-zinc-500"}`} />
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold leading-6 text-white">{step.label}</span>
+                <span className="block font-semibold leading-6 text-strong">{step.label}</span>
                 <span className="mt-1 block break-words text-sm leading-6 text-zinc-400">{step.description}</span>
               </span>
-              {step.href ? <ArrowRight className="mt-0.5 h-5 w-5 shrink-0 text-zinc-500 transition group-hover:text-white" /> : null}
+              {step.href ? <ArrowRight className="mt-0.5 h-5 w-5 shrink-0 text-zinc-500 transition group-hover:text-strong" /> : null}
             </>
           );
           const box = `flex h-full items-start gap-3 rounded-2xl border p-4 ${step.required ? "border-amber-500/30 bg-amber-500/5" : "border-zinc-800 bg-zinc-900/60"}`;

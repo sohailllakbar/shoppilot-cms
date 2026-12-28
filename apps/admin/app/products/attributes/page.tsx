@@ -66,7 +66,7 @@ function Questions() {
                 {open === question._id ? <QuestionForm question={question} others={all} onDone={() => void done()} onCancel={() => setOpen("")} /> : (
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 flex-1 basis-60">
-                      <p className="break-words font-semibold leading-6 text-white">{question.name}</p>
+                      <p className="break-words font-semibold leading-6 text-strong">{question.name}</p>
                       <p className="break-words text-sm leading-6 text-zinc-400">{suggestions.length ? suggestions.join(", ") : kinds.find(([id]) => id === kind)?.[1]}</p>
                     </div>
                     {mayChange ? <div className="flex gap-2"><RowButton onClick={() => setOpen(question._id)}>Change</RowButton><RowButton danger onClick={() => void remove(question)}>Stop asking</RowButton></div> : null}

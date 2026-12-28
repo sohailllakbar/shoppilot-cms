@@ -71,7 +71,7 @@ function MessageRow({ message }: { message: ContactMessage }) {
         <span className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${message.isRead ? "bg-transparent" : "bg-emerald-400"}`}>{message.isRead ? null : <span className="sr-only">New</span>}</span>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-baseline justify-between gap-x-4">
-            <span className={`break-words leading-6 ${message.isRead ? "font-medium text-zinc-200" : "font-semibold text-white"}`}>{message.name}</span>
+            <span className={`break-words leading-6 ${message.isRead ? "font-medium text-zinc-200" : "font-semibold text-strong"}`}>{message.name}</span>
             <span className="text-sm leading-6 text-zinc-500">{when(message.createdAt)}</span>
           </span>
           <span className="mt-0.5 block break-words text-sm leading-6 text-zinc-300">{message.subject}</span>

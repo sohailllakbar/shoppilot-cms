@@ -8,7 +8,7 @@ import { ask } from "../components/AskWindow";
 import { AuthGuard } from "../components/AuthGuard";
 import { ListPage, Loading, PageHead, primaryButton, Problem } from "../components/listParts";
 import { Area, DateInput, Input, RowButton, Select, Toggle } from "../components/simpleForm";
-import { apiFetch } from "../lib/api";
+import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { toStoreDay } from "../lib/storeDay";
 import { useMoney, useStoreSettings } from "../lib/useMoney";
 import type { Coupon, CouponDiscountType, CouponListResponse, CouponValidationResponse } from "./types";
@@ -118,7 +118,7 @@ export default function CouponsPage() {
       setSummary(data?.summary ?? null);
       setError("");
     } catch (loadError) {
-      if (isCurrent()) setError(loadError instanceof Error ? loadError.message : "Unable to load your coupons");
+      if (isCurrent()) setError(getApiErrorMessage(loadError, "Unable to load your coupons"));
     } finally {
       if (isCurrent()) setIsLoading(false);
     }
@@ -164,7 +164,7 @@ export default function CouponsPage() {
       await loadCoupons();
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (saveError) {
-      setFormError(saveError instanceof Error ? saveError.message : "Unable to save this coupon");
+      setFormError(getApiErrorMessage(saveError, "Unable to save this coupon"));
     } finally {
       setIsSaving(false);
     }
@@ -179,7 +179,7 @@ export default function CouponsPage() {
       toast.success(done);
       await loadCoupons();
     } catch (changeError) {
-      setError(changeError instanceof Error ? changeError.message : "Unable to change this coupon");
+      setError(getApiErrorMessage(changeError, "Unable to change this coupon"));
     } finally {
       setBusyId("");
     }
@@ -230,10 +230,10 @@ export default function CouponsPage() {
                       <li key={coupon._id} className="p-5">
                         <div className="flex items-start justify-between gap-4">
                           <div className="min-w-0">
-                            <h2 className="break-words font-admin-mono text-lg font-semibold tracking-wide text-white">{coupon.code}</h2>
+                            <h2 className="break-words font-mono text-lg font-semibold tracking-wide text-strong">{coupon.code}</h2>
                             {coupon.title !== coupon.code ? <p className="mt-1 break-words text-sm leading-6 text-zinc-400">{coupon.title}</p> : null}
                           </div>
-                          <p className="shrink-0 text-lg font-semibold text-white">{coupon.discountType === "percentage" ? `${coupon.discountValue}% off` : `${formatMoney(coupon.discountValue)} off`}</p>
+                          <p className="shrink-0 text-lg font-semibold text-strong">{coupon.discountType === "percentage" ? `${coupon.discountValue}% off` : `${formatMoney(coupon.discountValue)} off`}</p>
                         </div>
                         <p className="mt-2 text-sm leading-6 text-zinc-400">
                           {[
@@ -264,8 +264,8 @@ export default function CouponsPage() {
               <CouponTester formatMoney={formatMoney} />
             </div>
 
-            <section ref={formRef} aria-label={editing ? `Edit ${editing.code}` : "Add a coupon"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin]">
-              <h2 className="break-words text-xl font-semibold text-white">{editing ? `Edit ${editing.code}` : "Add a coupon"}</h2>
+            <section ref={formRef} aria-label={editing ? `Edit ${editing.code}` : "Add a coupon"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
+              <h2 className="break-words text-xl font-semibold text-strong">{editing ? `Edit ${editing.code}` : "Add a coupon"}</h2>
               <form className="mt-5 space-y-5" onSubmit={saveCoupon} noValidate>
                 <Input label="Code" hint="What shoppers write. Short and easy to remember." value={form.code} onChange={(value) => update("code", value.toUpperCase().replace(/\s/g, ""))} placeholder="EID10" />
                 <Select label="Kind of discount" value={form.discountType} onChange={(value) => update("discountType", value as CouponDiscountType)} options={[["percentage", "A part of the price (%)"], ["fixed", `A fixed amount (${symbol})`]]} />
@@ -317,7 +317,7 @@ function CouponTester({ formatMoney }: { formatMoney: (value: number) => string 
       const { data } = await apiFetch<CouponValidationResponse>("/api/coupons/validate", { method: "POST", body: JSON.stringify({ code: code.trim(), orderAmount: Number(amount) }) });
       if (data) setResult(`The customer saves ${formatMoney(data.discountAmount)} and pays ${formatMoney(data.finalAmount)}, plus delivery.`);
     } catch (checkError) {
-      setResult(checkError instanceof Error ? checkError.message : "Unable to check this code.");
+      setResult(getApiErrorMessage(checkError, "Unable to check this code."));
     } finally {
       setIsChecking(false);
     }
@@ -325,11 +325,11 @@ function CouponTester({ formatMoney }: { formatMoney: (value: number) => string 
 
   return (
     <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
-      <h2 className="text-lg font-semibold text-white">Check what a customer saves</h2>
+      <h2 className="text-lg font-semibold text-strong">Check what a customer saves</h2>
       <form onSubmit={check} className="mt-4 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_160px_auto]">
         <Input label="Code" value={code} onChange={(value) => setCode(value.toUpperCase())} placeholder="EID10" />
         <Input label="Order amount" value={amount} onChange={setAmount} numeric />
-        <button type="submit" disabled={isChecking} className="min-h-12 rounded-xl border border-zinc-600 bg-zinc-900 px-6 text-sm font-semibold text-white transition hover:border-white disabled:opacity-50">{isChecking ? "Checking..." : "Check"}</button>
+        <button type="submit" disabled={isChecking} className="min-h-12 rounded-xl border border-zinc-600 bg-zinc-900 px-6 text-sm font-semibold text-strong transition hover:border-strong disabled:opacity-50">{isChecking ? "Checking..." : "Check"}</button>
       </form>
       {result ? <p role="status" className="mt-4 text-base leading-7 text-zinc-200">{result}</p> : null}
     </section>

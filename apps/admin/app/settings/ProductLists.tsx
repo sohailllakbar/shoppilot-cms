@@ -15,7 +15,7 @@ export function ProductLists() {
   return (
     <div className="space-y-5 border-t border-zinc-800 pt-5">
       <div>
-        <h3 className="font-semibold text-white">Your product list</h3>
+        <h3 className="font-semibold text-strong">Your product list</h3>
         <p className="mt-1 text-sm leading-6 text-zinc-400">Give these companies the address once. They read it again by themselves, always with your prices, sales and stock of that moment. Hidden products and products without a photo are left out.</p>
       </div>
       {lists.map(({ name, address, where }) => (

@@ -1,8 +1,9 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ChevronRight, ExternalLink, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
+import { PageHead } from "../components/listParts";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { ask } from "../components/AskWindow";
@@ -93,13 +94,7 @@ export default function HomePageScreen() {
     <AuthGuard>
       <AdminLayout>
         <div className="mx-auto max-w-4xl space-y-5 pb-16">
-          <header className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white">Home page</h1>
-              <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">From top to bottom, as your customers see it. Move a part, hide it, or open it to change it.</p>
-            </div>
-            <a href={storefrontUrl()} target="_blank" rel="noreferrer" className={`${editLink} gap-2`}>See your store <ExternalLink className="h-4 w-4" /></a>
-          </header>
+          <PageHead title="Home page" store={["See your store", storefrontUrl()]}>From top to bottom, as your customers see it. Move a part, hide it, or open it to change it.</PageHead>
 
           <Panel title="Parts of the page" error={list.error} onRetry={() => void list.mutate()} isLoading={isLoading}>
             <ol className="divide-y divide-zinc-800">
@@ -147,7 +142,7 @@ export default function HomePageScreen() {
                   <Link href={`${sectionKinds[type].editor}?id=new`} className="flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-zinc-900 focus-visible:bg-zinc-900 focus-visible:outline-none sm:px-5">
                     <Plus className="h-5 w-5 shrink-0 text-emerald-400" />
                     <span className="min-w-0">
-                      <span className="block font-semibold leading-6 text-white">{sectionKinds[type].name}</span>
+                      <span className="block font-semibold leading-6 text-strong">{sectionKinds[type].name}</span>
                       <span className="block text-sm leading-6 text-zinc-400">{sectionKinds[type].about}</span>
                     </span>
                   </Link>
@@ -162,7 +157,7 @@ export default function HomePageScreen() {
                 <li key={href}>
                   <Link href={href} className="flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-zinc-900 focus-visible:bg-zinc-900 focus-visible:outline-none sm:px-5">
                     <span className="min-w-0 flex-1">
-                      <span className="block font-semibold leading-6 text-white">{title}</span>
+                      <span className="block font-semibold leading-6 text-strong">{title}</span>
                       <span className="block text-sm leading-6 text-zinc-400">{text}</span>
                     </span>
                     <ChevronRight className="h-5 w-5 shrink-0 text-zinc-500" />
@@ -192,7 +187,7 @@ function Row({ name, text, badge = "", warning = "", isHidden = false, arrows, c
       <div className="flex min-w-0 items-start gap-3 lg:flex-1 lg:items-center">
         <div className="min-w-0 flex-1">
           <div className={isHidden ? "opacity-60" : ""}>
-            <p className="break-words text-base font-semibold leading-6 text-white">
+            <p className="break-words text-base font-semibold leading-6 text-strong">
               {name}
               {badge ? <span className="ml-2 inline-block rounded-full border border-zinc-700 px-2 align-middle text-xs font-semibold leading-5 text-zinc-300">{badge}</span> : null}
             </p>

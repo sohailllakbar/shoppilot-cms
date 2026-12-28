@@ -33,7 +33,7 @@ export function PartsEditor<Item extends Part>({ items, nameOf, aboutOf, isRequi
           <li key={item.id} className="p-3 sm:px-4">
             <div className="flex items-center gap-2">
               <span className="min-w-0 flex-1">
-                <span className={`block break-words font-semibold leading-6 ${item.enabled ? "text-white" : "text-zinc-400"}`}>{name}</span>
+                <span className={`block break-words font-semibold leading-6 ${item.enabled ? "text-strong" : "text-zinc-400"}`}>{name}</span>
                 {about ? <span className="block text-sm leading-6 text-zinc-400">{about}</span> : null}
               </span>
               <Arrows name={name} index={index} count={items.length} onMove={move} />

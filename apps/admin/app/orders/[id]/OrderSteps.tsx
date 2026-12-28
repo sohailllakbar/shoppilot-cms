@@ -60,10 +60,10 @@ export function OrderSteps({ order, may, onSaved }: { order: Order; may: { move:
             return (
               <li key={status} aria-current={index === at ? "step" : undefined} className="relative min-w-0 flex-1 text-center">
                 {index ? <span aria-hidden="true" className={`absolute right-1/2 top-3.5 h-0.5 w-full ${index <= at ? "bg-emerald-500" : "bg-zinc-800"}`} /> : null}
-                <span className={`relative mx-auto grid h-7 w-7 place-items-center rounded-full border-2 ${isDone ? "border-emerald-500 bg-emerald-500 text-zinc-950" : isNow ? "border-emerald-400 bg-zinc-950" : "border-zinc-700 bg-zinc-950"}`}>
+                <span className={`relative z-10 mx-auto grid h-7 w-7 place-items-center rounded-full border-2 ${isDone ? "border-emerald-500 bg-emerald-500 text-zinc-950" : isNow ? "border-emerald-400 bg-zinc-950" : "border-zinc-700 bg-zinc-950"}`}>
                   {isDone ? <Check aria-hidden="true" className="h-4 w-4" strokeWidth={3} /> : isNow ? <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" /> : null}
                 </span>
-                <span className={`mt-2 block px-0.5 text-xs font-semibold leading-4 sm:text-sm ${index === at ? "text-white" : isDone ? "text-zinc-300" : "text-zinc-500"}`}>{statusName[status]}</span>
+                <span className={`mt-2 block px-0.5 text-xs font-semibold leading-4 sm:text-sm ${index === at ? "text-strong" : isDone ? "text-zinc-300" : "text-zinc-500"}`}>{statusName[status]}</span>
                 {index <= at && day(status) ? <span className="mt-0.5 hidden text-xs leading-5 text-zinc-500 sm:block">{when(day(status))}</span> : null}
               </li>
             );
@@ -91,9 +91,9 @@ export function OrderSteps({ order, may, onSaved }: { order: Order; may: { move:
 
       {may.move ? (
         <details className="mt-4 border-t border-zinc-800 pt-2">
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-zinc-400 transition hover:text-white">Something else happened</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-zinc-400 transition hover:text-strong">Something else happened</summary>
           <div className="flex flex-col gap-3 pb-1 pt-2 sm:flex-row">
-            <select aria-label="Where the order is" value={other} onChange={(event) => setOther(event.target.value as OrderStatus | "")} className="h-12 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:w-64">
+            <select aria-label="Where the order is" value={other} onChange={(event) => setOther(event.target.value as OrderStatus | "")} className="h-12 min-w-0 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:w-64">
               <option value="">Set it to…</option>
               {[...road, "cancelled" as const].filter((status) => status !== order.status).map((status) => <option key={status} value={status}>{statusName[status]}</option>)}
             </select>

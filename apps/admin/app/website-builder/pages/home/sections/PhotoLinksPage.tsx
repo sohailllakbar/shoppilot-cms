@@ -83,7 +83,7 @@ export function PhotoLinksPage({ type }: { type: keyof typeof kinds }) {
             {shown.length ? (
               <ul className="flex flex-wrap gap-3 p-4 sm:p-5">
                 {shown.map(({ _id, name, coverImage }) => (
-                  <li key={_id} className="flex min-w-0 items-center gap-2 rounded-xl border border-zinc-800 p-2 pr-4 text-sm font-semibold text-white"><SmallPhoto src={coverImage ?? ""} /> <span className="min-w-0 break-words">{name}</span></li>
+                  <li key={_id} className="flex min-w-0 items-center gap-2 rounded-xl border border-zinc-800 p-2 pr-4 text-sm font-semibold text-strong"><SmallPhoto src={coverImage ?? ""} /> <span className="min-w-0 break-words">{name}</span></li>
                 ))}
               </ul>
             ) : <p className="p-4 text-sm leading-6 text-zinc-300 sm:p-5">No {kind.one} has a photo yet, so your customers do not see this part.</p>}

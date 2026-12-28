@@ -40,7 +40,7 @@ function Collections() {
               <Link href={`/collections/${collection._id}`} className="group flex min-w-0 flex-1 basis-64 items-center gap-4 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
                 <SmallPhoto src={collection.coverImage || collection.image} className="h-16 w-16 rounded-xl" />
                 <span className="min-w-0">
-                  <span className="block break-words font-semibold leading-6 text-white underline-offset-4 group-hover:underline">{collection.name}</span>
+                  <span className="block break-words font-semibold leading-6 text-strong underline-offset-4 group-hover:underline">{collection.name}</span>
                   <span className="block text-sm leading-6 text-zinc-400">{whatIsIn(collection)}</span>
                   {collection.productCount === 0 ? <span className="block text-sm leading-6 text-amber-300">Empty: no product fits</span> : <span className="block text-sm leading-6 text-zinc-400">{collection.productCount === 1 ? "1 product" : `${collection.productCount ?? "…"} products`}</span>}
                 </span>

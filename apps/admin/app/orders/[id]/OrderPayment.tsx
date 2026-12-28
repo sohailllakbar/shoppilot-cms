@@ -63,7 +63,7 @@ export function OrderPayment({ order, mayMoney, onSaved }: { order: Order; mayMo
         <p className="flex items-baseline justify-between gap-3 text-sm leading-6"><span className="text-zinc-300">{method}</span><span className={`font-semibold ${payment.tone}`}>{payment.text === method ? "Paid when it arrives" : payment.text}</span></p>
         <dl className="space-y-1.5 border-t border-zinc-800 pt-4 text-sm leading-6">
           {lines.map(([label, amount]) => <div key={label} className="flex justify-between gap-3 text-zinc-400"><dt className="min-w-0 break-words">{label}</dt><dd className="shrink-0 text-zinc-200">{amount < 0 ? `− ${formatMoney(-amount)}` : label === "Delivery" && !amount ? "Free" : formatMoney(amount)}</dd></div>)}
-          <div className="flex justify-between gap-3 pt-2 text-base font-semibold text-white"><dt>Total</dt><dd>{formatMoney(order.totalAmount)}</dd></div>
+          <div className="flex justify-between gap-3 pt-2 text-base font-semibold text-strong"><dt>Total</dt><dd>{formatMoney(order.totalAmount)}</dd></div>
           {order.refundedAmount ? <div className="flex justify-between gap-3 text-zinc-400"><dt>Given back to the customer</dt><dd className="text-zinc-200">{formatMoney(order.refundedAmount)}</dd></div> : null}
         </dl>
         {isMoneyMissing(order) && mayMoney ? (
@@ -83,8 +83,8 @@ export function OrderPayment({ order, mayMoney, onSaved }: { order: Order; mayMo
         ) : null}
         {received || mayUndo ? (
           <p className="flex flex-wrap gap-x-5 border-t border-zinc-800 pt-2 text-sm">
-            {received ? <Link href={`/payments/${received._id}`} className="inline-flex min-h-11 items-center font-semibold text-zinc-300 underline underline-offset-4 hover:text-white">See the payment</Link> : null}
-            {mayUndo ? <button type="button" disabled={isBusy} onClick={() => void save("undo-payment")} className="min-h-11 font-semibold text-zinc-400 underline underline-offset-4 hover:text-white disabled:opacity-60">Written down by mistake?</button> : null}
+            {received ? <Link href={`/payments/${received._id}`} className="inline-flex min-h-11 items-center font-semibold text-zinc-300 underline underline-offset-4 hover:text-strong">See the payment</Link> : null}
+            {mayUndo ? <button type="button" disabled={isBusy} onClick={() => void save("undo-payment")} className="min-h-11 font-semibold text-zinc-400 underline underline-offset-4 hover:text-strong disabled:opacity-60">Written down by mistake?</button> : null}
           </p>
         ) : null}
       </div>

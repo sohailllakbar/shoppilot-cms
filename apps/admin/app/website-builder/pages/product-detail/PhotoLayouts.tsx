@@ -15,8 +15,8 @@ export function PhotoLayouts({ value, onChange }: { value: MediaLayout; onChange
   return (
     <div role="radiogroup" aria-label="Photos on a computer" className="grid grid-cols-2 gap-3 @lg:grid-cols-4">
       {layouts.map(({ id, name, picture }) => (
-        <button key={id} type="button" role="radio" aria-checked={value === id} onClick={() => onChange(id)} className={`flex min-w-0 flex-col items-center gap-3 rounded-2xl border-2 px-2 py-4 text-center text-sm font-semibold leading-5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${value === id ? "border-emerald-500 bg-emerald-500/10 text-white" : "border-zinc-800 text-zinc-300 hover:border-zinc-600"}`}>
-          <span aria-hidden="true" className={`flex h-16 justify-center gap-1 ${value === id ? "text-emerald-400" : "text-zinc-600"}`}>{picture}</span>
+        <button key={id} type="button" role="radio" aria-checked={value === id} onClick={() => onChange(id)} className={`flex min-w-0 flex-col items-center gap-3 rounded-2xl border-2 px-2 py-4 text-center text-sm font-semibold leading-5 transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${value === id ? "border-emerald-500 bg-emerald-500/10 text-strong" : "border-zinc-800 text-zinc-300 hover:border-zinc-600"}`}>
+          <span aria-hidden="true" className={`flex h-16 justify-center gap-1 ${value === id ? "text-emerald-400" : "text-zinc-500"}`}>{picture}</span>
           {name}
         </button>
       ))}

@@ -12,7 +12,7 @@ import type { Product } from "./types";
 
 /** The same as in the stock list: from here on a number is shown in yellow. */
 const lowStockFrom = 5;
-const smallLink = "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-zinc-400 transition hover:text-white lg:min-h-8";
+const smallLink = "inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-zinc-400 transition hover:text-strong lg:min-h-8";
 
 /** The columns of the list, for the names above it too. */
 export const productColumns = "lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,3fr)_minmax(0,3fr)_8.5rem] lg:items-start lg:gap-6";
@@ -43,7 +43,7 @@ export function ProductRow({ product, mayChange, isChosen, onChoose, onSave, onS
         ) : null}
         <SmallPhoto src={product.images[0]} className={`h-20 w-16 rounded-xl ${product.isActive ? "" : "opacity-50"}`} />
         <div className="min-w-0">
-          <Link href={`/products/${product._id}`} className="line-clamp-2 break-words font-semibold leading-6 text-white underline-offset-4 hover:underline">{product.name}</Link>
+          <Link href={`/products/${product._id}`} className="flex min-h-11 items-center font-semibold leading-6 text-strong underline-offset-4 hover:underline"><span className="line-clamp-2 break-words">{product.name}</span></Link>
           <p className="flex flex-wrap items-center gap-x-2 text-sm leading-6 text-zinc-400">
             {category || "No category"}
             {product.isFeatured ? <span className="text-zinc-300">· Featured</span> : null}
@@ -62,7 +62,7 @@ export function ProductRow({ product, mayChange, isChosen, onChoose, onSave, onS
         {sizes.length ? (
           <button type="button" aria-expanded={isOpen} aria-label={`Pieces of ${product.name}`} onClick={() => setIsOpen((open) => !open)} className="-mx-2 flex min-h-11 items-center gap-2 rounded-xl px-2 text-left transition hover:bg-zinc-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400">
             <span>
-              <span className={`block font-semibold ${isSoldOut ? "text-red-300" : "text-white"}`}>{isSoldOut ? "Sold out" : `${pieces} pieces`}</span>
+              <span className={`block font-semibold ${isSoldOut ? "text-red-300" : "text-strong"}`}>{isSoldOut ? "Sold out" : `${pieces} pieces`}</span>
               <span className={`block text-sm ${missing && !isSoldOut ? "text-amber-300" : "text-zinc-400"}`}>{missing && !isSoldOut ? `${missing} of ${sizes.length} kinds sold out` : `in ${sizes.length} ${sizes.length === 1 ? "kind" : "kinds"}`}</span>
             </span>
             <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 text-zinc-500 transition ${isOpen ? "rotate-180" : ""}`} />

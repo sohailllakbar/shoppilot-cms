@@ -89,7 +89,7 @@ export function CollectionForm({ collection, products = [] }: { collection?: Col
           {sources.map(({ id, name, text }) => (
             <label key={id} className={`flex min-h-16 cursor-pointer flex-col justify-center rounded-2xl border px-4 py-3 transition focus-within:ring-2 focus-within:ring-emerald-400 ${form.sourceType === id ? "border-emerald-500 bg-emerald-500/10" : "border-zinc-800 hover:border-zinc-600"}`}>
               <input type="radio" name="source" checked={form.sourceType === id} onChange={() => change({ sourceType: id })} className="sr-only" />
-              <span className="font-semibold leading-6 text-white">{name}</span>
+              <span className="font-semibold leading-6 text-strong">{name}</span>
               <span className="text-sm leading-6 text-zinc-400">{text}</span>
             </label>
           ))}

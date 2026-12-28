@@ -183,13 +183,13 @@ export function SlidesGroup({ onBusyChange, selected, onSelect }: { onBusyChange
                   {slide.startDate || slide.endDate ? <span className="shrink-0 rounded bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300">Scheduled</span> : null}
                 </button>
                 <div className="flex shrink-0 items-center max-lg:w-full max-lg:justify-end">
-                  <button type="button" className="inline-flex items-center justify-center rounded p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label={`Move slide ${index + 1} up`} disabled={index === 0} onClick={() => move(index, index - 1)}>
+                  <button type="button" className="inline-flex items-center justify-center rounded p-1.5 text-zinc-400 hover:text-strong disabled:opacity-30" aria-label={`Move slide ${index + 1} up`} disabled={index === 0} onClick={() => move(index, index - 1)}>
                     <ArrowUp className="h-3.5 w-3.5" />
                   </button>
-                  <button type="button" className="inline-flex items-center justify-center rounded p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label={`Move slide ${index + 1} down`} disabled={index === slides.length - 1} onClick={() => move(index, index + 1)}>
+                  <button type="button" className="inline-flex items-center justify-center rounded p-1.5 text-zinc-400 hover:text-strong disabled:opacity-30" aria-label={`Move slide ${index + 1} down`} disabled={index === slides.length - 1} onClick={() => move(index, index + 1)}>
                     <ArrowDown className="h-3.5 w-3.5" />
                   </button>
-                  <button type="button" className="inline-flex items-center justify-center rounded p-1.5 text-zinc-400 hover:text-white disabled:opacity-30" aria-label={`Duplicate slide ${index + 1}`} disabled={full} onClick={() => duplicate(slide, index)}>
+                  <button type="button" className="inline-flex items-center justify-center rounded p-1.5 text-zinc-400 hover:text-strong disabled:opacity-30" aria-label={`Duplicate slide ${index + 1}`} disabled={full} onClick={() => duplicate(slide, index)}>
                     <Copy className="h-3.5 w-3.5" />
                   </button>
                   <button type="button" className="inline-flex items-center justify-center rounded p-1.5 text-zinc-400 hover:text-red-300 disabled:opacity-30" aria-label={`Remove slide ${index + 1}`} disabled={slides.length <= 1} onClick={() => remove(slide)}>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { getApiErrorMessage } from "../lib/api";
 import { RowButton } from "../components/simpleForm";
 import { SmallPhoto } from "../components/SmallPhoto";
 
@@ -11,7 +12,7 @@ export function Panel({ title, hint, link, action, error, onRetry, isLoading = f
     <section aria-label={title} className={`min-w-0 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-zinc-800 p-4 sm:p-5">
         <div className="min-w-0">
-          <h2 className="text-xl font-semibold text-white">{title}</h2>
+          <h2 className="text-xl font-semibold text-strong">{title}</h2>
           {hint ? <p className="mt-1 text-sm leading-6 text-zinc-400">{hint}</p> : null}
         </div>
         {action}
@@ -19,11 +20,11 @@ export function Panel({ title, hint, link, action, error, onRetry, isLoading = f
       </div>
       {error ? (
         <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
-          <p className="text-sm leading-6 text-red-300">{error instanceof Error ? error.message : "This could not load."}</p>
+          <p className="text-sm leading-6 text-red-300">{getApiErrorMessage(error, "This could not load.")}</p>
           {onRetry ? <RowButton onClick={onRetry}>Try again</RowButton> : null}
         </div>
       ) : isLoading ? (
-        <div role="status" aria-label="Loading" className="space-y-3 p-4 sm:p-5">{[0, 1, 2].map((row) => <div key={row} className="h-12 animate-pulse rounded-xl bg-zinc-900" />)}</div>
+        <div role="status" aria-label="Loading" className="space-y-3 p-4 sm:p-5">{[0, 1, 2].map((row) => <div key={row} className="h-12 animate-pulse rounded-xl bg-zinc-800/60" />)}</div>
       ) : children}
     </section>
   );
@@ -37,10 +38,10 @@ export function ListRow({ href, image, title, text, end }: { href?: string; imag
     <>
       {image === undefined ? null : <SmallPhoto src={image} />}
       <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 break-words font-semibold leading-6 text-white">{title}</span>
+        <span className="line-clamp-2 break-words font-semibold leading-6 text-strong">{title}</span>
         <span className="mt-0.5 block break-words text-sm leading-6 text-zinc-400">{text}</span>
       </span>
-      <span className="shrink-0 text-right text-sm font-semibold text-white">{end}</span>
+      <span className="shrink-0 text-right text-sm font-semibold text-strong">{end}</span>
     </>
   );
   const row = "flex min-h-16 items-center gap-3 px-4 py-3 sm:px-5";

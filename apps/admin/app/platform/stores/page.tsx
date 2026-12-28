@@ -47,7 +47,7 @@ function ClientStores() {
             <li key={store._id}>
               <Link href={`/platform/stores/${store._id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 p-4 transition hover:bg-zinc-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400 sm:p-5">
                 <span className="min-w-0 flex-1 basis-60">
-                  <span className="block break-words font-semibold leading-6 text-white">{store.name}{store.isDemo ? <span className="ml-2 text-sm font-semibold text-sky-300">Example shop</span> : null}</span>
+                  <span className="block break-words font-semibold leading-6 text-strong">{store.name}{store.isDemo ? <span className="ml-2 text-sm font-semibold text-sky-300">Example shop</span> : null}</span>
                   <span className="block break-all text-sm leading-6 text-zinc-400">{store.slug}, since {day(store.createdAt)}</span>
                 </span>
                 <span className="flex gap-4 text-sm font-semibold leading-6 sm:gap-6"><span className="text-zinc-300">{planName[store.plan]}</span><span className={statusText[store.status].className}>{statusText[store.status].name}</span></span>

@@ -99,7 +99,7 @@ function InvoiceDetail() {
                   {invoice.discountAmount > 0 ? <Sum label="Discount" value={`− ${money(invoice.discountAmount)}`} /> : null}
                   <Sum label="Delivery" value={invoice.shippingFee > 0 ? money(invoice.shippingFee) : "Free"} />
                   {invoice.taxAmount > 0 ? <Sum label="Tax" value={money(invoice.taxAmount)} /> : null}
-                  <div className="flex justify-between gap-3 pt-2 text-base font-semibold text-white"><dt>Total</dt><dd>{money(invoice.grandTotal)}</dd></div>
+                  <div className="flex justify-between gap-3 pt-2 text-base font-semibold text-strong"><dt>Total</dt><dd>{money(invoice.grandTotal)}</dd></div>
                   {invoice.amountPaid > 0 && invoice.amountDue > 0 && !isGone(invoice) ? <Sum label="Still to pay" value={money(invoice.amountDue)} /> : null}
                 </dl>
               </Panel>
@@ -138,7 +138,7 @@ function Words({ invoice, isBusy, onSend }: { invoice: Invoice; isBusy: boolean;
   useLeaveWarning(isChanged);
   return (
     <details className="group rounded-3xl border border-zinc-800 bg-zinc-950">
-      <summary className="flex min-h-14 cursor-pointer items-center px-4 text-lg font-semibold text-white sm:px-6">Change the words on it</summary>
+      <summary className="flex min-h-14 cursor-pointer items-center px-4 text-lg font-semibold text-strong sm:px-6">Change the words on it</summary>
       <form
         onSubmit={(event) => {
           event.preventDefault();

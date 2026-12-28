@@ -78,7 +78,7 @@ function Notifications() {
                 <span className={`mt-2 h-2.5 w-2.5 shrink-0 rounded-full ${notification.isRead ? "bg-transparent" : "bg-emerald-400"}`}>{notification.isRead ? null : <span className="sr-only">New</span>}</span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-baseline justify-between gap-x-4">
-                    <span className={`break-words leading-6 ${notification.isRead ? "font-medium text-zinc-300" : "font-semibold text-white"}`}>{notification.title}</span>
+                    <span className={`break-words leading-6 ${notification.isRead ? "font-medium text-zinc-300" : "font-semibold text-strong"}`}>{notification.title}</span>
                     <span className="text-sm leading-6 text-zinc-500">{when(notification.createdAt)}</span>
                   </span>
                   <span className="mt-0.5 block break-words text-sm leading-6 text-zinc-400">{notification.message}</span>

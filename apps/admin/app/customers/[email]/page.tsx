@@ -43,7 +43,7 @@ function CustomerDetail() {
   return (
     <ListPage>
       <PageHead title={customer?.name ?? "Customer"} back={["All customers", "/customers"]}>
-        {customer ? <>{ordersText(customer)}{customer.spent ? <> · <strong className="font-semibold text-white">{formatMoney(customer.spent)}</strong></> : null}{customer.joinedAt ? ` · Account since ${when(customer.joinedAt).replace(/, \d\d:\d\d$/, "").toLowerCase()}` : ""}</> : null}
+        {customer ? <>{ordersText(customer)}{customer.spent ? <> · <strong className="font-semibold text-strong">{formatMoney(customer.spent)}</strong></> : null}{customer.joinedAt ? ` · Account since ${when(customer.joinedAt).replace(/, \d\d:\d\d$/, "").toLowerCase()}` : ""}</> : null}
       </PageHead>
 
       <ListState error={error} problem="This customer could not load. Please try again." onRetry={() => void mutate()} isLoading={!answer} isEmpty={false} empty={null}>

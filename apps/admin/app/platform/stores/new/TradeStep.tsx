@@ -19,7 +19,7 @@ export function TradeStep({ kits, chosen, onChoose }: { kits: Kit[]; chosen: str
       <label className="relative block max-w-xl">
         <span className="sr-only">Search for what the shop sells</span>
         <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-zinc-500" />
-        <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Candles, abayas, phone cases…" className="h-14 w-full rounded-2xl border border-zinc-700 bg-zinc-900 pl-12 pr-4 text-base text-white outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
+        <input value={text} onChange={(event) => setText(event.target.value)} placeholder="Candles, abayas, phone cases…" className="h-14 w-full rounded-2xl border border-zinc-700 bg-zinc-900 pl-12 pr-4 text-base text-strong outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20" />
       </label>
       <p role="status" className="min-h-6 text-sm leading-6 text-zinc-400">
         {isLost ? "We have no special shop for this. “Anything else” fits every product, and you name the details yourself." : best && text.trim() ? `“${storeType(best).name}” fits best.` : "Type what it sells, or choose a picture."}
@@ -44,7 +44,7 @@ export function TradeStep({ kits, chosen, onChoose }: { kits: Kit[]; chosen: str
                 {isChosen ? <span className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full bg-emerald-500 text-zinc-950"><Check aria-hidden="true" className="h-5 w-5" /></span> : null}
               </span>
               <span className="block p-3 sm:p-4">
-                <span className="block text-base font-semibold leading-6 text-white sm:text-lg">{name}</span>
+                <span className="block text-base font-semibold leading-6 text-strong sm:text-lg">{name}</span>
                 <span className="mt-1 block text-sm leading-6 text-zinc-400">{examples}</span>
               </span>
             </button>

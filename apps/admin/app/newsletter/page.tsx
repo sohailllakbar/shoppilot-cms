@@ -119,7 +119,7 @@ function Subscribers() {
           {subscribers.map((person) => (
             <li key={person._id} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-5">
               <div className="min-w-0 flex-1 basis-56">
-                <p className="break-all font-semibold leading-6 text-white">{person.email}</p>
+                <p className="break-all font-semibold leading-6 text-strong">{person.email}</p>
                 <p className="text-sm leading-6 text-zinc-400">{[person.name, when((person.status === "subscribed" ? person.subscribedAt : person.unsubscribedAt) ?? person.createdAt).replace(/, \d\d:\d\d$/, "")].filter(Boolean).join(" · ")}</p>
               </div>
               {mayChange ? (

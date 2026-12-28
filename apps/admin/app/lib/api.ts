@@ -37,11 +37,16 @@ export const apiFetch = async <TData>(path: string, options: ApiFetchOptions = {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers
     }
+  }).catch((cause: unknown) => {
+    // Stopped on purpose, for example because something newer was asked.
+    if (options.signal?.aborted) throw cause;
+    // The browser itself only says "Failed to fetch".
+    throw new ApiClientError("We could not reach the server. Check your internet connection and try again.", 0);
   });
 
   const payload = (await response.json().catch(() => ({
     success: false,
-    message: "Invalid API response"
+    message: "The server did not answer as expected. Please try again in a moment."
   }))) as ApiResponse<TData>;
 
   if (!response.ok || !payload.success) {
@@ -52,22 +57,10 @@ export const apiFetch = async <TData>(path: string, options: ApiFetchOptions = {
 };
 
 /**
- * Zod validation failures arrive as a generic top-level message ("Validation
- * failed") plus a real, specific message per field in `errors` (see the API's
- * validate.middleware.ts) — but every call site that just does
- * `error instanceof Error ? error.message : "..."` only ever sees the generic
- * one, leaving merchants with an unhelpful "Validation failed" instead of e.g.
- * "Desktop hero image is too small. Use at least 1000px wide." Prefer the
- * first specific field message when one exists.
+ * What went wrong, in words for the owner. A form that was refused brings one sentence for each field, and
+ * those help more than the general one. A mistake in our own code never shows its technical words.
  */
 export const getApiErrorMessage = (error: unknown, fallback: string): string => {
-  if (error instanceof ApiClientError && error.errors?.length) {
-    return error.errors.map((detail) => detail.message).join(" ");
-  }
-
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return fallback;
+  if (error instanceof ApiClientError && error.errors?.length) return error.errors.map((detail) => detail.message).join(" ");
+  return error instanceof Error && !(error instanceof TypeError) ? error.message : fallback;
 };

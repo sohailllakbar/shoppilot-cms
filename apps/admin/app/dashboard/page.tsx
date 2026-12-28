@@ -7,9 +7,10 @@ import type { OnboardingStatus, PlanUsage, ProductAnalytics } from "../analytics
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
+import { PageHead, primaryButton } from "../components/listParts";
 import type { ContactMessagesSummary } from "../contact/types";
 import type { ReturnRequestListResponse } from "../returns/types";
-import { apiFetch } from "../lib/api";
+import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { getStoredUser } from "../lib/auth";
 import { useData } from "../lib/useData";
 import { useMoney } from "../lib/useMoney";
@@ -62,7 +63,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
       await apiFetch("/api/settings/onboarding/dismiss", { method: "POST" });
       await setup.mutate();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to hide this list");
+      toast.error(getApiErrorMessage(error, "Unable to hide this list"));
     } finally {
       setIsHiding(false);
     }
@@ -97,13 +98,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
 
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="font-admin-heading break-words text-3xl font-semibold tracking-tight text-white sm:text-4xl">Hello{name ? `, ${name}` : ""}</h1>
-          <p className="mt-2 text-base leading-7 text-zinc-400">This is what is happening in your store.</p>
-        </div>
-        {canEdit ? <Link href="/products/new" className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 sm:w-auto">Add a product</Link> : null}
-      </header>
+      <PageHead title={`Hello${name ? `, ${name}` : ""}`} action={canEdit ? <Link href="/products/new" className={primaryButton}>Add a product</Link> : null}>This is what is happening in your store.</PageHead>
 
       {setupList && !isSelling ? <OnboardingCard status={setupList} onDismiss={() => void hideSetup()} dismissing={isHiding} /> : null}
 
@@ -117,10 +112,10 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
                     <Link href={task.href} className="group flex min-h-16 items-center gap-4 px-4 py-3 transition hover:bg-zinc-900 focus-visible:bg-zinc-900 focus-visible:outline-none sm:px-5">
                       <span className="grid h-11 min-w-11 shrink-0 place-items-center rounded-xl bg-amber-500/15 px-2 text-lg font-semibold text-amber-300">{task.count}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block font-semibold leading-6 text-white">{task.text}</span>
+                        <span className="block font-semibold leading-6 text-strong">{task.text}</span>
                         <span className="block text-sm leading-6 text-zinc-400">{task.hint}</span>
                       </span>
-                      <ArrowRight aria-hidden className="h-5 w-5 shrink-0 text-zinc-500 transition group-hover:text-white" />
+                      <ArrowRight aria-hidden className="h-5 w-5 shrink-0 text-zinc-500 transition group-hover:text-strong" />
                     </Link>
                   </li>
                 ))}
@@ -179,7 +174,7 @@ function NoStore() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center px-4 py-16 text-center sm:px-6">
       <Building2 aria-hidden className="h-10 w-10 text-emerald-400" />
-      <h1 className="font-admin-heading mt-6 text-3xl font-semibold tracking-tight text-white">No store is open</h1>
+      <h1 className="mt-6 text-3xl font-semibold tracking-tight text-strong">No store is open</h1>
       <p className="mt-3 max-w-md text-base leading-7 text-zinc-400">The dashboard shows one store at a time. Open a store in the platform console and choose “View as Admin”.</p>
       <Link href="/platform/stores" className="mt-8 inline-flex min-h-12 items-center justify-center rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400">Open the platform console</Link>
     </div>

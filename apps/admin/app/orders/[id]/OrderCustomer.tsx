@@ -10,7 +10,7 @@ import { orderNumber } from "../steps";
 import type { Order } from "../types";
 import { orderWhatsappMessage } from "../whatsappMessage";
 
-const line = "inline-flex min-h-11 max-w-full items-center break-all font-semibold text-zinc-200 underline underline-offset-4 hover:text-white";
+const line = "inline-flex min-h-11 max-w-full items-center break-all font-semibold text-zinc-200 underline underline-offset-4 hover:text-strong";
 
 /** Who gets it and where, what the shop knows about them, and a ready message for WhatsApp. */
 export function OrderCustomer({ order }: { order: Order }) {
@@ -25,7 +25,7 @@ export function OrderCustomer({ order }: { order: Order }) {
     <Panel title="Customer">
       <div className="space-y-4 p-4 text-sm leading-6 sm:p-5">
         <div>
-          <p className="break-words text-base font-semibold text-white">{order.customerName}{order.isGuest ? <span className="ml-2 text-sm font-normal text-zinc-400">without an account</span> : null}</p>
+          <p className="break-words text-base font-semibold text-strong">{order.customerName}{order.isGuest ? <span className="ml-2 text-sm font-normal text-zinc-400">without an account</span> : null}</p>
           <p className="flex flex-wrap gap-x-5">
             {order.customerPhone ? <a href={`tel:${order.customerPhone.replace(/[^\d+]/g, "")}`} className={line}>{order.customerPhone}</a> : null}
             {order.customerEmail ? <a href={`mailto:${order.customerEmail}`} className={line}>{order.customerEmail}</a> : null}
@@ -46,7 +46,7 @@ export function OrderCustomer({ order }: { order: Order }) {
           <div className="space-y-2 border-t border-zinc-800 pt-4">
             <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 w-full items-center justify-center rounded-xl border border-emerald-500/60 px-5 text-sm font-semibold text-emerald-300 transition hover:bg-emerald-500/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500">Write on WhatsApp</a>
             <details>
-              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-zinc-400 hover:text-white">See the message</summary>
+              <summary className="flex min-h-11 cursor-pointer items-center font-semibold text-zinc-400 hover:text-strong">See the message</summary>
               <p className="whitespace-pre-line break-words rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-3 text-zinc-300">{message}</p>
               <p className="mt-2 text-zinc-400">You can change it in WhatsApp. Nothing is sent until you press send there.</p>
             </details>
