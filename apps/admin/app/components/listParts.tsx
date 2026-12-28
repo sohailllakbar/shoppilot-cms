@@ -1,4 +1,5 @@
 import { Search, X } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { getApiErrorMessage } from "../lib/api";
 import { RowButton } from "./simpleForm";
@@ -10,12 +11,13 @@ export const primaryButton = "inline-flex min-h-12 items-center justify-center g
 /** The whole page: its width, and the same space around it everywhere. */
 export const ListPage = ({ children }: { children: ReactNode }) => <div className="mx-auto w-full max-w-[1280px] space-y-6 px-4 py-6 pb-28 sm:px-6 sm:py-8 sm:pb-28">{children}</div>;
 
-/** The name of the page, one line about it, and the one thing people come here to do. */
-export function PageHead({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
+/** The name of the page, one line about it, and the one thing people come here to do. `back` leads to the list this comes from. */
+export function PageHead({ title, children, action, back }: { title: string; children: ReactNode; action?: ReactNode; back?: readonly [label: string, href: string] }) {
   return (
     <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
-        <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">{title}</h1>
+        {back ? <Link href={back[1]} className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 transition hover:text-white">← {back[0]}</Link> : null}
+        <h1 className="font-admin-heading break-words text-3xl font-semibold tracking-tight text-white sm:text-4xl">{title}</h1>
         <div className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">{children}</div>
       </div>
       {action ? <div className="shrink-0 [&>*]:w-full sm:[&>*]:w-auto">{action}</div> : null}

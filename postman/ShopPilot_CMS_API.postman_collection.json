@@ -3319,7 +3319,7 @@
       "name": "10 - Customers",
       "item": [
         {
-          "name": "Customer Summary",
+          "name": "List Customers",
           "event": [
             {
               "listen": "test",
@@ -3327,9 +3327,9 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
-                  "const json = pm.response.json();",
-                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
+                  "const { data } = pm.response.json();",
+                  "pm.test('Everybody who bought or has an account is counted', function () { pm.expect(data.counts.all).to.be.at.least(data.counts.again + data.counts.none); });",
+                  "pm.test('Each has an email, orders and money spent', function () { data.customers.forEach((person) => pm.expect(person).to.include.keys('email', 'orders', 'spent', 'hasAccount')); });"
                 ]
               }
             }
@@ -3348,14 +3348,39 @@
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{base_url}}/api/customers/summary",
+              "raw": "{{base_url}}/api/customers?page=1&limit=20&show=all&sort=recent",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
-                "customers",
-                "summary"
+                "customers"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "show",
+                  "value": "all",
+                  "description": "all, again (bought twice or more), none (nothing bought yet)"
+                },
+                {
+                  "key": "sort",
+                  "value": "recent",
+                  "description": "recent, spent, orders, name"
+                },
+                {
+                  "key": "search",
+                  "value": "",
+                  "description": "A name, email, phone number, tag or word from your notes",
+                  "disabled": true
+                }
               ]
             }
           },
@@ -3370,11 +3395,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
-                  "const json = pm.response.json();",
-                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
-                  "const savedValue = json.data && (json.data._id || json.data.id || json.data.customer?._id || json.data.customers?.[0]?._id || json.data[0]?._id);",
-                  "if (savedValue) pm.environment.set('customer_id', savedValue);"
+                  "const { data } = pm.response.json();",
+                  "pm.test('It is this person, with their orders', function () { pm.expect(data.customer.email).to.eql(pm.environment.get('customer_email').toLowerCase()); pm.expect(data.orders).to.be.an('array'); });"
                 ]
               }
             }
@@ -3408,401 +3430,6 @@
           "response": []
         },
         {
-          "name": "List Customers",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
-                  "const json = pm.response.json();",
-                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
-                  "const savedValue = json.data && (json.data._id || json.data.id || json.data.customer?._id || json.data.customers?.[0]?._id || json.data[0]?._id);",
-                  "if (savedValue) pm.environment.set('customer_id', savedValue);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/customers?page=1&limit=20&sortBy=createdAt&sortOrder=desc",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "customers"
-              ],
-              "query": [
-                {
-                  "key": "page",
-                  "value": "1"
-                },
-                {
-                  "key": "limit",
-                  "value": "20"
-                },
-                {
-                  "key": "sortBy",
-                  "value": "createdAt"
-                },
-                {
-                  "key": "sortOrder",
-                  "value": "desc"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get Customer Orders",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
-                  "const json = pm.response.json();",
-                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
-                  "const savedValue = json.data && (json.data._id || json.data.id || json.data.order?._id || json.data.orders?.[0]?._id || json.data[0]?._id);",
-                  "if (savedValue) pm.environment.set('order_id', savedValue);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/customers/{{customer_id}}/orders",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "customers",
-                "{{customer_id}}",
-                "orders"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get Customer Invoices",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
-                  "const json = pm.response.json();",
-                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
-                  "const savedValue = json.data && (json.data._id || json.data.id || json.data.invoice?._id || json.data.invoices?.[0]?._id || json.data[0]?._id);",
-                  "if (savedValue) pm.environment.set('invoice_id', savedValue);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/customers/{{customer_id}}/invoices",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "customers",
-                "{{customer_id}}",
-                "invoices"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get Customer Returns",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
-                  "const json = pm.response.json();",
-                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }",
-                  "const savedValue = json.data && (json.data._id || json.data.id || json.data.return?._id || json.data.returns?.[0]?._id || json.data[0]?._id);",
-                  "if (savedValue) pm.environment.set('return_id', savedValue);"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/customers/{{customer_id}}/returns",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "customers",
-                "{{customer_id}}",
-                "returns"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get Customer Reviews",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
-                  "const json = pm.response.json();",
-                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/customers/{{customer_id}}/reviews",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "customers",
-                "{{customer_id}}",
-                "reviews"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get Customer Activity",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
-                  "const json = pm.response.json();",
-                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/customers/{{customer_id}}/activity?limit=10",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "customers",
-                "{{customer_id}}",
-                "activity"
-              ],
-              "query": [
-                {
-                  "key": "limit",
-                  "value": "10"
-                }
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Update Customer Status",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
-                  "const json = pm.response.json();",
-                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "PATCH",
-            "header": [
-              {
-                "value": "application/json",
-                "key": "Content-Type"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"status\": \"active\",\n  \"reason\": \"Postman module test\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{base_url}}/api/customers/{{customer_id}}/status",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "customers",
-                "{{customer_id}}",
-                "status"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
-          "name": "Get Customer",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
-                  "const json = pm.response.json();",
-                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{admin_token}}",
-                  "type": "string"
-                }
-              ]
-            },
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{base_url}}/api/customers/{{customer_id}}",
-              "host": [
-                "{{base_url}}"
-              ],
-              "path": [
-                "api",
-                "customers",
-                "{{customer_id}}"
-              ]
-            }
-          },
-          "response": []
-        },
-        {
           "name": "Update Customer",
           "event": [
             {
@@ -3811,9 +3438,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "pm.test('Response is JSON', function () { pm.expect(pm.response.headers.get('Content-Type') || '').to.include('application/json'); });",
-                  "const json = pm.response.json();",
-                  "if (Object.prototype.hasOwnProperty.call(json, 'success')) { pm.test('Success flag is true', function () { pm.expect(json.success).to.eql(true); }); }"
+                  "const { data } = pm.response.json();",
+                  "pm.test('The notes are saved', function () { pm.expect(data.customer.notes).to.include('Postman'); });"
                 ]
               }
             }
@@ -3838,7 +3464,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"phone\": \"+15555550124\",\n  \"tags\": [\"postman-test\"],\n  \"internalNotes\": \"Updated during Postman Customers module testing.\"\n}",
+              "raw": "{\n  \"phone\": \"+15555550124\",\n  \"tags\": [\"postman-test\"],\n  \"notes\": \"Updated during Postman Customers module testing.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3846,14 +3472,15 @@
               }
             },
             "url": {
-              "raw": "{{base_url}}/api/customers/{{customer_id}}",
+              "raw": "{{base_url}}/api/customers/email/{{customer_email}}",
               "host": [
                 "{{base_url}}"
               ],
               "path": [
                 "api",
                 "customers",
-                "{{customer_id}}"
+                "email",
+                "{{customer_email}}"
               ]
             }
           },

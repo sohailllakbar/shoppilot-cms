@@ -124,7 +124,8 @@ const run = async () => {
     await add("/api/stock-requests", { product: soldOut, phone: "0300 0000000", name: secret }, false);
     ids["stock-requests"] = String((await StockRequestModel.collection.findOne({ storeId: a.store._id }))?._id);
     await add("/api/auth/register", { name: secret, email: person.customerEmail, password: `Shopper-${stamp}` }, false);
-    ids.customers = idIn(await a.call("GET", `/api/customers/email/${person.customerEmail}`)) || String((await UserModel.collection.findOne({ storeId: a.store._id, role: "customer" }))?._id);
+    ids.customers = person.customerEmail;
+    await a.call("PATCH", `/api/customers/email/${person.customerEmail}`, { notes: secret });
     // Not running, so it leaves the prices of the other records alone.
     bodies.sales = { name: secret, percent: 10, isActive: false };
     ids.sales = await add("/api/sales", bodies.sales);
@@ -152,7 +153,7 @@ const run = async () => {
       stockStatus: "discontinued", invoiceStatus: "sent", amountPaid: 1, paymentStatus: "failed", failureReason: "x", refundedAmount: 1, requestStatus: "under_review", approvedRefundAmount: 1,
       rejectionReason: "x", itemCondition: "unused", cancellationReason: "x", paymentReference: "x", paymentMethod: "cod", assignedTo: b.owner.id, lowStockThreshold: 1, expectedRevision: 0
     };
-    const statusOf: Record<string, unknown> = { orders: "confirmed", pages: "draft", reviews: "approved", "newsletter/subscribers": "unsubscribed", "contact/messages": "resolved", customers: "blocked", "stock-requests": "told" };
+    const statusOf: Record<string, unknown> = { orders: "confirmed", pages: "draft", reviews: "approved", "newsletter/subscribers": "unsubscribed", "contact/messages": "resolved", "stock-requests": "told" };
 
     const addresses = readFileSync(new URL("../routes/access.routes.txt", import.meta.url), "utf8")
       .trim()

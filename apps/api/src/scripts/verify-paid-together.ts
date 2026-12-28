@@ -36,7 +36,7 @@ const run = async () => {
         customerEmail: `buyer-${index + 1}-${stamp}@example.invalid`,
         customerPhone: "0300 0000000",
         shippingAddress: "House 1, Street 1, Lahore",
-        items: [{ product: store._id, name: "Lamp", slug: "lamp", price: 100, quantity: 1, subtotal: 100 }],
+        items: [{ product: store._id, name: "Lamp", price: 100, quantity: 1, total: 100 }],
         subtotal: 100,
         totalAmount: 100 + index,
         status: "delivered",

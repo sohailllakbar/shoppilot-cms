@@ -8,7 +8,7 @@ import { AdminLayout } from "../../components/AdminLayout";
 import { useAdminToast } from "../../components/AdminToast";
 import { ask } from "../../components/AskWindow";
 import { AuthGuard } from "../../components/AuthGuard";
-import { ListPage, ListState } from "../../components/listParts";
+import { ListPage, ListState, PageHead } from "../../components/listParts";
 import { RowButton } from "../../components/simpleForm";
 import { SmallPhoto } from "../../components/SmallPhoto";
 import { Panel } from "../../dashboard/Panel";
@@ -87,19 +87,18 @@ function OrderDetail() {
 
   return (
     <ListPage>
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <Link href={listAddress} className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 transition hover:text-white">← All orders</Link>
-          <h1 className="font-admin-heading break-words text-3xl font-semibold tracking-tight text-white sm:text-4xl">{order ? orderNumber(order) : "Order"}</h1>
-          {order ? <p className="mt-2 text-base leading-7 text-zinc-400">{when(order.createdAt)} · {order.customerName} · {formatMoney(order.totalAmount)}</p> : null}
-        </div>
-        {order ? (
+      <PageHead
+        title={order ? orderNumber(order) : "Order"}
+        back={["All orders", listAddress]}
+        action={order ? (
           <div className="flex flex-wrap gap-2">
             <Link href={`/orders/print?id=${order._id}`} className="inline-flex min-h-11 items-center rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900">Packing slip</Link>
             <RowButton disabled={isOpeningInvoice} onClick={() => void openInvoice()}>{isOpeningInvoice ? "Opening…" : "Invoice"}</RowButton>
           </div>
-        ) : null}
-      </header>
+        ) : undefined}
+      >
+        {order ? `${when(order.createdAt)} · ${order.customerName} · ${formatMoney(order.totalAmount)}` : null}
+      </PageHead>
 
       <ListState error={error} problem="This order could not load. Please try again." onRetry={() => void mutate()} isLoading={!order} isEmpty={false} empty={null}>
         {order ? (

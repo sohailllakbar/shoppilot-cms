@@ -4,16 +4,12 @@ import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { logger } from "../utils/logger.js";
 import { refundFor, returnDeadline } from "../utils/return-window.js";
+import { isSamePhone } from "../utils/phone-search.js";
 import { createSystemNotification } from "./notification.service.js";
 import { createReturnRequest } from "./return.service.js";
 import type { RequestReturnInput, TrackOrderInput } from "../validations/order.validation.js";
 
 const trackableDays = 180;
-
-/** The last ten digits, so 0300 1234567 and +92 300 1234567 are the same phone. */
-export const comparablePhone = (phone: string) => phone.replace(/\D/g, "").slice(-10);
-
-export const isSamePhone = (a: string, b: string) => comparablePhone(a).length >= 7 && comparablePhone(a) === comparablePhone(b);
 
 /** "ORD-ABC123", "#abc123" and "abc 123" all give "abc123"; anything else gives null. */
 export const readOrderCode = (orderNumber: string) => {

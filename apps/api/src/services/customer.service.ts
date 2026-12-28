@@ -1,211 +1,161 @@
-import type { QueryFilter, SortOrder } from "mongoose";
+import { Types, type PipelineStage } from "mongoose";
+import { requireStoreId } from "../context/tenant-context.js";
 import { CartModel } from "../models/cart.model.js";
 import { ContactMessageModel } from "../models/contactMessage.model.js";
 import { CustomerProfileModel } from "../models/customerProfile.model.js";
-import { InvoiceModel } from "../models/invoice.model.js";
-import { NewsletterSubscriberModel } from "../models/newsletter.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { ReturnRequestModel } from "../models/returnRequest.model.js";
 import { ReviewModel } from "../models/review.model.js";
-import { UserModel, type UserDocument } from "../models/user.model.js";
+import { UserModel } from "../models/user.model.js";
 import { WishlistModel } from "../models/wishlist.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { roundMoney } from "../utils/money.js";
-import type {
-  CustomerActivityQuery,
-  CustomerMeQuery,
-  CustomerSummaryQuery,
-  ListCustomersQuery,
-  UpdateCustomerInput,
-  UpdateCustomerStatusInput
-} from "../validations/customer.validation.js";
+import { phonePattern } from "../utils/phone-search.js";
+import type { CustomerMeQuery, ListCustomersQuery, UpdateCustomerInput } from "../validations/customer.validation.js";
+import { keptPart, notTestOrderFilter } from "./analytics.service.js";
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-const getCustomerOrThrow = async (id: string) => {
-  const customer = await UserModel.findOne({ _id: id, role: "customer" });
-  if (!customer) throw new ApiError(404, "Customer not found");
-  return customer;
+/** Somebody who bought here or has an account. The email is what makes two orders the same person. */
+type Person = {
+  _id: string;
+  name: string | null;
+  phone: string | null;
+  account: Types.ObjectId | null;
+  isActive: boolean | null;
+  joinedAt: Date | null;
+  lastOrderAt: Date | null;
+  /** Without cancelled ones. */
+  orders: number;
+  /** Not delivered yet. */
+  open: number;
+  cancelled: number;
+  spent: number;
 };
 
-const ensureCustomerProfile = async (customer: UserDocument, adminId?: string | null) => {
-  return CustomerProfileModel.findOneAndUpdate(
-    { email: customer.email },
-    {
-      $setOnInsert: {
-        email: customer.email,
-        status: customer.isActive ? "active" : "blocked",
-        createdBy: adminId ?? null
-      },
-      $set: {
-        user: customer._id,
-        updatedBy: adminId ?? null
-      }
-    },
-    { new: true, upsert: true, runValidators: true }
-  );
-};
+const countIf = (condition: object) => ({ $sum: { $cond: [condition, 1, 0] } });
 
-const getCustomerStatsByEmail = async (email: string, userId?: string) => {
-  const normalizedEmail = normalizeEmail(email);
-  const [orders, invoices, returns, reviews, contacts, newsletter, wishlistCount, cart] = await Promise.all([
-    OrderModel.find({ customerEmail: normalizedEmail }).sort({ createdAt: -1 }),
-    InvoiceModel.find({ customerEmail: normalizedEmail }).sort({ createdAt: -1 }),
-    ReturnRequestModel.find({ customerEmail: normalizedEmail }).sort({ createdAt: -1 }),
-    ReviewModel.find({ customerEmail: normalizedEmail }).sort({ createdAt: -1 }),
-    ContactMessageModel.find({ email: normalizedEmail }).sort({ createdAt: -1 }),
-    NewsletterSubscriberModel.findOne({ email: normalizedEmail }),
-    userId ? WishlistModel.countDocuments({ user: userId }) : Promise.resolve(0),
-    userId ? CartModel.findOne({ user: userId }) : Promise.resolve(null)
-  ]);
-
-  const totalSpent = orders
-    .filter((order) => order.status !== "cancelled")
-    .reduce((total, order) => roundMoney(total + order.totalAmount), 0);
-  const paidInvoices = invoices.filter((invoice) => invoice.paymentStatus === "paid");
-  const totalPaid = invoices.reduce((total, invoice) => roundMoney(total + invoice.amountPaid), 0);
-  const totalDue = invoices.reduce((total, invoice) => roundMoney(total + invoice.amountDue), 0);
-  const totalRefunded = returns.reduce((total, request) => roundMoney(total + request.refundedAmount), 0);
-
-  return {
-    totalOrders: orders.length,
-    totalSpent,
-    averageOrderValue: orders.length ? roundMoney(totalSpent / orders.length) : 0,
-    lastOrderAt: orders[0]?.createdAt ?? null,
-    totalInvoices: invoices.length,
-    paidInvoices: paidInvoices.length,
-    totalPaid,
-    totalDue,
-    totalReturns: returns.length,
-    totalRefunded,
-    totalReviews: reviews.length,
-    totalContactMessages: contacts.length,
-    wishlistItems: wishlistCount,
-    cartItems: cart?.totalItems ?? 0,
-    cartSubtotal: cart?.subtotal ?? 0,
-    newsletter: newsletter
-      ? {
-          status: newsletter.status,
-          acceptsMarketing: newsletter.acceptsMarketing,
-          subscribedAt: newsletter.subscribedAt,
-          unsubscribedAt: newsletter.unsubscribedAt
-        }
-      : null
-  };
-};
-
-const buildCustomerResponse = async (customer: UserDocument, adminId?: string | null) => {
-  const [profile, stats] = await Promise.all([
-    ensureCustomerProfile(customer, adminId),
-    getCustomerStatsByEmail(customer.email, customer.id)
-  ]);
-
-  return {
-    id: customer.id,
-    name: customer.name,
-    email: customer.email,
-    role: customer.role,
-    isActive: customer.isActive,
-    status: profile?.status ?? (customer.isActive ? "active" : "blocked"),
-    lastLoginAt: customer.lastLoginAt,
-    createdAt: customer.createdAt,
-    updatedAt: customer.updatedAt,
-    profile: {
-      id: profile?.id,
-      phone: profile?.phone ?? "",
-      tags: profile?.tags ?? [],
-      internalNotes: profile?.internalNotes ?? "",
-      lastContactedAt: profile?.lastContactedAt ?? null
-    },
-    stats
-  };
-};
-
-const buildEmailCustomerResponse = async (email: string, adminId?: string | null) => {
-  const normalizedEmail = normalizeEmail(email);
-  const customer = await UserModel.findOne({ email: normalizedEmail, role: "customer" });
-  if (customer) return buildCustomerResponse(customer, adminId);
-
-  const [profile, hasOrder, hasInvoice, hasReturn, hasReview, hasContact, newsletter] = await Promise.all([
-    CustomerProfileModel.findOne({ email: normalizedEmail }),
-    OrderModel.exists({ customerEmail: normalizedEmail }),
-    InvoiceModel.exists({ customerEmail: normalizedEmail }),
-    ReturnRequestModel.exists({ customerEmail: normalizedEmail }),
-    ReviewModel.exists({ customerEmail: normalizedEmail }),
-    ContactMessageModel.exists({ email: normalizedEmail }),
-    NewsletterSubscriberModel.findOne({ email: normalizedEmail })
-  ]);
-
-  if (!profile && !hasOrder && !hasInvoice && !hasReturn && !hasReview && !hasContact && !newsletter) {
-    throw new ApiError(404, "Customer not found");
-  }
-
-  return {
-    id: null,
-    name: newsletter?.name || normalizedEmail,
-    email: normalizedEmail,
-    role: "guest",
-    isActive: profile?.status !== "blocked",
-    status: profile?.status ?? "active",
-    lastLoginAt: null,
-    createdAt: profile?.createdAt ?? newsletter?.createdAt ?? null,
-    updatedAt: profile?.updatedAt ?? newsletter?.updatedAt ?? null,
-    profile: {
-      id: profile?.id,
-      phone: profile?.phone || newsletter?.phone || "",
-      tags: profile?.tags ?? [],
-      internalNotes: profile?.internalNotes ?? "",
-      lastContactedAt: profile?.lastContactedAt ?? null
-    },
-    stats: await getCustomerStatsByEmail(normalizedEmail)
-  };
-};
-
-export const listCustomers = async (query: ListCustomersQuery, adminId?: string | null) => {
-  const filter: QueryFilter<UserDocument> = { role: "customer" };
-  if (query.search) {
-    const pattern = new RegExp(escapeRegex(query.search), "i");
-    filter.$or = [{ name: pattern }, { email: pattern }];
-  }
-  if (query.isActive !== undefined) filter.isActive = query.isActive;
-
-  if (query.status || query.tag) {
-    const profileFilter: QueryFilter<unknown> = {};
-    if (query.status) profileFilter.status = query.status;
-    if (query.tag) profileFilter.tags = query.tag;
-    const profiles = await CustomerProfileModel.find(profileFilter).select("email");
-    filter.email = { $in: profiles.map((profile) => profile.email) };
-  }
-
-  const skip = (query.page - 1) * query.limit;
-  const sort: Record<string, SortOrder> = { [query.sortBy]: query.sortOrder === "asc" ? 1 : -1 };
-  const [customers, total] = await Promise.all([
-    UserModel.find(filter).sort(sort).skip(skip).limit(query.limit),
-    UserModel.countDocuments(filter)
-  ]);
-
-  return {
-    customers: await Promise.all(customers.map((customer) => buildCustomerResponse(customer, adminId))),
-    pagination: {
-      page: query.page,
-      limit: query.limit,
-      total,
-      totalPages: Math.ceil(total / query.limit)
+/**
+ * Most people buy without an account, so the list is made from the orders and the accounts together.
+ * Money counts as in the reports: delivered, and not given back.
+ */
+const people = (email?: string): PipelineStage[] => [
+  { $match: { ...notTestOrderFilter, ...(email ? { customerEmail: email } : {}) } },
+  { $sort: { createdAt: 1 } },
+  {
+    $group: {
+      _id: "$customerEmail",
+      name: { $last: "$customerName" },
+      phone: { $last: "$customerPhone" },
+      lastOrderAt: { $last: "$createdAt" },
+      orders: countIf({ $ne: ["$status", "cancelled"] }),
+      open: countIf({ $not: [{ $in: ["$status", ["delivered", "cancelled"]] }] }),
+      cancelled: countIf({ $eq: ["$status", "cancelled"] }),
+      spent: { $sum: { $cond: [{ $eq: ["$status", "delivered"] }, keptPart, 0] } }
     }
+  },
+  {
+    $unionWith: {
+      coll: UserModel.collection.name,
+      pipeline: [
+        // The plugin that keeps shops apart does not reach in here.
+        { $match: { storeId: new Types.ObjectId(requireStoreId()), role: "customer", ...(email ? { email } : {}) } },
+        { $project: { _id: "$email", account: "$_id", accountName: "$name", isActive: "$isActive", joinedAt: "$createdAt" } }
+      ]
+    }
+  },
+  {
+    $group: {
+      _id: "$_id",
+      ...Object.fromEntries(["name", "accountName", "phone", "account", "isActive", "joinedAt", "lastOrderAt"].map((field) => [field, { $max: `$${field}` }])),
+      ...Object.fromEntries(["orders", "open", "cancelled", "spent"].map((field) => [field, { $sum: `$${field}` }]))
+    }
+  },
+  { $set: { name: { $ifNull: ["$name", "$accountName"] }, seenAt: { $max: ["$lastOrderAt", "$joinedAt"] } } }
+];
+
+const shown = { all: {}, again: { orders: { $gte: 2 } }, none: { orders: 0 } } as const;
+const sorted = { recent: { seenAt: -1 }, spent: { spent: -1 }, orders: { orders: -1 }, name: { lowerName: 1 } } as const;
+
+type Profile = { phone?: string; tags?: string[] } | null | undefined;
+const describePerson = (person: Person, profile: Profile) => ({
+  email: person._id,
+  name: person.name || person._id,
+  // What the owner typed is newer than what stood on an order.
+  phone: profile?.phone || person.phone || "",
+  tags: profile?.tags ?? [],
+  hasAccount: Boolean(person.account),
+  isBlocked: person.isActive === false,
+  joinedAt: person.joinedAt,
+  lastOrderAt: person.lastOrderAt,
+  orders: person.orders,
+  open: person.open,
+  cancelled: person.cancelled,
+  spent: roundMoney(person.spent)
+});
+
+export const listCustomers = async (query: ListCustomersQuery) => {
+  let found: PipelineStage.Match["$match"] = {};
+  if (query.search) {
+    const words = new RegExp(escapeRegex(query.search), "i");
+    const phone = phonePattern(query.search);
+    // A tag or a note, such as "wholesale", finds its people too.
+    const noted = await CustomerProfileModel.find({ $or: [{ tags: words }, { internalNotes: words }, ...(phone ? [{ phone }] : [])] }).distinct("email");
+    found = { $or: [{ name: words }, { accountName: words }, { _id: words }, { _id: { $in: noted } }, ...(phone ? [{ phone }] : [])] };
+  }
+
+  const [result] = await OrderModel.aggregate<{ people: Person[]; counts: Array<{ all: number; again: number; none: number }> }>([
+    ...people(),
+    { $match: found },
+    {
+      $facet: {
+        counts: [{ $group: { _id: null, all: { $sum: 1 }, again: countIf({ $gte: ["$orders", 2] }), none: countIf({ $eq: ["$orders", 0] }) } }],
+        people: [
+          { $match: shown[query.show] },
+          ...(query.sort === "name" ? [{ $set: { lowerName: { $toLower: "$name" } } }] : []),
+          { $sort: { ...sorted[query.sort], _id: 1 } },
+          { $skip: (query.page - 1) * query.limit },
+          { $limit: query.limit }
+        ]
+      }
+    }
+  ]);
+  const { all = 0, again = 0, none = 0 } = result?.counts[0] ?? {};
+  const counts = { all, again, none };
+  const page = result?.people ?? [];
+  const profiles = await CustomerProfileModel.find({ email: { $in: page.map(({ _id }) => _id) } }).select("email phone tags").lean();
+  const profileOf = new Map(profiles.map((profile) => [profile.email, profile]));
+
+  return {
+    customers: page.map((person) => describePerson(person, profileOf.get(person._id))),
+    counts,
+    pagination: { page: query.page, limit: query.limit, total: counts[query.show], totalPages: Math.ceil(counts[query.show] / query.limit) }
   };
 };
 
-export const getCustomerById = async (id: string, adminId?: string | null) => {
-  const customer = await getCustomerOrThrow(id);
-  return buildCustomerResponse(customer, adminId);
-};
+const mostOrders = 50;
 
-export const getCustomerByEmail = (email: string, adminId?: string | null) => buildEmailCustomerResponse(email, adminId);
+/** Everything the shop knows about one person. */
+export const getCustomerByEmail = async (address: string) => {
+  const email = normalizeEmail(address);
+  const [[person], profile, orders, returns, reviews, messages] = await Promise.all([
+    OrderModel.aggregate<Person>(people(email)),
+    CustomerProfileModel.findOne({ email }).select("phone tags internalNotes").lean(),
+    OrderModel.find({ ...notTestOrderFilter, customerEmail: email }).sort({ createdAt: -1 }).limit(mostOrders).lean(),
+    ReturnRequestModel.find({ customerEmail: email }).sort({ createdAt: -1 }).limit(10).select("requestNumber requestType requestStatus createdAt").lean(),
+    ReviewModel.find({ customerEmail: email }).sort({ createdAt: -1 }).limit(10).select("rating title comment status createdAt").lean(),
+    ContactMessageModel.find({ email }).sort({ createdAt: -1 }).limit(10).select("subject message status createdAt").lean()
+  ]);
+  if (!person) throw new ApiError(404, "Customer not found");
+
+  return { customer: { ...describePerson(person, profile), notes: profile?.internalNotes ?? "" }, orders, returns, reviews, messages };
+};
 
 export const getAuthenticatedCustomerAccount = async (userId: string, query: CustomerMeQuery) => {
-  const customer = await getCustomerOrThrow(userId);
+  const customer = await UserModel.findOne({ _id: userId, role: "customer" });
+  if (!customer) throw new ApiError(404, "Customer not found");
   const [cart, wishlistItems, orders] = await Promise.all([
     CartModel.findOne({ user: customer._id }).select("totalItems subtotal").lean(),
     WishlistModel.countDocuments({ user: customer._id }),
@@ -231,133 +181,31 @@ export const getAuthenticatedCustomerAccount = async (userId: string, query: Cus
   };
 };
 
-export const updateCustomer = async (id: string, input: UpdateCustomerInput, adminId: string) => {
-  const customer = await getCustomerOrThrow(id);
-  const profile = await CustomerProfileModel.findOneAndUpdate(
-    { email: customer.email },
+/** The shop's own notes about a person, and whether their account may sign in. */
+export const updateCustomer = async (address: string, input: UpdateCustomerInput, adminId: string) => {
+  const email = normalizeEmail(address);
+  const account = await UserModel.findOne({ email, role: "customer" });
+  if (!account && !(await OrderModel.exists({ customerEmail: email }))) throw new ApiError(404, "Customer not found");
+  if (input.isBlocked !== undefined) {
+    if (!account) throw new ApiError(400, "This person buys without an account, so there is no sign-in to block");
+    account.isActive = !input.isBlocked;
+    await account.save();
+  }
+
+  await CustomerProfileModel.findOneAndUpdate(
+    { email },
     {
       $set: {
-        user: customer._id,
-        email: customer.email,
+        ...(account ? { user: account._id } : {}),
         ...(input.phone !== undefined ? { phone: input.phone } : {}),
         ...(input.tags !== undefined ? { tags: input.tags } : {}),
-        ...(input.internalNotes !== undefined ? { internalNotes: input.internalNotes } : {}),
-        ...(input.lastContactedAt !== undefined ? { lastContactedAt: input.lastContactedAt } : {}),
+        ...(input.notes !== undefined ? { internalNotes: input.notes } : {}),
+        ...(input.isBlocked !== undefined ? { status: input.isBlocked ? "blocked" : "active" } : {}),
         updatedBy: adminId
       },
-      $setOnInsert: {
-        status: customer.isActive ? "active" : "blocked",
-        createdBy: adminId
-      }
+      $setOnInsert: { email, createdBy: adminId }
     },
-    { new: true, upsert: true, runValidators: true }
+    { upsert: true, runValidators: true }
   );
-
-  return {
-    customer: await buildCustomerResponse(customer, adminId),
-    profile
-  };
-};
-
-export const updateCustomerStatus = async (id: string, input: UpdateCustomerStatusInput, adminId: string) => {
-  const customer = await getCustomerOrThrow(id);
-  customer.isActive = input.status === "active";
-  await customer.save();
-
-  const profile = await CustomerProfileModel.findOneAndUpdate(
-    { email: customer.email },
-    {
-      $set: {
-        user: customer._id,
-        email: customer.email,
-        status: input.status,
-        updatedBy: adminId,
-        ...(input.reason ? { internalNotes: input.reason } : {})
-      },
-      $setOnInsert: {
-        createdBy: adminId
-      }
-    },
-    { new: true, upsert: true, runValidators: true }
-  );
-
-  return {
-    customer: await buildCustomerResponse(customer, adminId),
-    profile
-  };
-};
-
-export const getCustomerOrders = async (id: string) => {
-  const customer = await getCustomerOrThrow(id);
-  return { orders: await OrderModel.find({ customerEmail: customer.email }).sort({ createdAt: -1 }) };
-};
-
-export const getCustomerInvoices = async (id: string) => {
-  const customer = await getCustomerOrThrow(id);
-  return { invoices: await InvoiceModel.find({ customerEmail: customer.email }).sort({ createdAt: -1 }) };
-};
-
-export const getCustomerReturns = async (id: string) => {
-  const customer = await getCustomerOrThrow(id);
-  return { requests: await ReturnRequestModel.find({ customerEmail: customer.email }).sort({ createdAt: -1 }) };
-};
-
-export const getCustomerReviews = async (id: string) => {
-  const customer = await getCustomerOrThrow(id);
-  return { reviews: await ReviewModel.find({ customerEmail: customer.email }).sort({ createdAt: -1 }) };
-};
-
-export const getCustomerActivity = async (id: string, query: CustomerActivityQuery) => {
-  const customer = await getCustomerOrThrow(id);
-  const limit = query.limit;
-  const [orders, invoices, returns, reviews, contacts] = await Promise.all([
-    OrderModel.find({ customerEmail: customer.email }).sort({ createdAt: -1 }).limit(limit),
-    InvoiceModel.find({ customerEmail: customer.email }).sort({ createdAt: -1 }).limit(limit),
-    ReturnRequestModel.find({ customerEmail: customer.email }).sort({ createdAt: -1 }).limit(limit),
-    ReviewModel.find({ customerEmail: customer.email }).sort({ createdAt: -1 }).limit(limit),
-    ContactMessageModel.find({ email: customer.email }).sort({ createdAt: -1 }).limit(limit)
-  ]);
-
-  const activity = [
-    ...orders.map((order) => ({ type: "order", title: `Order ${order.id}`, date: order.createdAt, data: order })),
-    ...invoices.map((invoice) => ({ type: "invoice", title: invoice.invoiceNumber, date: invoice.createdAt, data: invoice })),
-    ...returns.map((request) => ({ type: "return", title: request.requestNumber, date: request.createdAt, data: request })),
-    ...reviews.map((review) => ({ type: "review", title: review.title || "Product review", date: review.createdAt, data: review })),
-    ...contacts.map((message) => ({ type: "contact", title: message.subject, date: message.createdAt, data: message }))
-  ]
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-    .slice(0, limit);
-
-  return { activity };
-};
-
-export const getCustomerSummary = async (query: CustomerSummaryQuery) => {
-  const dateFilter = query.dateFrom || query.dateTo ? { createdAt: { ...(query.dateFrom ? { $gte: query.dateFrom } : {}), ...(query.dateTo ? { $lte: query.dateTo } : {}) } } : {};
-  const [totalCustomers, activeCustomers, blockedProfiles, orders, returns, newsletterSubscribers, recentCustomers] = await Promise.all([
-    UserModel.countDocuments({ role: "customer", ...dateFilter }),
-    UserModel.countDocuments({ role: "customer", isActive: true, ...dateFilter }),
-    CustomerProfileModel.countDocuments({ status: "blocked" }),
-    OrderModel.find(dateFilter).select("totalAmount status"),
-    ReturnRequestModel.find(dateFilter).select("requestedRefundAmount refundedAmount"),
-    NewsletterSubscriberModel.countDocuments({ status: "subscribed" }),
-    UserModel.find({ role: "customer" }).sort({ createdAt: -1 }).limit(10)
-  ]);
-
-  const totalRevenue = orders.filter((order) => order.status !== "cancelled").reduce((total, order) => roundMoney(total + order.totalAmount), 0);
-  const totalRefunded = returns.reduce((total, request) => roundMoney(total + request.refundedAmount), 0);
-
-  return {
-    summary: {
-      totalCustomers,
-      activeCustomers,
-      inactiveCustomers: totalCustomers - activeCustomers,
-      blockedCustomers: blockedProfiles,
-      newsletterSubscribers,
-      totalOrders: orders.length,
-      totalRevenue,
-      totalReturnRequests: returns.length,
-      totalRefunded
-    },
-    recentCustomers
-  };
+  return getCustomerByEmail(email);
 };

@@ -1,5 +1,10 @@
 import { whatsappLink } from "@shoppilot/shared";
+import Link from "next/link";
+import { customerAddress, ordersText } from "../../customers/customerText";
+import type { CustomerResponse } from "../../customers/types";
 import { Panel } from "../../dashboard/Panel";
+import { getStoredUser } from "../../lib/auth";
+import { useData } from "../../lib/useData";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
 import { orderNumber } from "../steps";
 import type { Order } from "../types";
@@ -7,10 +12,12 @@ import { orderWhatsappMessage } from "../whatsappMessage";
 
 const line = "inline-flex min-h-11 max-w-full items-center break-all font-semibold text-zinc-200 underline underline-offset-4 hover:text-white";
 
-/** Who gets it and where, and a ready message for WhatsApp. */
+/** Who gets it and where, what the shop knows about them, and a ready message for WhatsApp. */
 export function OrderCustomer({ order }: { order: Order }) {
   const { formatMoney } = useMoney();
   const store = useStoreSettings();
+  // Packers work without the customer list, so they get no error either.
+  const person = useData<CustomerResponse>(getStoredUser()?.staffTier === "staff" || !order.customerEmail ? null : `/api/customers/email/${encodeURIComponent(order.customerEmail)}`).data?.customer;
   const message = store ? orderWhatsappMessage(order, { storeName: store.storeName || "our store", orderNumber: orderNumber(order), formatMoney }) : "";
   const whatsapp = store ? whatsappLink(order.customerPhone, { currency: store.currency, text: message }) : "";
 
@@ -23,6 +30,12 @@ export function OrderCustomer({ order }: { order: Order }) {
             {order.customerPhone ? <a href={`tel:${order.customerPhone.replace(/[^\d+]/g, "")}`} className={line}>{order.customerPhone}</a> : null}
             {order.customerEmail ? <a href={`mailto:${order.customerEmail}`} className={line}>{order.customerEmail}</a> : null}
           </p>
+          {person ? (
+            <p className="text-zinc-400">
+              {person.orders + person.cancelled === 1 ? "This is their first order." : <>With you so far: <Link href={customerAddress(person.email)} className="font-semibold text-emerald-400 underline-offset-4 hover:underline">{ordersText(person)}</Link></>}
+            </p>
+          ) : null}
+          {person?.notes || person?.tags.length ? <p className="mt-2 whitespace-pre-line break-words rounded-2xl border border-zinc-800 bg-zinc-900 p-3 text-zinc-300">{[person.notes, person.tags.join(", ")].filter(Boolean).join("\n")}</p> : null}
         </div>
         <div>
           <p className="text-zinc-400">Deliver to</p>

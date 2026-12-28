@@ -182,18 +182,10 @@ Core product CRUD was previously tested and working. Since then, product create/
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
-| GET | `/api/customers/summary` | Admin: `super_admin`, `store_admin` | `getCustomerSummaryController` / customer service | Summary query | Customer totals and summary metrics | working |
 | GET | `/api/customers/me` | Authenticated customer bearer token | `getCustomerMeController` / `getAuthenticatedCustomerAccount` | Query: optional `limit` for recent orders | Current customer profile, stats, and recent orders tied to the authenticated customer's email | working |
-| GET | `/api/customers/email/:email` | Admin: `super_admin`, `store_admin` | `getCustomerByEmailController` / customer service | Param: customer email | Customer profile by email | working |
-| GET | `/api/customers` | Admin: `super_admin`, `store_admin` | `listCustomersController` / customer service | Pagination/filter query | Customer list and pagination | working |
-| GET | `/api/customers/:id/orders` | Admin: `super_admin`, `store_admin` | `getCustomerOrdersController` / customer service | Param: customer ObjectId | Customer orders | working |
-| GET | `/api/customers/:id/invoices` | Admin: `super_admin`, `store_admin` | `getCustomerInvoicesController` / customer service | Param: customer ObjectId | Customer invoices | working |
-| GET | `/api/customers/:id/returns` | Admin: `super_admin`, `store_admin` | `getCustomerReturnsController` / customer service | Param: customer ObjectId | Customer return requests | working |
-| GET | `/api/customers/:id/reviews` | Admin: `super_admin`, `store_admin` | `getCustomerReviewsController` / customer service | Param: customer ObjectId | Customer reviews | working |
-| GET | `/api/customers/:id/activity` | Admin: `super_admin`, `store_admin` | `getCustomerActivityController` / customer service | Param: customer ObjectId; activity query | Customer activity timeline | working |
-| PATCH | `/api/customers/:id/status` | Admin: `super_admin`, `store_admin` | `updateCustomerStatusController` / customer service | Param: customer ObjectId; body: status data | Updated customer status | working |
-| GET | `/api/customers/:id` | Admin: `super_admin`, `store_admin` | `getCustomerByIdController` / customer service | Param: customer ObjectId | Customer detail | working |
-| PATCH | `/api/customers/:id` | Admin: `super_admin`, `store_admin` | `updateCustomerController` / customer service | Param: customer ObjectId; body: editable profile fields | Updated customer profile | working |
+| GET | `/api/customers` | Store team: viewer, manager, owner | `listCustomersController` / `listCustomers` | Pagination; `show` (all / again / none), `sort` (recent / spent / orders / name), optional `search` (name, email, phone in any form, tag, note) | `customers`: everybody who bought, with or without an account, and everybody with an account; `counts` for the three lists | access test, `verify customers` |
+| GET | `/api/customers/email/:email` | Store team: viewer, manager, owner | `getCustomerByEmailController` / `getCustomerByEmail` | Param: email | `customer`, their last 50 `orders`, and `returns`, `reviews`, `messages`; 404 for somebody who neither bought nor has an account | access test, `verify customers` |
+| PATCH | `/api/customers/email/:email` | Store team: manager, owner | `updateCustomerController` / `updateCustomer` | Body, all optional: `phone`, `tags`, `notes`, `isBlocked` (only with an account: no more sign-in) | Same as the GET | access test, `verify customers` |
 
 ## P0: Orders
 
@@ -680,4 +672,4 @@ Read only.
 
 | Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
 |---|---|---|---|---|---|---|
-| GET | `/api/search` | Store team: every role | `globalSearchController` / `globalSearch` | Query: optional `q` | `query`, `products`, `orders`, `customers`: only the kinds this role may see | access test |
+| GET | `/api/search` | Store team: every role | `globalSearchController` / `globalSearch` | Query: optional `q` | `query`, `products`, `orders`, `customers`: only the kinds this role may see. Orders and customers are found by phone number too | access test |

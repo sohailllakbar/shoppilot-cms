@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
+import { customerAddress } from "../customers/customerText";
 import { ListRow, Nothing, Panel } from "../dashboard/Panel";
 import { SalesPanel } from "../dashboard/SalesPanel";
 import { useData } from "../lib/useData";
@@ -66,7 +67,7 @@ function Analytics() {
             <>
               <Numbers items={[["People who bought", people.purchasers], ["Bought again", `${people.repeatCustomerRate ?? 0}%`], ["One customer spends", formatMoney(Math.round(people.averageLifetimeValue))]]} />
               <ul className="divide-y divide-zinc-800 border-t border-zinc-800">
-                {people.topCustomers.map((customer) => <ListRow key={customer.email} title={customer.name || customer.email} text={`${customer.orderCount} ${customer.orderCount === 1 ? "order" : "orders"}`} end={formatMoney(customer.totalSpent)} />)}
+                {people.topCustomers.map((customer) => <ListRow key={customer.email} href={customerAddress(customer.email)} title={customer.name || customer.email} text={`${customer.orderCount} ${customer.orderCount === 1 ? "order" : "orders"}`} end={formatMoney(customer.totalSpent)} />)}
               </ul>
             </>
           ) : <Nothing>Your best customers will stand here.</Nothing>}

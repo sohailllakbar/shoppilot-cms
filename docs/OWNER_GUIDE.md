@@ -121,6 +121,15 @@ You get an email (if emails are set up), and the order is on top under **Orders 
 
 **A customer sends something back?** Open **Orders → Returns**. You decide about each request. The stock and the money are counted for you.
 
+## Your customers
+
+**Customers → Customers** shows everybody who bought from you. Most people buy without an account, and they are in the list too.
+
+- **Bought again** shows who came back. **Spent the most** puts your best customers on top. Send them a message before a sale starts.
+- **Find a customer** by a name, an email or a phone number. It does not matter if you write 0300 or +92 300.
+- Click on a name to see what they bought. **Your notes** are only for you and your team: "Call before 5 pm", or "Sends parcels back". You see them again on that person's next order, before you pack it.
+- **Tags** put people in groups. Give ten people the tag *wholesale*, and a search for *wholesale* shows all ten.
+
 ## Your home page
 
 Open **Your website → Home page**. You see a list, in the same order as in your shop. For each part you can press **Change**, move it up or down, switch it to **Hidden**, or **Delete** it.

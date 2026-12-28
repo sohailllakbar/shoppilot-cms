@@ -1,7 +1,9 @@
 import { OrderModel } from "../models/order.model.js";
 import { ProductModel } from "../models/product.model.js";
-import { UserModel, type StaffTier } from "../models/user.model.js";
+import type { StaffTier } from "../models/user.model.js";
 import { tierCan } from "../utils/permissions.js";
+import { phonePattern } from "../utils/phone-search.js";
+import { listCustomers } from "./customer.service.js";
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -15,7 +17,7 @@ export type GlobalSearchResult = {
   query: string;
   products: Array<{ id: string; name: string; slug: string; image: string; price: number; stock: number }>;
   orders: Array<{ id: string; customerName: string; customerEmail: string; totalAmount: number; status: string; createdAt: Date }>;
-  customers: Array<{ id: string; name: string; email: string }>;
+  customers: Array<{ name: string; email: string }>;
 };
 
 const emptyResult = (query: string): GlobalSearchResult => ({ query, products: [], orders: [], customers: [] });
@@ -29,6 +31,7 @@ export const globalSearch = async (rawQuery: string, tier: StaffTier | null): Pr
   }
 
   const pattern = new RegExp(escapeRegex(query), "i");
+  const phone = phonePattern(query);
   const orderIdSuffix = query.replace(/^ord-/i, "");
   const looksLikeOrderId = /^[a-f\d]{4,24}$/i.test(orderIdSuffix);
 
@@ -43,6 +46,7 @@ export const globalSearch = async (rawQuery: string, tier: StaffTier | null): Pr
       $or: [
         { customerName: pattern },
         { customerEmail: pattern },
+        ...(phone ? [{ customerPhone: phone }] : []),
         ...(looksLikeOrderId
           ? [
               {
@@ -58,9 +62,7 @@ export const globalSearch = async (rawQuery: string, tier: StaffTier | null): Pr
       .sort({ createdAt: -1 })
       .limit(RESULTS_PER_GROUP),
     tierCan(tier, "customers", "view")
-      ? UserModel.find({ role: "customer", $or: [{ name: pattern }, { email: pattern }] })
-          .select("name email")
-          .limit(RESULTS_PER_GROUP)
+      ? listCustomers({ search: query, show: "all", sort: "recent", page: 1, limit: RESULTS_PER_GROUP }).then((found) => found.customers)
       : []
   ]);
 
@@ -82,10 +84,6 @@ export const globalSearch = async (rawQuery: string, tier: StaffTier | null): Pr
       status: order.status,
       createdAt: order.createdAt
     })),
-    customers: customers.map((customer) => ({
-      id: customer.id,
-      name: customer.name,
-      email: customer.email
-    }))
+    customers: customers.map(({ name, email }) => ({ name, email }))
   };
 };

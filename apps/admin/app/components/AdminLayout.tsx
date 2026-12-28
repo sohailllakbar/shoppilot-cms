@@ -10,6 +10,7 @@ import { apiFetch } from "../lib/api";
 import { endImpersonation, getImpersonatorSession, getStoredUser, logout } from "../lib/auth";
 import { storefrontUrl } from "../lib/storefront";
 import type { AdminNotification, NotificationListResponse } from "../notifications/types";
+import { customerAddress } from "../customers/customerText";
 import { levelName } from "../lib/levels";
 import { menuFor } from "./adminMenu";
 import { SideMenu } from "./SideMenu";
@@ -154,7 +155,7 @@ type GlobalSearchResult = {
   query: string;
   products: Array<{ id: string; name: string; slug: string; image: string; price: number; stock: number }>;
   orders: Array<{ id: string; customerName: string; customerEmail: string; totalAmount: number; status: string; createdAt: string }>;
-  customers: Array<{ id: string; name: string; email: string }>;
+  customers: Array<{ name: string; email: string }>;
 };
 
 const emptySearchResult: GlobalSearchResult = { query: "", products: [], orders: [], customers: [] };
@@ -294,9 +295,9 @@ function GlobalSearchBox() {
                     <p className="px-4 py-1 text-[11px] font-bold uppercase tracking-[0.12em] text-zinc-500">Customers</p>
                     {result.customers.map((customer) => (
                       <button
-                        key={customer.id}
+                        key={customer.email}
                         type="button"
-                        onClick={() => closeAndNavigate(`/customers/${customer.id}`)}
+                        onClick={() => closeAndNavigate(customerAddress(customer.email))}
                         className="flex w-full min-w-0 items-center gap-3 px-4 py-2 text-left transition hover:bg-white/[0.04]"
                       >
                         <Users className="h-4 w-4 shrink-0 text-zinc-500" />

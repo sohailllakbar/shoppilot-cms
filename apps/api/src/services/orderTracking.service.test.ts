@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { requestReturnSchema, updateOrderStatusSchema } from "../validations/order.validation.js";
-import { isSamePhone, readOrderCode } from "./orderTracking.service.js";
+import { isSamePhone } from "../utils/phone-search.js";
+import { readOrderCode } from "./orderTracking.service.js";
 
 describe("finding an order to track", () => {
   it("reads the order number however it is typed", () => {
