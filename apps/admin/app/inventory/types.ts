@@ -15,71 +15,15 @@ export type Shelf = {
 
 export type StockChanges = { recordId: string | null; changes: Array<{ _id: string; at: string; who: string; label: string; before: number; after: number }> };
 
-export type StockStatus = "in_stock" | "low_stock" | "out_of_stock" | "discontinued";
-
-export type InventoryProduct = {
-  _id: string;
-  name?: string;
-  slug?: string;
-  images?: string[];
-  price?: number;
-  category?: string;
-  stock?: number;
-  sku?: string;
-};
-
+/** What only the owner knows about a piece: where it comes from and where it lies. */
 export type InventoryRecord = {
   _id: string;
-  product: string | InventoryProduct;
-  sku: string;
-  variantId: string;
-  quantity: number;
-  reservedQuantity: number;
-  availableQuantity?: number;
-  lowStockThreshold: number;
-  stockStatus: StockStatus;
-  isActive: boolean;
+  /** Without a product when that was deleted. */
+  product: { _id: string; name?: string; price?: number } | string | null;
   warehouseLocation: string;
   supplierName: string;
   supplierContact: string;
   costPrice: number;
-  lastRestockedAt: string | null;
-  lastStockUpdateAt: string | null;
-  createdAt: string;
-  updatedAt: string;
 };
 
-export type InventoryHistory = {
-  _id: string;
-  actionType: string;
-  quantityBefore: number;
-  quantityChanged: number;
-  quantityAfter: number;
-  reservedBefore: number;
-  reservedChanged: number;
-  reservedAfter: number;
-  reason: string;
-  note: string;
-  source: string;
-  referenceType: string;
-  createdAt: string;
-};
-
-export type InventoryDetailResponse = {
-  inventory: InventoryRecord;
-};
-
-export type InventoryActionResponse = {
-  inventory: InventoryRecord;
-  history: InventoryHistory;
-};
-
-export type InventoryHistoryResponse = {
-  history: InventoryHistory[];
-  pagination: {
-    page: number;
-    limit: number;
-    total: number;
-    totalPages: number;
-  };
-};
+export type InventoryDetailResponse = { inventory: InventoryRecord };

@@ -3,8 +3,8 @@ import { PageHead } from "./listParts";
 
 // What every page with a form is made of: one column, boxes with a title, and a Save button that stays in view.
 
-/** The page around a form, with a way back to its list. */
-export function FormPage({ title, back, text, children }: { title: string; back: readonly [label: string, href: string]; text?: ReactNode; children: ReactNode }) {
+/** The page around a form, with a way back to its list when it has one. */
+export function FormPage({ title, back, text, children }: { title: string; back?: readonly [label: string, href: string]; text?: ReactNode; children: ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pb-36 pt-6 sm:px-6 sm:pt-8">
       <PageHead title={title} back={back}>{text}</PageHead>

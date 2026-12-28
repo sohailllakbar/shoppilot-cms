@@ -8,8 +8,11 @@ import { RowButton } from "./simpleForm";
 
 export const primaryButton = "inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950";
 
-/** The whole page: its width, and the same space around it everywhere. */
-export const ListPage = ({ children }: { children: ReactNode }) => <div className="mx-auto w-full max-w-[1280px] space-y-6 px-4 py-6 pb-28 sm:px-6 sm:py-8 sm:pb-28">{children}</div>;
+/** The whole page: its width, and the same space around it everywhere. Narrow is for a page of settings, which reads badly on a wide line. */
+export const ListPage = ({ children, isNarrow = false }: { children: ReactNode; isNarrow?: boolean }) => <div className={`mx-auto w-full space-y-6 px-4 py-6 pb-28 sm:px-6 sm:py-8 sm:pb-28 ${isNarrow ? "max-w-4xl" : "max-w-[1280px]"}`}>{children}</div>;
+
+/** What went wrong, above everything else on the page. */
+export const Problem = ({ children }: { children: ReactNode }) => <p role="alert" className="rounded-2xl border border-red-900/60 bg-red-950/40 p-4 text-sm font-semibold leading-6 text-red-300">{children}</p>;
 
 /** The name of the page, one line about it, and the one thing people come here to do. `back` leads to the list this comes from. */
 export function PageHead({ title, children, action, back }: { title: string; children: ReactNode; action?: ReactNode; back?: readonly [label: string, href: string] }) {
@@ -56,6 +59,9 @@ export function SearchBox({ label, placeholder, start = "", onSearch }: { label:
   );
 }
 
+/** Grey rows where the list will be. */
+export const Loading = () => <div role="status" aria-label="Loading" className="space-y-3">{[0, 1, 2, 3].map((row) => <div key={row} className="h-24 animate-pulse rounded-3xl bg-zinc-900" />)}</div>;
+
 type ListStateProps = {
   error: unknown;
   problem: string;
@@ -78,7 +84,7 @@ export function ListState({ error, problem, onRetry, isLoading, isChanging = fal
       </div>
     );
   }
-  if (isLoading) return <div role="status" aria-label="Loading" className="space-y-3">{[0, 1, 2, 3].map((row) => <div key={row} className="h-24 animate-pulse rounded-3xl bg-zinc-900" />)}</div>;
+  if (isLoading) return <Loading />;
   return (
     <div aria-busy={isChanging} className={`transition-opacity ${isChanging ? "pointer-events-none opacity-50" : ""}`}>
       {isEmpty ? <div className="rounded-3xl border border-zinc-800 bg-zinc-950 px-5 py-14 text-center text-base leading-7 text-zinc-300">{empty}</div> : children}

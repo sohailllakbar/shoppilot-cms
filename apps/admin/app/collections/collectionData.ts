@@ -69,7 +69,7 @@ export const formFromCollection = (collection: Collection, products: PickedProdu
   };
 };
 
-export const newAddress = (name: string) => slugify(name).slice(0, 140).replace(/-+$/, "") || `collection-${Math.random().toString(36).slice(2, 8)}`;
+export const newAddress = (name: string, kind = "collection") => slugify(name).slice(0, 140).replace(/-+$/, "") || `${kind}-${Math.random().toString(36).slice(2, 8)}`;
 
 export const findProblem = (form: CollectionForm) => {
   const [min, max] = [amount(form.minPrice), amount(form.maxPrice)];

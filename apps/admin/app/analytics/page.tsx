@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
+import { ListPage, PageHead } from "../components/listParts";
+import { Numbers } from "../components/Numbers";
 import { customerAddress } from "../customers/customerText";
 import { ListRow, Nothing, Panel } from "../dashboard/Panel";
 import { SalesPanel } from "../dashboard/SalesPanel";
@@ -37,11 +39,8 @@ function Analytics() {
   const people = customers.data;
 
   return (
-    <div className="mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-      <header>
-        <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Analytics</h1>
-        <p className="mt-2 text-base leading-7 text-zinc-400">How your store is doing over time.</p>
-      </header>
+    <ListPage>
+      <PageHead title="Analytics">How your store is doing over time.</PageHead>
       <div className="grid items-start gap-6 xl:grid-cols-2">
         <SalesPanel />
         <YearPanel />
@@ -87,20 +86,7 @@ function Analytics() {
           ) : <Nothing>No product is running out.</Nothing>}
         </Panel>
       </div>
-    </div>
-  );
-}
-
-function Numbers({ items }: { items: Array<[label: string, value: string | number]> }) {
-  return (
-    <dl className="flex flex-wrap gap-px bg-zinc-800">
-      {items.map(([label, value]) => (
-        <div key={label} className="min-w-0 flex-1 basis-36 bg-zinc-950 p-4 sm:p-5">
-          <dt className="text-sm text-zinc-400">{label}</dt>
-          <dd className="mt-1 break-words text-lg font-semibold leading-7 text-white sm:text-2xl">{value}</dd>
-        </div>
-      ))}
-    </dl>
+    </ListPage>
   );
 }
 

@@ -144,7 +144,7 @@ function Products() {
       {data ? <Pager page={data.pagination.page} totalPages={data.pagination.totalPages} onChange={(next) => show({ page: next })} /> : null}
       <p className="flex flex-wrap gap-x-6 text-sm">
         <Link href="/products/spreadsheet" className={moreLink}>{mayChange ? "Add or change many with a spreadsheet" : "All products as a spreadsheet"}</Link>
-        {mayChange ? <Link href="/products/attributes" className={moreLink}>Details you can fill in, such as material</Link> : null}
+        {mayChange ? <Link href="/products/attributes" className={moreLink}>Your own questions, asked on every product</Link> : null}
       </p>
       {picked.length ? <SeveralBar chosen={picked} categories={categories} onDone={reload} onClear={() => setChosen(new Set())} /> : null}
     </ListPage>

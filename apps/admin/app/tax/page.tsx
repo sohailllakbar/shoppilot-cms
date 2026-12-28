@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
+import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
+import { ListPage, Loading, PageHead, Problem } from "../components/listParts";
 import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { apiFetch } from "../lib/api";
 import type { TaxListResponse, TaxQuote, TaxRule, TaxSettings } from "./types";
@@ -88,7 +90,7 @@ export default function TaxPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState("");
-  const [message, setMessage] = useState("");
+  const toast = useAdminToast();
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
   const formRef = useRef<HTMLElement>(null);
@@ -131,12 +133,11 @@ export default function TaxPage() {
     const list = waiting.map((rule) => `• ${ruleName(rule)}: ${amountOf(rule)} (${describe(rule)})`).join("\n");
     if (!isTaxOn && waiting.length && !(await ask({ title: "Switch tax on?", text: `Checkout uses these from now on:\n\n${list}\n\nYou can switch it off at any time.`, yes: "Switch on" }))) return;
     setBusyId("switch");
-    setMessage("");
     setError("");
     try {
       const response = await apiFetch<{ settings: TaxSettings }>("/api/settings", { method: "PATCH", body: JSON.stringify({ taxEnabled: !isTaxOn }) });
       setSettings(response.data?.settings ?? null);
-      setMessage(isTaxOn ? "Tax is off. Customers pay no tax or extra charges." : "Tax is on. Checkout uses your list now.");
+      toast.success(isTaxOn ? "Tax is off. Customers pay no tax or extra charges." : "Tax is on. Checkout uses your list now.");
     } catch (switchError) {
       setError(switchError instanceof Error ? switchError.message : "Unable to change this");
     } finally {
@@ -154,13 +155,11 @@ export default function TaxPage() {
     setEditing(rule);
     setForm(formFromRule(rule));
     setFormError("");
-    setMessage("");
     formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const saveRule = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMessage("");
     const problem = formProblem(form);
     setFormError(problem);
     if (problem) return;
@@ -180,7 +179,7 @@ export default function TaxPage() {
         const slug = `${payload.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "tax"}-${Date.now()}`;
         await apiFetch("/api/tax/rules", { method: "POST", body: JSON.stringify({ ...payload, slug }) });
       }
-      setMessage(`${payload.name} saved.${isTaxOn ? "" : " Customers do not pay it yet, because tax is off."}`);
+      toast.success(`${payload.name} saved.${isTaxOn ? "" : " Customers do not pay it yet, because tax is off."}`);
       startCreate();
       await loadRules();
     } catch (saveError) {
@@ -192,12 +191,11 @@ export default function TaxPage() {
 
   const changeRule = async (rule: TaxRule, request: () => Promise<unknown>, done: string) => {
     setBusyId(rule._id);
-    setMessage("");
     setError("");
     try {
       await request();
       if (editing?._id === rule._id) startCreate();
-      setMessage(done);
+      toast.success(done);
       await loadRules();
     } catch (changeError) {
       setError(changeError instanceof Error ? changeError.message : "Unable to change this");
@@ -221,13 +219,10 @@ export default function TaxPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-          <header>
-            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Tax and charges</h1>
-            <p className="mt-3 max-w-3xl text-base leading-7 text-zinc-400">
+        <ListPage>
+          <PageHead title="Tax and charges">
               Add a tax, or a charge such as a cash on delivery fee. Customers see every charge before they order. Ask your accountant which taxes your shop must charge.
-            </p>
-          </header>
+            </PageHead>
 
           <section className={`flex flex-col gap-4 rounded-3xl border p-5 sm:flex-row sm:items-center sm:justify-between ${isTaxOn ? "border-emerald-800 bg-emerald-950/40" : "border-zinc-800 bg-zinc-950"}`}>
             <div>
@@ -239,13 +234,12 @@ export default function TaxPage() {
             </button>
           </section>
 
-          {message ? <p role="status" className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 px-4 py-3 text-sm font-semibold leading-6 text-emerald-400">{message}</p> : null}
-          {error ? <p role="alert" className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}
+          {error ? <Problem>{error}</Problem> : null}
 
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
             <div className="space-y-6">
               <section aria-label="Your taxes and charges" className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-                {isLoading ? <p className="px-5 py-14 text-center text-sm text-zinc-400">Loading your list...</p> : null}
+                {isLoading ? <div className="p-4"><Loading /></div> : null}
                 {!isLoading && !rules.length ? <p className="px-5 py-14 text-center text-sm leading-6 text-zinc-400">Nothing here yet. Customers pay only for products and delivery.</p> : null}
                 <ul className="divide-y divide-zinc-800">
                   {rules.map((rule) => (
@@ -307,7 +301,7 @@ export default function TaxPage() {
               </form>
             </section>
           </div>
-        </div>
+        </ListPage>
       </AdminLayout>
     </AuthGuard>
   );

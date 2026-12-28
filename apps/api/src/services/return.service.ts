@@ -131,14 +131,14 @@ export const createReturnRequest = async (input: CreateReturnRequestInput, userI
 };
 
 /** What the owner still has to do: answer it, wait for the parcel or give money back, or nothing any more. */
-const folders: Record<NonNullable<ListReturnRequestsQuery["folder"]>, ReturnRequest["requestStatus"][]> = {
+export const returnFolders: Record<NonNullable<ListReturnRequestsQuery["folder"]>, ReturnRequest["requestStatus"][]> = {
   open: ["pending", "under_review"],
   waiting: ["approved", "item_received", "refund_processing"],
   finished: ["rejected", "refunded", "completed", "cancelled", "closed"]
 };
 
 const countFolders = async () => {
-  const [open, waiting, finished] = await Promise.all([folders.open, folders.waiting, folders.finished].map((statuses) => ReturnRequestModel.countDocuments({ requestStatus: { $in: statuses } })));
+  const [open, waiting, finished] = await Promise.all([returnFolders.open, returnFolders.waiting, returnFolders.finished].map((statuses) => ReturnRequestModel.countDocuments({ requestStatus: { $in: statuses } })));
   return { open, waiting, finished };
 };
 
@@ -146,7 +146,7 @@ const buildFilter = (query: ListReturnRequestsQuery): QueryFilter<ReturnRequest>
   const filter: QueryFilter<ReturnRequest> = {};
   if (query.requestType) filter.requestType = query.requestType;
   if (query.requestStatus) filter.requestStatus = query.requestStatus;
-  else if (query.folder) filter.requestStatus = { $in: folders[query.folder] };
+  else if (query.folder) filter.requestStatus = { $in: returnFolders[query.folder] };
   if (query.refundStatus) filter.refundStatus = query.refundStatus;
   if (query.returnStatus) filter.returnStatus = query.returnStatus;
   if (query.reason) filter.reason = query.reason;

@@ -8,6 +8,7 @@ import { useAdminToast } from "../components/AdminToast";
 import { ask } from "../components/AskWindow";
 import { OfferWarning } from "../components/OfferWarning";
 import { AuthGuard } from "../components/AuthGuard";
+import { ListPage, Loading, PageHead, Problem } from "../components/listParts";
 import { RowButton, Toggle } from "../components/simpleForm";
 import { apiFetch } from "../lib/api";
 import { hrefOf, loadDestinations, useDeadAddresses, type DestinationGroup } from "../lib/destinations";
@@ -183,13 +184,10 @@ export default function AnnouncementBarPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[900px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-          <header>
-            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Announcement bar</h1>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-zinc-400">Short news at the top of every page, for example free delivery or a sale.</p>
-          </header>
-          {error ? <p role="alert" className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}
-          {!settings || !look ? (error ? null : <p className="py-14 text-center text-sm text-zinc-400">Loading your announcement bar...</p>) : (
+        <ListPage isNarrow>
+          <PageHead title="Announcement bar">Short news at the top of every page, for example free delivery or a sale.</PageHead>
+          {error ? <Problem>{error}</Problem> : null}
+          {!settings || !look ? (error ? null : <Loading />) : (
             <>
               {/* Stays in view while the owner writes below. */}
               <section aria-label="Preview" className="sticky top-[76px] z-10 overflow-hidden rounded-2xl border border-zinc-700 bg-zinc-950 shadow-2xl shadow-black/60">
@@ -260,7 +258,7 @@ export default function AnnouncementBarPage() {
               </section>
             </>
           )}
-        </div>
+        </ListPage>
       </AdminLayout>
     </AuthGuard>
   );

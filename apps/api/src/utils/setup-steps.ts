@@ -79,7 +79,7 @@ export const buildSetupSteps = (facts: SetupFacts): SetupStep[] => [
     description: facts.placeholderEmails.length
       ? sampleEmailText(facts.placeholderEmails.filter(Boolean))
       : "Customers and order alerts can reach you.",
-    href: "/settings#identity",
+    href: "/settings#contact",
     required: true,
     done: facts.placeholderEmails.length === 0
   },
@@ -155,7 +155,7 @@ export const buildSetupSteps = (facts: SetupFacts): SetupStep[] => [
     id: "contact-phone",
     label: "Add a phone or WhatsApp number",
     description: "Many customers like to ask a question before they order.",
-    href: "/settings#identity",
+    href: "/settings#contact",
     required: false,
     done: facts.hasPhone
   },

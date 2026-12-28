@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { AdminLayout } from "../components/AdminLayout";
+import { useAdminToast } from "../components/AdminToast";
 import { ask } from "../components/AskWindow";
 import { AuthGuard } from "../components/AuthGuard";
+import { ListPage, Loading, PageHead, primaryButton, Problem } from "../components/listParts";
 import { Area, DateInput, Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { apiFetch } from "../lib/api";
 import { toStoreDay } from "../lib/storeDay";
@@ -92,7 +94,7 @@ export default function CouponsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [busyId, setBusyId] = useState("");
-  const [message, setMessage] = useState("");
+  const toast = useAdminToast();
   const [error, setError] = useState("");
   const [formError, setFormError] = useState("");
   const formRef = useRef<HTMLElement>(null);
@@ -144,13 +146,11 @@ export default function CouponsPage() {
     setEditing(coupon);
     setForm(formFromCoupon(coupon, timeZone));
     setFormError("");
-    setMessage("");
     showForm();
   };
 
   const saveCoupon = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setMessage("");
     const problem = formProblem(form);
     setFormError(problem);
     if (problem) return;
@@ -159,7 +159,7 @@ export default function CouponsPage() {
     try {
       const payload = payloadFromForm(form);
       await apiFetch(editing ? `/api/coupons/${editing._id}` : "/api/coupons", { method: editing ? "PATCH" : "POST", body: JSON.stringify(payload) });
-      setMessage(`${payload.code} saved.${payload.isActive ? "" : " It is switched off, so nobody can use it yet."}`);
+      toast.success(`${payload.code} saved.${payload.isActive ? "" : " It is switched off, so nobody can use it yet."}`);
       startCreate();
       await loadCoupons();
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -172,12 +172,11 @@ export default function CouponsPage() {
 
   const changeCoupon = async (coupon: Coupon, request: () => Promise<unknown>, done: string) => {
     setBusyId(coupon._id);
-    setMessage("");
     setError("");
     try {
       await request();
       if (editing?._id === coupon._id) startCreate();
-      setMessage(done);
+      toast.success(done);
       await loadCoupons();
     } catch (changeError) {
       setError(changeError instanceof Error ? changeError.message : "Unable to change this coupon");
@@ -203,20 +202,13 @@ export default function CouponsPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-          <header className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Coupons</h1>
-              <p className="mt-3 max-w-3xl text-base leading-7 text-zinc-400">
+        <ListPage>
+          <PageHead title="Coupons" action={<button type="button" onClick={() => { startCreate(); showForm(); }} className={`${primaryButton} lg:hidden`}>Add a coupon</button>}>
                 Codes shoppers write at checkout to pay less.
                 {summary?.total ? ` ${summary.active} of ${summary.total} work now, used ${summary.totalUsage} ${summary.totalUsage === 1 ? "time" : "times"} so far.` : ""}
-              </p>
-            </div>
-            <button type="button" onClick={() => { startCreate(); showForm(); }} className="min-h-12 w-full rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 sm:w-auto lg:hidden">Add a coupon</button>
-          </header>
+              </PageHead>
 
-          {message ? <p role="status" className="rounded-2xl border border-emerald-900/50 bg-emerald-950/50 px-4 py-3 text-sm font-semibold leading-6 text-emerald-400">{message}</p> : null}
-          {error ? <p role="alert" className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}
+          {error ? <Problem>{error}</Problem> : null}
 
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
             <div className="space-y-6">
@@ -227,7 +219,7 @@ export default function CouponsPage() {
                     <Select label="Show" value={status} onChange={setStatus} options={[["", "All"], ["true", "Switched on"], ["false", "Switched off"]]} />
                   </div>
                 ) : null}
-                {isLoading ? <p className="px-5 py-14 text-center text-sm text-zinc-400">Loading your coupons...</p> : null}
+                {isLoading ? <div className="p-4"><Loading /></div> : null}
                 {!isLoading && !coupons.length && !error ? (
                   <p className="px-5 py-14 text-center text-sm leading-6 text-zinc-400">{isFiltered ? "No coupon fits this search." : "No coupons yet. Add your first one, for example 10% off for new customers."}</p>
                 ) : null}
@@ -304,7 +296,7 @@ export default function CouponsPage() {
               </form>
             </section>
           </div>
-        </div>
+        </ListPage>
       </AdminLayout>
     </AuthGuard>
   );

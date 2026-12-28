@@ -1,557 +1,259 @@
 "use client";
 
-import { defaultStoreTypeId, readTrackingId, storeType, storeTypes, whatsappLink, type TrackingIds } from "@shoppilot/shared";
+import { countries, readTrackingId, storeType, storeTypes, whatsappLink, type TrackingIds } from "@shoppilot/shared";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import type { FormEvent, ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { AdminLayout } from "../components/AdminLayout";
-import { AuthGuard } from "../components/AuthGuard";
-import { PhotosField } from "../components/PhotosField";
-import { Select } from "../components/simpleForm";
-import { apiFetch, getApiErrorMessage } from "../lib/api";
-import type { SettingsResponse, StoreSettings } from "./types";
+import { useAdminToast } from "../components/AdminToast";
 import { ask } from "../components/AskWindow";
-import { storefrontUrl } from "../lib/storefront";
-import { refreshData } from "../lib/useData";
+import { AuthGuard } from "../components/AuthGuard";
+import { FormPage, FormSection, MoreSettings, SaveBar } from "../components/formParts";
+import { ListState } from "../components/listParts";
+import { PhotosField } from "../components/PhotosField";
+import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
+import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { refreshData, useData } from "../lib/useData";
+import { useLeaveWarning } from "../lib/useLeaveWarning";
+import type { PageListResponse } from "../pages/types";
+import { ProductLists } from "./ProductLists";
+import { changesIn, findProblem, formFromSettings, type SettingsForm } from "./settingsData";
+import type { SettingsResponse, StoreSettings } from "./types";
 
-const emptySettingsForm = {
-  storeName: "",
-  storeType: defaultStoreTypeId,
-  storeTagline: "",
-  storeDescription: "",
-  storeEmail: "",
-  storePhone: "",
-  storeAddress: "",
-  supportEmail: "",
-  logo: "",
-  favicon: "",
-  metaTitle: "",
-  metaDescription: "",
-  ogImage: "",
-  facebook: "",
-  instagram: "",
-  twitter: "",
-  linkedin: "",
-  youtube: "",
-  tiktok: "",
-  whatsapp: "",
-  currency: "PKR",
-  currencySymbol: "Rs",
-  country: "",
-  timezone: "",
-  language: "en",
-  deliveryFee: "0",
-  freeDeliveryThreshold: "0",
-  cashOnDeliveryEnabled: true,
-  bankTransferEnabled: false,
-  bankTransferDetails: "",
-  maintenanceMode: false,
-  maintenanceMessage: "",
-  isStoreActive: true,
-  guestCheckoutEnabled: true,
-  returnDays: "0",
-  metaPixelId: "",
-  tiktokPixelId: "",
-  googleAnalyticsId: "",
-  askBeforeTracking: false,
-  copyrightText: "",
-  privacyPolicyUrl: "",
-  termsAndConditionsUrl: "",
-  returnPolicyUrl: ""
-};
+/** The parts of this page. Other pages link to them by these names. */
+const parts = [["identity", "Your shop"], ["contact", "Contact"], ["branding", "Logo"], ["commerce", "Paying"], ["delivery", "Delivery"], ["place", "Country"], ["operations", "Open or closed"], ["policies", "Rules"], ["ads", "Google and ads"]] as const;
 
-type SettingsForm = typeof emptySettingsForm;
-
-const emptySocialLinks = {
-  facebook: "",
-  instagram: "",
-  twitter: "",
-  linkedin: "",
-  youtube: "",
-  tiktok: "",
-  whatsapp: ""
-};
-
-const toNumber = (value: string, fallback = 0) => {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? Math.max(0, parsed) : fallback;
-};
-
-
-const formatUpdatedAt = (value?: string | null) => {
-  if (!value) return "Settings are ready to save.";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Last updated date is unavailable.";
-  return `Last updated ${date.toLocaleString()}`;
-};
-
-const toForm = (settings: StoreSettings | null): SettingsForm => ({
-  storeName: settings?.storeName ?? "",
-  storeType: storeType(settings?.storeType).id,
-  storeTagline: settings?.storeTagline ?? "",
-  storeDescription: settings?.storeDescription ?? "",
-  storeEmail: settings?.storeEmail ?? "",
-  storePhone: settings?.storePhone ?? "",
-  storeAddress: settings?.storeAddress ?? "",
-  supportEmail: settings?.supportEmail ?? "",
-  logo: settings?.logo ?? "",
-  favicon: settings?.favicon ?? "",
-  metaTitle: settings?.metaTitle ?? "",
-  metaDescription: settings?.metaDescription ?? "",
-  ogImage: settings?.ogImage ?? "",
-  facebook: settings?.socialLinks?.facebook ?? "",
-  instagram: settings?.socialLinks?.instagram ?? "",
-  twitter: settings?.socialLinks?.twitter ?? "",
-  linkedin: settings?.socialLinks?.linkedin ?? "",
-  youtube: settings?.socialLinks?.youtube ?? "",
-  tiktok: settings?.socialLinks?.tiktok ?? "",
-  whatsapp: settings?.socialLinks?.whatsapp ?? "",
-  currency: settings?.currency ?? "PKR",
-  currencySymbol: settings?.currencySymbol ?? "Rs",
-  country: settings?.country ?? "",
-  timezone: settings?.timezone ?? "",
-  language: settings?.language ?? "en",
-  deliveryFee: String(settings?.deliveryFee ?? 0),
-  freeDeliveryThreshold: String(settings?.freeDeliveryThreshold ?? 0),
-  cashOnDeliveryEnabled: settings?.cashOnDeliveryEnabled ?? true,
-  bankTransferEnabled: settings?.bankTransferEnabled ?? false,
-  bankTransferDetails: settings?.bankTransferDetails ?? "",
-  maintenanceMode: settings?.maintenanceMode ?? false,
-  maintenanceMessage: settings?.maintenanceMessage ?? "",
-  isStoreActive: settings?.isStoreActive ?? true,
-  guestCheckoutEnabled: settings?.guestCheckoutEnabled ?? true,
-  returnDays: String(settings?.returnDays ?? 0),
-  metaPixelId: settings?.metaPixelId ?? "",
-  tiktokPixelId: settings?.tiktokPixelId ?? "",
-  googleAnalyticsId: settings?.googleAnalyticsId ?? "",
-  askBeforeTracking: settings?.askBeforeTracking ?? false,
-  copyrightText: settings?.copyrightText ?? "",
-  privacyPolicyUrl: settings?.privacyPolicyUrl ?? "",
-  termsAndConditionsUrl: settings?.termsAndConditionsUrl ?? "",
-  returnPolicyUrl: settings?.returnPolicyUrl ?? ""
-});
-
-const toSettingsPayload = (form: SettingsForm) => ({
-  storeName: form.storeName.trim(),
-  storeType: form.storeType,
-  storeTagline: form.storeTagline.trim(),
-  storeDescription: form.storeDescription.trim(),
-  storeEmail: form.storeEmail.trim(),
-  storePhone: form.storePhone.trim(),
-  storeAddress: form.storeAddress.trim(),
-  supportEmail: form.supportEmail.trim(),
-  logo: form.logo.trim(),
-  favicon: form.favicon.trim(),
-  metaTitle: form.metaTitle.trim(),
-  metaDescription: form.metaDescription.trim(),
-  ogImage: form.ogImage.trim(),
-  socialLinks: {
-    ...emptySocialLinks,
-    facebook: form.facebook.trim(),
-    instagram: form.instagram.trim(),
-    twitter: form.twitter.trim(),
-    linkedin: form.linkedin.trim(),
-    youtube: form.youtube.trim(),
-    tiktok: form.tiktok.trim(),
-    whatsapp: form.whatsapp.trim()
-  },
-  currency: form.currency.trim().toUpperCase(),
-  currencySymbol: form.currencySymbol.trim(),
-  country: form.country.trim(),
-  timezone: form.timezone.trim(),
-  language: form.language.trim(),
-  deliveryFee: toNumber(form.deliveryFee),
-  freeDeliveryThreshold: toNumber(form.freeDeliveryThreshold),
-  cashOnDeliveryEnabled: form.cashOnDeliveryEnabled,
-  bankTransferEnabled: form.bankTransferEnabled,
-  bankTransferDetails: form.bankTransferDetails.trim(),
-  maintenanceMode: form.maintenanceMode,
-  maintenanceMessage: form.maintenanceMessage.trim(),
-  isStoreActive: form.isStoreActive,
-  guestCheckoutEnabled: form.guestCheckoutEnabled,
-  returnDays: toNumber(form.returnDays),
-  metaPixelId: form.metaPixelId.trim(),
-  tiktokPixelId: form.tiktokPixelId.trim(),
-  googleAnalyticsId: form.googleAnalyticsId.trim(),
-  askBeforeTracking: form.askBeforeTracking,
-  copyrightText: form.copyrightText.trim(),
-  privacyPolicyUrl: form.privacyPolicyUrl.trim(),
-  termsAndConditionsUrl: form.termsAndConditionsUrl.trim(),
-  returnPolicyUrl: form.returnPolicyUrl.trim()
-});
+const textLink = "font-semibold text-emerald-400 underline-offset-4 hover:underline";
 
 export default function SettingsPage() {
-  const [settings, setSettings] = useState<StoreSettings | null>(null);
-  const [form, setForm] = useState<SettingsForm>(emptySettingsForm);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSaving, setIsSaving] = useState(false);
-  const [isResetting, setIsResetting] = useState(false);
-  const isDirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(toForm(settings)), [form, settings]);
-
-  const syncSettings = (loadedSettings: StoreSettings | null) => {
-    setSettings(loadedSettings);
-    setForm(toForm(loadedSettings));
-  };
-
-  const loadSettings = async () => {
-    setIsLoading(true);
-    setError("");
-    try {
-      const response = await apiFetch<SettingsResponse>("/api/settings");
-      syncSettings(response.data?.settings ?? null);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "Unable to load store settings");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void loadSettings();
-  }, []);
-
-  // The setup list links to a section, which only exists once the settings have loaded.
-  useEffect(() => {
-    if (!isLoading && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
-  }, [isLoading]);
-
-  const updateForm = (field: keyof SettingsForm, value: string | boolean) => {
-    setForm((current) => ({ ...current, [field]: value }));
-  };
-
-  const saveSettings = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setIsSaving(true);
-    setMessage("");
-    setError("");
-    try {
-      const response = await apiFetch<SettingsResponse>("/api/settings", {
-        method: "PATCH",
-        body: JSON.stringify(toSettingsPayload(form))
-      });
-      void refreshData("/api/settings");
-      syncSettings(response.data?.settings ?? null);
-      setMessage("Store settings updated successfully.");
-    } catch (saveError) {
-      setError(getApiErrorMessage(saveError, "Unable to update store settings"));
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  const resetSettings = async () => {
-    if (!(await ask({ title: "Reset all settings?", text: "Your store name, contact details, delivery fees, payment ways, look and colours go back to how a new store starts. You cannot undo this. Products and orders stay.", yes: "Reset all", danger: true }))) return;
-
-    setIsResetting(true);
-    setMessage("");
-    setError("");
-    try {
-      const response = await apiFetch<SettingsResponse>("/api/settings/reset", { method: "POST" });
-      syncSettings(response.data?.settings ?? null);
-      setMessage("Store settings reset successfully.");
-    } catch (resetError) {
-      setError(resetError instanceof Error ? resetError.message : "Unable to reset store settings");
-    } finally {
-      setIsResetting(false);
-    }
-  };
-
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto max-w-[1800px] space-y-5 px-3 py-5 pb-24 sm:px-4 lg:px-5">
-          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-[radial-gradient(circle_at_top_left,rgba(16,185,129,0.16),transparent_34%),linear-gradient(135deg,#09090b_0%,#18181b_100%)] shadow-2xl">
-            <div className="flex flex-col gap-5 p-5 sm:p-6 xl:flex-row xl:items-center xl:justify-between">
-            <div>
-              <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Store settings</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">The name, contact details and delivery prices of your store.</p>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2 xl:flex xl:flex-wrap xl:items-center xl:justify-end">
-              <span className={`inline-flex h-10 items-center justify-center rounded-2xl border px-3 text-xs font-bold ${isDirty ? "border-amber-500/30 bg-amber-500/10 text-amber-300" : "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"}`}>
-                {isDirty ? "Unsaved changes" : "Saved"}
-              </span>
-              <Link href="/dashboard" className="inline-flex h-10 items-center justify-center rounded-2xl border border-zinc-700 bg-zinc-900/80 px-3 text-sm font-semibold text-zinc-100 transition hover:border-zinc-500 hover:bg-zinc-800">
-                Dashboard
-              </Link>
-              <button
-                type="button"
-                disabled={isResetting || isSaving}
-                onClick={resetSettings}
-                className="h-10 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 text-sm font-semibold text-red-300 transition hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isResetting ? "Resetting..." : "Reset defaults"}
-              </button>
-              <button
-                type="submit"
-                form="store-settings-form"
-                disabled={isSaving || isResetting || !isDirty}
-                className="h-10 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
-              >
-                {isSaving ? "Saving..." : "Save changes"}
-              </button>
-            </div>
-            </div>
-          </section>
-
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <SummaryCard label="Store" value={form.storeName || "Not set"} />
-            <SummaryCard label="Currency" value={`${form.currencySymbol} ${form.currency}`} />
-            <SummaryCard label="Delivery fee" value={`${form.currencySymbol} ${form.deliveryFee}`} />
-            <SummaryCard label="Status" value={form.maintenanceMode ? "Website closed" : form.isStoreActive ? "Open" : "Orders paused"} />
-          </section>
-
-          {isLoading ? <div className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 text-sm text-zinc-500 shadow-xl">Loading settings...</div> : null}
-          {error ? <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 text-sm font-semibold text-red-300">{error}</div> : null}
-          {message ? <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm font-semibold text-emerald-300">{message}</div> : null}
-
-          {!isLoading ? (
-            <form id="store-settings-form" className="space-y-5" onSubmit={saveSettings}>
-              <SettingsSection id="identity" title="Store identity" description="Client-facing name, copy, and contact details.">
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <Input label="Store name" value={form.storeName} onChange={(value) => updateForm("storeName", value)} />
-                  <Input label="Store tagline" value={form.storeTagline} onChange={(value) => updateForm("storeTagline", value)} />
-                  <Input label="Store email" hint="New order alerts are sent here, once email sending is set up. Customers see it only when Support email is empty." value={form.storeEmail} onChange={(value) => updateForm("storeEmail", value)} />
-                  <Input label="Support email" value={form.supportEmail} onChange={(value) => updateForm("supportEmail", value)} />
-                  <Input label="Store phone" value={form.storePhone} onChange={(value) => updateForm("storePhone", value)} />
-                  <Input label="Store address" value={form.storeAddress} onChange={(value) => updateForm("storeAddress", value)} />
-                </div>
-                <Select label="What do you sell?" hint={`${storeType(form.storeType).examples}. Your product pages ask the right questions for it. You can change this at any time, and nothing you wrote is lost.`} value={form.storeType} onChange={(value) => updateForm("storeType", value)} options={storeTypes.map(({ id, name }) => [id, name])} />
-                <Textarea label="Store description" value={form.storeDescription} onChange={(value) => updateForm("storeDescription", value)} />
-              </SettingsSection>
-
-              <SettingsSection id="branding" title="Logo and pictures" description="Your logo, the small picture in the browser tab and the photo for shared links.">
-                <div className="grid gap-4 lg:grid-cols-2">
-                  <PhotosField single look="logo" label="Logo" hint="A PNG with a see-through background looks best." value={form.logo ? [form.logo] : []} onChange={([url = ""]) => updateForm("logo", url)} />
-                  <PhotosField single look="logo" label="Browser tab icon" hint="A small square picture. When this is empty, your logo is used." value={form.favicon ? [form.favicon] : []} onChange={([url = ""]) => updateForm("favicon", url)} />
-                  <PhotosField single label="Photo for shared links" hint="Shown when somebody shares a link to your store on WhatsApp or Facebook. A wide photo works best." value={form.ogImage ? [form.ogImage] : []} onChange={([url = ""]) => updateForm("ogImage", url)} />
-                </div>
-                <Link href="/website-builder/look" className="inline-flex min-h-11 items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-zinc-500 hover:bg-zinc-800">Choose the look and colours</Link>
-              </SettingsSection>
-
-              <SettingsSection title="Announcement bar" description="The messages at the very top of your store have their own page.">
-                <Link href="/announcement-bar" className="inline-flex min-h-11 items-center rounded-xl border border-zinc-700 bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:border-zinc-500 hover:bg-zinc-800">Edit announcement messages</Link>
-              </SettingsSection>
-
-              <SettingsSection title="Google and shared links" description="What people read when they find your home page on Google, or when somebody sends them a link.">
-                <Input label="Title" hint="Best left empty: then it is your store&apos;s name." value={form.metaTitle} onChange={(value) => updateForm("metaTitle", value)} />
-                <Textarea label="Short text under the title" value={form.metaDescription} onChange={(value) => updateForm("metaDescription", value)} />
-              </SettingsSection>
-
-              <SettingsSection id="commerce" title="Commerce" description="Currency, delivery and the ways customers can pay.">
-                <div className="grid gap-4 lg:grid-cols-4">
-                  <Input label="Currency" value={form.currency} onChange={(value) => updateForm("currency", value.toUpperCase())} />
-                  <Input label="Currency symbol" value={form.currencySymbol} onChange={(value) => updateForm("currencySymbol", value)} />
-                  <Input label="Country" value={form.country} onChange={(value) => updateForm("country", value)} />
-                  <Input label="Language code" hint="Such as en or ur." value={form.language} onChange={(value) => updateForm("language", value)} />
-                  <Input label="Timezone" value={form.timezone} onChange={(value) => updateForm("timezone", value)} />
-                  <Input label="Delivery fee" value={form.deliveryFee} onChange={(value) => updateForm("deliveryFee", value)} type="number" />
-                  <Input label="Free delivery from" hint="Order amount, used by checkout and your store. 0 switches free delivery off." value={form.freeDeliveryThreshold} onChange={(value) => updateForm("freeDeliveryThreshold", value)} type="number" />
-                  <Input label="Days to return an item" hint="Counted from delivery. Customers ask on the Track your order page, and you decide. 0 switches this off." value={form.returnDays} onChange={(value) => updateForm("returnDays", value)} type="number" />
-                </div>
-                <div className="grid gap-3 sm:flex sm:flex-wrap">
-                  <Checkbox label="Cash on delivery" checked={form.cashOnDeliveryEnabled} onChange={(value) => updateForm("cashOnDeliveryEnabled", value)} />
-                  <Checkbox label="Bank transfer" checked={form.bankTransferEnabled} onChange={(value) => updateForm("bankTransferEnabled", value)} />
-                  <Checkbox label="Order without an account" checked={form.guestCheckoutEnabled} onChange={(value) => updateForm("guestCheckoutEnabled", value)} />
-                </div>
-                {!form.guestCheckoutEnabled ? <p className="text-sm leading-6 text-zinc-400">Customers must sign in before they can order. Some will leave instead.</p> : null}
-                {form.bankTransferEnabled ? (
-                  <>
-                    <Textarea label="Where customers send the money" value={form.bankTransferDetails} onChange={(value) => updateForm("bankTransferDetails", value)} />
-                    {form.bankTransferDetails.trim() ? (
-                      <p className="text-sm leading-6 text-zinc-400">Customers see this after they order by bank transfer, with their order number and the amount. Check every number carefully.</p>
-                    ) : (
-                      <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">Write your bank name, account title and account number or IBAN. Easypaisa and JazzCash work too. Until then, customers cannot choose bank transfer.</p>
-                    )}
-                  </>
-                ) : null}
-                {!form.cashOnDeliveryEnabled && !(form.bankTransferEnabled && form.bankTransferDetails.trim()) ? (
-                  <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">Customers have no way to pay, so nobody can order.</p>
-                ) : null}
-                <p className="text-sm leading-6 text-zinc-400">Card payments are not available yet. They need an account with a payment company, connected by a developer.</p>
-              </SettingsSection>
-
-              <SettingsSection title="Social and policy links" description="Public links used by client storefronts and handoff pages.">
-                <div className="grid gap-4 lg:grid-cols-3">
-                  <Input label="Facebook" value={form.facebook} onChange={(value) => updateForm("facebook", value)} />
-                  <Input label="Instagram" value={form.instagram} onChange={(value) => updateForm("instagram", value)} />
-                  <Input label="Twitter" value={form.twitter} onChange={(value) => updateForm("twitter", value)} />
-                  <Input label="LinkedIn" value={form.linkedin} onChange={(value) => updateForm("linkedin", value)} />
-                  <Input label="YouTube" value={form.youtube} onChange={(value) => updateForm("youtube", value)} />
-                  <Input label="TikTok" value={form.tiktok} onChange={(value) => updateForm("tiktok", value)} />
-                  <Input label="WhatsApp number" value={form.whatsapp} onChange={(value) => updateForm("whatsapp", value)} hint={form.whatsapp.trim() && !whatsappLink(form.whatsapp, { currency: form.currency }) ? "This number does not work with WhatsApp. Write it like +92 300 1234567." : "Shoppers can ask about a product with one tap. Example: 0300 1234567"} />
-                  <Input label="Privacy policy URL" value={form.privacyPolicyUrl} onChange={(value) => updateForm("privacyPolicyUrl", value)} />
-                  <Input label="Terms URL" value={form.termsAndConditionsUrl} onChange={(value) => updateForm("termsAndConditionsUrl", value)} />
-                  <Input label="Return policy URL" value={form.returnPolicyUrl} onChange={(value) => updateForm("returnPolicyUrl", value)} />
-                </div>
-              </SettingsSection>
-
-              <SettingsSection id="ads" title="Ads and visitor numbers" description="Only if you advertise. Each company then learns which products people look at, put in the bag and buy, so your ads reach people who shop.">
-                <div className="grid gap-4 lg:grid-cols-3">
-                  <TrackingInput kind="metaPixelId" label="Facebook and Instagram" where="Meta Events Manager, in Data sources. It is a long number." value={form.metaPixelId} onChange={(value) => updateForm("metaPixelId", value)} />
-                  <TrackingInput kind="tiktokPixelId" label="TikTok" where="TikTok Ads Manager, in Events. It has about 20 letters and digits." value={form.tiktokPixelId} onChange={(value) => updateForm("tiktokPixelId", value)} />
-                  <TrackingInput kind="googleAnalyticsId" label="Google Analytics" where="Google Analytics, in Admin, Data streams. It starts with G-." value={form.googleAnalyticsId} onChange={(value) => updateForm("googleAnalyticsId", value)} />
-                </div>
-                <div className="grid gap-3 sm:flex sm:flex-wrap">
-                  <Checkbox label="Ask visitors first" checked={form.askBeforeTracking} onChange={(value) => updateForm("askBeforeTracking", value)} />
-                </div>
-                <p className="text-sm leading-6 text-zinc-400">
-                  {form.askBeforeTracking
-                    ? "Visitors see a small question first. Nothing is sent before they say yes."
-                    : "Turn this on when you sell to people in Europe or the UK. The law there asks for it."}{" "}
-                  Names, emails, phone numbers and addresses are never sent. Mention these companies in your privacy policy.
-                </p>
-                <ProductLists />
-              </SettingsSection>
-
-              <SettingsSection id="operations" title="Open or closed" description="Pause orders or close the website, for example during holidays.">
-                <div className="grid gap-3 sm:flex sm:flex-wrap">
-                  <Checkbox label="Take orders" checked={form.isStoreActive} onChange={(value) => updateForm("isStoreActive", value)} />
-                  <Checkbox label="Close the whole website" checked={form.maintenanceMode} onChange={(value) => updateForm("maintenanceMode", value)} />
-                </div>
-                <p className="text-sm leading-6 text-zinc-400">
-                  {form.maintenanceMode
-                    ? "After you save, customers see only your message below. They cannot look at products or order."
-                    : form.isStoreActive
-                      ? "Your store is open and takes orders."
-                      : "After you save, customers can look around but cannot order. Your message below shows at the top of every page."}
-                </p>
-                <Textarea label="Message for customers while closed" value={form.maintenanceMessage} onChange={(value) => updateForm("maintenanceMessage", value)} />
-                <Input label="Last line of your store" hint="Best left empty: then it shows this year and your store&apos;s name by itself." value={form.copyrightText} onChange={(value) => updateForm("copyrightText", value)} />
-              </SettingsSection>
-
-              <section className="flex flex-col gap-4 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-                <div>
-                  <h2 className="font-admin-heading text-xl font-semibold text-white">Save settings</h2>
-                  <p className="mt-1 text-sm text-zinc-500">
-                    {formatUpdatedAt(settings?.updatedAt)}
-                  </p>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <button
-                    type="button"
-                    disabled={isResetting}
-                    onClick={resetSettings}
-                    className="h-11 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 text-sm font-semibold text-red-300 hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {isResetting ? "Resetting..." : "Reset defaults"}
-                  </button>
-                  <button type="submit" disabled={isSaving || !isDirty} className="h-11 rounded-2xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">
-                    {isSaving ? "Saving..." : "Save settings"}
-                  </button>
-                </div>
-              </section>
-            </form>
-          ) : null}
-        </div>
+        <Settings />
       </AdminLayout>
     </AuthGuard>
   );
 }
 
-function SummaryCard({ label, value }: { label: string; value: string }) {
+function Settings() {
+  const { data, error, mutate } = useData<SettingsResponse>("/api/settings");
+  // Read once: what somebody types here must not go away when the settings are read again.
+  const [start, setStart] = useState<{ settings: StoreSettings; round: number } | null>(null);
+  if (data && !start) setStart({ settings: data.settings, round: 0 });
+
   return (
-    <article className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl">
-      <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">{label}</p>
-      <p className="mt-3 truncate text-2xl font-semibold text-white">{value}</p>
-    </article>
+    <FormPage title="Store settings" text="Your name, how people reach you, how they pay, and when you are open.">
+      <ListState error={error} problem="Your settings could not load. Please try again." onRetry={() => void mutate()} isLoading={!start} isEmpty={false} empty={null}>
+        {start ? <SettingsParts key={start.round} settings={start.settings} onReset={(settings) => setStart({ settings, round: start.round + 1 })} /> : null}
+      </ListState>
+    </FormPage>
   );
 }
 
-function SettingsSection({ id, title, description, children }: { id?: string; title: string; description: string; children: ReactNode }) {
+function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset: (settings: StoreSettings) => void }) {
+  const toast = useAdminToast();
+  const [saved, setSaved] = useState(settings);
+  const [form, setForm] = useState<SettingsForm>(() => formFromSettings(settings));
+  const [isBusy, setIsBusy] = useState(false);
+  const [error, setError] = useState("");
+  const isDirty = Object.keys(changesIn(form, saved)).length > 0;
+  useLeaveWarning(isDirty);
+
+  // Other pages link to one part of this one, which only exists now.
+  useEffect(() => {
+    if (window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
+
+  const change = (patch: Partial<SettingsForm>) => {
+    setForm((current) => ({ ...current, ...patch }));
+    setError("");
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const problem = findProblem(form, saved);
+    if (problem) {
+      setError(problem.message);
+      document.getElementById(problem.part)?.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    if (!isDirty) return toast.success("Everything is saved.");
+    setIsBusy(true);
+    try {
+      const { data } = await apiFetch<SettingsResponse>("/api/settings", { method: "PATCH", body: JSON.stringify(changesIn(form, saved)) });
+      if (data) {
+        setSaved(data.settings);
+        setForm(formFromSettings(data.settings));
+      }
+      void refreshData("/api/settings");
+      toast.success("Saved.");
+    } catch (cause) {
+      setError(getApiErrorMessage(cause, "This could not be saved. Please try again."));
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const reset = async () => {
+    if (!(await ask({ title: "Reset all settings?", text: "Your store name, contact details, delivery fees, payment ways, look and colours go back to how a new store starts. You cannot undo this. Products and orders stay.", yes: "Reset all", danger: true }))) return;
+    setIsBusy(true);
+    try {
+      const { data } = await apiFetch<SettingsResponse>("/api/settings/reset", { method: "POST" });
+      void refreshData("/api/settings");
+      toast.success("Your settings are like those of a new store.");
+      if (data) onReset(data.settings);
+    } catch (cause) {
+      toast.error(getApiErrorMessage(cause, "The settings could not be reset. Please try again."));
+      setIsBusy(false);
+    }
+  };
+
+  const symbol = form.currencySymbol.trim();
+  const canPayByBank = form.bankTransferEnabled && Boolean(form.bankTransferDetails.trim());
+
   return (
-    <section id={id} className="scroll-mt-24 space-y-4 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
-      <div className="border-b border-zinc-800 pb-4">
-        <h2 className="font-admin-heading text-xl font-semibold text-white">{title}</h2>
-        <p className="mt-1 text-sm leading-6 text-zinc-400">{description}</p>
-      </div>
-      {children}
-    </section>
+    <form noValidate onSubmit={(event) => void submit(event)} className="space-y-5">
+      <nav aria-label="On this page" className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
+        {parts.map(([id, name]) => <a key={id} href={`#${id}`} className="inline-flex min-h-11 shrink-0 items-center rounded-xl border border-zinc-800 px-4 text-sm font-semibold text-zinc-300 transition hover:border-zinc-600 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400">{name}</a>)}
+      </nav>
+
+      <Part id="identity">
+        <FormSection title="Your shop">
+          <Input label="Name" value={form.storeName} onChange={(storeName) => change({ storeName })} />
+          <Select label="What do you sell?" hint={`${storeType(form.storeType).examples}. Your product pages ask the right questions for it. You can change this at any time, and nothing you wrote is lost.`} value={form.storeType} onChange={(type) => change({ storeType: type })} options={storeTypes.map(({ id, name }): [string, string] => [id, name])} />
+          <Input label="A few words about it (optional)" hint="They stand below your name at the end of every page." placeholder="Clothes that you keep" value={form.storeTagline} onChange={(storeTagline) => change({ storeTagline })} />
+          <Area label="Two or three sentences (optional)" hint="Shoppers read them on your contact page and at the end of every page." value={form.storeDescription} onChange={(storeDescription) => change({ storeDescription })} />
+        </FormSection>
+      </Part>
+
+      <Part id="contact">
+        <FormSection title="How people reach you" text="Shoppers see these on your contact page and at the end of every page.">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Input label="Phone" value={form.storePhone} onChange={(storePhone) => change({ storePhone })} />
+            <Input label="WhatsApp" hint="Shoppers can ask about a product with one tap." placeholder="0300 1234567" problem={form.whatsapp.trim() && !whatsappLink(form.whatsapp, { currency: form.currency }) ? "This number does not work with WhatsApp. Write it like +92 300 1234567." : undefined} value={form.whatsapp} onChange={(whatsapp) => change({ whatsapp })} />
+            <Input type="email" label="Email for shoppers" value={form.supportEmail} onChange={(supportEmail) => change({ supportEmail })} />
+            <Input type="email" label="Email for new orders" hint={form.supportEmail.trim() ? "Only for you: we write here when an order comes in." : "We write here when an order comes in. Shoppers see it too, while the other one is empty."} value={form.storeEmail} onChange={(storeEmail) => change({ storeEmail })} />
+          </div>
+          <Input label="Address" value={form.storeAddress} onChange={(storeAddress) => change({ storeAddress })} />
+          <div className="grid gap-5 sm:grid-cols-2">
+            {([["instagram", "Instagram"], ["facebook", "Facebook"], ["tiktok", "TikTok"], ["youtube", "YouTube"], ["twitter", "X"], ["linkedin", "LinkedIn"]] as const).map(([name, label]) => <Input key={name} label={`${label} (optional)`} placeholder="https://" value={form[name]} onChange={(value) => change({ [name]: value })} />)}
+          </div>
+        </FormSection>
+      </Part>
+
+      <Part id="branding">
+        <FormSection title="Logo and pictures">
+          <PhotosField single look="logo" label="Logo" hint="A PNG with a see-through background looks best." value={form.logo ? [form.logo] : []} onChange={([logo = ""]) => change({ logo })} />
+          <PhotosField single look="logo" label="Picture in the browser tab" hint="Small and square. Without one, your logo is used." value={form.favicon ? [form.favicon] : []} onChange={([favicon = ""]) => change({ favicon })} />
+          <PhotosField single look="wide" label="Photo for shared links" hint="People see it when somebody sends them your store on WhatsApp or Facebook. A wide photo works best." value={form.ogImage ? [form.ogImage] : []} onChange={([ogImage = ""]) => change({ ogImage })} />
+          <p className="text-sm leading-6 text-zinc-400">Colours and letters are under <Link href="/website-builder/look" className={textLink}>Look and colours</Link>.</p>
+        </FormSection>
+      </Part>
+
+      <Part id="commerce">
+        <FormSection title="How people pay">
+          <Toggle label="Cash on delivery" checked={form.cashOnDeliveryEnabled} onChange={(cashOnDeliveryEnabled) => change({ cashOnDeliveryEnabled })} />
+          <Toggle label="Bank transfer" checked={form.bankTransferEnabled} onChange={(bankTransferEnabled) => change({ bankTransferEnabled })} />
+          {form.bankTransferEnabled ? <Area label="Where they send the money" hint="They see this after they order, with their order number and the amount. Check every number carefully." placeholder={"Bank name\nAccount title\nAccount number or IBAN"} value={form.bankTransferDetails} onChange={(bankTransferDetails) => change({ bankTransferDetails })} /> : null}
+          {form.bankTransferEnabled && !canPayByBank ? <Note>Write your bank name, account title and account number or IBAN. Easypaisa and JazzCash work too. Until then, nobody can choose bank transfer.</Note> : null}
+          {!form.cashOnDeliveryEnabled && !canPayByBank ? <Note>Shoppers have no way to pay now, so nobody can order.</Note> : null}
+          <p className="text-sm leading-6 text-zinc-400">Paying by card is not there yet. It needs an account with a payment company, connected by a developer.</p>
+          <Toggle label="People can order without an account" checked={form.guestCheckoutEnabled} onChange={(guestCheckoutEnabled) => change({ guestCheckoutEnabled })} />
+          {form.guestCheckoutEnabled ? null : <Note>Everybody must sign in first now. Some will leave instead.</Note>}
+        </FormSection>
+      </Part>
+
+      <Part id="delivery">
+        <FormSection title="Delivery and returns">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Input numeric label={`Delivery costs (${symbol})`} hint="0 means delivery is free." value={form.deliveryFee} onChange={(deliveryFee) => change({ deliveryFee })} />
+            <Input numeric label={`Free delivery from (${symbol})`} hint="The amount of an order. 0 switches it off." value={form.freeDeliveryThreshold} onChange={(freeDeliveryThreshold) => change({ freeDeliveryThreshold })} />
+          </div>
+          <p className="text-sm leading-6 text-zinc-400">Other prices for other cities? Set them under <Link href="/shipping" className={textLink}>Delivery</Link>.</p>
+          <Input numeric label="Days to send something back" hint="Counted from the day it arrives. People ask on the page “Track your order”, and you decide. 0 switches it off." value={form.returnDays} onChange={(returnDays) => change({ returnDays })} />
+        </FormSection>
+      </Part>
+
+      <Part id="place">
+        <FormSection title="Your country">
+          <Select
+            label="Where is your shop?"
+            hint="This also sets your money and your clock. Prices you already wrote keep their numbers."
+            value={countries.some(({ name }) => name === form.country) ? form.country : ""}
+            onChange={(name) => {
+              const country = countries.find((each) => each.name === name);
+              if (country) change({ country: country.name, currency: country.currency, currencySymbol: country.symbol, timezone: country.timezone });
+            }}
+            options={[["", form.country ? `${form.country} (your own words)` : "Another country"], ...countries.map(({ name }): [string, string] => [name, name])]}
+          />
+          <p className="text-sm leading-6 text-zinc-400">Prices look like this: <strong className="font-semibold text-white">{symbol} 1,500</strong></p>
+        </FormSection>
+      </Part>
+      <MoreSettings title="Another country or currency" hint="Only if yours is not in the list">
+        <Input label="Country" value={form.country} onChange={(country) => change({ country })} />
+        <Input label="Currency" hint="Its three letters, such as PKR." value={form.currency} onChange={(currency) => change({ currency: currency.toUpperCase() })} />
+        <Input label="Sign in front of prices" value={form.currencySymbol} onChange={(currencySymbol) => change({ currencySymbol })} />
+        <Input label="Time zone" hint="Such as Asia/Karachi. Sales begin and end by this clock." value={form.timezone} onChange={(timezone) => change({ timezone })} />
+        <Input label="Language of your store" hint="Two letters, such as en or ur." value={form.language} onChange={(language) => change({ language })} />
+      </MoreSettings>
+
+      <Part id="operations">
+        <FormSection title="Open or closed" text="For holidays, or when you need a break.">
+          <Toggle label="Take orders" checked={form.isStoreActive} onChange={(isStoreActive) => change({ isStoreActive })} />
+          <Toggle label="Close the whole website" checked={form.maintenanceMode} onChange={(maintenanceMode) => change({ maintenanceMode })} />
+          <p className={`text-sm leading-6 ${form.maintenanceMode || !form.isStoreActive ? "text-amber-300" : "text-zinc-400"}`}>
+            {form.maintenanceMode ? "After you save, people see only your message below. They cannot look at products or order." : form.isStoreActive ? "Your store is open and takes orders." : "After you save, people can look around but cannot order. Your message stands at the top of every page."}
+          </p>
+          {form.maintenanceMode || !form.isStoreActive || form.maintenanceMessage ? <Area label="Your message while you are closed" placeholder="We are back on Monday." value={form.maintenanceMessage} onChange={(maintenanceMessage) => change({ maintenanceMessage })} /> : null}
+        </FormSection>
+      </Part>
+
+      <Part id="policies">
+        <FormSection title="Your rules" text="Shoppers find these at the end of every page and at the checkout.">
+          <PolicyChoice label="Returns" value={form.returnPolicyUrl} onChange={(returnPolicyUrl) => change({ returnPolicyUrl })} />
+          <PolicyChoice label="Privacy" value={form.privacyPolicyUrl} onChange={(privacyPolicyUrl) => change({ privacyPolicyUrl })} />
+          <PolicyChoice label="Terms and conditions" value={form.termsAndConditionsUrl} onChange={(termsAndConditionsUrl) => change({ termsAndConditionsUrl })} />
+          <p className="text-sm leading-6 text-zinc-400">You write these pages under <Link href="/pages" className={textLink}>About, policies and more</Link>. The first words are already there.</p>
+        </FormSection>
+      </Part>
+
+      <Part id="ads">
+        <FormSection title="Google" text="What people read when they find your home page on Google, or when somebody sends them a link.">
+          <Input label="Title" hint="Best left empty: then it is the name of your shop." value={form.metaTitle} onChange={(metaTitle) => change({ metaTitle })} />
+          <Area label="The words below it" value={form.metaDescription} onChange={(metaDescription) => change({ metaDescription })} />
+        </FormSection>
+      </Part>
+
+      <FormSection title="Ads and visitor numbers" text="Only if you advertise. Each company then learns which products people look at, put in the bag and buy, so your ads reach people who shop.">
+        <TrackingInput kind="metaPixelId" label="Facebook and Instagram" where="Meta Events Manager, in Data sources. It is a long number." value={form.metaPixelId} onChange={(metaPixelId) => change({ metaPixelId })} />
+        <TrackingInput kind="tiktokPixelId" label="TikTok" where="TikTok Ads Manager, in Events. It has about 20 letters and digits." value={form.tiktokPixelId} onChange={(tiktokPixelId) => change({ tiktokPixelId })} />
+        <TrackingInput kind="googleAnalyticsId" label="Google Analytics" where="Google Analytics, in Admin, Data streams. It starts with G-." value={form.googleAnalyticsId} onChange={(googleAnalyticsId) => change({ googleAnalyticsId })} />
+        <Toggle label="Ask visitors first" checked={form.askBeforeTracking} onChange={(askBeforeTracking) => change({ askBeforeTracking })} />
+        <p className="text-sm leading-6 text-zinc-400">{form.askBeforeTracking ? "Visitors see a small question first. Nothing is sent before they say yes." : "Turn this on when you sell to people in Europe or the UK. The law there asks for it."} Names, emails, phone numbers and addresses are never sent. Mention these companies on your privacy page.</p>
+        <ProductLists />
+      </FormSection>
+
+      <MoreSettings>
+        <Input label="Last line of your store" hint="Best left empty: then it shows this year and your name by itself." value={form.copyrightText} onChange={(copyrightText) => change({ copyrightText })} />
+        <div className="md:col-span-2"><RowButton danger disabled={isBusy} onClick={() => void reset()}>Reset all settings</RowButton></div>
+      </MoreSettings>
+
+      <SaveBar label="Save" isSaving={isBusy} error={error} isDirty={isDirty} />
+    </form>
   );
 }
 
-function Input({ label, value, onChange, type = "text", hint }: { label: string; value: string; onChange: (value: string) => void; type?: string; hint?: string }) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <input
-        type={type}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15"
-      />
-      {hint ? <span className="mt-2 block text-sm leading-6 text-zinc-400">{hint}</span> : null}
-    </label>
-  );
+const Part = ({ id, children }: { id: string; children: ReactNode }) => <div id={id} className="scroll-mt-24">{children}</div>;
+const Note = ({ children }: { children: ReactNode }) => <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-200">{children}</p>;
+
+/** One of the owner's own pages, so nobody has to copy a web address. */
+function PolicyChoice({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
+  const pages = (useData<PageListResponse>("/api/pages?page=1&limit=100&status=published&sortBy=title&sortOrder=asc").data?.pages ?? []).map(({ slug, title }): [string, string] => [`/pages/${slug}`, title]);
+  const isOther = value.trim() !== "" && !pages.some(([address]) => address === value.trim());
+  return <Select label={label} value={value.trim()} onChange={onChange} options={[["", "No page"], ...pages, ...(isOther ? [[value.trim(), value.trim()] as [string, string]] : [])]} />;
 }
 
 function TrackingInput({ kind, label, where, value, onChange }: { kind: keyof TrackingIds; label: string; where: string; value: string; onChange: (value: string) => void }) {
   const isWrong = value.trim() !== "" && !readTrackingId(kind, value);
   // Owners often copy the whole piece of code. The id is taken out of it.
-  return <Input label={label} value={value} onChange={(typed) => onChange(readTrackingId(kind, typed) || typed)} hint={isWrong ? `This does not look like the right id. Find it in ${where}` : `Find it in ${where} You can also paste the whole code.`} />;
-}
-
-/** The addresses only work on the store's own web server, so the owner gets a hint while it is not online yet. */
-function ProductLists() {
-  const [copied, setCopied] = useState("");
-  const lists = [
-    { name: "Facebook and Instagram", address: storefrontUrl("/products-meta.xml"), where: "Meta Commerce Manager: Catalog, Data sources, Data feed." },
-    { name: "Google", address: storefrontUrl("/products-google.xml"), where: "Google Merchant Center: Products, Add products from a file." }
-  ];
-  const isLocal = /^https?:\/\/([^/]*\.)?(localhost|127\.0\.0\.1)(:|\/|$)/.test(lists[0]!.address);
-  const copy = (address: string) => {
-    void navigator.clipboard.writeText(address).then(() => setCopied(address), () => setCopied(""));
-  };
-
-  return (
-    <div className="space-y-4 border-t border-zinc-800 pt-5">
-      <div>
-        <h3 className="text-base font-semibold text-white">Your product list</h3>
-        <p className="mt-1 text-sm leading-6 text-zinc-400">Give these companies the address once. They read it again by themselves, always with your prices, sales and stock of that moment. Hidden products and products without a photo are left out.</p>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        {lists.map(({ name, address, where }) => (
-          <div key={name}>
-            <label className="mb-2 block text-sm font-semibold text-zinc-300" htmlFor={address}>{name}</label>
-            <div className="flex gap-2">
-              <input id={address} readOnly value={address} onFocus={(event) => event.target.select()} className="h-11 min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-300 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15" />
-              <button type="button" onClick={() => copy(address)} aria-label={`Copy the address for ${name}`} className="h-11 shrink-0 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 hover:bg-zinc-900">
-                {copied === address ? "Copied" : "Copy"}
-              </button>
-            </div>
-            <p className="mt-2 text-sm leading-6 text-zinc-400">{where}</p>
-          </div>
-        ))}
-      </div>
-      <p role="status" className="sr-only">{copied ? "The address is copied." : ""}</p>
-      {isLocal ? <p className="text-sm leading-6 text-amber-200">Your store is only on this computer now. The addresses work when it is online.</p> : null}
-    </div>
-  );
-}
-
-function Textarea({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) {
-  return (
-    <label className="block">
-      <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <textarea
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        rows={4}
-        className="w-full resize-none rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15"
-      />
-    </label>
-  );
-}
-
-function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
-  return (
-    <label className="flex h-11 items-center gap-3 rounded-2xl border border-zinc-700 bg-zinc-900 px-3 text-sm font-semibold text-zinc-300">
-      <span className={`h-6 w-11 rounded-full p-0.5 transition ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}>
-        <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
-        <span className={`block h-5 w-5 rounded-full bg-white transition ${checked ? "translate-x-5" : ""}`} />
-      </span>
-      {label}
-    </label>
-  );
+  return <Input label={`${label} (optional)`} value={value} onChange={(typed) => onChange(readTrackingId(kind, typed) || typed)} problem={isWrong ? `This does not look like the right id. Find it in ${where}` : undefined} hint={`Find it in ${where} You can also paste the whole code.`} />;
 }

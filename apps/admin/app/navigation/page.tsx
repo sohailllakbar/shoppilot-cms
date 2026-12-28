@@ -8,6 +8,7 @@ import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { ask } from "../components/AskWindow";
 import { AuthGuard } from "../components/AuthGuard";
+import { ListPage, PageHead, Problem } from "../components/listParts";
 import { Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { DestinationSelect, otherAddress } from "../components/DestinationSelect";
 import { useStoreType } from "../lib/useStoreType";
@@ -185,12 +186,9 @@ export default function NavigationPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[900px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-          <header>
-            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Menu and footer</h1>
-            <p className="mt-3 max-w-2xl text-base leading-7 text-zinc-400">The links at the top and at the bottom of your store. Phones show the same links as computers.</p>
-          </header>
-          {error ? <p role="alert" className="rounded-2xl border border-red-900/50 bg-red-950/50 px-4 py-3 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}
+        <ListPage isNarrow>
+          <PageHead title="Menu and footer">The links at the top and at the bottom of your store. Phones show the same links as computers.</PageHead>
+          {error ? <Problem>{error}</Problem> : null}
 
           {section("header", "Top menu", `The most important links first, for example ${type.categoryExamples.slice(0, 2).join(", ")}, Sale.`, "No links yet. Until you add one, your store shows Shop, Categories and Support.")}
           {section("footer", "Bottom of the page", "Your categories, order tracking, contact and policies are there already. Add your own pages here, for example About us.", "No links of your own yet.")}
@@ -216,7 +214,7 @@ export default function NavigationPage() {
           ) : null}
 
           {settings ? <HeaderParts settings={settings} onSaved={setSettings} /> : null}
-        </div>
+        </ListPage>
       </AdminLayout>
     </AuthGuard>
   );

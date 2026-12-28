@@ -204,7 +204,7 @@ export const createPaymentTransaction = async (input: CreatePaymentInput, userId
 };
 
 /** Is the money there? What the owner has to look at first is "check". */
-const folders: Record<NonNullable<ListPaymentsQuery["folder"]>, PaymentTransaction["paymentStatus"][]> = {
+export const paymentFolders: Record<NonNullable<ListPaymentsQuery["folder"]>, PaymentTransaction["paymentStatus"][]> = {
   check: ["pending", "authorized"],
   received: ["paid", "verified"],
   returned: ["refunded", "partially_refunded"],
@@ -212,14 +212,14 @@ const folders: Record<NonNullable<ListPaymentsQuery["folder"]>, PaymentTransacti
 };
 
 const countFolders = async () => {
-  const [check, received, returned, failed] = await Promise.all([folders.check, folders.received, folders.returned, folders.failed].map((statuses) => PaymentTransactionModel.countDocuments({ paymentStatus: { $in: statuses } })));
+  const [check, received, returned, failed] = await Promise.all([paymentFolders.check, paymentFolders.received, paymentFolders.returned, paymentFolders.failed].map((statuses) => PaymentTransactionModel.countDocuments({ paymentStatus: { $in: statuses } })));
   return { check, received, returned, failed };
 };
 
 const buildFilter = (query: ListPaymentsQuery): QueryFilter<PaymentTransaction> => {
   const filter: QueryFilter<PaymentTransaction> = {};
   if (query.paymentStatus) filter.paymentStatus = query.paymentStatus;
-  else if (query.folder) filter.paymentStatus = { $in: folders[query.folder] };
+  else if (query.folder) filter.paymentStatus = { $in: paymentFolders[query.folder] };
   if (query.paymentMethod) filter.paymentMethod = query.paymentMethod;
   if (query.paymentProvider) filter.paymentProvider = query.paymentProvider;
   if (query.customerEmail) filter.customerEmail = query.customerEmail;

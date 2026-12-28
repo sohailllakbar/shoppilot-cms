@@ -9,9 +9,11 @@ import { FormSection, MoreSettings, SaveBar } from "../components/formParts";
 import { PhotosField } from "../components/PhotosField";
 import { Area, Input, RowButton, Toggle } from "../components/simpleForm";
 import { ApiClientError, apiFetch, getApiErrorMessage } from "../lib/api";
+import { useData } from "../lib/useData";
 import { useLeaveWarning } from "../lib/useLeaveWarning";
 import { useMoney } from "../lib/useMoney";
 import { useStoreType } from "../lib/useStoreType";
+import { questionsPath, withOwn, type OwnQuestions } from "./attributes/ownQuestions";
 import { DetailsSection, textOf } from "./DetailsSection";
 import { ExtrasSection } from "./ExtrasSection";
 import { OptionsSection, inputClass } from "./OptionsSection";
@@ -24,6 +26,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
   const router = useRouter();
   const { symbol, formatMoney } = useMoney();
   const type = useStoreType();
+  const ownQuestions = useData<OwnQuestions>(questionsPath).data?.items ?? [];
   const [form, setForm] = useState<Form>(() => (product ? formFromProduct(product) : emptyProductForm()));
   const [categories, setCategories] = useState<Category[] | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -166,7 +169,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
       </FormSection>
 
       <FormSection title="What shoppers ask" text="Your answers stand on the product page, and shoppers can filter by most of them. Skip what does not fit: it stays hidden.">
-        <DetailsSection facts={type.facts} attributes={form.attributes} onChange={(attributes) => change({ attributes })} />
+        <DetailsSection facts={withOwn(type.facts, ownQuestions)} attributes={form.attributes} onChange={(attributes) => change({ attributes })} />
       </FormSection>
 
       <FormSection title="More for its page" text="Only if it helps to sell this product. Most products do not need these.">

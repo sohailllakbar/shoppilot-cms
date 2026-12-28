@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { QueryFilter, SortOrder } from "mongoose";
 import { FAQModel, type FAQ } from "../models/faq.model.js";
 import { ApiError } from "../utils/api-error.js";
@@ -69,15 +70,16 @@ const ensureSlugIsUnique = async (slug: string, faqId?: string) => {
 };
 
 const resolveSlug = async (question: string, slug?: string, faqId?: string) => {
-  const resolvedSlug = slug ? createSlug(slug) : createSlug(question);
+  const wanted = createSlug(slug ?? question);
 
-  if (!resolvedSlug) {
-    throw new ApiError(400, "FAQ slug must be URL friendly");
+  if (slug && wanted) {
+    await ensureSlugIsUnique(wanted, faqId);
+    return wanted;
   }
 
-  await ensureSlugIsUnique(resolvedSlug, faqId);
-
-  return resolvedSlug;
+  // Nobody sees this address, so a question in Urdu, or two that begin alike, must not stop the owner.
+  const isFree = wanted && !(await FAQModel.exists({ ...(faqId ? { _id: { $ne: faqId } } : {}), slug: wanted }));
+  return isFree ? wanted : `${wanted || "question"}-${randomUUID().slice(0, 8)}`;
 };
 
 export const createFAQ = async (input: CreateFAQInput, userId: string) => {

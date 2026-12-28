@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
 import { AuthGuard } from "../../components/AuthGuard";
+import { ListPage, PageHead } from "../../components/listParts";
 import { RowButton, Toggle } from "../../components/simpleForm";
 import { useStoreType } from "../../lib/useStoreType";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
@@ -136,12 +136,8 @@ export default function ProductSpreadsheetPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 pb-24 sm:px-6">
-          <header>
-            <Link href="/products" className="inline-flex min-h-11 items-center text-sm font-semibold text-zinc-400 hover:text-white">← Products</Link>
-            <h1 className="text-2xl font-semibold text-white sm:text-3xl">Products by spreadsheet</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">Add or change many products at once with Excel or Google Sheets. You see every change before anything is saved.</p>
-          </header>
+        <ListPage isNarrow>
+          <PageHead title="Products by spreadsheet" back={["Products", "/products"]}>Add or change many products at once with Excel or Google Sheets. You see every change before anything is saved.</PageHead>
 
           <section className="rounded-2xl border border-zinc-800 bg-zinc-950 p-4 sm:p-6">
             <h2 className="text-lg font-semibold text-white">1. Get the file</h2>
@@ -223,7 +219,7 @@ export default function ProductSpreadsheetPage() {
               {rows.length > shownRows ? <p className="pt-4 text-sm text-zinc-400">Showing the first {shownRows} of {rows.length} rows. The others are saved too.</p> : null}
             </section>
           ) : null}
-        </div>
+        </ListPage>
       </AdminLayout>
     </AuthGuard>
   );

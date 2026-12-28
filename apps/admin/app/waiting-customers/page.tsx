@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
+import { ListPage, Loading, PageHead } from "../components/listParts";
 import { RowButton } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { getStoredUser } from "../lib/auth";
@@ -76,11 +77,8 @@ export default function WaitingCustomersPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-6 pb-24 sm:px-6 sm:py-8">
-          <header>
-            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white">Waiting for stock</h1>
-            <p className="mt-2 max-w-2xl text-base leading-7 text-zinc-400">These people wanted something that was sold out. When it is back, tell them: they are ready to buy.</p>
-          </header>
+        <ListPage isNarrow>
+          <PageHead title="Waiting for stock">These people wanted something that was sold out. When it is back, tell them: they are ready to buy.</PageHead>
 
           <div role="group" aria-label="Which customers to show" className="inline-flex rounded-xl border border-zinc-800 bg-zinc-950 p-1">
             {([["waiting", "Waiting"], ["told", "Already told"]] as const).map(([value, label]) => (
@@ -93,7 +91,7 @@ export default function WaitingCustomersPage() {
               {error} <RowButton onClick={() => void load(status)}>Try again</RowButton>
             </div>
           ) : null}
-          {!groups && !error ? <p className="py-16 text-center text-zinc-400">Loading…</p> : null}
+          {!groups && !error ? <Loading /> : null}
           {groups && !groups.length ? (
             <p className="rounded-3xl border border-zinc-800 bg-zinc-950 px-5 py-16 text-center text-base leading-7 text-zinc-400">
               {status === "waiting" ? "Nobody is waiting now. When something is sold out, shoppers can leave their number on the product page." : "You have not told anybody yet."}
@@ -139,7 +137,7 @@ export default function WaitingCustomersPage() {
               </section>
             );
           })}
-        </div>
+        </ListPage>
       </AdminLayout>
     </AuthGuard>
   );

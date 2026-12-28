@@ -1,270 +1,71 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
-import { useAdminToast } from "../../components/AdminToast";
 import { AuthGuard } from "../../components/AuthGuard";
-import { apiFetch } from "../../lib/api";
-import type {
-  PlatformOverviewResponse,
-  Store,
-  StoreListResponse
-} from "../types";
+import { listFrame, ListPage, ListState, PageHead, Pager, primaryButton, SearchBox, Tabs } from "../../components/listParts";
+import { Numbers } from "../../components/Numbers";
+import { ListRow, Panel } from "../../dashboard/Panel";
+import { useData } from "../../lib/useData";
+import { day, money, planName, statusText } from "../storeText";
+import type { PlatformOverviewResponse, StoreListResponse, StoreStatus } from "../types";
 
-const formatMoney = (value: number) => `Rs ${new Intl.NumberFormat("en-PK").format(value)}`;
+type View = "all" | StoreStatus;
 
-const statusFilters = ["all", "active", "pending", "suspended"] as const;
-type StatusFilter = (typeof statusFilters)[number];
-
-export default function PlatformStoresPage() {
-  const toast = useAdminToast();
-  const [stores, setStores] = useState<Store[]>([]);
-  const [totalStores, setTotalStores] = useState(0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [overview, setOverview] = useState<PlatformOverviewResponse | null>(null);
-  const [isLoadingOverview, setIsLoadingOverview] = useState(true);
-
-  const activeStores = useMemo(() => stores.filter((store) => store.status === "active").length, [stores]);
-  const pendingStores = useMemo(() => stores.filter((store) => store.status === "pending").length, [stores]);
-
-  const query = useMemo(() => {
-    const params = new URLSearchParams({ page: String(page), limit: "20" });
-    if (search.trim()) params.set("search", search.trim());
-    if (statusFilter !== "all") params.set("status", statusFilter);
-    return params.toString();
-  }, [page, search, statusFilter]);
-
-  const loadStores = async () => {
-    setIsLoading(true);
-    try {
-      const response = await apiFetch<StoreListResponse>(`/api/stores?${query}`);
-      setStores(response.data?.items ?? []);
-      setTotalStores(response.data?.pagination.total ?? 0);
-      setTotalPages(response.data?.pagination.totalPages || 1);
-    } catch (loadError) {
-      toast.error(loadError instanceof Error ? loadError.message : "Unable to load stores");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    void loadStores();
-  }, [query]);
-
-  useEffect(() => {
-    const loadOverview = async () => {
-      setIsLoadingOverview(true);
-      try {
-        const response = await apiFetch<PlatformOverviewResponse>("/api/stores/overview");
-        setOverview(response.data ?? null);
-      } catch (overviewError) {
-        toast.error(overviewError instanceof Error ? overviewError.message : "Unable to load business overview");
-      } finally {
-        setIsLoadingOverview(false);
-      }
-    };
-    void loadOverview();
-  }, []);
-
+export default function ClientStoresPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className="mx-auto w-full max-w-[1400px] space-y-6 px-4 py-6 pb-24 sm:space-y-8 sm:px-6 sm:py-8">
-          <section className="flex flex-col gap-5 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="min-w-0">
-            <h1 className="font-admin-heading text-3xl font-semibold tracking-tight text-white sm:text-4xl">Client stores</h1>
-            <p className="mt-3 max-w-3xl text-sm leading-6 text-zinc-400 sm:text-base">Every shop has its own products, orders and customers, and never sees those of another one.</p>
-            </div>
-            <Link href="/platform/stores/new" className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300">Open a new shop</Link>
-          </section>
-
-          <section>
-            <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500">
-              Across every store
-            </p>
-            <div className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4">
-              <SummaryCard
-                label="Delivered revenue"
-                value={isLoadingOverview ? "..." : formatMoney(overview?.orderSummary.deliveredRevenue ?? 0)}
-              />
-              <SummaryCard label="Total orders" value={isLoadingOverview ? "..." : String(overview?.orderSummary.totalOrders ?? 0)} />
-              <SummaryCard label="Products" value={isLoadingOverview ? "..." : String(overview?.productCount ?? 0)} />
-              <SummaryCard label="Customers" value={isLoadingOverview ? "..." : String(overview?.customerCount ?? 0)} />
-            </div>
-          </section>
-
-          {overview && overview.topStores.length > 0 ? (
-            <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl sm:p-6">
-              <h2 className="font-admin-heading text-lg font-semibold text-white">Top stores by delivered revenue</h2>
-              <div className="mt-4 divide-y divide-zinc-800">
-                {overview.topStores.map((topStore, index) => (
-                  <Link
-                    key={topStore.storeId}
-                    href={`/platform/stores/${topStore.storeId}`}
-                    className="flex items-center justify-between gap-4 py-3 transition hover:opacity-80"
-                  >
-                    <span className="flex min-w-0 items-center gap-3">
-                      <span className="font-admin-mono text-xs font-semibold text-zinc-600">{index + 1}</span>
-                      <span className="min-w-0">
-                        <span className="block truncate font-semibold text-white">{topStore.name}</span>
-                        <span className="block truncate font-admin-mono text-xs text-zinc-500">{topStore.slug}</span>
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right">
-                      <span className="block font-semibold text-emerald-400">{formatMoney(topStore.revenue)}</span>
-                      <span className="block text-xs text-zinc-500">{topStore.orders} delivered order{topStore.orders === 1 ? "" : "s"}</span>
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          ) : null}
-
-          <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-4">
-            <SummaryCard label="Total stores" value={String(totalStores)} />
-            <SummaryCard label="Active" value={String(activeStores)} />
-            <SummaryCard label="Pending" value={String(pendingStores)} />
-          </section>
-
-          <section className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl">
-            <div className="flex flex-col gap-4 border-b border-zinc-800 bg-zinc-900 px-5 py-5 lg:flex-row lg:items-center lg:justify-between">
-              <h2 className="font-admin-heading text-2xl font-semibold tracking-tight text-white">
-                All Stores
-              </h2>
-              <div className="grid gap-3 sm:grid-cols-[minmax(0,260px)_auto]">
-                <input
-                  value={search}
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setPage(1);
-                  }}
-                  placeholder="Search name or slug..."
-                  className="h-11 w-full min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-4 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                />
-                <select
-                  value={statusFilter}
-                  onChange={(event) => {
-                    setStatusFilter(event.target.value as StatusFilter);
-                    setPage(1);
-                  }}
-                  className="h-11 rounded-xl border border-zinc-700 bg-zinc-950 px-4 text-sm text-white outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
-                >
-                  {statusFilters.map((value) => (
-                    <option key={value} value={value}>
-                      {value === "all" ? "All statuses" : value.charAt(0).toUpperCase() + value.slice(1)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="min-w-[720px] border-collapse text-sm">
-                <thead className="bg-zinc-900 text-xs uppercase tracking-[0.16em]">
-                  <tr className="border-b-2 border-zinc-700">
-                    <th className="border-r border-zinc-700 px-5 py-4 text-left font-semibold text-zinc-200">
-                      Store
-                    </th>
-                    <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">
-                      Plan
-                    </th>
-                    <th className="border-r border-zinc-700 px-5 py-4 text-center font-semibold text-zinc-200">
-                      Status
-                    </th>
-                    <th className="px-5 py-4 text-center font-semibold text-zinc-200">Created</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-zinc-800">
-                  {isLoading ? (
-                    <tr>
-                      <td colSpan={4} className="px-5 py-20 text-center text-zinc-400">
-                        Loading stores...
-                      </td>
-                    </tr>
-                  ) : stores.length > 0 ? (
-                    stores.map((store) => (
-                      <tr key={store._id} className="transition hover:bg-zinc-900/70">
-                        <td className="border-r border-zinc-800 px-5 py-5">
-                          <Link href={`/platform/stores/${store._id}`} className="group">
-                            <p className="font-semibold text-white group-hover:text-emerald-300">{store.name}{store.isDemo ? <span className="ml-2 rounded-full bg-sky-400/15 px-2 py-0.5 text-xs font-semibold text-sky-300">Demo</span> : null}</p>
-                            <p className="mt-1 font-admin-mono text-xs text-zinc-500">{store.slug}</p>
-                          </Link>
-                        </td>
-                        <td className="border-r border-zinc-800 px-5 py-5 text-center capitalize text-zinc-300">
-                          {store.plan}
-                        </td>
-                        <td className="border-r border-zinc-800 px-5 py-5 text-center">
-                          <span
-                            className={`inline-flex rounded-full border px-3 py-2 text-[11px] font-semibold uppercase ${
-                              store.status === "active"
-                                ? "border-emerald-500/50 bg-emerald-500/10 text-emerald-400"
-                                : store.status === "pending"
-                                  ? "border-amber-500/50 bg-amber-500/10 text-amber-300"
-                                  : "border-red-500/50 bg-red-500/10 text-red-400"
-                            }`}
-                          >
-                            {store.status}
-                          </span>
-                        </td>
-                        <td className="px-5 py-5 text-center text-zinc-400">
-                          {new Date(store.createdAt).toLocaleDateString("en-PK", {
-                            year: "numeric",
-                            month: "short",
-                            day: "numeric"
-                          })}
-                        </td>
-                      </tr>
-                    ))
-                  ) : (
-                    <tr>
-                      <td colSpan={4} className="px-8 py-24 text-center text-zinc-400">
-                        No shops here. Open the first one with the green button above.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <div className="flex flex-col gap-4 border-t border-zinc-800 px-5 py-5 text-sm sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-zinc-400">
-                Page {page} of {totalPages} &mdash; {totalStores} store{totalStores === 1 ? "" : "s"}
-              </p>
-              <div className="flex gap-3">
-                <button
-                  disabled={page <= 1}
-                  onClick={() => setPage((value) => Math.max(1, value - 1))}
-                  className="h-10 rounded-xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50"
-                >
-                  Previous
-                </button>
-                <button
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((value) => value + 1)}
-                  className="h-10 rounded-xl border border-zinc-700 px-5 font-medium text-zinc-300 transition hover:bg-zinc-900 disabled:opacity-50"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          </section>
-        </div>
+        <ClientStores />
       </AdminLayout>
     </AuthGuard>
   );
 }
 
-function SummaryCard({ label, value }: { label: string; value: string }) {
+function ClientStores() {
+  const [asked, setAsked] = useState({ view: "all" as View, search: "", page: 1 });
+  const { view, search, page } = asked;
+  const show = (next: Partial<typeof asked>) => setAsked((now) => ({ ...now, page: 1, ...next }));
+  const { data, error, isLoading, mutate } = useData<StoreListResponse>(`/api/stores?${new URLSearchParams({ page: String(page), limit: "20", ...(search ? { search } : {}), ...(view === "all" ? {} : { status: view }) })}`);
+  const overview = useData<PlatformOverviewResponse>("/api/stores/overview");
+  const all = overview.data;
+  const stores = data?.items ?? [];
+
   return (
-    <article className="rounded-2xl border border-zinc-800 bg-zinc-950 p-5 shadow-xl transition hover:border-zinc-700 sm:p-6">
-      <p className="font-admin-mono text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500">
-        {label}
-      </p>
-      <p className="mt-3 text-3xl font-semibold tracking-tight text-white">{value}</p>
-    </article>
+    <ListPage>
+      <PageHead title="Client stores" action={<Link href="/platform/stores/new" className={primaryButton}>Open a new shop</Link>}>Every shop has its own products, orders and customers, and never sees those of another one.</PageHead>
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <Tabs<View> label="Which shops" value={view} onChange={(next) => show({ view: next })} tabs={[["all", "All", all?.stores.total], ["active", "Open", all?.stores.byStatus.active], ["pending", "Not on yet", all?.stores.byStatus.pending], ["suspended", "Switched off", all?.stores.byStatus.suspended]]} />
+        <div className="flex lg:w-96"><SearchBox label="Find a shop" placeholder="Name or web address" onSearch={(next) => show({ search: next })} /></div>
+      </div>
+
+      <ListState error={error} problem="The shops could not load. Please try again." onRetry={() => void mutate()} isLoading={!data} isChanging={isLoading} isEmpty={!stores.length} empty={search ? `Nothing found for “${search}”.` : view === "all" ? "No shops yet. Open the first one with the green button above." : "No shop here."}>
+        <ul className={listFrame}>
+          {stores.map((store) => (
+            <li key={store._id}>
+              <Link href={`/platform/stores/${store._id}`} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 p-4 transition hover:bg-zinc-900/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400 sm:p-5">
+                <span className="min-w-0 flex-1 basis-60">
+                  <span className="block break-words font-semibold leading-6 text-white">{store.name}{store.isDemo ? <span className="ml-2 text-sm font-semibold text-sky-300">Example shop</span> : null}</span>
+                  <span className="block break-all text-sm leading-6 text-zinc-400">{store.slug}, since {day(store.createdAt)}</span>
+                </span>
+                <span className="flex gap-4 text-sm font-semibold leading-6 sm:gap-6"><span className="text-zinc-300">{planName[store.plan]}</span><span className={statusText[store.status].className}>{statusText[store.status].name}</span></span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </ListState>
+      {data ? <Pager page={data.pagination.page} totalPages={data.pagination.totalPages} onChange={(next) => show({ page: next })} /> : null}
+
+      <Panel title="All shops together" error={overview.error} onRetry={() => void overview.mutate()} isLoading={!all}>
+        {all ? (
+          <>
+            <Numbers items={[...(all.sales.length ? all.sales.map(({ currency, symbol, revenue }): [string, string] => [all.sales.length > 1 ? `Sales in ${currency}` : "Sales", money(symbol, revenue)]) : [["Sales", "0"] as [string, string]]), ["Orders", all.orderSummary.totalOrders], ["Products", all.productCount], ["Customers", all.customerCount]]} />
+            {all.topStores.length ? <ul className="divide-y divide-zinc-800 border-t border-zinc-800">{all.topStores.map((store) => <ListRow key={store.storeId} href={`/platform/stores/${store.storeId}`} title={store.name} text={store.orders === 1 ? "1 delivered order" : `${store.orders} delivered orders`} end={money(store.currencySymbol, store.revenue)} />)}</ul> : null}
+          </>
+        ) : null}
+      </Panel>
+    </ListPage>
   );
 }

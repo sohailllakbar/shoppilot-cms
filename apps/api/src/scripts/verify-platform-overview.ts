@@ -10,6 +10,7 @@
  */
 import { connectDatabase, disconnectDatabase } from "../config/database.js";
 import { OrderModel } from "../models/order.model.js";
+import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { getPlatformOverview } from "../services/platform.service.js";
 import { logger } from "../utils/logger.js";
@@ -46,6 +47,7 @@ const run = async () => {
   });
 
   try {
+    await SettingsModel.collection.insertOne({ storeId: storeB._id, storeName: "Verify Overview Store B", currency: "AED", currencySymbol: "AED" });
     await OrderModel.collection.insertOne(orderShape(storeA._id, 5000, 0));
     await OrderModel.collection.insertOne(orderShape(storeB._id, 1500, 1));
 
@@ -62,6 +64,10 @@ const run = async () => {
     assert(after.stores.total === before.stores.total + 2, "store count includes both newly created stores");
     assert(after.stores.byStatus.active === before.stores.byStatus.active + 2, "both new stores are counted under 'active'");
 
+    const salesIn = (overview: typeof after, currency: string) => overview.sales.find((sale) => sale.currency === currency)?.revenue ?? 0;
+    assert(salesIn(after, "PKR") === salesIn(before, "PKR") + 5000, "sales in rupees grew by the shop that sells in rupees only");
+    assert(salesIn(after, "AED") === salesIn(before, "AED") + 1500, "a shop with another currency is counted on its own, not added to the rupees");
+
     const rankedIds = after.topStores.map((store) => store.storeId);
     const posA = rankedIds.indexOf(storeA._id.toString());
     const posB = rankedIds.indexOf(storeB._id.toString());
@@ -73,6 +79,7 @@ const run = async () => {
 
     logger.info("Platform overview verification passed.");
   } finally {
+    await SettingsModel.collection.deleteMany({ storeId: storeB._id });
     await OrderModel.collection.deleteMany({ storeId: { $in: [storeA._id, storeB._id] } });
     await StoreModel.deleteMany({ _id: { $in: [storeA._id, storeB._id] } });
     await disconnectDatabase();
