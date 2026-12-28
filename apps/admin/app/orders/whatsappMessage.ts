@@ -1,6 +1,6 @@
 import { discountLinesOf, personalTextId, type ShopLanguage } from "@shoppilot/shared";
 import { helloTo, sayIn, type Say } from "../lib/shopperWords";
-import { toCollect } from "./steps";
+import { cardMoney, toCollect } from "./steps";
 import type { Order } from "./types";
 
 /** Where the money goes, and the page to write its number on. */
@@ -21,6 +21,16 @@ export const itemLine = (item: Order["items"][number]) => {
   return `${item.quantity} × ${item.name}${chosen ? ` (${chosen})` : ""}`;
 };
 
+/** What it costs, and what is left of it when a gift card has paid a part. */
+const sumLines = (order: Order, say: Say, formatMoney: MessageContext["formatMoney"], isStrong = false) => {
+  const mark = isStrong ? "*" : "";
+  const isPaid = order.paymentStatus === "paid";
+  const how = isPaid && isStrong ? ` (${say("paid, thank you")})` : !isPaid && order.paymentMethod === "cash_on_delivery" ? ` (${say("cash on delivery")})` : "";
+  const total = `${mark}${say("Total: {amount}", { amount: formatMoney(order.totalAmount) })}${mark}`;
+  const byCard = cardMoney(order);
+  return byCard && !isPaid ? [total, say("{amount} is paid with a gift card.", { amount: formatMoney(byCard) }), `${mark}${say("Left to pay: {amount}", { amount: formatMoney(toCollect(order)) })}${mark}${how}`] : [`${total}${how}`];
+};
+
 /** For an order somebody in the shop just wrote down: everything once more, so a mistake is found before the parcel leaves. */
 export const takenOrderMessage = (order: Order, { storeName, orderNumber, formatMoney, language, bankDetails, link }: MessageContext & PayContext): string => {
   const say = sayIn(language);
@@ -34,7 +44,7 @@ export const takenOrderMessage = (order: Order, { storeName, orderNumber, format
     ...lines,
     say("Delivery: {amount}", { amount: order.deliveryFee ? formatMoney(order.deliveryFee) : say("free") }),
     ...added,
-    `*${say("Total: {amount}", { amount: formatMoney(order.totalAmount) })}*${isPaid ? ` (${say("paid, thank you")})` : order.paymentMethod === "cash_on_delivery" ? ` (${say("cash on delivery")})` : ""}`,
+    ...sumLines(order, say, formatMoney, true),
     "",
     say("We send it to: {address}", { address: order.shippingAddress }),
     ...(!isPaid && order.paymentMethod === "bank_transfer" && bankDetails?.trim() ? ["", say("Please send the money to:"), bankDetails.trim(), "", afterSending(say, orderNumber, link)] : []),
@@ -59,7 +69,6 @@ export const advanceMessage = (order: Order, { storeName, orderNumber, formatMon
 export const orderWhatsappMessage = (order: Order, { storeName, orderNumber: number, formatMoney, language }: MessageContext): string => {
   const say = sayIn(language);
   const start = helloTo(order.customerName, storeName, say);
-  const total = formatMoney(order.totalAmount);
   const isCashDue = order.paymentMethod === "cash_on_delivery" && order.paymentStatus !== "paid";
 
   switch (order.status) {
@@ -68,7 +77,7 @@ export const orderWhatsappMessage = (order: Order, { storeName, orderNumber: num
         `${start} ${say("Thank you for your order {number}.", { number })}`,
         "",
         ...order.items.map(itemLine),
-        `${say("Total: {amount}", { amount: total })}${isCashDue ? ` (${say("cash on delivery")})` : ""}`,
+        ...sumLines(order, say, formatMoney),
         say("Address: {address}", { address: order.shippingAddress }),
         "",
         say("Please reply YES to confirm your order.")

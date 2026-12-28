@@ -39,7 +39,8 @@ import {
   Tag,
   Truck,
   Users,
-  Wallet
+  Wallet,
+  WalletCards
 } from "lucide-react";
 import type { ComponentType } from "react";
 import type { AuthUser } from "../lib/auth";
@@ -78,7 +79,8 @@ const storeMenu: MenuEntry[] = [
       { label: "Stock", href: "/inventory", icon: Boxes, words: "inventory quantity" },
       { label: "Sales", href: "/sales", icon: BadgePercent, words: "discount" },
       { label: "Offers", href: "/offers", icon: Gift, words: "discount bundle free gift" },
-      { label: "Coupons", href: "/coupons", icon: Tag, words: "discount code voucher" }
+      { label: "Coupons", href: "/coupons", icon: Tag, words: "discount code voucher" },
+      { label: "Gift cards and credit", href: "/gift-cards", icon: WalletCards, words: "voucher present store credit balance refund" }
     ]
   },
   {

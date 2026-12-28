@@ -5,7 +5,7 @@ import { apiFetch } from "../../lib/api";
 import { writingTo } from "../../lib/shopperWords";
 import { storefrontUrl } from "../../lib/storefront";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
-import { orderNumber, toCollect } from "../steps";
+import { cardMoney, moneyIn, orderNumber, toCollect } from "../steps";
 import type { Order } from "../types";
 import { advanceMessage } from "../whatsappMessage";
 
@@ -17,7 +17,8 @@ export function AskInAdvance({ order }: { order: Order }) {
   const [amount, setAmount] = useState(() => String(Math.min(Math.ceil(Math.max(order.deliveryFee * 2, order.totalAmount / 10) / 50) * 50, Math.floor(toCollect(order) / 2))));
   const [isOpen, setIsOpen] = useState(false);
   const count = order.cameBackBefore ?? 0;
-  if (!count || !store) return null;
+  // Nothing to ask for when a gift card pays for everything.
+  if (!count || !store || (!toCollect(order) && cardMoney(order))) return null;
 
   const asked = Number(amount) || 0;
   const isPart = asked > 0 && asked < toCollect(order);
@@ -31,7 +32,7 @@ export function AskInAdvance({ order }: { order: Order }) {
   return (
     <div className="space-y-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-100">
       <p>{count === 1 ? "A parcel" : `${count} parcels`} of theirs came back before. Only you and your team see this.</p>
-      {order.paidSoFar ? <p>{formatMoney(order.paidSoFar)} is paid in advance.</p> : isOpen ? (
+      {moneyIn(order) ? <p>{formatMoney(moneyIn(order))} is paid in advance.</p> : isOpen ? (
         <>
           <Input label="How much in advance?" numeric value={amount} onChange={setAmount} problem={isPart ? undefined : "Less than the whole sum, please."} hint={store.bankTransferDetails?.trim() ? undefined : "Your bank details are not in the store settings yet, so the message has none."} />
           {text ? <p className="whitespace-pre-line break-words rounded-xl bg-zinc-950/60 p-3 text-zinc-200">{text}</p> : null}

@@ -11,7 +11,7 @@ const ordersAtOnce = 1000;
 const peopleAtOnce = 5000;
 
 /** Without what only the shop's own computer needs. */
-const orderFields = "customerName customerEmail customerPhone shippingAddress city deliveryNote items.name items.sku items.variantTitle items.price items.quantity items.total subtotal deliveryFee discount couponCode taxTotal totalAmount paidSoFar credits.amount refundedAmount paymentMethod paymentStatus status cameBack.at tracking source createdAt";
+const orderFields = "customerName customerEmail customerPhone shippingAddress city deliveryNote items.name items.sku items.variantTitle items.price items.quantity items.total subtotal deliveryFee discount couponCode taxTotal totalAmount paidSoFar credits.card credits.end credits.amount credits.why refundedAmount paymentMethod paymentStatus status cameBack.at tracking source createdAt";
 
 export const listOrdersForFile = async ({ from, to, after }: OrdersFileQuery) => {
   const { startDate, endDate } = await withStoreDays({ startDate: from ?? null, endDate: to ?? null });

@@ -64,6 +64,8 @@ function NewOrder() {
   const sum = draft.lines.length ? quote.data : undefined;
   const sumProblem = quote.error ? getApiErrorMessage(quote.error, "The sum could not be worked out. Please check your internet.") : sum?.problem ?? "";
   const pieces = draft.lines.reduce((count, line) => count + line.quantity, 0);
+  // A gift card can pay for everything. Then nobody has to choose how.
+  const isCovered = Boolean(sum?.credits.length) && sum?.toPay === 0;
   const isSettled = !quote.isLoading && !quote.isValidating && asked === JSON.stringify(quoteBody(order));
 
   const startAgain = () => {
@@ -86,12 +88,12 @@ function NewOrder() {
     setIsSaving(true);
     setProblem(null);
     try {
-      const { data } = await apiFetch<{ order: TakenOrder }>("/api/orders/by-hand", { method: "POST", body: JSON.stringify(orderBody(order, isSettled ? sum?.totalAmount : undefined)) });
+      const { data } = await apiFetch<{ order: TakenOrder }>("/api/orders/by-hand", { method: "POST", body: JSON.stringify(orderBody(order, isSettled ? sum : undefined)) });
       if (!data) throw new Error("No answer");
       window.localStorage.setItem(lastChannel, draft.from);
       keepDraft(null);
       setTaken(data.order);
-      for (const path of ["/api/orders", "/api/products", "/api/analytics"]) void refreshData(path);
+      for (const path of ["/api/orders", "/api/products", "/api/analytics", "/api/gift-cards"]) void refreshData(path);
     } catch (cause) {
       setProblem({ field: "", text: getApiErrorMessage(cause, "The order could not be saved. Please try again. It is not lost, and it will not be there twice.") });
       void quote.mutate();
@@ -144,16 +146,19 @@ function NewOrder() {
             </FormSection>
 
             <FormSection title={isCounter ? "How do they pay?" : "How will they pay?"}>
-              {ways.length ? (
+              {isCovered ? <p className="text-sm font-semibold leading-6 text-emerald-300">The gift card pays for everything.</p> : ways.length ? (
                 <div role="radiogroup" aria-label="Way to pay" className="flex flex-wrap gap-2 [&>*]:flex-1">
                   {ways.map(({ value, label }) => <button key={value} type="button" role="radio" aria-checked={pay === value} onClick={() => change({ pay: value })} className={choice(pay === value)}>{label}</button>)}
                 </div>
               ) : store ? <p className="text-sm leading-6 text-amber-300">Your store has no way to pay yet. Choose one in Settings → Store settings.</p> : null}
-              {!isCounter && pay === "bank_transfer" && mayMoney ? <Toggle label="The money is already here" checked={draft.isPaid} onChange={(isPaid) => change({ isPaid })} /> : null}
-              <details open={Boolean(draft.code || draft.less || draft.note || draft.email) || problem?.field === "email" || undefined} className="group">
-                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-zinc-400 hover:text-strong">{isCounter ? "A code, a special price or an email" : "A code, a special price, a note or an email"}</summary>
+              {!isCounter && !isCovered && pay === "bank_transfer" && mayMoney ? <Toggle label="The money is already here" checked={draft.isPaid} onChange={(isPaid) => change({ isPaid })} /> : null}
+              <details open={Boolean(draft.code || draft.giftCard || draft.less || draft.note || draft.email) || problem?.field === "email" || undefined} className="group">
+                <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-zinc-400 hover:text-strong">{isCounter ? "A code, a gift card, a special price or an email" : "A code, a gift card, a special price, a note or an email"}</summary>
                 <div className="mt-2 space-y-4">
-                  <Input label="Code" value={draft.code} onChange={(code) => change({ code: code.toUpperCase() })} autoComplete="off" />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <Input label="Discount code" value={draft.code} onChange={(code) => change({ code: code.toUpperCase() })} autoComplete="off" />
+                    <div data-field="giftCard"><Input label="Gift card" placeholder="GC-…" value={draft.giftCard} onChange={(giftCard) => change({ giftCard: giftCard.toUpperCase() })} autoComplete="off" problem={problemOf("giftCard")} /></div>
+                  </div>
                   {mayMoney ? (
                     <div className="grid gap-4 sm:grid-cols-2">
                       <Input label="Something off" numeric placeholder="0" value={draft.less} onChange={(less) => change({ less })} />
@@ -176,7 +181,7 @@ function NewOrder() {
           {problem?.text || sumProblem ? <p role="alert" className="mb-2 text-sm font-semibold leading-6 text-red-300">{problem?.text || sumProblem}</p> : null}
           <div className="flex items-center justify-between gap-4">
             <p aria-live="polite" className="min-w-0 text-sm leading-5 text-zinc-400">
-              {pieces ? <><strong className={`block text-lg font-semibold leading-6 text-strong transition-opacity ${isSettled ? "" : "opacity-60"}`}>{sum ? formatMoney(sum.totalAmount) : "…"}</strong>{sum?.cityNeeded ? "without delivery" : `${pieces} ${pieces === 1 ? "piece" : "pieces"}`}</> : "Nothing chosen yet"}
+              {pieces ? <><strong className={`block text-lg font-semibold leading-6 text-strong transition-opacity ${isSettled ? "" : "opacity-60"}`}>{sum ? formatMoney(sum.toPay) : "…"}</strong>{sum?.credits.length ? "left to pay" : sum?.cityNeeded ? "without delivery" : `${pieces} ${pieces === 1 ? "piece" : "pieces"}`}</> : "Nothing chosen yet"}
             </p>
             <button type="submit" disabled={isSaving} className="min-h-12 shrink-0 rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950 disabled:bg-zinc-800 disabled:text-zinc-400">{isSaving ? "Saving…" : isCounter ? "Paid and taken" : "Take the order"}</button>
           </div>
@@ -198,7 +203,9 @@ function Sum({ sum, isCounter, isOld, formatMoney }: { sum: Quote; isCounter: bo
       <dl className="space-y-2 text-sm leading-6">
         {rows.map(([label, amount], index) => <div key={`${label}-${index}`} className="flex justify-between gap-4"><dt className="min-w-0 break-words text-zinc-400">{label}</dt><dd className="shrink-0 font-semibold text-zinc-200">{amount}</dd></div>)}
         {sum.freeGift ? <div className="flex justify-between gap-4"><dt className="text-zinc-400">{sum.freeGift.name}</dt><dd className="font-semibold text-emerald-300">Free gift</dd></div> : null}
-        <div className="flex items-baseline justify-between gap-4 border-t border-zinc-800 pt-3"><dt className="text-base font-semibold text-strong">Total</dt><dd className="text-xl font-semibold text-strong">{formatMoney(sum.totalAmount)}</dd></div>
+        <div className="flex items-baseline justify-between gap-4 border-t border-zinc-800 pt-3"><dt className="text-base font-semibold text-strong">Total</dt><dd className={sum.credits.length ? "font-semibold text-strong" : "text-xl font-semibold text-strong"}>{formatMoney(sum.totalAmount)}</dd></div>
+        {sum.credits.map(({ end, amount, left }) => <div key={end} className="flex justify-between gap-4"><dt className="text-zinc-400">Gift card …{end}{left > amount ? `, ${formatMoney(left - amount)} stay on it` : ""}</dt><dd className="shrink-0 font-semibold text-emerald-300">− {formatMoney(amount)}</dd></div>)}
+        {sum.credits.length ? <div className="flex items-baseline justify-between gap-4"><dt className="text-base font-semibold text-strong">Left to pay</dt><dd className="text-xl font-semibold text-strong">{formatMoney(sum.toPay)}</dd></div> : null}
       </dl>
       {sum.estimatedDays && !isCounter ? <p className="mt-3 text-sm leading-6 text-zinc-400">It arrives in about {sum.estimatedDays}.</p> : null}
     </section>

@@ -1,11 +1,11 @@
-import type { DiscountLine, SaysPaid } from "@shoppilot/shared";
+import type { DiscountLine, OrderCredit, SaysPaid } from "@shoppilot/shared";
 
 export type OrderStatus = "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled";
 
 export type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
 
-/** "cash" is money over the counter. */
-export type PaymentMethod = "cash_on_delivery" | "bank_transfer" | "card" | "cash";
+/** "cash" is money over the counter. "store_credit": gift cards paid for all of it. */
+export type PaymentMethod = "cash_on_delivery" | "bank_transfer" | "card" | "cash" | "store_credit";
 
 /** Where an order came from. */
 export type OrderSource = "storefront" | "whatsapp" | "phone" | "social" | "counter" | "test";
@@ -53,8 +53,10 @@ export type Order = {
   couponCode?: string;
   /** Why it is cheaper: a set, a code. Missing on older orders. */
   discountLines?: DiscountLine[];
-  /** Money received so far. Before the rest is paid, it is a part in advance. */
+  /** Money received so far, with what gift cards paid. Before the rest is paid, it is a part in advance. */
   paidSoFar?: number;
+  /** What moved between gift cards and this order. */
+  credits?: Array<OrderCredit & { why: "paid" | "cancelled" | "returned" }>;
   /** A part the shop has asked for before it sends the parcel. */
   askedInAdvance?: number;
   /** What the customer says about a transfer, until somebody has looked. */

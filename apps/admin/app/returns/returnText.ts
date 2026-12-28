@@ -67,6 +67,6 @@ export const refundWays: Array<[value: string, label: string]> = [
   ["cash", "Cash"],
   ["bank_transfer", "Bank transfer"],
   ["wallet", "Mobile wallet"],
-  ["store_credit", "As credit for your store"],
+  ["store_credit", "Credit for your store, as a gift card"],
   ["other", "Another way"]
 ];

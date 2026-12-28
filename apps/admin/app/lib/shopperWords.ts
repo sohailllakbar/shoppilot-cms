@@ -54,6 +54,14 @@ export const messageWords = {
   "Do you have a question about it? Just write back.": ["اس کے بارے میں کوئی سوال ہے؟ بس جواب میں لکھ دیں۔", "هل لديك سؤال عنه؟ اكتب لنا فقط."],
   "{product} is back in stock. You can order it here: {link}": ["{product} دوبارہ دستیاب ہے۔ آپ یہاں سے آرڈر کر سکتے ہیں: {link}", "{product} متوفر من جديد. يمكنك طلبه من هنا: {link}"],
   "You wrote to us about “{subject}”.": ["آپ نے ہمیں “{subject}” کے بارے میں لکھا تھا۔", "كتبت إلينا بخصوص “{subject}”."],
+  "Here is a gift card for you, with {amount} on it.": ["یہ آپ کے لیے گفٹ کارڈ ہے، اس میں {amount} ہیں۔", "هذه بطاقة هدية لك، وفيها {amount}."],
+  "We have given you {amount} as credit.": ["ہم نے آپ کو {amount} کا کریڈٹ دیا ہے۔", "منحناك رصيدًا بقيمة {amount}."],
+  "Open it here: {link}": ["اسے یہاں کھولیں: {link}", "افتح من هنا: {link}"],
+  "Or type this code at the checkout: {code}": ["یا چیک آؤٹ پر یہ کوڈ لکھیں: {code}", "أو اكتب هذا الرمز عند إتمام الطلب: {code}"],
+  "What you do not spend stays on it.": ["جو رقم خرچ نہ ہو، وہ اسی پر باقی رہتی ہے۔", "وما لا تنفقه يبقى محفوظًا."],
+  "You can use it until {date}.": ["آپ اسے {date} تک استعمال کر سکتے ہیں۔", "يمكنك استخدامها حتى {date}."],
+  "{amount} is paid with a gift card.": ["{amount} گفٹ کارڈ سے ادا ہو چکے ہیں۔", "تم دفع {amount} ببطاقة هدية."],
+  "Left to pay: {amount}": ["باقی ادائیگی: {amount}", "المتبقي للدفع: {amount}"],
   "It is about your return {number}.": ["یہ آپ کی واپسی {number} کے بارے میں ہے۔", "الموضوع بخصوص الإرجاع {number}."]
 } satisfies Record<string, readonly [ur: string, ar: string]>;
 

@@ -110,6 +110,7 @@ function ReturnDetail() {
                   <div className="space-y-1 p-4 text-sm leading-6 text-zinc-300 sm:p-5">
                     <p className="text-2xl font-semibold text-strong">{money(request.refundedAmount)}</p>
                     <p>{[request.refundProcessedAt ? when(request.refundProcessedAt) : "", way ?? "", request.refundReference].filter(Boolean).join(" · ")}</p>
+                    {request.creditCard ? <Link href={`/gift-cards/${request.creditCard}`} className="inline-flex min-h-11 items-center font-semibold text-emerald-400 underline-offset-4 hover:underline">See the card and send it</Link> : null}
                   </div>
                 </Panel>
               ) : null}

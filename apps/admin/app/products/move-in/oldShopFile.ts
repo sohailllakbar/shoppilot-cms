@@ -227,7 +227,7 @@ const readRowsPlatform = ({ titles, rows }: Table, counted: Counted | null): Old
       seoTitle: read("seo title"),
       seoText: read("seo description"),
       notes,
-      problem: !read("title") ? "It has no name in the file." : isYes(read("gift card")) ? "It is a gift card, not a product." : ""
+      problem: !read("title") ? "It has no name in the file." : isYes(read("gift card")) ? "It is a gift card. You make your own under Products → Gift cards and credit." : ""
     };
   });
 };

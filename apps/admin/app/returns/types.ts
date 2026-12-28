@@ -38,6 +38,8 @@ export type ReturnRequest = {
   restockedAt?: string | null;
   refundMethod: string | null;
   refundReference: string;
+  /** The gift card that has the money, when it went back as credit. */
+  creditCard?: string | null;
   refundProcessedAt: string | null;
   attachments: Array<{ url: string; fileName: string }>;
   customerNotes: string;

@@ -93,6 +93,7 @@ function Result({ data, may }: { data: MonthEarnings; may: boolean }) {
     ["Parcels", data.count.withoutParcelCost && !data.parcels ? "Nobody has written down what a parcel costs" : `${data.count.parcels} sent`, data.parcels],
     ...(data.count.cameBack ? [["Parcels that came back", `${data.count.cameBack}, both ways, and what cannot be sold again`, data.cameBack] as [string, string, number]] : []),
     ...(data.taxes ? [["Tax", "It belongs to the state", data.taxes] as [string, string, number]] : []),
+    ...(data.presents ? [["Gift cards you gave away", "Customers paid with them, so no money came in", data.presents] as [string, string, number]] : []),
     ["Other costs", data.expenses.map(({ label }) => label).join(", "), data.other]
   ];
 

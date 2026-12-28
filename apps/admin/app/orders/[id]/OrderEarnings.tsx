@@ -38,6 +38,7 @@ export function OrderEarnings({ id, version, may }: { id: string; version: strin
   const rows: Array<[string, string]> = [
     ...(data.state === "cameBack" ? [] : [["The customer pays", formatMoney(data.sales)] as [string, string]]),
     ...(data.taxes ? [["Tax", `− ${formatMoney(data.taxes)}`] as [string, string]] : []),
+    ...(data.presents ? [["Paid with a gift card you gave away", `− ${formatMoney(data.presents)}`] as [string, string]] : []),
     ...(data.goods || !isUnknown ? [[data.state === "cameBack" ? "Pieces that cannot be sold again" : "Goods", data.goods ? `− ${formatMoney(data.goods)}` : formatMoney(0)] as [string, string]] : [])
   ];
 

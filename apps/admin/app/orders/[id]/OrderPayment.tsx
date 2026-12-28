@@ -8,7 +8,7 @@ import { Panel } from "../../dashboard/Panel";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { useMoney } from "../../lib/useMoney";
 import type { PaymentTransaction } from "../../payments/types";
-import { isMoneyMissing, methodName, paymentText, toCollect } from "../steps";
+import { cardsOf, isMoneyMissing, methodName, moneyIn, paymentText, toCollect } from "../steps";
 import type { Order, OrderDetailResponse } from "../types";
 
 /** What the customer pays, and whether the money is there. */
@@ -21,6 +21,8 @@ export function OrderPayment({ order, mayMoney, onSaved }: { order: Order; mayMo
   const [isBusy, setIsBusy] = useState(false);
   const payment = paymentText(order);
   const method = methodName[order.paymentMethod] ?? order.paymentMethod;
+  const cards = cardsOf(order);
+  const isOpen = order.paymentStatus !== "paid" && order.paymentStatus !== "refunded";
 
   // The payment records behind this order. The page works without them, so a failure stays quiet.
   useEffect(() => {
@@ -81,12 +83,9 @@ export function OrderPayment({ order, mayMoney, onSaved }: { order: Order; mayMo
         <dl className="space-y-1.5 border-t border-zinc-800 pt-4 text-sm leading-6">
           {lines.map(([label, amount]) => <div key={label} className="flex justify-between gap-3 text-zinc-400"><dt className="min-w-0 break-words">{label}</dt><dd className="shrink-0 text-zinc-200">{amount < 0 ? `− ${formatMoney(-amount)}` : label === "Delivery" && !amount ? "Free" : formatMoney(amount)}</dd></div>)}
           <div className="flex justify-between gap-3 pt-2 text-base font-semibold text-strong"><dt>Total</dt><dd>{formatMoney(order.totalAmount)}</dd></div>
-          {order.paidSoFar && order.paymentStatus !== "paid" ? (
-            <>
-              <div className="flex justify-between gap-3 text-zinc-400"><dt>Paid so far</dt><dd className="text-emerald-300">− {formatMoney(order.paidSoFar)}</dd></div>
-              <div className="flex justify-between gap-3 text-base font-semibold text-strong"><dt>Still to pay</dt><dd>{formatMoney(toCollect(order))}</dd></div>
-            </>
-          ) : null}
+          {cards.map(({ card, end, amount }) => <div key={card} className="flex justify-between gap-3 text-zinc-400"><dt><Link href={`/gift-cards/${card}`} className="underline underline-offset-4 hover:text-strong">Gift card …{end}</Link></dt><dd className="text-emerald-300">− {formatMoney(amount)}</dd></div>)}
+          {moneyIn(order) && (isOpen || cards.length) ? <div className="flex justify-between gap-3 text-zinc-400"><dt>{cards.length ? "Paid in money" : "Paid so far"}</dt><dd className="text-emerald-300">− {formatMoney(moneyIn(order))}</dd></div> : null}
+          {order.paidSoFar && isOpen ? <div className="flex justify-between gap-3 text-base font-semibold text-strong"><dt>Still to pay</dt><dd>{formatMoney(toCollect(order))}</dd></div> : null}
           {order.refundedAmount ? <div className="flex justify-between gap-3 text-zinc-400"><dt>Given back to the customer</dt><dd className="text-zinc-200">{formatMoney(order.refundedAmount)}</dd></div> : null}
         </dl>
         {isMoneyMissing(order) && mayMoney && order.saysPaid?.state !== "waiting" ? (

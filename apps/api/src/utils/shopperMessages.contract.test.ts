@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dayMessage } from "../../../admin/app/day-messages/message";
 import { greeting } from "../../../admin/app/customers/customerText";
+import { giftCardMessage } from "../../../admin/app/gift-cards/cardText";
 import { leftBagMessage } from "../../../admin/app/left-bags/message";
 import { messageWords, sayIn, writingTo } from "../../../admin/app/lib/shopperWords";
 import type { Order } from "../../../admin/app/orders/types";
@@ -43,6 +44,8 @@ describe("messages to shoppers in their language", () => {
         advanceMessage({ ...order, paymentMethod: "bank_transfer" }, pay, 500),
         ...(["review", "thanks", "refill"] as const).flatMap((kind) => [0, 1, 2, 3].map((count) => dayMessage({ ...about, kind, number: count, items: Array.from({ length: count }, () => ({ slug: "", name: "کرتا" })) }))),
         leftBagMessage({ ...about, items: [{ name: "کرتا", quantity: 3 }] }),
+        ...[orderWhatsappMessage, takenOrderMessage].map((write) => write({ ...order, paidSoFar: 400, credits: [{ card: "1", end: "2", amount: 400, why: "paid" }] }, pay)),
+        ...(["sold", "return"] as const).flatMap((kind) => ["", "سارہ"].map((name) => giftCardMessage({ name, kind, left: 500, message: "مبارک", code: "77" }, { ...about, formatMoney: context.formatMoney, until: name && "31" }))),
         greeting("سارہ", "نور", language),
         greeting("", "نور", language)
       ];

@@ -16,6 +16,8 @@ export type MonthEarnings = {
   goods: number;
   parcels: number;
   cameBack: number;
+  /** Paid with gift cards that the shop gave away. */
+  presents: number;
   other: number;
   profit: number;
   /** Nobody forgot to write a cost down. */
@@ -35,6 +37,8 @@ export type OrderEarnings = {
   goods: number;
   parcel: number;
   isParcelMissing: boolean;
+  /** Paid with gift cards that the shop gave away. */
+  presents: number;
   left: number;
   missing: string[];
   hasParcel: boolean;

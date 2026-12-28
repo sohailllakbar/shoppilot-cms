@@ -224,6 +224,7 @@ Many people order by WhatsApp, by phone, or stand in front of you. Press **Order
 - **Send it on WhatsApp** opens a message with everything once more: the pieces, the total, the address, and your bank details if they pay by transfer. A mistake is found before the parcel leaves.
 - **At the counter** means: paid and taken along. No name and no address are needed, nothing has to be packed, and the pieces leave your stock.
 - **A special price** is for you and your managers. Write why, and the customer reads it on the invoice.
+- **Does somebody pay with a [gift card](#gift-cards-and-credit)?** Tap **A code, a gift card, …** and write its code. The sum says what is left to pay.
 - An order without an email is fine. That person is in **Customers** too, by the phone number.
 - The order page and the list say where each order came from, and who wrote it down.
 - Did the phone ring in between? What you typed is still there when you come back, until you close the browser.
@@ -234,7 +235,7 @@ Open **Orders → Returns**. **To answer** shows who waits for you. Open one, an
 
 1. **Accept** it, and write how much you will give back. Or press **Say no** and write why. The customer reads your answer.
 2. The parcel arrived? Press **It is here**, and say if you can sell the product again. If yes, it goes back into your stock.
-3. You sent the money? Press **I gave it back**.
+3. You sent the money? Press **I gave it back**. Or choose **Credit for your store**: they get a [gift card](#gift-cards-and-credit) instead, and the money stays in your shop.
 
 Your sales become smaller by the money you gave back. You do not have to count anything.
 
@@ -261,6 +262,7 @@ How it counts:
 - A parcel that came back costs the way there and the way back, and its pieces too when you cannot sell them again.
 - Tax is not yours, so it is taken off.
 - An order that was sold in your shop has no parcel.
+- Somebody paid with a gift card that you gave away? No money came in for it, so it is taken off. A gift card that somebody bought counts like money.
 
 **Your products** shows which ones bring the money. A red number means that you lose money with it: raise the price, or find a better supplier.
 
@@ -377,6 +379,30 @@ One good article in a month is better than ten thin ones. A **topic**, such as "
 - **Messages** (**Customers → Messages**): answer on the same day. Open a message and press **Answer on WhatsApp**. Then press **I have answered**, and it leaves your list. On your dashboard you see how many people still wait.
 - **Newsletter list** (**Customers → Newsletter list**): people who want your news. Press **Download the list**, and send your news with a mail program. If somebody asks you to stop, press **Take off**.
 - **The bell** at the top tells you about new orders, messages and reviews. Click on one, and you are in the right place.
+
+## Gift cards and credit
+
+A gift card is money that can only be spent in your shop. Open **Products → Gift cards and credit**.
+
+**Make one.** Say what it is:
+
+- **Sold:** somebody pays you for it, for example as a birthday present for a friend. Choose how it was paid, and the money is written down under **Payments**.
+- **A present:** you give it away, to a good customer or to somebody who waited too long.
+
+Write how much is on it, and press **Make the card**. A name, a few words and a last day are nice, but you can leave them empty. Then hand it over: **Send it on WhatsApp** opens a message with everything in it, or send it by email, or copy the code. The link opens a page of your store that shows the card, and the code is already in their checkout.
+
+**How shoppers use it.** They type the code at the checkout, in the same place as a discount code. The card pays first, and they pay the rest as always. What they do not spend stays on the card. At the bottom of your store is the link **Gift card: what is left**, as soon as you have made your first card.
+
+**Credit instead of money back.** When something comes back, choose **Credit for your store** in the return. They get a card with this money, and the code comes by email. An order that was paid with a gift card can only go back as credit, on the same card, so nobody turns a card into cash.
+
+Good to know:
+
+- **The code is the money.** Whoever has it can pay with it. Give it only to the person it is for. People in your team who can only look do not see it.
+- A card can never pay more than what is on it, also when two people use it at the same moment.
+- You cancel an order? What a card paid goes back on it by itself. If the card has ended meanwhile, it works for 30 more days.
+- The page of a card shows everything that happened with it, and with which order. There you can also put more on it, take something off, choose a later last day, or stop a card that was lost.
+- The large number at the top is what people can still spend. You give goods for it one day, so do not count it as earned.
+- A gift card is not a discount: the price, the tax and your sales stay the same.
 
 ## Your own name on the internet
 
