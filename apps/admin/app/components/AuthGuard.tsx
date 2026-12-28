@@ -16,17 +16,22 @@ type MeResponse = {
   user: AuthUser;
 };
 
+/** Whom the API knew last. Every page has a guard of its own, and nobody should wait again on each of them. */
+let lastChecked: { token: string; user: AuthUser } | null = null;
+const knownUser = () => (lastChecked && lastChecked.token === getToken() ? lastChecked.user : null);
+
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [isChecking, setIsChecking] = useState(true);
+  const [user, setUser] = useState<AuthUser | null>(knownUser);
+  const [isChecking, setIsChecking] = useState(() => !knownUser());
   const [isUnreachable, setIsUnreachable] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     // Signing in again brings people back here, for example from the link in a new-order email.
     const signIn = () => {
+      lastChecked = null;
       clearAuth();
       router.replace(`/login?next=${encodeURIComponent(pathname + window.location.search)}`);
     };
@@ -49,6 +54,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
           return;
         }
 
+        lastChecked = { token, user: verifiedUser };
         setAuth(token, verifiedUser);
         setUser(verifiedUser);
         setIsUnreachable(false);
@@ -66,48 +72,9 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
   if (isChecking) {
     return (
-      <main
-        suppressHydrationWarning
-        className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#07020f] px-4 py-10 text-zinc-100 sm:px-6"
-      >
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(52,211,153,0.16),transparent_34%),radial-gradient(circle_at_bottom_right,rgba(34,211,238,0.12),transparent_32%)]" />
-        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-300/40 to-transparent" />
-
-        <div
-          suppressHydrationWarning
-          className="relative w-full max-w-md overflow-hidden rounded-[2rem] border border-white/10 bg-[#0d031b]/90 p-5 text-center shadow-[0_24px_90px_rgba(0,0,0,0.42)] ring-1 ring-white/5 backdrop-blur-xl sm:p-6"
-        >
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-300 to-cyan-300 text-sm font-black text-zinc-950 shadow-lg shadow-emerald-950/30">
-            SP
-          </div>
-
-          <div className="mx-auto mt-5 h-1.5 w-32 overflow-hidden rounded-full bg-white/10">
-            <div className="h-full w-1/2 animate-pulse rounded-full bg-emerald-300" />
-          </div>
-
-          <p className="font-admin-heading mt-5 text-xl font-semibold tracking-tight text-white">
-            Checking admin session
-          </p>
-          <p className="mx-auto mt-2 max-w-xs text-sm leading-6 text-zinc-400">
-            Preparing your secure ShopPilot CMS workspace.
-          </p>
-
-          <div className="mt-5 grid gap-2 rounded-3xl border border-white/10 bg-white/[0.03] p-3 text-left">
-            {[
-              "Verifying access token",
-              "Loading admin permissions",
-              "Opening protected workspace",
-            ].map((item) => (
-              <div
-                key={item}
-                className="flex items-center gap-2 text-xs font-semibold text-zinc-400"
-              >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
-                {item}
-              </div>
-            ))}
-          </div>
-        </div>
+      <main role="status" className="flex min-h-screen items-center justify-center bg-zinc-950">
+        <span className="admin-late grid h-14 w-14 animate-pulse place-items-center rounded-2xl bg-emerald-500 text-sm font-black text-zinc-950">SP</span>
+        <span className="sr-only">Loading…</span>
       </main>
     );
   }
@@ -119,11 +86,11 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     };
 
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#07020f] px-4 text-center text-zinc-100">
+      <main className="flex min-h-screen items-center justify-center bg-zinc-950 px-4 text-center text-zinc-100">
         <div role="alert" className="max-w-md">
           <h1 className="font-admin-heading text-2xl font-semibold text-white">We could not reach the server</h1>
           <p className="mt-3 text-base leading-7 text-zinc-400">You are still signed in. Check your internet connection, or try again in a moment.</p>
-          <button type="button" onClick={retry} className="mt-6 inline-flex h-12 items-center justify-center rounded-xl bg-emerald-400 px-6 text-sm font-bold text-zinc-950 transition hover:bg-emerald-300 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/30">Try again</button>
+          <button type="button" onClick={retry} className="mt-6 inline-flex h-12 items-center justify-center rounded-xl bg-emerald-500 px-6 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-400/30">Try again</button>
         </div>
       </main>
     );

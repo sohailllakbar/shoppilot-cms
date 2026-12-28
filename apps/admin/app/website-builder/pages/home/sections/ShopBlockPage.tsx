@@ -13,6 +13,7 @@ import { apiFetch, getApiErrorMessage } from "../../../../lib/api";
 import { storefrontUrl } from "../../../../lib/storefront";
 import { keepPlace, rememberSection, sectionToOpen } from "../../../homeSection";
 import { DevicePreviewFrame } from "../../../hero-kit/DevicePreviewFrame";
+import { PreviewBox, type Device } from "../../../PreviewBox";
 import { SaveBar, useSectionForm } from "../../../SaveBar";
 import { sectionKinds } from "../../../sections";
 import { StandardSectionNote } from "../../../StandardSectionNote";
@@ -20,7 +21,6 @@ import type { PageSection, PageSectionDetailResponse, PageSectionListResponse } 
 
 type Words = { title: string; subtitle: string; description: string; isActive: boolean };
 type ShopBlockType = "product_grid" | "category_grid" | "collection_grid" | "banner" | "reviews" | "newsletter" | "shop_look" | "product_tabs" | "shop_videos" | "promise_line" | "need_links" | "before_after" | "story" | "content" | "faqs";
-export type Device = "mobile" | "tablet" | "desktop";
 export type Change<Form> = (change: Partial<Form> | ((form: Form) => Partial<Form>)) => void;
 
 /** The list from the API brings the products along, not only their ids. */
@@ -172,26 +172,12 @@ export function ShopBlockPage<Own extends object>({ type, standardTitle, place, 
 /** Stands in the preview until there is something to draw. */
 export const PreviewHint = ({ children }: { children: ReactNode }) => <p style={{ color: "#52525b" }} className="px-6 py-12 text-center text-base leading-7">{children}</p>;
 
-const devices: Array<[Device, string]> = [["mobile", "Phone"], ["tablet", "Tablet"], ["desktop", "Computer"]];
-
 /** The very parts the store draws, in a box as wide as a real phone, tablet or computer. */
 function Preview({ children }: { children: (device: Device) => ReactNode }) {
   const [device, setDevice] = useState<Device>("mobile");
   return (
-    <Panel
-      title="How it looks"
-      className="xl:sticky xl:top-6"
-      action={
-        <div role="group" aria-label="Show it on" className="flex rounded-xl border border-zinc-700 p-1">
-          {devices.map(([value, label]) => (
-            <button key={value} type="button" aria-pressed={device === value} onClick={() => setDevice(value)} className={`min-h-10 rounded-lg px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${device === value ? "bg-emerald-500 text-zinc-950" : "text-zinc-300 hover:text-white"}`}>{label}</button>
-          ))}
-        </div>
-      }
-    >
-      <div className="max-h-[75vh] overflow-y-auto p-4 sm:p-5">
-        <DevicePreviewFrame device={device} chrome={false}>{() => <div style={{ background: "rgb(var(--page))", color: "rgb(var(--grey-900))" }}>{children(device)}</div>}</DevicePreviewFrame>
-      </div>
-    </Panel>
+    <PreviewBox device={device} onDevice={setDevice}>
+      <DevicePreviewFrame device={device} chrome={false}>{() => <div style={{ background: "rgb(var(--page))", color: "rgb(var(--grey-900))" }}>{children(device)}</div>}</DevicePreviewFrame>
+    </PreviewBox>
   );
 }

@@ -1,7 +1,7 @@
 import { savingsText } from "@shoppilot/shared";
 import { SectionHeading, type SectionHeadingProps } from "@shoppilot/shared/react";
 import { useMoney } from "../../../../../lib/useMoney";
-import type { Device } from "../ShopBlockPage";
+import type { Device } from "../../../../PreviewBox";
 
 export type RowProduct = { _id: string; name: string; price: number; discountPrice?: number | null; images: string[]; saleLabel?: string; shortDescription?: string; stock: number };
 

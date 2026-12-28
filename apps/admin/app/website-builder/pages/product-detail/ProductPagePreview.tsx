@@ -14,6 +14,7 @@ import {
   ownWords,
   paymentOptions,
   productParts,
+  productPromises,
   productView,
   returnsSummary,
   selectOption,
@@ -21,32 +22,32 @@ import {
   sizeFinderFor,
   splitInfoBlocks,
   visibleSizeChart,
-  whatsappLink
+  whatsappLink,
+  type PromiseId
 } from "@shoppilot/shared";
 import { BeforeAfter, PhotoStory, ProductPartBand, ProductPoints } from "@shoppilot/shared/react";
-import { BadgeCheck, ChevronDown, CreditCard, Headset, Monitor, RotateCcw, ShieldCheck, Shirt, Smartphone, Tablet, Truck } from "lucide-react";
+import { BadgeCheck, ChevronDown, CreditCard, Headset, RotateCcw, ShieldCheck, Shirt, Truck } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Select } from "../../../components/simpleForm";
 import { dressStyle } from "../../../lib/storeDress";
 import { useMoney } from "../../../lib/useMoney";
 import { useStoreType } from "../../../lib/useStoreType";
 import type { Product } from "../../../products/types";
 import type { StoreSettings } from "../../../settings/types";
+import type { Device } from "../../PreviewBox";
 import { previewNotes } from "./previewNotes";
 import {
   normalizeInfoSections,
   normalizeProductInfoBlocks,
-  normalizeTrustBlocks,
   productInfoBlockDefinitionMap,
   type ProductInfoBlock,
-  type ProductPageForm,
-  type ProductPageTrustBlockId
+  type ProductPageForm
 } from "./productPageForm";
 import { exampleProduct, useDeliveryZones, useRelatedProducts, type usePreviewProduct } from "./usePreviewProduct";
 
-export type PreviewDevice = "desktop" | "tablet" | "mobile";
-export type PreviewLink = { href: string; label: string; title: string };
+type PreviewSource = ReturnType<typeof usePreviewProduct>;
 
 /*
  * The canvas is the shopper's white page inside a dark admin. globals.css recolours <p>, headings,
@@ -65,84 +66,45 @@ const buttonCorner = "rounded-[var(--radius-button)]";
 
 const trustIcons = { truck: Truck, refresh: RotateCcw, shield: ShieldCheck, support: Headset, badge: BadgeCheck, payment: CreditCard };
 
-const devices = [
-  { id: "desktop", icon: Monitor },
-  { id: "tablet", icon: Tablet },
-  { id: "mobile", icon: Smartphone }
-] as const;
-
-export function ProductPagePreview({
-  form,
-  settings,
-  source,
-  device,
-  onDeviceChange,
-  previewLink,
-  hiddenOnMobile
-}: {
-  form: ProductPageForm;
-  settings: StoreSettings | null;
-  source: ReturnType<typeof usePreviewProduct>;
-  device: PreviewDevice;
-  onDeviceChange: (device: PreviewDevice) => void;
-  previewLink: PreviewLink;
-  hiddenOnMobile: boolean;
-}) {
-  const product = source.product ?? exampleProduct;
-
-  return (
-    <aside className={`${hiddenOnMobile ? "hidden lg:block" : ""} min-w-0 lg:col-start-2 min-[1400px]:col-start-auto min-[1400px]:sticky min-[1400px]:top-24 min-[1400px]:max-h-[calc(100dvh-7.5rem)] min-[1400px]:self-start min-[1400px]:overflow-y-auto [scrollbar-color:#3f3f46_transparent] [scrollbar-width:thin] min-[1400px]:rounded-3xl`}>
-      <section className="min-w-0 overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950 shadow-2xl shadow-black/30">
-        <div className="border-b border-zinc-800 bg-gradient-to-br from-zinc-900 to-zinc-950 p-4 sm:p-5">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <p className="font-admin-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-emerald-400">Preview</p>
-              <h2 className="font-admin-heading mt-1 text-xl font-semibold text-white">What shoppers see</h2>
-            </div>
-            <Link href={previewLink.href} title={previewLink.title} target="_blank" className="-my-2 inline-flex min-h-11 shrink-0 items-center text-xs font-semibold text-zinc-300 underline underline-offset-4 hover:text-emerald-400">{previewLink.label}</Link>
-          </div>
-
-          <div className="mt-4 grid grid-cols-3 rounded-2xl border border-zinc-800 bg-zinc-950 p-1">
-            {devices.map(({ id, icon: Icon }) => (
-              <button key={id} type="button" aria-pressed={device === id} onClick={() => onDeviceChange(id)} className={`flex min-h-10 items-center justify-center gap-1 rounded-xl text-xs font-semibold capitalize transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/50 ${device === id ? "bg-emerald-500 text-zinc-950 shadow-sm" : "text-zinc-400 hover:bg-zinc-800 hover:text-white"}`}>
-                <Icon className="h-3.5 w-3.5" />
-                {id}
-              </button>
-            ))}
-          </div>
-
-          {source.hasFailed ? (
-            <div role="alert" className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-200">
-              <span>Your products could not be loaded. This is an example.</span>
-              <button type="button" onClick={source.retry} className="min-h-11 font-semibold underline underline-offset-4">Try again</button>
-            </div>
-          ) : source.product ? (
-            <label className="mt-4 block text-sm font-medium text-zinc-300">
-              <span className="mb-2 block">Show the page with</span>
-              <select value={source.product._id} onChange={(event) => source.choose(event.target.value)} className="h-12 w-full rounded-2xl border border-zinc-700 bg-zinc-950 px-4 text-sm outline-none transition focus:border-emerald-400 focus:ring-4 focus:ring-emerald-400/10">
-                {source.products?.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}
-              </select>
-            </label>
-          ) : source.isLoading ? null : (
-            <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm leading-6 text-zinc-300">
-              This is an example. <Link href="/products/new" className="font-semibold text-emerald-400 underline underline-offset-4">Add your first product</Link> to see your own here.
-            </div>
-          )}
-        </div>
-
-        <div className="min-w-0 p-3 sm:p-5">
-          {source.isLoading ? (
-            <div role="status" aria-label="Loading your products" className="aspect-[3/4] animate-pulse rounded-3xl bg-zinc-900" />
-          ) : (
-            <PreviewCanvas key={product._id} product={product} form={form} settings={settings} device={device} />
-          )}
-        </div>
-      </section>
-    </aside>
-  );
+/** The page is the same for every product, so the owner sees it with one of their own. */
+export function PreviewProductChoice({ source }: { source: PreviewSource }) {
+  if (source.hasFailed) {
+    return (
+      <div role="alert" className="flex flex-wrap items-center justify-between gap-2 text-sm leading-6 text-amber-200">
+        Your products could not load. This is an example.
+        <button type="button" onClick={source.retry} className="min-h-11 font-semibold underline underline-offset-4">Try again</button>
+      </div>
+    );
+  }
+  if (source.product) return <Select label="With this product" value={source.product._id} onChange={source.choose} options={(source.products ?? []).map(({ _id, name }): [string, string] => [_id, name])} />;
+  if (source.isLoading) return <p role="status" className="text-sm leading-6 text-zinc-400">Loading your products…</p>;
+  return <p className="text-sm leading-6 text-zinc-300">This is an example. <Link href="/products/new" className="font-semibold text-emerald-400 underline underline-offset-4">Add your first product</Link> to see your own here.</p>;
 }
 
-function PreviewCanvas({ product, form, settings, device }: { product: Product; form: ProductPageForm; settings: StoreSettings | null; device: PreviewDevice }) {
+export function ProductPagePreview({ form, settings, source, device }: { form: ProductPageForm; settings: StoreSettings | null; source: PreviewSource; device: Device }) {
+  const product = source.product ?? exampleProduct;
+  return source.isLoading ? <div className="aspect-[3/4] animate-pulse rounded-3xl bg-zinc-900" /> : <PreviewCanvas key={product._id} product={product} form={form} settings={settings} device={device} />;
+}
+
+/** The computer has photos and words side by side, so it is drawn wide and made smaller to fit. */
+const widths: Record<Device, number> = { mobile: 340, tablet: 480, desktop: 760 };
+
+function Fitted({ width, children }: { width: number; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const measure = () => setZoom(Math.min(1, node.clientWidth / width) || 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [width]);
+  return <div ref={ref} className="min-w-0 overflow-hidden"><div className="mx-auto" style={{ width, zoom }}>{children}</div></div>;
+}
+
+function PreviewCanvas({ product, form, settings, device }: { product: Product; form: ProductPageForm; settings: StoreSettings | null; device: Device }) {
   const kind = useStoreType();
   const { formatMoney } = useMoney();
   const zones = useDeliveryZones();
@@ -171,12 +133,12 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
   const hasSizeHelp = form.productPageShowSizeGuide && hasSizes && Boolean(sizeChart || sizeFinder || form.productPageSizeGuideUrl);
 
   const rates = zones && settings ? deliveryRates(settings, zones) : [];
-  const facts: Partial<Record<ProductPageTrustBlockId, string>> = {
+  const facts: Partial<Record<PromiseId, string>> = {
     delivery: rates.length ? deliverySummary(rates, formatMoney) : "The price for your city is shown at checkout.",
     returns: returnsSummary(settings?.returnDays),
     payment: paymentOptions(settings).map((method) => method.label).join(" or ")
   };
-  const trustBlocks = normalizeTrustBlocks(form.productPageTrustBlocks, form)
+  const trustBlocks = productPromises(form.productPageTrustBlocks, form)
     .map((block) => ({ ...block, text: block.text || facts[block.id] || "" }))
     .filter((block) => block.enabled && block.text);
 
@@ -257,15 +219,16 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
 
   return (
     <>
+      <Fitted width={widths[device]}>
       <div
         role="group"
         aria-label={`Preview of ${product.name}`}
         style={{ ...dressStyle(settings ?? {}), background: "rgb(var(--page))" }}
-        className={`mx-auto min-w-0 overflow-hidden rounded-[12px] shadow-xl shadow-black/30 ${ink} ${device === "mobile" ? "max-w-[320px]" : device === "tablet" ? "max-w-[480px]" : "max-w-full"}`}
+        className={`min-w-0 overflow-hidden rounded-[12px] ${ink}`}
       >
         <Breadcrumb name={product.name} form={form} isPhone={device === "mobile"} brand={{ backgroundColor: palette.brand, color: palette.onBrand }} />
 
-        <div className={`grid min-w-0 gap-4 p-4 ${isDesktop ? "2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]" : ""}`}>
+        <div className={`grid min-w-0 gap-4 p-4 ${isDesktop ? { balanced: "grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]", editorial: "grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]", compact: "grid-cols-[minmax(0,1fr)_minmax(0,1fr)]" }[form.productPageTemplate] : ""}`}>
           <div className={`min-w-0 self-start ${isDesktop && strips.left ? "grid grid-cols-[44px_minmax(0,1fr)] gap-2" : ""}`}>
             {isDesktop && strips.left ? <PhotoStrip images={product.images} active={mainPhoto} onPick={setPhoto} name={product.name} isColumn /> : null}
             <div className="min-w-0">
@@ -344,7 +307,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
 
             {view.lowStockLabel ? <div className="mt-4 flex items-center gap-1.5 text-[11px] text-[#92400e]"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#d97706]" />{view.lowStockLabel}</div> : null}
 
-            <div className={`mt-4 grid gap-2 text-center text-[11px] font-semibold ${buttonWords} ${form.productPagePurchaseButtonLayout === "inline" && form.productPageShowBuyNow && isDesktop ? "grid-cols-2" : ""}`}>
+            <div className={`mt-4 grid gap-2 text-center text-[11px] font-semibold ${buttonWords} ${form.productPagePurchaseButtonLayout === "inline" && form.productPageShowBuyNow && isDesktop ? (form.productPageShowQuantitySelector ? "grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]" : "grid-cols-2") : ""}`}>
               <div className="flex gap-2">
                 {form.productPageShowQuantitySelector ? (
                   <div className={`flex w-24 shrink-0 items-center justify-between border border-[#cbd5e1] bg-[#ffffff] px-4 text-[13px] font-medium ${corner} ${buttonHeight}`}>
@@ -415,9 +378,6 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
             {sections.length ? (
               hasTabs ? (
                 <div className={`mt-4 rounded-[16px] border ${line} bg-[#ffffff] p-3`}>
-                  <div className={`flex flex-wrap gap-1.5 border-b ${line} pb-2`}>
-                    {sections.map((section) => <span key={section.id} className={`rounded-full bg-[#f1f5f9] px-2.5 py-1 text-[10px] font-bold ${soft}`}>{section.label}</span>)}
-                  </div>
                   {sections.map((section) => <SectionBody key={section.id} title={section.label}>{section.body}</SectionBody>)}
                 </div>
               ) : hasCards ? (
@@ -451,11 +411,12 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
           </div>
         ) : null}
       </div>
+      </Fitted>
 
       {notes.length ? (
         <div className="mt-4 rounded-2xl border border-zinc-800 bg-zinc-900 p-4">
           <h3 className="text-sm font-semibold text-white">Good to know</h3>
-          <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs leading-5 text-zinc-400">
+          <ul className="mt-2 list-disc space-y-1.5 pl-4 text-sm leading-6 text-zinc-400">
             {notes.map((note) => <li key={note}>{note}</li>)}
           </ul>
         </div>
