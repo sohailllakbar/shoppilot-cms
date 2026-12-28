@@ -7,6 +7,7 @@ import { ApiError } from "../utils/api-error.js";
 import { signGuestToken } from "../utils/jwt.js";
 import { roundMoney } from "../utils/money.js";
 import { isSamePhone } from "../utils/phone-search.js";
+import { readWhoSaidNo } from "./saidNo.service.js";
 import type { BagContactInput, ListLeftBagsQuery } from "../validations/leftBag.validation.js";
 
 const hour = 60 * 60 * 1000;
@@ -49,8 +50,8 @@ const readLeftBags = async () => {
 
   // Some people start again on another device and order there. Nobody should write to them.
   const first = Math.min(...bags.map(({ contact }) => contact!.at.getTime()));
-  const orders = await OrderModel.find({ createdAt: { $gte: new Date(first) }, status: { $ne: "cancelled" } }).select("customerEmail customerPhone createdAt").lean();
-  return bags.filter(({ contact }) => !orders.some((order) => order.createdAt >= contact!.at && (isSamePhone(order.customerPhone, contact!.phone) || (contact!.email && order.customerEmail === contact!.email))));
+  const [orders, saidNo] = await Promise.all([OrderModel.find({ createdAt: { $gte: new Date(first) }, status: { $ne: "cancelled" } }).select("customerEmail customerPhone createdAt").lean(), readWhoSaidNo()]);
+  return bags.filter(({ contact }) => !saidNo({ customerEmail: contact!.email, customerPhone: contact!.phone }) && !orders.some((order) => order.createdAt >= contact!.at && (isSamePhone(order.customerPhone, contact!.phone) || (contact!.email && order.customerEmail === contact!.email))));
 };
 
 const readBroughtBack = async () => {

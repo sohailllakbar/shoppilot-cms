@@ -7,7 +7,7 @@ import { PhotosField } from "../components/PhotosField";
 import { Area, Input, RowButton, Toggle } from "../components/simpleForm";
 import { maxPhotoRows, maxTogether, type ProductForm } from "./productData";
 
-type Part = "goesWith" | "personalText" | "photoStory" | "beforeAfter";
+type Part = "goesWith" | "personalText" | "photoStory" | "beforeAfter" | "lastsDays";
 type Form = Pick<ProductForm, Part>;
 
 const emptyRow = { image: "", title: "", text: "" };
@@ -85,6 +85,15 @@ export function ExtrasSection({ type, form, onChange }: { type: StoreType; form:
           <Input label="One sentence about it (optional)" placeholder="For example: The same person, after eight weeks" value={form.beforeAfter.note} onChange={(note) => onChange({ beforeAfter: { ...form.beforeAfter!, note: note.slice(0, 200) } })} />
         </>
       ) : null
+    },
+    {
+      id: "lastsDays",
+      name: "It runs out",
+      text: "For a cream, coffee, or anything that is empty one day. Shortly before, you see the buyer under “Messages of the day”, and can ask if they want a new one.",
+      isUsed: form.lastsDays !== null,
+      empty: { lastsDays: null },
+      start: { lastsDays: "30" },
+      body: form.lastsDays === null ? null : <Input numeric label="About how many days does one last?" hint="For the size that most people buy. Shoppers do not see this." value={form.lastsDays} onChange={(lastsDays) => onChange({ lastsDays })} />
     }
   ];
   const isOpen = ({ id, isUsed }: (typeof parts)[number]) => isUsed || opened.includes(id);

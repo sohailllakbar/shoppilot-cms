@@ -1,4 +1,4 @@
-import { returnsSummary } from "@shoppilot/shared";
+import { returnsSummary, type PayToAccount } from "@shoppilot/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { notifyCartUpdated } from "../../lib/bagEvents";
@@ -37,6 +37,7 @@ type CheckoutSettings = GiftSettings & {
   cashOnDeliveryEnabled?: boolean;
   bankTransferEnabled?: boolean;
   bankTransferDetails?: string;
+  payTo?: PayToAccount[];
 };
 
 const emptySummary: CheckoutSummary = {
@@ -444,5 +445,5 @@ export default function CheckoutPage() {
 
 const aboutPayment: Record<string, { text: string; icon: LineIconName }> = {
   cash_on_delivery: { text: "Pay the courier in cash when your order arrives.", icon: "cash" },
-  bank_transfer: { text: "Place your order first. The next page shows our account details, and we prepare your order once your payment arrives.", icon: "bank" }
+  bank_transfer: { text: "Place your order first. The next page shows where to send the money, and we get your order ready as soon as it is here.", icon: "bank" }
 };

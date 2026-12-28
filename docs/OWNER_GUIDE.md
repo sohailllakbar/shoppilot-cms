@@ -32,7 +32,7 @@ A new shop starts with **sample products**, so you see how a finished shop looks
 | --- | --- | --- |
 | Name, logo, email, phone, WhatsApp | **Settings → Store settings** | Customers trust a shop they can call. |
 | How your shop looks | **Your website → Look and colours** | Six looks to choose from. See below. |
-| How people pay | **Settings → Store settings** | **Cash on delivery** and **Bank transfer**. For a bank transfer, write where the money goes. |
+| How people pay | **Settings → Store settings** | **Cash on delivery** and **Bank transfer or mobile wallet**. Add each account by itself: the bank or the wallet, the name on it, and the number. Shoppers copy the number with one tap. |
 | What delivery costs | **Settings → Delivery** | You can set a different price for some cities. Your store's **Delivery** page shows these prices by itself. |
 | Free delivery | **Settings → Store settings**, **Free delivery from** | Say the same amount here and on your announcement bar. |
 | Your ads on Facebook, Instagram, TikTok or Google | **Settings → Store settings**, **Ads and visitor numbers** | Paste the id each company gives you. Leave it empty if you do not advertise. The same place has the address of your product list, for a shop on Instagram or for Google. |
@@ -82,12 +82,13 @@ Your products, orders and customers stay as they are. Pages and questions that y
 
 **A question that only your shop asks?** On the products page, open **Your own questions**, for example *Fabric weight*. From then on it stands in the form of every product.
 
-**A special product?** Under **More for its page** you can add four things. Most products do not need them.
+**A special product?** Under **More for its page** you can add five things. Most products do not need them.
 
 - **Products that go with it:** up to 8 of your products. They stand below the buy button, and shoppers can add them at once.
 - **The buyer writes something:** a name for a ring, a greeting card, a number on a shirt. You say how many letters fit. The text is in the order, in the emails and on the packing slip.
 - **Photos with a text beside them:** how it is made, or what makes it special.
 - **Before and after:** two of your own photos that shoppers can compare. Show only what is true, and never promise to heal something.
+- **It runs out:** for a cream, coffee or soap. Say about how many days one lasts, and you see its buyers under **Messages of the day** shortly before it is empty.
 
 **Shoppers find their size by themselves.** With a size chart they can type their own measure and see which size fits. A jewellery shop helps with ring sizes, and a skin care shop helps to find the skin type.
 
@@ -139,6 +140,52 @@ You get an email (if emails are set up), and the order is on top under **Orders 
 - **Bags left behind** (**Orders → Bags left behind**): people who were at the checkout and did not order. Switch it on first. From then on the checkout says that you may write once, and an hour after somebody leaves, they are in your list. Press **Write on WhatsApp**: the words and a link to their bag are ready, and you only press send. You can add a coupon. Each bag gets one message, and after 30 days the number is forgotten. The page tells you how many orders came back this way.
 - "Delivered" and "paid" are two things. With cash on delivery the courier often pays you days later. The line under **Orders** says how much you can still collect.
 
+## The courier's day
+
+**Orders → Courier** does the whole day in one go. You do not open a single order.
+
+**In the morning: send.** Everything that waits is in the list, the oldest first.
+
+1. Write who brings the parcels. It is still there tomorrow.
+2. **File for the courier** gives you a file (CSV) with every name, phone, address, city and the cash to collect. Couriers let you upload such a file on their website, so nobody types an address twice. Upload it as it is: if you save it in Excel first, Excel takes the 0 off the phone numbers.
+3. Type the tracking numbers. A barcode scanner works too, and jumps to the next parcel by itself. Or open **Fill in many numbers at once** and paste the courier's list, or their file.
+4. Press **They are sent**. All customers get their email, with the number.
+
+**The link to follow a parcel.** The first time you use a courier, open one of your parcels on their website and paste that address. From then on, your shop makes the link for every parcel of this courier.
+
+**When the courier pays you: Money from the courier.** The page says how much of your money they still have, and since when. Paste their list. The parcels are ticked by themselves, and the ones with another amount are shown to you. Compare the sum at the bottom with what you got, and press **Money received**.
+
+## Parcels that come back
+
+Some people do not open the door, or change their mind. With cash on delivery you then have a parcel, a bill from the courier, and no money.
+
+**Write it down.** Open the order and press **It came back**, or tick many at once under **Orders → Courier → Money from the courier** and press **Came back**. Choose why, and whether the pieces are still fine.
+
+- Good pieces are back in stock at once. Damaged ones are not.
+- The customer gets a friendly email. It blames nobody, because sometimes it was the courier.
+- They still want it? Press **Send it once more** on the same order.
+
+**The next time they order,** you see a quiet sign: "A parcel of theirs came back before". It knows them by the phone or the email. Only you and your team see it, and it stops nobody from ordering.
+
+**Ask for a part in advance.** Under that sign is a button. It proposes a sum that pays the courier both ways, and writes the WhatsApp message with your accounts. The page of their order shows the same sum, and they write the number of the transfer there. If they tell you in another way, write it under **Money → The money is already here → Or only a part of it**. From then on, the packing slip, the file for the courier and the messages ask for the rest only.
+
+## Write down an order
+
+Many people order by WhatsApp, by phone, or stand in front of you. Press **Orders → New order**, and it takes less than a minute, on your phone too.
+
+1. **Where it comes from:** WhatsApp, a phone call, a message, or at the counter.
+2. **What they want.** Type a part of the name, tap the product, choose the size. What is sold out cannot be chosen.
+3. **Who it is for.** Type a few digits of the phone. Somebody who ordered before is filled in with one tap, with the address of the last parcel. Ask whether it is still right.
+4. **How they pay.** Then press **Take the order**.
+
+- The prices, sales, offers, delivery and stock are the same as in your store, and the sum is at the bottom while you type. Say it to the customer before you press the button.
+- **Send it on WhatsApp** opens a message with everything once more: the pieces, the total, the address, and your bank details if they pay by transfer. A mistake is found before the parcel leaves.
+- **At the counter** means: paid and taken along. No name and no address are needed, nothing has to be packed, and the pieces leave your stock.
+- **A special price** is for you and your managers. Write why, and the customer reads it on the invoice.
+- An order without an email is fine. That person is in **Customers** too, by the phone number.
+- The order page and the list say where each order came from, and who wrote it down.
+- Did the phone ring in between? What you typed is still there when you come back, until you close the browser.
+
 ## A customer sends something back
 
 Open **Orders → Returns**. **To answer** shows who waits for you. Open one, and you see one step after the other:
@@ -151,6 +198,7 @@ Your sales become smaller by the money you gave back. You do not have to count a
 
 ## Money and papers
 
+- **"I have paid."** Somebody who pays by transfer writes the number of the transfer on the page of the order. You see it on the **Dashboard**, and at the top of that order: how much, to which account, and the number. Look in your account, then press **The money is here** or **It is not there**. They read your answer on the same page, and in an email. Nobody has to send pictures by WhatsApp. If somebody writes a number that was already used for another order, the page warns you.
 - **Payments** (**Orders → Payments**): money that came in, and money you gave back. **To check** is for bank transfers: look in your bank account first, then press **The money is here**.
 - **Invoices** (**Orders → Invoices**): you make an invoice on the page of an order. Press **Print or save as PDF** to print it or to send it. When the order is paid, the invoice is paid too.
 
@@ -161,7 +209,18 @@ Your sales become smaller by the money you gave back. You do not have to count a
 - **Bought again** shows who came back. **Spent the most** puts your best customers on top. Send them a message before a sale starts.
 - **Find a customer** by a name, an email or a phone number. It does not matter if you write 0300 or +92 300.
 - Click on a name to see what they bought. **Your notes** are only for you and your team: "Call before 5 pm", or "Sends parcels back". You see them again on that person's next order, before you pack it.
+- **They said no:** somebody does not want messages? Press it on their page. They leave every list for messages, and still hear about their own orders. **Allow again** takes it back.
 - **Tags** put people in groups. Give ten people the tag *wholesale*, and a search for *wholesale* shows all ten.
+
+### Messages of the day
+
+**Customers → Messages of the day** is one short list of people to write to today. The words are ready: press **Write on WhatsApp**, read them, and send.
+
+- **How is it?** Five days after the parcel. The link opens a page with only the things they bought. They tap the stars, and write a few words if they like. No email, no password. The review waits under **Reviews** until you show it, and then it says *Bought here*.
+- **Nearly empty.** A few days before the cream or the coffee runs out, with a link to buy it again. Nobody shows here who has ordered it again already.
+- **Say thank you.** After every third order.
+
+Nobody gets two messages in one week, and nobody gets the same one twice, also when two of you use the list. **Not this time** takes somebody off for now. **They said no** is for always, and customers can press it themselves on the page with the stars. At the bottom of the list you choose which messages you want, and after how many days.
 
 ## Your home page
 
@@ -254,8 +313,8 @@ Never share your own password. Give every helper their own.
 ## Every day, five minutes
 
 1. New orders: confirm them.
-2. **Orders → Money to check**: what has arrived?
-3. Messages and people waiting for stock.
+2. The **Dashboard** shows payments to look for: has the money arrived?
+3. Messages, **Messages of the day**, and people waiting for stock.
 4. **Products → Stock → Running low**: what do you have to order again?
 
 ## Your shop checks itself

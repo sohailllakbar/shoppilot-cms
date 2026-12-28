@@ -30,7 +30,7 @@ const emptyRatingBreakdown = (): RatingBreakdown => ({
 });
 
 // Shoppers' emails and moderation details are for the admin only, never for public responses.
-const publicReviewFields = "-customerEmail -status -storeId -__v";
+const publicReviewFields = "-customerEmail -status -storeId -order -__v";
 
 const escapeRegex = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -153,14 +153,16 @@ const calculateProductReviewStats = async (productId: string) => {
   };
 };
 
-export const createReview = async (input: CreateReviewInput, { byStaff = false } = {}) => {
+/** `order` for the buyer of that order, who came from a link only they have. */
+export const createReview = async (input: CreateReviewInput, { byStaff = false, order }: { byStaff?: boolean; order?: Types.ObjectId } = {}) => {
   await ensureProductExists(input.product);
 
   const review = await ReviewModel.create({
     ...input,
     status: "pending",
     // Only staff choose which reviews are featured on the home page.
-    isFeatured: byStaff ? input.isFeatured : false
+    isFeatured: byStaff ? input.isFeatured : false,
+    ...(order ? { order, isBuyer: true } : {})
   });
   // Staff do not need to be told about a review they just added.
   if (byStaff) return review;

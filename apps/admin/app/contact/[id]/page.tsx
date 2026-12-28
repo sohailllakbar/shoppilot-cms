@@ -152,7 +152,7 @@ function Sender({ message }: { message: ContactMessage }) {
         <p className="break-all">{message.email}</p>
         {message.phone ? <p>{message.phone}</p> : null}
       </div>
-      {customer ? <ul className="border-t border-zinc-800"><ListRow href={customerAddress(customer.email)} title="Your customer" text={ordersText(customer)} end={customer.spent ? formatMoney(customer.spent) : "See more"} /></ul> : null}
+      {customer ? <ul className="border-t border-zinc-800"><ListRow href={customerAddress(customer)} title="Your customer" text={ordersText(customer)} end={customer.spent ? formatMoney(customer.spent) : "See more"} /></ul> : null}
     </Panel>
   );
 }

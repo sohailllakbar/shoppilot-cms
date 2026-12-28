@@ -80,7 +80,7 @@ function Customers() {
 
       <ListState error={error} problem="Your customers could not load. Please try again." onRetry={() => void mutate()} isLoading={!data} isChanging={isLoading} isEmpty={!customers.length} empty={search ? `Nobody found for “${search}”.` : nothing[show]}>
         <div className={listFrame}>
-          <ul className="divide-y divide-zinc-800">{customers.map((customer) => <CustomerRow key={customer.email} customer={customer} />)}</ul>
+          <ul className="divide-y divide-zinc-800">{customers.map((customer) => <CustomerRow key={customer.key} customer={customer} />)}</ul>
         </div>
       </ListState>
       {data ? <Pager page={data.pagination.page} totalPages={data.pagination.totalPages} onChange={setPage} /> : null}
@@ -98,7 +98,7 @@ function CustomerRow({ customer }: { customer: Customer }) {
     <li className="flex items-center gap-3 p-4 sm:gap-5 sm:p-5">
       <span aria-hidden="true" className="hidden h-12 w-12 shrink-0 place-items-center rounded-full bg-zinc-800 text-base font-semibold text-zinc-200 sm:grid">{customer.name.charAt(0).toUpperCase()}</span>
       <div className="min-w-0 flex-1">
-        <Link href={customerAddress(customer.email)} className="break-words font-semibold leading-6 text-strong underline-offset-4 hover:underline">{customer.name}</Link>
+        <Link href={customerAddress(customer)} className="break-words font-semibold leading-6 text-strong underline-offset-4 hover:underline">{customer.name}</Link>
         <p className={`text-sm leading-6 text-zinc-400 ${customer.phone ? "whitespace-nowrap" : "break-all"}`}>{customer.phone || customer.email}</p>
         {customer.isBlocked || customer.tags.length ? (
           <ul aria-label="Tags" className="mt-1 flex flex-wrap gap-1.5">

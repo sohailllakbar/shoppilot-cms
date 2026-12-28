@@ -22,9 +22,10 @@ const reviewSchema = new Schema(
       required: true,
       trim: true
     },
+    /** Empty when somebody who ordered by phone answers from the link in a message. */
     customerEmail: {
       type: String,
-      required: true,
+      default: "",
       lowercase: true,
       trim: true,
       index: true
@@ -40,9 +41,10 @@ const reviewSchema = new Schema(
       default: "",
       trim: true
     },
+    /** Empty when a buyer only gave stars. */
     comment: {
       type: String,
-      required: true,
+      default: "",
       trim: true
     },
     images: {
@@ -60,7 +62,10 @@ const reviewSchema = new Schema(
       type: Boolean,
       default: false,
       required: true
-    }
+    },
+    /** Came from the link that only the buyer of an order gets. */
+    isBuyer: { type: Boolean, default: false },
+    order: { type: Schema.Types.ObjectId, ref: "Order" }
   },
   {
     timestamps: true
@@ -74,6 +79,8 @@ reviewSchema.index({
   title: "text"
 });
 reviewSchema.index({ product: 1, status: 1, createdAt: -1 });
+// One order speaks once about each product.
+reviewSchema.index({ storeId: 1, order: 1, product: 1 }, { unique: true, partialFilterExpression: { order: { $type: "objectId" } } });
 
 reviewSchema.plugin(tenantScopePlugin);
 

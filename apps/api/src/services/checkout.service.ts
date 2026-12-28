@@ -1,7 +1,7 @@
 import mongoose, { type ClientSession, type Types } from "mongoose";
-import { CartModel, type Cart } from "../models/cart.model.js";
+import { CartModel } from "../models/cart.model.js";
 import { CouponModel } from "../models/coupon.model.js";
-import { OrderModel } from "../models/order.model.js";
+import { OrderModel, type Order } from "../models/order.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
@@ -61,6 +61,27 @@ type ProductVariantSnapshot = {
   image?: string;
   enabled?: boolean;
 };
+
+/** A line of a bag, or of an order by hand. */
+export type BagLine = {
+  product: { toString: () => string };
+  quantity: number;
+  selectedOptions?: CheckoutItem["selectedOptions"] | null;
+  variantId?: string | null;
+  variantTitle?: string | null;
+  sku?: string | null;
+};
+
+/** What only an order by hand has. */
+export type ByHand = {
+  /** Taken along at the counter: no parcel, so no delivery. */
+  isCounter: boolean;
+  /** Something off that was agreed with the customer. */
+  less: number;
+  lessReason: string;
+};
+
+type LowStock = { name: string; productId: Types.ObjectId; stockAfter: number };
 
 const formatMoney = (amount: number) => `Rs ${Math.round(amount).toLocaleString("en-PK")}`;
 
@@ -156,17 +177,17 @@ const readProductForCheckout = async (productId: string, session?: ClientSession
   return product;
 };
 
-const buildCheckoutItems = async (cart: Cart, session?: ClientSession) => {
+export const buildCheckoutItems = async (lines: BagLine[], session?: ClientSession) => {
   const items: CheckoutItem[] = [];
   // The same size can be in the bag twice, with two names engraved.
   const taken = new Map<string, number>();
 
-  for (const cartItem of cart.items) {
+  for (const cartItem of lines) {
     const product = await readProductForCheckout(cartItem.product.toString(), session);
     // Catches bags saved before a size was required, or whose size has since been removed.
     assertOptionsChosen(product, cartItem.selectedOptions ?? []);
     const selectedOptions = checkPersonalText(product, cartItem.selectedOptions ?? []);
-    const variant = resolveCartVariant(product, cartItem.variantId, variantSignature(selectedOptions));
+    const variant = resolveCartVariant(product, cartItem.variantId ?? "", variantSignature(selectedOptions));
     const pile = `${String(product._id)}:${variant?.id ?? ""}`;
     const stock = variant?.stock ?? product.stock;
     const availableStock = stock - (taken.get(pile) ?? 0);
@@ -200,21 +221,26 @@ const buildCheckoutItems = async (cart: Cart, session?: ClientSession) => {
 export const calculateOrderTotal = (subtotal: number, deliveryFee: number, discount: number, tax = 0) =>
   roundMoney(Math.max(subtotal + deliveryFee - discount, 0) + tax);
 
-const calculateCheckoutTotals = async (
+export const calculateCheckoutTotals = async (
   items: CheckoutItem[],
-  input: CheckoutSummaryInput | CheckoutInput,
-  userId: string | null
+  input: Pick<CheckoutSummaryInput, "customerEmail" | "customerPhone" | "couponCode" | "city" | "gift" | "paymentMethod">,
+  userId: string | null,
+  byHand?: ByHand
 ) => {
   const subtotal = roundMoney(items.reduce((sum, item) => sum + item.total, 0));
   const { savings, saved, first, gift: freeGift } = await readBagOffers(items.map(({ product, price, quantity }) => ({ product: String(product), price, quantity })));
-  const firstOrder = first ? { name: first.name, state: await isFirstOrder({ email: input.customerEmail, phone: input.customerPhone, userId }) } : null;
+  const firstOrder = first ? { name: first.name, state: await isFirstOrder({ email: input.customerEmail, phone: input.customerPhone, userId, isByHand: Boolean(byHand) }) } : null;
   const firstSaving = first && firstOrder?.state === "yes" ? firstOrderSaving(first, roundMoney(subtotal - saved)) : 0;
   // Each works on what the ones before it have left, so nothing reduces the same money twice.
   const couponResult = input.couponCode ? await applyCouponToAmount(input.couponCode, roundMoney(subtotal - saved - firstSaving)) : null;
-  const discountLines = [...savings.map(({ label, amount }) => ({ label, amount })), ...(first && firstSaving > 0 ? [{ label: first.name, amount: firstSaving }] : []), ...(couponResult?.discountAmount ? [{ label: `Code ${couponResult.code}`, amount: roundMoney(couponResult.discountAmount) }] : [])];
+  const usual = [...savings.map(({ label, amount }) => ({ label, amount })), ...(first && firstSaving > 0 ? [{ label: first.name, amount: firstSaving }] : []), ...(couponResult?.discountAmount ? [{ label: `Code ${couponResult.code}`, amount: roundMoney(couponResult.discountAmount) }] : [])];
+  // Never more off than there is to pay for the products.
+  const less = Math.min(roundMoney(byHand?.less ?? 0), roundMoney(usual.reduce((left, line) => left - line.amount, subtotal)));
+  const discountLines = [...usual, ...(less > 0 ? [{ label: byHand?.lessReason || "Special price", amount: less }] : [])];
   const discount = roundMoney(discountLines.reduce((sum, line) => sum + line.amount, 0));
   const rules = await readDeliveryRules();
-  const delivery = quoteDelivery({ ...rules, city: input.city, subtotal });
+  const quoted = quoteDelivery({ ...rules, city: input.city, subtotal });
+  const delivery = byHand?.isCounter ? { ...quoted, fee: 0, cityNeeded: false, cashOnDelivery: true, zoneName: null, estimatedDays: "", problem: "" } : quoted;
   const deliveryFee = delivery.fee;
   const gift = readGift(rules.settings, input.gift);
   const charged = await quoteTax({
@@ -243,7 +269,7 @@ const calculateCheckoutTotals = async (
     subtotal,
     tax,
     /** Delivery or tax depends on the city, and it is not known yet. */
-    cityNeeded: delivery.cityNeeded || (tax.byCity && !input.city?.trim()),
+    cityNeeded: !byHand?.isCounter && (delivery.cityNeeded || (tax.byCity && !input.city?.trim())),
     totalAmount
   };
 };
@@ -253,7 +279,7 @@ const freeItem = ({ product, name, image, sku, stock, category }: FreeGift): Che
 
 export const calculateCheckoutSummary = async (userId: string, input: CheckoutSummaryInput, { isGuest = false } = {}) => {
   const cart = await getCartOrFail(userId);
-  const items = await buildCheckoutItems(cart);
+  const items = await buildCheckoutItems(cart.items);
   const totals = await calculateCheckoutTotals(items, input, isGuest ? null : userId);
 
   return {
@@ -273,8 +299,10 @@ export const calculateCheckoutSummary = async (userId: string, input: CheckoutSu
   };
 };
 
+type CheckoutTotals = Awaited<ReturnType<typeof calculateCheckoutTotals>>;
+
 /** Refuses an order the delivery rules do not allow, or whose total is not the one the shopper agreed to. */
-const assertDeliveryAllowed = (totals: Awaited<ReturnType<typeof calculateCheckoutTotals>>, input: CheckoutInput) => {
+export const assertDeliveryAllowed = (totals: CheckoutTotals, input: Pick<CheckoutInput, "gift" | "paymentMethod" | "city" | "expectedTotal">) => {
   const { delivery } = totals;
   if (totals.cityNeeded) throw new ApiError(400, "Please enter your city, so we can work out the total");
   if (input.gift && !totals.gift) throw new ApiError(409, "This store does not send gifts at the moment. Please check your order, then place it again.");
@@ -287,85 +315,96 @@ const assertDeliveryAllowed = (totals: Awaited<ReturnType<typeof calculateChecko
   }
 };
 
+type WhoAndWhere = Pick<CheckoutInput, "customerName" | "customerEmail" | "customerPhone" | "shippingAddress" | "city" | "deliveryNote" | "paymentMethod">;
+
+/** Writes the order and takes its pieces out of the stock. Only inside a transaction, so both happen or neither. */
+export const writeOrder = async (bought: CheckoutItem[], totals: CheckoutTotals, input: WhoAndWhere, more: Partial<Order>, session: ClientSession) => {
+  const items = [...bought, ...(totals.freeGift ? [freeItem(totals.freeGift)] : [])];
+  const [order] = await OrderModel.create(
+    [
+      {
+        customerName: input.customerName,
+        customerEmail: input.customerEmail,
+        customerPhone: input.customerPhone,
+        // The city that set the fee is always the one on the parcel.
+        shippingAddress: input.city ? [input.shippingAddress, input.city].filter(Boolean).join(", ") : input.shippingAddress,
+        city: input.city ?? "",
+        deliveryNote: input.deliveryNote ?? "",
+        gift: totals.gift,
+        items: items.map(({ stockBeforeOrder: _stockBeforeOrder, category: _category, ...item }) => item),
+        subtotal: totals.subtotal,
+        deliveryFee: totals.deliveryFee,
+        discount: totals.discount,
+        couponCode: totals.couponResult?.code ?? "",
+        discountLines: totals.discountLines,
+        taxLines: totals.tax.lines,
+        taxTotal: totals.tax.added,
+        totalAmount: totals.totalAmount,
+        paymentMethod: input.paymentMethod,
+        paymentStatus: "unpaid",
+        status: "pending",
+        ...more
+      }
+    ],
+    { session }
+  );
+
+  const lowStock: LowStock[] = [];
+  for (const item of items) {
+    if (item.variantId) {
+      await ProductModel.updateOne(
+        { _id: item.product, "variants.id": item.variantId },
+        { $inc: { stock: -item.quantity, "variants.$.stock": -item.quantity } },
+        { session }
+      );
+    } else {
+      await ProductModel.updateOne(
+        { _id: item.product },
+        { $inc: { stock: -item.quantity } },
+        { session }
+      );
+    }
+
+    if (didCrossLowStockThreshold(item.stockBeforeOrder, item.quantity, LOW_STOCK_NOTIFY_THRESHOLD)) {
+      lowStock.push({ name: item.name, productId: item.product, stockAfter: item.stockBeforeOrder - item.quantity });
+    }
+  }
+
+  if (totals.couponResult) {
+    await CouponModel.updateOne({ _id: totals.couponResult.coupon._id }, { $inc: { usedCount: 1 } }, { session });
+  }
+
+  return { order: order!, lowStock };
+};
+
+/** Never lets a message that could not be sent look like an order that failed. */
+export const tellAboutLowStock = async (lowStock: LowStock[]) => {
+  for (const { name, stockAfter, productId } of lowStock) {
+    try {
+      await notifyLowStockCrossing(name, stockAfter, productId);
+    } catch (error) {
+      logger.error("Failed to create low-stock notification", { error: error instanceof Error ? error.message : String(error), productId: productId.toString() });
+    }
+  }
+};
+
 export const completeCheckout = async (userId: string, input: CheckoutInput, { isGuest = false } = {}) => {
   await assertCanOrder(input.paymentMethod, isGuest);
   const session = await mongoose.startSession();
 
   try {
     let createdOrder = null;
-    const lowStockCrossings: Array<{ name: string; productId: Types.ObjectId; stockAfter: number }> = [];
+    let lowStock: LowStock[] = [];
 
     await session.withTransaction(async () => {
-      // The database may run this more than once; only the last run counts.
-      lowStockCrossings.length = 0;
       const cart = await getCartOrFail(userId, session);
-      const bought = await buildCheckoutItems(cart, session);
+      const bought = await buildCheckoutItems(cart.items, session);
       const totals = await calculateCheckoutTotals(bought, input, isGuest ? null : userId);
-      const items = [...bought, ...(totals.freeGift ? [freeItem(totals.freeGift)] : [])];
       assertDeliveryAllowed(totals, input);
-      const [order] = await OrderModel.create(
-        [
-          {
-            customer: isGuest ? null : userId,
-            isGuest,
-            customerName: input.customerName,
-            customerEmail: input.customerEmail,
-            customerPhone: input.customerPhone,
-            // The city that set the fee is always the one on the parcel.
-            shippingAddress: input.city ? `${input.shippingAddress}, ${input.city}` : input.shippingAddress,
-            deliveryNote: input.deliveryNote ?? "",
-            gift: totals.gift,
-            items: items.map(({ stockBeforeOrder: _stockBeforeOrder, category: _category, ...item }) => item),
-            subtotal: totals.subtotal,
-            deliveryFee: totals.deliveryFee,
-            discount: totals.discount,
-            couponCode: totals.couponResult?.code ?? "",
-            discountLines: totals.discountLines,
-            taxLines: totals.tax.lines,
-            taxTotal: totals.tax.added,
-            totalAmount: totals.totalAmount,
-            paymentMethod: input.paymentMethod,
-            paymentStatus: "unpaid",
-            status: "pending",
-            ...(cart.remindedAt ? { broughtBack: true } : {})
-          }
-        ],
-        { session }
-      );
-
-      createdOrder = order;
-
-      for (const item of items) {
-        if (item.variantId) {
-          await ProductModel.updateOne(
-            { _id: item.product, "variants.id": item.variantId },
-            { $inc: { stock: -item.quantity, "variants.$.stock": -item.quantity } },
-            { session }
-          );
-        } else {
-          await ProductModel.updateOne(
-            { _id: item.product },
-            { $inc: { stock: -item.quantity } },
-            { session }
-          );
-        }
-
-        if (didCrossLowStockThreshold(item.stockBeforeOrder, item.quantity, LOW_STOCK_NOTIFY_THRESHOLD)) {
-          lowStockCrossings.push({
-            name: item.name,
-            productId: item.product,
-            stockAfter: item.stockBeforeOrder - item.quantity
-          });
-        }
-      }
-
-      if (totals.couponResult) {
-        await CouponModel.updateOne(
-          { _id: totals.couponResult.coupon._id },
-          { $inc: { usedCount: 1 } },
-          { session }
-        );
-      }
+      const written = await writeOrder(bought, totals, input, { customer: isGuest ? null : new mongoose.Types.ObjectId(userId), isGuest, ...(cart.remindedAt ? { broughtBack: true } : {}) }, session);
+      // The database may run this more than once; only the last run counts.
+      createdOrder = written.order;
+      lowStock = written.lowStock;
 
       cart.items.splice(0, cart.items.length);
       cart.subtotal = 0;
@@ -396,13 +435,7 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
         logger.error("Failed to create new-order notification", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
       }
 
-      for (const crossing of lowStockCrossings) {
-        try {
-          await notifyLowStockCrossing(crossing.name, crossing.stockAfter, crossing.productId);
-        } catch (error) {
-          logger.error("Failed to create low-stock notification", { error: error instanceof Error ? error.message : String(error), productId: crossing.productId.toString() });
-        }
-      }
+      await tellAboutLowStock(lowStock);
     }
 
     return createdOrder;

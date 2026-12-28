@@ -94,7 +94,7 @@ describe("the optional parts of a product page", () => {
     });
 
   it("are empty for most products, and accepted by the API when they are used", () => {
-    expect(productPayload(form())).toMatchObject({ goesWith: [], photoStory: [], beforeAfter: null, personalText: null });
+    expect(productPayload(form())).toMatchObject({ goesWith: [], photoStory: [], beforeAfter: null, personalText: null, lastsDays: null });
     const value = full();
     expect(findProblem(value)).toBeNull();
     const read = accepted(value);
@@ -120,6 +120,8 @@ describe("the optional parts of a product page", () => {
     const text = full().personalText!;
     const problemOf = (extra: Partial<ProductForm>) => findProblem({ ...full(), ...extra })?.message ?? "";
     expect(problemOf({ personalText: { ...text, label: " " } })).toContain("what the buyer writes");
+    for (const lastsDays of ["", "0", "2.5", "366"]) expect(problemOf({ lastsDays })).toContain("from 1 to 365");
+    expect(productPayload({ ...full(), lastsDays: "45" }).lastsDays).toBe(45);
     for (const maxLength of ["", "0", "2.5", "201"]) expect(problemOf({ personalText: { ...text, maxLength } })).toContain("from 1 to 200");
     expect(problemOf({ beforeAfter: { before: photo("b"), after: "", note: "" } })).toContain("two photos");
     expect(problemOf({ photoStory: [{ image: "", title: "Made by hand", text: "" }] })).toContain("no photo yet");

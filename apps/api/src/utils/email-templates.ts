@@ -1,5 +1,6 @@
 import { env } from "../config/env.js";
 import { discountLinesOf, type DiscountLine } from "./discountLines.js";
+import { roundMoney } from "./money.js";
 
 const escapeHtml = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -85,6 +86,8 @@ export type OrderEmailDetails = {
   discountLines?: DiscountLine[] | null;
   taxLines?: Array<{ label: string; amount: number; included: boolean }> | null;
   totalAmount: number;
+  /** What was paid in advance. */
+  paidSoFar?: number | null;
   paymentMethod: string;
   shippingAddress: string;
   deliveryNote?: string | null;
@@ -97,7 +100,7 @@ const orderLine = (item: OrderEmailDetails["items"][number]) => ({
   options: (item.selectedOptions ?? []).map((option) => `${option.optionLabel.replace(/^(select|choose)\s+/i, "")}: ${option.valueLabel}`).join(", ")
 });
 
-const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card" };
+const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card", cash: "Cash" };
 
 /** For the shopper, or for the person who packs it. */
 const giftHtml = (gift: OrderEmailDetails["gift"], intro: { wrapped: string; plain: string }) =>
@@ -158,7 +161,7 @@ export const orderConfirmationEmail = ({
   const lines = order.items.map((item) => ({ ...orderLine(item), total: money(item.total) }));
   const totals = orderTotals(order, money);
   const payment = paymentLabels[order.paymentMethod] ?? order.paymentMethod;
-  const transfer = order.paymentMethod === "bank_transfer" && bankDetails ? { intro: `Please send ${money(order.totalAmount)} to:`, note: `Write ${order.orderNumber} as the payment note, so we know it is yours.` } : null;
+  const transfer = order.paymentMethod === "bank_transfer" && bankDetails ? { intro: `Please send ${money(order.totalAmount)} to:`, note: `Write ${order.orderNumber} as the payment note, so we know it is yours. When you have sent it, open your order with the button below and write the number of the transfer there. Then we can look for it at once.` } : null;
   const help = supportEmail ? `Questions? Reply to this email or write to ${supportEmail}.` : "";
 
   return {
@@ -194,6 +197,9 @@ const statusMessages = {
   cancelled: { subject: "was cancelled", title: "Your order was cancelled", text: "Your order has been cancelled and will not be delivered. If you did not expect this, or you have already paid, please contact us." }
 };
 
+/** For a parcel nobody took. It may have been a mistake of the courier, so the door stays open. */
+const cameBackMessage = { subject: "came back to us", title: "Your parcel came back to us", text: "We could not hand over your order, and the parcel came back to us. If you still want it, or if something was wrong, please write to us." };
+
 export const isEmailedStatus = (status: string): status is keyof typeof statusMessages => Object.hasOwn(statusMessages, status);
 
 export const orderStatusEmail = ({
@@ -202,7 +208,8 @@ export const orderStatusEmail = ({
   supportEmail,
   ordersLink,
   order,
-  status
+  status,
+  hasComeBack = false
 }: {
   storeName: string;
   currency: string;
@@ -210,11 +217,12 @@ export const orderStatusEmail = ({
   ordersLink: OrdersLink;
   order: OrderEmailDetails;
   status: keyof typeof statusMessages;
+  hasComeBack?: boolean;
 }) => {
-  const message = statusMessages[status];
+  const message = hasComeBack ? cameBackMessage : statusMessages[status];
   const lines = order.items.map(orderLine).map((line) => `${line.title}${line.options ? ` (${line.options})` : ""}`);
   // The courier collects cash at the door, so the amount is worth repeating before it arrives.
-  const cash = status === "shipped" && order.paymentMethod === "cash_on_delivery" ? `Please keep ${moneyIn(currency)(order.totalAmount)} ready for cash on delivery.` : "";
+  const cash = status === "shipped" && order.paymentMethod === "cash_on_delivery" ? `Please keep ${moneyIn(currency)(roundMoney(order.totalAmount - (order.paidSoFar ?? 0)))} ready for cash on delivery.` : "";
   const parcel = status === "shipped" ? order.tracking : null;
   const parcelLines = [parcel?.courier ? `Courier: ${parcel.courier}` : "", parcel?.number ? `Tracking number: ${parcel.number}` : ""].filter(Boolean);
   const help = supportEmail ? `Questions? Reply to this email or write to ${supportEmail}.` : "";
@@ -231,6 +239,34 @@ export const orderStatusEmail = ({
       ${help ? `<p>${escapeHtml(help)}</p>` : ""}
     `, storeName),
     text: [message.text, cash, [...parcelLines, parcel?.url ? `Follow the parcel: ${parcel.url}` : ""].filter(Boolean).join("\n"), `Order ${order.orderNumber}\n${lines.join("\n")}`, `${ordersLink.label}: ${ordersLink.url}`, help].filter(Boolean).join("\n\n")
+  };
+};
+
+/** The shop has looked for the money a customer wrote about. */
+export const paymentAnswerEmail = ({ storeName, currency, supportEmail, orderLink, payment, isHere }: {
+  storeName: string;
+  currency: string;
+  supportEmail: string;
+  orderLink: OrdersLink;
+  payment: { orderNumber: string; amount: number; reference: string; left: number; isLeftForCourier: boolean };
+  isHere: boolean;
+}) => {
+  const money = moneyIn(currency);
+  const number = payment.reference ? ` (number ${payment.reference})` : "";
+  const title = isHere ? "Your money is here" : "We could not find your money yet";
+  const text = isHere
+    ? `Thank you! We have received ${money(payment.amount)} for your order ${payment.orderNumber}.${payment.left > 0 ? ` ${money(payment.left)} is left to pay${payment.isLeftForCourier ? " when your parcel arrives" : ""}.` : ""}`
+    : `You wrote that you sent ${money(payment.amount)}${number} for your order ${payment.orderNumber}. We looked, and it has not arrived in our account. Please check the number in your bank or wallet, and send it to us once more on the page of your order.`;
+  const help = supportEmail ? `Questions? Reply to this email or write to ${supportEmail}.` : "";
+
+  return {
+    subject: `${title}: ${storeName} order ${payment.orderNumber}`,
+    html: wrapHtml(title, `
+      <p>${escapeHtml(text)}</p>
+      ${ordersButton(orderLink)}
+      ${help ? `<p>${escapeHtml(help)}</p>` : ""}
+    `, storeName),
+    text: [text, `${orderLink.label}: ${orderLink.url}`, help].filter(Boolean).join("\n\n")
   };
 };
 

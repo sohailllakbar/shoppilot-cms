@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+import { addLine, emptyDraft, missingIn, orderBody, quoteBody, roomFor, type Line } from "../../../admin/app/orders/new/byHand";
+import { takenOrderMessage } from "../../../admin/app/orders/whatsappMessage";
+import type { Order } from "../../../admin/app/orders/types";
+import { quoteByHandSchema, takeByHandSchema } from "../validations/orderByHand.validation.js";
+
+const product = "a".repeat(24);
+const size = (label: string) => [{ optionId: "size", optionLabel: "Size", valueId: label.toLowerCase(), valueLabel: label }];
+const line = (label: string, more: Partial<Line> = {}): Line => ({ product, name: "Dress", image: "", price: 3000, stock: 2, quantity: 1, selectedOptions: size(label), variantId: label, ...more });
+const ready = { ...emptyDraft("whatsapp"), lines: [line("M")], name: "Hina Malik", phone: "0300 1234567", address: "House 5", city: "Lahore", pay: "cash_on_delivery" };
+
+describe("the page for an order by hand", () => {
+  it("sends what the API reads, for a parcel and at the counter", () => {
+    expect(quoteByHandSchema.safeParse({ body: quoteBody(ready) }).error).toBeUndefined();
+    const parcel = takeByHandSchema.parse({ body: orderBody(ready, 3200) }).body;
+    expect([parcel.customerName, parcel.expectedTotal, parcel.items[0]?.selectedOptions, parcel.from]).toEqual(["Hina Malik", 3200, size("M"), "whatsapp"]);
+    expect(takeByHandSchema.safeParse({ body: orderBody({ ...emptyDraft("counter"), lines: [line("M")], pay: "cash" }) }).error).toBeUndefined();
+  });
+
+  it("keeps one line for one size, and never more than there are", () => {
+    const two = addLine(addLine([line("M")], line("M")), line("M"));
+    expect(two.map(({ quantity }) => quantity)).toEqual([2]);
+    expect(addLine(two, line("L")).map(({ variantId, quantity }) => [variantId, quantity])).toEqual([["M", 2], ["L", 1]]);
+  });
+
+  it("counts pieces with different names on them from the same pile", () => {
+    const named = (words: string) => line("M", { selectedOptions: [...size("M"), { optionId: "own.text", optionLabel: "Name", valueId: "text", valueLabel: words }] });
+    const lines = addLine([named("Hina")], named("Bilal"));
+    expect(lines).toHaveLength(2);
+    expect(roomFor(lines, lines[0]!)).toBe(1);
+  });
+
+  it("asks for what the API would refuse", () => {
+    expect(missingIn(ready)).toBeNull();
+    expect(missingIn({ ...ready, lines: [] })?.field).toBe("lines");
+    for (const field of ["phone", "name", "address"] as const) {
+      const draft = { ...ready, [field]: "" };
+      expect(missingIn(draft)?.field).toBe(field);
+      expect(takeByHandSchema.safeParse({ body: orderBody(draft) }).success).toBe(false);
+    }
+    expect(missingIn({ ...emptyDraft("counter"), lines: [line("M")] })).toBeNull();
+  });
+});
+
+describe("the message for an order that was written down", () => {
+  const order = {
+    customerName: "Hina Malik", shippingAddress: "House 5, Lahore", paymentMethod: "bank_transfer", paymentStatus: "unpaid", status: "confirmed", subtotal: 6000, discount: 500, discountLines: [{ label: "Special price", amount: 500 }], deliveryFee: 200, totalAmount: 5700,
+    items: [{ product, name: "Dress", image: "", price: 3000, quantity: 2, total: 6000, selectedOptions: size("M") }]
+  } as unknown as Order;
+  const words = (changes: Partial<Order> = {}) => takenOrderMessage({ ...order, ...changes }, { storeName: "Demo", orderNumber: "ORD-1", formatMoney: (value) => `Rs ${value}`, bankDetails: "Bank 1\nDemo, 000", link: "https://demo.example/track" });
+
+  it("has every amount, and where to send the money", () => {
+    expect(words()).toBe("Hello Hina, this is Demo. Thank you for your order ORD-1.\n\n2 × Dress (M): Rs 6000\nSpecial price: − Rs 500\nDelivery: Rs 200\n*Total: Rs 5700*\n\nWe send it to: House 5, Lahore\n\nPlease send the money to:\nBank 1\nDemo, 000\n\nWrite ORD-1 with it. When it is sent, please write the number of the transfer here: https://demo.example/track\n\nIf anything is not right, please tell us here.");
+  });
+
+  it("asks nobody for money who has paid", () => {
+    expect(words({ paymentStatus: "paid" })).not.toContain("Bank 1");
+    expect(words({ paymentMethod: "cash_on_delivery" })).toContain("*Total: Rs 5700* (cash on delivery)");
+  });
+});

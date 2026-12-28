@@ -6,11 +6,14 @@ import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
 import { phonePattern } from "../utils/phone-search.js";
 import { didCrossLowStockThreshold, LOW_STOCK_NOTIFY_THRESHOLD, releaseProductStock, reserveProductStock } from "../utils/stock.js";
+import { cameBackBefore } from "./cameBack.service.js";
 import { changeCouponUse } from "./coupon.service.js";
+import { withLink } from "./courier.service.js";
 import { cancelOpenInvoicesOfOrder } from "./invoice.service.js";
 import { createSystemNotification } from "./notification.service.js";
 import { sendOrderStatusUpdate } from "./orderEmail.service.js";
 import type {
+  CameBackInput,
   CreateOrderInput,
   ListOrdersQuery,
   UpdateOrderStatusInput
@@ -59,6 +62,7 @@ export const buildOrderFilter = (query: Pick<ListOrdersQuery, "status" | "search
 
   // Inside $and, so it narrows the chosen status instead of being replaced by it.
   if (query.payment === "outstanding") filter.$and = [outstandingOrderFilter as QueryFilter<Order>];
+  else if (query.payment === "says_paid") filter["saysPaid.state"] = "waiting";
   else if (query.payment) filter.paymentStatus = query.payment;
 
   if (query.status) {
@@ -95,8 +99,9 @@ export const buildOrderFilter = (query: Pick<ListOrdersQuery, "status" | "search
 };
 
 export const getOrderSummary = async () => {
-  const [totalOrders, statusRows, paymentRows, valueRows, outstandingRows] = await Promise.all([
+  const [totalOrders, paymentsToCheck, statusRows, paymentRows, valueRows, outstandingRows] = await Promise.all([
     OrderModel.countDocuments(),
+    OrderModel.countDocuments({ "saysPaid.state": "waiting" }),
     OrderModel.aggregate<{ _id: string; count: number; value: number }>([
       {
         $group: {
@@ -135,7 +140,7 @@ export const getOrderSummary = async () => {
     ]),
     OrderModel.aggregate<{ _id: boolean; count: number; value: number }>([
       { $match: outstandingOrderFilter },
-      { $group: { _id: { $eq: ["$status", "delivered"] }, count: { $sum: 1 }, value: { $sum: "$totalAmount" } } }
+      { $group: { _id: { $eq: ["$status", "delivered"] }, count: { $sum: 1 }, value: { $sum: { $subtract: ["$totalAmount", { $ifNull: ["$paidSoFar", 0] }] } } } }
     ])
   ]);
 
@@ -152,6 +157,8 @@ export const getOrderSummary = async () => {
 
   return {
     totalOrders,
+    /** Customers who say that they have sent money. */
+    paymentsToCheck,
     outstandingOrders: outstandingRows.reduce((sum, row) => sum + row.count, 0),
     outstandingValue: roundMoney(outstandingRows.reduce((sum, row) => sum + row.value, 0)),
     deliveredUnpaidOrders: deliveredUnpaid.count,
@@ -282,6 +289,11 @@ export const createOrder = async (input: CreateOrderInput) => {
   }
 };
 
+const withCameBackBefore = async (orders: HydratedDocument<Order>[]) => {
+  const counts = await cameBackBefore(orders);
+  return orders.map((order) => ({ ...order.toObject(), cameBackBefore: counts.get(order.id) ?? 0 }));
+};
+
 export const listOrders = async (query: ListOrdersQuery) => {
   const filter = buildOrderFilter(query);
   const skip = (query.page - 1) * query.limit;
@@ -292,7 +304,7 @@ export const listOrders = async (query: ListOrdersQuery) => {
   ]);
 
   return {
-    orders,
+    orders: await withCameBackBefore(orders),
     pagination: {
       page: query.page,
       limit: query.limit,
@@ -309,7 +321,7 @@ export const getOrderById = async (id: string) => {
     throw new ApiError(404, "Order not found");
   }
 
-  return order;
+  return (await withCameBackBefore([order]))[0]!;
 };
 
 /**
@@ -341,7 +353,22 @@ const returnOrderStock = async (order: HydratedDocument<Order>, session: ClientS
   }
 };
 
-export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInput) => {
+/** Remembered, so the page of the order can show the customer what to send. */
+export const askInAdvance = async (id: string, amount: number) => {
+  const order = await OrderModel.findById(id);
+  if (!order) throw new ApiError(404, "Order not found");
+  if (order.status === "cancelled" || !["unpaid", "failed"].includes(order.paymentStatus)) throw new ApiError(409, "This order does not wait for money");
+  if (roundMoney(amount) >= order.totalAmount) throw new ApiError(400, "A part is less than the whole sum");
+  order.askedInAdvance = roundMoney(amount);
+  await order.save();
+  return order;
+};
+
+/** A parcel the customer did not take: the order is over, and its pieces go back on sale if they are still fine. */
+export const setCameBack = (id: string, input: CameBackInput) => updateOrderStatus(id, { status: "cancelled" }, input);
+
+export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInput, back?: CameBackInput) => {
+  const tracking = input.tracking ? await withLink(input.tracking) : null;
   const session = await mongoose.startSession();
   let changed: HydratedDocument<Order> | null = null;
   let current: HydratedDocument<Order> | null = null;
@@ -353,9 +380,13 @@ export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInpu
       if (!order) throw new ApiError(404, "Order not found");
       current = order;
 
+      // With cash on delivery somebody may press "Delivered" too early. Once it is paid, it is a return.
+      if (back && !(order.status === "shipped" || (order.status === "delivered" && order.paymentStatus !== "paid"))) {
+        throw new ApiError(409, order.cameBack ? "This parcel came back already" : "Only a parcel that was sent can come back");
+      }
       const sameStatus = order.status === input.status;
-      const newTracking = input.tracking && (["courier", "number", "url"] as const).some((key) => (order.tracking?.[key] ?? "") !== input.tracking![key]);
-      if (newTracking) order.tracking = input.tracking;
+      const newTracking = tracking && (["courier", "number", "url"] as const).some((key) => (order.tracking?.[key] ?? "") !== tracking[key]);
+      if (newTracking) order.tracking = tracking;
       if (sameStatus) {
         if (!newTracking) return;
         await order.save({ session });
@@ -365,11 +396,17 @@ export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInpu
       }
 
       const effect = stockEffect(order, input.status);
-      if (effect === "return") {
+      // Damaged pieces never went back on sale, so sending it once more takes new ones.
+      const needsNewPieces = order.cameBack?.isSellable === false;
+      if (back) order.cameBack = { at: new Date(), ...back };
+      else if (order.cameBack) order.cameBack = undefined;
+      if (effect === "return" && back && !back.isSellable) {
+        await changeCouponUse(order.couponCode, -1, session);
+      } else if (effect === "return") {
         await returnOrderStock(order, session);
         await changeCouponUse(order.couponCode, -1, session);
         order.stockReturned = true;
-      } else if (effect === "reserve") {
+      } else if (effect === "reserve" || needsNewPieces) {
         for (const item of order.items) await reserveProductStock(item.product.toString(), item.variantId ?? "", item.quantity, session);
         await changeCouponUse(order.couponCode, 1, session);
         order.stockReturned = false;

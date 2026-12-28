@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { BankTransferDetails } from "../../components/BankTransferDetails";
+import { toSendNow, type SaysPaid } from "@shoppilot/shared";
 import { OrderItems } from "../../components/OrderItems";
 import { OrderProgress, type OrderProgressData } from "../../components/OrderProgress";
+import { PayNow } from "../../components/PayNow";
 import { PageBanner } from "../../components/PageBanner";
 import { ReturnRequest, type OrderReturns } from "../../components/ReturnRequest";
 import { formatMoney, getStorefrontStorageItem, requestStorefrontApi, useStoreCurrency } from "../../lib/storefront";
@@ -14,8 +15,14 @@ type TrackedOrder = OrderProgressData & {
   orderNumber: string;
   items: Array<{ name: string; image?: string; quantity: number; selectedOptions?: Array<{ optionLabel: string; valueLabel: string }> }>;
   totalAmount: number;
+  /** What was paid in advance. */
+  paidSoFar?: number;
+  askedInAdvance?: number;
+  saysPaid?: SaysPaid | null;
   paymentMethod: string;
   paymentStatus: string;
+  /** Once it is delivered: the page to say how the things are. */
+  rateCode?: string;
   returns?: OrderReturns;
 };
 
@@ -61,6 +68,8 @@ export default function TrackOrderPage() {
     void load();
   };
 
+  const toSend = order ? toSendNow(order) : 0;
+
   return (
     <>
       <PageBanner title="Track your order" description={order ? undefined : "See where your order is right now."} />
@@ -69,12 +78,16 @@ export default function TrackOrderPage() {
           <div className="rounded-box border border-slate-200">
             <div className="flex items-baseline justify-between gap-4 border-b border-slate-200 bg-soft px-4 py-4 sm:px-6">
               <h2 className="heading text-xl">{order.orderNumber}</h2>
-              <p className="heading whitespace-nowrap text-lg">{formatMoney(order.totalAmount)}</p>
+              <p className="text-right">
+                <span className="heading block whitespace-nowrap text-lg">{formatMoney(order.totalAmount)}</span>
+                {order.paymentStatus === "paid" ? <span className="text-sm text-emerald-800">Paid</span> : order.paidSoFar ? <span className="text-sm text-emerald-800">{formatMoney(order.paidSoFar)} is paid</span> : null}
+              </p>
             </div>
             <div className="space-y-7 px-4 py-6 sm:px-6">
               <OrderProgress order={order} />
-              {order.paymentMethod === "bank_transfer" && order.paymentStatus === "unpaid" && order.status !== "cancelled" ? <BankTransferDetails orderNumber={order.orderNumber} amount={order.totalAmount} /> : null}
+              {toSend ? <PayNow orderNumber={order.orderNumber} phone={phone} amount={toSend} rest={order.totalAmount - (order.paidSoFar ?? 0) - toSend} saysPaid={order.saysPaid} onSaid={(saysPaid) => setOrder({ ...order, saysPaid })} /> : null}
               <OrderItems items={order.items} />
+              {order.rateCode ? <Link to={`/rate/${order.rateCode}`} className="btn btn-outline w-full">How is it? Give stars</Link> : null}
               {order.returns ? <ReturnRequest orderNumber={order.orderNumber} phone={phone} items={order.items} returns={order.returns} onSent={(returns) => setOrder({ ...order, returns })} /> : null}
             </div>
           </div>

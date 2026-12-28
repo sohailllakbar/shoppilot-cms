@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 // The large, plain controls used by the simple settings pages (delivery, tax).
 
@@ -12,13 +12,15 @@ export function RowButton({ children, onClick, disabled = false, danger = false 
 
 const controlClass = "w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition placeholder:text-zinc-500 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm";
 
-type InputProps = { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string; numeric?: boolean; type?: "text" | "password" | "email"; autoComplete?: string; /** What is wrong with the answer. It takes the place of the hint. */ problem?: string; onBlur?: () => void };
+type InputProps = { label: string; hint?: string; value: string; onChange: (value: string) => void; placeholder?: string; numeric?: boolean; type?: "text" | "password" | "email" | "tel"; autoComplete?: string; /** What is wrong with the answer. It takes the place of the hint. */ problem?: string; onBlur?: () => void; /** Answers to choose from. Another one can still be typed. */ list?: string[] };
 
-export function Input({ label, hint, value, onChange, placeholder, numeric = false, type, autoComplete, problem, onBlur }: InputProps) {
+export function Input({ label, hint, value, onChange, placeholder, numeric = false, type, autoComplete, problem, onBlur, list }: InputProps) {
+  const listId = useId();
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <input type={type} autoComplete={autoComplete} aria-invalid={problem ? true : undefined} onBlur={onBlur} value={value} placeholder={placeholder} inputMode={numeric ? "decimal" : undefined} onChange={(event) => onChange(numeric ? event.target.value.replace(/[^\d.]/g, "") : event.target.value)} className={`h-12 ${controlClass} ${problem ? "!border-red-500" : ""}`} />
+      <input type={type} autoComplete={list ? "off" : autoComplete} list={list?.length ? listId : undefined} aria-invalid={problem ? true : undefined} onBlur={onBlur} value={value} placeholder={placeholder} inputMode={numeric ? "decimal" : undefined} onChange={(event) => onChange(numeric ? event.target.value.replace(/[^\d.]/g, "") : event.target.value)} className={`h-12 ${controlClass} ${problem ? "!border-red-500" : ""}`} />
+      {list?.length ? <datalist id={listId}>{list.map((each) => <option key={each} value={each} />)}</datalist> : null}
       {problem ? <span className="mt-1.5 block text-sm leading-6 text-red-300">{problem}</span> : hint ? <span className="mt-1.5 block text-sm leading-6 text-zinc-400">{hint}</span> : null}
     </label>
   );

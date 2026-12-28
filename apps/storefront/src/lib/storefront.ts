@@ -1,4 +1,4 @@
-import type { PersonalText, PhotoStoryRow, ProductBeforeAfter, SizeChart, TrackingSettings } from "@shoppilot/shared";
+import type { PayToAccount, PersonalText, PhotoStoryRow, ProductBeforeAfter, SizeChart, TrackingSettings } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { readFirstAnswers } from "./firstAnswers";
 import { resolveStoreSlugFromHost, storeSlugHeaderName } from "./store-slug";
@@ -193,6 +193,8 @@ export type SiteSettings = {
   cashOnDeliveryEnabled?: boolean;
   bankTransferEnabled?: boolean;
   bankTransferDetails?: string;
+  payTo?: PayToAccount[];
+  payNote?: string;
   storeEmail?: string;
   supportEmail?: string;
   storePhone?: string;
@@ -217,7 +219,7 @@ export const loadSiteSettings = (): Promise<SiteSettings> => {
   return siteSettingsRequest;
 };
 
-export { paymentOptions } from "@shoppilot/shared";
+export { paymentNames, paymentOptions, paymentWords } from "@shoppilot/shared";
 
 export type StoreStatus = { state: "open" | "paused" | "closed"; message: string; settings: SiteSettings };
 

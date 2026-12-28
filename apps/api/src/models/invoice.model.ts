@@ -46,7 +46,7 @@ const invoiceSchema = new Schema(
     customerId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     userId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     customerName: { type: String, required: true, trim: true },
-    customerEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
+    customerEmail: { type: String, default: "", lowercase: true, trim: true, index: true },
     customerPhone: { type: String, default: "", trim: true, index: true },
     billingAddress: { type: invoiceAddressSchema, required: true },
     shippingAddress: { type: invoiceAddressSchema, default: null },

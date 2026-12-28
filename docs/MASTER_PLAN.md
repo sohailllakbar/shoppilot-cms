@@ -175,11 +175,11 @@ the owner signs in to the real one.
 
 | | Task | Done when |
 | --- | --- | --- |
-| [ ] | **62. An order by hand.** For WhatsApp, the phone and the counter: find products, choose sizes, the customer is filled in from last time. | An order takes less than a minute on a phone, with the same prices, offers, delivery and stock as in the store. |
-| [ ] | **63. The courier's day.** A file for the courier with all parcels of today, many tracking numbers at once, links that know the courier, and the money the courier has paid. | Twenty parcels are sent, and their money is ticked off, without opening one order. |
-| [ ] | **64. Parcels that come back.** Its own step for a refused parcel, and a quiet sign at a new order of somebody who refused before. | Stock and money are right, and the owner can ask for a part in advance. |
-| [ ] | **65. "I have paid."** Bank and mobile wallets, each with its own details; the shopper writes the number of the transfer, and the owner checks it. | Nobody has to send a picture by WhatsApp and wait. |
-| [ ] | **66. Messages of the day.** Ask for a review some days after the parcel, tell them when the cream is nearly empty, say thank you. | One list, one tap each, never twice, and nobody who said no. |
+| [x] | **62. An order by hand.** For WhatsApp, the phone and the counter: find products, choose sizes, the customer is filled in from last time. | An order takes less than a minute on a phone, with the same prices, offers, delivery and stock as in the store. |
+| [x] | **63. The courier's day.** A file for the courier with all parcels of today, many tracking numbers at once, links that know the courier, and the money the courier has paid. | Twenty parcels are sent, and their money is ticked off, without opening one order. |
+| [x] | **64. Parcels that come back.** Its own step for a refused parcel, and a quiet sign at a new order of somebody who refused before. | Stock and money are right, and the owner can ask for a part in advance. |
+| [x] | **65. "I have paid."** Bank and mobile wallets, each with its own details; the shopper writes the number of the transfer, and the owner checks it. | Nobody has to send a picture by WhatsApp and wait. |
+| [x] | **66. Messages of the day.** Ask for a review some days after the parcel, tell them when the cream is nearly empty, say thank you. | One list, one tap each, never twice, and nobody who said no. |
 
 ## Phase 13: On the owner's phone, and safe
 

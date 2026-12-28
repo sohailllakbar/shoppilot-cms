@@ -101,6 +101,9 @@ GET    /api/customers                                             viewer manager
 PATCH  /api/customers/email/:email                                manager owner
 GET    /api/customers/email/:email                                viewer manager owner
 GET    /api/customers/me                                          customer
+GET    /api/day-messages                                          viewer manager owner
+POST   /api/day-messages/:id/no-messages                          manager owner
+POST   /api/day-messages/:id/written                              manager owner
 POST   /api/designs                                               manager owner
 GET    /api/designs                                               viewer manager owner
 POST   /api/designs/back                                          manager owner
@@ -186,11 +189,19 @@ POST   /api/orders                                                manager owner
 GET    /api/orders                                                viewer staff manager owner
 DELETE /api/orders/:id                                            manager owner
 GET    /api/orders/:id                                            viewer staff manager owner
+POST   /api/orders/:id/advance                                    manager owner
+PATCH  /api/orders/:id/ask-advance                                staff manager owner
+PATCH  /api/orders/:id/came-back                                  staff manager owner
 PATCH  /api/orders/:id/mark-paid                                  manager owner
 PATCH  /api/orders/:id/status                                     staff manager owner
 PATCH  /api/orders/:id/undo-payment                               manager owner
+POST   /api/orders/by-hand                                        staff manager owner
+GET    /api/orders/by-hand/people                                 staff manager owner
+POST   /api/orders/by-hand/quote                                  staff manager owner
+GET    /api/orders/couriers                                       viewer staff manager owner
 GET    /api/orders/summary                                        viewer staff manager owner
 POST   /api/orders/track                                          everybody
+POST   /api/orders/track/paid                                     everybody
 POST   /api/orders/track/return                                   everybody
 GET    /api/page-sections                                         everybody
 POST   /api/page-sections                                         manager owner
@@ -258,6 +269,9 @@ DELETE /api/reviews/:id                                           manager owner
 PATCH  /api/reviews/:id                                           manager owner
 GET    /api/reviews/:id                                           viewer manager owner
 PATCH  /api/reviews/:id/status                                    manager owner
+GET    /api/reviews/of-order/:code                                everybody
+POST   /api/reviews/of-order/:code                                everybody
+POST   /api/reviews/of-order/:code/no-messages                    everybody
 GET    /api/reviews/product/:productId                            everybody
 POST   /api/reviews/staff                                         manager owner
 GET    /api/reviews/testimonials                                  everybody

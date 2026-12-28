@@ -18,6 +18,8 @@ export type Review = {
   images?: string[] | null;
   status: ReviewStatus;
   isFeatured: boolean;
+  /** Came from the link that only a buyer gets. They may give only stars, and no email. */
+  isBuyer?: boolean;
   createdAt?: string | null;
   updatedAt?: string | null;
 };

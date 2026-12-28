@@ -104,7 +104,7 @@ export const createInvoice = async (input: CreateInvoiceInput, userId: string) =
   return invoice;
 };
 
-const invoicePaymentMethodOf = { cash_on_delivery: "cod", bank_transfer: "bank_transfer", card: "card" } as const;
+const invoicePaymentMethodOf = { cash_on_delivery: "cod", bank_transfer: "bank_transfer", card: "card", cash: "cash" } as const;
 
 /** An invoice that says exactly what the order says. */
 export const invoiceInputFromOrder = (order: Order, { currency, received }: { currency: string; received: number }): CreateInvoiceInput => {
@@ -183,7 +183,8 @@ export const createInvoiceForOrder = async (orderId: string, userId: string) => 
   const invoice = await createInvoice(invoiceInputFromOrder(order, { currency: settings?.currency || "PKR", received }), userId);
 
   // So a refund of this money later reaches the invoice too.
-  if (payments.length) await PaymentTransactionModel.updateMany({ _id: { $in: payments.map((payment) => payment._id) }, invoiceId: null }, { invoiceId: invoice._id });
+  // And one that waits to be checked now.
+  await PaymentTransactionModel.updateMany({ orderId, invoiceId: null, paymentStatus: { $in: ["pending", "paid", "verified", "partially_refunded"] } }, { invoiceId: invoice._id });
   return { invoice, created: true };
 };
 

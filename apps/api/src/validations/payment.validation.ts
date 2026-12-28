@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { paymentHistoryActionTypes } from "../models/paymentHistory.model.js";
 import { paymentMethods, paymentProviders, paymentStatuses } from "../models/paymentTransaction.model.js";
-import { paginationQuerySchema } from "../validators/common.validation.js";
+import { emailOrNothing, paginationQuerySchema } from "../validators/common.validation.js";
 
 const objectIdRegex = /^[a-f\d]{24}$/i;
 const optionalObjectId = (message: string) => z.string().trim().regex(objectIdRegex, message).nullable().optional();
@@ -18,7 +18,7 @@ export const createPaymentSchema = z.object({
     customerId: optionalObjectId("Invalid customer ID"),
     userId: optionalObjectId("Invalid user ID"),
     customerName: z.string({ required_error: "Customer name is required" }).trim().min(2, "Customer name must be at least 2 characters"),
-    customerEmail: z.string({ required_error: "Valid customer email is required" }).trim().email("Valid customer email is required").transform((email) => email.toLowerCase()),
+    customerEmail: emailOrNothing,
     customerPhone: z.string().trim().optional().default(""),
     amount: z.number({ required_error: "Payment amount is required" }).positive("Payment amount must be greater than 0"),
     currency: z.string().trim().optional().default("PKR"),

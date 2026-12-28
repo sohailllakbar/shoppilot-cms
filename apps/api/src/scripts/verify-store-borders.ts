@@ -140,6 +140,8 @@ const run = async () => {
     await a.call("POST", "/api/cart/contact", { customerName: secret, customerPhone: person.customerPhone });
     await CartModel.collection.updateOne({ storeId: a.store._id }, { $set: { updatedAt: new Date(Date.now() - 2 * 60 * 60 * 1000), "contact.phone": "0309 9999999" } });
     ids["left-bags"] = String((await CartModel.collection.findOne({ storeId: a.store._id }))?._id);
+    // Its id is an order.
+    ids["day-messages"] = ids.orders;
     await UserModel.collection.updateOne({ _id: a.owner._id }, { $set: { name: secret } });
 
     const owned = JSON.parse(await contentsOf(a.store._id)) as Array<[string, unknown[]]>;
@@ -147,19 +149,19 @@ const run = async () => {
     assert(leakedIn.flatMap(([, records]) => records).length === 1, "naming another store in a request puts nothing into it");
     assert(owned.filter(([, records]) => records.length).length >= 18, "the first store has a record of every kind");
     // Searches by the email and code, because an answer may repeat the searched word itself.
-    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "offers", "left-bags", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
+    const listPaths = ["products", "orders", "customers", "coupons", "inventory", "inventory/shelf", "invoices", "payments", "returns", "reviews", "contact/messages", "newsletter/subscribers", "notifications", "shipping/zones", "tax/rules", "sales", "offers", "left-bags", "day-messages", "team", "search?q=only-a", "analytics/overview", "analytics/recent-activity", "orders?search=only-a", "customers?search=only-a"];
     const readable = async (store: typeof a) => {
       const answers = await Promise.all(listPaths.map((path) => store.call("GET", `/api/${path}`)));
       return listPaths.filter((_path, index) => answers[index]!.status !== 200 || answers[index]!.text.includes(secret));
     };
     const own = await readable(a);
-    assert(own.length >= listPaths.length - 1, `the first store's owner does see these records (${own.length} of ${listPaths.length} lists)`);
+    assert(own.length >= listPaths.length - 2, `the first store's owner does see these records (${own.length} of ${listPaths.length} lists)`);
     // From here on only the other owner does anything.
     const before = await contentsOf(a.store._id);
 
     // --- What the owner of store B sends to each address ---
     const extra: Record<string, unknown> = {
-      name: "Changed", isActive: false, status: "resolved", priority: "high", isRead: true, isFeatured: true, note: "x", notes: "x", internalNotes: "x", reason: "x", adminNotes: "x", quantity: 1, quantityChanged: 1,
+      name: "Changed", isActive: false, status: "resolved", priority: "high", isRead: true, isFeatured: true, note: "x", notes: "x", internalNotes: "x", reason: "x", adminNotes: "x", quantity: 1, quantityChanged: 1, amount: 1,
       stockStatus: "discontinued", invoiceStatus: "sent", amountPaid: 1, paymentStatus: "failed", failureReason: "x", refundedAmount: 1, requestStatus: "under_review", approvedRefundAmount: 1,
       rejectionReason: "x", itemCondition: "unused", cancellationReason: "x", paymentReference: "x", paymentMethod: "cod", assignedTo: b.owner.id, lowStockThreshold: 1, expectedRevision: 0
     };
@@ -182,7 +184,7 @@ const run = async () => {
       const { category: _category, ...own } = bodies[name] ?? {};
       const isWholeRecord = path.endsWith("/:id") && Boolean(bodies[name]);
       // This address refuses fields it does not know, before it looks for the person.
-      const sent = name === "team" ? { isActive: false } : { ...(isWholeRecord ? own : extra), ...(statusOf[name] ? { status: statusOf[name] } : {}) };
+      const sent = name === "team" ? { isActive: false } : { ...(isWholeRecord ? own : extra), ...(statusOf[name] ? { status: statusOf[name] } : {}), ...(path.endsWith("/came-back") ? { reason: "refused" } : {}), ...(name === "day-messages" ? { kind: "review" } : {}) };
       const answer = await b.call(method, url, sent);
       tried += 1;
       if (answer.text.includes(secret)) problems.push(`${method} ${path} showed the other store's words`);

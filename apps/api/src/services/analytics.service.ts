@@ -23,6 +23,7 @@ import { isEmailConfigured } from "../utils/mailer.js";
 import { roundMoney } from "../utils/money.js";
 import { findTooBigPromise } from "../utils/offers.js";
 import { availablePaymentMethods } from "../utils/payment-methods.js";
+import { ordersOfSomebody, personKey } from "../utils/person.js";
 import { buildSetupSteps, isLocalAddress, type SetupStep } from "../utils/setup-steps.js";
 import { orderingClosedReason } from "../utils/store-open.js";
 import { startOfDayInTimeZone, startOfHourInTimeZone, startOfMonthInTimeZone } from "../utils/timezone.js";
@@ -672,7 +673,7 @@ export const getProductAnalytics = async (query: ProductAnalyticsQuery) => {
 
 export type CustomerOverview = {
   totalCustomers: number;
-  /** Unique customers (by email) with at least one real, revenue-counted order — includes guest checkouts, which a registered-accounts count would miss. */
+  /** Unique customers (by email, or by phone without one) with at least one real, revenue-counted order — includes guest checkouts, which a registered-accounts count would miss. */
   purchasers: number;
   /** Percent of purchasers with 2+ real orders. null (not 0) when there are no purchasers yet — there is no rate to report. */
   repeatCustomerRate: number | null;
@@ -685,10 +686,10 @@ export const getCustomerOverview = async (): Promise<CustomerOverview> => {
   const [totalCustomers, topCustomersRows, purchaserStatsRows] = await Promise.all([
     UserModel.countDocuments({ role: "customer" }),
     OrderModel.aggregate<{ _id: string; name: string; totalSpent: number; orderCount: number }>([
-      { $match: revenueOrderFilter },
+      { $match: { ...revenueOrderFilter, ...ordersOfSomebody } },
       {
         $group: {
-          _id: "$customerEmail",
+          _id: personKey,
           name: { $first: "$customerName" },
           totalSpent: { $sum: "$totalAmount" },
           orderCount: { $sum: 1 }
@@ -698,8 +699,8 @@ export const getCustomerOverview = async (): Promise<CustomerOverview> => {
       { $limit: 5 }
     ]),
     OrderModel.aggregate<{ _id: null; purchasers: number; repeatPurchasers: number; totalSpent: number }>([
-      { $match: revenueOrderFilter },
-      { $group: { _id: "$customerEmail", orderCount: { $sum: 1 }, spent: { $sum: "$totalAmount" } } },
+      { $match: { ...revenueOrderFilter, ...ordersOfSomebody } },
+      { $group: { _id: personKey, orderCount: { $sum: 1 }, spent: { $sum: "$totalAmount" } } },
       {
         $group: {
           _id: null,

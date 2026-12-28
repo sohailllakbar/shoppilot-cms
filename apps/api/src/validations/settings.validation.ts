@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { storeLookIds, storeTypeIds } from "../models/settings.model.js";
+import { payToKinds } from "../utils/pay-to.js";
 
 const optionalNonEmptyString = (message: string) => z.string().trim().min(1, message).optional();
 
@@ -122,6 +123,14 @@ export const updateSettingsSchema = z.object({
       guestCheckoutEnabled: z.boolean().optional(),
       giftsEnabled: z.boolean().optional(),
       bagRemindersEnabled: z.boolean().optional(),
+      dayMessages: z.object({
+        review: z.boolean(),
+        reviewAfterDays: z.number().int("Please use whole days").min(1, "Please wait at least one day after the parcel").max(60, "Please use up to 60 days"),
+        refill: z.boolean(),
+        refillBeforeDays: z.number().int("Please use whole days").min(0, "This cannot be less than 0").max(30, "Please use up to 30 days"),
+        thanks: z.boolean(),
+        thanksAfterOrders: z.number().int("Please use a whole number of orders").min(1, "Please use at least 1 order").max(50, "Please use up to 50 orders")
+      }).optional(),
       giftWrapEnabled: z.boolean().optional(),
       giftWrapPrice: z.number().min(0, "The price of gift wrapping cannot be negative").optional(),
       giftWrapText: z.string().trim().max(160, "Please use up to 160 letters for the gift wrapping").optional(),
@@ -130,6 +139,13 @@ export const updateSettingsSchema = z.object({
       cashOnDeliveryEnabled: z.boolean().optional(),
       onlinePaymentEnabled: z.boolean().optional(),
       bankTransferEnabled: z.boolean().optional(),
+      payTo: z.array(z.object({
+        kind: z.enum(payToKinds),
+        name: z.string().trim().min(1, "Which bank or wallet is it?").max(60, "The name of the bank is too long"),
+        title: z.string().trim().max(80, "The name on the account is too long").optional().default(""),
+        number: z.string().trim().min(4, "Please write the whole number of the account").max(60, "The number of the account is too long")
+      })).max(6, "Up to 6 accounts are possible").optional(),
+      payNote: z.string().trim().max(300, "Please use up to 300 letters below the accounts").optional(),
       bankTransferDetails: z.string().trim().max(600, "Bank details cannot be longer than 600 characters").optional(),
       maintenanceMode: z.boolean().optional(),
       maintenanceMessage: optionalString,

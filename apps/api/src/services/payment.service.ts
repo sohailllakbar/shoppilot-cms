@@ -1,12 +1,13 @@
-import type { QueryFilter, SortOrder } from "mongoose";
+import type { QueryFilter, SortOrder, Types } from "mongoose";
 import { InvoiceModel } from "../models/invoice.model.js";
-import { OrderModel } from "../models/order.model.js";
+import { OrderModel, type Order } from "../models/order.model.js";
 import { PaymentHistoryModel, type PaymentHistory } from "../models/paymentHistory.model.js";
 import { PaymentTransactionModel, type PaymentTransaction } from "../models/paymentTransaction.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { escapeRegex } from "../utils/search.js";
 import { nextDocumentNumber, saveWithNumber } from "../utils/document-number.js";
+import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
 import { phonePattern } from "../utils/phone-search.js";
 import type {
@@ -21,6 +22,8 @@ import type {
   UpdatePaymentInput,
   UpdatePaymentStatusInput
 } from "../validations/payment.validation.js";
+import type { AdvanceInput } from "../validations/order.validation.js";
+import { sendPaymentAnswer } from "./orderEmail.service.js";
 
 type PaymentSnapshot = Pick<PaymentTransaction, "_id" | "transactionNumber" | "orderId" | "invoiceId" | "paymentStatus" | "amount" | "refundedAmount">;
 
@@ -44,7 +47,7 @@ const createPaymentHistory = async (input: {
   actionType: PaymentHistory["actionType"];
   reason?: string;
   note?: string;
-  performedBy: string;
+  performedBy: string | null;
 }) => {
   return PaymentHistoryModel.create({
     payment: input.newPayment._id,
@@ -90,10 +93,19 @@ const assertStatusTransitionAllowed = (currentStatus: string, nextStatus: string
   }
 };
 
-const syncLinkedPaymentStatus = async (payment: PaymentTransaction, userId: string) => {
+const isFromShopper = ({ metadata }: Pick<PaymentTransaction, "metadata">) => (metadata as { source?: string } | null)?.source === shopperSource;
+
+/** The newest word of the shopper: still to look at, not found, or settled, and then it is gone. */
+const syncWhatShopperSays = async (orderId: Types.ObjectId, payments: Array<Pick<PaymentTransaction, "metadata" | "paymentStatus">>) => {
+  const said = payments.filter(isFromShopper);
+  const state = said.some(({ paymentStatus }) => paymentStatus === "pending") ? "waiting" : said.at(-1)?.paymentStatus === "failed" ? "notFound" : null;
+  await OrderModel.updateOne({ _id: orderId, saysPaid: { $exists: true } }, state ? { "saysPaid.state": state } : { $unset: { saysPaid: 1 } });
+};
+
+const syncLinkedPaymentStatus = async (payment: PaymentTransaction, userId: string | null) => {
   if (payment.orderId) {
-    const order = await OrderModel.findById(payment.orderId).select("totalAmount paymentStatus refundedAmount");
-    const payments = await PaymentTransactionModel.find({ orderId: payment.orderId }).select("paymentStatus amount refundedAmount");
+    const order = await OrderModel.findById(payment.orderId).select("totalAmount paymentStatus refundedAmount paidSoFar");
+    const payments = await PaymentTransactionModel.find({ orderId: payment.orderId }).select("paymentStatus amount refundedAmount metadata").sort({ createdAt: 1 });
     const netPaid = roundMoney(payments.reduce((sum, item) => {
       if (!["paid", "verified", "partially_refunded", "refunded"].includes(item.paymentStatus)) return sum;
       return sum + Math.max(0, item.amount - item.refundedAmount);
@@ -101,17 +113,19 @@ const syncLinkedPaymentStatus = async (payment: PaymentTransaction, userId: stri
     const hasRefund = payments.some((item) => ["partially_refunded", "refunded"].includes(item.paymentStatus));
     const hasSuccessfulPayment = payments.some((item) => ["paid", "verified", "partially_refunded", "refunded"].includes(item.paymentStatus));
     const hasFailedPayment = payments.some((item) => item.paymentStatus === "failed");
+    const isWaiting = payments.some((item) => item.paymentStatus === "pending");
 
     const refundedAmount = roundMoney(payments.reduce((sum, item) => sum + (["partially_refunded", "refunded"].includes(item.paymentStatus) ? item.refundedAmount : 0), 0));
-    if (order && (order.refundedAmount ?? 0) !== refundedAmount) await OrderModel.updateOne({ _id: order._id }, { refundedAmount });
+    if (order && ((order.refundedAmount ?? 0) !== refundedAmount || (order.paidSoFar ?? 0) !== netPaid)) await OrderModel.updateOne({ _id: order._id }, { refundedAmount, paidSoFar: netPaid });
 
     if (order && netPaid >= order.totalAmount) {
       await OrderModel.findByIdAndUpdate(payment.orderId, { paymentStatus: "paid" });
     } else if (order && hasRefund && netPaid <= 0) {
       await OrderModel.findByIdAndUpdate(payment.orderId, { paymentStatus: "refunded" });
     } else if (hasFailedPayment && !hasSuccessfulPayment) {
-      await OrderModel.findByIdAndUpdate(payment.orderId, { paymentStatus: "failed" });
+      await OrderModel.findByIdAndUpdate(payment.orderId, { paymentStatus: isWaiting ? "unpaid" : "failed" });
     }
+    if (order) await syncWhatShopperSays(payment.orderId, order.totalAmount > netPaid ? payments : []);
   }
 
   if (payment.invoiceId) {
@@ -130,6 +144,7 @@ const syncLinkedPaymentStatus = async (payment: PaymentTransaction, userId: stri
     const hasRefund = payments.some((item) => ["partially_refunded", "refunded"].includes(item.paymentStatus));
     const hasSuccessfulPayment = payments.some((item) => ["paid", "verified", "partially_refunded", "refunded"].includes(item.paymentStatus));
     const hasFailedPayment = payments.some((item) => item.paymentStatus === "failed");
+    const isWaiting = payments.some((item) => item.paymentStatus === "pending");
 
     if (hasRefund && amountPaid <= 0) {
       await InvoiceModel.findByIdAndUpdate(payment.invoiceId, {
@@ -162,7 +177,7 @@ const syncLinkedPaymentStatus = async (payment: PaymentTransaction, userId: stri
       });
     } else if (hasFailedPayment && !hasSuccessfulPayment) {
       await InvoiceModel.findByIdAndUpdate(payment.invoiceId, {
-        paymentStatus: "failed",
+        paymentStatus: isWaiting ? "unpaid" : "failed",
         updatedBy: userId
       });
     }
@@ -180,7 +195,8 @@ const validateReferences = async (input: { orderId?: string | null; invoiceId?: 
   if (input.invoiceId && !(await InvoiceModel.exists({ _id: input.invoiceId }))) throw new ApiError(404, "Invoice not found");
 };
 
-export const createPaymentTransaction = async (input: CreatePaymentInput, userId: string) => {
+/** Without a user, the shopper wrote it. */
+export const createPaymentTransaction = async (input: CreatePaymentInput, userId: string | null) => {
   await validateReferences(input);
   if (input.transactionNumber) await ensureTransactionNumberUnique(input.transactionNumber);
   const amount = roundMoney(input.amount);
@@ -340,6 +356,7 @@ export const markPaymentAsPaid = async (id: string, input: MarkPaymentPaidInput,
   await payment.save();
   const history = await createPaymentHistory({ oldPayment, newPayment: snapshotPayment(payment), actionType: "mark_paid", note: input.note, performedBy: userId });
   await syncLinkedPaymentStatus(payment, userId);
+  if (isFromShopper(payment)) tellShopper(payment, true);
   return { payment, history };
 };
 
@@ -354,6 +371,7 @@ export const markPaymentAsFailed = async (id: string, input: MarkPaymentFailedIn
   await payment.save();
   const history = await createPaymentHistory({ oldPayment, newPayment: snapshotPayment(payment), actionType: "mark_failed", reason: input.failureReason, note: input.note, performedBy: userId });
   await syncLinkedPaymentStatus(payment, userId);
+  if (isFromShopper(payment)) tellShopper(payment, false);
   return { payment, history };
 };
 
@@ -402,15 +420,64 @@ export const deletePaymentTransaction = async (id: string, query: DeletePaymentQ
   const oldPayment = snapshotPayment(payment);
   await createPaymentHistory({ oldPayment, newPayment: snapshotPayment(payment), actionType: "delete", performedBy: userId });
   await PaymentTransactionModel.findByIdAndDelete(id);
+  if (isFromShopper(payment)) await syncLinkedPaymentStatus(payment, userId);
 };
 
 const receivedStatuses: PaymentTransaction["paymentStatus"][] = ["paid", "verified", "partially_refunded", "refunded"];
 const orderPageSource = "order_page";
+export const shopperSource = "shopper";
 const paymentDetailsByOrderMethod = {
   cash_on_delivery: { paymentMethod: "cod", paymentProvider: "cod" },
   bank_transfer: { paymentMethod: "bank_transfer", paymentProvider: "bank" },
-  card: { paymentMethod: "card", paymentProvider: "manual" }
+  card: { paymentMethod: "card", paymentProvider: "manual" },
+  cash: { paymentMethod: "cash", paymentProvider: "manual" }
 } as const;
+
+/** Not awaited: the payment is saved, and a slow mail server must not hold up the admin. */
+const tellShopper = (payment: Pick<PaymentTransaction, "orderId" | "amount" | "paymentReference">, isHere: boolean) => {
+  void sendPaymentAnswer(payment, isHere).catch((error: unknown) => {
+    logger.error("Failed to send the answer about a payment", { error: error instanceof Error ? error.message : String(error), orderId: String(payment.orderId) });
+  });
+};
+
+/** The invoice this money is for. With several open ones there is no telling which. */
+const openInvoiceOf = async (orderId: string) => {
+  const invoices = await InvoiceModel.find({ orderId, invoiceStatus: { $nin: ["cancelled", "void", "refunded", "paid"] } }).select("invoiceStatus paymentStatus amountPaid amountDue").limit(2);
+  return invoices.length === 1 ? invoices[0] : undefined;
+};
+
+type OwnParts = Pick<CreatePaymentInput, "amount" | "paymentMethod" | "paymentProvider" | "paymentStatus" | "paymentReference" | "internalNotes"> & { metadata: Record<string, unknown> };
+
+/** A payment for an order, with everything the order knows already. */
+export const createPaymentOfOrder = async (order: Pick<Order, "_id" | "customerName" | "customerEmail" | "customerPhone" | "paymentStatus">, own: OwnParts, userId: string | null) => {
+  const [settings, invoice] = await Promise.all([SettingsModel.findOne({}).select("currency").lean(), openInvoiceOf(String(order._id))]);
+  const name = order.customerName.trim();
+  return createPaymentTransaction(
+    {
+      transactionPrefix: "PAY",
+      orderId: String(order._id),
+      invoiceId: invoice ? String(invoice._id) : undefined,
+      customerName: name.length < 2 ? `Customer ${name}` : name,
+      customerEmail: order.customerEmail,
+      customerPhone: order.customerPhone,
+      currency: settings?.currency ?? "PKR",
+      gatewayTransactionId: "",
+      refundedAmount: 0,
+      refundReference: "",
+      notes: "",
+      ...own,
+      metadata: {
+        ...own.metadata,
+        orderPaymentStatusBefore: order.paymentStatus,
+        ...(invoice ? { invoiceBefore: { invoiceStatus: invoice.invoiceStatus, paymentStatus: invoice.paymentStatus, amountPaid: invoice.amountPaid, amountDue: invoice.amountDue } } : {})
+      }
+    },
+    userId
+  );
+};
+
+/** What the shopper wrote about their transfer, while nobody has looked yet. */
+const findWaiting = (orderId: string) => PaymentTransactionModel.findOne({ orderId, paymentStatus: "pending", "metadata.source": shopperSource }).sort({ createdAt: -1 });
 
 /**
  * "The money for this order arrived", from the order page. Adds a payment record for whatever is
@@ -430,45 +497,27 @@ export const markOrderAsPaid = async (orderId: string, input: { paymentReference
   }
 
   try {
-    const [payments, invoices, settings] = await Promise.all([
-      PaymentTransactionModel.find({ orderId, paymentStatus: { $in: receivedStatuses } }).select("amount refundedAmount"),
-      InvoiceModel.find({ orderId, invoiceStatus: { $nin: ["cancelled", "void", "refunded", "paid"] } }).select("invoiceStatus paymentStatus amountPaid amountDue").limit(2),
-      SettingsModel.findOne({}).select("currency").lean()
-    ]);
+    const [payments, waiting] = await Promise.all([PaymentTransactionModel.find({ orderId, paymentStatus: { $in: receivedStatuses } }).select("amount refundedAmount"), findWaiting(orderId)]);
     const received = payments.reduce((sum, payment) => sum + Math.max(0, payment.amount - payment.refundedAmount), 0);
     const open = roundMoney(before.totalAmount - received);
 
     if (open > 0) {
-      // With several open invoices there is no telling which one this money is for.
-      const invoice = invoices.length === 1 ? invoices[0] : undefined;
-      const name = before.customerName.trim();
-      await createPaymentTransaction(
+      const payment = await createPaymentOfOrder(
+        before,
         {
-          transactionPrefix: "PAY",
-          orderId,
-          invoiceId: invoice ? String(invoice._id) : undefined,
-          customerName: name.length < 2 ? `Customer ${name}` : name,
-          customerEmail: before.customerEmail,
-          customerPhone: before.customerPhone,
           amount: open,
-          currency: settings?.currency ?? "PKR",
-          ...paymentDetailsByOrderMethod[before.paymentMethod],
+          ...(waiting ? { paymentMethod: waiting.paymentMethod, paymentProvider: waiting.paymentProvider } : paymentDetailsByOrderMethod[before.paymentMethod]),
           paymentStatus: "paid",
-          paymentReference: input.paymentReference,
-          gatewayTransactionId: "",
-          refundedAmount: 0,
-          refundReference: "",
-          notes: "",
+          paymentReference: input.paymentReference || waiting?.paymentReference || "",
           internalNotes: "Recorded on the order page",
-          metadata: {
-            source: orderPageSource,
-            orderPaymentStatusBefore: before.paymentStatus,
-            ...(invoice ? { invoiceBefore: { invoiceStatus: invoice.invoiceStatus, paymentStatus: invoice.paymentStatus, amountPaid: invoice.amountPaid, amountDue: invoice.amountDue } } : {})
-          }
+          metadata: { source: orderPageSource }
         },
         userId
       );
+      if (waiting) tellShopper(payment, true);
     }
+    // One transfer is one payment in the books.
+    if (waiting) await updatePaymentStatus(waiting.id, { paymentStatus: "cancelled", force: true, reason: "Written down on the order page", note: "" }, userId);
   } catch (error) {
     await OrderModel.updateOne({ _id: orderId }, { paymentStatus: before.paymentStatus });
     throw error;
@@ -477,20 +526,37 @@ export const markOrderAsPaid = async (orderId: string, input: { paymentReference
   return OrderModel.findById(orderId);
 };
 
-/** Takes back a payment that was recorded on the order page by mistake. The record stays, as cancelled. */
-export const undoOrderPayment = async (orderId: string, userId: string) => {
-  const order = await OrderModel.findById(orderId).select("paymentStatus");
+/** A part of the money before the parcel leaves. The courier collects the rest. */
+export const recordAdvance = async (orderId: string, { amount, paymentReference }: AdvanceInput, userId: string) => {
+  const order = await OrderModel.findById(orderId).lean();
   if (!order) throw new ApiError(404, "Order not found");
-  if (order.paymentStatus !== "paid") throw new ApiError(400, "This order is not marked as paid");
+  if (order.status === "cancelled" || !["unpaid", "failed"].includes(order.paymentStatus)) throw new ApiError(409, "This order does not wait for money");
+  const open = roundMoney(order.totalAmount - (order.paidSoFar ?? 0));
+  if (roundMoney(amount) >= open) throw new ApiError(400, "That is all of the money. Please press “Money received” instead");
 
-  const payment = await PaymentTransactionModel.findOne({ orderId, paymentStatus: "paid", refundedAmount: 0, "metadata.source": orderPageSource }).sort({ createdAt: -1 });
+  if (await findWaiting(orderId)) throw new ApiError(409, "The customer wrote that they paid. Please answer that first");
+
+  // Nobody hands over cash in advance to a courier who has not come yet.
+  const own = { paymentMethod: "bank_transfer", paymentProvider: "bank", paymentStatus: "paid" } as const;
+  await createPaymentOfOrder(order, { ...own, amount, paymentReference, internalNotes: "A part in advance, recorded on the order page", metadata: { source: orderPageSource } }, userId);
+  return OrderModel.findById(orderId);
+};
+
+/** Takes back the last payment that was recorded on the order page by mistake. The record stays, as cancelled. */
+export const undoOrderPayment = async (orderId: string, userId: string) => {
+  const order = await OrderModel.findById(orderId).select("paymentStatus paidSoFar");
+  if (!order) throw new ApiError(404, "Order not found");
+  if (order.paymentStatus !== "paid" && !order.paidSoFar) throw new ApiError(400, "This order is not marked as paid");
+
+  const payment = await PaymentTransactionModel.findOne({ orderId, paymentStatus: "paid", refundedAmount: 0, "metadata.source": { $in: [orderPageSource, shopperSource] } }).sort({ createdAt: -1 });
   if (!payment) throw new ApiError(400, "This payment was not recorded on the order page. Change it under Payments instead");
 
   await updatePaymentStatus(String(payment._id), { paymentStatus: "cancelled", force: true, reason: "Recorded by mistake", note: "" }, userId);
   const metadata = payment.metadata as { orderPaymentStatusBefore?: string; invoiceBefore?: Record<string, unknown> };
   if (payment.invoiceId) {
-    // An invoice made after the payment never had an earlier state, so it opens again in full.
-    const invoice = metadata.invoiceBefore ? null : await InvoiceModel.findById(payment.invoiceId).select("grandTotal").lean();
+    // An invoice made after the payment never had an earlier state, so it opens again in full, unless other money came for it.
+    const hasOther = await PaymentTransactionModel.exists({ invoiceId: payment.invoiceId, paymentStatus: { $in: receivedStatuses } });
+    const invoice = metadata.invoiceBefore || hasOther ? null : await InvoiceModel.findById(payment.invoiceId).select("grandTotal").lean();
     const invoiceBefore = metadata.invoiceBefore ?? (invoice && { invoiceStatus: "issued", paymentStatus: "unpaid", amountPaid: 0, amountDue: invoice.grandTotal });
     if (invoiceBefore) await InvoiceModel.updateOne({ _id: payment.invoiceId }, { ...invoiceBefore, paidAt: null, updatedBy: userId });
   }

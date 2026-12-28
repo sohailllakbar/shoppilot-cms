@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { orderWhatsappMessage } from "../../../admin/app/orders/whatsappMessage";
+import { advanceMessage, orderWhatsappMessage } from "../../../admin/app/orders/whatsappMessage";
 import type { Order } from "../../../admin/app/orders/types";
 import { whatsappLink, whatsappNumber } from "../../../../packages/shared/src/whatsapp";
 
@@ -53,5 +53,16 @@ describe("messages about an order", () => {
     const tracking = { courier: "TCS", number: "123", url: "" };
     expect(write({ status: "shipped", tracking })).toBe("Hello Sample, this is Demo. Your order ORD-1 is on its way with TCS.\nTracking number: 123\nPlease keep Rs 9380 ready for the rider.");
     expect(write({ status: "shipped", paymentStatus: "paid" })).not.toContain("ready for the rider");
+    expect(write({ status: "shipped", paidSoFar: 1000 })).toContain("Please keep Rs 8380 ready for the rider.");
+  });
+
+  it("asks what was wrong when a parcel came back, and blames nobody", () => {
+    expect(write({ status: "cancelled", cameBack: { at: "", reason: "refused", isSellable: true } })).toBe("Hello Sample, this is Demo. The parcel with your order ORD-1 came back to us. Was something wrong? If you still want it, please reply here, and we send it again.");
+  });
+
+  it("asks for a part in advance, and says what is left for the door", () => {
+    const context = { storeName: "Demo", orderNumber: "ORD-1", formatMoney: (value: number) => `Rs ${value}`, link: "https://demo.example/track" };
+    expect(advanceMessage(order, { ...context, bankDetails: "Bank, 123" }, 500)).toBe("Hello Sample, this is Demo. Thank you for your order ORD-1.\n\nBefore we send it, we ask for Rs 500 in advance. The rest, Rs 8880, you pay when it arrives.\n\nPlease send it to:\nBank, 123\n\nWrite ORD-1 with it. When it is sent, please write the number of the transfer here: https://demo.example/track");
+    expect(advanceMessage(order, context, 500)).toMatch(/Please reply here, and we tell you how\.$/);
   });
 });

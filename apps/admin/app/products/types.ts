@@ -113,6 +113,8 @@ export type Product = {
   photoStory?: Array<{ image: string; title: string; text: string }>;
   beforeAfter?: { before: string; after: string; note: string } | null;
   personalText?: { label: string; hint: string; maxLength: number; isRequired: boolean } | null;
+  /** About how many days one lasts, for things that run out. */
+  lastsDays?: number | null;
   createdAt: string;
   updatedAt: string;
 };

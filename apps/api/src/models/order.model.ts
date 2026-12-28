@@ -1,5 +1,6 @@
 import { Schema, model, type InferSchemaType, type Types } from "mongoose";
 import { tenantScopePlugin } from "../plugins/tenant-scope.plugin.js";
+import { dayMessageKinds } from "../utils/day-messages.js";
 
 export const orderStatuses = [
   "pending",
@@ -12,7 +13,8 @@ export const orderStatuses = [
 
 export const paymentStatuses = ["unpaid", "paid", "failed", "refunded"] as const;
 
-export const paymentMethods = ["cash_on_delivery", "bank_transfer", "card"] as const;
+/** "cash" is for the counter of the shop. The store never offers it. */
+export const paymentMethods = ["cash_on_delivery", "bank_transfer", "card", "cash"] as const;
 
 /**
  * "test" is never set by checkout — nothing creates it yet, deliberately.
@@ -22,8 +24,12 @@ export const paymentMethods = ["cash_on_delivery", "bank_transfer", "card"] as c
  * follow-up (a "mark as test" admin action, or having the verify-*.ts
  * scripts tag their own throwaway orders) can start actually setting it
  * without this field or the analytics filter needing to change.
+ *
+ * The others are orders that somebody in the shop wrote down (services/orderByHand.service.ts).
  */
-export const orderSources = ["storefront", "test"] as const;
+/** Why a parcel came back, as couriers write it. */
+export const comeBackReasons = ["refused", "nobody", "address", "other"] as const;
+export const orderSources = ["storefront", "whatsapp", "phone", "social", "counter", "test"] as const;
 
 const selectedOptionSchema = new Schema(
   {
@@ -120,22 +126,32 @@ const orderSchema = new Schema(
       required: true,
       trim: true
     },
+    /** Empty for an order by phone, when nobody gave one. Then `person` says who it is. */
     customerEmail: {
       type: String,
-      required: true,
+      default: "",
       lowercase: true,
       trim: true,
       index: true
     },
+    /** See utils/person.ts. Only on orders without an email. */
+    person: { type: String },
+    /** Empty only for a sale at the counter. */
     customerPhone: {
       type: String,
-      required: true,
+      default: "",
       trim: true,
       index: true
     },
     shippingAddress: {
       type: String,
-      required: true,
+      default: "",
+      trim: true
+    },
+    /** Also the last part of the address. By itself for the courier's file. Empty on older orders. */
+    city: {
+      type: String,
+      default: "",
       trim: true
     },
     /** What the shopper wrote for the courier, such as a landmark. */
@@ -226,10 +242,32 @@ const orderSchema = new Schema(
       required: true,
       index: true
     },
+    /** Money received so far, added up from the order's payments. Before the rest is paid, it is a part in advance. */
+    paidSoFar: {
+      type: Number,
+      default: 0,
+      min: 0
+    },
+    /** A part the shop has asked for before it sends the parcel. */
+    askedInAdvance: { type: Number, default: 0, min: 0 },
+    /** What the shopper says about their transfer, until the shop has looked. The payment itself waits under "To check". */
+    saysPaid: {
+      type: new Schema({ at: { type: Date, required: true }, amount: { type: Number, required: true, min: 0 }, reference: { type: String, default: "" }, payTo: { type: String, default: "" }, state: { type: String, enum: ["waiting", "notFound"], required: true } }, { _id: false })
+    },
+    /** The parcel came back unopened. Such an order is cancelled too. */
+    cameBack: {
+      type: new Schema({ at: { type: Date, required: true }, reason: { type: String, enum: comeBackReasons, required: true }, /** Its pieces can be sold again. */ isSellable: { type: Boolean, required: true } }, { _id: false })
+    },
     /** When each status was set. Missing on orders older than this field. */
     statusHistory: {
       type: [new Schema({ status: { type: String, enum: orderStatuses, required: true }, at: { type: Date, required: true } }, { _id: false })],
       default: []
+    },
+    /** What the shop wrote to the customer afterwards: how is it, thank you, or that something runs out. Only for the shop. */
+    dayMessages: {
+      type: [new Schema({ kind: { type: String, enum: dayMessageKinds, required: true }, products: { type: [{ type: Schema.Types.ObjectId, ref: "Product" }], default: [] }, at: { type: Date, required: true }, by: { type: Schema.Types.ObjectId, ref: "User" }, /** Left out on purpose. */ isSkipped: { type: Boolean, default: false } }, { _id: false })],
+      default: undefined,
+      select: false
     },
     /** What the customer needs to follow the parcel with the courier. */
     tracking: {
@@ -248,7 +286,14 @@ const orderSchema = new Schema(
       default: "storefront",
       required: true,
       index: true
-    }
+    },
+    /** Who in the shop wrote it down. */
+    takenBy: {
+      type: new Schema({ user: { type: Schema.Types.ObjectId, ref: "User", required: true }, name: { type: String, default: "" } }, { _id: false }),
+      default: null
+    },
+    /** Made by the page for an order by hand: the same one twice is the same order. */
+    ticket: { type: String }
   },
   {
     timestamps: true
@@ -270,6 +315,11 @@ orderSchema.index({ status: 1, createdAt: -1 });
 // dashboard/analytics access patterns directly.
 orderSchema.index({ storeId: 1, status: 1, createdAt: -1 });
 orderSchema.index({ storeId: 1, createdAt: -1 });
+orderSchema.index({ storeId: 1, ticket: 1 }, { unique: true, partialFilterExpression: { ticket: { $type: "string" } } });
+orderSchema.index({ storeId: 1, "saysPaid.state": 1 }, { partialFilterExpression: { "saysPaid.state": { $type: "string" } } });
+orderSchema.index({ storeId: 1, "cameBack.at": 1 }, { partialFilterExpression: { "cameBack.at": { $type: "date" } } });
+orderSchema.index({ storeId: 1, "dayMessages.at": 1 }, { partialFilterExpression: { "dayMessages.at": { $type: "date" } } });
+orderSchema.index({ storeId: 1, person: 1 }, { partialFilterExpression: { person: { $type: "string" } } });
 
 orderSchema.plugin(tenantScopePlugin);
 

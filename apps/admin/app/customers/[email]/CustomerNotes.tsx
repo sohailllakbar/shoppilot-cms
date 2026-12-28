@@ -4,6 +4,7 @@ import { ask } from "../../components/AskWindow";
 import { Area, Input, RowButton } from "../../components/simpleForm";
 import { Panel } from "../../dashboard/Panel";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
+import { refreshData } from "../../lib/useData";
 import { useLeaveWarning } from "../../lib/useLeaveWarning";
 import type { CustomerResponse } from "../types";
 
@@ -19,11 +20,12 @@ export function CustomerNotes({ customer, onSaved }: { customer: CustomerRespons
   const isChanged = phone !== customer.phone || notes !== customer.notes || readTags(tags).join() !== customer.tags.join();
   useLeaveWarning(isChanged);
 
-  const save = async (change: { phone?: string; tags?: string[]; notes?: string; isBlocked?: boolean }, done: string) => {
+  const save = async (change: { phone?: string; tags?: string[]; notes?: string; isBlocked?: boolean; noMessages?: boolean }, done: string) => {
     setIsBusy(true);
     try {
-      const { data } = await apiFetch<CustomerResponse>(`/api/customers/email/${encodeURIComponent(customer.email)}`, { method: "PATCH", body: JSON.stringify(change) });
+      const { data } = await apiFetch<CustomerResponse>(`/api/customers/email/${encodeURIComponent(customer.key)}`, { method: "PATCH", body: JSON.stringify(change) });
       if (data) onSaved(data);
+      if (change.noMessages !== undefined) for (const list of ["/api/day-messages", "/api/left-bags"]) void refreshData(list);
       toast.success(done);
     } catch (cause) {
       toast.error(getApiErrorMessage(cause, "This could not be saved. Please try again."));
@@ -51,6 +53,12 @@ export function CustomerNotes({ customer, onSaved }: { customer: CustomerRespons
         <Input label="Phone number" value={phone} onChange={setPhone} />
         <button type="submit" disabled={isBusy || !isChanged} className="min-h-11 w-full rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">{isBusy ? "Saving…" : "Save"}</button>
       </form>
+      {customer.isBlocked ? null : (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 p-4 text-sm leading-6 text-zinc-400 sm:p-5">
+          <p>{customer.noMessages ? "Does not want messages." : "Can get messages of the day."}</p>
+          {customer.noMessages ? <RowButton disabled={isBusy} onClick={() => void save({ noMessages: false }, "You can write to them again.")}>Allow again</RowButton> : <RowButton disabled={isBusy} onClick={() => void save({ noMessages: true }, "They get no more messages. News about their own orders still comes.")}>They said no</RowButton>}
+        </div>
+      )}
       {customer.hasAccount ? (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 p-4 text-sm leading-6 text-zinc-400 sm:p-5">
           <p>{customer.isBlocked ? "This account is blocked." : "Has an account."}</p>

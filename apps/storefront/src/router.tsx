@@ -145,6 +145,10 @@ export const routes: RouteObject[] = [
                 lazy: async () => ({ Component: (await import("./pages/contact/Page")).default })
               },
               {
+                path: "/rate/:code",
+                lazy: async () => ({ Component: (await import("./pages/rate/Page")).default })
+              },
+              {
                 path: "/reviews",
                 lazy: async () => ({ Component: (await import("./pages/reviews/Page")).default })
               },

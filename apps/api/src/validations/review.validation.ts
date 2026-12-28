@@ -53,6 +53,8 @@ const updateReviewBodySchema = reviewBodySchema
     product: true,
     status: true
   })
+  // Buyers who came from a message may have given only stars, and no email.
+  .extend({ customerEmail: z.string().trim().toLowerCase().email("Customer email must be a valid email").or(z.literal("")), comment: z.string().trim() })
   .partial()
   .refine((body) => Object.keys(body).length > 0, {
     message: "At least one review field is required"

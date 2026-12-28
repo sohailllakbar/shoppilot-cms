@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { paginationQuerySchema } from "../validators/common.validation.js";
-import { orderStatuses, paymentMethods, paymentStatuses } from "../models/order.model.js";
+import { comeBackReasons, orderStatuses, paymentMethods, paymentStatuses } from "../models/order.model.js";
 
 const positiveNumber = (fieldName: string) =>
   z
@@ -103,7 +103,7 @@ export const listOrdersSchema = z.object({
     search: z.string().trim().max(120).optional(),
     status: z.enum(orderStatuses).optional(),
     // "outstanding" is every order still to be paid: unpaid or failed, and not cancelled.
-    payment: z.enum(["outstanding", ...paymentStatuses]).optional()
+    payment: z.enum(["outstanding", "says_paid", ...paymentStatuses]).optional()
   })
 });
 
@@ -163,6 +163,39 @@ export const markOrderPaidSchema = z.object({
   body: z.object({ paymentReference: z.string().trim().max(120, "Payment reference is too long").optional().default("") }).default({})
 });
 
+export const cameBackSchema = z.object({
+  params: getOrderByIdSchema.shape.params,
+  body: z.object({
+    reason: z.enum(comeBackReasons, { required_error: "Why did it come back?" }),
+    isSellable: z.boolean().optional().default(true)
+  })
+});
+
+export const advanceSchema = z.object({
+  params: getOrderByIdSchema.shape.params,
+  body: z.object({
+    amount: z.number({ required_error: "How much did they pay?", invalid_type_error: "How much did they pay?" }).positive("How much did they pay?").max(100_000_000),
+    paymentReference: z.string().trim().max(120, "Payment reference is too long").optional().default("")
+  })
+});
+
+export const sayPaidSchema = z.object({
+  body: trackOrderSchema.shape.body.extend({
+    reference: z.string({ required_error: "Please write the number of the transfer" }).trim().min(4, "Please write the whole number of the transfer").max(60, "This number is too long"),
+    amount: z.number({ required_error: "How much did you send?", invalid_type_error: "How much did you send?" }).positive("How much did you send?").max(100_000_000),
+    /** The number of the account it went to. */
+    payTo: z.string().trim().max(60).optional().default("")
+  })
+});
+
+export const askAdvanceSchema = z.object({
+  params: getOrderByIdSchema.shape.params,
+  body: z.object({ amount: advanceSchema.shape.body.shape.amount })
+});
+
+export type SayPaidInput = z.infer<typeof sayPaidSchema>["body"];
+export type CameBackInput = z.infer<typeof cameBackSchema>["body"];
+export type AdvanceInput = z.infer<typeof advanceSchema>["body"];
 export type CreateOrderInput = z.infer<typeof createOrderSchema>["body"];
 export type ListOrdersQuery = z.infer<typeof listOrdersSchema>["query"];
 export type TrackOrderInput = z.infer<typeof trackOrderSchema>["body"];

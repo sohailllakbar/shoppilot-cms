@@ -1,7 +1,7 @@
-import { whatsappLink } from "@shoppilot/shared";
+import { whatsappLink, type PayToAccount } from "@shoppilot/shared";
 import { Link, useLocation } from "react-router-dom";
 import type { ReactNode } from "react";
-import { paymentOptions, shopEmail, useAnswer } from "../lib/storefront";
+import { paymentNames, shopEmail, useAnswer } from "../lib/storefront";
 import { NewsletterSignup } from "./NewsletterSignup";
 import { navHref, useNavigationLinks } from "../lib/navigation";
 import { logoSource } from "./StorePhoto";
@@ -21,6 +21,7 @@ type FooterSettings = {
   cashOnDeliveryEnabled: boolean;
   bankTransferEnabled: boolean;
   bankTransferDetails?: string;
+  payTo?: PayToAccount[];
   copyrightText: string;
   privacyPolicyUrl: string;
   termsAndConditionsUrl: string;
@@ -114,7 +115,7 @@ export function StorefrontFooter() {
   const socialLinks = Object.entries(settings.socialLinks)
     .map(([name, href]) => ({ name, href: normalizeSocialHref(name, href || "", settings.currency) }))
     .filter((item) => Boolean(item.href));
-  const paymentMethods = paymentOptions(settings).map((method) => method.label);
+  const paymentMethods = paymentNames(settings);
   const email = shopEmail(settings);
   const address = [settings.storeAddress, settings.country].filter(Boolean).join(", ");
   const shopLinks: FooterLink[] = [{ label: "All products", href: "/products" }, ...categories];

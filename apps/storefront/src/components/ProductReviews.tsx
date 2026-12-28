@@ -1,15 +1,15 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { fetchStorefrontApi, loadStorefrontApi, requestStorefrontApi } from "../lib/storefront";
+import { Stars, StarChoice } from "./StarRating";
 import { StorePhoto } from "./StorePhoto";
 import { Notice, TextField } from "./TextField";
 
-type Review = { _id: string; customerName: string; rating: number; title?: string; comment: string; images?: string[]; createdAt?: string };
+type Review = { _id: string; customerName: string; rating: number; title?: string; comment: string; images?: string[]; createdAt?: string; /** Came from the link that only buyers get. */ isBuyer?: boolean };
 type ReviewsAnswer = { reviews: Review[]; averageRating: number; totalReviews: number; ratingBreakdown: Record<string, number> };
 
 const pageSize = 10;
 const emptyForm = { customerName: "", customerEmail: "", rating: 0, title: "", comment: "" };
 const noReviews: ReviewsAnswer = { reviews: [], averageRating: 0, totalReviews: 0, ratingBreakdown: {} };
-const star = "M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z";
 const reviewsPath = (productId: string, page = 1) => `/api/reviews/product/${productId}?page=${page}&limit=${pageSize}`;
 const countLabel = (count: number) => `${count} review${count === 1 ? "" : "s"}`;
 
@@ -17,16 +17,6 @@ const formatDate = (value?: string) => {
   const date = value ? new Date(value) : null;
   return date && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(date) : "";
 };
-
-function Stars({ rating }: { rating: number }) {
-  return (
-    <span role="img" aria-label={`${rating} out of 5 stars`} className="inline-flex">
-      {[1, 2, 3, 4, 5].map((value) => (
-        <svg key={value} aria-hidden="true" viewBox="0 0 24 24" className={`h-4 w-4 ${value <= Math.round(rating) ? "fill-amber-400" : "fill-slate-200"}`}><path d={star} /></svg>
-      ))}
-    </span>
-  );
-}
 
 /** The stars under a product's name. Shows nothing until the product has an approved review. */
 export function ProductRating({ productId }: { productId: string }) {
@@ -122,7 +112,7 @@ export function ProductReviews({ productId, formOpen = false }: { productId: str
                 <li key={review._id} className="border-b border-slate-200 py-5">
                   <Stars rating={review.rating} />
                   {review.title ? <h3 className="mt-2 text-[15px] font-medium text-slate-950">{review.title}</h3> : null}
-                  <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-7 text-slate-700">{review.comment}</p>
+                  {review.comment ? <p className="mt-1 whitespace-pre-wrap break-words text-[15px] leading-7 text-slate-700">{review.comment}</p> : null}
                   {review.images?.length ? (
                     <ul className="mt-3 flex flex-wrap gap-2">
                       {review.images.map((image, index) => (
@@ -134,7 +124,7 @@ export function ProductReviews({ productId, formOpen = false }: { productId: str
                       ))}
                     </ul>
                   ) : null}
-                  <p className="mt-2 text-sm text-slate-600">{[review.customerName, formatDate(review.createdAt)].filter(Boolean).join(" · ")}</p>
+                  <p className="mt-2 text-sm text-slate-600">{[review.customerName, review.isBuyer ? "Bought here" : "", formatDate(review.createdAt)].filter(Boolean).join(" · ")}</p>
                 </li>
               ))}
             </ul>
@@ -188,18 +178,7 @@ function ReviewForm({ productId }: { productId: string }) {
   return (
     <form onSubmit={submit} aria-label="Write a review" className="space-y-3">
       <h3 className="heading text-xl">Write a review</h3>
-      <fieldset>
-        <legend className="mb-1 text-[15px] text-slate-950">Your rating</legend>
-        <div className="flex">
-          {[1, 2, 3, 4, 5].map((rating) => (
-            <label key={rating} className="relative cursor-pointer rounded-control p-1.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-slate-950">
-              <input type="radio" name="rating" value={rating} checked={form.rating === rating} onChange={() => setForm({ ...form, rating })} className="sr-only" />
-              <span className="sr-only">{rating} star{rating === 1 ? "" : "s"}</span>
-              <svg aria-hidden="true" viewBox="0 0 24 24" className={`h-8 w-8 ${rating <= form.rating ? "fill-amber-400 text-amber-400" : "fill-none text-slate-500"}`} stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"><path d={star} /></svg>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <StarChoice label="Your rating" name="rating" value={form.rating} onChange={(rating) => setForm({ ...form, rating })} />
       <TextField label="Name" autoComplete="name" value={form.customerName} onChange={(customerName) => setForm({ ...form, customerName })} required />
       <TextField label="Email" type="email" autoComplete="email" value={form.customerEmail} onChange={(customerEmail) => setForm({ ...form, customerEmail })} hint="Other shoppers never see it." required />
       <TextField label="Title (optional)" value={form.title} onChange={(title) => setForm({ ...form, title })} />

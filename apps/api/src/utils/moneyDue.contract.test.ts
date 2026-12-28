@@ -10,6 +10,11 @@ describe("the money box on a packing slip", () => {
     expect(moneyDue({ ...order, paymentStatus: "paid" })).toMatchObject({ collect: null, warning: false });
   });
 
+  it("takes off what was paid in advance", () => {
+    expect(moneyDue({ ...order, paidSoFar: 500 }).collect).toBe(4290);
+    expect(moneyDue({ ...order, totalAmount: 99.9, paidSoFar: 33.3 }).collect).toBe(66.6);
+  });
+
   it("warns before a parcel leaves that should not", () => {
     for (const change of [{ status: "cancelled" }, { paymentStatus: "refunded" }, { paymentMethod: "bank_transfer" }] as const) {
       expect(moneyDue({ ...order, ...change })).toMatchObject({ collect: null, warning: true });

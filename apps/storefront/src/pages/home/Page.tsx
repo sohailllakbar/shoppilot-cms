@@ -6,7 +6,7 @@ import { HeroSection, hasMainHeading } from "../../components/HeroSection";
 import { NewsletterSignup } from "../../components/NewsletterSignup";
 import { ProductCard } from "../../components/ProductCard";
 import { ProductRowCarousel } from "../../components/ProductRowCarousel";
-import { paymentOptions, productImage, shopEmail, type Category, type Collection, type Product } from "../../lib/storefront";
+import { paymentWords, productImage, shopEmail, type Category, type Collection, type Product } from "../../lib/storefront";
 import { fallbackSettings, type HomeLoaderData, type PageSection, type Question, type Settings, type Testimonial } from "./loader";
 import { standardSections } from "./standardSections";
 import { ProductTabs } from "../../components/home/ProductTabs";
@@ -284,7 +284,7 @@ function SmartLink({ href, className, children }: { href: string; className?: st
 
 /** What the shop promises, in one quiet line. Only what the settings really say. */
 function ServiceStrip({ settings }: { settings: Settings }) {
-  const payments = paymentOptions(settings).map((method) => method.label).join(" or ");
+  const payments = paymentWords(settings);
   const email = shopEmail(settings);
   const items = [
     settings.freeDeliveryThreshold ? { title: "Free delivery", text: `On orders over ${formatMoney(settings.freeDeliveryThreshold, settings)}`, icon: "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" } : null,

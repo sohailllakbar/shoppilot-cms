@@ -39,7 +39,7 @@ export function StoreSearch({ menu }: { menu: MenuEntry[] }) {
     ["Pages", pages.slice(0, 4).map(({ href, label }) => ({ href, title: label, text: "" }))],
     ["Products", (found?.products ?? []).map(({ id, name, image, stock }) => ({ href: `/products/${id}`, title: name, text: stock > 0 ? `${stock} in stock` : "Sold out", image }))],
     ["Orders", (found?.orders ?? []).map(({ id, customerName, status }) => ({ href: `/orders/${id}`, title: customerName, text: `${orderNumber({ _id: id })} · ${statusName[status]}` }))],
-    ["Customers", (found?.customers ?? []).map(({ name, email }) => ({ href: customerAddress(email), title: name || email, text: email }))]
+    ["Customers", (found?.customers ?? []).map(({ name, email }) => ({ href: customerAddress({ key: email }), title: name || email, text: email }))]
   ];
   const rows = groups.flatMap(([, list]) => list);
 

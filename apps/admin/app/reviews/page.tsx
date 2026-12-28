@@ -42,11 +42,12 @@ const formFromReview = (review: Review): ReviewForm => ({
   isFeatured: Boolean(review.isFeatured)
 });
 
-const formProblem = (form: ReviewForm, isNew: boolean) => {
+/** Somebody who came from the link in a message may give only stars, and no email. */
+const formProblem = (form: ReviewForm, isNew: boolean, isBuyer = false) => {
   if (isNew && !form.product) return "Choose the product this review is about.";
   if (!form.customerName.trim()) return "Write the customer's name.";
-  if (!/^\S+@\S+\.\S+$/.test(form.customerEmail.trim())) return "Write the customer's email, for example name@example.com.";
-  if (!form.comment.trim()) return "Write what the customer said.";
+  if (!(isBuyer && !form.customerEmail.trim()) && !/^\S+@\S+\.\S+$/.test(form.customerEmail.trim())) return "Write the customer's email, for example name@example.com.";
+  if (!isBuyer && !form.comment.trim()) return "Write what the customer said.";
   return "";
 };
 
@@ -201,7 +202,7 @@ function Reviews() {
                     </div>
                   ) : null}
                   <p className="mt-3 break-words text-sm leading-6 text-zinc-400">
-                    {[customerOf(review), product?.name ?? "This product was deleted", day(review.createdAt)].filter(Boolean).join(" · ")}
+                    {[customerOf(review), review.isBuyer ? "Bought here" : "", product?.name ?? "This product was deleted", day(review.createdAt)].filter(Boolean).join(" · ")}
                   </p>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {review.status !== "approved" ? <button type="button" disabled={isBusy} onClick={() => void setStatus(review, "approved")} className="min-h-11 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50">Show in store</button> : null}
@@ -236,7 +237,7 @@ function ReviewFields({ review, products, onSave, onCancel }: { review?: Review;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const problem = formProblem(form, !review);
+    const problem = formProblem(form, !review, review?.isBuyer);
     setError(problem);
     if (problem) return;
     setIsSaving(true);

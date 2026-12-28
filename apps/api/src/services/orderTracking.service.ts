@@ -5,6 +5,7 @@ import { ApiError } from "../utils/api-error.js";
 import { logger } from "../utils/logger.js";
 import { refundFor, returnDeadline } from "../utils/return-window.js";
 import { isSamePhone } from "../utils/phone-search.js";
+import { rateCodeOf } from "../utils/rate-code.js";
 import { createSystemNotification } from "./notification.service.js";
 import { createReturnRequest } from "./return.service.js";
 import type { RequestReturnInput, TrackOrderInput } from "../validations/order.validation.js";
@@ -18,7 +19,7 @@ export const readOrderCode = (orderNumber: string) => {
 };
 
 /** Never says which of the two was wrong, because order numbers are short enough to guess. */
-const findOrder = async ({ orderNumber, phone }: TrackOrderInput) => {
+export const findOrder = async ({ orderNumber, phone }: TrackOrderInput) => {
   const code = readOrderCode(orderNumber);
   const matches = code
     ? await OrderModel.find({
@@ -33,7 +34,7 @@ const findOrder = async ({ orderNumber, phone }: TrackOrderInput) => {
 
 type FoundOrder = Awaited<ReturnType<typeof findOrder>>;
 
-const publicOrderNumber = (order: FoundOrder) => `ORD-${String(order._id).slice(-6).toUpperCase()}`;
+export const publicOrderNumber = (order: FoundOrder) => `ORD-${String(order._id).slice(-6).toUpperCase()}`;
 
 // A request that ended without the item going back leaves the shopper free to ask again.
 const endedWithoutReturn = ["rejected", "cancelled"];
@@ -68,8 +69,13 @@ export const trackOrder = async (input: TrackOrderInput) => {
     createdAt: order.createdAt,
     items: order.items.map(({ name, image, quantity, selectedOptions }) => ({ name, image, quantity, selectedOptions })),
     totalAmount: order.totalAmount,
+    paidSoFar: order.paidSoFar ?? 0,
+    askedInAdvance: order.askedInAdvance ?? 0,
+    saysPaid: order.saysPaid ?? null,
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
+    /** Opens the page where they say how the things are, once they have them. */
+    rateCode: order.status === "delivered" ? rateCodeOf(String(order._id)) : "",
     returns: {
       canAsk,
       until: canAsk ? deadline : null,

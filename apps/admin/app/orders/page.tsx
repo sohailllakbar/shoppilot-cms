@@ -1,10 +1,11 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
-import { listFrame, ListPage, ListState, PageHead, Pager, SearchBox, Tabs, TickAll } from "../components/listParts";
+import { listFrame, ListPage, ListState, PageHead, Pager, primaryButton, SearchBox, Tabs, TickAll } from "../components/listParts";
 import { getStoredUser } from "../lib/auth";
 import { useData } from "../lib/useData";
 import { useMoney } from "../lib/useMoney";
@@ -23,7 +24,7 @@ const nothing: Record<View, string> = {
   delivered: "No order has arrived yet.",
   cancelled: "No order was cancelled."
 };
-const payments = [["", "Paid or not"], ["outstanding", "Not paid yet"], ["paid", "Paid"], ["failed", "Payment failed"], ["refunded", "Money given back"]] as const;
+const payments = [["", "Paid or not"], ["outstanding", "Not paid yet"], ["says_paid", "Says it is paid"], ["paid", "Paid"], ["failed", "Payment failed"], ["refunded", "Money given back"]] as const;
 
 type Asked = { status: string; payment: string; search: string; page: number };
 // The filters live in the address, so a refresh, the Back button and links from the dashboard keep them.
@@ -96,7 +97,12 @@ function Orders() {
 
   return (
     <ListPage>
-      <PageHead title="Orders" action={toPack ? <Link href="/orders/print" className={`${status === "confirmed" || status === "processing" ? "inline-flex" : "hidden sm:inline-flex"} min-h-12 items-center justify-center rounded-xl border border-zinc-700 px-5 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900`}>Print packing slips ({toPack})</Link> : undefined}>
+      <PageHead title="Orders" action={(
+        <div className="flex flex-col gap-3 sm:flex-row">
+          {toPack ? <Link href="/orders/print" className={`${status === "confirmed" || status === "processing" ? "inline-flex" : "hidden sm:inline-flex"} min-h-12 items-center justify-center rounded-xl border border-zinc-700 px-5 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900`}>Print packing slips ({toPack})</Link> : null}
+          {may.move ? <Link href="/orders/new" className={primaryButton}><Plus aria-hidden="true" className="h-5 w-5" /> New order</Link> : null}
+        </div>
+      )}>
         {counts?.outstandingOrders ? <>You can still collect <strong className="font-semibold text-strong">{formatMoney(counts.outstandingValue)}</strong> from {counts.outstandingOrders} {counts.outstandingOrders === 1 ? "order" : "orders"}.</> : "The button on each order is what comes next."}
       </PageHead>
 

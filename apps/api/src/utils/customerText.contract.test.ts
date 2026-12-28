@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { customerAddress, greeting, ordersText } from "../../../admin/app/customers/customerText";
+import { addressOf, customerAddress, greeting, ordersText } from "../../../admin/app/customers/customerText";
 
 it("says in words what a person ordered", () => {
   expect(ordersText({ orders: 1, open: 0, cancelled: 0 })).toBe("1 order");
@@ -11,5 +11,6 @@ it("says in words what a person ordered", () => {
 it("greets a person by name, and never by an email address", () => {
   expect(greeting("Hira", "Demo")).toBe("Hello Hira, this is Demo. ");
   expect(greeting("a@b.com", "")).toBe("Hello, this is our store. ");
-  expect(customerAddress("a+b@c.com")).toBe("/customers/a%2Bb%40c.com");
+  expect(customerAddress({ key: "a+b@c.com" })).toBe("/customers/a%2Bb%40c.com");
+  expect([addressOf({ customerEmail: "a@b.com", customerPhone: "0300 1234567" }), addressOf({ customerEmail: "", customerPhone: "+92 300 1234567" }), addressOf({ customerEmail: "", customerPhone: "" })]).toEqual(["/customers/a%40b.com", "/customers/3001234567", ""]);
 });

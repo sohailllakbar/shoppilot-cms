@@ -1,3 +1,5 @@
+import type { PayToAccount } from "@shoppilot/shared";
+
 export type SocialLinks = {
   facebook: string;
   instagram: string;
@@ -114,6 +116,8 @@ export type StoreSettings = {
   googleAnalyticsId?: string;
   askBeforeTracking?: boolean;
   bankTransferDetails?: string;
+  payTo?: PayToAccount[];
+  payNote?: string;
   maintenanceMode: boolean;
   maintenanceMessage: string;
   isStoreActive: boolean;

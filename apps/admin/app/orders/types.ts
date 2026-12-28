@@ -1,10 +1,17 @@
-import type { DiscountLine } from "@shoppilot/shared";
+import type { DiscountLine, SaysPaid } from "@shoppilot/shared";
 
 export type OrderStatus = "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled";
 
 export type PaymentStatus = "unpaid" | "paid" | "failed" | "refunded";
 
-export type PaymentMethod = "cash_on_delivery" | "bank_transfer" | "card";
+/** "cash" is money over the counter. */
+export type PaymentMethod = "cash_on_delivery" | "bank_transfer" | "card" | "cash";
+
+/** Where an order came from. */
+export type OrderSource = "storefront" | "whatsapp" | "phone" | "social" | "counter" | "test";
+
+/** Why a parcel came back. */
+export type ComeBackReason = "refused" | "nobody" | "address" | "other";
 
 /** What the customer needs to follow the parcel. */
 export type Tracking = { courier?: string; number?: string; url?: string };
@@ -24,9 +31,17 @@ export type OrderItem = {
 export type Order = {
   _id: string;
   customerName: string;
+  /** Empty when nobody asked for one, on an order somebody in the shop wrote down. */
   customerEmail: string;
   customerPhone: string;
   shippingAddress: string;
+  /** Missing on older orders. There it is only in the address. */
+  city?: string;
+  source?: OrderSource;
+  /** Who wrote it down, when it did not come from the store. */
+  takenBy?: { name: string } | null;
+  /** Under which address the customer list has somebody without an email. */
+  person?: string;
   /** What the shopper wrote for the courier. Missing on older orders. */
   deliveryNote?: string;
   items: OrderItem[];
@@ -36,6 +51,16 @@ export type Order = {
   couponCode?: string;
   /** Why it is cheaper: a set, a code. Missing on older orders. */
   discountLines?: DiscountLine[];
+  /** Money received so far. Before the rest is paid, it is a part in advance. */
+  paidSoFar?: number;
+  /** A part the shop has asked for before it sends the parcel. */
+  askedInAdvance?: number;
+  /** What the customer says about a transfer, until somebody has looked. */
+  saysPaid?: SaysPaid & { at: string };
+  /** The parcel came back. The order is cancelled then too. */
+  cameBack?: { at: string; reason: ComeBackReason; isSellable: boolean } | null;
+  /** How many parcels of the same person came back before. Only for orders that are not sent yet. */
+  cameBackBefore?: number;
   /** Given back so far, after a return or a refund. */
   refundedAmount?: number;
   isGuest?: boolean;
@@ -78,6 +103,8 @@ export type OrderSummaryResponse = {
   unpaidOrders: number;
   /** Not paid and not cancelled: money the shop can still collect. */
   outstandingOrders: number;
+  /** Customers who say that they have sent money. */
+  paymentsToCheck?: number;
   outstandingValue: number;
   deliveredUnpaidOrders: number;
   deliveredUnpaidValue: number;

@@ -18,6 +18,7 @@ type TextFieldProps = {
   maxLength?: number;
   /** Offered while typing. Anything else may be typed too. */
   suggestions?: string[];
+  inputMode?: "decimal" | "numeric";
   /** Something wrong that only the store knows. */
   problem?: string;
   onEnter?: () => void;
@@ -37,7 +38,7 @@ const whatIsWrong = (box: Box, label: string, missing?: string) => {
 };
 
 /** A field with its name inside. The name moves up when there is text, and mistakes are explained right under it. */
-export function TextField({ label, value, onChange, type = "text", required = false, autoComplete, hint = "", missing, rows, minLength, maxLength, suggestions = [], problem = "", onEnter }: TextFieldProps) {
+export function TextField({ label, value, onChange, type = "text", required = false, autoComplete, hint = "", missing, rows, minLength, maxLength, suggestions = [], inputMode, problem = "", onEnter }: TextFieldProps) {
   const id = useId();
   const box = useRef<Box>(null);
   const [wrong, setWrong] = useState("");
@@ -57,6 +58,7 @@ export function TextField({ label, value, onChange, type = "text", required = fa
     autoComplete,
     minLength: minLength ?? (isPassword && autoComplete === "new-password" ? 8 : undefined),
     maxLength,
+    inputMode,
     placeholder: " ",
     "aria-invalid": message ? true : undefined,
     "aria-describedby": about ? `${id}-about` : undefined,
@@ -72,7 +74,7 @@ export function TextField({ label, value, onChange, type = "text", required = fa
       event.preventDefault();
       const field = event.currentTarget;
       setWrong(whatIsWrong(field, label, missing));
-      if (field.form?.querySelector("input:invalid, textarea:invalid") === field) field.focus();
+      if (field.form?.querySelector("select:invalid, input:invalid, textarea:invalid") === field) field.focus();
     },
     onKeyDown: (event: KeyboardEvent<Box>) => {
       if (!onEnter || event.key !== "Enter") return;
@@ -106,14 +108,35 @@ export function TextField({ label, value, onChange, type = "text", required = fa
 /** The same look for a short list to choose from. */
 export function SelectField({ label, value, onChange, options, required = false, placeholder }: { label: string; value: string; onChange: (value: string) => void; options: ReadonlyArray<readonly [value: string, label: string, isOff?: boolean]>; required?: boolean; placeholder?: string }) {
   const id = useId();
+  const [isMissing, setIsMissing] = useState(false);
   return (
-    <div className="relative">
-      <select id={id} required={required} value={value} onChange={(event) => onChange(event.target.value)} className="block w-full appearance-none rounded-control border border-slate-300 bg-white pb-2 pl-4 pr-11 pt-[1.625rem] text-base text-slate-950 outline-none transition-colors hover:border-slate-500 focus:border-slate-950 focus:ring-1 focus:ring-slate-950">
-        {placeholder ? <option value="" disabled>{placeholder}</option> : null}
-        {options.map(([key, name, isOff]) => <option key={key} value={key} disabled={isOff}>{name}</option>)}
-      </select>
-      <label htmlFor={id} className="pointer-events-none absolute left-4 right-11 top-2 truncate text-xs text-slate-600">{label}</label>
-      <LineIcon name="down" className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+    <div>
+      <div className="relative">
+        <select
+          id={id}
+          required={required}
+          value={value}
+          aria-invalid={isMissing || undefined}
+          aria-describedby={isMissing ? `${id}-about` : undefined}
+          onChange={(event) => {
+            setIsMissing(false);
+            onChange(event.target.value);
+          }}
+          onInvalid={(event) => {
+            event.preventDefault();
+            const list = event.currentTarget;
+            setIsMissing(true);
+            if (list.form?.querySelector("select:invalid, input:invalid, textarea:invalid") === list) list.focus();
+          }}
+          className={`block w-full appearance-none rounded-control border bg-white pb-2 pl-4 pr-11 pt-[1.625rem] text-base text-slate-950 outline-none transition-colors focus:ring-1 ${isMissing ? "border-red-600 focus:border-red-600 focus:ring-red-600" : "border-slate-300 hover:border-slate-500 focus:border-slate-950 focus:ring-slate-950"}`}
+        >
+          {placeholder ? <option value="" disabled>{placeholder}</option> : null}
+          {options.map(([key, name, isOff]) => <option key={key} value={key} disabled={isOff}>{name}</option>)}
+        </select>
+        <label htmlFor={id} className="pointer-events-none absolute left-4 right-11 top-2 truncate text-xs text-slate-600">{label}</label>
+        <LineIcon name="down" className="pointer-events-none absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
+      </div>
+      {isMissing ? <p id={`${id}-about`} role="alert" className="mt-1.5 text-sm leading-5 text-red-700">Please choose one.</p> : null}
     </div>
   );
 }

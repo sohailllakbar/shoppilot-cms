@@ -1,13 +1,16 @@
 import type { Request, RequestHandler } from "express";
 import {
+  askInAdvance,
   createOrder,
   deleteOrder,
   getOrderById,
   getOrderSummary,
   listOrders,
+  setCameBack,
   updateOrderStatus
 } from "../services/order.service.js";
-import { markOrderAsPaid, undoOrderPayment } from "../services/payment.service.js";
+import { markOrderAsPaid, recordAdvance, undoOrderPayment } from "../services/payment.service.js";
+import { sayPaid } from "../services/saysPaid.service.js";
 import { requestReturn, trackOrder } from "../services/orderTracking.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
@@ -73,6 +76,30 @@ export const updateOrderStatusController: RequestHandler = async (req, res, next
   }
 };
 
+export const sayPaidController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 201, "Thank you. The store looks for your money now", { saysPaid: await sayPaid(req.body) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const askInAdvanceController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Remembered", { order: await askInAdvance(readIdParam(req), req.body.amount) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const cameBackController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Written down", { order: await setCameBack(readIdParam(req), req.body) });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const readUserId = (req: Request) => {
   if (!req.authUser) throw new ApiError(401, "Authentication required");
   return req.authUser.userId;
@@ -83,6 +110,14 @@ export const markOrderPaidController: RequestHandler = async (req, res, next) =>
     const order = await markOrderAsPaid(readIdParam(req), req.body, readUserId(req));
 
     sendSuccess(res, 200, "Payment recorded", { order });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const recordAdvanceController: RequestHandler = async (req, res, next) => {
+  try {
+    sendSuccess(res, 200, "Payment recorded", { order: await recordAdvance(readIdParam(req), req.body, readUserId(req)) });
   } catch (error) {
     next(error);
   }

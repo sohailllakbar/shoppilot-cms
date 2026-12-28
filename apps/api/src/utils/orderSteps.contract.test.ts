@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { nextStep, paymentText, road, statusName, when } from "../../../admin/app/orders/steps";
+import { comeBackReason, nextStep, paymentText, road, stateName, statusName, when } from "../../../admin/app/orders/steps";
 import type { Order, OrderStatus } from "../../../admin/app/orders/types";
-import { orderStatuses } from "../models/order.model.js";
+import { comeBackReasons, orderStatuses } from "../models/order.model.js";
 import { outstandingOrderFilter } from "../services/order.service.js";
 import { updateOrderStatusSchema } from "../validations/order.validation.js";
 
@@ -41,7 +41,17 @@ describe("the words for the money", () => {
     expect(paymentText(order("delivered")).text).toBe("Cash not received yet");
     expect(paymentText(order("pending", { paymentMethod: "bank_transfer" })).text).toBe("Not paid yet");
     expect(paymentText(order("cancelled")).text).toBe("Not paid");
+    expect(paymentText(order("pending", { saysPaid: { at: "", amount: 1, reference: "1", payTo: "", state: "waiting" } })).text).toBe("Says it is paid");
+    expect(paymentText(order("shipped", { paidSoFar: 500 })).text).toBe("A part is paid");
+    expect(paymentText(order("delivered", { paidSoFar: 500 })).text).toBe("The rest is not here yet");
+    expect(paymentText(order("delivered", { paidSoFar: 2200, paymentStatus: "paid" })).text).toBe("Paid");
   });
+});
+
+it("says why a parcel came back, for each reason of the API", () => {
+  expect(Object.keys(comeBackReason)).toEqual([...comeBackReasons]);
+  expect(stateName(order("cancelled", { cameBack: { at: "2026-01-01", reason: "refused", isSellable: true } }))).toBe("Came back");
+  expect(stateName(order("cancelled"))).toBe("Cancelled");
 });
 
 it("says today and yesterday, and the year only when it is another one", () => {

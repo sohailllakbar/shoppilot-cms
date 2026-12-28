@@ -188,6 +188,7 @@ const productBodyBaseSchema = z.object({
   photoStory: z.array(photoStorySchema).max(4, "Please use up to 4 photos with text").optional().default([]),
   beforeAfter: beforeAfterSchema.nullable().optional().default(null),
   personalText: personalTextSchema.nullable().optional().default(null),
+  lastsDays: z.number().int("Please use whole days").min(1, "It must last at least one day").max(365, "Please use up to 365 days").nullable().optional().default(null),
   stock: z.number().int().min(0).optional().default(0),
   sku: z
     .string({

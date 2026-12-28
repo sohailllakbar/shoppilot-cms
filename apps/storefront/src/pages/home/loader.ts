@@ -1,3 +1,4 @@
+import type { PayToAccount } from "@shoppilot/shared";
 import { fetchStorefrontApi, loadStorefrontApi } from "../../lib/storefront";
 import type { PublicHero } from "../../components/HeroSection";
 import type { Category, Collection, Product } from "../../lib/storefront";
@@ -27,6 +28,7 @@ export type Settings = {
   cashOnDeliveryEnabled: boolean;
   bankTransferEnabled?: boolean;
   bankTransferDetails?: string;
+  payTo?: PayToAccount[];
   copyrightText: string;
 };
 
