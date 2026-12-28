@@ -88,6 +88,7 @@ export type OrderEmailDetails = {
   paymentMethod: string;
   shippingAddress: string;
   deliveryNote?: string | null;
+  gift?: { isWrapped?: boolean | null; message?: string | null } | null;
   tracking?: { courier?: string | null; number?: string | null; url?: string | null } | null;
 };
 
@@ -97,6 +98,13 @@ const orderLine = (item: OrderEmailDetails["items"][number]) => ({
 });
 
 const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card" };
+
+/** For the shopper, or for the person who packs it. */
+const giftHtml = (gift: OrderEmailDetails["gift"], intro: { wrapped: string; plain: string }) =>
+  gift ? `<div style="border: 1px solid #cbd5e1; padding: 16px; margin: 16px 0;"><strong>${gift.isWrapped ? intro.wrapped : intro.plain}</strong>${gift.message ? `<br><br>On the card:<br><em>${escapeHtml(gift.message).replace(/\n/g, "<br>")}</em>` : ""}</div>` : "";
+const giftPlainText = (gift: OrderEmailDetails["gift"], intro: { wrapped: string; plain: string }) => (gift ? `${gift.isWrapped ? intro.wrapped : intro.plain}${gift.message ? `\nOn the card:\n${gift.message}` : ""}` : "");
+const giftForShopper = { wrapped: "It is a gift, and we wrap it.", plain: "It is a gift." };
+const giftForPacker = { wrapped: "This is a gift. Please wrap it, and leave the prices out of the parcel.", plain: "This is a gift. Please leave the prices out of the parcel." };
 
 const moneyIn = (currency: string) => (value: number) => `${currency} ${new Intl.NumberFormat("en-PK", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value)}`;
 
@@ -160,6 +168,7 @@ export const orderConfirmationEmail = ({
       <p><strong>Payment:</strong> ${escapeHtml(payment)}</p>
       ${transfer ? `<div style="background: #fffbeb; border: 1px solid #fcd34d; padding: 16px; margin: 16px 0;"><strong>${escapeHtml(transfer.intro)}</strong><br>${escapeHtml(bankDetails).replace(/\r?\n/g, "<br>")}<br><br>${escapeHtml(transfer.note)}</div>` : ""}
       <p><strong>Deliver to:</strong><br>${escapeHtml(order.shippingAddress).replace(/\r?\n/g, "<br>")}</p>
+      ${giftHtml(order.gift, giftForShopper)}
       ${order.deliveryNote ? `<p><strong>Note for the courier:</strong><br>${escapeHtml(order.deliveryNote).replace(/\r?\n/g, "<br>")}</p>` : ""}
       ${ordersButton(ordersLink)}
       ${help ? `<p>${escapeHtml(help)}</p>` : ""}
@@ -170,6 +179,7 @@ export const orderConfirmationEmail = ({
       `Payment: ${payment}`,
       transfer ? `${transfer.intro}\n${bankDetails}\n\n${transfer.note}` : "",
       `Deliver to:\n${order.shippingAddress}`,
+      giftPlainText(order.gift, giftForShopper),
       order.deliveryNote ? `Note for the courier:\n${order.deliveryNote}` : "",
       `${ordersLink.label}: ${ordersLink.url}`,
       help
@@ -252,6 +262,7 @@ export const newOrderAlertEmail = ({
       <p><strong>Payment:</strong> ${escapeHtml(payment)}</p>
       <p><strong>Customer:</strong><br>${escapeHtml(order.customerName)}<br><a href="tel:${escapeHtml(order.customerPhone.replace(/[^\d+]/g, ""))}">${escapeHtml(order.customerPhone)}</a><br>${escapeHtml(order.customerEmail)}</p>
       <p><strong>Deliver to:</strong><br>${escapeHtml(order.shippingAddress).replace(/\r?\n/g, "<br>")}</p>
+      ${giftHtml(order.gift, giftForPacker)}
       ${order.deliveryNote ? `<p><strong>Note for the courier:</strong><br>${escapeHtml(order.deliveryNote).replace(/\r?\n/g, "<br>")}</p>` : ""}
       <p>Reply to this email to write to the customer.</p>
     `, "ShopPilot CMS"),
@@ -262,6 +273,7 @@ export const newOrderAlertEmail = ({
       `Payment: ${payment}`,
       `Customer:\n${order.customerName}\n${order.customerPhone}\n${order.customerEmail}`,
       `Deliver to:\n${order.shippingAddress}`,
+      giftPlainText(order.gift, giftForPacker),
       order.deliveryNote ? `Note for the courier:\n${order.deliveryNote}` : "",
       "Reply to this email to write to the customer."
     ].filter(Boolean).join("\n\n")

@@ -12,6 +12,7 @@ import { formatMoney, getCustomerToken, paymentOptions, requestStorefrontApi, se
 import { trackMoment } from "../../lib/tracking";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { emptyDetails, finishDetails, keepTyped, readDetails } from "./details";
+import { Gift, giftOf, type GiftSettings } from "./Gift";
 import { DiscountCode, EditBagLink, SummaryTotals, type CheckoutItem, type CheckoutSummary } from "./OrderSummary";
 
 type CheckoutOrder = {
@@ -30,7 +31,7 @@ type CheckoutOrder = {
   paymentMethod: string;
 };
 
-type CheckoutSettings = {
+type CheckoutSettings = GiftSettings & {
   cashOnDeliveryEnabled?: boolean;
   bankTransferEnabled?: boolean;
   bankTransferDetails?: string;
@@ -94,6 +95,7 @@ export default function CheckoutPage() {
         method: "POST",
         body: JSON.stringify({
           couponCode: coupon || undefined,
+          gift: giftOf(form, settings),
           city: form.city.trim() || undefined,
           paymentMethod: paymentMethod || undefined
         })
@@ -193,8 +195,8 @@ export default function CheckoutPage() {
 
   const feeDependsOnCity = summary.delivery.cities.length > 0;
   // Only the choices that change the total are sent again, and only when they really changed.
-  const priceKey = `${feeDependsOnCity || summary.tax.byCity ? city : ""}|${summary.tax.byPayment ? paymentMethod : ""}`;
-  const pricedKey = useRef("|");
+  const priceKey = `${feeDependsOnCity || summary.tax.byCity ? city : ""}|${summary.tax.byPayment ? paymentMethod : ""}|${giftOf(form, settings)?.wrap ? "wrap" : ""}`;
+  const pricedKey = useRef("||");
   useEffect(() => {
     if (!token || priceKey === pricedKey.current) return;
     const timer = window.setTimeout(() => {
@@ -224,6 +226,7 @@ export default function CheckoutPage() {
           city,
           paymentMethod,
           couponCode: coupon || undefined,
+          gift: giftOf(form, settings),
           // The server refuses the order if this is no longer the total, so nobody pays a price they did not see.
           expectedTotal: summary.totalAmount
         })
@@ -363,6 +366,8 @@ export default function CheckoutPage() {
             </div>
           </section>
 
+          <Gift value={form} onChange={(change) => setForm((current) => ({ ...current, ...change }))} settings={settings} />
+
           <fieldset>
             <legend className="heading text-xl">Payment</legend>
             <div className="mt-3 divide-y divide-slate-300 overflow-hidden rounded-control border border-slate-300">
@@ -387,6 +392,7 @@ export default function CheckoutPage() {
                 </p>
               ) : null}
             </div>
+            {giftOf(form, settings) && paymentMethod === "cash_on_delivery" ? <p role="status" className="mt-3 text-sm leading-6 text-slate-600">The courier asks for the money at the door, so whoever opens it pays.{methods.length > 1 ? " Does the gift go straight to somebody else? Then choose another way to pay." : ""}</p> : null}
             {!delivery.cashOnDelivery && methods.length ? <p className="mt-3 text-sm leading-6 text-slate-600">Cash on delivery is not available in {city}.</p> : null}
           </fieldset>
 

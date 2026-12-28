@@ -78,6 +78,7 @@ export function OrderRow({ order, may, isChosen, onChoose, onSaved, onSeen }: Or
           <Link href={`/orders/${order._id}`} className="flex min-h-11 items-center font-semibold leading-6 text-strong underline-offset-4 hover:underline"><span className="min-w-0 break-words">{order.customerName || order.customerEmail || "Customer"}</span></Link>
           <p className="text-sm leading-6 text-zinc-400"><span className="whitespace-nowrap">{number}</span> · <span className="whitespace-nowrap">{when(order.createdAt)}</span></p>
           <p className="line-clamp-2 break-words text-sm leading-6 text-zinc-300">{order.items.map(itemLine).join(", ")}</p>
+          {order.gift ? <p className="text-sm leading-6 text-violet-300">Gift{order.gift.isWrapped ? ", to wrap" : ""}{order.gift.message ? ", with a card" : ""}</p> : null}
           {order.deliveryNote ? <p className="line-clamp-1 text-sm leading-6 text-amber-200">Note: {order.deliveryNote}</p> : null}
         </div>
       </div>

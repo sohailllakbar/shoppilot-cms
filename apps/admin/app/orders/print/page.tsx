@@ -117,6 +117,17 @@ function PackingSlips() {
                 </tbody>
               </table>
               <p className="mt-2 font-semibold">{pieces} {pieces === 1 ? "piece" : "pieces"} in this parcel</p>
+              {order.gift ? (
+                <div className="mt-4">
+                  <p className="border-4 border-black p-3 text-base font-bold">GIFT: {order.gift.isWrapped ? "wrap it, and " : ""}put no prices in the parcel.</p>
+                  {order.gift.message ? (
+                    <>
+                      <p className="mt-4 text-xs">The card. Cut it out, or copy the words by hand.</p>
+                      <p className="mx-auto mt-1 flex min-h-48 max-w-md items-center justify-center whitespace-pre-line break-words border border-dashed border-zinc-500 p-8 text-center font-serif text-xl leading-8">{order.gift.message}</p>
+                    </>
+                  ) : null}
+                </div>
+              ) : null}
             </article>
           );
         })}

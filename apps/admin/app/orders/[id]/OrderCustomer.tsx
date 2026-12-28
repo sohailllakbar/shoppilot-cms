@@ -1,4 +1,5 @@
 import { whatsappLink } from "@shoppilot/shared";
+import { Gift } from "lucide-react";
 import Link from "next/link";
 import { customerAddress, ordersText } from "../../customers/customerText";
 import type { CustomerResponse } from "../../customers/types";
@@ -41,6 +42,13 @@ export function OrderCustomer({ order }: { order: Order }) {
           <p className="text-zinc-400">Deliver to</p>
           <p className="whitespace-pre-line break-words text-base text-zinc-100">{order.shippingAddress}</p>
         </div>
+        {order.gift ? (
+          <div className="rounded-2xl border border-violet-500/40 bg-violet-500/10 p-3 text-violet-100">
+            <p className="flex items-center gap-2 font-semibold"><Gift aria-hidden="true" className="h-4 w-4 shrink-0" />{order.gift.isWrapped ? "This is a gift. Wrap it, please." : "This is a gift."}</p>
+            {order.gift.message ? <p className="mt-2 whitespace-pre-line break-words"><span className="block opacity-80">Write on the card:</span>{order.gift.message}</p> : null}
+            <p className="mt-2 opacity-80">Leave the invoice out: the shopper was told that no prices are in the parcel.</p>
+          </div>
+        ) : null}
         {order.deliveryNote ? <p className="whitespace-pre-line break-words rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-100">Note for the courier: {order.deliveryNote}</p> : null}
         {whatsapp ? (
           <div className="space-y-2 border-t border-zinc-800 pt-4">

@@ -1852,6 +1852,61 @@
           "response": []
         },
         {
+          "name": "Checkout Summary Of A Gift",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Wrapping is one line of the total, when the shop offers it', function () { const { gift, tax } = pm.response.json().data; if (gift && gift.price) { pm.expect(tax.lines.find((line) => line.label === 'Gift wrapping').amount).to.eql(gift.price); } });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"city\": \"Karachi\",\n  \"gift\": {\n    \"wrap\": true,\n    \"message\": \"Dear Ammi,\\nhappy birthday!\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/checkout/summary",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "checkout",
+                "summary"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
           "name": "Complete Checkout",
           "event": [
             {

@@ -6,6 +6,7 @@ import { ProductModel, type Product } from "../models/product.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { normalizeCity, quoteDelivery } from "../utils/delivery.js";
+import { readGift } from "../utils/gift.js";
 import { logger } from "../utils/logger.js";
 import { roundMoney } from "../utils/money.js";
 import { availablePaymentMethods } from "../utils/payment-methods.js";
@@ -212,7 +213,8 @@ const calculateCheckoutTotals = async (
   const rules = await readDeliveryRules();
   const delivery = quoteDelivery({ ...rules, city: input.city, subtotal });
   const deliveryFee = delivery.fee;
-  const tax = await quoteTax({
+  const gift = readGift(rules.settings, input.gift);
+  const charged = await quoteTax({
     isEnabled: rules.settings?.taxEnabled === true,
     subtotal,
     discountAmount: discount,
@@ -221,6 +223,8 @@ const calculateCheckoutTotals = async (
     paymentMethod: input.paymentMethod,
     items: items.map((item) => ({ productId: String(item.product), categoryId: item.category, price: item.price, quantity: item.quantity }))
   });
+  // Wrapping is one more line under the products, so every page, email and invoice already shows it.
+  const tax = gift?.price ? { ...charged, lines: [...charged.lines, { label: "Gift wrapping", amount: gift.price, included: false }], added: roundMoney(charged.added + gift.price) } : charged;
   const totalAmount = calculateOrderTotal(subtotal, deliveryFee, discount, tax.added);
 
   return {
@@ -230,6 +234,7 @@ const calculateCheckoutTotals = async (
     deliveryFee,
     discount,
     discountLines,
+    gift,
     subtotal,
     tax,
     /** Delivery or tax depends on the city, and it is not known yet. */
@@ -252,6 +257,7 @@ export const calculateCheckoutSummary = async (userId: string, input: CheckoutSu
     couponCode: totals.couponResult?.code ?? input.couponCode ?? null,
     totalAmount: totals.totalAmount,
     cityNeeded: totals.cityNeeded,
+    gift: totals.gift,
     tax: totals.tax,
     delivery: { ...totals.delivery, cities: totals.deliveryCities }
   };
@@ -261,6 +267,7 @@ export const calculateCheckoutSummary = async (userId: string, input: CheckoutSu
 const assertDeliveryAllowed = (totals: Awaited<ReturnType<typeof calculateCheckoutTotals>>, input: CheckoutInput) => {
   const { delivery } = totals;
   if (totals.cityNeeded) throw new ApiError(400, "Please enter your city, so we can work out the total");
+  if (input.gift && !totals.gift) throw new ApiError(409, "This store does not send gifts at the moment. Please check your order, then place it again.");
   if (delivery.problem) throw new ApiError(400, delivery.problem);
   if (input.paymentMethod === "cash_on_delivery" && !delivery.cashOnDelivery) {
     throw new ApiError(400, `Cash on delivery is not available in ${input.city}. Please choose another way to pay.`);
@@ -296,6 +303,7 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
             // The city that set the fee is always the one on the parcel.
             shippingAddress: input.city ? `${input.shippingAddress}, ${input.city}` : input.shippingAddress,
             deliveryNote: input.deliveryNote ?? "",
+            gift: totals.gift,
             items: items.map(({ stockBeforeOrder: _stockBeforeOrder, category: _category, ...item }) => item),
             subtotal: totals.subtotal,
             deliveryFee: totals.deliveryFee,

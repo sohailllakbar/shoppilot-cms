@@ -151,6 +151,12 @@ const settingsSchema = new Schema(
     taxEnabled: { type: Boolean, default: false },
     /** Lets customers order without an account. */
     guestCheckoutEnabled: { type: Boolean, default: true },
+    /** Shoppers can say that an order is a gift, and write a card. */
+    giftsEnabled: { type: Boolean, default: false },
+    giftWrapEnabled: { type: Boolean, default: true },
+    giftWrapPrice: { type: Number, default: 0, min: 0 },
+    /** What the wrapping looks like, in the owner's words. */
+    giftWrapText: { type: String, default: "", trim: true },
     // Days after delivery in which shoppers may ask for a return. 0: they cannot ask online.
     returnDays: { type: Number, default: 0, min: 0, max: 90 },
     taxRate: { type: Number, default: 0, min: 0, max: 100 },

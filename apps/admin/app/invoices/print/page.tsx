@@ -7,7 +7,7 @@ import { AuthGuard } from "../../components/AuthGuard";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
 import { methodText } from "../../payments/paymentText";
-import { isGone } from "../invoiceText";
+import { chargesOf, isGone } from "../invoiceText";
 import type { Invoice, InvoiceDetailResponse } from "../types";
 
 const formatDate = (value: string | null) => {
@@ -34,7 +34,6 @@ function PrintInvoice() {
       .catch((cause) => setError(getApiErrorMessage(cause, "We could not load this invoice. Please try again.")));
   }, []);
 
-  const taxLines = (invoice?.taxBreakdown ?? []) as Array<{ label: string; amount: number; included?: boolean }>;
   const money = (amount: number) => formatMoney(amount, invoice?.currency);
   const address = invoice?.shippingAddress ?? invoice?.billingAddress;
   const place = address ? [address.addressLine1, address.addressLine2, [address.city, address.postalCode].filter(Boolean).join(" "), address.province, address.country].filter(Boolean) : [];
@@ -104,8 +103,7 @@ function PrintInvoice() {
               <Row label="Subtotal" value={money(invoice.subtotal)} />
               {discountLinesOf({ discount: invoice.discountAmount, discountLines: invoice.discountLines }).map((line) => <Row key={line.label} label={line.label} value={`-${money(line.amount)}`} />)}
               <Row label="Delivery" value={invoice.shippingFee > 0 ? money(invoice.shippingFee) : "Free"} />
-              {taxLines.map((line, index) => <Row key={index} label={line.included ? `Includes ${line.label}` : line.label} value={money(line.amount)} />)}
-              {!taxLines.length && invoice.taxAmount > 0 ? <Row label="Tax" value={money(invoice.taxAmount)} /> : null}
+              {chargesOf(invoice).map((line, index) => <Row key={index} label={line.label} value={money(line.amount)} />)}
               {invoice.serviceFee > 0 ? <Row label="Service fee" value={money(invoice.serviceFee)} /> : null}
               <Row label="Total" value={money(invoice.grandTotal)} strong />
               {invoice.amountPaid > 0 && invoice.amountPaid !== invoice.grandTotal ? <Row label="Paid" value={money(invoice.amountPaid)} /> : null}

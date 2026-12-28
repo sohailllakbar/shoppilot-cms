@@ -42,6 +42,8 @@ export type Order = {
   tracking?: Tracking;
   /** When it took each step. Older orders have none. */
   statusHistory?: Array<{ status: OrderStatus; at: string }>;
+  /** Wrap it, and what to write on the card. */
+  gift?: { isWrapped: boolean; message: string; price: number } | null;
   taxLines?: Array<{ label: string; amount: number; included: boolean }>;
   totalAmount: number;
   paymentMethod: PaymentMethod;

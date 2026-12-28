@@ -143,6 +143,11 @@ const orderSchema = new Schema(
       trim: true,
       maxlength: 300
     },
+    /** Wrap it, and what to write on the card. Null when it is no gift. */
+    gift: {
+      type: new Schema({ isWrapped: { type: Boolean, default: false }, message: { type: String, default: "" }, price: { type: Number, default: 0, min: 0 } }, { _id: false }),
+      default: null
+    },
     items: {
       type: [orderItemSchema],
       required: true,

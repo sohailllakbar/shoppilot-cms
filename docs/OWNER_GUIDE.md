@@ -37,6 +37,7 @@ A new shop starts with **sample products**, so you see how a finished shop looks
 | Free delivery | **Settings → Store settings**, **Free delivery from** | Say the same amount here and on your announcement bar. |
 | Your ads on Facebook, Instagram, TikTok or Google | **Settings → Store settings**, **Ads and visitor numbers** | Paste the id each company gives you. Leave it empty if you do not advertise. The same place has the address of your product list, for a shop on Instagram or for Google. |
 | How many days for a return | **Settings → Store settings**, **Days to return an item** | 0 means: no returns. |
+| Gifts | **Settings → Store settings**, **Gifts** | Off at first. Switched on, a shopper can say at the checkout that it is a gift, write the words for a card, and choose wrapping if you offer it. |
 | Your policies | **Your website → About, policies and more** | Delivery, returns, privacy. |
 | Products | **Products → Products** | See **Add a product** below. |
 
@@ -123,6 +124,7 @@ You get an email (if emails are set up), and the order is on top under **Orders 
 - **Find an order** by a name, a phone number, an email or the order number.
 - Click on the customer's name to see everything about the order. **Something else happened** is there for a cancelled order, or when you pressed a button by mistake.
 - **Cancelled** puts the products back in stock by itself.
+- **A gift** has a violet line in the list. The order and the packing slip say whether to wrap it, and what to write on the card. You can cut the card out of the slip. Leave the invoice out of the parcel: the shopper was told that no prices are in it.
 - "Delivered" and "paid" are two things. With cash on delivery the courier often pays you days later. The line under **Orders** says how much you can still collect.
 
 ## A customer sends something back
