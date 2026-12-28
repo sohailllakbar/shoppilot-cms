@@ -11,6 +11,8 @@ type StockLineProps = {
   line: { variantId: string; label: string; stock: number };
   lowFrom: number;
   mayChange: boolean;
+  /** In a list with its own column for this: on a computer the word above the number is enough. */
+  isColumn?: boolean;
   /** Tells the page the new number, and how many customers wait for this. */
   onSaved: (stock: number, waiting: number) => void;
   onProblem: () => void;
@@ -19,7 +21,7 @@ type StockLineProps = {
 const stepClass = "grid h-11 w-11 shrink-0 place-items-center text-zinc-300 transition hover:bg-zinc-800 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-400 disabled:text-zinc-600 disabled:hover:bg-transparent";
 
 /** One size, one number. It saves by itself a moment after the last change. */
-export function StockLine({ productId, productName, line, lowFrom, mayChange, onSaved, onProblem }: StockLineProps) {
+export function StockLine({ productId, productName, line, lowFrom, mayChange, isColumn = false, onSaved, onProblem }: StockLineProps) {
   const toast = useAdminToast();
   const [text, setText] = useState(String(line.stock));
   const [state, setState] = useState<"" | "saving" | "saved">("");
@@ -91,9 +93,9 @@ export function StockLine({ productId, productName, line, lowFrom, mayChange, on
   const tone = count === 0 ? "border-red-500/60" : count <= lowFrom ? "border-amber-500/60" : "border-zinc-700";
 
   return (
-    <div className="flex min-h-11 items-center justify-between gap-3">
+    <div className={`flex min-h-11 items-center justify-between gap-3 ${isColumn ? "lg:flex-col-reverse lg:items-start lg:gap-1" : ""}`}>
       <span className="min-w-0">
-        <span className="block break-words text-sm font-semibold leading-5 text-zinc-200">{line.label || "Pieces"}</span>
+        <span className={`block break-words ${isColumn ? "lg:sr-only" : ""} text-sm font-semibold leading-5 text-zinc-200`}>{line.label || "Pieces"}</span>
         <span role="status" className={`block text-xs leading-5 ${count === 0 ? "text-red-300" : count <= lowFrom ? "text-amber-300" : "text-zinc-500"}`}>
           {state === "saving" ? "Saving…" : state === "saved" ? <span className="inline-flex items-center gap-1 text-emerald-400"><Check aria-hidden="true" className="h-3.5 w-3.5" /> Saved</span> : count === 0 ? "Sold out" : count <= lowFrom ? "Running low" : ""}
         </span>

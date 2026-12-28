@@ -320,6 +320,19 @@ export const changesPayload = (form: ProductForm, product: Product): Partial<Ret
   return payload;
 };
 
+/** The price after it goes so many percent up or down. The same as `movedPrice` in the API, which saves it. */
+export const movedPrice = (price: number, percent: number) => {
+  const cents = Math.round((Math.round(price * 100) * (100 + percent)) / 100);
+  return Number.isInteger(price) && price >= 100 ? Math.round(cents / 100) : cents / 100;
+};
+
+export const deleteSeveralQuestion = (names: string[]): Question => ({
+  title: names.length === 1 ? `Delete "${names[0]}"?` : `Delete ${names.length} products?`,
+  text: `${names.length > 1 ? `${names.slice(0, 5).join(", ")}${names.length > 5 ? ` and ${names.length - 5} more` : ""}.\n\n` : ""}They are gone from your store, and you cannot undo this. Old orders keep them. To take them out of the store for some time, choose "Hide" instead.`,
+  yes: "Delete",
+  danger: true
+});
+
 export const deleteProductQuestion = (name: string): Question => ({
   title: `Delete "${name}"?`,
   text: "It is gone from your store, and you cannot undo this. Old orders keep it. To hide it for some time, turn off \"Show this product in the store\" instead.",

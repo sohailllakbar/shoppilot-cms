@@ -11,7 +11,8 @@ const links = [...readFileSync(join(app, "components/adminMenu.ts"), "utf8").mat
 it.each(links.filter(([, href]) => href !== "/dashboard"))('the page behind "%s" has the same name', (label, href) => {
   const folder = join(app, href);
   const code = readdirSync(folder).filter((file) => file.endsWith(".tsx")).map((file) => readFileSync(join(folder, file), "utf8")).join("\n");
-  expect(code).toMatch(new RegExp(`<h1[^>]*>\\s*${label.replace(/[().]/g, "\\$&")}\\s*</h1>`));
+  const name = label.replace(/[().]/g, "\\$&");
+  expect(code).toMatch(new RegExp(`<h1[^>]*>\\s*${name}\\s*</h1>|<PageHead title="${name}"`));
 });
 
 it("finds the whole menu", () => expect(links.length).toBeGreaterThan(25));

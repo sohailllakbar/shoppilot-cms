@@ -70,6 +70,32 @@ export const salePriceChanges = (product: PricedProduct, sale: RunningSale | nul
   return Object.keys(changes).length ? changes : null;
 };
 
+/** The price after it goes so many percent up or down. Large round prices stay round. */
+export const movedPrice = (price: number, percent: number) => {
+  const cents = Math.round((Math.round(price * 100) * (100 + percent)) / 100);
+  return Number.isInteger(price) && price >= 100 ? Math.round(cents / 100) : cents / 100;
+};
+
+/** What has to be saved so that all prices of this product go up or down. The prices of a running sale follow. */
+export const movedPriceChanges = (product: PricedProduct, percent: number): Record<string, unknown> => {
+  const move = (price: Price) => (price === null || price === undefined ? null : movedPrice(price, percent));
+  const variants = (product.variants ?? []).map((variant) => ({ ...variant, price: move(variant.price), discountPrice: product.sale ? variant.discountPrice : move(variant.discountPrice) }));
+  const sale = product.sale && { ...product.sale, discountPrice: move(product.sale.discountPrice), variants: (product.sale.variants ?? []).map((variant) => ({ ...variant, discountPrice: move(variant.discountPrice) })) };
+  const moved: PricedProduct = { ...product, price: movedPrice(product.price, percent), discountPrice: sale ? product.discountPrice : move(product.discountPrice), variants, sale };
+
+  const changes: Record<string, unknown> = { price: moved.price };
+  variants.forEach(({ price }, index) => {
+    if (price !== null) changes[`variants.${index}.price`] = price;
+  });
+  if (sale) return { ...changes, sale, ...salePriceChanges(moved, { id: String(sale.id), name: sale.name, percent: sale.percent, endDate: product.saleEndsAt ?? null }) };
+
+  changes.discountPrice = moved.discountPrice;
+  variants.forEach(({ discountPrice }, index) => {
+    if (discountPrice !== null && discountPrice !== undefined) changes[`variants.${index}.discountPrice`] = discountPrice;
+  });
+  return changes;
+};
+
 /** What a shopper pays now for a product, or for one size of it. */
 export const currentPrice = (product: Pick<PricedProduct, "price" | "discountPrice">, variant?: { price?: Price; discountPrice?: Price } | null): number =>
   variant?.price !== null && variant?.price !== undefined ? variant.discountPrice ?? variant.price : product.discountPrice ?? product.price;

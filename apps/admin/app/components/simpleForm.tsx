@@ -34,12 +34,13 @@ export function Area({ label, hint, value, onChange, placeholder }: { label: str
   );
 }
 
-export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
+/** `name` says more than the label, for people who listen to the page: which of the many switches this is. */
+export function Toggle({ label, name, checked, onChange }: { label: string; name?: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
     <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm font-semibold text-zinc-200">
       <span>{label}</span>
       <span className="relative">
-        <input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} className="peer sr-only" />
+        <input type="checkbox" role="switch" aria-label={name} checked={checked} onChange={(event) => onChange(event.target.checked)} className="peer sr-only" />
         <span className={`block h-7 w-12 rounded-full p-0.5 transition peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-400 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-zinc-950 ${checked ? "bg-emerald-500" : "bg-zinc-700"}`}>
           <span className={`block h-6 w-6 rounded-full bg-white transition ${checked ? "translate-x-5" : ""}`} />
         </span>

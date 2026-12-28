@@ -215,9 +215,42 @@ const createProductBodySchema = productBodySchema.refine(
   }
 );
 
-const updateProductBodySchema = productBodyBaseSchema.partial().superRefine(validateProductVariants).refine((body) => Object.keys(body).length > 0, {
-  message: "At least one product field is required"
+const updateProductBodySchema = productBodyBaseSchema
+  .partial()
+  .superRefine(validateProductVariants)
+  .refine((body) => Object.keys(body).length > 0, {
+    message: "At least one product field is required"
+  })
+  .refine((body) => body.price === undefined || typeof body.discountPrice !== "number" || body.discountPrice <= body.price, {
+    message: "The sale price must be lower than the normal price",
+    path: ["discountPrice"]
+  });
+
+const severalIdsSchema = z.array(objectIdSchema).min(1, "Please choose at least one product").max(200, "Please choose up to 200 products at once");
+
+/** One change for many products. */
+export const changeSeveralProductsSchema = z.object({
+  body: z.object({
+    ids: severalIdsSchema,
+    change: z
+      .object({
+        isActive: z.boolean().optional(),
+        isFeatured: z.boolean().optional(),
+        category: objectIdSchema.optional(),
+        pricePercent: z
+          .number({ invalid_type_error: "Please write a number" })
+          .int("Please write a whole number of percent")
+          .min(-90, "Prices can go down by 90% at most")
+          .max(300, "Prices can go up by 300% at most")
+          .refine((percent) => percent !== 0, "Please write how many percent")
+          .optional()
+      })
+      .strict()
+      .refine((change) => Object.keys(change).length === 1, "Please change one thing at a time")
+  })
 });
+
+export const deleteSeveralProductsSchema = z.object({ body: z.object({ ids: severalIdsSchema }) });
 
 export const createProductSchema = z.object({
   body: createProductBodySchema
@@ -283,4 +316,5 @@ export const listProductsSchema = z.object({
 export type CreateProductInput = z.infer<typeof createProductSchema>["body"];
 export type ProductFiltersQuery = z.infer<typeof productFiltersSchema>["query"];
 export type ListProductsQuery = z.infer<typeof listProductsSchema>["query"];
+export type ChangeSeveralInput = z.infer<typeof changeSeveralProductsSchema>["body"];
 export type UpdateProductInput = z.infer<typeof updateProductSchema>["body"];

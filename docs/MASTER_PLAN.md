@@ -132,7 +132,7 @@ Seen on 27 December with a test shop of 22 products and 43 orders.
 | --- | --- | --- |
 | [x] | **40. Dashboard: today's work first.** The setup list pushes new orders off the screen, and one of its sentences is broken. | New orders are the first thing an owner sees, on a phone too. |
 | [x] | **41. Stock.** The page says 0 with 22 products, and asks for a "record" for each one by hand. | Every product and size is there by itself. The number is changed in the list. |
-| [ ] | **42. Products.** No photos in the list, one change at a time. | Photos in the list; price, stock and "show in store" change right there; several at once. |
+| [x] | **42. Products.** No photos in the list, one change at a time. | Photos in the list; price, stock and "show in store" change right there; several at once. |
 | [ ] | **43. Orders.** Twelve number boxes come before the first order. | The orders come first, and the next step for each is one tap. |
 | [ ] | **44. Customers.** It says 0, although 11 people bought. Guests are missing. | Everybody who bought is there, with what they bought and a WhatsApp button. |
 | [ ] | **45. Collections, messages, newsletter, notifications.** Technical words and up to ten filters. | One main job for each page. An owner without technical skills needs no help. |

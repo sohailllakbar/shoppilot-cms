@@ -1,7 +1,9 @@
 import { Router } from "express";
 import {
+  changeSeveralProductsController,
   createProductController,
   deleteProductController,
+  deleteSeveralProductsController,
   getProductBySlugController,
   getProductController,
   getProductFiltersController,
@@ -15,7 +17,9 @@ import { requirePermission } from "../middleware/permission.middleware.js";
 import { authorizeRoles } from "../middleware/role.middleware.js";
 import { validate } from "../middleware/validate.middleware.js";
 import {
+  changeSeveralProductsSchema,
   createProductSchema,
+  deleteSeveralProductsSchema,
   getProductByIdSchema,
   getProductBySlugSchema,
   productFiltersSchema,
@@ -58,6 +62,9 @@ productRouter.post(
   validate(generateProductCopySchema),
   generateProductCopyController
 );
+// Before "/:id", which would read "several" as an id.
+productRouter.patch("/several", authenticate, authorizeRoles("super_admin", "store_admin"), requirePermission("products", "manage"), validate(changeSeveralProductsSchema), changeSeveralProductsController);
+productRouter.delete("/several", authenticate, authorizeRoles("super_admin", "store_admin"), requirePermission("products", "manage"), validate(deleteSeveralProductsSchema), deleteSeveralProductsController);
 productRouter.patch(
   "/:id",
   authenticate,

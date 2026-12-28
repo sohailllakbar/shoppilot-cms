@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { changesPayload, emptyProductForm, findProblem, formFromProduct, newOption, productPayload, syncVariants, withChoices, type ProductForm } from "../../../admin/app/products/productData";
+import { changesPayload, emptyProductForm, findProblem, formFromProduct, movedPrice, newOption, productPayload, syncVariants, withChoices, type ProductForm } from "../../../admin/app/products/productData";
 import type { Product } from "../../../admin/app/products/types";
 import { createProductSchema, updateProductSchema } from "../validators/product.validation.js";
 import { personalTextChoice, personalTextId as sharedTextId } from "../../../../packages/shared/src/productPage/extras";
 import { needsOptionChoice } from "../../../../packages/shared/src/productOptions";
 import { personalTextId } from "./personal-text.js";
+import { movedPrice as savedPrice } from "./salePrices.js";
 
 const category = "a".repeat(24);
 const size = withChoices(newOption("size"), ["S", "M"]);
@@ -137,4 +138,8 @@ describe("the optional parts of a product page", () => {
     expect(needsOptionChoice(ring)).toBe(true);
     expect(needsOptionChoice({ ...ring, personalText: { label: "Engraving", isRequired: false } })).toBe(false);
   });
+});
+
+it("shows the same new price that the API saves", () => {
+  for (const price of [0, 0.5, 9.99, 45, 99, 100, 1999, 2500.5, 32900]) for (const percent of [-90, -33, -5, 1, 7, 10, 300]) expect(movedPrice(price, percent)).toBe(savedPrice(price, percent));
 });

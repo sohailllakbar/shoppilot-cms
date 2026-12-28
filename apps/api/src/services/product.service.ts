@@ -7,6 +7,7 @@ import { buildCatalogFilters, choiceFilters, factFilters, onSaleFilter } from ".
 import { escapeRegex, rankProducts, searchPatterns } from "../utils/search.js";
 import { getLiveCollectionFilter } from "./collection.service.js";
 import { assertProductLimitNotReached } from "./plan-limit.service.js";
+import { findProductsInOrder } from "./productOrder.service.js";
 import { applySales, takeOffSale } from "./sale.service.js";
 import type {
   CreateProductInput,
@@ -137,10 +138,7 @@ const buildProductFilter = (query: ListProductsQuery, search: ProductSearch | nu
 
 const buildProductSort = (query: ListProductsQuery): Record<string, SortOrder> => {
   if (query.sort === "newest") return { createdAt: -1 };
-  if (query.sort === "price-asc") return { discountPrice: 1, price: 1, createdAt: -1 };
-  if (query.sort === "price-desc") return { discountPrice: -1, price: -1, createdAt: -1 };
   if (query.sort === "name-asc") return { name: 1 };
-  if (query.sort === "featured") return { isFeatured: -1, createdAt: -1 };
   return { isFeatured: -1, createdAt: -1 };
 };
 
@@ -258,15 +256,9 @@ export const listProducts = async (query: ListProductsQuery, options: ReadOption
 
   const filter = buildProductFilter(query, search);
   const skip = (query.page - 1) * query.limit;
-  const sort = buildProductSort(query);
 
   const [items, total] = await Promise.all([
-    ProductModel.find(filter)
-      .select(teamFields(options))
-      .populate("category", "name slug")
-      .sort(sort)
-      .skip(skip)
-      .limit(query.limit),
+    findProductsInOrder({ filter, sort: query.sort, otherwise: buildProductSort(query), skip, limit: query.limit, fields: teamFields(options) }),
     ProductModel.countDocuments(filter)
   ]);
 

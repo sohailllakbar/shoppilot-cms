@@ -223,6 +223,8 @@ GET    /api/products/:id                                          viewer staff m
 POST   /api/products/ai/copy                                      manager owner
 GET    /api/products/filters                                      everybody
 DELETE /api/products/samples                                      manager owner
+DELETE /api/products/several                                      manager owner
+PATCH  /api/products/several                                      manager owner
 GET    /api/products/slug/:slug                                   everybody
 POST   /api/returns                                               manager owner
 GET    /api/returns                                               viewer staff manager owner

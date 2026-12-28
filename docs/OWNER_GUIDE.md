@@ -79,6 +79,16 @@ Not what you wanted? Press **Go back to …** at the top. Your products, photos 
 
 **A product is finished?** Do not delete it. Switch off **Show this product in the store**. Old orders keep working.
 
+## Change prices, or many products at once
+
+Open **Products → Products**.
+
+- Tap a price, write the new one and press **Save**.
+- The switch takes a product out of the store, and brings it back.
+- Tick several products. A bar appears at the bottom: hide them, change their prices by a percentage, move them to another category, or delete them.
+
+A lower price for some days only? Do not change the prices. Make a sale under **Products → Sales**: the old prices come back by themselves.
+
 ## How many do you have?
 
 Open **Products → Stock**. Every product is there, with every size and colour.
