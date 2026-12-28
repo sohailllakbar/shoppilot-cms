@@ -16,19 +16,22 @@ type StoreWindowProps = {
   address?: (path: string) => string;
   title?: string;
   hint?: string;
+  /** Other pages than the usual three. */
+  pages?: Array<[path: string, label: string]>;
 };
 
 /** The real store in a window. It puts on what is chosen here, for this window only. */
-export function StoreWindow({ dress, productSlug, address = storefrontUrl, title = "Your store in this look", hint = "You can scroll and tap in it. Your customers see a new look only after you save." }: StoreWindowProps) {
+export function StoreWindow({ dress, productSlug, address = storefrontUrl, title = "Your store in this look", hint = "You can scroll and tap in it. Your customers see a new look only after you save.", pages: ownPages }: StoreWindowProps) {
   const [device, setDevice] = useState<Device>("mobile");
   const [path, setPath] = useState("/");
+  const source = address(path);
   const [state, setState] = useState<"waiting" | "ready" | "silent">("waiting");
   const [room, setRoom] = useState(0);
   const slot = useRef<HTMLDivElement>(null);
   const store = useRef<HTMLIFrameElement>(null);
   const wanted = useRef(dress);
   wanted.current = dress;
-  const pages = [["/", "Home"], ["/products", "List"], ...(productSlug ? [[`/products/${productSlug}`, "Product"]] : [])] as Array<[string, string]>;
+  const pages = ownPages ?? [["/", "Home"], ["/products", "List"], ...(productSlug ? [[`/products/${productSlug}`, "Product"]] : [])] as Array<[string, string]>;
 
   const tell = () => store.current?.contentWindow?.postMessage({ type: "shoppilot-try-look", dress: wanted.current }, "*");
 
@@ -48,7 +51,7 @@ export function StoreWindow({ dress, productSlug, address = storefrontUrl, title
     setState("waiting");
     const timer = window.setTimeout(() => setState((now) => (now === "waiting" ? "silent" : now)), 15_000);
     return () => window.clearTimeout(timer);
-  }, [path]);
+  }, [source]);
 
   useEffect(() => {
     if (!slot.current) return;
@@ -66,9 +69,11 @@ export function StoreWindow({ dress, productSlug, address = storefrontUrl, title
       className="xl:sticky xl:top-6"
       action={
         <div className="flex flex-wrap gap-2">
-          <div role="group" aria-label="Page" className="flex rounded-xl border border-zinc-700 p-1">
-            {pages.map(([value, label]) => <button key={value} type="button" aria-pressed={path === value} onClick={() => setPath(value)} className={choiceClass(path === value)}>{label}</button>)}
-          </div>
+          {pages.length > 1 ? (
+            <div role="group" aria-label="Page" className="flex rounded-xl border border-zinc-700 p-1">
+              {pages.map(([value, label]) => <button key={value} type="button" aria-pressed={path === value} onClick={() => setPath(value)} className={choiceClass(path === value)}>{label}</button>)}
+            </div>
+          ) : null}
           <div role="group" aria-label="Show it on" className="flex rounded-xl border border-zinc-700 p-1">
             {([["mobile", "Phone"], ["desktop", "Computer"]] as const).map(([value, label]) => <button key={value} type="button" aria-pressed={device === value} onClick={() => setDevice(value)} className={choiceClass(device === value)}>{label}</button>)}
           </div>
@@ -80,8 +85,8 @@ export function StoreWindow({ dress, productSlug, address = storefrontUrl, title
           <div className="relative mx-auto overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900" style={{ width: width * scale, height: Math.min(height, 780 / scale) * scale }}>
             <iframe
               ref={store}
-              key={path}
-              src={address(path)}
+              key={source}
+              src={source}
               title="Your store"
               className="block border-0"
               style={{ width, height: Math.min(height, 780 / scale), transform: `scale(${scale})`, transformOrigin: "top left", opacity: state === "ready" ? 1 : 0, transition: "opacity .2s" }}

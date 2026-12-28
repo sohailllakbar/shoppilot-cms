@@ -8,7 +8,7 @@ import {
   listProducts,
   updateProduct
 } from "../services/product.service.js";
-import { removeSampleProducts } from "../services/sampleProducts.service.js";
+import { takeSamplesAway } from "../services/design.service.js";
 import { changeSeveralProducts, deleteSeveralProducts } from "../services/severalProducts.service.js";
 import { isStaff } from "../middleware/public-read.middleware.js";
 import { ApiError } from "../utils/api-error.js";
@@ -121,7 +121,7 @@ export const deleteSeveralProductsController: RequestHandler = async (req, res, 
 
 export const removeSampleProductsController: RequestHandler = async (_req, res, next) => {
   try {
-    sendSuccess(res, 200, "The sample products are gone", await removeSampleProducts());
+    sendSuccess(res, 200, "The sample products are gone", await takeSamplesAway());
   } catch (error) {
     next(error);
   }

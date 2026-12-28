@@ -705,7 +705,19 @@ Read only.
 | GET | `/api/analytics/products` | Store team: viewer, manager, owner | `productAnalyticsController` / `getProductAnalytics` | Query: optional `lowStockThreshold` | Numbers of products (active, low stock, out of stock, featured, samples) and `topSellingProducts` | access test |
 | GET | `/api/analytics/recent-activity` | Store team: viewer, manager, owner | `recentActivityController` / `getRecentActivity` | Query: optional `limit` | `recentOrders`, `recentProducts`, `recentReviews`, `recentCoupons` | access test |
 | GET | `/api/analytics/customers` | Store team: viewer, manager, owner | `customerOverviewController` / `getCustomerOverview` | None | `totalCustomers`, `purchasers`, `repeatCustomerRate`, `averageLifetimeValue`, `topCustomers` | access test |
-| GET | `/api/analytics/onboarding` | Store team: viewer, manager, owner | `onboardingStatusController` / `getOnboardingStatus` | None | `steps`, `completedCount`, `totalCount`, `requiredLeft`, `dismissed` | access test |
+| GET | `/api/analytics/onboarding` | Store team: viewer, manager, owner | `onboardingStatusController` / `getOnboardingStatus` | None | `steps` (`id`, `label`, `description`, `href`, `required`, `done` and sometimes `also`, a second way out; also what the shop finds in itself: dead links, template words, a row that stands twice, products without a photo or with the same one), `completedCount`, `totalCount`, `requiredLeft`, `dismissed` | access test |
+
+## P1: Ready-Made Designs
+
+Puts the design of one of the nine kinds of shop on a shop that is already there. `mode` is `design` (look, colours, hero, home page, menu and missing pages around the shop's own products) or `samples` (the whole sample shop; the shop's own products, categories and collections rest, hidden, and the shop takes no orders while there are samples). How the shop looked before is saved each time (the last five), and going back puts every record back as it was. Orders and customers are never touched.
+
+| Method | Path | Auth/RBAC requirement | Controller / Service | Request body/query/params | Response summary | Endpoint status |
+| --- | --- | --- | --- | --- | --- | --- |
+| GET | `/api/designs` | Store team: viewer, manager, owner | `listDesignsController` / `listDesigns` | None | `kits` (type, look, colours, photos), `storeType` worn now, `ownProducts`, and `before` (type, mode, changedAt, resting) when there is a way back | access test, `verify designs` |
+| POST | `/api/designs` | Store team: manager, owner | `chooseDesignController` / `chooseDesign` | Body: `type`; optional `mode` (`design` or `samples`) | `claims`: texts that speak about the shop (`part`, `text`) and have to be read by the owner. 409 while another change is running. If anything goes wrong, the old design is put back | access test, `verify designs` |
+| POST | `/api/designs/back` | Store team: manager, owner | `goBackController` / `goBack` | None | Message only. What the design brought goes, except for what somebody changed since. 404 when there is nothing to go back to | access test, `verify designs` |
+| POST | `/api/designs/try` | Store team: manager, owner | `tryDesignController` / `tryDesign` | Body: `type`; optional `mode` | `token`: shows the store in this design at `/?design=token` for two hours. Nothing is saved | access test, `verify designs` |
+| GET | `/api/designs/try/:token` | Public, with the token of a look | `readTryController` / `readTry` | Address: `token` | `dress`, `hero`, `sections`, `menu`, `questions`, and `shop` (samples: `products`, `categories`, `collections`) or null. 404 when it is over or for another store. The token is no sign-in | access test, `verify designs` |
 
 ## P2: Admin Search
 

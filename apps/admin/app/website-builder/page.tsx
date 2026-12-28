@@ -19,6 +19,7 @@ import type { PageSection, PageSectionListResponse } from "./types";
 const heroPath = "/website-builder/pages/home/sections/hero";
 
 const otherPages: Array<[title: string, text: string, href: string]> = [
+  ["Ready-made designs", "A whole new home page, look and menu around your own products", "/website-builder/designs"],
   ["Product page", "Photos, sizes, delivery and what else one product shows", "/website-builder/pages/product-detail"],
   ["Find the right one", "A few questions that lead a shopper to the right product", "/website-builder/finder"],
   ["Menu and footer", "The links at the top and at the bottom of every page", "/navigation"],

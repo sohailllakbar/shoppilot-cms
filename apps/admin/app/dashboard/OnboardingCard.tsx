@@ -89,26 +89,19 @@ function SetupStepList({ title, steps, isNarrow = false }: { title: string; step
       <ul className={`mt-3 grid gap-3 ${isNarrow ? "" : "md:grid-cols-2 2xl:grid-cols-3"}`}>
         {steps.map((step) => {
           const Icon = step.required ? AlertTriangle : Circle;
-          const content = (
-            <>
+          return (
+            <li key={step.id} className={`group relative flex items-start gap-3 rounded-2xl border p-4 ${step.required ? "border-amber-500/30 bg-amber-500/5" : "border-zinc-800 bg-zinc-900/60"} ${step.href ? "transition hover:border-zinc-500" : ""}`}>
               <Icon className={`mt-0.5 h-5 w-5 shrink-0 ${step.required ? "text-amber-400" : "text-zinc-500"}`} />
               <span className="min-w-0 flex-1">
-                <span className="block font-semibold leading-6 text-strong">{step.label}</span>
+                {step.href ? (
+                  <Link href={step.href} className="block font-semibold leading-6 text-strong after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-emerald-400/60">{step.label}</Link>
+                ) : (
+                  <span className="block font-semibold leading-6 text-strong">{step.label}</span>
+                )}
                 <span className="mt-1 block break-words text-sm leading-6 text-zinc-400">{step.description}</span>
+                {step.also ? <Link href={step.also.href} className="relative -mb-2 inline-flex min-h-11 items-center text-sm font-semibold text-zinc-300 underline underline-offset-4 transition hover:text-strong">{step.also.label}</Link> : null}
               </span>
               {step.href ? <ArrowRight className="mt-0.5 h-5 w-5 shrink-0 text-zinc-500 transition group-hover:text-strong" /> : null}
-            </>
-          );
-          const box = `flex h-full items-start gap-3 rounded-2xl border p-4 ${step.required ? "border-amber-500/30 bg-amber-500/5" : "border-zinc-800 bg-zinc-900/60"}`;
-          return (
-            <li key={step.id}>
-              {step.href ? (
-                <Link href={step.href} className={`group ${box} transition hover:border-zinc-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60`}>
-                  {content}
-                </Link>
-              ) : (
-                <div className={box}>{content}</div>
-              )}
             </li>
           );
         })}

@@ -101,6 +101,11 @@ GET    /api/customers                                             viewer manager
 PATCH  /api/customers/email/:email                                manager owner
 GET    /api/customers/email/:email                                viewer manager owner
 GET    /api/customers/me                                          customer
+POST   /api/designs                                               manager owner
+GET    /api/designs                                               viewer manager owner
+POST   /api/designs/back                                          manager owner
+POST   /api/designs/try                                           manager owner
+GET    /api/designs/try/:token                                    everybody
 GET    /api/faqs                                                  everybody
 POST   /api/faqs                                                  manager owner
 DELETE /api/faqs/:id                                              manager owner

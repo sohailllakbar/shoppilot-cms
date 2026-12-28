@@ -149,6 +149,64 @@ Seen on 27 December with a test shop of 22 products and 43 orders.
 | [x] | **51. Find the right one.** A few questions that lead to a size, a ring size or a skin care routine. | It suggests only products that are in stock, and an owner can change the questions. |
 | [x] | **52. Final check.** All tests, a trip through each kind of shop on three sizes, the guides, an honest comparison with the big platforms. | Everything passes on `main`. |
 
+# Plan 4: a shop you run every day
+
+Started 28 December 2026. Plan 3 made shops that open beautifully. This plan is about the days after that: orders
+that come by WhatsApp, parcels that come back, a phone that rings when somebody buys, and a shop that can grow.
+
+**What was seen first.** The owner's own main shop still has the test content of the first weeks: a watch that is
+called "Canvas Everyday Sneakers", the row "New Arrivals" three times, words that speak to a designer and not to a
+shopper. The nine ready-made shops look like real brands, but only a *new* shop can have them. That comes first.
+
+## Phase 11: Your own shop, as good as the samples
+
+| | Task | Done when |
+| --- | --- | --- |
+| [x] | **59. A ready-made design for a shop that is already there.** Choose one of the nine, see it with your own name, and press one button: look, colours, hero, home page, menu and pages. | Products, orders and customers are untouched, and one button brings the old design back exactly as it was. |
+| [x] | **60. The shop checks itself.** The same row twice, words from a template, products without a photo, the same photo on many products, links that lead nowhere. | The owner reads in plain words what to change, with a button that leads there. It never cries wolf in a good shop. |
+| [x] | **61. Everything with real data.** The three real shops and the admin, on three sizes. Only looking, nothing is changed. | Every fault that is ours is fixed. |
+
+**What the look at the real shops showed.** 168 pages of the three shops, on a phone, a tablet and a computer: no
+fault of ours. What is wrong there is content, and the shop now says it by itself (task 60). An older check cried
+wolf over a price that was only rounded; that is fixed. The admin was looked at with a stand-in shop, because only
+the owner signs in to the real one.
+
+## Phase 12: Orders from everywhere
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **62. An order by hand.** For WhatsApp, the phone and the counter: find products, choose sizes, the customer is filled in from last time. | An order takes less than a minute on a phone, with the same prices, offers, delivery and stock as in the store. |
+| [ ] | **63. The courier's day.** A file for the courier with all parcels of today, many tracking numbers at once, links that know the courier, and the money the courier has paid. | Twenty parcels are sent, and their money is ticked off, without opening one order. |
+| [ ] | **64. Parcels that come back.** Its own step for a refused parcel, and a quiet sign at a new order of somebody who refused before. | Stock and money are right, and the owner can ask for a part in advance. |
+| [ ] | **65. "I have paid."** Bank and mobile wallets, each with its own details; the shopper writes the number of the transfer, and the owner checks it. | Nobody has to send a picture by WhatsApp and wait. |
+| [ ] | **66. Messages of the day.** Ask for a review some days after the parcel, tell them when the cream is nearly empty, say thank you. | One list, one tap each, never twice, and nobody who said no. |
+
+## Phase 13: On the owner's phone, and safe
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **67. The admin as an app.** On the home screen with its own picture, and a sound when an order comes in. | It works on Android and iPhone without an app store and without a paid service. |
+| [ ] | **68. A second step at sign-in.** A code from the phone, and a list of the devices that are signed in. | A stolen password is not enough. A lost phone does not lock anybody out. |
+| [ ] | **69. Everything can be taken along.** Products, customers and orders in files, and a copy of a whole shop for the platform owner. | A copy can be opened again as a shop and is the same. |
+
+## Phase 14: Room to grow
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **70. A web address of its own.** `noor.pk` instead of a part of ours, for each client. | The owner sees what to write where, and when it works. Old links lead to the new address. |
+| [ ] | **71. Move in from another platform.** The product files of the two largest ones, with photos, sizes and descriptions. | A shop of a few hundred products is here within an hour, and nothing is lost without a word. |
+| [ ] | **72. A second language.** English and Urdu or Arabic, with the page turned around. | Every word a shopper sees is there in both, and the page looks made for it. |
+| [ ] | **73. A journal.** Articles with photos and the products they talk about. | An article is written like a page, and is found by search engines. |
+| [ ] | **74. What you really earn.** What a product costs you, what delivery and returns take away. | The profit of a month and of each product, with the same numbers as the orders. |
+| [ ] | **75. Gift cards and credit.** To give away, or instead of money back. | A balance is never wrong, also when two orders use it at once. |
+
+## Phase 15: Proven
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **76. A busy day.** Hundreds of shoppers at once, measured on GitHub's computers. | Pages stay quick, nothing is sold twice, and the limits are written down honestly. |
+| [ ] | **77. Final check.** All tests, a trip through each kind of shop on three sizes, the guides, the comparison. | Everything passes on `main`. |
+
 ## Only the store owner can do these
 
 They need a decision, a real fact or a password, so they are never guessed. They do not stop the work above.

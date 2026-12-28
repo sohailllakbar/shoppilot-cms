@@ -64,6 +64,7 @@ const engine = createLayoutEngine<HeroConfigInput>({
   mirror: legacyMirror
 });
 
+export const textOverImageAsLive = engine.asLive;
 export const textOverImageState = engine.stateOf;
 export const getTextOverImage = engine.getState;
 export const saveTextOverImageDraft = engine.saveDraft;

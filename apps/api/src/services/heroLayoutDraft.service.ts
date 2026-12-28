@@ -286,5 +286,8 @@ export const createLayoutEngine = <TConfig extends LayoutConfig>({ field, heroSt
     return stateOf(updated);
   };
 
-  return { stateOf, getState, saveDraft, discardDraft, publish, listVersions, restoreVersion };
+  /** The fields of a hero that shows this config, for a look at it before anything is saved. */
+  const asLive = (config: TConfig) => ({ ...mirror(config), [field]: { published: config } });
+
+  return { asLive, stateOf, getState, saveDraft, discardDraft, publish, listVersions, restoreVersion };
 };

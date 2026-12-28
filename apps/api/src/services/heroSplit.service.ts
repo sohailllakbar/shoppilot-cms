@@ -85,6 +85,7 @@ const engine = createLayoutEngine<SplitConfigInput>({
   mirror: legacyMirror
 });
 
+export const splitAsLive = engine.asLive;
 export const splitState = engine.stateOf;
 export const getSplit = engine.getState;
 export const saveSplitDraft = engine.saveDraft;

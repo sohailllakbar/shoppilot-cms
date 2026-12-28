@@ -60,6 +60,17 @@ Open **Your website → Look and colours**. You see six looks, each with your ow
 
 Not what you wanted? Press **Go back to …** at the top. Your products, photos and words never change with a look.
 
+## Give your shop a whole new design
+
+Your shop is already open, but the home page never got finished? Open **Your website → Ready-made designs**.
+
+1. Tap the picture that fits what you sell. Your own shop appears beside it in the new design, with your name, your menu and your products. Customers do not see it yet.
+2. Choose **what comes with it**. *Your own products* is right for a shop that sells. *Samples* shows a full shop to look around in: your own products rest meanwhile, hidden, and nobody can order.
+3. Press **Put on this design**. Look, colours, the large picture, the home page and the menu change together.
+4. Read the lines the page shows you once. They say something about your shop, such as "Packed in strong boxes", and only you know whether it is true.
+
+Your products, orders and customers stay as they are. Pages and questions that you wrote stay too; only missing ones are added. **Go back to how it was** brings the old design back exactly, also the next day. The last five are kept.
+
 ## Add a product
 
 1. First make your categories, for example "Women" and "Shoes": **Products → Categories**. The arrows change their order in your shop.
@@ -246,6 +257,20 @@ Never share your own password. Give every helper their own.
 2. **Orders → Money to check**: what has arrived?
 3. Messages and people waiting for stock.
 4. **Products → Stock → Running low**: what do you have to order again?
+
+## Your shop checks itself
+
+Whoever sees a shop every day no longer sees its mistakes. So your shop looks at itself, and your **Dashboard** says in plain words what to change. Press a line, and you are in the right place.
+
+| It tells you | Why it matters |
+| --- | --- |
+| A link leads nowhere | A shopper presses **Eid**, finds an empty page, and leaves. |
+| Words came from a template | "Your text here" looks like a shop that nobody runs. |
+| A row stands twice on your home page | The same products again look like a mistake. |
+| A product has no photo, or several have the same one | Hardly anybody buys what they cannot see. |
+| An offer or a free delivery amount is not true | A shopper who feels tricked does not come back. |
+
+When you have changed it, the line goes away by itself. Nothing on the list? Then your shop is fine.
 
 ## If something is wrong
 

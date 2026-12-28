@@ -7,6 +7,7 @@ import { CollectionModel } from "../models/collection.model.js";
 import { ContactMessageModel } from "../models/contactMessage.model.js";
 import { CouponModel } from "../models/coupon.model.js";
 import { CustomerProfileModel } from "../models/customerProfile.model.js";
+import { DesignBackupModel } from "../models/designBackup.model.js";
 import { FAQModel } from "../models/faq.model.js";
 import { FinderModel } from "../models/finder.model.js";
 import { HeroSectionModel } from "../models/heroSection.model.js";
@@ -57,6 +58,7 @@ export const tenantScopedModels: Model<any>[] = [
   ContactMessageModel,
   CouponModel,
   CustomerProfileModel,
+  DesignBackupModel,
   FAQModel,
   FinderModel,
   HeroSectionModel,
