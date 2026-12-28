@@ -317,7 +317,9 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
   return send(req, res, seo?.page.found === false ? 404 : 200, contentTypes[".html"]!, page.body, cacheControl, page);
 };
 
-const server = createServer((req, res) => {
+// The same as in the API (src/server.ts): longer than the front server of a hosting company waits.
+const keepLineOpenMs = 65_000;
+const server = createServer({ keepAliveTimeout: keepLineOpenMs, headersTimeout: keepLineOpenMs + 1000 }, (req, res) => {
   handle(req, res).catch((error: unknown) => {
     console.error("Could not answer a request:", error);
     if (!res.headersSent) res.writeHead(500, { "Content-Type": contentTypes[".txt"] });
@@ -328,4 +330,4 @@ const server = createServer((req, res) => {
 // The store opens either way: a page that is not loaded yet is loaded when someone asks for it.
 void loadPages()
   .catch((error: unknown) => console.error("Could not load every page before the start:", error))
-  .finally(() => server.listen(port, () => console.log(`Storefront is running on port ${port}, using the API at ${apiUrl}`)));
+  .finally(() => server.listen({ port, backlog: 2048 }, () => console.log(`Storefront is running on port ${port}, using the API at ${apiUrl}`)));

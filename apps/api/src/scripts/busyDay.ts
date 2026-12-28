@@ -9,9 +9,9 @@
  * with an empty one. What it found, and what that means for a real server, is in docs/BUSY_DAYS.md.
  */
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { appendFileSync } from "node:fs";
+import { appendFileSync, mkdtempSync, writeFileSync } from "node:fs";
 import { Agent } from "node:http";
-import { cpus, totalmem } from "node:os";
+import { cpus, tmpdir, totalmem } from "node:os";
 import { dirname, join } from "node:path";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
@@ -30,7 +30,9 @@ import { ask, crowd, fillBag, kinds, newVisitor, placeOrder, readPage, sleep, sl
 import { makeDemoShop, removeDemoShop } from "./demoShop.js";
 
 const apps = join(dirname(fileURLToPath(import.meta.url)), "../../..");
-const place = { apiPort: 4320, storePort: 4321, slug: "busy-day" };
+const ports = { api: 4320, store: 4321, frontOfApi: 4330, frontOfStore: 4331 };
+/** Where the shoppers go. Changes when there is a front server. */
+const place = { apiPort: ports.api, storePort: ports.store, slug: "busy-day" };
 const [crowds = "100,300,600", seconds = "20"] = process.argv.slice(2);
 const size = { products: 500, orders: 5000 };
 /** Half of what a page may take, so that a slow phone network still fits into it. */
@@ -59,6 +61,32 @@ const waitFor = async (port: number, path: string) => {
     await sleep(500);
   }
   throw new Error(`FAILED: nothing answers on port ${port}. Did you run "pnpm build"?`);
+};
+
+/**
+ * Every real shop has a front server that speaks https with the shoppers and keeps a few lines open to ours.
+ * GitHub's computers have nginx. Without it the shoppers go straight to our servers.
+ */
+const startFront = async () => {
+  try {
+    execFileSync("nginx", ["-v"], { stdio: "ignore" });
+  } catch {
+    return false;
+  }
+  const folder = mkdtempSync(join(tmpdir(), "busy-day-"));
+  const server = (name: string, from: number, to: number) => `
+  upstream ${name} { server 127.0.0.1:${to}; keepalive 64; }
+  server { listen ${from} backlog=4096; location / { proxy_pass http://${name}; proxy_http_version 1.1; proxy_set_header Connection ""; proxy_set_header Host $http_host; } }`;
+  const temporary = ["client_body", "proxy", "fastcgi", "uwsgi", "scgi"].map((kind) => `${kind}_temp_path ${folder}/${kind};`).join(" ");
+  writeFileSync(join(folder, "nginx.conf"), `daemon off; pid ${folder}/pid; error_log stderr error; worker_processes 2; worker_rlimit_nofile 16384;
+events { worker_connections 8192; }
+http { access_log off; keepalive_timeout 65; ${temporary}${server("api", ports.frontOfApi, ports.api)}${server("store", ports.frontOfStore, ports.store)}
+}
+`);
+  started.front = spawn("nginx", ["-c", join(folder, "nginx.conf"), "-p", folder, "-e", "stderr"], { stdio: ["ignore", "ignore", "inherit"] });
+  await Promise.all([waitFor(ports.frontOfApi, "/health"), waitFor(ports.frontOfStore, "/robots.txt")]);
+  Object.assign(place, { apiPort: ports.frontOfApi, storePort: ports.frontOfStore });
+  return true;
 };
 
 /** Copies what the sample shop has until it is as big as a real one, with full shelves. */
@@ -171,16 +199,17 @@ const run = async () => {
 
   await tenantContextStorage.run({ storeId: store.id, role: null, userId: null, isPlatformAdmin: false }, async () => {
     await makeBig();
-    start("api", "api", ["dist/server.js"], { PORT: String(place.apiPort), TRUST_PROXY: "1", STOREFRONT_URL: `http://{slug}.localhost:${place.storePort}` });
-    start("store", "storefront", ["build/main.mjs"], { PORT: String(place.storePort), API_URL: `http://localhost:${place.apiPort}` });
-    await Promise.all([waitFor(place.apiPort, "/health"), waitFor(place.storePort, "/robots.txt")]);
+    start("api", "api", ["dist/server.js"], { PORT: String(ports.api), TRUST_PROXY: "1", STOREFRONT_URL: `http://{slug}.localhost:${ports.store}` });
+    start("store", "storefront", ["build/main.mjs"], { PORT: String(ports.store), API_URL: `http://localhost:${ports.api}` });
+    await Promise.all([waitFor(ports.api, "/health"), waitFor(ports.store, "/robots.txt")]);
+    const hasFront = await startFront();
 
     const signedIn = await ask(new Agent(), { port: place.apiPort, path: "/api/auth/login", method: "POST", body: { email: owner.email, password: owner.password }, read: true });
     const { token, user } = (JSON.parse(signedIn.text) as { data: { token: string; user: { id: string } } }).data;
     const asOwner = { Authorization: `Bearer ${token}` };
 
     say(`# A busy day\n`);
-    say(`${size.products} products and ${size.orders} old orders. The API, the store's web server, the database and all shoppers share one computer: ${cpus().length} × ${cpus()[0]?.model.trim()}, ${Math.round(totalmem() / 1024 ** 3)} GB.`);
+    say(`${size.products} products and ${size.orders} old orders. ${hasFront ? "nginx stands in front, as on a real server." : "There is no front server here, so opening the lines takes longer than in real life."} The API, the store's web server, the database and all shoppers share one computer: ${cpus().length} × ${cpus()[0]?.model.trim()}, ${Math.round(totalmem() / 1024 ** 3)} GB.`);
     await races(user.id);
 
     const products = await ProductModel.find({ slug: { $not: /^rush-/ } }).select("slug variants stock").lean();

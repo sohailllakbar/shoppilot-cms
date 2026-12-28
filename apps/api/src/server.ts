@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { createApp } from "./app.js";
 import { connectDatabase, disconnectDatabase } from "./config/database.js";
 import { env } from "./config/env.js";
@@ -9,6 +10,11 @@ const app = createApp();
 
 const connectAttempts = 10;
 const retryDelayMs = 5000;
+// Longer than the front servers of hosting companies wait (usually 60 seconds). When this one hangs up first,
+// a request that is just on its way is lost, and the shopper sees "502". It also saves phones a new call each time.
+const keepLineOpenMs = 65_000;
+// So many may wait until their line is opened. More are turned away, and try again only seconds later.
+const mostWaitingLines = 2048;
 
 // The database is often briefly out of reach when a machine or network has only just come up.
 // After a couple of minutes it is a real problem, and exiting lets the host report and restart us.
@@ -29,7 +35,7 @@ const startServer = async () => {
   try {
     await connectWithRetry();
 
-    const server = app.listen(env.apiPort, () => {
+    const server = createServer({ keepAliveTimeout: keepLineOpenMs, headersTimeout: keepLineOpenMs + 1000 }, app).listen({ port: env.apiPort, backlog: mostWaitingLines }, () => {
       logger.info("ShopPilot API listening", {
         nodeEnv: env.nodeEnv,
         port: env.apiPort
