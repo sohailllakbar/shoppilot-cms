@@ -21,41 +21,53 @@ if (!rootElement) {
 const [navigationEntry] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
 if (navigationEntry?.type === "navigate") window.sessionStorage.removeItem("react-router-scroll-positions");
 
-// Loads the settings right away, so a closed store shows its message instead of flashing the shop first.
-applyLook();
-
-const router = createBrowserRouter(routes);
-function App() {
+function App({ router }: { router: ReturnType<typeof createBrowserRouter> }) {
   useEffect(() => void window.dispatchEvent(new Event(appReadyEvent)), []);
   return <RouterProvider router={router} />;
 }
 
-const app = (
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
-
 /** Server drawing leaves out what comes later, such as related products. That is planned, so no error in the console. */
 const isLeftOut = (error: unknown) => error instanceof Error && /#419|could not finish this Suspense/.test(error.message);
 
-// The store's server already drew this page (server/draw.tsx), with the answers that came along. The app
-// takes that page over once its own code and data are ready, and until then the shopper simply sees it.
-if (rootElement.hasAttribute("data-drawn") && Object.keys(readFirstAnswers()).length) {
-  const takeOver = () =>
-    hydrateRoot(rootElement, app, {
-      onRecoverableError: (error) => {
-        if (!isLeftOut(error)) console.error(error);
-      }
-    });
-  if (router.state.initialized) takeOver();
-  else {
-    const stop = router.subscribe(({ initialized }) => {
-      if (!initialized) return;
-      stop();
-      takeOver();
-    });
+const start = () => {
+  // Loads the settings right away, so a closed store shows its message instead of flashing the shop first.
+  applyLook();
+  const router = createBrowserRouter(routes);
+  const app = (
+    <StrictMode>
+      <App router={router} />
+    </StrictMode>
+  );
+
+  // The store's server already drew this page (server/draw.tsx), with the answers that came along. The app
+  // takes that page over once its own code and data are ready, and until then the shopper simply sees it.
+  if (rootElement.hasAttribute("data-drawn") && Object.keys(readFirstAnswers()).length) {
+    const takeOver = () =>
+      hydrateRoot(rootElement, app, {
+        onRecoverableError: (error) => {
+          if (!isLeftOut(error)) console.error(error);
+        }
+      });
+    if (router.state.initialized) takeOver();
+    else {
+      const stop = router.subscribe(({ initialized }) => {
+        if (!initialized) return;
+        stop();
+        takeOver();
+      });
+    }
+  } else {
+    createRoot(rootElement).render(app);
   }
+};
+
+// The owner looks at a design before it is put on. Shoppers never load the code for it.
+const design = window.location.pathname === "/" ? new URLSearchParams(window.location.search).get("design") : null;
+if (design) {
+  // The server drew the store as it is now.
+  rootElement.replaceChildren();
+  rootElement.removeAttribute("data-drawn");
+  void import("./lib/triedDesign").then(({ tryOn }) => tryOn(design)).finally(start);
 } else {
-  createRoot(rootElement).render(app);
+  start();
 }

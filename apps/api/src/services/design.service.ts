@@ -226,7 +226,7 @@ export const chooseDesign = (input: ChooseDesignInput, userId: string) =>
       throw error;
     }
     await forgetOldBackups();
-    return { claims: claimsOf({ sections: homeSections({ ...kit, home: kit.home.filter(({ type }) => type === "promise_line" || type === "story") }, String) }) };
+    return { claims: claimsOf({ hero: heroOf(kit), sections: homeSections({ ...kit, home: kit.home.filter(({ type }) => type === "promise_line" || type === "story") }, String) }) };
   });
 
 export const goBack = () =>

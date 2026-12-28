@@ -298,6 +298,11 @@ for (const [path, value] of Object.entries(readFirstAnswers())) {
   recentAnswers.set(withStore(path, resolveCurrentStoreSlug()), { answer: Promise.resolve(value), value, askedAt: Date.now() });
 }
 
+/** Answers for as long as this page is open, whatever the API says (triedDesign.ts). */
+export const keepAnswers = (answers: Record<string, unknown>) => {
+  for (const [path, value] of Object.entries(answers)) recentAnswers.set(withStore(path, resolveCurrentStoreSlug()), { answer: Promise.resolve(value), value, askedAt: Infinity });
+};
+
 /**
  * Public reads are shared for a short time: the header, the footer and the page all need the settings,
  * and going back to a list should not load it again. Prices and stock are checked again at checkout.

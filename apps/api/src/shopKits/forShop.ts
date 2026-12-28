@@ -28,7 +28,7 @@ export type Design = {
 const mostInMenu = 6;
 const everything: Link = { type: "page", value: "/products", label: "All products" };
 
-type HeroWords = { buttons: Record<"primary" | "secondary", { label: string; link: Link }>; responsive: { base: { showSecondaryButton: boolean } } };
+type HeroWords = { content: { heading: string; description: string }; buttons: Record<"primary" | "secondary", { label: string; link: Link }>; responsive: { base: { showSecondaryButton: boolean } } };
 /** Where a hero keeps its words and buttons: beside the photo they are a panel of their own. */
 export const wordsOf = (hero: KitHero) => (hero.style === "split" ? hero.config.panels.find(({ kind }) => kind === "words") : hero.config) as unknown as HeroWords;
 
@@ -78,12 +78,20 @@ export const designFor = (kit: ShopKit, shop: OwnShop): Design => {
   return { hero, sections, menu, pages, faqs: shop.hasQuestions ? [] : kit.faqs };
 };
 
+export type Claim = { part: "hero" | "promise_line" | "story"; text: string };
+
 /** Texts that say something about the shop. An owner has to read them once: only they know whether they are true. */
-export const claimsOf = ({ sections }: Pick<Design, "sections">) =>
-  sections.flatMap(({ type, title, settings }) => {
-    if (type === "promise_line") return ((settings as { items?: Array<{ text: string }> }).items ?? []).map(({ text }) => ({ part: "promise-line", text }));
-    return type === "story" ? [{ part: "story", text: title ?? "" }] : [];
-  });
+export const claimsOf = ({ hero, sections }: Pick<Design, "hero" | "sections">): Claim[] => {
+  const { heading, description } = wordsOf(hero).content;
+  return [
+    { part: "hero", text: heading },
+    { part: "hero", text: description },
+    ...sections.flatMap((section): Claim[] => {
+      if (section.type === "promise_line") return ((section.settings as { items?: Array<{ text: string }> }).items ?? []).map(({ text }) => ({ part: "promise_line", text }));
+      return section.type === "story" ? [section.title, section.description].flatMap((text) => (text ? [{ part: "story", text }] : [])) : [];
+    })
+  ];
+};
 
 /** The addresses that the samples of a kit need, so that nothing of the owner may stand in their way. */
 export const addressesOf = (kit: ShopKit) => ({

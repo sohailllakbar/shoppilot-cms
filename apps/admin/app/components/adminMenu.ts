@@ -28,6 +28,7 @@ import {
   Shield,
   ShoppingBag,
   ShoppingBasket,
+  Sparkles,
   Star,
   Tag,
   Truck,
@@ -90,6 +91,7 @@ const storeMenu: MenuEntry[] = [
     icon: LayoutTemplate,
     links: [
       { label: "Home page", href: "/website-builder", icon: Home },
+      { label: "Ready-made designs", href: "/website-builder/designs", icon: Sparkles },
       { label: "Look and colours", href: "/website-builder/look", icon: Palette },
       { label: "Hero", href: "/website-builder/pages/home/sections/hero", icon: Image },
       { label: "Announcement bar", href: "/announcement-bar", icon: Megaphone },

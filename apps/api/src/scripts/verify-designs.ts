@@ -121,7 +121,8 @@ const run = async () => {
       const kept = (await ProductModel.findOne({ name: "Mine now" }))!;
       same([kept.price, await ProductModel.countDocuments()], [1234, 4], "the sample that the owner worked on stays, beside the owner's own products");
       await ProductModel.deleteOne({ _id: kept._id });
-      await Promise.all([CategoryModel.deleteMany({ _id: kept.category }), tenantScopedModels.find((model) => model.modelName === "Inventory")?.deleteMany({ product: kept._id })]);
+      // It keeps its category and its collections, because it stands in them.
+      await Promise.all([CategoryModel.deleteMany({ _id: kept.category }), CollectionModel.deleteMany({ linkedProducts: kept._id }), tenantScopedModels.find((model) => model.modelName === "Inventory")?.deleteMany({ product: kept._id })]);
       const last = await everything();
       same(differences(before, last).filter((name) => name !== "Notification" && name !== "Inventory"), [], "apart from that, the shop is as it was, record by record");
 

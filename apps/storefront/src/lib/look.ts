@@ -27,6 +27,13 @@ const readDress = (value: unknown): StoreDress | null => {
   return { storeLook: text(look), primaryColor: text(primaryColor), secondaryColor: text(secondaryColor) };
 };
 
+/** Until this page is closed. The settings do not change it, and it is not remembered for the next visit. */
+export const wearForNow = (dress: StoreDress) => {
+  tried = dress;
+  paint(dress);
+  watchers.forEach((watcher) => watcher());
+};
+
 /** For what CSS alone cannot do, such as the place of the store's name. */
 export const useStoreLook = (): StoreLook => {
   const saved = useAnswer<{ settings?: SiteSettings }>("/api/settings")?.settings;
@@ -59,10 +66,7 @@ export const applyLook = () => {
   // Only names of our own looks and plain colours come through, so nobody can do harm with it.
   window.addEventListener("message", ({ source, data }) => {
     const dress = source === window.parent && data?.type === "shoppilot-try-look" ? readDress(data.dress) : null;
-    if (!dress) return;
-    tried = dress;
-    paint(dress);
-    watchers.forEach((watcher) => watcher());
+    if (dress) wearForNow(dress);
   });
   window.parent.postMessage({ type: "shoppilot-ready-for-look" }, "*");
 };
