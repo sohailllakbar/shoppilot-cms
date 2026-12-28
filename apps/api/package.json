@@ -15,7 +15,8 @@
     "create-admin": "tsx src/scripts/create-platform-admin.ts",
     "demo-shop": "tsx src/scripts/demo-shop.ts",
     "demo-shop:remove": "tsx src/scripts/demo-shop.ts --remove",
-    "fresh-start": "tsx src/scripts/freshStart.ts"
+    "fresh-start": "tsx src/scripts/freshStart.ts",
+    "busy-day": "tsx src/scripts/busyDay.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.123.0",
