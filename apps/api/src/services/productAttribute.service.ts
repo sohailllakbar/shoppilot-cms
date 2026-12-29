@@ -55,13 +55,13 @@ export const createAttributeGroup = async (input: CreateAttributeGroupInput, con
 
 export const updateAttributeGroup = async (id: string, input: UpdateAttributeGroupInput, context: MutationContext) => {
   await ensureUniqueGroupSlug(input.slug, id);
-  const group = await AttributeGroupModel.findByIdAndUpdate(id, { ...input, updatedBy: context.userId }, { new: true, runValidators: true });
+  const group = await AttributeGroupModel.findByIdAndUpdate(id, { ...input, updatedBy: context.userId }, { returnDocument: "after", runValidators: true });
   if (!group) throw new ApiError(404, "Attribute group not found");
   return group;
 };
 
 export const disableAttributeGroup = async (id: string, context: MutationContext) => {
-  const group = await AttributeGroupModel.findByIdAndUpdate(id, { enabled: false, updatedBy: context.userId }, { new: true });
+  const group = await AttributeGroupModel.findByIdAndUpdate(id, { enabled: false, updatedBy: context.userId }, { returnDocument: "after" });
   if (!group) throw new ApiError(404, "Attribute group not found");
   return group;
 };
@@ -92,7 +92,7 @@ export const createAttributeDefinition = async (input: CreateAttributeDefinition
 export const updateAttributeDefinition = async (id: string, input: UpdateAttributeDefinitionInput, context: MutationContext) => {
   await ensureUniqueDefinitionSlug(input.slug, id);
   await ensureGroupExists(input.group);
-  const definition = await AttributeDefinitionModel.findByIdAndUpdate(id, { ...input, updatedBy: context.userId }, { new: true, runValidators: true })
+  const definition = await AttributeDefinitionModel.findByIdAndUpdate(id, { ...input, updatedBy: context.userId }, { returnDocument: "after", runValidators: true })
     .populate("group", "name slug")
     .populate("categoryIds", "name slug");
   if (!definition) throw new ApiError(404, "Attribute definition not found");
@@ -101,7 +101,7 @@ export const updateAttributeDefinition = async (id: string, input: UpdateAttribu
 
 export const disableAttributeDefinition = async (id: string, context: MutationContext) => {
   const usageCount = await ProductModel.countDocuments({ "attributes.definition": id });
-  const definition = await AttributeDefinitionModel.findByIdAndUpdate(id, { enabled: false, updatedBy: context.userId }, { new: true });
+  const definition = await AttributeDefinitionModel.findByIdAndUpdate(id, { enabled: false, updatedBy: context.userId }, { returnDocument: "after" });
   if (!definition) throw new ApiError(404, "Attribute definition not found");
   return { definition, usageCount, action: "disabled" };
 };

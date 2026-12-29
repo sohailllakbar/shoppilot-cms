@@ -158,7 +158,7 @@ export const updateFAQ = async (id: string, input: UpdateFAQInput, userId: strin
   }
 
   const updatedFAQ = await FAQModel.findByIdAndUpdate(id, updatePayload, {
-    new: true,
+    returnDocument: "after",
     runValidators: true
   });
 
@@ -177,7 +177,7 @@ export const updateFAQStatus = async (id: string, input: UpdateFAQStatusInput, u
       updatedBy: userId
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   );

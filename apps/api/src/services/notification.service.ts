@@ -278,7 +278,7 @@ export const markNotificationRead = async (id: string, updatedBy: string) => {
       updatedBy
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   ).populate(populateNotificationRelations);
@@ -299,7 +299,7 @@ export const markNotificationUnread = async (id: string, updatedBy: string) => {
       updatedBy
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   ).populate(populateNotificationRelations);
@@ -344,7 +344,7 @@ export const updateNotification = async (id: string, input: UpdateNotificationIn
       updatedBy
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   ).populate(populateNotificationRelations);

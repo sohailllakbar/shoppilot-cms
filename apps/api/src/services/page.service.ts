@@ -133,7 +133,7 @@ export const updatePage = async (id: string, input: UpdatePageInput, userId: str
   };
 
   const updatedPage = await PageModel.findByIdAndUpdate(id, updatePayload, {
-    new: true,
+    returnDocument: "after",
     runValidators: true
   });
 
@@ -159,7 +159,7 @@ export const updatePageStatus = async (id: string, input: UpdatePageStatusInput,
       publishedAt: getPublishedAtValue(input.status, page.publishedAt)
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   );

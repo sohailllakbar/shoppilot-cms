@@ -140,7 +140,7 @@ export const updateShippingZone = async (id: string, input: UpdateShippingZoneIn
   const nextIsActive = input.isActive ?? existingZone.isActive;
   const nextCities = input.cities ?? existingZone.cities;
   if (nextIsActive && input.cities) await ensureCitiesDoNotConflict(nextCities, id);
-  const zone = await ShippingZoneModel.findByIdAndUpdate(id, { ...preparePayload(input), updatedBy: userId }, { new: true, runValidators: true });
+  const zone = await ShippingZoneModel.findByIdAndUpdate(id, { ...preparePayload(input), updatedBy: userId }, { returnDocument: "after", runValidators: true });
   if (!zone) throw new ApiError(404, "Shipping zone not found");
   return zone;
 };

@@ -73,13 +73,13 @@ export const getNavigationItemById = async (id: string) => {
 export const updateNavigationItem = async (id: string, input: UpdateNavigationItemInput, userId: string) => {
   await ensureParentExists(input.parentId);
   if (input.parentId === id) throw new ApiError(400, "Navigation item cannot be its own parent");
-  const navigationItem = await NavigationItemModel.findByIdAndUpdate(id, { ...input, updatedBy: userId }, { new: true, runValidators: true });
+  const navigationItem = await NavigationItemModel.findByIdAndUpdate(id, { ...input, updatedBy: userId }, { returnDocument: "after", runValidators: true });
   if (!navigationItem) throw new ApiError(404, "Navigation item not found");
   return navigationItem;
 };
 
 export const updateNavigationItemStatus = async (id: string, input: UpdateNavigationItemStatusInput, userId: string) => {
-  const navigationItem = await NavigationItemModel.findByIdAndUpdate(id, { isActive: input.isActive, updatedBy: userId }, { new: true, runValidators: true });
+  const navigationItem = await NavigationItemModel.findByIdAndUpdate(id, { isActive: input.isActive, updatedBy: userId }, { returnDocument: "after", runValidators: true });
   if (!navigationItem) throw new ApiError(404, "Navigation item not found");
   return navigationItem;
 };

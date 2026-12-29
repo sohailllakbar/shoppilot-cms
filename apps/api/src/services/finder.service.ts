@@ -58,5 +58,5 @@ export const getFinderForTeam = async () => FinderModel.findOne({}).lean<Finder>
 export const saveFinder = async (input: SaveFinderInput) => {
   const categories = [...new Set([...input.steps.map(({ category }) => category), ...input.questions.flatMap(({ answers }) => answers.flatMap(({ fits }) => fits.filter(({ by }) => by === "category").map(({ value }) => value)))].map((id) => id.toLowerCase()))];
   if (categories.length && (await CategoryModel.countDocuments({ _id: { $in: categories } })) !== categories.length) throw new ApiError(400, "One of these categories is not there any more. Choose another one");
-  return FinderModel.findOneAndUpdate({}, { $set: { ...input, steps: input.result === "routine" ? input.steps : [] } }, { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }).lean<Finder>();
+  return FinderModel.findOneAndUpdate({}, { $set: { ...input, steps: input.result === "routine" ? input.steps : [] } }, { upsert: true, returnDocument: "after", runValidators: true, setDefaultsOnInsert: true }).lean<Finder>();
 };

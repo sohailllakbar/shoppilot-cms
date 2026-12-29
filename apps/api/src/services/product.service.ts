@@ -348,7 +348,7 @@ export const updateProduct = async (id: string, input: UpdateProductInput, conte
         updatedBy: context.userId
       },
       {
-        new: true,
+        returnDocument: "after",
         runValidators: true
       }
     );

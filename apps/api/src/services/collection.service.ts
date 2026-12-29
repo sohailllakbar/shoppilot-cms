@@ -249,7 +249,7 @@ export const updateCollection = async (id: string, input: UpdateCollectionInput,
   });
   await ensureFilterCategoriesExist(input.filterCategories);
 
-  const collection = await CollectionModel.findByIdAndUpdate(id, { ...input, updatedBy: context.userId }, { new: true, runValidators: true }).populate("linkedCategory", "name slug");
+  const collection = await CollectionModel.findByIdAndUpdate(id, { ...input, updatedBy: context.userId }, { returnDocument: "after", runValidators: true }).populate("linkedCategory", "name slug");
   if (!collection) throw new ApiError(404, "Collection not found");
   return collection;
 };

@@ -364,7 +364,7 @@ export const updateHeroSection = async (pageKey: string, input: UpdateHeroSectio
       sectionKey,
       updatedBy: userId
     },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
 
   if (!updated) {

@@ -145,7 +145,7 @@ export const createLayoutEngine = <TConfig extends LayoutConfig>({ field, heroSt
       // A draft is invisible to the public site and to the classic hero form,
       // so saving one must not bump `updatedAt` and make an open classic form
       // think someone else changed the hero.
-      { new: true, timestamps: false }
+      { returnDocument: "after", timestamps: false }
     );
 
     if (!updated) throw conflict();
@@ -168,7 +168,7 @@ export const createLayoutEngine = <TConfig extends LayoutConfig>({ field, heroSt
         },
         $inc: { [path("revision")]: 1 }
       },
-      { new: true, timestamps: false }
+      { returnDocument: "after", timestamps: false }
     );
 
     if (!updated) throw conflict();
@@ -233,7 +233,7 @@ export const createLayoutEngine = <TConfig extends LayoutConfig>({ field, heroSt
         $inc: { [path("revision")]: 1 },
         $push: { [path("history")]: { $each: remembered, $slice: -HERO_HISTORY_LIMIT } }
       },
-      { new: true, runValidators: true }
+      { returnDocument: "after", runValidators: true }
     );
 
     if (!updated) throw conflict();
@@ -279,7 +279,7 @@ export const createLayoutEngine = <TConfig extends LayoutConfig>({ field, heroSt
         },
         $inc: { [path("revision")]: 1 }
       },
-      { new: true, timestamps: false }
+      { returnDocument: "after", timestamps: false }
     );
 
     if (!updated) throw conflict();

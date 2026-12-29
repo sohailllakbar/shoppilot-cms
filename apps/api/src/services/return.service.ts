@@ -203,7 +203,7 @@ export const getReturnRequestsByCustomer = async (email: string) => ({ requests:
 export const updateReturnRequest = async (id: string, input: UpdateReturnRequestInput, userId: string) => {
   const before = await getRequestOrThrow(id);
   const oldRequest = snapshotReturnRequest(before);
-  const request = await ReturnRequestModel.findByIdAndUpdate(id, { ...input, updatedBy: userId }, { new: true, runValidators: true });
+  const request = await ReturnRequestModel.findByIdAndUpdate(id, { ...input, updatedBy: userId }, { returnDocument: "after", runValidators: true });
   if (!request) throw new ApiError(404, "Return/refund request not found");
   await createReturnRequestHistory({ oldRequest, newRequest: snapshotReturnRequest(request), actionType: "update", performedBy: userId });
   return request;

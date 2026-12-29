@@ -137,7 +137,7 @@ export const updateCategory = async (
       updatedBy: context.userId
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   );

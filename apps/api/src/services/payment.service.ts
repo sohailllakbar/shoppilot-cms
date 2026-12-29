@@ -331,7 +331,7 @@ export const getPaymentHistory = async (id: string, query: PaymentHistoryQuery) 
 export const updatePaymentTransaction = async (id: string, input: UpdatePaymentInput, userId: string) => {
   const currentPayment = await getPaymentOrThrow(id);
   const oldPayment = snapshotPayment(currentPayment);
-  const payment = await PaymentTransactionModel.findByIdAndUpdate(id, { ...input, updatedBy: userId }, { new: true, runValidators: true });
+  const payment = await PaymentTransactionModel.findByIdAndUpdate(id, { ...input, updatedBy: userId }, { returnDocument: "after", runValidators: true });
   if (!payment) throw new ApiError(404, "Payment transaction not found");
   await createPaymentHistory({ oldPayment, newPayment: snapshotPayment(payment), actionType: "update", performedBy: userId });
   return payment;
@@ -506,7 +506,7 @@ export const markOrderAsPaid = async (orderId: string, input: { paymentReference
   const before = await OrderModel.findOneAndUpdate(
     { _id: orderId, status: { $ne: "cancelled" }, paymentStatus: { $in: ["unpaid", "failed"] } },
     { paymentStatus: "paid" },
-    { new: false }
+    { returnDocument: "before" }
   );
   if (!before) {
     const order = await OrderModel.findById(orderId).select("status paymentStatus");
@@ -579,5 +579,5 @@ export const undoOrderPayment = async (orderId: string, userId: string) => {
     if (invoiceBefore) await InvoiceModel.updateOne({ _id: payment.invoiceId }, { ...invoiceBefore, paidAt: null, updatedBy: userId });
     if (creditMoney(order).paid) await syncInvoicesOfOrder(order._id, userId);
   }
-  return OrderModel.findByIdAndUpdate(orderId, { paymentStatus: metadata.orderPaymentStatusBefore ?? "unpaid" }, { new: true });
+  return OrderModel.findByIdAndUpdate(orderId, { paymentStatus: metadata.orderPaymentStatusBefore ?? "unpaid" }, { returnDocument: "after" });
 };

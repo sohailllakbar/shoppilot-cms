@@ -223,7 +223,7 @@ export const getStoreSettings = async () => {
     {},
     { $setOnInsert: await firstSettings() },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
       upsert: true
     }
@@ -264,7 +264,7 @@ export const updateStoreSettings = async (input: UpdateSettingsInput, userId: st
     {},
     { $set: updatePayload },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
       upsert: true
     }
@@ -283,7 +283,7 @@ export const resetStoreSettings = async (userId: string) => {
       }
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true,
       upsert: true
     }
@@ -299,6 +299,6 @@ export const dismissOnboarding = async (userId: string) => {
   return SettingsModel.findOneAndUpdate(
     {},
     { $set: { onboardingDismissedAt: new Date(), updatedBy: userId } },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
 };

@@ -270,7 +270,7 @@ export const getInvoicesByOrder = async (orderId: string) => ({ invoices: await 
 export const updateInvoice = async (id: string, input: UpdateInvoiceInput, userId: string) => {
   const before = await getInvoiceOrThrow(id);
   const previousInvoice = before.toObject();
-  const invoice = await InvoiceModel.findByIdAndUpdate(id, { ...input, updatedBy: userId }, { new: true, runValidators: true });
+  const invoice = await InvoiceModel.findByIdAndUpdate(id, { ...input, updatedBy: userId }, { returnDocument: "after", runValidators: true });
   if (!invoice) throw new ApiError(404, "Invoice not found");
   await createInvoiceHistory({ invoice, before: previousInvoice, actionType: "update", performedBy: userId });
   return invoice;
