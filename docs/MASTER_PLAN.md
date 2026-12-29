@@ -207,6 +207,76 @@ the owner signs in to the real one.
 | [x] | **76. A busy day.** Hundreds of shoppers at once, measured on GitHub's computers. | Pages stay quick, nothing is sold twice, and the limits are written down honestly. |
 | [x] | **77. Final check.** All tests, a trip through each kind of shop on three sizes, the guides, the comparison. | Everything passes on `main`. |
 
+# Plan 5: sell to anyone, and bring them back
+
+Started 29 December 2026. A ready-made shop now looks at least as good as the benchmark store. What is missing is what
+a shop can **do**: a client in London or New York, a shopper who pays by card, a customer who bought once and never
+comes back.
+
+**What was seen first.** A shop can stand in 21 countries, but the checkout asks nobody for a postcode or a state, so a
+shop in England or the USA cannot send a parcel. There is a list of newsletter addresses, but nobody can write a
+newsletter. "Analytics" knows orders, not visitors. And a new shop can only be opened by the platform owner.
+
+## Phase 16: A shop in any country
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **78. Addresses that fit the country.** Postcode, ZIP code, state, emirate: each country's own words and rules, at the checkout, in the order by hand and in the account, where addresses are kept. | A parcel can be sent in all 21 countries. A shop in Pakistan asks for nothing new. |
+| [ ] | **79. Send to other countries.** The shop chooses where it sends and what it costs there. | A shopper sees the price for their country before paying, and a country the shop does not send to cannot be chosen. |
+| [ ] | **80. A shop in London and one in New York.** Opened and used from the first click to the invoice: words, tax, ways to pay, dates, sizes. | Nothing on any page or email sounds like another country. |
+
+## Phase 17: Paying by card
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **81. The card door.** One place for all payment companies: keys kept locked, the order waits for the money, the company's message is checked before it is believed. | An order is paid once and never twice, also when the message comes late, twice, or from a stranger. |
+| [ ] | **82. The first company, for most countries.** The shopper pays on the company's own page; card numbers never touch us. | It follows the company's own guide, and every step passes against a stand-in. The first real payment is the owner's. |
+| [ ] | **83. A company for Pakistan.** The same for one that takes local cards and wallets. | The same. |
+| [ ] | **84. Money back to the card.** From a return or an order, in full or in part. What nobody paid lets the stock go again. | The order, the stock and "What you earn" agree after each step. |
+
+## Phase 18: Customers who come back
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **85. Write a newsletter.** Photos, words and products from the shop, seen as an email before it goes out. | It goes only to people who said yes, once each, and everybody can leave with one tap. |
+| [ ] | **86. Emails that send themselves.** Welcome, a bag left behind, "how was it?", "we miss you", a birthday. Each with its own switch and words. | They are off until the owner turns them on, never at night, never two on one day, and never to somebody who said no. |
+| [ ] | **87. Points, and bring a friend.** Points for each order become credit; a friend's first order gives both something. | Points follow the order when it is returned, and nobody can be their own friend. |
+| [ ] | **88. Questions on a product.** A shopper asks, the shop answers, and the next shopper reads it. | Nothing shows before the shop has answered. |
+
+## Phase 19: More ways to sell
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **89. Pre-orders, and made for you.** A product that is not there yet, with a day and a part to pay first. | The day is said before buying and on every message, and the promised number is never passed. |
+| [ ] | **90. Sewn to your measurements.** For clothes: a form with pictures, kept for the next time. | The tailor gets a page that can be printed, with every number on it. |
+| [ ] | **91. The counter.** Selling in a real shop: scan or tap, take the money, print the receipt, count the cash in the evening. | A sale takes less than 20 seconds, with the same stock and prices as the store. |
+| [ ] | **92. Three more trades.** Food and sweets, furniture, children and toys, thought through like the first nine. | Each one opens as a good shop, with its own questions and its own look. |
+
+## Phase 20: Be found, and know why
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **93. A search that understands.** Typing mistakes, other spellings (kurti, kurtee), the owner's own words for the same thing. | It finds what a person would find, and stays quick with 5,000 products. |
+| [ ] | **94. Visitors, not only orders.** Where they come from, what they look at, where they stop, and what they searched for and did not find. | No cookies, no outside service, nobody can be recognised, and the store does not get slower. |
+| [ ] | **95. A page for one advert.** Built from the same parts as the home page, for one sale or one product. | An owner makes one in ten minutes, and sees what it brought. |
+
+## Phase 21: Your own business
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **96. ShopPilot's own website.** What it does, the shops of all trades to walk through, and what it costs. | A client understands it in one minute on a phone. |
+| [ ] | **97. A client opens a shop alone.** Email, trade, look, name, done, with some days for free. Off until the platform owner turns it on. | It takes two minutes, and nobody can open a hundred shops or take somebody else's name. |
+| [ ] | **98. Your clients and their month.** Who has paid, who is late, a friendly reminder, and a shop that rests instead of vanishing. | No shop stops without a warning, and the client's data is always theirs. |
+| [ ] | **99. All shops at a glance.** Which shop has a problem: no orders, emails that fail, a certificate that ends. | The platform owner knows before the client calls. |
+
+## Phase 22: Proven
+
+| | Task | Done when |
+| --- | --- | --- |
+| [ ] | **100. Final check.** All tests, a trip through every trade and three countries on three sizes, a busy day, the guides, the comparison. | Everything passes on `main`. |
+
+**Waits for a yes.** Version 4 of `zod`, the package that checks every message: it has to be downloaded.
+
 ## Only the store owner can do these
 
 They need a decision, a real fact or a password, so they are never guessed. They do not stop the work above.
@@ -223,6 +293,6 @@ They need a decision, a real fact or a password, so they are never guessed. They
 
 ## Left out on purpose
 
-Card payments (needs a contract with a payment company), express delivery, A/B tests, an AI assistant for
-editing pages. Until Plan 3, other kinds of shops were left out too; the owner decided on 27 December 2026 to open
+Express delivery, A/B tests, an AI assistant for editing pages, files to download (their storage costs money every
+month). Card payments were on this list until Plan 5; the contract with the payment company stays the owner's. Until Plan 3, other kinds of shops were left out too; the owner decided on 27 December 2026 to open
 ShopPilot to other trades.
