@@ -162,7 +162,7 @@ export const updateSubscriber = async (id: string, input: UpdateSubscriberInput,
       updatedBy: userId
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   );
@@ -209,7 +209,7 @@ export const updateSubscriberStatus = async (
   }
 
   const subscriber = await NewsletterSubscriberModel.findByIdAndUpdate(id, updatePayload, {
-    new: true,
+    returnDocument: "after",
     runValidators: true
   });
 

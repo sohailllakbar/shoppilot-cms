@@ -31,6 +31,12 @@ export const isDatabaseOutage = (error: unknown) =>
 
 export const outageMessage = "We could not reach the store just now. Please try again in a moment.";
 
+/** Express could not read what was sent: broken JSON, more than 1 MB, or a wrong sign in the address. */
+const unreadable = (error: unknown) => {
+  const status = error instanceof Error && "status" in error ? error.status : undefined;
+  return typeof status === "number" && status >= 400 && status < 500 ? status : undefined;
+};
+
 export const errorMiddleware: ErrorRequestHandler = (error, _req, res, _next) => {
   if (error instanceof multer.MulterError) {
     sendError(
@@ -81,6 +87,12 @@ export const errorMiddleware: ErrorRequestHandler = (error, _req, res, _next) =>
     logger.error("The database cannot be reached", { error: (error as Error).message });
     res.setHeader("Retry-After", "10");
     sendError(res, 503, outageMessage);
+    return;
+  }
+
+  const status = unreadable(error);
+  if (status) {
+    sendError(res, status, status === 413 ? "This is too much at once. Please send it in smaller parts." : "We could not read this. Please check it and try again.");
     return;
   }
 

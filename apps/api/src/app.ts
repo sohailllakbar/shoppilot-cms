@@ -6,6 +6,7 @@ import { compressJson } from "./middleware/compress-json.middleware.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 import { createPublicCache } from "./middleware/public-cache.middleware.js";
 import { readTrustProxy, securityHeaders } from "./middleware/security.middleware.js";
+import { refuseTooManyValues } from "./middleware/message-size.middleware.js";
 import { notFoundMiddleware } from "./middleware/not-found.middleware.js";
 import { shopperLanguage } from "./middleware/shopper-language.middleware.js";
 import { tenantContextMiddleware } from "./middleware/tenant-context.middleware.js";
@@ -96,6 +97,7 @@ export const createApp = () => {
   // Tests change what the services answer between requests, so they read it fresh.
   if (env.nodeEnv !== "test") app.use(createPublicCache());
   app.use(express.json({ limit: "1mb" }));
+  app.use(refuseTooManyValues);
   app.use(tenantContextMiddleware);
   app.use(shopperLanguage);
 

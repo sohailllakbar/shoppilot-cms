@@ -106,7 +106,7 @@ export const updateAnnouncementBarSettings = async (input: UpdateAnnouncementBar
   const { endDate: countdownEndDate } = await withStoreDays({ endDate: input.countdownEndDate });
   const changes = countdownEndDate ? { ...input, countdownEndDate } : input;
   const updatedSettings = await AnnouncementBarSettingsModel.findByIdAndUpdate(settings._id, changes, {
-    new: true,
+    returnDocument: "after",
     runValidators: true
   });
 
@@ -120,7 +120,7 @@ export const updateAnnouncementBarSettings = async (input: UpdateAnnouncementBar
 export const resetAnnouncementBarSettings = async () => {
   const settings = await getAnnouncementBarSettings();
   const updatedSettings = await AnnouncementBarSettingsModel.findByIdAndUpdate(settings._id, defaultSettings, {
-    new: true,
+    returnDocument: "after",
     runValidators: true
   });
 
@@ -162,7 +162,7 @@ export const updateAnnouncementItem = async (id: string, input: UpdateAnnounceme
       updatedBy: userId
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   );
@@ -182,7 +182,7 @@ export const updateAnnouncementItemStatus = async (id: string, input: UpdateAnno
       updatedBy: userId
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   );

@@ -182,7 +182,7 @@ export const updateCoupon = async (id: string, input: UpdateCouponInput) => {
   }
 
   const coupon = await CouponModel.findByIdAndUpdate(id, await withStoreDays(input), {
-    new: true,
+    returnDocument: "after",
     runValidators: true
   });
 

@@ -29,7 +29,7 @@ export const savePushDevice = async (userId: string, { endpoint, kinds, ...input
   const device = await PushDeviceModel.findOneAndUpdate(
     { endpoint },
     { $set: { ...input, user: userId, session, seenAt: new Date(), ...(kinds ? { kinds } : {}) } },
-    { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }
+    { returnDocument: "after", upsert: true, setDefaultsOnInsert: true, runValidators: true }
   ).lean();
 
   const tooMany = await PushDeviceModel.find({ user: userId }).sort({ seenAt: -1 }).skip(mostDevices).select("_id").lean();
@@ -40,7 +40,7 @@ export const savePushDevice = async (userId: string, { endpoint, kinds, ...input
 const notThere = () => new ApiError(404, "This device is not in your list anymore");
 
 export const changePushDevice = async (userId: string, id: string, { kinds }: ChangePushDeviceInput) => {
-  const device = await PushDeviceModel.findOneAndUpdate({ _id: id, user: userId }, { $set: { kinds } }, { new: true, runValidators: true }).lean();
+  const device = await PushDeviceModel.findOneAndUpdate({ _id: id, user: userId }, { $set: { kinds } }, { returnDocument: "after", runValidators: true }).lean();
   if (!device) throw notThere();
   return forOwner(device);
 };

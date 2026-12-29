@@ -55,7 +55,7 @@ export const listStockRequests = async (status: StockRequestStatus) => {
 
 export const updateStockRequest = async (id: string, status: StockRequestStatus) => {
   try {
-    const request = await StockRequestModel.findByIdAndUpdate(id, { status, toldAt: status === "told" ? new Date() : null }, { new: true });
+    const request = await StockRequestModel.findByIdAndUpdate(id, { status, toldAt: status === "told" ? new Date() : null }, { returnDocument: "after" });
     if (!request) throw new ApiError(404, "This request no longer exists");
   } catch (error) {
     if (isDuplicate(error)) throw new ApiError(409, "This customer has asked again and is already on the list");

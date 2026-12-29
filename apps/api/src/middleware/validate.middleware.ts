@@ -9,10 +9,14 @@ const formatFieldPath = (path: Array<string | number>) => {
   return normalizedPath.join(".");
 };
 
+/** Nobody reads more than this, and thousands of them would make a very long answer. */
+const mostMistakes = 100;
+
 const formatZodErrors = (error: ZodError): ValidationErrorDetail[] => {
   const errorsByField = new Map<string, string>();
 
   for (const issue of error.issues) {
+    if (errorsByField.size >= mostMistakes) break;
     const field = formatFieldPath(issue.path);
 
     if (!errorsByField.has(field)) {

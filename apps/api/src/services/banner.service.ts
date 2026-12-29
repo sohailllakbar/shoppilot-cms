@@ -172,7 +172,7 @@ export const updateBanner = async (id: string, input: UpdateBannerInput, userId:
       updatedBy: userId
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   ).populate(populateBannerRelations);
@@ -192,7 +192,7 @@ export const updateBannerStatus = async (id: string, input: UpdateBannerStatusIn
       updatedBy: userId
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   ).populate(populateBannerRelations);

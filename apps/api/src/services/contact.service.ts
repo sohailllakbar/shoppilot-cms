@@ -266,7 +266,7 @@ export const updateContactMessage = async (
   }
 
   const updatedMessage = await ContactMessageModel.findByIdAndUpdate(id, updatePayload, {
-    new: true,
+    returnDocument: "after",
     runValidators: true
   }).populate(populateContactRelations);
 
@@ -292,7 +292,7 @@ export const updateContactMessageStatus = async (
     id,
     applyStatusSideEffects(input.status, message, adminUserId),
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   ).populate(populateContactRelations);
@@ -316,7 +316,7 @@ export const updateContactMessagePriority = async (
       updatedBy: adminUserId
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   ).populate(populateContactRelations);
@@ -349,7 +349,7 @@ export const assignContactMessage = async (id: string, input: AssignContactMessa
   }
 
   const updatedMessage = await ContactMessageModel.findByIdAndUpdate(id, updatePayload, {
-    new: true,
+    returnDocument: "after",
     runValidators: true
   }).populate(populateContactRelations);
 
@@ -392,7 +392,7 @@ export const markContactMessageAsRead = async (
   }
 
   const updatedMessage = await ContactMessageModel.findByIdAndUpdate(id, updatePayload, {
-    new: true,
+    returnDocument: "after",
     runValidators: true
   }).populate(populateContactRelations);
 

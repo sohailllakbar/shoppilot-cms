@@ -116,13 +116,13 @@ export const updateTaxRule = async (id: string, input: UpdateTaxRuleInput, userI
   const calculationType = input.calculationType ?? existing.calculationType;
   if (calculationType === "percentage" && typeof (input.rate ?? existing.rate) !== "number") throw new ApiError(400, "Rate is required for percentage calculation");
   if (calculationType === "fixed" && typeof (input.fixedAmount ?? existing.fixedAmount) !== "number") throw new ApiError(400, "Fixed amount is required for fixed calculation");
-  const rule = await TaxRuleModel.findByIdAndUpdate(id, { ...prepareRulePayload(input), ...(input.calculationType ? { taxType: input.calculationType } : {}), updatedBy: userId }, { new: true, runValidators: true });
+  const rule = await TaxRuleModel.findByIdAndUpdate(id, { ...prepareRulePayload(input), ...(input.calculationType ? { taxType: input.calculationType } : {}), updatedBy: userId }, { returnDocument: "after", runValidators: true });
   if (!rule) throw new ApiError(404, "Tax rule not found");
   return rule;
 };
 
 export const updateTaxRuleStatus = async (id: string, isActive: boolean, userId: string) => {
-  const rule = await TaxRuleModel.findByIdAndUpdate(id, { isActive, updatedBy: userId }, { new: true, runValidators: true });
+  const rule = await TaxRuleModel.findByIdAndUpdate(id, { isActive, updatedBy: userId }, { returnDocument: "after", runValidators: true });
   if (!rule) throw new ApiError(404, "Tax rule not found");
   return rule;
 };

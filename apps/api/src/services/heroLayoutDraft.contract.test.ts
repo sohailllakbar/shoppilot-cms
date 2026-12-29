@@ -234,7 +234,7 @@ describe.each(layouts)("$name draft and publish", (layout) => {
           },
           $inc: { [set("revision")]: 1 }
         },
-        { new: true, timestamps: false }
+        { returnDocument: "after", timestamps: false }
       );
     });
 
@@ -305,7 +305,7 @@ describe.each(layouts)("$name draft and publish", (layout) => {
           },
           $inc: { [set("revision")]: 1 }
         },
-        { new: true, timestamps: false }
+        { returnDocument: "after", timestamps: false }
       );
     });
 
@@ -350,7 +350,7 @@ describe.each(layouts)("$name draft and publish", (layout) => {
         endDate: null
       });
       expect(update.$inc).toEqual({ [set("revision")]: 1 });
-      expect(options).toEqual({ new: true, runValidators: true });
+      expect(options).toEqual({ returnDocument: "after", runValidators: true });
     });
 
     it("makes the layout the live one and mirrors the on/off switches", async () => {

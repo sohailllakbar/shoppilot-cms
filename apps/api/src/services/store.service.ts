@@ -203,7 +203,7 @@ export const updateStore = async (id: string, input: UpdateStoreInput, actor: Ac
   const store = await StoreModel.findByIdAndUpdate(
     id,
     { $set: input },
-    { new: true, runValidators: true }
+    { returnDocument: "after", runValidators: true }
   );
 
   if (!store) {

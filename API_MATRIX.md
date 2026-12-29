@@ -68,7 +68,7 @@ This document tracks backend API documentation, Postman readiness, and tested st
 
 ## Cross-cutting: Security Headers and Rate Limiting
 
-All responses carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer` (plus HSTS when `NODE_ENV=production`); `X-Powered-By` is removed and JSON bodies are capped at 1 MB. Public write endpoints are rate-limited per client IP (in-memory, per API instance) and answer `429` with a `Retry-After` header when exceeded:
+All responses carry `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY` and `Referrer-Policy: no-referrer` (plus HSTS when `NODE_ENV=production`); `X-Powered-By` is removed and JSON bodies are capped at 1 MB and 40,000 values (list items and fields, on all levels); more is answered with `413`. Broken JSON is answered with `400`, and a `400` for wrong fields names at most 100 of them. Public write endpoints are rate-limited per client IP (in-memory, per API instance) and answer `429` with a `Retry-After` header when exceeded:
 
 | Endpoint | Limit |
 | --- | --- |

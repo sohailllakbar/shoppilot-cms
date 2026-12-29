@@ -148,13 +148,13 @@ export const getPageSectionById = async (id: string) => {
 export const updatePageSection = async (id: string, input: UpdatePageSectionInput, userId: string) => {
   await ensureLinkedRecordsExist(input);
   const payload = { ...input, ...(input.pageKey ? { pageKey: input.pageKey.toLowerCase() } : {}), updatedBy: userId };
-  const section = await PageSectionModel.findByIdAndUpdate(id, payload, { new: true, runValidators: true }).populate(populateSectionRelations);
+  const section = await PageSectionModel.findByIdAndUpdate(id, payload, { returnDocument: "after", runValidators: true }).populate(populateSectionRelations);
   if (!section) throw new ApiError(404, "Page section not found");
   return section;
 };
 
 export const updatePageSectionStatus = async (id: string, input: UpdatePageSectionStatusInput, userId: string) => {
-  const section = await PageSectionModel.findByIdAndUpdate(id, { isActive: input.isActive, updatedBy: userId }, { new: true, runValidators: true }).populate(populateSectionRelations);
+  const section = await PageSectionModel.findByIdAndUpdate(id, { isActive: input.isActive, updatedBy: userId }, { returnDocument: "after", runValidators: true }).populate(populateSectionRelations);
   if (!section) throw new ApiError(404, "Page section not found");
   return section;
 };

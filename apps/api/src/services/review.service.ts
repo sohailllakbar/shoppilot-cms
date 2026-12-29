@@ -257,7 +257,7 @@ export const getReviewById = async (id: string) => {
 
 export const updateReview = async (id: string, input: UpdateReviewInput) => {
   const review = await ReviewModel.findByIdAndUpdate(id, input, {
-    new: true,
+    returnDocument: "after",
     runValidators: true
   }).populate("product", "name slug images");
 
@@ -275,7 +275,7 @@ export const updateReviewStatus = async (id: string, input: UpdateReviewStatusIn
       status: input.status
     },
     {
-      new: true,
+      returnDocument: "after",
       runValidators: true
     }
   ).populate("product", "name slug images");

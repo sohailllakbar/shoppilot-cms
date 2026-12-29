@@ -64,7 +64,7 @@ export const resetPassword = async (token: string, password: string) => {
   const user = await UserModel.findOneAndUpdate(
     { passwordResetTokenHash: hashToken(token), passwordResetExpiresAt: { $gt: new Date() }, role: "customer", isActive: true },
     { $unset: { passwordResetTokenHash: 1, passwordResetExpiresAt: 1 } },
-    { new: true }
+    { returnDocument: "after" }
   ).setOptions({ skipTenantScope: true });
 
   if (!user) {
