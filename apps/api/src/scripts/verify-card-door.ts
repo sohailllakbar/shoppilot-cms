@@ -106,8 +106,8 @@ const run = async () => {
     const product = await inStore(async () => {
       const shopEmail = `shop-${stamp}@example.invalid`;
       await SettingsModel.create({ ...(defaultSettings as object), storeName: "Verify Card", currency: "USD", currencySymbol: "$", country: "United States", timezone: "America/New_York", storeEmail: shopEmail, supportEmail: shopEmail, deliveryFee: 5 });
-      const category = await CategoryModel.create({ name: "Scarves", slug: `scarves-${stamp}` });
-      return ProductModel.create({ name: "Silk scarf", slug: `silk-scarf-${stamp}`, category: category._id, description: "Soft silk.", price: 40, stock: 50, sku: `SILK-${stamp}` });
+      const category = await CategoryModel.create({ name: "Scarves", slug: `scarves-${stamp}`, createdBy: owner.id, updatedBy: owner.id });
+      return ProductModel.create({ name: "Silk scarf", slug: `silk-scarf-${stamp}`, category: category._id, description: "Soft silk.", price: 40, stock: 50, sku: `SILK-${stamp}`, createdBy: owner.id, updatedBy: owner.id });
     });
     const stock = async () => (await inStore(async () => ProductModel.findById(product._id).select("stock").lean()))!.stock;
     const person = { customerName: "Sam Carter", customerEmail: `sam-${stamp}@example.invalid`, customerPhone: phone, shippingAddress: "12 Main Street", city: "Brooklyn", region: "New York", postcode: "11201" };
