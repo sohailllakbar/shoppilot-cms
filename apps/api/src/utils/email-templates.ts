@@ -103,6 +103,7 @@ export type OrderEmailDetails = {
   paidSoFar?: number | null;
   credits?: CreditLine[] | null;
   paymentMethod: string;
+  paymentStatus?: string;
   shippingAddress: string;
   deliveryNote?: string | null;
   gift?: { isWrapped?: boolean | null; message?: string | null } | null;
@@ -120,6 +121,8 @@ const orderLine = (item: OrderEmailDetails["items"][number], speak: Speaker) => 
 });
 
 const paymentLabels: Record<string, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card", cash: "Cash", store_credit: "Gift card" };
+/** An order by card is only written about once the money is there. */
+const isPaidByCard = ({ paymentMethod, paymentStatus }: OrderEmailDetails) => paymentMethod === "card" && paymentStatus === "paid";
 
 /** For the shopper, or for the person who packs it. */
 /** What a person typed. An English address in an Urdu email keeps its own direction, and with it the place of its full stop. */
@@ -151,7 +154,7 @@ const creditLines = (order: OrderEmailDetails, money: (value: number) => string,
   const minus = (amount: number) => (speak.isRtl ? `\u2066-${money(amount)}\u2069` : `-${money(amount)}`);
   return [
     ...used.map(({ end, amount }): TotalLine => [speak.say("Gift card …{end}", { end }), minus(amount)]),
-    [speak.say("Left to pay"), money(roundMoney(used.reduce((left, { amount }) => left - amount, order.totalAmount))), true]
+    [speak.say(isPaidByCard(order) ? "Paid by card" : "Left to pay"), money(roundMoney(used.reduce((left, { amount }) => left - amount, order.totalAmount))), true]
   ];
 };
 
@@ -212,7 +215,7 @@ export const orderConfirmationEmail = ({
   const number = escapeHtml(order.orderNumber);
   const lines = order.items.map((item) => ({ ...orderLine(item, speak), total: money(item.total) }));
   const totals = orderTotals(order, money, speak);
-  const payment = speak.name(paymentLabels[order.paymentMethod] ?? order.paymentMethod);
+  const payment = isPaidByCard(order) ? say("Paid by card") : speak.name(paymentLabels[order.paymentMethod] ?? order.paymentMethod);
   const transfer = order.paymentMethod === "bank_transfer" && bankDetails ? { intro: say("Please send {amount} to:", { amount: money(roundMoney(order.totalAmount - (order.paidSoFar ?? 0))) }), note: say("Write {number} as the payment note, so we know it is yours. When you have sent it, open your order with the button below and write the number of the transfer there. Then we can look for it at once.", { number: order.orderNumber }) } : null;
   const help = helpLine(supportEmail, speak);
 
@@ -354,7 +357,7 @@ export const newOrderAlertEmail = ({
     return { ...line, options: [line.options, item.sku ? `SKU: ${item.sku}` : ""].filter(Boolean).join(", "), total: money(item.total) };
   });
   const totals = orderTotals(order, money, speak);
-  const payment = paymentLabels[order.paymentMethod] ?? order.paymentMethod;
+  const payment = isPaidByCard(order) ? "Paid by card" : (paymentLabels[order.paymentMethod] ?? order.paymentMethod);
 
   return {
     subject: `New order ${order.orderNumber}: ${money(order.totalAmount)}`,

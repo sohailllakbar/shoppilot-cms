@@ -39,6 +39,14 @@ describe("emails about gift cards", () => {
     for (const part of ["Total: Rs 7,200", "Gift card …4HTR: -Rs 1,000\nLeft to pay: Rs 6,200", "Please send Rs 6,200 to:"]) expect(text).toContain(part);
     expect(orderConfirmationEmail({ ...shop, bankDetails: "", order }).text).not.toContain("Left to pay");
   });
+  it("say that it is paid after a card, and never what is left to pay", () => {
+    const paid = { ...withCard, paymentMethod: "card", paymentStatus: "paid" };
+    const { text } = orderConfirmationEmail({ ...shop, bankDetails: "Meezan 0123", order: paid });
+    for (const part of ["Gift card …4HTR: -Rs 1,000\nPaid by card: Rs 6,200", "Payment: Paid by card"]) expect(text).toContain(part);
+    for (const part of ["Left to pay", "Please send"]) expect(text).not.toContain(part);
+    expect(plain(orderConfirmationEmail({ ...shop, bankDetails: "", speak: urdu, order: paid }).text)).toContain("کارڈ سے ادا ہو گیا");
+    expect(orderConfirmationEmail({ ...shop, bankDetails: "", order: { ...paid, paymentStatus: "unpaid" } }).text).toContain("Payment: Card");
+  });
   it("bring the code, the words of the giver and the last day", () => {
     const { subject, text, html } = giftCardEmail({ ...shop, card: giftCard, until: "31 March 2027", url: "https://noor.test/gift-card#GC-7K2M-9XQP-4HTR" });
     expect(subject).toBe("A gift card from Noor");

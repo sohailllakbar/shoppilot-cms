@@ -37,9 +37,10 @@ const same = (actual: unknown, expected: unknown, message: string) => {
   console.log(`PASSED: ${message}`);
 };
 
-const mails: string[] = [];
-// Instead of a mail server: what would be sent is only counted here.
-nodemailer.createTransport = (() => ({ sendMail: async ({ to }: { to: string }) => void mails.push(to) })) as unknown as typeof nodemailer.createTransport;
+type Mail = { to: string; text: string };
+const mails: Mail[] = [];
+// Instead of a mail server: what would be sent is only read here.
+nodemailer.createTransport = (() => ({ sendMail: async (mail: Mail) => void mails.push(mail) })) as unknown as typeof nodemailer.createTransport;
 env.smtpHost = "nowhere";
 env.smtpPort = 1;
 
@@ -185,7 +186,8 @@ const run = async () => {
     await write(standIn.tell(first.page, keys.messages, { news: { state: "ended" } }));
     same(await books(first.id), ["paid", first.total, [`${first.total} card paid`]], "the order is paid once");
     await until(() => mails.length >= 2);
-    same([mails.length, mails.filter((to) => to === person.customerEmail).length, (await notices()).filter((title) => title.startsWith("New order")).length], [2, 1, 1], "now the shopper and the shop hear about it, once each");
+    same([mails.length, mails.filter(({ to }) => to === person.customerEmail).length, (await notices()).filter((title) => title.startsWith("New order")).length], [2, 1, 1], "now the shopper and the shop hear about it, once each");
+    same(mails.every(({ text }) => text.includes("Payment: Paid by card")), true, "and both emails say that it is paid");
     same((await send("PATCH", `/orders/${first.id}/status`, { status: "confirmed" }, owner.token)).status, 200, "and the shop can pack it");
     same((await send("POST", "/card-payments/pay", proof(first.id))).status, 409, "nobody gets a page for an order that is paid");
 

@@ -85,6 +85,7 @@ const emailWords = {
   "Gift card …{end}": ["گفٹ کارڈ …{end}", "بطاقة هدية …{end}"],
   "Gift card": ["گفٹ کارڈ", "بطاقة هدية"],
   "Left to pay": ["باقی ادائیگی", "المتبقي للدفع"],
+  "Paid by card": ["کارڈ سے ادا ہو گیا", "مدفوع بالبطاقة"],
   Reason: ["وجہ", "السبب"],
   "Refund: {amount}": ["واپس کی گئی رقم: {amount}", "المبلغ المسترد: {amount}"],
   "Request {number}": ["درخواست {number}", "الطلب {number}"]
