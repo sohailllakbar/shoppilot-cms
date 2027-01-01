@@ -1,11 +1,15 @@
-import { t } from "@shoppilot/shared";
-import type { AddressField, AddressForm, AddressValues } from "../lib/address";
+import { shownCountries, t } from "@shoppilot/shared";
+import { type AddressField, type AddressForm, type AddressValues, isSentTo } from "../lib/address";
 import { SelectField, TextField } from "./TextField";
 
 type AddressFieldsProps = {
   form: AddressForm;
   value: AddressValues;
   onChange: (change: Partial<AddressValues>) => void;
+  /** All that the shop sends to, its own first. With one there is nothing to choose. */
+  countries?: string[];
+  /** The fields on the page are still those of the country before. */
+  isWaiting?: boolean;
   /** Offered while the city is typed. */
   cities?: string[];
   /** What the API found wrong, under the names of the fields. */
@@ -13,7 +17,8 @@ type AddressFieldsProps = {
 };
 
 /** The fields that an address has in this country, in the order in which people write them there. */
-export function AddressFields({ form, value, onChange, cities = [], problems = {} }: AddressFieldsProps) {
+export function AddressFields({ form, value, onChange, countries = [], isWaiting = false, cities = [], problems = {} }: AddressFieldsProps) {
+  const isKnown = isSentTo(countries, value.country);
   const labelOf = ({ label, isRequired }: AddressField) => (isRequired ? t(label) : t("{label} (optional)", { label: t(label) }));
   const { city, region, postcode, code } = form;
 
@@ -37,10 +42,16 @@ export function AddressFields({ form, value, onChange, cities = [], problems = {
 
   return (
     <>
-      <TextField label={t(form.street)} autoComplete="street-address" value={value.shippingAddress} onChange={(shippingAddress) => onChange({ shippingAddress })} missing={t("Please enter your address.")} problem={problems.shippingAddress} required />
-      {code ? <TextField label={labelOf(code)} value={value.addressCode} onChange={(addressCode) => onChange({ addressCode })} maxLength={20} hint={code.hint ? t(code.hint) : ""} problem={problems.addressCode} /> : null}
-      <div className={`grid items-start gap-3 ${isLong ? "sm:grid-cols-2" : "grid-cols-2"}`}>
-        {parts.map((field, index) => <div key={field.key} className={index !== alone && parts.length > 1 ? "min-w-0" : isLong ? "sm:col-span-2" : "col-span-2"}>{field}</div>)}
+      {countries.length > 1 || !isKnown ? (
+        // A state or postcode of one country is always wrong in another. The rest may be right.
+        <SelectField label={t("Country")} autoComplete="country-name" value={isKnown ? value.country || countries[0]! : ""} onChange={(country) => onChange({ country, region: "", postcode: "", addressCode: "" })} options={[...shownCountries(countries.slice(0, 1)), ...shownCountries(countries.slice(1))]} placeholder={isKnown ? undefined : t("Choose")} required problem={problems.country} />
+      ) : null}
+      <div aria-busy={isWaiting} className={`space-y-3 transition-opacity ${isWaiting ? "opacity-50" : ""}`}>
+        <TextField label={t(form.street)} autoComplete="street-address" value={value.shippingAddress} onChange={(shippingAddress) => onChange({ shippingAddress })} missing={t("Please enter your address.")} problem={problems.shippingAddress} required />
+        {code ? <TextField label={labelOf(code)} value={value.addressCode} onChange={(addressCode) => onChange({ addressCode })} maxLength={20} hint={code.hint ? t(code.hint) : ""} problem={problems.addressCode} /> : null}
+        <div className={`grid items-start gap-3 ${isLong ? "sm:grid-cols-2" : "grid-cols-2"}`}>
+          {parts.map((field, index) => <div key={field.key} className={index !== alone && parts.length > 1 ? "min-w-0" : isLong ? "sm:col-span-2" : "col-span-2"}>{field}</div>)}
+        </div>
       </div>
     </>
   );

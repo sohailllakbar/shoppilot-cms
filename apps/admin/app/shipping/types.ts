@@ -2,6 +2,8 @@ export type ShippingZone = {
   _id: string;
   name: string;
   cities: string[];
+  /** Other countries. Empty for cities at home. */
+  countries?: string[];
   baseShippingFee: number;
   freeShippingThreshold: number;
   estimatedDeliveryDays: string;
@@ -17,6 +19,8 @@ export type ShippingZone = {
 export type ShippingZoneListResponse = {
   zones: ShippingZone[];
   pagination: { total: number };
+  /** The other countries that can be chosen. */
+  countries?: string[];
 };
 
 export type DeliveryQuote = {
@@ -29,6 +33,7 @@ export type DeliveryQuote = {
 };
 
 export type DeliverySettings = {
+  country?: string;
   deliveryFee: number;
   freeDeliveryThreshold: number;
   currencySymbol: string;

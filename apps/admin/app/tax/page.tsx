@@ -17,6 +17,8 @@ const emptyForm = {
   amount: "",
   isIncluded: false,
   appliesTo: "order",
+  /** In small letters, as it is kept. */
+  country: "",
   city: "",
   payment: "",
   minOrder: "",
@@ -40,6 +42,7 @@ const formFromRule = (rule: TaxRule): TaxForm => ({
   amount: String(rule.calculationType === "percentage" ? rule.rate : rule.fixedAmount),
   isIncluded: rule.priceMode === "inclusive",
   appliesTo: rule.appliesTo === "shipping" || isSpecialTarget(rule.appliesTo) ? rule.appliesTo : "order",
+  country: rule.country ?? "",
   city: titleCase(rule.city),
   payment: paymentValue(rule),
   minOrder: rule.minOrderAmount ? String(rule.minOrderAmount) : "",
@@ -56,6 +59,7 @@ const payloadFromForm = (form: TaxForm) => ({
   priceMode: form.isIncluded ? "inclusive" : "exclusive",
   ...(form.kind === "percentage" ? { rate: Number(form.amount) } : { fixedAmount: Number(form.amount) }),
   appliesTo: form.kind === "fixed" && form.appliesTo === "shipping" ? "order" : form.appliesTo,
+  country: form.country,
   city: form.city.trim(),
   ...(form.payment === "several" ? {} : { paymentMethods: form.payment ? [form.payment] : [] }),
   minOrderAmount: Number(form.minOrder),
@@ -85,6 +89,7 @@ export default function TaxPage() {
   const [rules, setRules] = useState<TaxRule[]>([]);
   const [total, setTotal] = useState(0);
   const [settings, setSettings] = useState<TaxSettings | null>(null);
+  const [sentTo, setSentTo] = useState<string[]>([]);
   const [editing, setEditing] = useState<TaxRule | null>(null);
   const [form, setForm] = useState<TaxForm>(emptyForm);
   const [isLoading, setIsLoading] = useState(true);
@@ -99,10 +104,16 @@ export default function TaxPage() {
   const money = (value: number) => `${settings?.currencySymbol || "Rs"} ${new Intl.NumberFormat("en-PK", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value)}`;
   const update = <Field extends keyof TaxForm>(field: Field, value: TaxForm[Field]) => setForm((current) => ({ ...current, [field]: value }));
 
+  const home = settings?.country ?? "";
+  /** The shop's own country first. With one there is nothing to choose. */
+  const countries = [home, ...sentTo].filter(Boolean);
+  const countryOf = (kept: string) => countries.find((country) => country.toLowerCase() === kept) ?? titleCase(kept);
+  const isElsewhere = Boolean(form.country) && form.country !== home.toLowerCase();
+
   const describe = (rule: TaxRule) => [
     rule.priceMode === "inclusive" ? "Already in your prices" : "Added to the total",
     rule.appliesTo === "shipping" ? "On the delivery fee" : isSpecialTarget(rule.appliesTo) ? "Only some products" : "",
-    rule.city ? `Only ${titleCase(rule.city)}` : "All cities",
+    rule.city ? `Only ${titleCase(rule.city)}` : rule.country ? `Only ${countryOf(rule.country)}` : sentTo.length ? "All countries" : "All cities",
     rule.paymentMethods.length ? `Only ${rule.paymentMethods.map((method) => paymentLabels[method] ?? method.replaceAll("_", " ")).join(", ")}` : "",
     rule.minOrderAmount ? `Orders from ${money(rule.minOrderAmount)}` : "",
     rule.maxOrderAmount ? `Orders up to ${money(rule.maxOrderAmount)}` : ""
@@ -126,6 +137,10 @@ export default function TaxPage() {
     void apiFetch<{ settings: TaxSettings }>("/api/settings")
       .then((response) => setSettings(response.data?.settings ?? null))
       .catch(() => setError("We could not read whether tax is on. Reload the page to try again."));
+    // Without an answer the page is the one of a shop that only sends at home.
+    void apiFetch<{ zones: Array<{ countries?: string[] }> }>("/api/shipping/zones?limit=100&isActive=true")
+      .then((response) => setSentTo([...new Set((response.data?.zones ?? []).flatMap((zone) => zone.countries ?? []))].sort((one, other) => one.localeCompare(other, "en"))))
+      .catch(() => undefined);
   }, []);
 
   const switchTax = async () => {
@@ -262,7 +277,7 @@ export default function TaxPage() {
                 {total > rules.length ? <p className="border-t border-zinc-800 px-5 py-4 text-sm text-zinc-400">Showing the first {rules.length} of {total}.</p> : null}
               </section>
 
-              <TaxTester money={money} isTaxOn={isTaxOn} />
+              <TaxTester money={money} isTaxOn={isTaxOn} countries={countries} />
             </div>
 
             <section ref={formRef} aria-label={editing ? `Edit ${ruleName(editing)}` : "Add a tax or charge"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
@@ -282,7 +297,10 @@ export default function TaxPage() {
                   <Select label="Charged on" value={form.appliesTo} onChange={(value) => update("appliesTo", value)} options={[["order", "Products, after any discount"], ["shipping", "The delivery fee"], ...(editing && isSpecialTarget(editing.appliesTo) ? [[editing.appliesTo, "Only some products"] as [string, string]] : [])]} />
                 ) : null}
                 <Select label="Way to pay" value={form.payment} onChange={(value) => update("payment", value)} options={[["", "All"], ["cod", "Only cash on delivery"], ["bank_transfer", "Only bank transfer"], ...(form.payment && !paymentLabels[form.payment] ? [[form.payment, "As set before"] as [string, string]] : [])]} />
-                <Input label="City" hint="Leave empty for all cities." value={form.city} onChange={(value) => update("city", value)} placeholder="All cities" />
+                {sentTo.length || form.country ? (
+                  <Select label="Country" value={form.country} onChange={(value) => setForm((current) => ({ ...current, country: value, city: value && value !== home.toLowerCase() ? "" : current.city }))} options={[["", "All countries"], ...[...new Set([...countries.map((country) => country.toLowerCase()), ...(form.country ? [form.country] : [])])].map((kept): [string, string] => [kept, `Only ${countryOf(kept)}`])]} hint={sentTo.length ? "Many shops charge no tax at home on what they send to another country. Ask your accountant." : undefined} />
+                ) : null}
+                {isElsewhere ? null : <Input label="City" hint={sentTo.length ? `Leave empty for all cities. With a city it only counts in ${home}.` : "Leave empty for all cities."} value={form.city} onChange={(value) => update("city", value)} placeholder="All cities" />}
                 <Toggle label="Use this one" checked={form.isActive} onChange={(value) => update("isActive", value)} />
                 <details className="group rounded-2xl border border-zinc-800">
                   <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-zinc-300">Order size and notes</summary>
@@ -307,7 +325,8 @@ export default function TaxPage() {
   );
 }
 
-function TaxTester({ money, isTaxOn }: { money: (value: number) => string; isTaxOn: boolean }) {
+function TaxTester({ money, isTaxOn, countries }: { money: (value: number) => string; isTaxOn: boolean; countries: string[] }) {
+  const [country, setCountry] = useState("");
   const [city, setCity] = useState("");
   const [amount, setAmount] = useState("2500");
   const [payment, setPayment] = useState("cash_on_delivery");
@@ -320,7 +339,7 @@ function TaxTester({ money, isTaxOn }: { money: (value: number) => string; isTax
     setIsChecking(true);
     setError("");
     try {
-      const response = await apiFetch<{ quote: TaxQuote }>("/api/tax/preview", { method: "POST", body: JSON.stringify({ city: city.trim() || undefined, subtotal: Number(amount) || 0, paymentMethod: payment }) });
+      const response = await apiFetch<{ quote: TaxQuote }>("/api/tax/preview", { method: "POST", body: JSON.stringify({ country: country || undefined, city: city.trim() || undefined, subtotal: Number(amount) || 0, paymentMethod: payment }) });
       setQuote(response.data?.quote ?? null);
     } catch (checkError) {
       setQuote(null);
@@ -343,6 +362,7 @@ function TaxTester({ money, isTaxOn }: { money: (value: number) => string; isTax
       <h2 className="text-lg font-semibold text-strong">Check what a customer pays</h2>
       {!isTaxOn ? <p className="mt-1 text-sm leading-6 text-zinc-400">This shows the total after you switch tax on.</p> : null}
       <form onSubmit={check} className="mt-4 grid items-end gap-3 sm:grid-cols-2">
+        {countries.length > 1 ? <Select label="Country" value={country || countries[0]!} onChange={(value) => { setCountry(value); setQuote(null); }} options={countries.map((name): [string, string] => [name, name])} /> : null}
         <Input label="City" value={city} onChange={setCity} placeholder="Lahore" />
         <Input label="Order amount" value={amount} onChange={setAmount} numeric />
         <Select label="Way to pay" value={payment} onChange={setPayment} options={[["cash_on_delivery", "Cash on delivery"], ["bank_transfer", "Bank transfer"]]} />

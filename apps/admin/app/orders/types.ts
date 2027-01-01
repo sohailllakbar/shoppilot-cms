@@ -42,6 +42,7 @@ export type Order = {
   /** Only in countries that have them, and as a part of `shippingAddress` too. */
   region?: string;
   postcode?: string;
+  country?: string;
   source?: OrderSource;
   /** Who wrote it down, when it did not come from the store. */
   takenBy?: { name: string } | null;

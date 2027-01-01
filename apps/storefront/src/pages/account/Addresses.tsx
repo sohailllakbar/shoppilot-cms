@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AddressFields } from "../../components/AddressFields";
 import { LineIcon } from "../../components/LineIcon";
 import { Notice, TextField } from "../../components/TextField";
-import { type AddressBook, emptyReceiver, readAddresses, type Receiver, receiverOf, removeAddress, saveAddress, type SavedAddress } from "../../lib/address";
+import { type AddressBook, emptyReceiver, isSentTo, readAddresses, type Receiver, receiverOf, removeAddress, saveAddress, type SavedAddress } from "../../lib/address";
 import { StorefrontApiError } from "../../lib/storefront";
 
 const mostAddresses = 10;
@@ -105,6 +105,20 @@ function AddressCard({ book, id = "", start, onSaved, onClose }: { book: Address
   const [isSaving, setIsSaving] = useState(false);
   const [refusals, setRefusals] = useState(0);
   const form = useRef<HTMLFormElement>(null);
+  const { countries = [] } = book;
+  const country = isSentTo(countries, value.country) ? value.country || countries[0] || "" : "";
+  const [fields, setFields] = useState(book.form);
+  const isWaiting = Boolean(country) && fields.country !== country;
+  useEffect(() => {
+    if (!isWaiting) return;
+    let isLatest = true;
+    void readAddresses(country)
+      .then((answer) => isLatest && setFields(answer.form))
+      .catch((cause: unknown) => isLatest && setError(cause instanceof Error ? cause.message : t("This did not work. Please try again.")));
+    return () => {
+      isLatest = false;
+    };
+  }, [country, isWaiting]);
   const change = (part: Partial<Receiver>) => {
     setValue((current) => ({ ...current, ...part }));
     setProblems((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in part))));
@@ -136,11 +150,11 @@ function AddressCard({ book, id = "", start, onSaved, onClose }: { book: Address
     <form ref={form} onSubmit={(event) => void save(event)} className="space-y-3 rounded-box border border-slate-950 p-4 sm:p-6">
       <h3 className="heading pb-1 text-lg">{id ? t("Change this address") : t("A new address")}</h3>
       <TextField label={t("Full name")} autoComplete="name" value={value.customerName} onChange={(customerName) => change({ customerName })} problem={problems.customerName} required />
-      <TextField label={t("Phone")} type="tel" autoComplete="tel" value={value.customerPhone} onChange={(customerPhone) => change({ customerPhone })} problem={problems.customerPhone} required />
-      <AddressFields form={book.form} value={value} onChange={change} problems={problems} />
+      <TextField label={t("Phone")} type="tel" autoComplete="tel" value={value.customerPhone} onChange={(customerPhone) => change({ customerPhone })} problem={problems.customerPhone} hint={country && country !== countries[0] ? t("Start it with the country code, such as +44.") : ""} required />
+      <AddressFields form={fields} value={value} onChange={change} countries={countries} isWaiting={isWaiting} problems={problems} />
       {error ? <Notice tone="bad">{error}</Notice> : null}
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pt-2">
-        <button disabled={isSaving} className="btn btn-primary">{isSaving ? t("One moment…") : t("Save address")}</button>
+        <button disabled={isSaving || isWaiting} className="btn btn-primary">{isSaving ? t("One moment…") : t("Save address")}</button>
         <button type="button" onClick={onClose} className="link-quiet underline">{t("Cancel")}</button>
       </div>
     </form>

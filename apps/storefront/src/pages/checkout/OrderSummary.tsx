@@ -50,9 +50,14 @@ export type CheckoutSummary = {
     estimatedDays: string;
     /** Why this order cannot be delivered there, such as a smallest order amount. */
     problem: string;
+    /** Where this price is for, and whether that is another country than the shop's. */
+    country?: string;
+    isAbroad?: boolean;
+    /** All that the shop sends to, its own first. */
+    countries?: string[];
     /** Cities with their own fee. Empty when every city pays the same. */
     cities: string[];
-    /** The fields an address has in the country of the shop. Missing until the API has answered. */
+    /** The fields an address has in that country. Missing until the API has answered. */
     address?: AddressForm;
   };
 };

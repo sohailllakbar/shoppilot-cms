@@ -51,6 +51,7 @@ const savedAddress = {
 };
 const addressId = z.object({ id: z.string().regex(/^[a-f\d]{24}$/i, "This address is not there anymore") });
 
+export const listAddressesSchema = z.object({ query: z.object({ country: addressParts.country }) });
 export const addAddressSchema = z.object({ body: z.object(savedAddress) });
 /** `isFirst`: from now on the usual one. */
 export const changeAddressSchema = z.object({ params: addressId, body: z.object({ ...savedAddress, isFirst: z.boolean().optional() }) });

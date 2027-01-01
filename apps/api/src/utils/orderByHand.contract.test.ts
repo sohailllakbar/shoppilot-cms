@@ -4,7 +4,7 @@ import { takenOrderMessage } from "../../../admin/app/orders/whatsappMessage";
 import type { Order } from "../../../admin/app/orders/types";
 import { places } from "../shopKits/places.js";
 import { quoteByHandSchema, takeByHandSchema } from "../validations/orderByHand.validation.js";
-import { addressFormOf, readAddress } from "./address.js";
+import { addressFormOf, phoneMistakes, readAddress } from "./address.js";
 
 const product = "a".repeat(24);
 const size = (label: string) => [{ optionId: "size", optionLabel: "Size", valueId: label.toLowerCase(), valueLabel: label }];
@@ -59,6 +59,21 @@ describe("the page for an order by hand", () => {
         expect(missingIn(draft, form)?.field ?? "", `${country} without ${part}`).toBe(refusedField(refusedBy(draft))?.field ?? "");
       }
     }
+  });
+
+  it("sends the country, and asks for a phone number that works from there", () => {
+    const countries = ["Pakistan", "Qatar", "United Kingdom"];
+    const form = addressFormOf("Qatar");
+    const abroad = { ...ready, country: "Qatar", city: "Doha", address: "Street 840", phone: "+974 3312 3456" };
+    expect(takeByHandSchema.parse({ body: orderBody(abroad) }).body.country).toBe("Qatar");
+    expect([quoteBody({ ...abroad, from: "counter" }).country, quoteBody(ready).country]).toEqual(["", ""]);
+    expect(missingIn(abroad, form, countries)).toBeNull();
+    for (const phone of ["3312 3456", "0300 1234567", "00974 3312 3456", "+974 3312 3456", "(+974) 3312 3456"]) {
+      expect(missingIn({ ...abroad, phone }, form, countries)?.text ?? "", phone).toBe(phoneMistakes(phone)[0]?.message ?? "");
+    }
+    expect(missingIn({ ...ready, country: "Pakistan" }, plainForm, countries)).toBeNull();
+    expect(missingIn({ ...abroad, country: "Canada", phone: "+1 416 555 0100" }, form, countries)).toEqual({ field: "country", text: "You do not send to Canada. Please choose another country." });
+    expect(refusedField([{ field: "country", message: "No." }])).toEqual({ field: "country", text: "No." });
   });
 
   it("says it in words that fit into a sentence", () => {

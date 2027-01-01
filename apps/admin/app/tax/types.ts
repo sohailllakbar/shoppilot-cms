@@ -6,6 +6,8 @@ export type TaxRule = {
   priceMode: "exclusive" | "inclusive";
   rate: number;
   fixedAmount: number;
+  /** In small letters. */
+  country?: string;
   province: string;
   city: string;
   appliesTo: string;
@@ -23,7 +25,7 @@ export type TaxListResponse = {
   pagination: { total: number };
 };
 
-export type TaxSettings = { taxEnabled?: boolean; currencySymbol: string };
+export type TaxSettings = { country?: string; taxEnabled?: boolean; currencySymbol: string };
 
 export type TaxQuote = {
   subtotal: number;

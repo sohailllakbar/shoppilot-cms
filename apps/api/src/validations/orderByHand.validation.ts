@@ -14,6 +14,7 @@ const emailSchema = emailOrNothing.optional().default("");
 const askedSchema = z.object({
   from: z.enum(handChannels, { required_error: "Please say where the order came from", invalid_type_error: "Please say where the order came from" }),
   items: z.array(cartItemSchema).min(1, "Choose at least one product").max(60, "This is too much for one order"),
+  country: addressParts.country,
   city: z.string().trim().max(100, "City cannot be more than 100 characters").optional().default(""),
   couponCode: z.string().trim().max(60).transform((code) => code.toUpperCase() || undefined).optional(),
   giftCodes: giftCodesSchema,

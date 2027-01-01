@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { places } from "../shopKits/places.js";
-import { addressFormOf, addressText, countryName, readAddress, type TypedAddress } from "./address.js";
+import { addressFormOf, addressText, countryName, phoneMistakes, readAddress, type TypedAddress } from "./address.js";
+import { worldCountries } from "./world.js";
 
 const write = (country: string, typed: TypedAddress) => {
   const { address, mistakes } = readAddress(country, typed);
@@ -37,11 +38,32 @@ describe("an address", () => {
     expect(write(country, typed)).toBe(text);
   });
 
-  it("asks for nothing new in Pakistan, or in a country without rules", () => {
-    for (const country of ["Pakistan", "", "Norway"]) expect(addressFormOf(country)).toMatchObject({ city: "City", region: null, postcode: null, code: null });
-    expect(write("Norway", { shippingAddress: "Karl Johans gate 1, 0154", city: "Oslo", postcode: "0154" })).toBe("Karl Johans gate 1, 0154, Oslo");
+  it("asks for nothing new in Pakistan, or in a country that we do not know", () => {
+    for (const country of ["Pakistan", "", "Atlantis"]) expect(addressFormOf(country)).toMatchObject({ city: "City", region: null, postcode: null, code: null });
+    expect(write("Atlantis", { shippingAddress: "Sea street 1, 0154", city: "Poseidon", postcode: "0154" })).toBe("Sea street 1, 0154, Poseidon");
     // An old page of the store may not send the city.
     expect(write("Pakistan", { shippingAddress: "House 5, Lahore" })).toBe("House 5, Lahore");
+  });
+
+  it("takes a postcode, if there is one, in every country without rules of its own", () => {
+    expect(addressFormOf("norway")).toMatchObject({ country: "Norway", region: null, postcode: { label: "Postcode", isRequired: false }, isPostcodeFirst: false });
+    expect(write("Norway", { shippingAddress: "Karl Johans gate 1", city: "Oslo", postcode: " 0154 " })).toBe("Karl Johans gate 1, Oslo 0154");
+    expect(write("Portugal", { shippingAddress: "Rua Augusta 1", city: "Lisboa", postcode: "1100-048" })).toBe("Rua Augusta 1, Lisboa 1100-048");
+    expect(write("Oman", { shippingAddress: "Way 3012, House 5", city: "Muscat" })).toBe("Way 3012, House 5, Muscat");
+    for (const country of worldCountries) expect([countryName(country.toLowerCase()), addressFormOf(country).country], country).toEqual([country, country]);
+    expect(new Set(worldCountries).size).toBe(worldCountries.length);
+    for (const { country } of places) expect(worldCountries).toContain(country);
+  });
+
+  it("names the country on a parcel that leaves it", () => {
+    const { address } = readAddress("United Kingdom", { shippingAddress: "10 Downing Street", city: "London", postcode: "sw1a2aa" });
+    expect(addressText(address, "Pakistan")).toBe("10 Downing Street, London, SW1A 2AA, United Kingdom");
+    expect(addressText(address, "UK")).toBe("10 Downing Street, London, SW1A 2AA");
+  });
+
+  it("wants the country code in a phone number in another country", () => {
+    for (const phone of ["+44 7700 900123", "0044 7700 900123", "(+44) 7700 900123", "٠٠٤٤٧٧٠٠٩٠٠١٢٣"]) expect(phoneMistakes(phone), phone).toEqual([]);
+    for (const phone of ["07700 900123", "0300 1234567", "7700900123", ""]) expect(phoneMistakes(phone), phone).toEqual([{ field: "customerPhone", message: expect.stringContaining("country code") }]);
   });
 
   it("names every field that is missing", () => {

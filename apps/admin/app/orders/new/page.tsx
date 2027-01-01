@@ -65,6 +65,7 @@ function NewOrder() {
   const sum = draft.lines.length ? quote.data : undefined;
   // It is known as soon as one product was chosen, and stays when that product is taken out again.
   const addressForm = quote.data?.address ?? plainForm;
+  const countries = quote.data?.countries;
   const sumProblem = quote.error ? getApiErrorMessage(quote.error, "The sum could not be worked out. Please check your internet.") : sum?.problem ?? "";
   const pieces = draft.lines.reduce((count, line) => count + line.quantity, 0);
   // A gift card can pay for everything. Then nobody has to choose how.
@@ -87,7 +88,7 @@ function NewOrder() {
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (isSaving) return;
-    const missing = missingIn(order, addressForm);
+    const missing = missingIn(order, addressForm, countries);
     if (missing) return showProblem(missing);
     setIsSaving(true);
     setProblem(null);
@@ -136,7 +137,7 @@ function NewOrder() {
           <div className="min-w-0 space-y-6">
             <FormSection title={isCounter ? "Who is it? You can leave this empty" : "Who is it for?"}>
               <Who draft={draft} problems={{ phone: problemOf("phone"), name: problemOf("name") }} onChange={change} />
-              {isCounter ? null : <Where form={addressForm} draft={draft} cities={sum?.cities} problemOf={problemOf} onChange={change} />}
+              {isCounter ? null : <Where form={addressForm} draft={draft} countries={countries} cities={sum?.cities} problemOf={problemOf} onChange={change} />}
             </FormSection>
 
             <FormSection title={isCounter ? "How do they pay?" : "How will they pay?"}>

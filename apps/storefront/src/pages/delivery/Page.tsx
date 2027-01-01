@@ -1,4 +1,4 @@
-import { deliveryRates, ownWords, paymentWords, returnsSummary, t } from "@shoppilot/shared";
+import { abroadRates, deliveryRates, ownWords, paymentWords, returnsSummary, t } from "@shoppilot/shared";
 import type { ReactNode } from "react";
 import { Link, useLoaderData } from "react-router-dom";
 import { DeliveryRates } from "../../components/DeliveryRates";
@@ -21,7 +21,7 @@ export default function DeliveryPage() {
       <PageBanner title={t("Delivery")} description={t("What it costs, how you pay, and how to follow your order.")} />
       <div className="mx-auto max-w-2xl divide-y divide-slate-200 px-4 pb-14 sm:px-6 sm:pb-20">
         <Part icon="truck" title={t("What it costs")}>
-          <DeliveryRates rates={deliveryRates(settings, zones)} currency={settings.currencySymbol || settings.currency || ""} />
+          <DeliveryRates rates={deliveryRates(settings, zones)} abroad={abroadRates(settings, zones)} home={settings.country} currency={settings.currencySymbol || settings.currency || ""} />
           {words ? <p className="whitespace-pre-line">{words}</p> : null}
         </Part>
         {payments ? <Part icon="cash" title={t("How you can pay")}><p>{t("{payments}. You choose at checkout.", { payments })}</p></Part> : null}

@@ -10,7 +10,7 @@ export type CheckoutDetails = Receiver & {
   giftMessage: string;
 };
 
-export const emptyDetails: CheckoutDetails = { customerName: "", customerEmail: "", customerPhone: "", shippingAddress: "", city: "", region: "", postcode: "", addressCode: "", deliveryNote: "", isGift: "", giftWrap: "", giftMessage: "" };
+export const emptyDetails: CheckoutDetails = { customerName: "", customerEmail: "", customerPhone: "", country: "", shippingAddress: "", city: "", region: "", postcode: "", addressCode: "", deliveryNote: "", isGift: "", giftWrap: "", giftMessage: "" };
 
 const key = "shoppilot_checkout_details";
 

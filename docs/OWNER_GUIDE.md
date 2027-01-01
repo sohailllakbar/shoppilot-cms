@@ -61,12 +61,31 @@ A new shop starts with **sample products**, so you see how a finished shop looks
 | How your shop looks | **Your website → Look and colours** | Six looks to choose from. See below. |
 | How people pay | **Settings → Store settings** | **Cash on delivery** and **Bank transfer or mobile wallet**. Add each account by itself: the bank or the wallet, the name on it, and the number. Shoppers copy the number with one tap. |
 | What delivery costs | **Settings → Delivery** | You can set a different price for some cities. Your store's **Delivery** page shows these prices by itself. |
+| Other countries | **Settings → Delivery**, **Other countries** | Your shop only sends at home until you add an area here. See **Send to other countries** below. |
 | Free delivery | **Settings → Store settings**, **Free delivery from** | Say the same amount here and on your announcement bar. |
 | Your ads on Facebook, Instagram, TikTok or Google | **Settings → Store settings**, **Ads and visitor numbers** | Paste the id each company gives you. Leave it empty if you do not advertise. The same place has the address of your product list, for a shop on Instagram or for Google. |
 | How many days for a return | **Settings → Store settings**, **Days to return an item** | 0 means: no returns. |
 | Gifts | **Settings → Store settings**, **Gifts** | Off at first. Switched on, a shopper can say at the checkout that it is a gift, write the words for a card, and choose wrapping if you offer it. |
 | Your policies | **Your website → About, policies and more** | Delivery, returns, privacy. |
 | Products | **Products → Products** | See **Add a product** below. |
+
+## Send to other countries
+
+Ask your courier first: where do they go, what does it cost, and how long does it take? Then open **Settings → Delivery** and press **Send to other countries**.
+
+1. Choose the countries. You can take one by one, or a whole group such as **Gulf countries** with one tap.
+2. Write the **Delivery fee**. It is the same for every country in this area. Make another area for countries that cost more.
+3. Write how long it takes, and save.
+
+From now on your checkout asks for the **Country**. People choose from your list, and see the price before they pay. A country that is not on your list cannot be chosen.
+
+- **Free delivery** at home does not count in other countries. Write an amount in the area itself if you want to give it there.
+- **Cash on delivery** is off in other countries, because most couriers do not collect money there. People need another way to pay, so add your bank account in **Settings → Store settings**.
+- **Phone numbers** need their country code, such as +44. Your checkout asks for it.
+- **Tax**: if your tax is only for people at home, open **Settings → Tax and charges** and choose your own country in that rule. Ask your accountant.
+- **Import tax**: some countries ask the customer to pay a tax when the parcel arrives. Say so in your delivery policy, so nobody is surprised.
+
+Do you want to stop? Press **Switch off** on that area. Orders you already have stay as they are.
 
 ## Say what you sell
 

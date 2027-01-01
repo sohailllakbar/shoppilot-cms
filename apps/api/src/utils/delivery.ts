@@ -1,8 +1,11 @@
+import { countryName, inSentence, isSameCountry } from "./address.js";
 import { roundMoney } from "./money.js";
 
+/** Some cities at home, or some other countries. A shop sends to the countries that it has named here, and to its own. */
 export type DeliveryZone = {
   name: string;
   cities: string[];
+  countries?: string[] | null;
   baseShippingFee: number;
   freeShippingThreshold?: number | null;
   supportsCOD?: boolean | null;
@@ -13,7 +16,7 @@ export type DeliveryZone = {
   maxDeliveryDays?: number | null;
 };
 
-type DeliverySettings = { deliveryFee?: number | null; freeDeliveryThreshold?: number | null; currencySymbol?: string | null } | null;
+type DeliverySettings = { deliveryFee?: number | null; freeDeliveryThreshold?: number | null; currencySymbol?: string | null; country?: string | null } | null;
 
 /** "  D.G.   Khan " and "dg khan" are the same city. */
 export const normalizeCity = (city: string) => city.toLowerCase().replace(/[.,]/g, "").replace(/\s+/g, " ").trim();
@@ -39,22 +42,59 @@ const deliveryDays = (zone: DeliveryZone) => {
   return min > 0 && min < max ? `${min}-${max} days` : `${max} day${max === 1 ? "" : "s"}`;
 };
 
+type Asked = { zones: DeliveryZone[]; settings: DeliverySettings; /** Empty is the country of the shop. */ country?: string; city?: string; subtotal: number };
+
+/** Every country the shop sends to: its own first, then the others by name. */
+export const deliveryCountries = ({ zones, settings }: Pick<Asked, "zones" | "settings">) => {
+  const home = countryName(settings?.country ?? "");
+  const others = new Set(zones.flatMap((zone) => zone.countries ?? []).map(countryName).filter((country) => !isSameCountry(country, home)));
+  return [home, ...[...others].sort((one, other) => one.localeCompare(other, "en"))];
+};
+
+const moneyIn = (settings: DeliverySettings) => (amount: number) => `${settings?.currencySymbol || "Rs"} ${new Intl.NumberFormat("en-PK").format(amount)}`;
+
+const orderLimits = (zone: DeliveryZone | undefined, place: string, subtotal: number, money: (amount: number) => string) => {
+  if (zone?.minOrderAmount && subtotal < zone.minOrderAmount) return `Orders to ${place} start from ${money(zone.minOrderAmount)}. Please add a little more to your bag.`;
+  if (zone?.maxOrderAmount && subtotal > zone.maxOrderAmount) return `Orders to ${place} can be up to ${money(zone.maxOrderAmount)}. Please contact us for a larger order.`;
+  return "";
+};
+
+export const notSentTo = (country: string) => `We do not deliver to ${inSentence(country)} yet.`;
+
+/** The price for a whole country. What the store promises at home, such as free delivery, does not count there. */
+const quoteAbroad = ({ zones, settings, subtotal }: Asked, country: string) => {
+  const zone = zones.find((item) => item.countries?.some((name) => isSameCountry(name, country)));
+  const freeFrom = zone?.freeShippingThreshold || 0;
+  return {
+    fee: zone ? calculateDeliveryFee(subtotal, zone.baseShippingFee, freeFrom) : 0,
+    cityNeeded: false,
+    zoneName: zone?.name ?? null,
+    freeFrom,
+    cashOnDelivery: zone?.supportsCOD ?? false,
+    estimatedDays: zone ? deliveryDays(zone) : "",
+    problem: zone ? orderLimits(zone, inSentence(country), subtotal, moneyIn(settings)) : notSentTo(country),
+    country,
+    isAbroad: true,
+    isSentTo: Boolean(zone)
+  };
+};
+
 /**
- * What delivery costs for one order. A city listed in an active zone pays that zone's fee; every other
- * city pays the fee from Settings, so a spelling mistake never stops a sale.
+ * What delivery costs for one order. At home a city listed in an active zone pays that zone's fee; every other
+ * city pays the fee from Settings, so a spelling mistake never stops a sale. Another country pays the fee of
+ * its zone, and without one nothing is sent there.
  */
-export const quoteDelivery = ({ zones, settings, city, subtotal }: { zones: DeliveryZone[]; settings: DeliverySettings; city?: string; subtotal: number }) => {
+export const quoteDelivery = (asked: Asked) => {
+  const { settings, city, subtotal } = asked;
+  const home = countryName(settings?.country ?? "");
+  if (asked.country?.trim() && !isSameCountry(asked.country, home)) return quoteAbroad(asked, countryName(asked.country));
+  const zones = asked.zones.filter((zone) => !zone.countries?.length);
   const wanted = normalizeCity(city ?? "");
   const zone = wanted ? zones.find((item) => item.cities.some((name) => normalizeCity(name) === wanted)) : undefined;
   // A zone without its own amount keeps the promise the store makes on its home page.
   const freeFrom = zone?.freeShippingThreshold || settings?.freeDeliveryThreshold || 0;
   // Until the city is known the fee could be anything, so it is not guessed.
   const cityNeeded = zones.length > 0 && !wanted;
-  const money = (amount: number) => `${settings?.currencySymbol || "Rs"} ${new Intl.NumberFormat("en-PK").format(amount)}`;
-
-  let problem = "";
-  if (zone?.minOrderAmount && subtotal < zone.minOrderAmount) problem = `Orders to ${city?.trim()} start from ${money(zone.minOrderAmount)}. Please add a little more to your bag.`;
-  else if (zone?.maxOrderAmount && subtotal > zone.maxOrderAmount) problem = `Orders to ${city?.trim()} can be up to ${money(zone.maxOrderAmount)}. Please contact us for a larger order.`;
 
   return {
     fee: cityNeeded ? 0 : calculateDeliveryFee(subtotal, zone?.baseShippingFee ?? settings?.deliveryFee ?? 0, freeFrom),
@@ -63,7 +103,10 @@ export const quoteDelivery = ({ zones, settings, city, subtotal }: { zones: Deli
     freeFrom,
     cashOnDelivery: zone?.supportsCOD ?? true,
     estimatedDays: zone ? deliveryDays(zone) : "",
-    problem
+    problem: orderLimits(zone, city?.trim() ?? "", subtotal, moneyIn(settings)),
+    country: home,
+    isAbroad: false,
+    isSentTo: true
   };
 };
 

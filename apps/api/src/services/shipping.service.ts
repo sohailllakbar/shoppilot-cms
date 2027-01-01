@@ -1,8 +1,10 @@
 import type { QueryFilter, SortOrder } from "mongoose";
 import { SettingsModel } from "../models/settings.model.js";
 import { ShippingZoneModel, type ShippingZone } from "../models/shippingZone.model.js";
+import { countryName, isSameCountry } from "../utils/address.js";
 import { ApiError } from "../utils/api-error.js";
 import { normalizeCity, quoteDelivery } from "../utils/delivery.js";
+import { worldCountries } from "../utils/world.js";
 import type {
   ActiveShippingZonesQuery,
   CalculateShippingInput,
@@ -31,19 +33,28 @@ const ensureSlugIsUnique = async (slug: string, zoneId?: string) => {
   if (existingZone) throw new ApiError(409, "Shipping zone slug already exists");
 };
 
-const ensureCitiesDoNotConflict = async (cities: string[], zoneId?: string) => {
-  const conflict = await ShippingZoneModel.exists({
-    ...(zoneId ? { _id: { $ne: zoneId } } : {}),
-    isActive: true,
-    cities: { $in: normalizeCities(cities) }
-  });
-  if (conflict) throw new ApiError(409, "One or more cities already exist in another active shipping zone");
+type Places = { cities?: string[]; countries?: string[] };
+
+const ensurePlacesDoNotConflict = async ({ cities = [], countries = [] }: Places, zoneId?: string) => {
+  const others = { ...(zoneId ? { _id: { $ne: zoneId } } : {}), isActive: true };
+  if (cities.length && (await ShippingZoneModel.exists({ ...others, cities: { $in: normalizeCities(cities) } }))) throw new ApiError(409, "One or more cities already exist in another active shipping zone");
+  const taken = countries.length ? await ShippingZoneModel.findOne({ ...others, countries: { $in: countries } }).select("name countries").lean() : null;
+  if (taken) throw new ApiError(409, `${taken.countries.find((country) => countries.includes(country))} is already in “${taken.name}”`);
+};
+
+const homeCountry = async () => countryName((await SettingsModel.findOne({}).select("country").lean())?.country ?? "");
+
+const ensureIsAbroad = async (countries: string[] = []) => {
+  if (!countries.length) return;
+  const home = await homeCountry();
+  if (countries.some((country) => isSameCountry(country, home))) throw new ApiError(400, `${home} is your own country. Its price is in your store settings.`);
 };
 
 const preparePayload = (input: CreateShippingZoneInput | UpdateShippingZoneInput) => ({
   ...input,
   ...(input.slug ? { slug: createSlug(input.slug) } : {}),
   ...(input.cities ? { cities: normalizeCities(input.cities) } : {}),
+  ...(input.countries ? { countries: [...new Set(input.countries)] } : {}),
   ...(input.postalCodes ? { postalCodes: normalizeArray(input.postalCodes) } : {}),
   ...(input.country ? { country: input.country.trim() } : {}),
   ...(input.province ? { province: input.province.trim() } : {})
@@ -66,6 +77,7 @@ const buildZoneFilter = (query: ListShippingZonesQuery): QueryFilter<ShippingZon
       { country: searchPattern },
       { province: searchPattern },
       { cities: searchPattern },
+      { countries: searchPattern },
       { postalCodes: searchPattern },
       { courierPartner: searchPattern }
     ];
@@ -89,11 +101,12 @@ const getSummary = async () => {
   return { total, active, inactive, codSupported, expressSupported };
 };
 
-export const findZoneByCity = async (city: string, country = "Pakistan", postalCode?: string) => {
+export const findZoneByCity = async (city: string, country?: string, postalCode?: string) => {
+  const wanted = countryName(country ?? "");
+  if (wanted && !isSameCountry(wanted, await homeCountry())) return ShippingZoneModel.findOne({ isActive: true, countries: wanted }).select(internalFields).sort({ sortOrder: 1, createdAt: -1 });
   const filter: QueryFilter<ShippingZone> = {
     isActive: true,
-    cities: normalizeCity(city),
-    country: new RegExp(`^${escapeRegex(country.trim())}$`, "i")
+    cities: normalizeCity(city)
   };
   const zones = await ShippingZoneModel.find(filter).select(internalFields).sort({ sortOrder: 1, createdAt: -1 });
   if (!postalCode) return zones[0] ?? null;
@@ -103,20 +116,28 @@ export const findZoneByCity = async (city: string, country = "Pakistan", postalC
 export const createShippingZone = async (input: CreateShippingZoneInput, userId: string) => {
   const slug = createSlug(input.slug ?? input.name);
   await ensureSlugIsUnique(slug);
-  if (input.isActive ?? true) await ensureCitiesDoNotConflict(input.cities);
-  const zone = await ShippingZoneModel.create({ ...preparePayload(input), slug, createdBy: userId, updatedBy: userId });
+  await ensureIsAbroad(input.countries);
+  if (input.isActive ?? true) await ensurePlacesDoNotConflict(input);
+  const zone = await ShippingZoneModel.create({ ...preparePayload(input), supportsCOD: input.supportsCOD ?? !input.countries.length, slug, createdBy: userId, updatedBy: userId });
   return zone;
 };
 
 export const listShippingZones = async (query: ListShippingZonesQuery) => {
   const filter = buildZoneFilter(query);
   const skip = (query.page - 1) * query.limit;
-  const [zones, total, summary] = await Promise.all([
+  const [zones, total, summary, home] = await Promise.all([
     ShippingZoneModel.find(filter).sort(buildZoneSort(query)).skip(skip).limit(query.limit),
     ShippingZoneModel.countDocuments(filter),
-    getSummary()
+    getSummary(),
+    homeCountry()
   ]);
-  return { zones, pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) }, summary };
+  return {
+    zones,
+    pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) },
+    summary,
+    /** The other countries that an owner can choose from. */
+    countries: worldCountries.filter((country) => !isSameCountry(country, home))
+  };
 };
 
 export const listActiveShippingZones = async (query: ActiveShippingZonesQuery) => {
@@ -138,8 +159,10 @@ export const updateShippingZone = async (id: string, input: UpdateShippingZoneIn
   const existingZone = await getShippingZoneById(id);
   if (input.slug) await ensureSlugIsUnique(createSlug(input.slug), id);
   const nextIsActive = input.isActive ?? existingZone.isActive;
-  const nextCities = input.cities ?? existingZone.cities;
-  if (nextIsActive && input.cities) await ensureCitiesDoNotConflict(nextCities, id);
+  const next = { cities: input.cities ?? existingZone.cities, countries: input.countries ?? existingZone.countries };
+  if (!next.cities.length === !next.countries.length) throw new ApiError(400, next.cities.length ? "Cities are at home. Please make another area for other countries." : "At least one city is required");
+  await ensureIsAbroad(input.countries);
+  if (nextIsActive && (input.cities || input.countries || !existingZone.isActive)) await ensurePlacesDoNotConflict(next, id);
   const zone = await ShippingZoneModel.findByIdAndUpdate(id, { ...preparePayload(input), updatedBy: userId }, { returnDocument: "after", runValidators: true });
   if (!zone) throw new ApiError(404, "Shipping zone not found");
   return zone;
@@ -147,7 +170,7 @@ export const updateShippingZone = async (id: string, input: UpdateShippingZoneIn
 
 export const updateShippingZoneStatus = async (id: string, isActive: boolean, userId: string) => {
   const zone = await getShippingZoneById(id);
-  if (isActive) await ensureCitiesDoNotConflict(zone.cities, id);
+  if (isActive) await ensurePlacesDoNotConflict(zone, id);
   zone.set({ isActive, updatedBy: userId });
   await zone.save();
   return zone;
@@ -205,7 +228,7 @@ export const readDeliveryRules = async () => {
   return { settings, zones };
 };
 
-/** Exactly what checkout would charge, for the tester on the admin's Shipping page. */
+/** Exactly what checkout would charge, for the tester on the admin's Delivery page. */
 export const quoteShipping = async (input: QuoteShippingInput) => quoteDelivery({ ...(await readDeliveryRules()), ...input });
 
 export const getShippingZoneByCity = async (city: string) => {

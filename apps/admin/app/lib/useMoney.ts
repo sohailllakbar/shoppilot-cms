@@ -6,7 +6,7 @@ import useSWR from "swr";
 import { apiFetch } from "./api";
 import { getToken } from "./auth";
 
-type StoreSettings = LanguageSettings & { storeName?: string; storePhone?: string; storeAddress?: string; currency?: string; currencySymbol?: string; timezone?: string; freeDeliveryThreshold?: number; returnDays?: number; cashOnDeliveryEnabled?: boolean; bankTransferEnabled?: boolean; bankTransferDetails?: string };
+type StoreSettings = LanguageSettings & { storeName?: string; storePhone?: string; storeAddress?: string; country?: string; currency?: string; currencySymbol?: string; timezone?: string; freeDeliveryThreshold?: number; returnDays?: number; cashOnDeliveryEnabled?: boolean; bankTransferEnabled?: boolean; bankTransferDetails?: string };
 
 const amountFormat = new Intl.NumberFormat("en-PK", { maximumFractionDigits: 2 });
 const wholeOrTwoDecimals = new Intl.NumberFormat("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

@@ -25,8 +25,8 @@ export function Who({ draft, problems, onChange }: WhoProps) {
     setPicked("");
     setCameBack(0);
   };
-  const pick = ({ name, phone, email, address, city, region, postcode, addressCode, cameBack: back = 0 }: KnownPerson) => {
-    onChange({ name, phone, email, ...(address ? { address, city, region, postcode, addressCode } : {}) });
+  const pick = ({ name, phone, email, country, address, city, region, postcode, addressCode, cameBack: back = 0 }: KnownPerson) => {
+    onChange({ name, phone, email, ...(address ? { country, address, city, region, postcode, addressCode } : {}) });
     setTyped("");
     setPicked(name.trim().split(/\s+/)[0] ?? "");
     setCameBack(back);

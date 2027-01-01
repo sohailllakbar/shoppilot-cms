@@ -62,6 +62,9 @@ export const tn = (count: number, one: string, many: string, values?: Values): s
   return found ? fill(found, all, words.isRtl) : fill(count === 1 ? one : many, all, words?.isRtl ?? false);
 };
 
+/** The API writes "the United Kingdom" where the list has "United Kingdom". */
+const withoutArticle = (value: string) => (t(value) === value && value.startsWith("the ") ? t(value.slice(4)) : t(value));
+
 /** A message that the API has already filled in, such as "Only 3 left of Silk scarf". */
 export const tMessage = (message: string): string => {
   const words = readWords();
@@ -73,7 +76,7 @@ export const tMessage = (message: string): string => {
     const parts = text.split(/\{\w+\}/);
     if (!/[a-z]{3}/i.test(parts.join(""))) continue;
     const values = message.match(new RegExp(`^${parts.map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("(.+?)")}$`));
-    if (values) return t(text, Object.fromEntries(names.map((name, index) => [name, t(values[index + 1]!)])));
+    if (values) return t(text, Object.fromEntries(names.map((name, index) => [name, withoutArticle(values[index + 1]!)])));
   }
   return message;
 };

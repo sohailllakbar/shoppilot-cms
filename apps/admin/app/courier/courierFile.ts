@@ -8,7 +8,7 @@ import { parseCsv } from "../products/spreadsheet/productFile";
 
 // What goes to the courier as a file, and what comes back from them as a list.
 
-/** Couriers want the number as people dial it at home: 03001234567. */
+/** Couriers want the number as people dial it at home: 03001234567. One of another country keeps its country code. */
 const homePhone = (phone: string, currency?: string) => {
   const full = whatsappNumber(phone, currency);
   if (currency === "PKR" && /^92\d{10}$/.test(full)) return `0${full.slice(2)}`;
@@ -24,10 +24,14 @@ export const cityOf = ({ city, shippingAddress }: Pick<Order, "city" | "shipping
 
 export const piecesOf = ({ items }: Pick<Order, "items">) => items.reduce((sum, item) => sum + item.quantity, 0);
 
-/** Two more columns, only where addresses have them. */
-const moreOfPlace = (orders: Order[]) => ([["State or region", "region"], ["Postcode", "postcode"]] as const).filter(([, part]) => orders.some((order) => order[part]));
+/** More columns, only where addresses have them. The country only when a parcel leaves that of the shop. */
+const moreOfPlace = (orders: Order[], home: string) => [
+  ...([["State or region", "region"], ["Postcode", "postcode"]] as const).filter(([, part]) => orders.some((order) => order[part])),
+  ...(orders.some(({ country }) => country && country !== home) ? [["Country", "country"] as const] : [])
+];
 
-export const courierFile = (orders: Order[], currency?: string, more = moreOfPlace(orders)) =>
+/** `home`: the country of the shop. Orders from before the address had parts do not name one. */
+export const courierFile = (orders: Order[], { currency, country: home = "" }: { currency?: string; country?: string } = {}, more = moreOfPlace(orders, home)) =>
   toCsv([
     ["Order", "Name", "Phone", "Address", "City", ...more.map(([heading]) => heading), "Pieces", "Products", "Cash to collect", "Note", "Tracking number"],
     ...orders.map((order) => [
@@ -36,7 +40,7 @@ export const courierFile = (orders: Order[], currency?: string, more = moreOfPla
       homePhone(order.customerPhone, currency),
       order.shippingAddress.replace(/\s*\n\s*/g, ", "),
       cityOf(order),
-      ...more.map(([, part]) => order[part] ?? ""),
+      ...more.map(([, part]) => order[part] || (part === "country" ? home : "")),
       piecesOf(order),
       order.gift ? "Gift" : order.items.map(itemLine).join("; "),
       moneyDue(order).collect ?? 0,

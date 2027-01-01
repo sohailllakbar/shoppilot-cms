@@ -50,7 +50,7 @@ const addressController = (message: string, work: (req: Request) => Promise<unkn
   }
 };
 
-export const listAddressesController = addressController("Addresses fetched successfully", (req) => listAddresses(readUserId(req)));
+export const listAddressesController = addressController("Addresses fetched successfully", (req) => listAddresses(readUserId(req), req.query.country as string | undefined));
 export const addAddressController = addressController("Address saved", (req) => addAddress(readUserId(req), req.body));
 export const changeAddressController = addressController("Address saved", (req) => changeAddress(readUserId(req), req.params.id ?? "", req.body));
 export const removeAddressController = addressController("Address taken away", (req) => removeAddress(readUserId(req), req.params.id ?? ""));

@@ -16,21 +16,31 @@ const paid = (text: string) => { const list = readPaid(text, all); return [[...l
 
 describe("the file for the courier", () => {
   it("has one row for each parcel, and collects nothing that is paid", () => {
-    const [heading, first, , third] = courierFile([{ ...hina, deliveryNote: "Call first" }, bilal, sara], "PKR").replace("\uFEFF", "").split("\r\n");
+    const [heading, first, , third] = courierFile([{ ...hina, deliveryNote: "Call first" }, bilal, sara], { currency: "PKR", country: "Pakistan" }).replace("\uFEFF", "").split("\r\n");
     expect(heading).toBe("Order,Name,Phone,Address,City,Pieces,Products,Cash to collect,Note,Tracking number");
     expect(first).toBe('ORD-0ABC12,Hina Malik,03001234567,"House 5, Street 2, Lahore",Lahore,2,2 × Dress (M),4500,Call first,');
     expect(third).toContain(",0,,");
   });
 
   it("has the state and the postcode in columns of their own, where addresses have them", () => {
-    const [heading, first, second] = courierFile([{ ...hina, shippingAddress: "1 Main St, Boston, MA 02108", city: "Boston", region: "MA", postcode: "02108" }, bilal], "USD").replace("\uFEFF", "").split("\r\n");
+    const [heading, first, second] = courierFile([{ ...hina, shippingAddress: "1 Main St, Boston, MA 02108", city: "Boston", region: "MA", postcode: "02108" }, bilal], { currency: "USD" }).replace("\uFEFF", "").split("\r\n");
     expect(heading).toBe("Order,Name,Phone,Address,City,State or region,Postcode,Pieces,Products,Cash to collect,Note,Tracking number");
     expect(first).toContain(',"1 Main St, Boston, MA 02108",Boston,MA,02108,2,');
     expect(second).toContain(",Lahore,,,2,");
   });
 
+  it("names the country as soon as one parcel leaves that of the shop", () => {
+    const shop = { currency: "PKR", country: "Pakistan" };
+    const abroad = { ...hina, customerPhone: "+44 20 7946 0000", shippingAddress: "1 High Street, London SW1A 1AA, United Kingdom", city: "London", postcode: "SW1A 1AA", country: "United Kingdom" };
+    const [heading, first, second] = courierFile([abroad, bilal], shop).replace("\uFEFF", "").split("\r\n");
+    expect(heading).toBe("Order,Name,Phone,Address,City,Postcode,Country,Pieces,Products,Cash to collect,Note,Tracking number");
+    expect(first).toContain('Hina Malik,00442079460000,"1 High Street, London SW1A 1AA, United Kingdom",London,SW1A 1AA,United Kingdom,2,');
+    expect(second).toContain(",Lahore,,Pakistan,2,");
+    expect(courierFile([{ ...hina, country: "Pakistan" }], shop)).not.toContain("Country");
+  });
+
   it("does not tell the courier what is in a gift", () => {
-    expect(courierFile([{ ...hina, gift: { isWrapped: true, message: "", price: 0 } }], "PKR")).toContain(",2,Gift,4500,");
+    expect(courierFile([{ ...hina, gift: { isWrapped: true, message: "", price: 0 } }], { currency: "PKR" })).toContain(",2,Gift,4500,");
   });
 
   it("finds the city of an older order as the API does", () => {

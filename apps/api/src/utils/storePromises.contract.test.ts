@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deliveryRates, deliverySummary, ownWords, returnsSummary, type PublicDeliveryZone } from "../../../../packages/shared/src/storePromises";
+import { abroadRates, deliveryRates, deliverySummary, freeDeliveryFrom, ownWords, returnsSummary, type PublicDeliveryZone } from "../../../../packages/shared/src/storePromises";
 import { defaultSettings } from "../services/settings.service.js";
 import { quoteDelivery } from "./delivery.js";
 
@@ -32,6 +32,35 @@ describe("delivery prices on the product page", () => {
     // Karachi is only free from 6500, so no single amount is named.
     expect(summary(settings, zones.slice(0, 1))).toBe("Rs 175 to Rs 200, depending on your city.");
     expect(summary(settings, [{ cities: ["lahore"], baseShippingFee: 0 }])).toBe("Free to Rs 200, depending on your city. Free on orders of Rs 5000 or more.");
+  });
+});
+
+describe("delivery prices for other countries", () => {
+  const shop = { ...settings, country: "Pakistan" };
+  const abroad: PublicDeliveryZone[] = [
+    { cities: [], countries: ["Qatar", "United Arab Emirates"], baseShippingFee: 3500, estimatedDeliveryDays: "5-7 days", supportsCOD: false },
+    { cities: [], countries: ["United Kingdom", "Qatar"], baseShippingFee: 6000, freeShippingThreshold: 40000, supportsCOD: false }
+  ];
+
+  it("are the ones checkout charges", () => {
+    const all = [...zones, ...abroad];
+    const rates = abroadRates(shop, all);
+    expect(rates.map(({ countries }) => countries)).toEqual([["Qatar", "United Arab Emirates"], ["United Kingdom"]]);
+    for (const rate of rates) for (const country of rate.countries) for (const subtotal of [100, 5000, 39999, 40000]) {
+      const quote = quoteDelivery({ zones: all.map((zone) => ({ name: "Zone", ...zone })), settings: shop, country, subtotal });
+      expect([country, subtotal, rate.freeFrom > 0 && subtotal >= rate.freeFrom ? 0 : rate.fee, rate.cashOnDelivery, rate.days]).toEqual([country, subtotal, quote.fee, quote.cashOnDelivery, quote.estimatedDays]);
+    }
+    // The prices at home stay what they were.
+    expect(deliveryRates(shop, all)).toEqual(deliveryRates(shop, zones));
+    expect(freeDeliveryFrom(deliveryRates(shop, abroad))).toBe(5000);
+    expect(abroadRates({ country: "Qatar" }, abroad)[0]?.countries).toEqual(["United Arab Emirates"]);
+  });
+
+  it("stand in the short line too", () => {
+    const line = (list: PublicDeliveryZone[]) => deliverySummary(deliveryRates(shop, list), money, abroadRates(shop, list));
+    expect(line([])).toBe("Rs 200. Free on orders of Rs 5000 or more.");
+    expect(line(abroad)).toBe("Rs 200. Free on orders of Rs 5000 or more. We also send to other countries, from Rs 3500.");
+    expect(line([{ cities: [], countries: ["United Kingdom"], baseShippingFee: 0 }])).toBe("Rs 200. Free on orders of Rs 5000 or more. We also send to the United Kingdom.");
   });
 });
 

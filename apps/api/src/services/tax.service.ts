@@ -173,7 +173,7 @@ export const calculateTaxAndFees = async (input: CalculateTaxInput, createdBy?: 
 
 const taxPaymentNames: Record<string, string> = { cash_on_delivery: "cod" };
 
-type QuoteTaxInput = Pick<TaxInput, "subtotal" | "discountAmount" | "shippingFee" | "city" | "paymentMethod" | "items"> & { isEnabled: boolean };
+type QuoteTaxInput = Pick<TaxInput, "subtotal" | "discountAmount" | "shippingFee" | "country" | "isAbroad" | "city" | "paymentMethod" | "items"> & { isEnabled: boolean };
 
 /** The taxes and charges for one checkout. Customers always see every line: a hidden charge would be a surprise. */
 export const quoteTax = async ({ isEnabled, paymentMethod, ...input }: QuoteTaxInput) => {
@@ -188,15 +188,15 @@ export const quoteTax = async ({ isEnabled, paymentMethod, ...input }: QuoteTaxI
     lines: tax.lines.map(({ rule, label, amount, included }) => ({ label, amount, included, isTax: rule.feeType !== "fee" })),
     added: tax.added,
     /** The checkout page asks again when one of these changes. */
-    byCity: rules.some((rule) => Boolean(rule.city)),
+    byCity: rules.some((rule) => Boolean(rule.city) && (!input.isAbroad || Boolean(rule.country))),
     byPayment: rules.some((rule) => rule.paymentMethods.length > 0)
   };
 };
 
 /** What a customer would pay, for the tester on the admin's Tax page. Works before tax is switched on. */
-export const previewCheckoutTax = async ({ city, subtotal, paymentMethod }: PreviewTaxInput) => {
-  const delivery = quoteDelivery({ ...(await readDeliveryRules()), city, subtotal });
-  const tax = await quoteTax({ isEnabled: true, subtotal, discountAmount: 0, shippingFee: delivery.fee, city, paymentMethod, items: [] });
+export const previewCheckoutTax = async ({ country, city, subtotal, paymentMethod }: PreviewTaxInput) => {
+  const delivery = quoteDelivery({ ...(await readDeliveryRules()), country, city, subtotal });
+  const tax = await quoteTax({ isEnabled: true, subtotal, discountAmount: 0, shippingFee: delivery.fee, country: delivery.country, isAbroad: delivery.isAbroad, city, paymentMethod, items: [] });
   return { subtotal, deliveryFee: delivery.fee, lines: tax.lines, total: roundMoney(subtotal + delivery.fee + tax.added) };
 };
 

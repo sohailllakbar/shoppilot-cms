@@ -4,6 +4,7 @@ import {
   attributeText,
   brandPalette,
   storeLook,
+  abroadRates,
   deliveryRates,
   deliverySummary,
   galleryStrips,
@@ -130,7 +131,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
 
   const rates = zones && settings ? deliveryRates(settings, zones) : [];
   const facts: Partial<Record<PromiseId, string>> = {
-    delivery: rates.length ? deliverySummary(rates, formatMoney) : "The price for your city is shown at checkout.",
+    delivery: rates.length ? deliverySummary(rates, formatMoney, abroadRates(settings ?? {}, zones ?? [])) : "The price for your city is shown at checkout.",
     returns: returnsSummary(settings?.returnDays),
     payment: paymentOptions(settings).map((method) => method.label).join(" or ")
   };

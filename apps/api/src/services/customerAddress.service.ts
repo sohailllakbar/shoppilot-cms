@@ -1,14 +1,17 @@
 import { Types } from "mongoose";
-import { SettingsModel } from "../models/settings.model.js";
 import { UserModel, type SavedAddress } from "../models/user.model.js";
-import { addressFormOf, addressText, readAddress } from "../utils/address.js";
+import { addressFormOf, addressText, countryName, isSameCountry, phoneMistakes, readAddress } from "../utils/address.js";
 import { ApiError } from "../utils/api-error.js";
+import { deliveryCountries, notSentTo } from "../utils/delivery.js";
 import type { SaveAddressInput } from "../validations/customer.validation.js";
+import { readDeliveryRules } from "./shipping.service.js";
 
 /** Where a shopper with an account has things sent. The first one is filled in at the checkout. */
 export const mostAddresses = 10;
 
-const shopCountry = async () => (await SettingsModel.findOne({}).select("country").lean())?.country ?? "";
+const readCountries = async () => deliveryCountries(await readDeliveryRules());
+/** What the shop calls the country. Nothing when nothing is sent there. */
+const findCountry = (countries: string[], wanted?: string) => (wanted ? countries.find((country) => isSameCountry(country, wanted)) : countries[0]);
 
 const read = async (userId: string) => {
   const user = await UserModel.findById(userId).select("+addresses");
@@ -16,21 +19,33 @@ const read = async (userId: string) => {
   return user;
 };
 
-const shown = ({ _id, name, phone, ...parts }: SavedAddress) => {
+const shown = (home: string) => ({ _id, name, phone, ...parts }: SavedAddress) => {
   const { street, city, region, postcode, addressCode, country } = parts;
-  return { id: String(_id), name, phone, street, city, region, postcode, addressCode, country, text: addressText({ street, city, region, postcode, addressCode, country }) };
+  return { id: String(_id), name, phone, street, city, region, postcode, addressCode, country, text: addressText({ street, city, region, postcode, addressCode, country }, country ? home : "") };
 };
 
-const answer = async (addresses: SavedAddress[]) => ({
-  addresses: addresses.map(shown),
-  /** The fields an address has in the country of the shop. */
-  form: addressFormOf(await shopCountry())
-});
+const answer = async (addresses: SavedAddress[], country?: string) => {
+  const countries = await readCountries();
+  return {
+    addresses: addresses.map(shown(countries[0]!)),
+    /** All that the shop sends to, its own first. */
+    countries,
+    /** The fields an address has in the country that was asked for, or else in that of the shop. */
+    form: addressFormOf(findCountry(countries, country) ?? countries[0]!)
+  };
+};
 
 const plain = (list: SavedAddress[] | undefined): SavedAddress[] => JSON.parse(JSON.stringify(list ?? [])) as SavedAddress[];
 
 const checked = async ({ customerName, customerPhone, ...typed }: SaveAddressInput) => {
-  const { address, mistakes } = readAddress(await shopCountry(), typed);
+  const countries = await readCountries();
+  const country = findCountry(countries, typed.country);
+  if (country === undefined) {
+    const message = notSentTo(countryName(typed.country ?? ""));
+    throw new ApiError(400, message, [{ field: "country", message }]);
+  }
+  const { address, mistakes: wrongParts } = readAddress(country, typed);
+  const mistakes = [...(isSameCountry(country, countries[0]!) ? [] : phoneMistakes(customerPhone)), ...wrongParts];
   if (mistakes.length) throw new ApiError(400, mistakes[0]!.message, mistakes);
   return { name: customerName, phone: customerPhone, ...address };
 };
@@ -38,7 +53,7 @@ const checked = async ({ customerName, customerPhone, ...typed }: SaveAddressInp
 const isSame = (one: Omit<SavedAddress, "_id">, other: Omit<SavedAddress, "_id">) =>
   (["name", "phone", "street", "city", "region", "postcode", "addressCode", "country"] as const).every((part) => (one[part] ?? "").trim().toLowerCase() === (other[part] ?? "").trim().toLowerCase());
 
-export const listAddresses = async (userId: string) => answer(plain((await read(userId)).addresses));
+export const listAddresses = async (userId: string, country?: string) => answer(plain((await read(userId)).addresses), country);
 
 /** Puts an address first. The same one twice is kept once. */
 export const addAddress = async (userId: string, input: SaveAddressInput, { isFull = "refuse" }: { isFull?: "refuse" | "forget the oldest" } = {}) => {

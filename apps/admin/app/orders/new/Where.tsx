@@ -1,10 +1,10 @@
 import { Area, Input, Select } from "../../components/simpleForm";
 import { type AddressForm, type Draft, type Field, isAnswered } from "./byHand";
 
-type WhereProps = { form: AddressForm; draft: Draft; /** Cities with a price of their own. */ cities?: string[]; problemOf: (field: Field) => string | undefined; onChange: (changes: Partial<Draft>) => void };
+type WhereProps = { form: AddressForm; draft: Draft; /** All that the shop sends to, its own first. */ countries?: string[]; /** Cities with a price of their own. */ cities?: string[]; problemOf: (field: Field) => string | undefined; onChange: (changes: Partial<Draft>) => void };
 
-/** Where the parcel goes: the fields that an address has in the country of the shop, in the order of that country. */
-export function Where({ form, draft, cities = [], problemOf, onChange }: WhereProps) {
+/** Where the parcel goes: the fields that an address has in the country of the parcel, in the order of that country. */
+export function Where({ form, draft, countries = [], cities = [], problemOf, onChange }: WhereProps) {
   const { city, region, postcode, code } = form;
   const labelOf = ({ label, isRequired }: { label: string; isRequired: boolean }) => (isRequired ? label : `${label} (optional)`);
 
@@ -29,8 +29,15 @@ export function Where({ form, draft, cities = [], problemOf, onChange }: WherePr
   ) : null;
   const parts = (form.isPostcodeFirst ? [postcodeField, cityField, regionField] : [cityField, regionField, postcodeField]).filter((field) => field !== null);
 
+  const isSentTo = !draft.country || !countries.length || countries.includes(draft.country);
+
   return (
     <>
+      {countries.length > 1 || !isSentTo ? (
+        <div data-field="country">
+          <Select label="Country" value={isSentTo ? draft.country || countries[0]! : ""} onChange={(country) => onChange({ country, region: "", postcode: "", addressCode: "" })} options={[...(isSentTo ? [] : [["", "Choose"] as [string, string]]), ...countries.map((country): [string, string] => [country, country])]} problem={problemOf("country")} hint={isSentTo ? undefined : `The last parcel went to ${draft.country}. You do not send there now.`} />
+        </div>
+      ) : null}
       <div data-field="address">
         <Area label={form.street} rows={2} value={draft.address} onChange={(address) => onChange({ address })} />
         {problemOf("address") ? <p className="mt-1.5 text-sm leading-6 text-red-300">{problemOf("address")}</p> : null}

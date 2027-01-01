@@ -1,8 +1,10 @@
 import type { ValidationErrorDetail } from "./api-error.js";
+import { worldCountries } from "./world.js";
 
 /**
- * How an address looks in each country where a shop can stand (`shopKits/places.ts`). The checkout, the order
- * by hand and the account draw the fields this file asks for, so nothing about a country is written twice.
+ * How an address looks in each country where a shop can stand (`shopKits/places.ts`), and a plain one for the
+ * rest of the world. The checkout, the order by hand and the account draw the fields this file asks for, so
+ * nothing about a country is written twice.
  */
 
 /** A field that not every country has. */
@@ -36,7 +38,7 @@ type Rule = {
   street?: string;
   city?: string | null;
   region?: Omit<AddressField, "isRequired"> & { isOptional?: true };
-  postcode?: { label?: string; example: string; hint?: string; isOptional?: true; pattern: RegExp; /** Gets big letters and numbers only, and puts the space or line where it belongs. */ tidy?: (signs: string) => string };
+  postcode?: { label?: string; example?: string; hint?: string; isOptional?: true; /** Without one it is kept as it was typed. */ pattern?: RegExp; /** Gets big letters and numbers only, and puts the space or line where it belongs. */ tidy?: (signs: string) => string };
   code?: { label: string; example: string; hint: string; pattern: RegExp };
   /** What follows the street. A comma stands between the lists, a space inside them. */
   order?: Array<Array<"city" | "region" | "postcode" | "addressCode">>;
@@ -147,22 +149,27 @@ const otherNames: Record<string, string> = {
   uae: "United Arab Emirates", ksa: "Saudi Arabia", "türkiye": "Turkey", turkiye: "Turkey", "republic of ireland": "Ireland", holland: "Netherlands", "the netherlands": "Netherlands"
 };
 const plain = (text: string) => text.toLowerCase().replace(/\./g, "").replace(/\s+/g, " ").trim();
-const names = new Map([...Object.keys(rules).map((name) => [plain(name), name] as const), ...Object.entries(otherNames)]);
+const names = new Map([...worldCountries.map((name) => [plain(name), name] as const), ...Object.entries(otherNames)]);
 
-/** The name we know a country by. A country without rules keeps its own. */
+/** The name we know a country by. A name that we do not know stays as it is. */
 export const countryName = (country: string) => names.get(plain(country)) ?? country.trim();
+export const isCountry = (country: string) => names.has(plain(country));
 
-/** Nothing extra is asked for in a country we have no rules for. */
+/** Most countries have postcodes, and the few without one leave the field empty. */
+const otherCountry: Rule = { postcode: { isOptional: true }, order: [["city", "postcode"]] };
+const ruleOf = (name: string): Rule => rules[name] ?? (isCountry(name) ? otherCountry : {});
+
+/** Nothing extra is asked for in a country we do not know. */
 export const addressFormOf = (country: string): AddressForm => {
   const name = countryName(country);
-  const { street = "House number, street and area", city = "City", region, postcode, code, order } = rules[name] ?? {};
+  const { street = "House number, street and area", city = "City", region, postcode, code, order } = ruleOf(name);
   const first = order?.flat() ?? [];
   return {
     country: name,
     street,
     city,
     region: region ? { label: region.label, isRequired: !region.isOptional, ...(region.hint ? { hint: region.hint } : {}), ...(region.example ? { example: region.example } : {}), ...(region.choices ? { choices: region.choices } : {}) } : null,
-    postcode: postcode ? { label: postcode.label ?? "Postcode", isRequired: !postcode.isOptional, example: postcode.example, ...(postcode.hint ? { hint: postcode.hint } : {}) } : null,
+    postcode: postcode ? { label: postcode.label ?? "Postcode", isRequired: !postcode.isOptional, ...(postcode.example ? { example: postcode.example } : {}), ...(postcode.hint ? { hint: postcode.hint } : {}) } : null,
     code: code ? { label: code.label, isRequired: false, example: code.example, hint: code.hint } : null,
     isPostcodeFirst: first.includes("postcode") && first.indexOf("postcode") < first.indexOf("city")
   };
@@ -175,7 +182,7 @@ const signsOf = (text: string) => plainDigits(text).toUpperCase().replace(/[^A-Z
 /** The address as it is kept, and what is missing or wrong in it. */
 export const readAddress = (country: string, typed: TypedAddress): { address: Address; mistakes: ValidationErrorDetail[] } => {
   const form = addressFormOf(country);
-  const rule = rules[form.country] ?? {};
+  const rule = ruleOf(form.country);
   const mistakes: ValidationErrorDetail[] = [];
   const lower = (label: string) => (/^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label);
   const missing = (field: string, label: string) => mistakes.push({ field, message: `Please enter your ${lower(label)}.` });
@@ -194,10 +201,11 @@ export const readAddress = (country: string, typed: TypedAddress): { address: Ad
 
   let postcode = "";
   if (form.postcode && rule.postcode) {
+    const { pattern, tidy } = rule.postcode;
     const signs = signsOf(typed.postcode ?? "");
-    postcode = rule.postcode.tidy?.(signs) ?? signs;
+    postcode = pattern ? tidy?.(signs) ?? signs : plainDigits(typed.postcode ?? "").toUpperCase().replace(/\s+/g, " ").trim();
     if (!postcode && form.postcode.isRequired) missing("postcode", form.postcode.label);
-    else if (postcode && !rule.postcode.pattern.test(postcode)) wrong("postcode", form.postcode);
+    else if (postcode && pattern && !pattern.test(postcode)) wrong("postcode", form.postcode);
   }
 
   const addressCode = form.code ? signsOf(typed.addressCode ?? "") : "";
@@ -206,6 +214,16 @@ export const readAddress = (country: string, typed: TypedAddress): { address: Ad
   return { address: { street: typed.shippingAddress.trim(), city, region, postcode, addressCode, country: form.country }, mistakes };
 };
 
-/** On one line, as it is written in that country: "500 Congress Ave, Austin, TX 78701". */
-export const addressText = ({ street, country, ...rest }: Address) =>
-  [street, ...(rules[country]?.order ?? [["city"] as const]).map((parts) => parts.map((part) => rest[part]).filter(Boolean).join(" "))].filter(Boolean).join(", ");
+/** "the United Kingdom", but "Germany". The store has the same rule in packages/shared/src/countries.ts. */
+export const needsArticle = /^(?:United |Bahamas|Comoros|Gambia|Isle of|Maldives|Philippines|Republic of|Democratic Republic|Seychelles)|(?:Islands|Netherlands|Republic)$/;
+export const inSentence = (country: string) => (needsArticle.test(country) ? `the ${country}` : country);
+
+export const isSameCountry = (one: string, other: string) => plain(countryName(one)) === plain(countryName(other));
+
+/** On one line, as it is written in that country: "500 Congress Ave, Austin, TX 78701". The country stands at the end when it is not the one of the shop. */
+export const addressText = ({ street, country, ...rest }: Address, home = country) =>
+  [street, ...(ruleOf(country).order ?? [["city"] as const]).map((parts) => parts.map((part) => rest[part]).filter(Boolean).join(" ")), isSameCountry(country, home) ? "" : country].filter(Boolean).join(", ");
+
+/** A courier in another country cannot call 0300 1234567, and on WhatsApp it could be the number of a stranger. */
+export const phoneMistakes = (phone: string): ValidationErrorDetail[] =>
+  /^\s*\(?(?:\+|00)/.test(plainDigits(phone)) ? [] : [{ field: "customerPhone", message: "Please start the phone number with its country code, such as +44." }];

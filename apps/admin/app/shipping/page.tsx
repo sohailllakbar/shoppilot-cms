@@ -7,14 +7,19 @@ import { AdminLayout } from "../components/AdminLayout";
 import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
 import { ListPage, Loading, PageHead, Problem } from "../components/listParts";
-import { Area, Input, RowButton, Toggle } from "../components/simpleForm";
+import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { Countries } from "./Countries";
+import { countryNames } from "./countryGroups";
 import type { DeliveryQuote, DeliverySettings, ShippingZone, ShippingZoneListResponse } from "./types";
 import { ask } from "../components/AskWindow";
 
 const emptyForm = {
+  /** Cities at home, or other countries. */
+  isAbroad: false,
   name: "",
   cities: "",
+  countries: [] as string[],
   fee: "",
   freeFrom: "",
   days: "",
@@ -30,12 +35,15 @@ type ZoneForm = typeof emptyForm;
 const zoneDays = (zone: ShippingZone) =>
   zone.estimatedDeliveryDays || (zone.maxDeliveryDays > 0 ? `${zone.minDeliveryDays}-${zone.maxDeliveryDays} days` : "");
 const titleCase = (value: string) => value.replace(/(^|\s)\S/g, (letter) => letter.toUpperCase());
+const isAbroad = (zone: ShippingZone) => Boolean(zone.countries?.length);
 const cityNames = (zone: ShippingZone) => zone.cities.map(titleCase).join(", ");
 const blankIfZero = (value: number | null) => (value ? String(value) : "");
 
 const formFromZone = (zone: ShippingZone): ZoneForm => ({
+  isAbroad: isAbroad(zone),
   name: zone.name,
   cities: cityNames(zone),
+  countries: zone.countries ?? [],
   fee: String(zone.baseShippingFee),
   freeFrom: blankIfZero(zone.freeShippingThreshold),
   days: zoneDays(zone),
@@ -48,7 +56,8 @@ const formFromZone = (zone: ShippingZone): ZoneForm => ({
 
 const payloadFromForm = (form: ZoneForm) => ({
   name: form.name.trim(),
-  cities: form.cities.split(/[,\n]/).map((city) => city.trim()).filter(Boolean),
+  cities: form.isAbroad ? [] : form.cities.split(/[,\n]/).map((city) => city.trim()).filter(Boolean),
+  countries: form.isAbroad ? form.countries : [],
   baseShippingFee: Number(form.fee),
   freeShippingThreshold: Number(form.freeFrom),
   estimatedDeliveryDays: form.days.trim(),
@@ -61,8 +70,9 @@ const payloadFromForm = (form: ZoneForm) => ({
 
 const formProblem = (form: ZoneForm) => {
   const payload = payloadFromForm(form);
-  if (payload.name.length < 2) return "Give this area a name, for example Karachi.";
-  if (!payload.cities.length) return "Write at least one city.";
+  if (payload.name.length < 2) return `Give this area a name, for example ${form.isAbroad ? "Gulf" : "Karachi"}.`;
+  if (form.isAbroad && !payload.countries.length) return "Choose at least one country.";
+  if (!form.isAbroad && !payload.cities.length) return "Write at least one city.";
   if (!form.fee.trim()) return "Write the delivery fee. Use 0 if delivery is always free there.";
   if ([payload.baseShippingFee, payload.freeShippingThreshold, payload.minOrderAmount, Number(form.maxOrder)].some((value) => !Number.isFinite(value) || value < 0)) return "Amounts must be numbers, 0 or more.";
   if (payload.maxOrderAmount && payload.maxOrderAmount < payload.minOrderAmount) return "The largest order must be more than the smallest order.";
@@ -72,6 +82,7 @@ const formProblem = (form: ZoneForm) => {
 export default function ShippingPage() {
   const [zones, setZones] = useState<ShippingZone[]>([]);
   const [total, setTotal] = useState(0);
+  const [allCountries, setAllCountries] = useState<string[]>([]);
   const [settings, setSettings] = useState<DeliverySettings | null>(null);
   const [editing, setEditing] = useState<ShippingZone | null>(null);
   const [form, setForm] = useState<ZoneForm>(emptyForm);
@@ -91,6 +102,7 @@ export default function ShippingPage() {
       const response = await apiFetch<ShippingZoneListResponse>("/api/shipping/zones?limit=100&sortBy=name&sortOrder=asc");
       setZones(response.data?.zones ?? []);
       setTotal(response.data?.pagination.total ?? 0);
+      setAllCountries(response.data?.countries ?? []);
     } catch (loadError) {
       setError(getApiErrorMessage(loadError, "Unable to load your delivery areas"));
     } finally {
@@ -104,9 +116,9 @@ export default function ShippingPage() {
     void apiFetch<{ settings: DeliverySettings }>("/api/settings").then((response) => setSettings(response.data?.settings ?? null)).catch(() => undefined);
   }, []);
 
-  const startCreate = () => {
+  const startCreate = (abroad = false) => {
     setEditing(null);
-    setForm(emptyForm);
+    setForm({ ...emptyForm, isAbroad: abroad, cashOnDelivery: !abroad });
     setFormError("");
   };
 
@@ -134,7 +146,7 @@ export default function ShippingPage() {
         await apiFetch("/api/shipping/zones", { method: "POST", body: JSON.stringify({ ...payload, slug }) });
       }
       toast.success(`${payload.name} saved. ${payload.isActive ? "Checkout uses it now." : "It is switched off, so checkout does not use it."}`);
-      startCreate();
+      startCreate(form.isAbroad);
       await loadZones();
     } catch (saveError) {
       setFormError(getApiErrorMessage(saveError, "Unable to save this area"));
@@ -148,7 +160,7 @@ export default function ShippingPage() {
     setError("");
     try {
       await request();
-      if (editing?._id === zone._id) startCreate();
+      if (editing?._id === zone._id) startCreate(isAbroad(zone));
       toast.success(done);
       await loadZones();
     } catch (changeError) {
@@ -162,16 +174,21 @@ export default function ShippingPage() {
     changeZone(
       zone,
       () => apiFetch(`/api/shipping/zones/${zone._id}/status`, { method: "PATCH", body: JSON.stringify({ isActive: !zone.isActive }) }),
-      zone.isActive ? `${zone.name} is off. These cities now pay the normal fee.` : `${zone.name} is on. Checkout uses it now.`
+      zone.isActive ? `${zone.name} is off. ${isAbroad(zone) ? "People there cannot order now." : "These cities now pay the normal fee."}` : `${zone.name} is on. Checkout uses it now.`
     );
 
   const deleteZone = async (zone: ShippingZone) => {
-    if (!(await ask({ title: `Delete "${zone.name}"?`, text: "Its cities pay the normal delivery fee from now on. You cannot undo this.", yes: "Delete", danger: true }))) return;
+    if (!(await ask({ title: `Delete "${zone.name}"?`, text: `${isAbroad(zone) ? "People in these countries cannot order from now on." : "Its cities pay the normal delivery fee from now on."} You cannot undo this.`, yes: "Delete", danger: true }))) return;
     void changeZone(zone, () => apiFetch(`/api/shipping/zones/${zone._id}`, { method: "DELETE" }), `${zone.name} deleted.`);
   };
 
   const storeFreeFrom = settings?.freeDeliveryThreshold ?? 0;
-  const breaksPromise = storeFreeFrom > 0 && Number(form.freeFrom) > storeFreeFrom;
+  const home = settings?.country || "your country";
+  const atHome = zones.filter((zone) => !isAbroad(zone));
+  const abroad = zones.filter(isAbroad);
+  const sentTo = [...new Set(abroad.filter((zone) => zone.isActive).flatMap((zone) => zone.countries ?? []))].sort((one, other) => one.localeCompare(other, "en"));
+  const taken = new Set(abroad.filter((zone) => zone.isActive && zone._id !== editing?._id).flatMap((zone) => zone.countries ?? []));
+  const breaksPromise = !form.isAbroad && storeFreeFrom > 0 && Number(form.freeFrom) > storeFreeFrom;
   const hasBankTransfer = Boolean(settings?.bankTransferEnabled && settings.bankTransferDetails?.trim());
 
   return (
@@ -179,7 +196,7 @@ export default function ShippingPage() {
       <AdminLayout>
         <ListPage>
           <PageHead title="Delivery">
-              Charge a different delivery fee in some cities. Every other city pays the normal fee
+              Charge a different delivery fee in some cities, and choose the other countries you send to. Every other city in {home} pays the normal fee
               {settings ? <>: <strong className="font-semibold text-strong">{settings.deliveryFee ? money(settings.deliveryFee) : "free"}</strong>{storeFreeFrom && settings.deliveryFee ? `, free from ${money(storeFreeFrom)}` : ""}</> : null}.{" "}
               <Link href="/settings#delivery" className="font-semibold text-emerald-400 underline underline-offset-4">Change the normal fee</Link>
             </PageHead>
@@ -188,65 +205,81 @@ export default function ShippingPage() {
 
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_400px]">
             <div className="space-y-6">
-              <section aria-label="Your delivery areas" className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
-                {isLoading ? <div className="p-4"><Loading /></div> : null}
-                {!isLoading && !zones.length && !error ? (
-                  <p className="px-5 py-14 text-center text-sm leading-6 text-zinc-400">No areas yet. All cities pay the normal delivery fee.</p>
-                ) : null}
-                <ul className="divide-y divide-zinc-800">
-                  {zones.map((zone) => (
-                    <li key={zone._id} className="p-5">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="min-w-0">
-                          <h2 className="break-words text-lg font-semibold text-strong">{zone.name}</h2>
-                          <p className="mt-1 break-words text-sm leading-6 text-zinc-400">{cityNames(zone)}</p>
+              {[{ title: `Cities in ${home}`, list: atHome, none: "No areas yet. All cities pay the normal delivery fee." }, { title: "Other countries", list: abroad, none: `You only send inside ${home}. Add an area for other countries, and people there can order too.` }].map(({ title, list, none }) => (
+                <section key={title} aria-label={title} className="overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-950">
+                  <h2 className="border-b border-zinc-800 px-5 py-4 text-base font-semibold text-strong">{title}</h2>
+                  {isLoading ? <div className="p-4"><Loading /></div> : null}
+                  {!isLoading && !list.length && !error ? (
+                    <div className="px-5 py-10 text-center">
+                      <p className="text-sm leading-6 text-zinc-400">{none}</p>
+                      {list === abroad ? <div className="mt-4"><RowButton onClick={() => { startCreate(true); formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }}>Send to other countries</RowButton></div> : null}
+                    </div>
+                  ) : null}
+                  <ul className="divide-y divide-zinc-800">
+                    {list.map((zone) => (
+                      <li key={zone._id} className="p-5">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="min-w-0">
+                            <h3 className="break-words text-lg font-semibold text-strong">{zone.name}</h3>
+                            <p className="mt-1 break-words text-sm leading-6 text-zinc-400">{isAbroad(zone) ? countryNames(zone.countries ?? []) : cityNames(zone)}</p>
+                          </div>
+                          <p className="shrink-0 text-lg font-semibold text-strong">{zone.baseShippingFee ? money(zone.baseShippingFee) : "Free"}</p>
                         </div>
-                        <p className="shrink-0 text-lg font-semibold text-strong">{zone.baseShippingFee ? money(zone.baseShippingFee) : "Free"}</p>
-                      </div>
-                      <p className="mt-2 text-sm leading-6 text-zinc-400">
-                        {[
-                          zone.baseShippingFee && (zone.freeShippingThreshold || storeFreeFrom) ? `Free from ${money(zone.freeShippingThreshold || storeFreeFrom)}` : "",
-                          zone.supportsCOD ? "Cash on delivery" : "No cash on delivery",
-                          zoneDays(zone),
-                          zone.minOrderAmount ? `Orders from ${money(zone.minOrderAmount)}` : "",
-                          zone.maxOrderAmount ? `Orders up to ${money(zone.maxOrderAmount)}` : ""
-                        ].filter(Boolean).join(" · ")}
-                      </p>
-                      {!zone.isActive ? <p className="mt-2 text-sm font-semibold text-amber-300">Switched off: these cities pay the normal fee</p> : null}
-                      <div className="mt-4 flex flex-wrap gap-2">
-                        <RowButton onClick={() => startEdit(zone)}>Edit</RowButton>
-                        <RowButton disabled={busyId === zone._id} onClick={() => void toggleZone(zone)}>{zone.isActive ? "Switch off" : "Switch on"}</RowButton>
-                        <RowButton danger disabled={busyId === zone._id} onClick={() => deleteZone(zone)}>Delete</RowButton>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-                {total > zones.length ? <p className="border-t border-zinc-800 px-5 py-4 text-sm text-zinc-400">Showing the first {zones.length} of {total} areas.</p> : null}
-              </section>
+                        <p className="mt-2 text-sm leading-6 text-zinc-400">
+                          {[
+                            zone.baseShippingFee && (zone.freeShippingThreshold || (!isAbroad(zone) && storeFreeFrom)) ? `Free from ${money(zone.freeShippingThreshold || storeFreeFrom)}` : "",
+                            zone.supportsCOD ? "Cash on delivery" : "No cash on delivery",
+                            zoneDays(zone),
+                            zone.minOrderAmount ? `Orders from ${money(zone.minOrderAmount)}` : "",
+                            zone.maxOrderAmount ? `Orders up to ${money(zone.maxOrderAmount)}` : ""
+                          ].filter(Boolean).join(" · ")}
+                        </p>
+                        {!zone.isActive ? <p className="mt-2 text-sm font-semibold text-amber-300">Switched off: {isAbroad(zone) ? "people there cannot order" : "these cities pay the normal fee"}</p> : null}
+                        <div className="mt-4 flex flex-wrap gap-2">
+                          <RowButton onClick={() => startEdit(zone)}>Edit</RowButton>
+                          <RowButton disabled={busyId === zone._id} onClick={() => void toggleZone(zone)}>{zone.isActive ? "Switch off" : "Switch on"}</RowButton>
+                          <RowButton danger disabled={busyId === zone._id} onClick={() => deleteZone(zone)}>Delete</RowButton>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+              {total > zones.length ? <p className="px-5 text-sm text-zinc-400">Showing the first {zones.length} of {total} areas.</p> : null}
 
-              <DeliveryTester money={money} />
+              <DeliveryTester money={money} home={home} countries={sentTo} />
             </div>
 
             <section ref={formRef} aria-label={editing ? `Edit ${editing.name}` : "Add an area"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
               <h2 className="text-xl font-semibold text-strong">{editing ? `Edit ${editing.name}` : "Add an area"}</h2>
               <form className="mt-5 space-y-5" onSubmit={saveZone} noValidate>
-                <Input label="Name" hint="Only you see this name." value={form.name} onChange={(value) => update("name", value)} placeholder="Karachi" />
-                <Area label="Cities" hint="Put a comma between cities. Add other spellings too, for example Pindi." value={form.cities} onChange={(value) => update("cities", value)} placeholder="Karachi, Hyderabad" />
+                {editing ? null : (
+                  <div role="radiogroup" aria-label="Where is it?" className="grid grid-cols-2 gap-2">
+                    {[false, true].map((isOut) => (
+                      <button key={String(isOut)} type="button" role="radio" aria-checked={form.isAbroad === isOut} onClick={() => setForm((current) => ({ ...current, isAbroad: isOut, cashOnDelivery: !isOut }))} className={`min-h-12 rounded-xl border px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-300 ${form.isAbroad === isOut ? "border-emerald-500 bg-emerald-500 text-zinc-950" : "border-zinc-700 text-zinc-200 hover:border-zinc-500 hover:bg-zinc-900"}`}>{isOut ? "Other countries" : `Cities in ${home}`}</button>
+                    ))}
+                  </div>
+                )}
+                <Input label="Name" hint="Only you see this name." value={form.name} onChange={(value) => update("name", value)} placeholder={form.isAbroad ? "Gulf" : "Karachi"} />
+                {form.isAbroad ? (
+                  <Countries value={form.countries} onChange={(countries) => update("countries", countries)} free={allCountries.filter((country) => !taken.has(country))} onGroup={(name) => setForm((current) => ({ ...current, name: current.name.trim() || name }))} />
+                ) : <Area label="Cities" hint="Put a comma between cities. Add other spellings too, for example Pindi." value={form.cities} onChange={(value) => update("cities", value)} placeholder="Karachi, Hyderabad" />}
                 <Input label="Delivery fee" value={form.fee} onChange={(value) => update("fee", value)} numeric placeholder="150" />
-                <Input label="Free delivery from" hint={storeFreeFrom ? `Leave empty to use your normal amount, ${money(storeFreeFrom)}.` : "Leave empty for no free delivery."} value={form.freeFrom} onChange={(value) => update("freeFrom", value)} numeric />
+                <Input label="Free delivery from" hint={form.isAbroad ? `Leave empty for no free delivery.${storeFreeFrom ? ` Your ${money(storeFreeFrom)} only counts in ${home}.` : ""}` : storeFreeFrom ? `Leave empty to use your normal amount, ${money(storeFreeFrom)}.` : "Leave empty for no free delivery."} value={form.freeFrom} onChange={(value) => update("freeFrom", value)} numeric />
                 {breaksPromise ? (
                   <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
                     Your home page promises free delivery from {money(storeFreeFrom)}. Customers in these cities would only get it from {money(Number(form.freeFrom))}.
                   </p>
                 ) : null}
-                <Input label="Delivery time" hint="Customers see this at checkout." value={form.days} onChange={(value) => update("days", value)} placeholder="2-4 working days" />
+                <Input label="Delivery time" hint="Customers see this at checkout." value={form.days} onChange={(value) => update("days", value)} placeholder={form.isAbroad ? "7-12 working days" : "2-4 working days"} />
                 <Toggle label="Cash on delivery" checked={form.cashOnDelivery} onChange={(value) => update("cashOnDelivery", value)} />
                 {settings && !form.cashOnDelivery && !hasBankTransfer ? (
                   <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
-                    Customers in these cities could not order at all, because cash is your only way to pay. Add{" "}
+                    Customers {form.isAbroad ? "there" : "in these cities"} could not order at all, because cash is your only way to pay. Add{" "}
                     <Link href="/settings#commerce" className="font-semibold underline underline-offset-4">bank transfer</Link> first.
                   </p>
                 ) : null}
+                {form.isAbroad ? <p className="text-sm leading-6 text-zinc-400">Ask your courier first. Not every courier goes everywhere, most of them do not collect cash in another country, and the customer may have to pay import tax there.</p> : null}
                 <Toggle label="Use this area at checkout" checked={form.isActive} onChange={(value) => update("isActive", value)} />
                 <details className="group rounded-2xl border border-zinc-800">
                   <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-zinc-300">Order limits and notes</summary>
@@ -261,7 +294,7 @@ export default function ShippingPage() {
                   <button type="submit" disabled={isSaving} className="min-h-12 flex-1 rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400">
                     {isSaving ? "Saving..." : editing ? "Save changes" : "Add area"}
                   </button>
-                  {editing ? <button type="button" onClick={startCreate} className="min-h-12 rounded-xl border border-zinc-700 px-5 text-sm font-semibold text-zinc-200 transition hover:bg-zinc-900">Cancel</button> : null}
+                  {editing ? <button type="button" onClick={() => startCreate(form.isAbroad)} className="min-h-12 rounded-xl border border-zinc-700 px-5 text-sm font-semibold text-zinc-200 transition hover:bg-zinc-900">Cancel</button> : null}
                 </div>
               </form>
             </section>
@@ -272,7 +305,10 @@ export default function ShippingPage() {
   );
 }
 
-function DeliveryTester({ money }: { money: (value: number) => string }) {
+/** `countries`: the other ones that the shop sends to now. */
+function DeliveryTester({ money, home, countries }: { money: (value: number) => string; home: string; countries: string[] }) {
+  const [chosen, setChosen] = useState("");
+  const country = countries.includes(chosen) ? chosen : "";
   const [city, setCity] = useState("");
   const [amount, setAmount] = useState("2500");
   const [isChecking, setIsChecking] = useState(false);
@@ -280,12 +316,12 @@ function DeliveryTester({ money }: { money: (value: number) => string }) {
 
   const check = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!city.trim()) return setResult("Write a city first.");
+    if (!country && !city.trim()) return setResult("Write a city first.");
     setIsChecking(true);
     try {
-      const response = await apiFetch<{ quote: DeliveryQuote }>("/api/shipping/quote", { method: "POST", body: JSON.stringify({ city: city.trim(), subtotal: Number(amount) || 0 }) });
+      const response = await apiFetch<{ quote: DeliveryQuote }>("/api/shipping/quote", { method: "POST", body: JSON.stringify({ country: country || undefined, city: country ? undefined : city.trim(), subtotal: Number(amount) || 0 }) });
       const quote = response.data?.quote;
-      if (!quote) return setResult("Unable to check this city.");
+      if (!quote) return setResult("Unable to check this place.");
       setResult(quote.problem || [
         `${quote.fee ? `Delivery costs ${money(quote.fee)}` : "Delivery is free"} (${quote.zoneName ?? "normal fee"}).`,
         quote.fee && quote.freeFrom ? `Free from ${money(quote.freeFrom)}.` : "",
@@ -293,7 +329,7 @@ function DeliveryTester({ money }: { money: (value: number) => string }) {
         quote.estimatedDays ? `Time: ${quote.estimatedDays}.` : ""
       ].filter(Boolean).join(" "));
     } catch (checkError) {
-      setResult(getApiErrorMessage(checkError, "Unable to check this city."));
+      setResult(getApiErrorMessage(checkError, "Unable to check this place."));
     } finally {
       setIsChecking(false);
     }
@@ -302,8 +338,9 @@ function DeliveryTester({ money }: { money: (value: number) => string }) {
   return (
     <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
       <h2 className="text-lg font-semibold text-strong">Check what a customer pays</h2>
-      <form onSubmit={check} className="mt-4 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_160px_auto]">
-        <Input label="City" value={city} onChange={setCity} placeholder="Lahore" />
+      <form onSubmit={check} className={`mt-4 grid items-end gap-3 ${countries.length && !country ? "sm:grid-cols-2" : "sm:grid-cols-[minmax(0,1fr)_160px_auto]"}`}>
+        {countries.length ? <Select label="Country" value={country} onChange={(value) => { setChosen(value); setResult(""); }} options={[["", home], ...countries.map((name): [string, string] => [name, name])]} /> : null}
+        {country ? null : <Input label="City" value={city} onChange={setCity} placeholder="Lahore" />}
         <Input label="Order amount" value={amount} onChange={setAmount} numeric />
         <button type="submit" disabled={isChecking} className="min-h-12 rounded-xl border border-zinc-600 bg-zinc-900 px-6 text-sm font-semibold text-strong transition hover:border-strong disabled:opacity-50">{isChecking ? "Checking..." : "Check"}</button>
       </form>

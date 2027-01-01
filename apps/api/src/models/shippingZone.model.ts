@@ -9,7 +9,10 @@ const shippingZoneSchema = new Schema(
     description: { type: String, default: "", trim: true, maxlength: 500 },
     country: { type: String, required: true, default: "Pakistan", trim: true, index: true },
     province: { type: String, default: "", trim: true, index: true },
+    /** At home. Empty for a zone of other countries. */
     cities: { type: [String], required: true, index: true },
+    /** Other countries the shop sends to, by the names of utils/world.ts. Empty for cities at home. */
+    countries: { type: [String], default: [] },
     postalCodes: { type: [String], default: [], index: true },
     baseShippingFee: { type: Number, required: true, min: 0 },
     freeShippingThreshold: { type: Number, default: 0, min: 0 },

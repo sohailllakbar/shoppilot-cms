@@ -10,6 +10,7 @@ import {
   taxValueTypes
 } from "../models/taxRule.model.js";
 import { booleanQuerySchema, paginationQuerySchema } from "../validators/common.validation.js";
+import { addressParts } from "./address.validation.js";
 
 const objectIdRegex = /^[a-f\d]{24}$/i;
 const objectIdArray = z.array(z.string().trim().regex(objectIdRegex, "Invalid ID")).optional().default([]);
@@ -132,6 +133,7 @@ export const calculateTaxSchema = z.object({
 export const previewTaxSchema = z.object({
   body: z.object({
     subtotal: z.number({ required_error: "Subtotal is required" }).min(0),
+    country: addressParts.country,
     city: z.string().trim().max(100).optional(),
     paymentMethod: z.enum(["cash_on_delivery", "bank_transfer"]).optional()
   })

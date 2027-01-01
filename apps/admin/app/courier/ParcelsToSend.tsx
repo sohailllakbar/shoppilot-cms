@@ -98,7 +98,7 @@ export function ParcelsToSend({ may }: { may: boolean }) {
     <ListState error={packed.error ?? unpacked.error} problem="Your parcels could not load. Please try again." onRetry={() => { void packed.mutate(); void unpacked.mutate(); }} isLoading={isLoading} isEmpty={!orders.length} empty="Nothing waits for the courier. Orders come here once you press Confirm.">
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-2 sm:flex">
-          <button type="button" disabled={!going.length || !store} onClick={() => downloadCsv(`courier-${new Date().toLocaleDateString("en-CA")}.csv`, courierFile(going, store?.currency))} className={other}><FileDown aria-hidden="true" className="h-4 w-4" /> File for the courier</button>
+          <button type="button" disabled={!going.length || !store} onClick={() => downloadCsv(`courier-${new Date().toLocaleDateString("en-CA")}.csv`, courierFile(going, store ?? {}))} className={other}><FileDown aria-hidden="true" className="h-4 w-4" /> File for the courier</button>
           {going.length ? <a href={`/orders/print?ids=${going.map(({ _id }) => _id).join(",")}`} target="_blank" rel="noreferrer" className={other}><Printer aria-hidden="true" className="h-4 w-4" /> Packing slips</a> : null}
         </div>
         {may ? (
