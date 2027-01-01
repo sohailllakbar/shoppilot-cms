@@ -29,6 +29,7 @@ import { creditsOfNewOrder, takeCredits } from "./orderCredits.service.js";
 import { readDeliveryRules } from "./shipping.service.js";
 import { quoteTax } from "./tax.service.js";
 import { sendNewOrderAlert, sendOrderConfirmation } from "./orderEmail.service.js";
+import { takesCards } from "./paymentAccount.service.js";
 import { tellLowStock, tellNewOrder } from "./shopNews.service.js";
 import type { CheckoutInput, CheckoutSummaryInput } from "../validations/checkout.validation.js";
 
@@ -429,7 +430,7 @@ export const tellAboutLowStock = async (lowStock: LowStock[]) => {
 };
 
 export const completeCheckout = async (userId: string, input: CheckoutInput, { isGuest = false } = {}) => {
-  const [ways, bag] = await Promise.all([assertCanOrder(isGuest), CartModel.findOne({ user: userId }).select("items.product").lean()]);
+  const [ways, hasCards, bag] = await Promise.all([assertCanOrder(isGuest), input.paymentMethod === "card" && takesCards(), CartModel.findOne({ user: userId }).select("items.product").lean()]);
   const things = await wantedBy((bag?.items ?? []).map(({ product }) => String(product)), input);
   const session = await mongoose.startSession();
 
@@ -444,8 +445,8 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
       const totals = await totalsWithCredit(bought, input, isGuest ? null : userId, undefined, session);
       assertDeliveryAllowed(totals, input);
       const covered = totals.credits.length > 0 && !totals.toPay;
-      if (!covered && !ways.includes(input.paymentMethod)) throw new ApiError(400, "Selected payment method is not available");
-      const written = await writeOrder(bought, totals, input, addressForOrder(totals, input), { customer: isGuest ? null : new mongoose.Types.ObjectId(userId), isGuest, ...(cart.remindedAt ? { broughtBack: true } : {}) }, session);
+      if (!covered && !ways.includes(input.paymentMethod) && !hasCards) throw new ApiError(400, "Selected payment method is not available");
+      const written = await writeOrder(bought, totals, input, addressForOrder(totals, input), { customer: isGuest ? null : new mongoose.Types.ObjectId(userId), isGuest, ...(cart.remindedAt ? { broughtBack: true } : {}), ...(!covered && input.paymentMethod === "card" ? { waitsForCard: true } : {}) }, session);
       // The database may run this more than once; only the last run counts.
       createdOrder = written.order;
       lowStock = written.lowStock;
@@ -467,13 +468,17 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
       const order = createdOrder as PlacedOrder & { _id: Types.ObjectId; toObject: () => PlacedOrder };
 
       rememberCostsLater(order as unknown as Parameters<typeof rememberCostsLater>[0]);
+      // With a card, both hear about it when the money is there (letGo in cardDoor.service.ts).
+      const isWaiting = Boolean((order as { waitsForCard?: boolean }).waitsForCard);
       // Not awaited: a slow mail server must not keep the shopper waiting on "Place order".
-      void sendOrderConfirmation(order.toObject()).catch((error: unknown) => {
-        logger.error("Failed to send order confirmation", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
-      });
-      void sendNewOrderAlert(order.toObject()).catch((error: unknown) => {
-        logger.error("Failed to email the store about a new order", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
-      });
+      if (!isWaiting) {
+        void sendOrderConfirmation(order.toObject()).catch((error: unknown) => {
+          logger.error("Failed to send order confirmation", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
+        });
+        void sendNewOrderAlert(order.toObject()).catch((error: unknown) => {
+          logger.error("Failed to email the store about a new order", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
+        });
+      }
 
       if (input.keepAddress && !isGuest) {
         void addAddress(userId, input, { isFull: "forget the oldest" }).catch((error: unknown) => {
@@ -482,7 +487,7 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
       }
 
       try {
-        await tellNewOrder(order);
+        if (!isWaiting) await tellNewOrder(order);
       } catch (error) {
         logger.error("Failed to create new-order notification", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
       }

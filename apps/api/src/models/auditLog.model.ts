@@ -15,6 +15,8 @@ export const auditLogActions = [
   "store.admin_second_step_removed",
   "store.copy_made",
   "store.copy_opened",
+  // The keys of a payment company: saved, changed, removed, or switched on or off. Never the keys themselves.
+  "store.card_account_changed",
   "store.impersonation_started",
   // RBAC Phase 4 (see the "Staff Permission Tiers" spec) — a staff
   // member's tier being granted is already captured as metadata on the

@@ -25,6 +25,8 @@ const paymentTransactionSchema = new Schema(
     paymentStatus: { type: String, enum: paymentStatuses, default: "pending", required: true, index: true },
     paymentReference: { type: String, default: "", trim: true },
     gatewayTransactionId: { type: String, default: "", trim: true },
+    /** The page of a card company where this was paid. Only services/cardDoor.service.ts sets it. */
+    payPage: { type: Schema.Types.ObjectId, ref: "PayPage" },
     refundedAmount: { type: Number, default: 0, min: 0 },
     refundReference: { type: String, default: "", trim: true },
     refundedAt: { type: Date, default: null },
@@ -59,6 +61,9 @@ paymentTransactionSchema.index({
   internalNotes: "text"
 });
 paymentTransactionSchema.index({ storeId: 1, transactionNumber: 1 }, { unique: true });
+// One page is one payment, and one payment of the company is for one page. However often the company tells us.
+paymentTransactionSchema.index({ storeId: 1, payPage: 1 }, { unique: true, partialFilterExpression: { payPage: { $exists: true } } });
+paymentTransactionSchema.index({ storeId: 1, paymentProvider: 1, gatewayTransactionId: 1 }, { unique: true, partialFilterExpression: { payPage: { $exists: true } } });
 
 paymentTransactionSchema.plugin(tenantScopePlugin);
 

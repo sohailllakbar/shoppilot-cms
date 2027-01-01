@@ -8533,6 +8533,320 @@
       ]
     },
     {
+      "name": "13b - Card Payments",
+      "item": [
+        {
+          "name": "Card Companies",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The owner sees the companies', function () { pm.expect(pm.response.code).to.be.oneOf([200]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/card-payments/companies",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "card-payments",
+                "companies"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Save Keys (404: No Such Company)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('A company that we do not know is refused', function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/card-payments/companies/nobody",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "card-payments",
+                "companies",
+                "nobody"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"keys\": {\n    \"secret\": \"not-a-real-key\"\n  }\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Switch On (404: No Such Company)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('A company that we do not know is refused', function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/card-payments/companies/nobody",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "card-payments",
+                "companies",
+                "nobody"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isOn\": true\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Remove Keys (404: No Such Company)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('A company that we do not know is refused', function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/card-payments/companies/nobody",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "card-payments",
+                "companies",
+                "nobody"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Pay An Order (404: Unknown Order)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('An order that we do not know has no page', function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/card-payments/pay",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "card-payments",
+                "pay"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderNumber\": \"ORD-000000\",\n  \"phone\": \"0300 0000000\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Did The Money Come (404: Unknown Order)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('An order that we do not know is not found', function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/card-payments/look",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "card-payments",
+                "look"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderNumber\": \"ORD-000000\",\n  \"phone\": \"0300 0000000\"\n}"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Message From A Stranger (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Nobody believes a stranger', function () { pm.expect(pm.response.code).to.be.oneOf([404]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/card-payments/messages/nobody/000000000000000000000000",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "card-payments",
+                "messages",
+                "nobody",
+                "000000000000000000000000"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paid\": true\n}"
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
       "name": "14 - Returns",
       "item": [
         {

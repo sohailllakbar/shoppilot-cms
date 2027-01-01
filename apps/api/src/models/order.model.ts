@@ -263,6 +263,8 @@ const orderSchema = new Schema(
       default: 0,
       min: 0
     },
+    /** Ordered with a card that has not paid yet. Until then it is not packed, and nobody hears about it. */
+    waitsForCard: { type: Boolean },
     /** A part the shop has asked for before it sends the parcel. */
     askedInAdvance: { type: Number, default: 0, min: 0 },
     /** What the shopper says about their transfer, until the shop has looked. The payment itself waits under "To check". */

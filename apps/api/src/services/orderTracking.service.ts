@@ -74,6 +74,8 @@ export const trackOrder = async (input: TrackOrderInput) => {
     saysPaid: order.saysPaid ?? null,
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
+    /** Ordered with a card, and the money is not there yet. */
+    waitsForCard: Boolean(order.waitsForCard) && order.paymentStatus !== "paid" && order.status !== "cancelled",
     /** Opens the page where they say how the things are, once they have them. */
     rateCode: order.status === "delivered" ? rateCodeOf(String(order._id)) : "",
     returns: {

@@ -16,8 +16,11 @@ import { defaultSettings } from "./settings.service.js";
 import { resolveActorEmail, viaPlatform, type Actor } from "./store.service.js";
 import { tenantScopedModels } from "./tenant-data.registry.js";
 
-/** These belong to one phone or browser, not to the shop. */
-export const neverCopied = ["AdminSession", "PushDevice"];
+/**
+ * These belong to one phone or browser, not to the shop. And the card company: a second shop must never take money
+ * for the account of the first one, so the owner types the keys again. What was paid is copied.
+ */
+export const neverCopied = ["AdminSession", "PaymentAccount", "PayPage", "PushDevice"];
 /** The shop itself: what somebody needs who opens the same shop for another client. */
 export const shopItself = [
   "AnnouncementBarSettings", "AnnouncementItem", "Article", "Banner", "Category", "Collection", "Coupon", "FAQ", "Finder", "HeroSection", "Inventory", "NavigationItem", "Offer", "Page",

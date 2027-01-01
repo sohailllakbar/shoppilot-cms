@@ -50,20 +50,22 @@ export const tidyCode = (typed: string) => typed.replace(/[^a-z\d]/gi, "").toLow
 /** Only this is kept of a spare code. Twelve random letters are far too many to try them all. */
 export const hashSpareCode = (code: string) => createHash("sha256").update(tidyCode(code)).digest("hex");
 
-const lockKey = (serverSecret: string) => Buffer.from(hkdfSync("sha256", serverSecret, "", "shoppilot second step", 32));
+/** Each purpose has a key of its own, so what was locked for one never opens as another. */
+const lockKey = (serverSecret: string, purpose: string) => Buffer.from(hkdfSync("sha256", serverSecret, "", purpose, 32));
+const secondStep = "shoppilot second step";
 
 /** A copy of the database alone must not be enough to make codes, so the secret is locked with the one of the server. */
-export const lockSecret = (secret: Buffer, serverSecret: string) => {
+export const lockSecret = (secret: Buffer, serverSecret: string, purpose = secondStep) => {
   const start = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", lockKey(serverSecret), start);
+  const cipher = createCipheriv("aes-256-gcm", lockKey(serverSecret, purpose), start);
   return Buffer.concat([start, cipher.update(secret), cipher.final(), cipher.getAuthTag()]).toString("base64");
 };
 
 /** Nothing when the secret of the server is another one than back then. */
-export const openSecret = (locked: string, serverSecret: string) => {
+export const openSecret = (locked: string, serverSecret: string, purpose = secondStep) => {
   const bytes = Buffer.from(locked, "base64");
   try {
-    const decipher = createDecipheriv("aes-256-gcm", lockKey(serverSecret), bytes.subarray(0, 12));
+    const decipher = createDecipheriv("aes-256-gcm", lockKey(serverSecret, purpose), bytes.subarray(0, 12));
     decipher.setAuthTag(bytes.subarray(-16));
     return Buffer.concat([decipher.update(bytes.subarray(12, -16)), decipher.final()]);
   } catch {

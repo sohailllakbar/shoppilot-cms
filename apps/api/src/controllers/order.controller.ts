@@ -9,6 +9,7 @@ import {
   setCameBack,
   updateOrderStatus
 } from "../services/order.service.js";
+import { letGo, stopPaying } from "../services/cardDoor.service.js";
 import { markOrderAsPaid, recordAdvance, undoOrderPayment } from "../services/payment.service.js";
 import { sayPaid } from "../services/saysPaid.service.js";
 import { requestReturn, trackOrder } from "../services/orderTracking.service.js";
@@ -68,6 +69,7 @@ export const getOrderController: RequestHandler = async (req, res, next) => {
 
 export const updateOrderStatusController: RequestHandler = async (req, res, next) => {
   try {
+    if (req.body.status === "cancelled") await stopPaying(readIdParam(req));
     const order = await updateOrderStatus(readIdParam(req), req.body);
 
     sendSuccess(res, 200, "Order status updated successfully", { order });
@@ -107,7 +109,9 @@ const readUserId = (req: Request) => {
 
 export const markOrderPaidController: RequestHandler = async (req, res, next) => {
   try {
+    await stopPaying(readIdParam(req));
     const order = await markOrderAsPaid(readIdParam(req), req.body, readUserId(req));
+    await letGo(readIdParam(req));
 
     sendSuccess(res, 200, "Payment recorded", { order });
   } catch (error) {
@@ -117,6 +121,7 @@ export const markOrderPaidController: RequestHandler = async (req, res, next) =>
 
 export const recordAdvanceController: RequestHandler = async (req, res, next) => {
   try {
+    await stopPaying(readIdParam(req));
     sendSuccess(res, 200, "Payment recorded", { order: await recordAdvance(readIdParam(req), req.body, readUserId(req)) });
   } catch (error) {
     next(error);
@@ -135,6 +140,7 @@ export const undoOrderPaymentController: RequestHandler = async (req, res, next)
 
 export const deleteOrderController: RequestHandler = async (req, res, next) => {
   try {
+    await stopPaying(readIdParam(req));
     await deleteOrder(readIdParam(req));
 
     sendSuccess(res, 200, "Order deleted successfully");
