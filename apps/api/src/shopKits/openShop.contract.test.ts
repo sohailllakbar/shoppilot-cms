@@ -5,7 +5,8 @@ import { openShopSchema } from "../validators/store.validation.js";
 import { splitConfigSchema } from "../validations/heroSplit.validation.js";
 import { heroConfigSchema } from "../validations/heroTextOverImage.validation.js";
 import { shopKits } from "./index.js";
-import { kitIn, places } from "./places.js";
+import { kitIn } from "./kitIn.js";
+import { places } from "./places.js";
 import { heroOf } from "./records.js";
 import type { ShopKit } from "./types.js";
 

@@ -14,6 +14,7 @@ import { SmallPhoto } from "../components/SmallPhoto";
 import { RowButton } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { getStoredUser } from "../lib/auth";
+import { writeDate } from "../lib/local";
 import { writingTo } from "../lib/shopperWords";
 import { storefrontUrl } from "../lib/storefront";
 import { refreshData, useData } from "../lib/useData";
@@ -38,7 +39,7 @@ type Message = {
 };
 type DayMessages = { rules: DayMessageRules; folders: Record<Folder, number>; reviewsBack: number; runningOut: number; messages: Message[] };
 
-const day = (value: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(value));
+const day = (value: string) => writeDate(value, { day: "numeric", month: "short" });
 const titles: Record<DayMessageKind, string> = { review: "How is it?", refill: "Nearly empty", thanks: "Say thank you" };
 
 const reasonOf = ({ kind, deliveredAt, emptyOn, number, writtenAt }: Message) => {

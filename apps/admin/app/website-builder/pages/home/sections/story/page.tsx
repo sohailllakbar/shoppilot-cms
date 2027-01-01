@@ -7,8 +7,10 @@ import { FieldGrid } from "../../../../../components/formParts";
 import { PhotosField } from "../../../../../components/PhotosField";
 import { Area, Input, Select } from "../../../../../components/simpleForm";
 import { Panel } from "../../../../../dashboard/Panel";
+import { here } from "../../../../../lib/local";
 import { LinkPicker } from "../../../../hero-kit/LinkPicker";
 import { toneOptions } from "../blockWords";
+import { optionsOf } from "../settingsOf";
 import { ListEditor } from "../ListEditor";
 import { ShopBlockPage } from "../ShopBlockPage";
 
@@ -53,7 +55,7 @@ export default function StoryPage() {
               ) : null}
             </div>
           </Panel>
-          <Panel title="Short facts" hint="Up to three, such as: 12 years, made by hand in Lahore. You can leave this out.">
+          <Panel title="Short facts" hint={`Up to three, such as: 12 years, made by hand in ${here().cities[0]}. You can leave this out.`}>
             <ListEditor items={form.facts} most={mostFacts} one="fact" empty={{ big: "", small: "" }} onChange={(facts) => change({ facts })}>
               {(fact, changeFact) => (
                 <div className="grid gap-4 sm:grid-cols-[180px_minmax(0,1fr)]">
@@ -66,7 +68,7 @@ export default function StoryPage() {
           <Panel title="Look">
             <FieldGrid>
               <Select label="Photo on a computer" value={form.side} onChange={(side) => change({ side: side as StorySettings["side"] })} options={[["left", "On the left"], ["right", "On the right"]]} />
-              <Select label="Background" value={form.tone} onChange={(tone) => change({ tone: tone as StorySettings["tone"] })} options={toneOptions} />
+              <Select label="Background" value={form.tone} onChange={(tone) => change({ tone: tone as StorySettings["tone"] })} options={optionsOf(toneOptions)} />
             </FieldGrid>
           </Panel>
         </>

@@ -1,5 +1,5 @@
 import type { Product, ProductAttributeValue, ProductOption, ProductVariant, ProductVariantOptionValue } from "./types";
-import { isColourName, type StoreType } from "@shoppilot/shared";
+import { isColourName, type StoreType, say } from "@shoppilot/shared";
 import { type Question } from "../components/AskWindow";
 
 export type ProductForm = {
@@ -61,7 +61,7 @@ type Kind = "size" | "color" | "other";
 
 export const newOption = (kind: Kind, name = ""): ProductOption => ({
   id: kind === "other" ? `option-${Date.now().toString(36)}` : kind,
-  name: name || (kind === "size" ? "Size" : "Colour"),
+  name: name || (kind === "size" ? "Size" : say("Colour")),
   key: kind === "other" ? slugify(name) || "option" : kind,
   type: kind === "color" ? "color" : "button",
   required: true,

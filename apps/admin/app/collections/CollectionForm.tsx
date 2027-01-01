@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useDeferredValue, useState, type FormEvent } from "react";
@@ -12,6 +13,7 @@ import type { PickedProduct } from "../components/ProductPicker";
 import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { SmallPhoto } from "../components/SmallPhoto";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { here } from "../lib/local";
 import { storefrontUrl } from "../lib/storefront";
 import { useData } from "../lib/useData";
 import { useLeaveWarning } from "../lib/useLeaveWarning";
@@ -79,7 +81,7 @@ export function CollectionForm({ collection, products = [] }: { collection?: Col
   return (
     <form onSubmit={(event) => void submit(event)} className="space-y-5">
       <FormSection title="Name and photo">
-        <Input label="Name" placeholder="For example: Eid gifts" value={form.name} onChange={(name) => change({ name })} />
+        <Input label="Name" placeholder={`For example: ${here().feast} gifts`} value={form.name} onChange={(name) => change({ name })} />
         <Area label="One or two sentences (optional)" hint="They stand at the top of its page." value={form.description} onChange={(description) => change({ description })} />
         <PhotosField single look="wide" label="Photo (optional)" hint="Without one, your store shows a photo of its products." value={form.image ? [form.image] : []} onChange={([image = ""]) => change({ image })} />
       </FormSection>
@@ -96,7 +98,7 @@ export function CollectionForm({ collection, products = [] }: { collection?: Col
         </div>
         {isByHand ? <ChosenProducts isOrdered label="Choose products" value={form.picked} onChange={(picked) => change({ picked })} /> : null}
         {form.sourceType === "category" ? <Select label="Which category?" value={form.linkedCategory} onChange={(linkedCategory) => change({ linkedCategory })} options={[["", "Choose a category"], ...categories.map(({ _id, name }): [string, string] => [_id, name])]} /> : null}
-        {form.sourceType === "tag" ? <Input label="Search word" hint="You write these on each product, under More settings. For more than one, put a comma between them." placeholder="eid" value={form.productTags} onChange={(productTags) => change({ productTags })} /> : null}
+        {form.sourceType === "tag" ? <Input label="Search word" hint="You write these on each product, under More settings. For more than one, put a comma between them." placeholder={here().feast.toLowerCase()} value={form.productTags} onChange={(productTags) => change({ productTags })} /> : null}
         {isByHand ? null : <InItNow path={previewPath(form)} />}
       </FormSection>
 
@@ -105,7 +107,7 @@ export function CollectionForm({ collection, products = [] }: { collection?: Col
           <Input numeric label={`Price from (${symbol})`} value={form.minPrice} onChange={(minPrice) => change({ minPrice })} />
           <Input numeric label={`Price up to (${symbol})`} value={form.maxPrice} onChange={(maxPrice) => change({ maxPrice })} />
           <Input label="Sizes" hint="With commas: M, L, XL" value={form.filterSizes} onChange={(filterSizes) => change({ filterSizes })} />
-          <Input label="Colours" hint="With commas: Black, White" value={form.filterColors} onChange={(filterColors) => change({ filterColors })} />
+          <Input label={say("Colours")} hint="With commas: Black, White" value={form.filterColors} onChange={(filterColors) => change({ filterColors })} />
           {form.sourceType !== "category" && categories.length ? (
             <fieldset className="md:col-span-2">
               <legend className="mb-2 text-sm font-semibold text-zinc-300">Only from these categories</legend>

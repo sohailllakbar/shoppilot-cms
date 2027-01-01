@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import { useState, type FormEvent } from "react";
 import { useAdminToast } from "../components/AdminToast";
 import { ask } from "../components/AskWindow";
@@ -9,7 +10,7 @@ import { useMoney } from "../lib/useMoney";
 import { monthFrom, nameOf } from "./months";
 import type { Expense } from "./types";
 
-const examples = ["Adverts", "Rent", "Wages", "Boxes and bags", "Internet and phone", "Photos"];
+const examples = () => [say("Adverts"), "Rent", "Wages", "Boxes and bags", "Internet and phone", "Photos"];
 
 /** Adverts, rent, wages: what the shop pays besides goods and parcels. */
 export function OtherCosts({ month, expenses, may }: { month: string; expenses: Expense[]; may: boolean }) {
@@ -30,7 +31,7 @@ export function OtherCosts({ month, expenses, may }: { month: string; expenses: 
   };
 
   return (
-    <Panel title="Other costs" hint={total ? `${formatMoney(total)} in ${nameOf(month)}` : "Adverts, rent, wages: everything besides goods and parcels."}>
+    <Panel title="Other costs" hint={total ? `${formatMoney(total)} in ${nameOf(month)}` : say("Adverts, rent, wages: everything besides goods and parcels.")}>
       {expenses.length ? (
         <ul className="divide-y divide-zinc-800">
           {expenses.map((expense) => (
@@ -86,7 +87,7 @@ function CostForm({ month, expense, onDone }: { month: string; expense?: Expense
   return (
     <form onSubmit={(event) => void save(event)} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input label="What is it for?" placeholder="For example: Adverts" list={examples} value={label} onChange={setLabel} />
+        <Input label="What is it for?" placeholder={say("For example: Adverts")} list={examples()} value={label} onChange={setLabel} />
         <Input numeric label={`How much? (${symbol})`} value={amount} onChange={setAmount} hint={isOlder ? `A new amount counts from ${nameOf(month)} on. ${nameOf(monthFrom(month, -1), true)} keeps the old one.` : undefined} />
       </div>
       {expense ? null : <Toggle label="I pay this every month" checked={isMonthly} onChange={setIsMonthly} />}

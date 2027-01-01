@@ -14,7 +14,7 @@ const suggestionClass = "min-h-10 rounded-full border border-zinc-700 px-3.5 tex
 const totalOf = (variants: ProductVariant[]) => variants.reduce((sum, variant) => sum + (variant.enabled ? variant.stock : 0), 0);
 
 /** What to call a choice. A product from before the shop changed its kind keeps its own name. */
-const labelOf = (option: ProductOption | undefined, asked: ProductChoice | null) => (!option || option.name === asked?.name || (/^colou?rs?$/i.test(option.name) && asked?.name === "Colour") ? asked?.plural ?? "" : option.name);
+const labelOf = (option: ProductOption | undefined, asked: ProductChoice | null) => (!option || option.name === asked?.name || (/^colou?rs?$/i.test(option.name) && /^colou?r$/i.test(asked?.name ?? "")) ? asked?.plural ?? "" : option.name);
 
 /** Sizes, colours and other choices, with the number of pieces for each. */
 export function OptionsSection({ type, form, onChange }: { type: StoreType; form: ProductForm; onChange: (patch: Partial<ProductForm>) => void }) {

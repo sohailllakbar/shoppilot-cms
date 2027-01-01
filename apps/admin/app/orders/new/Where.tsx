@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import { Area, Input, Select } from "../../components/simpleForm";
 import { type AddressForm, type Draft, type Field, isAnswered } from "./byHand";
 
@@ -35,7 +36,7 @@ export function Where({ form, draft, countries = [], cities = [], problemOf, onC
     <>
       {countries.length > 1 || !isSentTo ? (
         <div data-field="country">
-          <Select label="Country" value={isSentTo ? draft.country || countries[0]! : ""} onChange={(country) => onChange({ country, region: "", postcode: "", addressCode: "" })} options={[...(isSentTo ? [] : [["", "Choose"] as [string, string]]), ...countries.map((country): [string, string] => [country, country])]} problem={problemOf("country")} hint={isSentTo ? undefined : `The last parcel went to ${draft.country}. You do not send there now.`} />
+          <Select label="Country" value={isSentTo ? draft.country || countries[0]! : ""} onChange={(country) => onChange({ country, region: "", postcode: "", addressCode: "" })} options={[...(isSentTo ? [] : [["", "Choose"] as [string, string]]), ...countries.map((country): [string, string] => [country, country])]} problem={problemOf("country")} hint={isSentTo ? undefined : say`The last parcel went to ${draft.country}. You do not send there now.`} />
         </div>
       ) : null}
       <div data-field="address">

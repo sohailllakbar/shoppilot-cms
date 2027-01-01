@@ -1,4 +1,4 @@
-import { languagesOf, readLanguage, setWords, shopLanguages, splitLanguage, type LanguageSettings, type ShopLanguage, type WordList, type Words } from "@shoppilot/shared";
+import { isAmerican, languagesOf, localeOf, readLanguage, setWords, shopLanguages, splitLanguage, type LanguageSettings, type ShopLanguage, type WordList, type Words } from "@shoppilot/shared";
 
 /** What the store's web server or this browser shows a page in. */
 export type PageLanguage = {
@@ -7,29 +7,38 @@ export type PageLanguage = {
   prefix: string;
   /** The other language of the shop, for the button that changes it. */
   other: { code: ShopLanguage; prefix: string } | null;
+  /** Where the shop is. English is not the same in every country. */
+  country?: string;
 };
 
 /** The first part of the address counts only when the shop has that language. Without the settings, such as in an outage, it is believed. */
-export const readPageLanguage = (path: string, settings: LanguageSettings | undefined): PageLanguage => {
+export const readPageLanguage = (path: string, settings: (LanguageSettings & { country?: string }) | undefined): PageLanguage => {
   const { prefix } = splitLanguage(path);
   const { main, second } = languagesOf(settings ?? { secondLanguage: prefix ?? "" });
   const isSecond = second !== null && prefix === second;
   return {
     code: isSecond ? second : main,
     prefix: isSecond ? `/${second}` : "",
-    other: second === null ? null : isSecond ? { code: main, prefix: "" } : { code: second, prefix: `/${second}` }
+    other: second === null ? null : isSecond ? { code: main, prefix: "" } : { code: second, prefix: `/${second}` },
+    ...(settings?.country ? { country: settings.country } : {})
   };
 };
 
-/** English shoppers do not download the other lists. */
-export const wordListFiles: Partial<Record<ShopLanguage, () => Promise<WordList>>> = {
+/** The list that a page needs, by the name of its file. English is in the code already, as people write it outside America. */
+export const wordFileOf = ({ code, country }: Pick<PageLanguage, "code" | "country">) => (code !== "en" ? code : isAmerican(country) ? "us" : null);
+
+/** Nobody downloads a list that the page does not need. */
+const wordListFiles = {
+  us: () => import("@shoppilot/shared/words/us").then(({ us }) => us),
   ur: () => import("@shoppilot/shared/words/ur").then(({ ur }) => ur),
   ar: () => import("@shoppilot/shared/words/ar").then(({ ar }) => ar)
-};
+} satisfies Record<string, () => Promise<WordList>>;
 
-export const loadWords = async ({ code }: PageLanguage): Promise<Words | undefined> => {
-  const list = await wordListFiles[code]?.();
-  return list && { language: code, isRtl: shopLanguages[code].isRtl, list };
+export const loadWords = async ({ code, country }: PageLanguage): Promise<Words | undefined> => {
+  const file = wordFileOf({ code, country });
+  // Days are written as in Pakistan when nothing else is known.
+  if (!file && localeOf(country) === localeOf()) return undefined;
+  return { language: code, isRtl: shopLanguages[code].isRtl, list: file ? await wordListFiles[file]() : {}, country };
 };
 
 const mainLanguage: PageLanguage = { code: "en", prefix: "", other: null };

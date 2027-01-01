@@ -134,6 +134,7 @@ export const previewTaxSchema = z.object({
   body: z.object({
     subtotal: z.number({ required_error: "Subtotal is required" }).min(0),
     country: addressParts.country,
+    region: addressParts.region,
     city: z.string().trim().max(100).optional(),
     paymentMethod: z.enum(["cash_on_delivery", "bank_transfer"]).optional()
   })

@@ -7,6 +7,7 @@ import { AuthGuard } from "../components/AuthGuard";
 import { listFrame, ListPage, ListState, PageHead, primaryButton } from "../components/listParts";
 import { Toggle } from "../components/simpleForm";
 import { SmallPhoto } from "../components/SmallPhoto";
+import { here } from "../lib/local";
 import { useData } from "../lib/useData";
 import { useOrderedList } from "../lib/useOrderedList";
 import { sources } from "./collectionData";
@@ -31,7 +32,7 @@ function Collections() {
 
   return (
     <ListPage>
-      <PageHead title="Collections" action={<Link href="/collections/new" className={primaryButton}>Add a collection</Link>}>Pages of their own for some of your products, such as Eid gifts or New arrivals. The first ones stand on your home page.</PageHead>
+      <PageHead title="Collections" action={<Link href="/collections/new" className={primaryButton}>Add a collection</Link>}>Pages of their own for some of your products, such as {here().feast} gifts or New arrivals. The first ones stand on your home page.</PageHead>
 
       <ListState error={error} problem="Your collections could not load. Please try again." onRetry={() => void mutate()} isLoading={!data} isEmpty={!collections.length} empty="No collections yet. Start with “New arrivals”: it fills itself.">
         <ul className={listFrame}>

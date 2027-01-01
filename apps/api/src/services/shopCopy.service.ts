@@ -125,7 +125,7 @@ const readHead = (line: string | void): CopyHead => {
  * the old one. A forgotten bank account would send the money of the new client's customers to somebody else.
  */
 export const settingsForSomebodyElse = {
-  storeEmail: defaultSettings.storeEmail, supportEmail: defaultSettings.supportEmail, storePhone: "", storeAddress: "", logo: "", logoPublicId: "", favicon: "", faviconPublicId: "", ogImage: "", ogImagePublicId: "",
+  storeEmail: defaultSettings.storeEmail, supportEmail: defaultSettings.supportEmail, storePhone: "", storeAddress: "", taxNumber: "", logo: "", logoPublicId: "", favicon: "", faviconPublicId: "", ogImage: "", ogImagePublicId: "",
   metaTitle: "", metaDescription: "", socialLinks: { facebook: "", instagram: "", twitter: "", linkedin: "", youtube: "", tiktok: "", whatsapp: "" },
   payTo: [], payNote: "", bankTransferDetails: "", bankTransferEnabled: false, metaPixelId: "", tiktokPixelId: "", googleAnalyticsId: "", copyrightText: "",
   // Like every new shop: people can look around, and order when the owner is ready.

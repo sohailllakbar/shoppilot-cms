@@ -1,6 +1,6 @@
 "use client";
 
-import { applyOverlayPreset, heroFontFamilies, heroFontLabels, blendHex, contrastRatio, overlayBackdropSample, type HeroEyebrowStyle, type HeroFontFamily, type HeroHighlightStyle, type HeroTextShadow } from "@shoppilot/shared";
+import { applyOverlayPreset, heroFontFamilies, heroFontLabels, blendHex, contrastRatio, overlayBackdropSample, type HeroEyebrowStyle, type HeroFontFamily, type HeroHighlightStyle, type HeroTextShadow, say } from "@shoppilot/shared";
 import { Type } from "lucide-react";
 import { ColorInput, CopyField, DeviceField, Disclosure, Field, Group, Notice, Segmented, SelectInput, Slider, Switch, TextArea, TextInput, useEditor } from "./ui";
 
@@ -21,7 +21,7 @@ export function useTextContrast() {
 const fontOptions: Array<{ value: HeroFontFamily; label: string }> = heroFontFamilies.map((value) => ({ value, label: heroFontLabels[value] }));
 
 const highlightStyleOptions: Array<{ value: HeroHighlightStyle; label: string }> = [
-  { value: "color", label: "Colour" },
+  { value: "color", get label() { return say("Colour"); } },
   { value: "underline", label: "Underline" },
   { value: "marker", label: "Marker" },
   { value: "italic", label: "Italic" }
@@ -96,7 +96,7 @@ export function ContentPanel() {
         )}
       </CopyField>
 
-      <CopyField label="Highlighted words (optional)" copyKey="highlight" help="Shown in an accent colour right after the heading.">
+      <CopyField label="Highlighted words (optional)" copyKey="highlight" help={say("Shown in an accent colour right after the heading.")}>
         {(value, setValue, inherited) => <TextInput value={value} onChange={setValue} maxLength={60} placeholder={inherited || "Spring 2026"} />}
       </CopyField>
       {hasHighlight ? (
@@ -166,7 +166,7 @@ export function ContentPanel() {
         <Field label="Heading in italics" path="typography.headingItalic">
           <Switch label="Heading in italics" checked={config.typography.headingItalic} onChange={(value) => set("typography.headingItalic", value)} />
         </Field>
-        <Field label="Highlight style" path="typography.highlightStyle" help="How the highlighted phrase stands out. Underline and marker keep the heading colour.">
+        <Field label="Highlight style" path="typography.highlightStyle" help={say("How the highlighted phrase stands out. Underline and marker keep the heading colour.")}>
           <Segmented label="Highlight style" value={config.typography.highlightStyle} options={highlightStyleOptions} onChange={(value) => set("typography.highlightStyle", value)} />
         </Field>
         <Field label="Small label style" path="typography.eyebrowStyle">
@@ -193,25 +193,25 @@ export function ContentPanel() {
             onChange={(value) => set("typography.headingLetterSpacing", Math.round(value * 10))}
           />
         </Field>
-        <Field label="Heading colour" path="typography.headingColor">
-          <ColorInput label="Heading colour" value={config.typography.headingColor} onChange={(value) => set("typography.headingColor", value)} />
+        <Field label={say("Heading colour")} path="typography.headingColor">
+          <ColorInput label={say("Heading colour")} value={config.typography.headingColor} onChange={(value) => set("typography.headingColor", value)} />
         </Field>
-        <Field label="Highlight colour" path="typography.highlightColor">
-          <ColorInput label="Highlight colour" value={config.typography.highlightColor} onChange={(value) => set("typography.highlightColor", value)} />
+        <Field label={say("Highlight colour")} path="typography.highlightColor">
+          <ColorInput label={say("Highlight colour")} value={config.typography.highlightColor} onChange={(value) => set("typography.highlightColor", value)} />
         </Field>
 
         <DeviceField label="Supporting text size" valueKey="descriptionSize">
           {(value, setValue) => <Slider label="Supporting text size" value={value} min={12} max={40} unit="px" onChange={setValue} />}
         </DeviceField>
-        <Field label="Supporting text colour" path="typography.descriptionColor">
-          <ColorInput label="Supporting text colour" value={config.typography.descriptionColor} onChange={(value) => set("typography.descriptionColor", value)} />
+        <Field label={say("Supporting text colour")} path="typography.descriptionColor">
+          <ColorInput label={say("Supporting text colour")} value={config.typography.descriptionColor} onChange={(value) => set("typography.descriptionColor", value)} />
         </Field>
 
         <Field label="Small label size" path="typography.eyebrowSize">
           <Slider label="Small label size" value={config.typography.eyebrowSize} min={10} max={24} unit="px" onChange={(value) => set("typography.eyebrowSize", value)} />
         </Field>
-        <Field label="Small label colour" path="typography.eyebrowColor">
-          <ColorInput label="Small label colour" value={config.typography.eyebrowColor} onChange={(value) => set("typography.eyebrowColor", value)} />
+        <Field label={say("Small label colour")} path="typography.eyebrowColor">
+          <ColorInput label={say("Small label colour")} value={config.typography.eyebrowColor} onChange={(value) => set("typography.eyebrowColor", value)} />
         </Field>
         <Field label="Small label in capitals" path="typography.eyebrowUppercase">
           <Switch label="Small label in capitals" checked={config.typography.eyebrowUppercase} onChange={(value) => set("typography.eyebrowUppercase", value)} />

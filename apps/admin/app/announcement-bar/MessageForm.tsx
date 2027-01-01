@@ -4,6 +4,7 @@ import { DestinationSelect, otherAddress } from "../components/DestinationSelect
 import { Area, ColorInput, DateInput, Input, Select, Toggle } from "../components/simpleForm";
 import { destinationKey, hrefOf, tidyAddress, type DestinationGroup } from "../lib/destinations";
 import { OfferWarning } from "../components/OfferWarning";
+import { here } from "../lib/local";
 import { formatFreeDelivery, freeDeliveryToken, usesFreeDelivery, withSettingsAmount, wrongFreeDeliveryAmount, type FreeDeliverySettings } from "./freeDelivery";
 
 export const messageLimit = 120;
@@ -73,7 +74,7 @@ export function MessageForm({ draft, onChange, groups, delivery, ideas = [], isS
         </div>
       ) : null}
       <div>
-        <Area label="Message" value={draft.text} onChange={(value) => update("text", value)} placeholder="New Eid collection is here" />
+        <Area label="Message" value={draft.text} onChange={(value) => update("text", value)} placeholder={`New ${here().feast} collection is here`} />
         <p className={`mt-1.5 text-sm leading-6 ${left < 0 ? "font-semibold text-red-400" : "text-zinc-400"}`}>{left < 0 ? `${-left} letters too long` : left < 40 ? `${left} letters left` : "Short is best: people read it in two seconds."}</p>
         {delivery && (wrongAmount || usesFreeDelivery(draft.text)) ? (
           <div className={`mt-3 rounded-xl border px-4 py-3 text-sm leading-6 ${wrongAmount || isDeliveryOff ? "border-amber-500/40 bg-amber-500/10 text-amber-100" : "border-zinc-700 text-zinc-300"}`}>

@@ -9,6 +9,8 @@ export type AuthUser = {
   staffTier?: "owner" | "manager" | "staff" | "viewer" | null;
   /** The short name of the store this person works in. */
   storeSlug?: string;
+  /** Where the store is. Days, examples and some words are not the same in every country. */
+  storeCountry?: string;
   /** "https://noor.pk", when the store has a web address of its own. */
   storeAddress?: string;
   isActive: boolean;

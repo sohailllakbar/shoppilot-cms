@@ -9,6 +9,7 @@ import { AuthGuard } from "../components/AuthGuard";
 import { ListPage, Loading, PageHead, primaryButton, Problem } from "../components/listParts";
 import { Area, DateInput, Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { writeDate, here } from "../lib/local";
 import { toStoreDay } from "../lib/storeDay";
 import { useMoney, useStoreSettings } from "../lib/useMoney";
 import type { Coupon, CouponDiscountType, CouponListResponse, CouponValidationResponse } from "./types";
@@ -99,7 +100,7 @@ export default function CouponsPage() {
   const [formError, setFormError] = useState("");
   const formRef = useRef<HTMLElement>(null);
 
-  const day = (value: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(`${toStoreDay(value, timeZone)}T12:00:00`));
+  const day = (value: string) => writeDate(new Date(`${toStoreDay(value, timeZone)}T12:00:00`), { dateStyle: "medium" });
   const update = <Field extends keyof CouponForm>(field: Field, value: CouponForm[Field]) => setForm((current) => ({ ...current, [field]: value }));
 
   const query = useMemo(() => {
@@ -282,7 +283,7 @@ export default function CouponsPage() {
                   <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-zinc-300">Number of uses, name and notes</summary>
                   <div className="space-y-5 border-t border-zinc-800 p-4">
                     <Input label="How many times in total" hint="By all shoppers together. Empty means no limit." value={form.usageLimit} onChange={(value) => update("usageLimit", value)} numeric />
-                    <Input label="Name" hint="Only you see it." value={form.title} onChange={(value) => update("title", value)} placeholder="Eid sale 2027" />
+                    <Input label="Name" hint="Only you see it." value={form.title} onChange={(value) => update("title", value)} placeholder={`${here().feast} sale ${new Date().getFullYear()}`} />
                     <Area label="Notes for you" value={form.description} onChange={(value) => update("description", value)} />
                   </div>
                 </details>

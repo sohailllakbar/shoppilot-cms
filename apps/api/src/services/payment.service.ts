@@ -511,7 +511,7 @@ export const markOrderAsPaid = async (orderId: string, input: { paymentReference
   if (!before) {
     const order = await OrderModel.findById(orderId).select("status paymentStatus");
     if (!order) throw new ApiError(404, "Order not found");
-    throw new ApiError(400, order.paymentStatus === "paid" ? "This order is already paid" : order.paymentStatus === "refunded" ? "This order was refunded" : "This order is cancelled. Reopen it before recording a payment");
+    throw new ApiError(400, order.paymentStatus === "paid" ? "This order is already paid" : order.paymentStatus === "refunded" ? "This order was refunded" : "This order was called off. Reopen it before recording a payment");
   }
 
   try {

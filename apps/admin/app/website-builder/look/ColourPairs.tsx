@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import type { StoreDress, StoreLook } from "@shoppilot/shared";
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -6,7 +7,7 @@ export const isPair = (dress: StoreDress, pair: { primary: string; secondary: st
 /** The colours that suit a look, as large buttons. */
 export function ColourPairs({ look, dress, onChoose }: { look: StoreLook; dress: StoreDress; onChoose: (colours: { primaryColor: string; secondaryColor: string }) => void }) {
   return (
-    <div role="radiogroup" aria-label={`Colours that suit ${look.name}`} className="grid gap-3 sm:grid-cols-3">
+    <div role="radiogroup" aria-label={say`Colours that suit ${look.name}`} className="grid gap-3 sm:grid-cols-3">
       {look.pairs.map((pair) => {
         const isChosen = isPair(dress, pair);
         return (

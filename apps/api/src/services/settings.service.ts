@@ -50,6 +50,7 @@ export const defaultSettings = {
   storeEmail: "support@example.com",
   storePhone: "",
   storeAddress: "",
+  taxNumber: "",
   supportEmail: "support@example.com",
   logo: "",
   logoPublicId: "",
@@ -197,6 +198,9 @@ export const getStoreTimeZone = async (): Promise<string> => {
   const settings = await SettingsModel.findOne().select("timezone");
   return safeTimeZone(settings?.timezone);
 };
+
+/** The country of the shop, for the way it writes days and words. */
+export const getStoreCountry = async () => (await SettingsModel.findOne().select("country").lean())?.country ?? "";
 
 /** What a shop starts with: its own name wherever shoppers and search engines read one. */
 const firstSettings = async () => {

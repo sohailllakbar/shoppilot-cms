@@ -114,7 +114,7 @@ export const getOrderByIdSchema = z.object({
 });
 
 const trackingSchema = z.object({
-  courier: z.string().trim().max(80, "Courier name is too long").default(""),
+  courier: z.string().trim().max(80, "This name is too long").default(""),
   number: z.string().trim().max(80, "Tracking number is too long").default(""),
   // Customers click this, so only ordinary web links are accepted.
   url: z.string().trim().max(500, "Tracking link is too long").refine((url) => !url || (/^https?:\/\//i.test(url) && z.string().url().safeParse(url).success), "Tracking link must start with https://").default("")

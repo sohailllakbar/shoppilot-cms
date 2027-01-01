@@ -12,6 +12,7 @@ import { ListPage, Loading, PageHead, Problem } from "../components/listParts";
 import { RowButton, Toggle } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { hrefOf, loadDestinations, useDeadAddresses, type DestinationGroup } from "../lib/destinations";
+import { writeDate } from "../lib/local";
 import { toStoreDay } from "../lib/storeDay";
 import { useStoreSettings } from "../lib/useMoney";
 import { fillFreeDelivery, formatFreeDelivery, freeDeliveryToken, usesFreeDelivery, withSettingsAmount, wrongFreeDeliveryAmount, type FreeDeliverySettings } from "./freeDelivery";
@@ -146,7 +147,7 @@ export default function AnnouncementBarPage() {
     setEditingId(item?._id ?? newMessage);
   };
 
-  const day = (value: string | null) => (value ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(`${toStoreDay(value, store?.timezone)}T12:00:00`)) : "");
+  const day = (value: string | null) => (value ? writeDate(new Date(`${toStoreDay(value, store?.timezone)}T12:00:00`), { dateStyle: "medium" }) : "");
 
   const describe = (item: AnnouncementItem): { text: string; isOff: boolean } => {
     if (!item.isActive) return { text: "Hidden", isOff: true };

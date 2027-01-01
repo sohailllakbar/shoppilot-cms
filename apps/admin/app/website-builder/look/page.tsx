@@ -1,6 +1,6 @@
 "use client";
 
-import { brandPalette, isTooLightForButtons, storeLook, storeLooks, storeType, type StoreDress } from "@shoppilot/shared";
+import { brandPalette, isTooLightForButtons, storeLook, storeLooks, storeType, type StoreDress, say } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { PageHead } from "../../components/listParts";
 import { AdminLayout } from "../../components/AdminLayout";
@@ -87,8 +87,8 @@ export default function LookPage() {
     <AuthGuard>
       <AdminLayout>
         <div className="mx-auto w-full max-w-[1440px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">
-          <PageHead title="Look and colours" back={["Home page", "/website-builder"]}>
-            One tap changes the letters, colours, corners and photos of every page. Your products and words stay as they are.{kind && kind !== "other" ? ` For ${storeType(kind).name.toLowerCase()} we like ${storeLook(storeType(kind).look).name}.` : ""}
+          <PageHead title={say("Look and colours")} back={["Home page", "/website-builder"]}>
+            {say("One tap changes the letters, colours, corners and photos of every page. Your products and words stay as they are.")}{kind && kind !== "other" ? ` For ${storeType(kind).name.toLowerCase()} we like ${storeLook(storeType(kind).look).name}.` : ""}
           </PageHead>
 
           {isLoaded ? (
@@ -96,7 +96,7 @@ export default function LookPage() {
               {before && !isDirty ? (
                 <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-zinc-800 bg-zinc-950 p-4 sm:px-5">
                   <p className="text-sm leading-6 text-zinc-300">Not what you wanted?</p>
-                  <RowButton disabled={isSaving} onClick={() => void save(before)}>Go back to {before.storeLook === saved?.storeLook ? "the colours before" : storeLook(before.storeLook).name}</RowButton>
+                  <RowButton disabled={isSaving} onClick={() => void save(before)}>Go back to {before.storeLook === saved?.storeLook ? say("the colours before") : storeLook(before.storeLook).name}</RowButton>
                 </div>
               ) : null}
               <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
@@ -121,7 +121,7 @@ export default function LookPage() {
                   <StoreWindow dress={form} productSlug={products[0]?.slug ?? ""} />
                 </div>
 
-                <Panel title="Colours" hint="The first is for buttons, the second for labels such as “New” and “Sale”.">
+                <Panel title={say("Colours")} hint="The first is for buttons, the second for labels such as “New” and “Sale”.">
                   <div className="space-y-6 p-4 sm:p-5">
                     <ColourPairs look={look} dress={form} onChoose={(colours) => change({ ...form, ...colours })} />
                     <div>
@@ -132,7 +132,7 @@ export default function LookPage() {
                       </div>
                     </div>
                     <p role="status" className="text-sm leading-6 text-zinc-400">
-                      {isTooLight ? <span className="text-amber-200">This button colour is too light to see on your page, so your store uses black buttons instead.</span> : `The words on your buttons are ${palette.onBrand === "#ffffff" ? "white" : "dark"} by themselves, so they are always easy to read.`}
+                      {isTooLight ? <span className="text-amber-200">{say("This button colour is too light to see on your page, so your store uses black buttons instead.")}</span> : `The words on your buttons are ${palette.onBrand === "#ffffff" ? "white" : "dark"} by themselves, so they are always easy to read.`}
                     </p>
                   </div>
                 </Panel>

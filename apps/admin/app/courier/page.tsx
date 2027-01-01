@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
 import { AuthGuard } from "../components/AuthGuard";
@@ -32,8 +33,8 @@ function CourierDay() {
 
   return (
     <ListPage isNarrow>
-      <PageHead title="Courier">Send all parcels of today at once, and tick off the cash when the courier pays you.</PageHead>
-      <Tabs<Show> label="What do you want to do" value={show} onChange={setShow} tabs={[["send", "To send", counts ? counts.confirmedOrders + counts.processingOrders : undefined], ["money", "Money from the courier"]]} />
+      <PageHead title={say("Courier")}>{say("Send all parcels of today at once, and tick off the cash when the courier pays you.")}</PageHead>
+      <Tabs<Show> label="What do you want to do" value={show} onChange={setShow} tabs={[["send", "To send", counts ? counts.confirmedOrders + counts.processingOrders : undefined], ["money", say("Money from the courier")]]} />
       {show === "send" ? <ParcelsToSend may={tier !== "viewer"} /> : <CourierMoney may={tier === "owner" || tier === "manager"} />}
     </ListPage>
   );

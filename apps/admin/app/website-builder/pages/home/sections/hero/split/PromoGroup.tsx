@@ -1,6 +1,7 @@
 "use client";
 
 import type { HeroCountdownStyle, HeroBadgeStyle, SplitWordsPanel } from "@shoppilot/shared";
+import { say } from "@shoppilot/shared";
 import { Disclosure, ColorInput, Segmented, Switch, TextInput } from "../../../../../hero-kit/controls";
 import { Field, useSplit } from "./fields";
 
@@ -63,11 +64,11 @@ export function PromoGroup({ panel, path }: { panel: SplitWordsPanel; path: stri
           <Field label="Look" path={`${path}.promo.badge.style`}>
             <Segmented label="Badge style" value={badge.style} options={badgeStyleOptions} onChange={(value) => setPromo((promo) => (promo.badge.style = value), "badge.style")} />
           </Field>
-          <Field label="Badge colour" path={`${path}.promo.badge.background`}>
-            <ColorInput label="Badge colour" value={badge.background} onChange={(value) => setPromo((promo) => (promo.badge.background = value), "badge.background")} />
+          <Field label={say("Badge colour")} path={`${path}.promo.badge.background`}>
+            <ColorInput label={say("Badge colour")} value={badge.background} onChange={(value) => setPromo((promo) => (promo.badge.background = value), "badge.background")} />
           </Field>
-          <Field label="Badge text colour" path={`${path}.promo.badge.color`}>
-            <ColorInput label="Badge text colour" value={badge.color} onChange={(value) => setPromo((promo) => (promo.badge.color = value), "badge.color")} />
+          <Field label={say("Badge text colour")} path={`${path}.promo.badge.color`}>
+            <ColorInput label={say("Badge text colour")} value={badge.color} onChange={(value) => setPromo((promo) => (promo.badge.color = value), "badge.color")} />
           </Field>
         </div>
       ) : null}

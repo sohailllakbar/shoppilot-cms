@@ -61,7 +61,7 @@ const overlaySchema = z
     opacity: int("Overlay strength", 0, 100),
     angle: int("Gradient angle", 0, 360),
     radialPosition: position,
-    stops: z.array(overlayStopSchema).min(2, "A gradient needs at least two colours").max(4, "A gradient can have at most four colours")
+    stops: z.array(overlayStopSchema).min(2, "A gradient needs at least two steps").max(4, "A gradient can have at most four steps")
   })
   .strict();
 

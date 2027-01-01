@@ -975,6 +975,8 @@ export const ur: WordList = {
   "Kind": "قسم",
   "New": "نیا",
   "Enter your city": "اپنا شہر لکھیں",
+  "Depends on your address": "آپ کے پتے کے مطابق",
+  inches: "انچ",
   "{used} of {maxLength} letters": "{maxLength} میں سے {used} حروف",
   "{name} is not available like this. Please choose another one.": "{name} اس انتخاب میں دستیاب نہیں۔ براہِ کرم کوئی اور منتخب کریں۔",
   "{name} (free gift)": "{name} (مفت تحفہ)",

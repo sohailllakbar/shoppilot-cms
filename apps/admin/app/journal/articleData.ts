@@ -1,5 +1,6 @@
 import { newAddress } from "../collections/collectionData";
 import type { PickedProduct } from "../components/ProductPicker";
+import { writeDate, here } from "../lib/local";
 import { toStoreDay } from "../lib/storeDay";
 import type { Article, ArticleCard } from "./types";
 
@@ -57,7 +58,7 @@ export const articlePayload = ({ isShown, day, products, ...form }: ArticleForm,
   ...(day === savedDay ? {} : { publishedAt: day || null })
 });
 
-const readDay = (value: string, timeZone?: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${toStoreDay(value, timeZone)}T12:00:00Z`));
+const readDay = (value: string, timeZone?: string) => writeDate(new Date(`${toStoreDay(value, timeZone)}T12:00:00Z`), { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 
 /** Whether shoppers see it, in words. */
 export const articleState = ({ status, publishedAt }: Pick<ArticleCard, "status" | "publishedAt">, timeZone?: string, now = Date.now()): { text: string; isWaiting: boolean } => {
@@ -77,7 +78,7 @@ export const starters: Array<{ name: string; title: string; topic: string; excer
   },
   {
     name: "Gift ideas",
-    title: "[Five] gifts for [Eid]",
+    get title() { return `[Five] gifts for [${here().feast}]`; },
     topic: "Gifts",
     excerpt: "For every person and every purse.",
     content: "[Who are these gifts for, and until which day do you deliver in time?]\n\n## [First gift]\n\n[Two sentences: who will love it, and why. Put a link to the product here.]\n\n## [Second gift]\n\n[Two sentences.]\n\n## [Third gift]\n\n[Two sentences.]\n\n## How we pack it\n\n[Do you wrap gifts, or write a card? Say it here.]"

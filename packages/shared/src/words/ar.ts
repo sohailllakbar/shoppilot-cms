@@ -975,6 +975,8 @@ export const ar: WordList = {
   "Kind": "النوع",
   "New": "جديد",
   "Enter your city": "اكتب مدينتك",
+  "Depends on your address": "حسب عنوانك",
+  inches: "بوصة",
   "{used} of {maxLength} letters": "{used} من {maxLength} حرفًا",
   "{name} is not available like this. Please choose another one.": "{name} غير متوفر بهذا الاختيار. اختر خيارًا آخر من فضلك.",
   "{name} (free gift)": "{name} (هدية مجانية)",

@@ -74,6 +74,8 @@ export type StoreSettings = {
   storeEmail: string;
   storePhone: string;
   storeAddress: string;
+  /** The number that the tax office gave the business. It stands on invoices. */
+  taxNumber?: string;
   supportEmail: string;
   logo: string;
   logoPublicId: string;

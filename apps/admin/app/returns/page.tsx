@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import Link from "next/link";
 import { useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
@@ -13,7 +14,7 @@ import type { ReturnFolder, ReturnRequest, ReturnRequestListResponse } from "./t
 
 const nothing: Record<ReturnFolder, string> = {
   open: "Nobody waits for an answer. When a customer wants to send something back, it shows here.",
-  waiting: "No parcels on their way back, and no money to give back.",
+  get waiting() { return say("No parcels on their way back, and no money to give back."); },
   finished: "Requests come here when they are done."
 };
 

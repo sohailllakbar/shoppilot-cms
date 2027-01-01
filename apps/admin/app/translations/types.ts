@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import type { ShopLanguage } from "@shoppilot/shared";
 
 export type TextKind = "home" | "menu" | "products" | "groups" | "pages" | "questions" | "offers" | "shop";
@@ -25,7 +26,7 @@ const fieldNames: Record<string, string> = {
   metaTitle: "Title in Google",
   metaDescription: "Text in Google",
   sizes: "Size",
-  colors: "Colour",
+  get colors() { return say("Colour"); },
   tags: "Tag",
   value: "Detail",
   label: "Name",

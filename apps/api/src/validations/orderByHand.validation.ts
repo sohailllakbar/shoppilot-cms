@@ -15,6 +15,7 @@ const askedSchema = z.object({
   from: z.enum(handChannels, { required_error: "Please say where the order came from", invalid_type_error: "Please say where the order came from" }),
   items: z.array(cartItemSchema).min(1, "Choose at least one product").max(60, "This is too much for one order"),
   country: addressParts.country,
+  region: addressParts.region,
   city: z.string().trim().max(100, "City cannot be more than 100 characters").optional().default(""),
   couponCode: z.string().trim().max(60).transform((code) => code.toUpperCase() || undefined).optional(),
   giftCodes: giftCodesSchema,
@@ -48,7 +49,7 @@ export const takeByHandSchema = z.object({
       if (body.from === "counter") return;
       const missing = (path: string, message: string) => context.addIssue({ code: z.ZodIssueCode.custom, path: [path], message });
       if (!body.customerName) missing("customerName", "Please write the customer's name");
-      if (comparablePhone(body.customerPhone).length < 7) missing("customerPhone", "Please write the customer's phone number, for the courier");
+      if (comparablePhone(body.customerPhone).length < 7) missing("customerPhone", "Please write the customer's phone number, for the delivery");
       if (!body.shippingAddress) missing("shippingAddress", "Please write the address");
     })
 });

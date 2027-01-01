@@ -13,7 +13,8 @@ import { SettingsModel, type StoreTypeId } from "../models/settings.model.js";
 import { addressesOf, claimsOf, designFor, type OwnShop } from "../shopKits/forShop.js";
 import { shopKits } from "../shopKits/index.js";
 import { slugify } from "../shopKits/parts.js";
-import { kitIn, placeOf } from "../shopKits/places.js";
+import { kitIn, kitInAllPlaces } from "../shopKits/kitIn.js";
+import { placeOf } from "../shopKits/places.js";
 import { categoryFields, heroOf, homeSections, menuLinks, productFields } from "../shopKits/records.js";
 import type { KitHero, ShopKit } from "../shopKits/types.js";
 import { ApiError } from "../utils/api-error.js";
@@ -165,13 +166,13 @@ const bringBack = async (backup: Backup) => {
 
 /** Everything as it was before. What the design brought goes, but nothing that somebody changed since. Safe to do twice. */
 const goBackTo = async (backup: Backup) => {
-  const kit = shopKits[backup.type as StoreTypeId];
-  const addresses = addressesOf(kit);
+  const kits = kitInAllPlaces(shopKits[backup.type as StoreTypeId]);
+  const addressesFrom = (slugsOf: (kit: ShopKit) => string[]) => [...new Set(kits.flatMap(slugsOf))];
   const cameWithIt = (slugs: string[]) => ({ slug: { $in: slugs }, createdAt: { $gte: backup.createdAt }, $expr: { $eq: ["$createdAt", "$updatedAt"] } });
 
   if (backup.mode === "samples") {
     // Looked up first: taking the samples away empties the collections.
-    const [categories, collections] = await Promise.all([CategoryModel.find(cameWithIt(addresses.categories)).select("_id").lean(), CollectionModel.find(cameWithIt(addresses.collections)).select("_id").lean()]);
+    const [categories, collections] = await Promise.all([CategoryModel.find(cameWithIt(addressesFrom((kit) => addressesOf(kit).categories))).select("_id").lean(), CollectionModel.find(cameWithIt(addressesFrom((kit) => addressesOf(kit).collections))).select("_id").lean()]);
     await removeSampleProducts(samplesOf(backup));
     const inUse = new Set((await ProductModel.distinct("category", { category: { $in: categories.map(({ _id }) => _id) } })).map(String));
     await Promise.all([
@@ -183,7 +184,7 @@ const goBackTo = async (backup: Backup) => {
 
   const { settings, heroes, sections, menu } = backup.saved;
   const empty = settingNames.filter((name) => settings[name] === undefined);
-  await Promise.all([clearOldDesign(), HeroSectionModel.deleteMany(homePage), PageModel.deleteMany(cameWithIt(kit.pages.map(({ slug }) => slug))), FAQModel.deleteMany(cameWithIt(kit.faqs.map(([question]) => slugify(question))))]);
+  await Promise.all([clearOldDesign(), HeroSectionModel.deleteMany(homePage), PageModel.deleteMany(cameWithIt(addressesFrom(({ pages }) => pages.map(({ slug }) => slug)))), FAQModel.deleteMany(cameWithIt(addressesFrom(({ faqs }) => faqs.map(([question]) => slugify(question)))))]);
   // Straight into the database, so that every id, date and field is the old one.
   const putBack = (model: { collection: { insertMany: (rows: never[]) => Promise<unknown> } }, rows: Row[]) => (rows.length ? model.collection.insertMany(rows as never[]) : null);
   await Promise.all([
@@ -199,7 +200,7 @@ const goBackTo = async (backup: Backup) => {
 export const listDesigns = async () => {
   const [settings, backup, products] = await Promise.all([getStoreSettings(), newestBackup(), ProductModel.countDocuments({ isActive: true, isSample: { $ne: true } })]);
   return {
-    kits: listShopKits().kits,
+    kits: listShopKits(settings.country).kits,
     storeType: settings.storeType,
     ownProducts: products,
     before: backup ? { type: backup.type, mode: backup.mode, changedAt: backup.createdAt, resting: backup.away?.products?.ids.length ?? 0 } : null

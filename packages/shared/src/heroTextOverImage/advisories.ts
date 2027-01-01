@@ -1,6 +1,7 @@
 import { blendHex, contrastRatio } from "./colors";
 import { overlayBackdropSample } from "./overlay";
 import type { TextOverImageConfig } from "./types";
+import { say } from "../words";
 
 /** A suggestion shown before publishing. Never blocks: `publishProblems` does that. */
 export type HeroAdvisory = {
@@ -56,7 +57,7 @@ export const heroAdvisories = (config: TextOverImageConfig, context: AdvisoryCon
     notes.push({ id: "phone-photo", message: "Phones will show your wide desktop photo cropped. Add a tall phone photo (for example 900 × 1200) so it looks made for mobile." });
   }
   if (!photo) {
-    notes.push({ id: "no-photo", message: "There's no photo yet, so visitors will see a plain colour. A good campaign photo makes the biggest difference." });
+    notes.push({ id: "no-photo", message: say("There's no photo yet, so visitors will see a plain colour. A good campaign photo makes the biggest difference.") });
   }
 
   const sample = overlayBackdropSample(config.overlay);
@@ -66,7 +67,7 @@ export const heroAdvisories = (config: TextOverImageConfig, context: AdvisoryCon
   if (ratio !== null && ratio < 3 && !config.panel.enabled && config.content.heading.trim()) {
     notes.push({
       id: "contrast",
-      message: context.photoLuminance != null ? "The heading will be hard to read over that part of your photo. Use “Fix readability” or a tint." : "The heading colour may be hard to read over a photo. Use “Fix readability” or a tint."
+      message: context.photoLuminance != null ? "The heading will be hard to read over that part of your photo. Use “Fix readability” or a tint." : say("The heading colour may be hard to read over a photo. Use “Fix readability” or a tint.")
     });
   }
 

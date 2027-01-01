@@ -1,4 +1,4 @@
-import { isGiftCode, type SelectedOptionSnapshot } from "@shoppilot/shared";
+import { isGiftCode, type SelectedOptionSnapshot, say } from "@shoppilot/shared";
 import type { DiscountLine } from "@shoppilot/shared";
 import type { Order } from "../types";
 
@@ -59,6 +59,8 @@ export type Quote = {
   deliveryFee: number;
   estimatedDays: string;
   taxLines: Array<{ label: string; amount: number; included: boolean }>;
+  /** Taxes that come on top once the state is there. */
+  taxWaiting?: string[];
   totalAmount: number;
   /** What gift cards pay, and what they leave. */
   credits: Array<{ end: string; amount: number; left: number }>;
@@ -96,10 +98,11 @@ export const addLine = (lines: Line[], line: Line): Line[] => {
 const cardsIn = ({ giftCard }: Pick<Draft, "giftCard">) => giftCard.split(",").map((each) => each.trim()).filter(Boolean);
 
 /** What the server needs to work out the sum. A code that is only half typed waits. */
-export const quoteBody = ({ from, lines, country, city, code, giftCard, pay, phone, email, less, lessReason }: Draft) => ({
+export const quoteBody = ({ from, lines, country, region, city, code, giftCard, pay, phone, email, less, lessReason }: Draft) => ({
   from,
   items: lines.map(({ product, quantity, selectedOptions, variantId }) => ({ product, quantity, selectedOptions, selectedVariantId: variantId })),
   country: from === "counter" ? "" : country,
+  region: from === "counter" ? "" : region.trim(),
   city: from === "counter" ? "" : city.trim(),
   couponCode: code.trim(),
   giftCodes: cardsIn({ giftCard }).filter(isGiftCode),
@@ -115,7 +118,6 @@ export const orderBody = (draft: Draft, expected?: Pick<Quote, "totalAmount" | "
   ticket: draft.ticket,
   customerName: draft.name.trim(),
   shippingAddress: draft.address.trim(),
-  region: draft.region.trim(),
   postcode: draft.postcode.trim(),
   addressCode: draft.addressCode.trim(),
   deliveryNote: draft.note.trim(),
@@ -149,7 +151,7 @@ export const missingIn = (draft: Draft, { city, region, postcode }: AddressForm 
   if (draft.email.trim() && !/^\S+@\S+\.\S+$/.test(draft.email.trim())) return { field: "email", text: "Please check the email address." };
   if (!cardsIn(draft).every(isGiftCode)) return { field: "giftCard", text: "Please check the code of the gift card. It has 12 letters and numbers after GC." };
   if (draft.from === "counter") return null;
-  if (draft.phone.replace(/\D/g, "").length < 7) return { field: "phone", text: "Please write the phone number. The courier needs it." };
+  if (draft.phone.replace(/\D/g, "").length < 7) return { field: "phone", text: say("Please write the phone number. The courier needs it.") };
   if (draft.country && countries[0] && draft.country !== countries[0] && !hasCountryCode(draft.phone)) return { field: "phone", text: "Please start the phone number with its country code, such as +44." };
   if (!draft.name.trim()) return { field: "name", text: "Please write the name." };
   if (draft.country && countries.length && !countries.includes(draft.country)) return { field: "country", text: `You do not send to ${draft.country}. Please choose another country.` };

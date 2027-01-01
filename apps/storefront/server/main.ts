@@ -4,7 +4,7 @@ import { extname, join, relative, sep } from "node:path";
 import { brotliCompressSync, constants, gzipSync } from "node:zlib";
 import { splitLanguage, type LanguageSettings, type Words } from "@shoppilot/shared";
 import { closedBarCookie, closedBarValue, firstPageAt } from "../src/lib/firstAnswers";
-import { inLanguage, languageLinks, loadWords, readPageLanguage, type PageLanguage } from "../src/lib/language";
+import { inLanguage, languageLinks, loadWords, readPageLanguage, wordFileOf, type PageLanguage } from "../src/lib/language";
 import { resolveStoreSlugFromHost, shopOfPage, storeSlugHeaderName } from "../src/lib/store-slug";
 import { drawPage, fillPage, loadPages, translateAnswers, translateSeo } from "./draw";
 import { makeDrawnPages, markOf, withoutTrackers } from "./drawnPages";
@@ -223,7 +223,7 @@ const findShop = async (host: string): Promise<ShopAt> => {
 
 /** The settings are kept for a minute, so asking for them first costs a page nothing. */
 const readLanguageAt = async (path: string, slug: string | null, patienceMs: number) => {
-  const known = await readApi<{ settings?: LanguageSettings }>("/api/settings", slug, patienceMs);
+  const known = await readApi<{ settings?: LanguageSettings & { country?: string } }>("/api/settings", slug, patienceMs);
   return { ...readPageLanguage(path, known?.settings), first: known?.settings?.language };
 };
 
@@ -305,7 +305,7 @@ const handle = async (req: IncomingMessage, res: ServerResponse) => {
     const drawing: Drawing = { origin: site.origin, answers, language, words };
     translateAnswers(drawing);
     if (hasNoBar) answers[barPath] = { settings: null, items: [] };
-    const filled = firstPage ? fillPage(indexHtml, answers, [...codeOf(firstPage.file), ...codeOf(`../../packages/shared/src/words/${language.code}.ts`)], await drawFirstPage(firstPage, drawing, address), ownWords) : indexHtml;
+    const filled = firstPage ? fillPage(indexHtml, answers, [...codeOf(firstPage.file), ...codeOf(`../../packages/shared/src/words/${wordFileOf(language)}.ts`)], await drawFirstPage(firstPage, drawing, address), ownWords) : indexHtml;
     const inItsLanguage = pageInLanguage(filled, language, language.first, words?.isRtl);
     // The address does not say which shop this is, so the page does.
     const isNamed = slug === resolveStoreSlugFromHost(site.host);

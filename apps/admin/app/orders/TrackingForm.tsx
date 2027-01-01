@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import { useState } from "react";
 import { Input, RowButton } from "../components/simpleForm";
 import type { CouriersResponse } from "../courier/types";
@@ -44,11 +45,11 @@ export function TrackingForm({ tracking, button, isBusy, onSave, onCancel }: Tra
       className="space-y-4"
     >
       <div className="grid gap-4 sm:grid-cols-3">
-        <Input label="Courier" placeholder="Name of the courier" value={draft.courier} onChange={(courier) => setDraft({ ...draft, courier })} list={couriers.map(({ name }) => name)} />
+        <Input label={say("Courier")} placeholder={say("Name of the courier")} value={draft.courier} onChange={(courier) => setDraft({ ...draft, courier })} list={couriers.map(({ name }) => name)} />
         <Input label="Tracking number" value={draft.number} onChange={(number) => setDraft({ ...draft, number })} />
         {hasLink && !draft.url ? null : <Input label="Link to follow it" placeholder="https://" value={draft.url} onChange={(url) => setDraft({ ...draft, url })} />}
       </div>
-      <p className="text-sm leading-6 text-zinc-400">{hasLink ? "Your shop knows this courier and makes the link by itself. " : "You can leave these empty. "}The customer sees them in the email and when they follow their order.{hasLink || !draft.courier.trim() ? "" : " Paste a link once, and your shop makes the next ones by itself."}</p>
+      <p className="text-sm leading-6 text-zinc-400">{hasLink ? say("Your shop knows this courier and makes the link by itself. ") : "You can leave these empty. "}The customer sees them in the email and when they follow their order.{hasLink || !draft.courier.trim() ? "" : " Paste a link once, and your shop makes the next ones by itself."}</p>
       <div className="flex flex-wrap gap-2">
         <button type="submit" disabled={isBusy} className="min-h-11 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-50">{isBusy ? "Saving…" : button}</button>
         {onCancel ? <RowButton onClick={onCancel}>Cancel</RowButton> : null}

@@ -1,4 +1,4 @@
-import { dressCssVariables, inShopperLanguage, storeLook, t, type StoreDress } from "@shoppilot/shared";
+import { dressCssVariables, inShopperLanguage, storeLook, t, wordsLanguage, type StoreDress } from "@shoppilot/shared";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
@@ -27,8 +27,8 @@ export const loadPages = async (pages = routes): Promise<void> => {
   await Promise.all(pages.flatMap((page) => [typeof page.lazy === "function" ? page.lazy() : undefined, page.children ? loadPages(page.children) : undefined]));
 };
 
-/** The answers with the owner's texts in the language of this page. */
-export const translateAnswers = (page: Drawing) => drawing.run(page, () => (page.words ? inShopperLanguage(page.answers) : page.answers));
+/** The answers with the owner's texts in the language of this page. In English they stay as they were written. */
+export const translateAnswers = (page: Drawing) => drawing.run(page, () => (wordsLanguage() === "en" ? page.answers : inShopperLanguage(page.answers)));
 
 /** What search engines read, in the language of this page. The API sends the owner's words in it already, and the shop's own are here. */
 export const translateSeo = (seo: SeoPage, page: Drawing): SeoPage =>

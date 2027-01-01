@@ -6,7 +6,7 @@ import { OrderModel, type Order } from "../models/order.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
-import { addressFormOf, addressText, inSentence, phoneMistakes, readAddress, type Address, type TypedAddress } from "../utils/address.js";
+import { addressFormOf, addressText, inSentence, phoneMistakes, readAddress, regionOn, type Address, type TypedAddress } from "../utils/address.js";
 import { addAddress } from "./customerAddress.service.js";
 import { deliveryCountries, normalizeCity, quoteDelivery } from "../utils/delivery.js";
 import { readGift } from "../utils/gift.js";
@@ -199,7 +199,7 @@ export const calculateOrderTotal = (subtotal: number, deliveryFee: number, disco
 
 export const calculateCheckoutTotals = async (
   items: CheckoutItem[],
-  input: Pick<CheckoutSummaryInput, "customerEmail" | "customerPhone" | "couponCode" | "country" | "city" | "gift"> & { paymentMethod?: Order["paymentMethod"] },
+  input: Pick<CheckoutSummaryInput, "customerEmail" | "customerPhone" | "couponCode" | "country" | "region" | "city" | "gift"> & { paymentMethod?: Order["paymentMethod"] },
   userId: string | null,
   byHand?: ByHand
 ) => {
@@ -230,6 +230,8 @@ export const calculateCheckoutTotals = async (
     shippingFee: deliveryFee,
     country: quoted.country,
     isAbroad: quoted.isAbroad,
+    isCounter: byHand?.isCounter,
+    province: regionOn(addressForm, input.region),
     city,
     paymentMethod: input.paymentMethod,
     items: items.map((item) => ({ productId: String(item.product), categoryId: item.category, price: item.price, quantity: item.quantity }))

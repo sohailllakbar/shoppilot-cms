@@ -1,4 +1,4 @@
-import { whatsappNumber } from "@shoppilot/shared";
+import { whatsappNumber, say } from "@shoppilot/shared";
 import { toCsv } from "../lib/csv";
 import { moneyDue } from "../orders/print/moneyDue";
 import { orderNumber, toCollect } from "../orders/steps";
@@ -26,7 +26,7 @@ export const piecesOf = ({ items }: Pick<Order, "items">) => items.reduce((sum, 
 
 /** More columns, only where addresses have them. The country only when a parcel leaves that of the shop. */
 const moreOfPlace = (orders: Order[], home: string) => [
-  ...([["State or region", "region"], ["Postcode", "postcode"]] as const).filter(([, part]) => orders.some((order) => order[part])),
+  ...([["State or region", "region"], [say("Postcode"), "postcode"]] as const).filter(([, part]) => orders.some((order) => order[part])),
   ...(orders.some(({ country }) => country && country !== home) ? [["Country", "country"] as const] : [])
 ];
 

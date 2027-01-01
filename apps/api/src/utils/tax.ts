@@ -46,8 +46,8 @@ const lower = (value?: string | null) => value?.trim().toLowerCase() ?? "";
 
 const placeMatches = (rule: TaxRuleLike, input: TaxInput) => {
   if (rule.country && input.country && !isSameCountry(rule.country, input.country)) return false;
-  // There is a London in Canada too. A rule that only names a city is about the one at home.
-  if (rule.city && !rule.country && input.isAbroad) return false;
+  // There is a London in Canada too. A rule that only names a city or a state is about the one at home.
+  if ((rule.city || rule.province) && !rule.country && input.isAbroad) return false;
   if (rule.province && input.province && lower(rule.province) !== lower(input.province)) return false;
   if (rule.city) return normalizeCity(rule.city) === normalizeCity(input.city ?? "");
   // A rule for a whole province cannot be decided without one, and must not reach everybody instead.

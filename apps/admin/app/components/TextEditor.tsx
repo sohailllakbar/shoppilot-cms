@@ -2,6 +2,7 @@ import { cutAtPhotos, isHtml, joinPhotos, linkSign, textBlocks, textParts, type 
 import { ArrowDown, ArrowUp, ImagePlus, Link2 } from "lucide-react";
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { destinationKey, hrefOf, loadDestinations, tidyAddress, type DestinationGroup } from "../lib/destinations";
+import { isEasternHere } from "../lib/local";
 import { withMovedPhoto, withPhoto, withSign } from "../lib/writtenText";
 import { DestinationSelect, otherAddress } from "./DestinationSelect";
 import { PhotosField } from "./PhotosField";
@@ -162,7 +163,7 @@ function LinkForm({ start, onAdd, onClose }: { start: string; onAdd: (href: stri
   return (
     <div className="space-y-4 border-b border-zinc-700 p-4">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Input label="Words that people tap on" placeholder={chosen?.label ?? "For example: our lawn suits"} value={words} onChange={setWords} />
+        <Input label="Words that people tap on" placeholder={chosen?.label ?? (isEasternHere() ? "For example: our lawn suits" : "For example: our linen shirts")} value={words} onChange={setWords} />
         <DestinationSelect value={choice} onChange={setChoice} groups={groups ?? []} first={[["", groups ? "Choose…" : "Loading…"]]} />
       </div>
       {choice === otherAddress ? <Input label="Address" placeholder="https://" value={address} onChange={setAddress} /> : null}

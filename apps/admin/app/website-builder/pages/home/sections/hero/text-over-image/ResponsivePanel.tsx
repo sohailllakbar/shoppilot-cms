@@ -9,7 +9,7 @@ import {
   clearAllOverrides,
   type HeroCopyKey,
   type HeroDevice,
-  type HeroDeviceValues
+  type HeroDeviceValues, say
 } from "@shoppilot/shared";
 import { Monitor, Smartphone, Tablet } from "lucide-react";
 import { DeviceField, Group, Notice, Segmented, Switch, useEditor } from "./ui";
@@ -199,7 +199,7 @@ export function ResponsivePanel({ onJumpToPhotos }: { onJumpToPhotos: () => void
               ))}
             </ul>
           ) : (
-            <p className="text-[11px] leading-4 text-zinc-500">Nothing is customised for {device} — it follows {device === "mobile" && tabletCount ? "tablet and desktop" : "desktop"}.</p>
+            <p className="text-[11px] leading-4 text-zinc-500">{say("Nothing is customised for")} {device} — it follows {device === "mobile" && tabletCount ? "tablet and desktop" : "desktop"}.</p>
           )}
         </div>
       ) : (

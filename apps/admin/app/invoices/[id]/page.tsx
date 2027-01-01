@@ -1,6 +1,6 @@
 "use client";
 
-import { discountLinesOf } from "@shoppilot/shared";
+import { discountLinesOf, say } from "@shoppilot/shared";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -63,7 +63,7 @@ function InvoiceDetail() {
   };
 
   const cancel = async () => {
-    if (await ask({ title: "Cancel this invoice?", text: "It gets the word “Cancelled”, and you can make a new one on the page of the order. The order itself does not change.", yes: "Cancel invoice", no: "Keep it", danger: true })) await send("/cancel", { cancellationReason: "Cancelled in the admin." }, "The invoice is cancelled.");
+    if (await ask({ title: "Cancel this invoice?", text: say("It gets the word “Cancelled”, and you can make a new one on the page of the order. The order itself does not change."), yes: "Cancel invoice", no: "Keep it", danger: true })) await send("/cancel", { cancellationReason: say("Cancelled in the admin.") }, say("The invoice is cancelled."));
   };
 
   const remove = async () => {

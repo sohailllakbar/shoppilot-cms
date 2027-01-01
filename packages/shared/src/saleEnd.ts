@@ -1,4 +1,4 @@
-import { dateLanguage, t, wordsLanguage } from "./words";
+import { dayLanguage, t } from "./words";
 
 /** "Sale ends tomorrow", in the store's own time. Empty when there is no last day, or it has passed. */
 export const saleEndText = (endsAt: string | Date | null | undefined, timeZone = "UTC", now = new Date()) => {
@@ -21,6 +21,6 @@ export const saleEndText = (endsAt: string | Date | null | undefined, timeZone =
   if (daysLeft <= 0) return t("Sale ends today");
   if (daysLeft === 1) return t("Sale ends tomorrow");
   // Put together by hand: browsers do not agree on the comma, and the server's page must be the same as theirs.
-  const language = wordsLanguage() === "en" ? "en-GB" : dateLanguage();
+  const language = dayLanguage();
   return t("Sale ends on {weekday}, {date}", { weekday: read({ weekday: "long" }, end, language), date: read({ day: "numeric", month: "long" }, end, language) });
 };

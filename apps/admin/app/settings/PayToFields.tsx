@@ -1,13 +1,17 @@
-import type { PayToAccount } from "@shoppilot/shared";
+import { habitsOf, type PayToAccount } from "@shoppilot/shared";
 import { Area, Input, RowButton, Select } from "../components/simpleForm";
 
-const wallets = ["Easypaisa", "JazzCash", "SadaPay", "NayaPay"];
 const most = 6;
 
-type PayToFieldsProps = { accounts: PayToAccount[]; note: string; onChange: (changes: { payTo?: PayToAccount[]; payNote?: string }) => void };
+type PayToFieldsProps = { /** People send money in other ways in each one. */ country: string; accounts: PayToAccount[]; note: string; onChange: (changes: { payTo?: PayToAccount[]; payNote?: string }) => void };
 
 /** The accounts shoppers can send money to. Each one has its own place, so its number can be copied with one tap. */
-export function PayToFields({ accounts, note, onChange }: PayToFieldsProps) {
+export function PayToFields({ country, accounts, note, onChange }: PayToFieldsProps) {
+  const { wallets, account: accountName } = habitsOf(country);
+  // PayPal and its like go by an email address. Easypaisa and bKash go by a phone number.
+  const isPhoneWallet = !wallets.includes("PayPal");
+  const walletName = isPhoneWallet ? "A mobile wallet" : `${wallets[0]} or something like it`;
+  const hasWallets = wallets.length > 0 || accounts.some(({ kind }) => kind === "wallet");
   const change = (at: number, changes: Partial<PayToAccount>) => onChange({ payTo: accounts.map((account, index) => (index === at ? { ...account, ...changes } : account)) });
   const add = (kind: PayToAccount["kind"]) => onChange({ payTo: [...accounts, { kind, name: "", title: accounts.at(-1)?.title ?? "", number: "" }] });
 
@@ -19,10 +23,10 @@ export function PayToFields({ accounts, note, onChange }: PayToFieldsProps) {
         return (
           <div key={index} role="group" aria-label={account.name || `Account ${index + 1}`} className="space-y-4 rounded-2xl border border-zinc-800 bg-zinc-900/50 p-4">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Select label="What is it?" value={account.kind} onChange={(kind) => change(index, { kind: kind as PayToAccount["kind"] })} options={[["bank", "A bank account"], ["wallet", "A mobile wallet"]]} />
-              <Input label={isWallet ? "Which wallet?" : "Which bank?"} list={isWallet ? wallets : undefined} value={account.name} onChange={(name) => change(index, { name })} />
+              <Select label="What is it?" value={account.kind} onChange={(kind) => change(index, { kind: kind as PayToAccount["kind"] })} options={[["bank", "A bank account"], ...(hasWallets ? [["wallet", walletName] as [string, string]] : [])]} />
+              <Input label={isWallet ? (isPhoneWallet ? "Which wallet?" : "Which one?") : "Which bank?"} list={isWallet ? wallets : undefined} value={account.name} onChange={(name) => change(index, { name })} />
               <Input label="Name on the account" value={account.title} onChange={(title) => change(index, { title })} />
-              <Input label={isWallet ? "Mobile number" : "IBAN or account number"} value={account.number} onChange={(number) => change(index, { number })} />
+              <Input label={isWallet ? (isPhoneWallet ? "Mobile number" : "Email, phone or name there") : accountName} value={account.number} onChange={(number) => change(index, { number })} />
             </div>
             <div className="flex justify-end"><RowButton danger onClick={() => onChange({ payTo: accounts.filter((_, each) => each !== index) })}>Take it away</RowButton></div>
           </div>
@@ -31,7 +35,7 @@ export function PayToFields({ accounts, note, onChange }: PayToFieldsProps) {
       {accounts.length < most ? (
         <div className="flex flex-wrap gap-2">
           <RowButton onClick={() => add("bank")}>Add a bank account</RowButton>
-          <RowButton onClick={() => add("wallet")}>Add a mobile wallet</RowButton>
+          {hasWallets ? <RowButton onClick={() => add("wallet")}>{isPhoneWallet ? "Add a mobile wallet" : `Add ${wallets[0]} or something like it`}</RowButton> : null}
         </div>
       ) : null}
       <Area label="Anything else they should know (optional)" rows={2} value={note} onChange={(payNote) => onChange({ payNote })} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import { FileDown, Printer } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -54,7 +55,7 @@ export function ParcelsToSend({ may }: { may: boolean }) {
   const name = courier.trim();
   const knownLink = known.data?.couriers.find((each) => each.name.toLowerCase() === name.toLowerCase())?.link ?? "";
   const teacher = link.trim() ? withNumber.find((order) => link.toLowerCase().includes(encodeURIComponent(numberOf(order)).toLowerCase())) : undefined;
-  const linkProblem = link.trim() && !/^https?:\/\/\S+\.\S+/i.test(link.trim()) ? "The link has to start with https://" : link.trim() && !teacher ? "None of the numbers below is in this link. Open one of these parcels on the courier's website, and copy the address of that page." : "";
+  const linkProblem = link.trim() && !/^https?:\/\/\S+\.\S+/i.test(link.trim()) ? "The link has to start with https://" : link.trim() && !teacher ? say("None of the numbers below is in this link. Open one of these parcels on the courier's website, and copy the address of that page.") : "";
   useLeaveWarning(saved === null && Object.values(numbers).some((number) => number.trim()));
 
   /** A barcode scanner types the number and presses Enter. */
@@ -68,7 +69,7 @@ export function ParcelsToSend({ may }: { may: boolean }) {
   const send = async () => {
     if (linkProblem) return toast.error(linkProblem);
     const missing = going.length - withNumber.length;
-    if (withNumber.length && missing && !(await ask({ title: `${missing} ${missing === 1 ? "parcel has" : "parcels have"} no number yet`, text: "You can send them anyway, and write the number on the page of the order later.", yes: "Send all", no: "Go back" }))) return;
+    if (withNumber.length && missing && !(await ask({ title: `${missing} ${missing === 1 ? say("parcel has") : say("parcels have")} no number yet`, text: "You can send them anyway, and write the number on the page of the order later.", yes: "Send all", no: "Go back" }))) return;
     keepCourier(name);
     setProblems({});
     setSaved(0);
@@ -80,7 +81,7 @@ export function ParcelsToSend({ may }: { may: boolean }) {
     const count = first.count + others.count;
     const wrong = [...first.problems, ...others.problems];
     setProblems(Object.fromEntries(wrong.map(({ id, text }) => [id, text])));
-    if (count) toast.success(`${count} ${count === 1 ? "parcel is" : "parcels are"} on the way.`);
+    if (count) toast.success(`${count} ${count === 1 ? say("parcel is") : say("parcels are")} on the way.`);
     if (wrong.length) toast.error(problemText(wrong));
     setNumbers((now) => Object.fromEntries(Object.entries(now).filter(([id]) => wrong.some((each) => each.id === id))));
     if (first.count) setLink("");
@@ -95,22 +96,22 @@ export function ParcelsToSend({ may }: { may: boolean }) {
   };
 
   return (
-    <ListState error={packed.error ?? unpacked.error} problem="Your parcels could not load. Please try again." onRetry={() => { void packed.mutate(); void unpacked.mutate(); }} isLoading={isLoading} isEmpty={!orders.length} empty="Nothing waits for the courier. Orders come here once you press Confirm.">
+    <ListState error={packed.error ?? unpacked.error} problem={say("Your parcels could not load. Please try again.")} onRetry={() => { void packed.mutate(); void unpacked.mutate(); }} isLoading={isLoading} isEmpty={!orders.length} empty={say("Nothing waits for the courier. Orders come here once you press Confirm.")}>
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-2 sm:flex">
-          <button type="button" disabled={!going.length || !store} onClick={() => downloadCsv(`courier-${new Date().toLocaleDateString("en-CA")}.csv`, courierFile(going, store ?? {}))} className={other}><FileDown aria-hidden="true" className="h-4 w-4" /> File for the courier</button>
+          <button type="button" disabled={!going.length || !store} onClick={() => downloadCsv(`courier-${new Date().toLocaleDateString("en-CA")}.csv`, courierFile(going, store ?? {}))} className={other}><FileDown aria-hidden="true" className="h-4 w-4" /> {say("File for the courier")}</button>
           {going.length ? <a href={`/orders/print?ids=${going.map(({ _id }) => _id).join(",")}`} target="_blank" rel="noreferrer" className={other}><Printer aria-hidden="true" className="h-4 w-4" /> Packing slips</a> : null}
         </div>
         {may ? (
           <>
             <div className="grid gap-4 rounded-2xl border border-zinc-800 bg-zinc-950 p-4 sm:grid-cols-2">
-              <Input label="Who brings them?" placeholder="Name of the courier" value={courier} onChange={setCourier} list={known.data?.couriers.map((each) => each.name)} hint={knownLink ? "Customers get a link to follow their parcel." : undefined} />
-              {name && known.data && !knownLink ? <Input label="A link to follow one of them" placeholder="https://" value={link} onChange={setLink} problem={linkProblem} hint="Only this one time. Your shop then makes the link for every parcel." /> : null}
+              <Input label="Who brings them?" placeholder={say("Name of the courier")} value={courier} onChange={setCourier} list={known.data?.couriers.map((each) => each.name)} hint={knownLink ? say("Customers get a link to follow their parcel.") : undefined} />
+              {name && known.data && !knownLink ? <Input label="A link to follow one of them" placeholder="https://" value={link} onChange={setLink} problem={linkProblem} hint={say("Only this one time. Your shop then makes the link for every parcel.")} /> : null}
             </div>
-            <PasteList title="Fill in many numbers at once" label="The list from the courier" hint="Lines with an order number or a phone, and the tracking number. A file from the courier works too." button="Fill them in" onRead={read} />
+            <PasteList title="Fill in many numbers at once" label={say("The list from the courier")} hint={say("Lines with an order number or a phone, and the tracking number. A file from the courier works too.")} button="Fill them in" onRead={read} />
           </>
         ) : null}
-        {cash ? <p className="text-base leading-7 text-zinc-300">The courier collects <strong className="font-semibold text-strong">{formatMoney(cash)}</strong> for you.</p> : null}
+        {cash ? <p className="text-base leading-7 text-zinc-300">{say("The courier collects")} <strong className="font-semibold text-strong">{formatMoney(cash)}</strong> for you.</p> : null}
         {more > 0 ? <p className="text-sm leading-6 text-amber-300">These are the first {orders.length}. {more} more come when these are sent.</p> : null}
         <div className={listFrame}>
           {may ? <div className="px-4 text-sm text-zinc-400 sm:px-5"><TickAll count={orders.length} chosen={going.length} onChange={tickAll} /></div> : null}
@@ -140,7 +141,7 @@ export function ParcelsToSend({ may }: { may: boolean }) {
           </ul>
         </div>
         {may && going.length ? (
-          <ChosenBar text={`${going.length} ${going.length === 1 ? "parcel" : "parcels"}`} onClear={() => tickAll(false)}>
+          <ChosenBar text={`${going.length} ${going.length === 1 ? say("parcel") : say("parcels")}`} onClear={() => tickAll(false)}>
             <button type="button" disabled={saved !== null} onClick={() => void send()} className="min-h-11 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60">{saved === null ? "They are sent" : `${saved} of ${going.length}…`}</button>
           </ChosenBar>
         ) : null}

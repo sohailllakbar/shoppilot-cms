@@ -1,6 +1,6 @@
 "use client";
 
-import { whatsappLink } from "@shoppilot/shared";
+import { whatsappLink, say } from "@shoppilot/shared";
 import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -17,7 +17,7 @@ import type { Customer, CustomerListResponse } from "./types";
 type Show = "all" | "again" | "none";
 const nothing: Record<Show, string> = {
   all: "Everybody who buys from you comes here by themselves.",
-  again: "Nobody has bought twice yet. A message after the parcel arrives often helps.",
+  get again() { return say("Nobody has bought twice yet. A message after the parcel arrives often helps."); },
   none: "Everybody with an account has bought something."
 };
 

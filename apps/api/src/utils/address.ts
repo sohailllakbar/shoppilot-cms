@@ -175,6 +175,9 @@ export const addressFormOf = (country: string): AddressForm => {
   };
 };
 
+/** The short name that is kept for a state, whichever of its names was sent. Empty when it is not on the list of the country. */
+export const regionOn = ({ region }: Pick<AddressForm, "region">, wanted?: string) => region?.choices?.find((choice) => choice.some((name) => plain(name) === plain(wanted ?? "")))?.[0] ?? "";
+
 /** Phones in many countries write ٣ or ۳ for 3. */
 const plainDigits = (text: string) => text.replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef]/g, (digit) => String((digit.charCodeAt(0) - (digit < "\u06f0" ? 0x660 : digit < "\u0966" ? 0x6f0 : digit < "\u09e6" ? 0x966 : 0x9e6)) % 10));
 const signsOf = (text: string) => plainDigits(text).toUpperCase().replace(/[^A-Z\d]/g, "");
@@ -195,7 +198,7 @@ export const readAddress = (country: string, typed: TypedAddress): { address: Ad
   if (form.region) {
     const wanted = typed.region?.trim() ?? "";
     const { choices, isRequired, label } = form.region;
-    region = choices ? choices.find((choice) => choice.some((name) => plain(name) === plain(wanted)))?.[0] ?? "" : wanted.slice(0, 60);
+    region = choices ? regionOn(form, wanted) : wanted.slice(0, 60);
     if (!region && (isRequired || wanted)) missing("region", label);
   }
 

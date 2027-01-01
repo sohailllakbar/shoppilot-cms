@@ -42,6 +42,9 @@ export type CheckoutSummary = {
     lines: Array<{ label: string; amount: number; included: boolean }>;
     byCity: boolean;
     byPayment: boolean;
+    byRegion?: boolean;
+    /** Taxes that come on top as soon as the state is known. */
+    waiting?: string[];
   };
   delivery: {
     /** The store charges by city and does not know this one yet. */
@@ -79,6 +82,7 @@ export function SummaryTotals({ summary, isWorking }: { summary: CheckoutSummary
       {discountLinesOf(summary).map(({ label, amount }) => <Row key={label} label={label} value={ltr(`-${formatMoney(amount)}`)} />)}
       <Row label={t("Delivery")} value={delivery.cityNeeded ? t("Enter your city") : summary.deliveryFee ? formatMoney(summary.deliveryFee) : t("Free")} isQuiet={delivery.cityNeeded} />
       {tax.lines.filter((line) => !line.included).map((line, index) => <Row key={index} label={line.label} value={formatMoney(line.amount)} />)}
+      {tax.waiting?.map((label) => <Row key={label} label={label} value={t("Depends on your address")} isQuiet />)}
       {cards.length ? <Row label={t("Total")} value={formatMoney(summary.totalAmount)} /> : null}
       {cards.map(({ code, end, amount }) => <Row key={code} label={t("Gift card …{end}", { end })} value={ltr(`-${formatMoney(amount)}`)} />)}
       <div className="flex items-baseline justify-between gap-4 pt-2 text-slate-950">

@@ -1,6 +1,7 @@
 import type { StoreLookId, StoreTypeId } from "../models/settings.model.js";
 import type { CreatePageSectionInput } from "../validations/pageSection.validation.js";
 import type { HeroConfigInput } from "../validations/heroTextOverImage.validation.js";
+import type { KitWords } from "./words.js";
 import type { SplitConfigInput } from "../validations/heroSplit.validation.js";
 
 /** An answer to one of the questions this kind of shop asks about a product (packages/shared/src/storeTypes.ts). */
@@ -65,6 +66,8 @@ export type ShopKit = {
   /** The first one is "About us". */
   pages: KitPage[];
   faqs: Array<[question: string, answer: string, category: FaqCategory]>;
+  /** What a size, a colour and the questions are called, where a country has other words than shopKits/words.ts. */
+  words?: KitWords;
   demo: {
     name: string;
     sale: { name: string; percent: number; collection: KitCollection };

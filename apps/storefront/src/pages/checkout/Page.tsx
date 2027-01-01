@@ -137,6 +137,7 @@ export default function CheckoutPage() {
           gift: giftOf(form, settings),
           ...contactOf(form),
           country: country || undefined,
+          region: form.region.trim() || undefined,
           city: form.city.trim() || undefined,
           paymentMethod: paymentMethod || undefined
         })
@@ -258,7 +259,7 @@ export default function CheckoutPage() {
 
   const feeDependsOnCity = summary.delivery.cities.length > 0;
   // Only the choices that change the total are sent again, and only when they really changed.
-  const priceKey = `${country}|${feeDependsOnCity || summary.tax.byCity ? city : ""}|${summary.tax.byPayment ? paymentMethod : ""}|${giftOf(form, settings)?.wrap ? "wrap" : ""}|${summary.firstOrder ? Object.values(contactOf(form)).join() : ""}`;
+  const priceKey = `${country}|${feeDependsOnCity || summary.tax.byCity ? city : ""}${summary.tax.byRegion && form.region ? `/${form.region}` : ""}|${summary.tax.byPayment ? paymentMethod : ""}|${giftOf(form, settings)?.wrap ? "wrap" : ""}|${summary.firstOrder ? Object.values(contactOf(form)).join() : ""}`;
   const pricedKey = useRef("||||");
   useEffect(() => {
     if (!token || priceKey === pricedKey.current) return;
@@ -541,7 +542,7 @@ export default function CheckoutPage() {
           <div className="space-y-4">
             {error && !loadFailed ? <Notice tone="bad">{error}</Notice> : null}
             <button disabled={isSaving || isLoading || priceKey !== pricedKey.current || !hasItems || (!paymentMethod && !isCovered) || Boolean(delivery.problem)} className="btn btn-primary min-h-[3.75rem] w-full text-sm">
-              {isSaving ? t("Placing your order…") : hasItems && !summary.cityNeeded && !isCovered ? t("Place order · {amount}", { amount: formatMoney(toPay) }) : t("Place order")}
+              {isSaving ? t("Placing your order…") : hasItems && !summary.cityNeeded && !summary.tax.waiting?.length && !isCovered ? t("Place order · {amount}", { amount: formatMoney(toPay) }) : t("Place order")}
             </button>
             {returns ? <p className="flex items-center justify-center gap-2 text-sm text-slate-600"><LineIcon name="returns" className="h-5 w-5 shrink-0" /> {t("Returns")}: {returns.charAt(0).toLowerCase() + returns.slice(1)}</p> : null}
           </div>

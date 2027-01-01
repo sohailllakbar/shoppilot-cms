@@ -87,6 +87,7 @@ export const updateSettingsSchema = z.object({
       storeEmail: optionalEmailOrEmpty("Store email must be a valid email address"),
       storePhone: optionalString,
       storeAddress: optionalString,
+      taxNumber: z.string().trim().max(40, "A tax number has up to 40 letters and numbers").optional(),
       supportEmail: optionalEmailOrEmpty("Support email must be a valid email address"),
       logo: optionalUrlOrEmpty("Logo URL must be valid"),
       logoPublicId: optionalString,
@@ -127,7 +128,7 @@ export const updateSettingsSchema = z.object({
       bagRemindersEnabled: z.boolean().optional(),
       dayMessages: z.object({
         review: z.boolean(),
-        reviewAfterDays: z.number().int("Please use whole days").min(1, "Please wait at least one day after the parcel").max(60, "Please use up to 60 days"),
+        reviewAfterDays: z.number().int("Please use whole days").min(1, "Please wait at least one day after the delivery").max(60, "Please use up to 60 days"),
         refill: z.boolean(),
         refillBeforeDays: z.number().int("Please use whole days").min(0, "This cannot be less than 0").max(30, "Please use up to 30 days"),
         thanks: z.boolean(),

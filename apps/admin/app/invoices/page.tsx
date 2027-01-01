@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import Link from "next/link";
 import { useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
@@ -17,7 +18,7 @@ const nothing: Record<Shown, string> = {
   all: "No invoices yet. Open an order and press “Invoice” to make one.",
   unpaid: "Every invoice is paid.",
   paid: "No invoice is paid yet.",
-  cancelled: "No cancelled invoices."
+  get cancelled() { return say("No cancelled invoices."); }
 };
 
 export default function InvoicesPage() {
@@ -49,7 +50,7 @@ function Invoices() {
             setFolder(next);
             setPage(1);
           }}
-          tabs={[["all", "All"], ["unpaid", "Not paid yet", folders?.unpaid], ["paid", "Paid", folders?.paid], ["cancelled", "Cancelled", folders?.cancelled]]}
+          tabs={[["all", "All"], ["unpaid", "Not paid yet", folders?.unpaid], ["paid", "Paid", folders?.paid], ["cancelled", say("Cancelled"), folders?.cancelled]]}
         />
         <SearchBox
           label="Find an invoice"

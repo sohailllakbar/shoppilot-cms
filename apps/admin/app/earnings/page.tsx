@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -50,7 +51,7 @@ function Earnings() {
   return (
     <ListPage>
       <PageHead title="What you earn" action={<Link href="/earnings/costs" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-zinc-700 px-5 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900">What your products cost</Link>}>
-        What is left of your sales, after goods, parcels and everything else. Only your team sees this.
+        {say("What is left of your sales, after goods, parcels and everything else. Only your team sees this.")}
       </PageHead>
 
       {shown ? (
@@ -90,8 +91,8 @@ function Result({ data, may }: { data: MonthEarnings; may: boolean }) {
 
   const rows: Array<[name: string, hint: string, amount: number]> = [
     ["What the goods cost you", missing ? `${plural(missing, "product has", "products have")} no cost yet` : "", data.goods],
-    ["Parcels", data.count.withoutParcelCost && !data.parcels ? "Nobody has written down what a parcel costs" : `${data.count.parcels} sent`, data.parcels],
-    ...(data.count.cameBack ? [["Parcels that came back", `${data.count.cameBack}, both ways, and what cannot be sold again`, data.cameBack] as [string, string, number]] : []),
+    [say("Parcels"), data.count.withoutParcelCost && !data.parcels ? say("Nobody has written down what a parcel costs") : `${data.count.parcels} sent`, data.parcels],
+    ...(data.count.cameBack ? [[say("Parcels that came back"), `${data.count.cameBack}, both ways, and what cannot be sold again`, data.cameBack] as [string, string, number]] : []),
     ...(data.taxes ? [["Tax", "It belongs to the state", data.taxes] as [string, string, number]] : []),
     ...(data.presents ? [["Gift cards you gave away", "Customers paid with them, so no money came in", data.presents] as [string, string, number]] : []),
     ["Other costs", data.expenses.map(({ label }) => label).join(", "), data.other]
@@ -107,14 +108,14 @@ function Result({ data, may }: { data: MonthEarnings; may: boolean }) {
           {data.before.sales > 0 ? <span className="text-zinc-400">{nameOf(data.before.month, true)}: {round(data.before.profit)}.</span> : null}
         </p>
         {data.onTheWay.count ? <p className="mt-2 text-sm leading-6 text-zinc-400">{plural(data.onTheWay.count, "order", "orders")} for {round(data.onTheWay.worth)} {data.onTheWay.count === 1 ? "is" : "are"} not delivered yet. {data.onTheWay.count === 1 ? "It counts" : "They count"} when {data.onTheWay.count === 1 ? "it arrives" : "they arrive"}.</p> : null}
-        {hasNumbers || !may || !data.isRunning ? null : <p className="mt-2 text-sm leading-6 text-zinc-400">You can already write down what your <Link href="/earnings/costs" className="font-semibold text-emerald-400 underline-offset-4 hover:underline">products</Link> and your <a href="#parcel-costs" className="font-semibold text-emerald-400 underline-offset-4 hover:underline">parcels</a> cost you. Then this number is right from the first order on.</p>}
+        {hasNumbers || !may || !data.isRunning ? null : <p className="mt-2 text-sm leading-6 text-zinc-400">You can already write down what your <Link href="/earnings/costs" className="font-semibold text-emerald-400 underline-offset-4 hover:underline">products</Link> and your <a href="#parcel-costs" className="font-semibold text-emerald-400 underline-offset-4 hover:underline">{say("parcels")}</a> cost you. Then this number is right from the first order on.</p>}
         {data.isComplete ? null : (
           <div className="mt-5 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
             <p className="font-semibold">This number is too high, because some costs are missing.</p>
             {may ? (
               <div className="mt-1 flex flex-wrap gap-x-5">
                 {missing ? <Link href="/earnings/costs?show=missing" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Write down what products cost</Link> : null}
-                {data.count.withoutParcelCost ? <a href="#parcel-costs" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">Write down what a parcel costs</a> : null}
+                {data.count.withoutParcelCost ? <a href="#parcel-costs" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-4">{say("Write down what a parcel costs")}</a> : null}
               </div>
             ) : null}
           </div>

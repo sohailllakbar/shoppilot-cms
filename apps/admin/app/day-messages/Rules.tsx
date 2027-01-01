@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import Link from "next/link";
 import { useState } from "react";
 import { useAdminToast } from "../components/AdminToast";
@@ -49,7 +50,7 @@ export function Rules({ rules, runningOut, onSaved }: { rules: DayMessageRules; 
     >
       <div className="space-y-3">
         <Toggle label="How is it? Ask for stars" checked={form.review} onChange={(review) => setForm({ ...form, review })} />
-        {form.review ? <Input numeric label="How many days after the parcel?" hint="Give them time to try it. Nobody is asked more than once in two months." value={form.reviewAfterDays} problem={problemOf("reviewAfterDays")} onChange={(reviewAfterDays) => setForm({ ...form, reviewAfterDays })} /> : null}
+        {form.review ? <Input numeric label={say("How many days after the parcel?")} hint="Give them time to try it. Nobody is asked more than once in two months." value={form.reviewAfterDays} problem={problemOf("reviewAfterDays")} onChange={(reviewAfterDays) => setForm({ ...form, reviewAfterDays })} /> : null}
       </div>
       <div className="space-y-3 border-t border-zinc-800 pt-5">
         <Toggle label="It is nearly empty" checked={form.refill} onChange={(refill) => setForm({ ...form, refill })} />

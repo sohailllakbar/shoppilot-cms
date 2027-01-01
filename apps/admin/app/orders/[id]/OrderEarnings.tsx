@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import Link from "next/link";
 import { useState } from "react";
 import { useAdminToast } from "../../components/AdminToast";
@@ -9,7 +10,7 @@ import { apiFetch, getApiErrorMessage } from "../../lib/api";
 import { refreshData, useData } from "../../lib/useData";
 import { useMoney } from "../../lib/useMoney";
 
-const titles = { expected: "What this order will bring you", arrived: "What this order brings you", cameBack: "What this parcel has cost you" };
+const titles = { expected: "What this order will bring you", arrived: "What this order brings you", get cameBack() { return say("What this parcel has cost you"); } };
 
 /** For the owner: the money of this order without its goods and its parcel. `version` changes with the order, so the numbers follow. */
 export function OrderEarnings({ id, version, may }: { id: string; version: string; may: boolean }) {
@@ -48,13 +49,13 @@ export function OrderEarnings({ id, version, may }: { id: string; version: strin
         {rows.map(([name, amount]) => <div key={name} className="flex justify-between gap-4"><dt className="text-zinc-400">{name}</dt><dd className="font-semibold text-strong">{amount}</dd></div>)}
         {data.hasParcel ? (
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-zinc-400">Parcel{data.parcelPaid === null ? "" : " (this one)"}{may && draft === null ? <button type="button" aria-label="Change what this parcel has cost" onClick={() => setDraft(data.isParcelMissing ? "" : String(data.parcel))} className="ml-1 inline-flex min-h-11 items-center px-2 font-semibold text-emerald-400 underline-offset-4 hover:underline">Change</button> : null}</dt>
+            <dt className="text-zinc-400">{say("Parcel")}{data.parcelPaid === null ? "" : " (this one)"}{may && draft === null ? <button type="button" aria-label={say("Change what this parcel has cost")} onClick={() => setDraft(data.isParcelMissing ? "" : String(data.parcel))} className="ml-1 inline-flex min-h-11 items-center px-2 font-semibold text-emerald-400 underline-offset-4 hover:underline">Change</button> : null}</dt>
             <dd className="font-semibold text-strong">{data.isParcelMissing ? <span className="font-normal text-amber-300">Not written down</span> : data.parcel ? `− ${formatMoney(data.parcel)}` : formatMoney(0)}</dd>
           </div>
         ) : null}
         {draft === null ? null : (
           <div className="space-y-3 rounded-2xl border border-zinc-800 p-3">
-            <Input numeric label={`What the courier took for this one (${symbol})`} value={draft} onChange={setDraft} hint="Everything together, also the way back." />
+            <Input numeric label={say`What the courier took for this one (${symbol})`} value={draft} onChange={setDraft} hint="Everything together, also the way back." />
             <div className="flex flex-wrap gap-2">
               <RowButton disabled={isBusy} onClick={() => void save(readCost(draft))}>{isBusy ? "Saving…" : "Save"}</RowButton>
               {data.parcelPaid === null ? null : <RowButton disabled={isBusy} onClick={() => void save(null)}>The usual price</RowButton>}

@@ -3,6 +3,7 @@ import { OrderModel } from "../models/order.model.js";
 import { PaymentTransactionModel } from "../models/paymentTransaction.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { priceText } from "../utils/habits.js";
 import { roundMoney } from "../utils/money.js";
 import { bookedAs, sameReference } from "../utils/pay-to.js";
 import type { SayPaidInput } from "../validations/order.validation.js";
@@ -50,7 +51,7 @@ export const sayPaid = async (input: SayPaidInput) => {
   }
   await createSystemNotification({
     title: "Somebody says they have paid",
-    message: `${order.customerName}: ${settings?.currencySymbol || "Rs"} ${amount.toLocaleString("en-US")} for ${publicOrderNumber(order)}. Please look in your account.`,
+    message: `${order.customerName}: ${priceText(settings?.currencySymbol || "Rs", amount)} for ${publicOrderNumber(order)}. Please look in your account.`,
     category: "payment",
     type: "info",
     actionUrl: `/orders/${String(order._id)}`,

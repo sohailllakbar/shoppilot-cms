@@ -9,6 +9,7 @@ import { FormSection, MoreSettings, SaveBar } from "../components/formParts";
 import { PhotosField } from "../components/PhotosField";
 import { Area, Input, RowButton, Toggle } from "../components/simpleForm";
 import { ApiClientError, apiFetch, getApiErrorMessage } from "../lib/api";
+import { here } from "../lib/local";
 import { useData } from "../lib/useData";
 import { useLeaveWarning } from "../lib/useLeaveWarning";
 import { useMoney } from "../lib/useMoney";
@@ -183,7 +184,7 @@ export function ProductForm({ product, onSaved }: { product?: Product; onSaved?:
 
       <MoreSettings>
           <Input label="Label on the photo" hint={isLabelTrue ? undefined : `This says ${labelPercent}%, but this product is ${saving ? `only ${saving}% cheaper` : "not reduced"}. The real discount shows on the photo by itself, so you can leave this empty.`} placeholder="For example: New" value={form.saleLabel} onChange={(saleLabel) => change({ saleLabel })} />
-          <Input label="Search words" hint="Words shoppers may search for, with commas between them." placeholder="eid, wedding, summer" value={form.tags} onChange={(tags) => change({ tags })} />
+          <Input label="Search words" hint="Words shoppers may search for, with commas between them." placeholder={`${here().feast.toLowerCase()}, wedding, summer`} value={form.tags} onChange={(tags) => change({ tags })} />
           <Input label="Product code (SKU)" hint={product ? undefined : "Leave this empty and a code is made for you."} value={form.sku} onChange={(sku) => change({ sku })} />
           <Input label="Web address" hint={product ? "If you change this, links you shared before stop working." : `Leave this empty for: /products/${form.name.trim() ? newSlug(form.name) : "name-of-the-product"}`} value={form.slug} onChange={(slug) => change({ slug: slug.endsWith("-") ? `${slugify(slug)}-` : slugify(slug) })} />
           <Input label="Title on Google" hint="Leave this empty to use the name." value={form.metaTitle} onChange={(metaTitle) => change({ metaTitle })} />

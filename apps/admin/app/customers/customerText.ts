@@ -1,4 +1,5 @@
 import type { ShopLanguage } from "@shoppilot/shared";
+import { say } from "@shoppilot/shared";
 import { sayIn } from "../lib/shopperWords";
 import type { Customer } from "./types";
 
@@ -17,7 +18,7 @@ export const ordersText = ({ orders, open, cancelled, cameBack = 0 }: Pick<Custo
   [
     orders ? `${orders} ${orders === 1 ? "order" : "orders"}` : cancelled ? "" : "Nothing bought yet",
     orders && open ? `${open} still open` : "",
-    cancelled > cameBack ? `${cancelled - cameBack} cancelled` : "",
+    cancelled > cameBack ? say`${cancelled - cameBack} cancelled` : "",
     cameBack ? `${cameBack} came back` : ""
   ].filter(Boolean).join(", ");
 

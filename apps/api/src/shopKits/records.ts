@@ -9,14 +9,14 @@ const savedAs = { text: "text", choice: "select", choices: "multiSelect", long: 
 /** The answers in the order of the questions, saved the way the product form of the admin saves them. */
 const attributesOf = (kit: ShopKit, product: KitProduct) => {
   const answers = product.answers ?? {};
-  return Object.entries(kitWords[kit.type].facts)
+  return Object.entries((kit.words ?? kitWords[kit.type]).facts)
     .filter(([key]) => answers[key] !== undefined)
     .map(([key, [label, kind]], order) => ({ id: `fact-${key}`, key, label, type: savedAs[kind], groupLabel: "", value: answers[key]!, measurement: null, unit: "", showOnStorefront: true, useForVariants: false, order, source: "custom" as const }));
 };
 
 /** A product of a kit as it is saved, without its category and the products beside it. */
 export const productFields = (kit: ShopKit, product: KitProduct, index: number, sku = "SAMPLE") => {
-  const words = kitWords[kit.type];
+  const words = kit.words ?? kitWords[kit.type];
   const choicesOf = (names: string[]) => names.map((name, order) => ({ id: slugify(name), label: name, value: slugify(name), order }));
   const options = [
     ...(product.sizes ? [{ id: "size", name: words.size, key: "size", type: "button" as const, order: 0, choices: choicesOf(product.sizes) }] : []),

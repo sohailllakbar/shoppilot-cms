@@ -1,6 +1,6 @@
 "use client";
 
-import { heroPhotoFilterLabels, heroPhotoFilters, photoPanels, pickImageForDevice, type HeroImage, type SplitPhotoPanel } from "@shoppilot/shared";
+import { heroPhotoFilterLabels, heroPhotoFilters, photoPanels, pickImageForDevice, type HeroImage, type SplitPhotoPanel, say } from "@shoppilot/shared";
 import { Image as ImageIcon } from "lucide-react";
 import { ColorInput, Disclosure, Group, Segmented, SelectInput, Slider, Switch, TextInput } from "../../../../../hero-kit/controls";
 import { FocalControls } from "../../../../../hero-kit/FocalPicker";
@@ -70,7 +70,7 @@ export function PhotoGroup({ panel, number, onBusyChange }: { panel: SplitPhotoP
         />
       </Field>
 
-      <Field label="Photo look" path={`${path}.look.filter`} help="A colour treatment for the photo. Subtle looks keep your garment colours true.">
+      <Field label="Photo look" path={`${path}.look.filter`} help={say("A colour treatment for the photo. Subtle looks keep your garment colours true.")}>
         <SelectInput
           value={panel.look.filter}
           options={heroPhotoFilters.map((value) => ({ value, label: heroPhotoFilterLabels[value] }))}
@@ -81,8 +81,8 @@ export function PhotoGroup({ panel, number, onBusyChange }: { panel: SplitPhotoP
         <Switch label="Slow zoom on the photo" checked={panel.look.kenBurns} onChange={(value) => updatePanelById(panel.id, (candidate) => candidate.kind === "photo" && (candidate.look.kenBurns = value), `${panel.id}.look.kenBurns`)} />
       </Field>
 
-      <Field label="Colour behind the photo" path={`${path}.fallbackColor`} help="Shown while the photo loads, and around it when “Fit inside” is chosen.">
-        <ColorInput label="Colour behind the photo" value={panel.fallbackColor} onChange={(value) => updatePanelById(panel.id, (candidate) => candidate.kind === "photo" && (candidate.fallbackColor = value), `${panel.id}.fallbackColor`)} />
+      <Field label={say("Colour behind the photo")} path={`${path}.fallbackColor`} help="Shown while the photo loads, and around it when “Fit inside” is chosen.">
+        <ColorInput label={say("Colour behind the photo")} value={panel.fallbackColor} onChange={(value) => updatePanelById(panel.id, (candidate) => candidate.kind === "photo" && (candidate.fallbackColor = value), `${panel.id}.fallbackColor`)} />
       </Field>
     </Group>
   );

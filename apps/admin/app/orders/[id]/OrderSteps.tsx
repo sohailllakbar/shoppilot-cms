@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { useAdminToast } from "../../components/AdminToast";
@@ -13,11 +14,11 @@ import type { Order, OrderStatus, Tracking } from "../types";
 
 const hints: Record<OrderStatus, string> = {
   pending: "Call or message the customer first. Then confirm, and they get an email.",
-  confirmed: "Put everything below in the parcel. The packing slip goes with it.",
-  processing: "Give it to the courier. The customer gets an email when you press “It is sent”.",
+  get confirmed() { return say("Put everything below in the parcel. The packing slip goes with it."); },
+  get processing() { return say("Give it to the courier. The customer gets an email when you press “It is sent”."); },
   shipped: "Did it arrive? Then press the button.",
   delivered: "This order is finished.",
-  cancelled: "This order was cancelled. Its pieces are back in stock."
+  get cancelled() { return say("This order was cancelled. Its pieces are back in stock."); }
 };
 
 /** Where the order is on its road, and the one button for what comes next. */
@@ -67,7 +68,7 @@ export function OrderSteps({ order, may, onSaved }: { order: Order; may: { move:
     }
   };
   const hint = order.cameBack
-    ? `${order.cameBack.isSellable ? "Its pieces are back in stock." : "Its pieces are damaged and not in stock."} If they still want it, you can send it once more.${order.paidSoFar ? ` ${formatMoney(order.paidSoFar)} was paid before: give it back, or keep a part for the courier.` : ""}`
+    ? `${order.cameBack.isSellable ? "Its pieces are back in stock." : "Its pieces are damaged and not in stock."} If they still want it, you can send it once more.${order.paidSoFar ? say` ${formatMoney(order.paidSoFar)} was paid before: give it back, or keep a part for the courier.` : ""}`
     : hints[order.status];
 
   return (
@@ -91,7 +92,7 @@ export function OrderSteps({ order, may, onSaved }: { order: Order; may: { move:
         </ol>
       )}
 
-      <p className="mt-5 text-base leading-7 text-zinc-300">{step?.to === "paid" ? (order.paymentMethod === "cash_on_delivery" ? "It has arrived. Has the courier given you the cash?" : "It has arrived, but it is not paid yet.") : isCounter ? "It is paid and taken along. The pieces have left your stock." : hint}</p>
+      <p className="mt-5 text-base leading-7 text-zinc-300">{step?.to === "paid" ? (order.paymentMethod === "cash_on_delivery" ? say("It has arrived. Has the courier given you the cash?") : "It has arrived, but it is not paid yet.") : isCounter ? "It is paid and taken along. The pieces have left your stock." : hint}</p>
 
       {step && (step.to === "paid" ? may.money : may.move) ? (
         step.to === "shipped" ? <div className="mt-4"><TrackingForm tracking={order.tracking} button="It is sent" isBusy={isBusy} onSave={(tracking) => void take("shipped", tracking)} /></div>

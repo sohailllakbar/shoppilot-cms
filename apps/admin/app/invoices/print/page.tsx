@@ -1,6 +1,6 @@
 "use client";
 
-import { discountLinesOf } from "@shoppilot/shared";
+import { discountLinesOf, formatDate, habitsOf, say } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AuthGuard } from "../../components/AuthGuard";
@@ -10,14 +10,14 @@ import { methodText } from "../../payments/paymentText";
 import { chargesOf, isGone } from "../invoiceText";
 import type { Invoice, InvoiceDetailResponse } from "../types";
 
-const formatDate = (value: string | null) => {
+const dayOf = (value: string | null) => {
   const date = value ? new Date(value) : null;
-  return date && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(date) : "";
+  return date && !Number.isNaN(date.getTime()) ? formatDate(date, { dateStyle: "medium" }) : "";
 };
 
 /** What the customer reads first: is there still something to pay? */
 const stampFor = (invoice: Invoice) => {
-  if (isGone(invoice)) return invoice.invoiceStatus === "refunded" ? "Refunded" : "Cancelled";
+  if (isGone(invoice)) return invoice.invoiceStatus === "refunded" ? "Refunded" : say("Cancelled");
   return invoice.amountDue > 0 ? "" : "Paid";
 };
 
@@ -58,10 +58,11 @@ function PrintInvoice() {
               <div className="min-w-0">
                 <p className="break-words text-xl font-bold leading-8">{store.storeName}</p>
                 {[store.storeAddress, store.storePhone].filter(Boolean).map((line) => <p key={line} className="break-words">{line}</p>)}
+                {store.taxNumber ? <p className="break-words">{habitsOf(store.country).taxNumber || "Tax number"}: {store.taxNumber}</p> : null}
               </div>
               <div className="sm:text-right">
                 <p className="text-xl font-bold leading-8">Invoice {invoice.invoiceNumber}</p>
-                <p>{formatDate(invoice.invoiceDate)}</p>
+                <p>{dayOf(invoice.invoiceDate)}</p>
                 {invoice.orderId ? <p>Order ORD-{invoice.orderId.slice(-6).toUpperCase()}</p> : null}
                 {stampFor(invoice) ? <p className="mt-2 inline-block border-2 border-black px-3 py-0.5 font-bold uppercase">{stampFor(invoice)}</p> : null}
               </div>

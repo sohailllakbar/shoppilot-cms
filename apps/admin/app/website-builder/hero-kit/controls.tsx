@@ -1,6 +1,6 @@
 "use client";
 
-import { heroPositionLabels, heroPositions, type HeroPosition } from "@shoppilot/shared";
+import { heroPositionLabels, heroPositions, type HeroPosition, say } from "@shoppilot/shared";
 import { ChevronDown, RotateCcw } from "lucide-react";
 import { useId, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
@@ -356,7 +356,7 @@ export function ColorInput({ id, value, onChange, label, allowTransparent }: { i
     <div className="flex items-center gap-2 max-lg:flex-wrap">
       <input
         type="color"
-        aria-label={`${label} (colour picker)`}
+        aria-label={say`${label} (colour picker)`}
         value={hex}
         onChange={(event) => {
           setDraft(null);

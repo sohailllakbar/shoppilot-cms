@@ -46,7 +46,7 @@ export default function TextSectionPage() {
           <Panel title="Look">
             <FieldGrid>
               <Select label="Words" value={form.align} onChange={(align) => change({ align: align as TextForm["align"] })} options={optionsOf(titlePlaces)} />
-              <Select label="Background" value={form.tone} onChange={(tone) => change({ tone: tone as TextForm["tone"] })} options={toneOptions} />
+              <Select label="Background" value={form.tone} onChange={(tone) => change({ tone: tone as TextForm["tone"] })} options={optionsOf(toneOptions)} />
             </FieldGrid>
           </Panel>
         </>

@@ -1,4 +1,5 @@
 import { countryName, inSentence, isSameCountry } from "./address.js";
+import { priceText } from "./habits.js";
 import { roundMoney } from "./money.js";
 
 /** Some cities at home, or some other countries. A shop sends to the countries that it has named here, and to its own. */
@@ -51,7 +52,7 @@ export const deliveryCountries = ({ zones, settings }: Pick<Asked, "zones" | "se
   return [home, ...[...others].sort((one, other) => one.localeCompare(other, "en"))];
 };
 
-const moneyIn = (settings: DeliverySettings) => (amount: number) => `${settings?.currencySymbol || "Rs"} ${new Intl.NumberFormat("en-PK").format(amount)}`;
+const moneyIn = (settings: DeliverySettings) => (amount: number) => priceText(settings?.currencySymbol || "Rs", amount);
 
 const orderLimits = (zone: DeliveryZone | undefined, place: string, subtotal: number, money: (amount: number) => string) => {
   if (zone?.minOrderAmount && subtotal < zone.minOrderAmount) return `Orders to ${place} start from ${money(zone.minOrderAmount)}. Please add a little more to your bag.`;

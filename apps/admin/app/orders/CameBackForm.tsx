@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import { useState } from "react";
 import { Toggle } from "../components/simpleForm";
 import { apiFetch } from "../lib/api";
@@ -26,7 +27,7 @@ export function CameBackForm({ count = 1, isBusy, onSave, onCancel }: { count?: 
       </div>
       <Toggle label="The pieces are fine and can be sold again" checked={isSellable} onChange={setSellable} />
       <div className="flex flex-wrap gap-2">
-        <button type="button" disabled={isBusy} onClick={() => onSave({ reason, isSellable })} className="min-h-11 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60">{isBusy ? "Saving…" : count === 1 ? "It came back" : `${count} parcels came back`}</button>
+        <button type="button" disabled={isBusy} onClick={() => onSave({ reason, isSellable })} className="min-h-11 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:opacity-60">{isBusy ? "Saving…" : count === 1 ? "It came back" : say`${count} parcels came back`}</button>
         <button type="button" onClick={onCancel} className="min-h-11 rounded-xl border border-zinc-700 px-4 text-sm font-semibold text-zinc-200 transition hover:border-zinc-500 hover:bg-zinc-900">Cancel</button>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import type { ReturnRequest } from "./types";
 
 type Parts = Pick<ReturnRequest, "requestStatus" | "refundStatus" | "returnStatus" | "approvedRefundAmount">;
@@ -37,7 +38,7 @@ const wishes: Record<string, string> = {
   return: "Wants to send it back",
   refund: "Wants the money back",
   exchange: "Wants another one instead",
-  cancellation_refund: "Cancelled, and wants the money back",
+  get cancellation_refund() { return say("Cancelled, and wants the money back"); },
   damaged_item: "Got something damaged",
   wrong_item: "Got the wrong thing",
   missing_item: "Something was missing",
@@ -55,7 +56,7 @@ const reasons: Record<string, string> = {
   duplicate_order: "They ordered it twice",
   late_delivery: "It came too late",
   payment_issue: "Something went wrong with the payment",
-  order_cancelled: "The order was cancelled"
+  get order_cancelled() { return say("The order was cancelled"); }
 };
 
 export const wishText = (type: string) => wishes[type] ?? "Wants something else";

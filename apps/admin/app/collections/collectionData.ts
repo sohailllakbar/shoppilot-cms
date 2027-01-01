@@ -1,4 +1,5 @@
 import type { PickedProduct } from "../components/ProductPicker";
+import { here } from "../lib/local";
 import { slugify } from "../products/productData";
 import type { Collection, CollectionSourceType } from "./types";
 
@@ -9,7 +10,7 @@ export const sources: Array<{ id: CollectionSourceType; name: string; text: stri
   { id: "latest", name: "The newest first", text: "Everything, with the newest on top" },
   { id: "sale", name: "On sale", text: "Everything that is cheaper now" },
   { id: "featured", name: "Featured products", text: "The ones you marked as featured" },
-  { id: "tag", name: "By a search word", text: "All products with a word such as “eid”" }
+  { id: "tag", name: "By a search word", get text() { return `All products with a word such as “${here().feast.toLowerCase()}”`; } }
 ];
 
 export type CollectionForm = {
@@ -79,7 +80,7 @@ export const findProblem = (form: CollectionForm) => {
   if (form.sourceType === "tag" && !words(form.productTags).length) return "Write the search word its products have.";
   if ([min, max].some((price) => price !== null && !(price >= 0))) return "A price can only have numbers.";
   if (min !== null && max !== null && min > max) return "The lowest price is higher than the highest price.";
-  if (form.slug.trim() && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.slug.trim())) return "A web address can only have small letters, numbers and a line between words: eid-gifts";
+  if (form.slug.trim() && !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(form.slug.trim())) return "A web address can only have small letters, numbers and a line between words: summer-gifts";
   return "";
 };
 

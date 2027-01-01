@@ -11,6 +11,7 @@ import {
   isAdminUser,
   setAuth,
 } from "../lib/auth";
+import { learnCountry } from "../lib/local";
 import { refreshData } from "../lib/useData";
 
 type MeResponse = {
@@ -74,6 +75,9 @@ export function AuthGuard({ children }: { children: ReactNode }) {
     );
   }
 
+  // Before anything of the page is drawn: its first words and days are in it already.
+  learnCountry(user.storeCountry);
+
   return (
     <>
       {isUnreachable ? (
@@ -82,8 +86,8 @@ export function AuthGuard({ children }: { children: ReactNode }) {
           <button type="button" onClick={() => setAttempt((current) => current + 1)} className="min-h-11 underline underline-offset-4">Try again</button>
         </div>
       ) : null}
-      {/* Somebody whose level was changed meanwhile gets the page that belongs to the new level. */}
-      <Fragment key={`${user.id} ${user.role} ${user.staffTier}`}>{children}</Fragment>
+      {/* Somebody whose level or country was changed meanwhile gets the page that belongs to the new one. */}
+      <Fragment key={`${user.id} ${user.role} ${user.staffTier} ${user.storeCountry}`}>{children}</Fragment>
     </>
   );
 }

@@ -1,10 +1,11 @@
-import { cardsOnOrder } from "@shoppilot/shared";
+import { cardsOnOrder, say } from "@shoppilot/shared";
+import { writeDate } from "../lib/local";
 import type { ComeBackReason, Order, OrderSource, OrderStatus, PaymentMethod } from "./types";
 
 export const orderNumber = (order: Pick<Order, "_id">) => `ORD-${order._id.slice(-6).toUpperCase()}`;
 
 /** The words for where an order is. They say what is left to do, not what a computer calls it. */
-export const statusName: Record<OrderStatus, string> = { pending: "New", confirmed: "To pack", processing: "To send", shipped: "On its way", delivered: "Delivered", cancelled: "Cancelled" };
+export const statusName: Record<OrderStatus, string> = { pending: "New", confirmed: "To pack", processing: "To send", shipped: "On its way", delivered: "Delivered", get cancelled() { return say("Cancelled"); } };
 export const statusTone: Record<OrderStatus, string> = { pending: "text-amber-300", confirmed: "text-sky-300", processing: "text-sky-300", shipped: "text-violet-300", delivered: "text-emerald-300", cancelled: "text-zinc-400" };
 export const methodName: Record<PaymentMethod, string> = { cash_on_delivery: "Cash on delivery", bank_transfer: "Bank transfer", card: "Card", cash: "Cash", store_credit: "Gift card" };
 const sourceName: Partial<Record<OrderSource, string>> = { whatsapp: "WhatsApp", phone: "Phone call", social: "Message", counter: "At the counter" };
@@ -61,10 +62,10 @@ export const paymentText = (order: Pick<Order, "status" | "paymentStatus" | "pay
 export const when = (value: string, now = new Date()) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
-  const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(date);
+  const time = writeDate(date, { hour: "2-digit", minute: "2-digit" });
   const dayOf = (each: Date) => new Date(each.getFullYear(), each.getMonth(), each.getDate()).getTime();
   const days = Math.round((dayOf(now) - dayOf(date)) / 86_400_000);
   if (days === 0) return `Today, ${time}`;
   if (days === 1) return `Yesterday, ${time}`;
-  return `${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) }).format(date)}, ${time}`;
+  return `${writeDate(date, { day: "numeric", month: "short", ...(date.getFullYear() === now.getFullYear() ? {} : { year: "numeric" }) })}, ${time}`;
 };

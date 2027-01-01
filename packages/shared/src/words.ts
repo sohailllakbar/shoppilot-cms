@@ -1,3 +1,5 @@
+import { inAmerican, isAmerican, localeOf } from "./habits";
+
 /**
  * The store's own words in the shopper's language, such as "Add to bag". The English text is the name of
  * each word, so the code stays easy to read, and a word that is missing in a list is shown in English.
@@ -5,10 +7,10 @@
  */
 export type Forms = Partial<Record<Intl.LDMLPluralRule, string>>;
 export type WordList = Record<string, string | Forms>;
-export type Words = { language: string; isRtl: boolean; list: WordList };
+export type Words = { language: string; isRtl: boolean; list: WordList; /** Where the shop is: London and New York write days and words in two ways. */ country?: string };
 type Values = Record<string, string | number>;
 
-// The admin sets nothing, so the parts that it shares with the store stay English there.
+// The admin only sets the country, so the parts that it shares with the store stay English there.
 let readWords: () => Words | undefined = () => undefined;
 /** In a browser there is one language for the whole page. The store's web server draws several at once. */
 export const setWords = (read: typeof readWords) => {
@@ -17,6 +19,15 @@ export const setWords = (read: typeof readWords) => {
 
 export const isRtl = () => readWords()?.isRtl ?? false;
 export const wordsLanguage = () => readWords()?.language ?? "en";
+export const shopCountry = () => readWords()?.country ?? "";
+/**
+ * For our own texts that stand in no list, which is every text of the admin: "colour" in London is "color" in New York.
+ * In front of a template, say`Remove colour ${name}`, it leaves the values alone. They are the words of an owner.
+ */
+export const say = (text: string | TemplateStringsArray, ...values: unknown[]): string => {
+  const here = isAmerican(shopCountry()) ? inAmerican : (part: string) => part;
+  return typeof text === "string" ? here(text) : text.map((part, index) => `${here(part)}${index < values.length ? String(values[index]) : ""}`).join("");
+};
 
 // Between these two marks a price or an English name keeps its own direction inside a sentence from right to left.
 const apart = (value: string) => `\u2068${value}\u2069`;
@@ -88,12 +99,14 @@ export const wordParts = (text: string): Array<{ text: string } | { name: string
     .filter(Boolean)
     .map((part) => (/^\{\w+\}$/.test(part) ? { name: part.slice(1, -1) } : { text: part }));
 
-export const dateLanguage = () => (wordsLanguage() === "en" ? "en-PK" : `${wordsLanguage()}-u-nu-latn-ca-gregory`);
+export const dateLanguage = () => (wordsLanguage() === "en" ? localeOf(shopCountry()) : `${wordsLanguage()}-u-nu-latn-ca-gregory`);
+/** For a day with the whole name of its month: the shops in Pakistan write it as in London. */
+export const dayLanguage = () => (dateLanguage() === "en-PK" ? "en-GB" : dateLanguage());
 /** Dates in the shopper's language, with the digits that prices have too. */
 export const formatDate = (value: string | number | Date, options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(dateLanguage(), options).format(new Date(value));
 
 /** "Red, blue and green", or with "or", in the shopper's language. */
-export const joinWords = (parts: string[], type: "conjunction" | "disjunction" = "conjunction") => new Intl.ListFormat(wordsLanguage() === "en" ? "en-GB" : wordsLanguage(), { style: "long", type }).format(parts);
+export const joinWords = (parts: string[], type: "conjunction" | "disjunction" = "conjunction") => new Intl.ListFormat(wordsLanguage() !== "en" ? wordsLanguage() : isAmerican(shopCountry()) ? "en-US" : "en-GB", { style: "long", type }).format(parts);
 
 /** A plain list: "Cotton, silk". Urdu and Arabic have a comma of their own. */
 export const listWords = (parts: string[]) => parts.join(isRtl() ? "\u060c " : ", ");

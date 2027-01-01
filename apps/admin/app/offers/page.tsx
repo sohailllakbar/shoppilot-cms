@@ -7,6 +7,7 @@ import { ask } from "../components/AskWindow";
 import { AuthGuard } from "../components/AuthGuard";
 import { listFrame, ListPage, ListState, PageHead, primaryButton } from "../components/listParts";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { writeDate } from "../lib/local";
 import { toStoreDay } from "../lib/storeDay";
 import { storefrontUrl } from "../lib/storefront";
 import { useData } from "../lib/useData";
@@ -28,7 +29,7 @@ export default function OffersPage() {
   const [busyId, setBusyId] = useState("");
   const formRef = useRef<HTMLElement>(null);
 
-  const day = (value: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date(`${toStoreDay(value, timeZone)}T12:00:00`));
+  const day = (value: string) => writeDate(new Date(`${toStoreDay(value, timeZone)}T12:00:00`), { weekday: "short", day: "numeric", month: "short", year: "numeric" });
 
   const openForm = (offer: Offer | null) => {
     setEditing(offer);

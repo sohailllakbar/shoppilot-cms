@@ -1,5 +1,6 @@
 "use client";
 
+import { say, priceText, shopCountry } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -9,6 +10,7 @@ import { AuthGuard } from "../components/AuthGuard";
 import { ListPage, Loading, PageHead, Problem } from "../components/listParts";
 import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { here, isEasternHere } from "../lib/local";
 import { Countries } from "./Countries";
 import { countryNames } from "./countryGroups";
 import type { DeliveryQuote, DeliverySettings, ShippingZone, ShippingZoneListResponse } from "./types";
@@ -54,6 +56,9 @@ const formFromZone = (zone: ShippingZone): ZoneForm => ({
   notes: zone.notes
 });
 
+/** An example for more than one country together. */
+const farPlace = () => (isEasternHere() ? "Gulf" : "Europe");
+
 const payloadFromForm = (form: ZoneForm) => ({
   name: form.name.trim(),
   cities: form.isAbroad ? [] : form.cities.split(/[,\n]/).map((city) => city.trim()).filter(Boolean),
@@ -70,7 +75,7 @@ const payloadFromForm = (form: ZoneForm) => ({
 
 const formProblem = (form: ZoneForm) => {
   const payload = payloadFromForm(form);
-  if (payload.name.length < 2) return `Give this area a name, for example ${form.isAbroad ? "Gulf" : "Karachi"}.`;
+  if (payload.name.length < 2) return `Give this area a name, for example ${form.isAbroad ? farPlace() : here().cities[1]}.`;
   if (form.isAbroad && !payload.countries.length) return "Choose at least one country.";
   if (!form.isAbroad && !payload.cities.length) return "Write at least one city.";
   if (!form.fee.trim()) return "Write the delivery fee. Use 0 if delivery is always free there.";
@@ -94,7 +99,7 @@ export default function ShippingPage() {
   const [formError, setFormError] = useState("");
   const formRef = useRef<HTMLElement>(null);
 
-  const money = (value: number) => `${settings?.currencySymbol || "Rs"} ${new Intl.NumberFormat("en-PK").format(value)}`;
+  const money = (value: number) => priceText(settings?.currencySymbol || "Rs", value);
   const update = <Field extends keyof ZoneForm>(field: Field, value: ZoneForm[Field]) => setForm((current) => ({ ...current, [field]: value }));
 
   const loadZones = async () => {
@@ -260,10 +265,10 @@ export default function ShippingPage() {
                     ))}
                   </div>
                 )}
-                <Input label="Name" hint="Only you see this name." value={form.name} onChange={(value) => update("name", value)} placeholder={form.isAbroad ? "Gulf" : "Karachi"} />
+                <Input label="Name" hint="Only you see this name." value={form.name} onChange={(value) => update("name", value)} placeholder={form.isAbroad ? farPlace() : here().cities[1]} />
                 {form.isAbroad ? (
                   <Countries value={form.countries} onChange={(countries) => update("countries", countries)} free={allCountries.filter((country) => !taken.has(country))} onGroup={(name) => setForm((current) => ({ ...current, name: current.name.trim() || name }))} />
-                ) : <Area label="Cities" hint="Put a comma between cities. Add other spellings too, for example Pindi." value={form.cities} onChange={(value) => update("cities", value)} placeholder="Karachi, Hyderabad" />}
+                ) : <Area label="Cities" hint={`Put a comma between cities. Add other spellings too${shopCountry() === "Pakistan" ? ", for example Pindi" : ""}.`} value={form.cities} onChange={(value) => update("cities", value)} placeholder={shopCountry() === "Pakistan" ? "Karachi, Hyderabad" : here().cities.join(", ")} />}
                 <Input label="Delivery fee" value={form.fee} onChange={(value) => update("fee", value)} numeric placeholder="150" />
                 <Input label="Free delivery from" hint={form.isAbroad ? `Leave empty for no free delivery.${storeFreeFrom ? ` Your ${money(storeFreeFrom)} only counts in ${home}.` : ""}` : storeFreeFrom ? `Leave empty to use your normal amount, ${money(storeFreeFrom)}.` : "Leave empty for no free delivery."} value={form.freeFrom} onChange={(value) => update("freeFrom", value)} numeric />
                 {breaksPromise ? (
@@ -279,7 +284,7 @@ export default function ShippingPage() {
                     <Link href="/settings#commerce" className="font-semibold underline underline-offset-4">bank transfer</Link> first.
                   </p>
                 ) : null}
-                {form.isAbroad ? <p className="text-sm leading-6 text-zinc-400">Ask your courier first. Not every courier goes everywhere, most of them do not collect cash in another country, and the customer may have to pay import tax there.</p> : null}
+                {form.isAbroad ? <p className="text-sm leading-6 text-zinc-400">{say("Ask your courier first. Not every courier goes everywhere, most of them do not collect cash in another country, and the customer may have to pay import tax there.")}</p> : null}
                 <Toggle label="Use this area at checkout" checked={form.isActive} onChange={(value) => update("isActive", value)} />
                 <details className="group rounded-2xl border border-zinc-800">
                   <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-zinc-300">Order limits and notes</summary>
@@ -340,7 +345,7 @@ function DeliveryTester({ money, home, countries }: { money: (value: number) => 
       <h2 className="text-lg font-semibold text-strong">Check what a customer pays</h2>
       <form onSubmit={check} className={`mt-4 grid items-end gap-3 ${countries.length && !country ? "sm:grid-cols-2" : "sm:grid-cols-[minmax(0,1fr)_160px_auto]"}`}>
         {countries.length ? <Select label="Country" value={country} onChange={(value) => { setChosen(value); setResult(""); }} options={[["", home], ...countries.map((name): [string, string] => [name, name])]} /> : null}
-        {country ? null : <Input label="City" value={city} onChange={setCity} placeholder="Lahore" />}
+        {country ? null : <Input label="City" value={city} onChange={setCity} placeholder={here().cities[0]} />}
         <Input label="Order amount" value={amount} onChange={setAmount} numeric />
         <button type="submit" disabled={isChecking} className="min-h-12 rounded-xl border border-zinc-600 bg-zinc-900 px-6 text-sm font-semibold text-strong transition hover:border-strong disabled:opacity-50">{isChecking ? "Checking..." : "Check"}</button>
       </form>

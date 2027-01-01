@@ -10,7 +10,7 @@ import {
   imageForDevice,
   isVideoUrl,
   resolveDeviceValues,
-  type HeroImage
+  type HeroImage, say
 } from "@shoppilot/shared";
 import { Image as ImageIcon } from "lucide-react";
 import { FocalControls } from "../../../../../hero-kit/FocalPicker";
@@ -92,7 +92,7 @@ export function BackgroundPanel({ onBusyChange }: { onBusyChange: (busy: boolean
         />
       </Field>
 
-      <Field label="Photo look" path="background.filter" help="A colour treatment for the whole photo. Handy when your photos come from different shoots.">
+      <Field label="Photo look" path="background.filter" help={say("A colour treatment for the whole photo. Handy when your photos come from different shoots.")}>
         <SelectInput
           value={config.background.filter}
           options={heroPhotoFilters.map((value) => ({ value, label: heroPhotoFilterLabels[value] }))}
@@ -119,8 +119,8 @@ export function BackgroundPanel({ onBusyChange }: { onBusyChange: (busy: boolean
         />
       ) : null}
 
-      <Field label="Background colour" path="background.fallbackColor" help="Shown behind the photo while it loads, or if it can't load.">
-        <ColorInput label="Background colour" value={config.background.fallbackColor} onChange={(value) => set("background.fallbackColor", value)} />
+      <Field label={say("Background colour")} path="background.fallbackColor" help="Shown behind the photo while it loads, or if it can't load.">
+        <ColorInput label={say("Background colour")} value={config.background.fallbackColor} onChange={(value) => set("background.fallbackColor", value)} />
       </Field>
     </Group>
   );

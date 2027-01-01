@@ -13,6 +13,7 @@ import { Input, RowButton } from "../components/simpleForm";
 import { ApiClientError, apiFetch, getApiErrorMessage } from "../lib/api";
 import { getStoredUser, getToken } from "../lib/auth";
 import { levelName, type Level } from "../lib/levels";
+import { writeDate } from "../lib/local";
 import { useStoreSettings } from "../lib/useMoney";
 
 type Member = { id: string; name: string; email: string; staffTier: Level | null; isActive: boolean; hasSecondStep: boolean; lastLoginAt: string | null };
@@ -43,7 +44,7 @@ export default function TeamPage() {
   const places = team.data?.places;
   const isFull = Boolean(places && places.limit !== null && places.used >= places.limit);
   const myId = getStoredUser()?.id;
-  const day = (value: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone }).format(new Date(value));
+  const day = (value: string) => writeDate(value, { day: "numeric", month: "short", year: "numeric", timeZone });
 
   const clear = () => {
     setError("");

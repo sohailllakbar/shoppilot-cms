@@ -1,6 +1,6 @@
 "use client";
 
-import { countries, readLanguage, readTrackingId, shopLanguages, storeType, storeTypes, whatsappLink, type TrackingIds } from "@shoppilot/shared";
+import { countries, readLanguage, readTrackingId, shopLanguages, storeType, storeTypes, whatsappLink, type TrackingIds, say, priceText, habitsOf } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { AdminLayout } from "../components/AdminLayout";
@@ -96,7 +96,7 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
   };
 
   const reset = async () => {
-    if (!(await ask({ title: "Reset all settings?", text: "Your store name, contact details, delivery fees, payment ways, look and colours go back to how a new store starts. You cannot undo this. Products and orders stay.", yes: "Reset all", danger: true }))) return;
+    if (!(await ask({ title: "Reset all settings?", text: say("Your store name, contact details, delivery fees, payment ways, look and colours go back to how a new store starts. You cannot undo this. Products and orders stay."), yes: "Reset all", danger: true }))) return;
     setIsBusy(true);
     try {
       const { data } = await apiFetch<SettingsResponse>("/api/settings/reset", { method: "POST" });
@@ -110,6 +110,7 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
   };
 
   const symbol = form.currencySymbol.trim();
+  const local = habitsOf(form.country);
   const canPayByBank = form.bankTransferEnabled && Boolean(form.payTo.length || form.payNote.trim());
 
   return (
@@ -121,7 +122,7 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
       <Part id="identity">
         <FormSection title="Your shop">
           <Input label="Name" value={form.storeName} onChange={(storeName) => change({ storeName })} />
-          <Select label="What do you sell?" hint={`${storeType(form.storeType).examples}. Your product pages ask the right questions for it. You can change this at any time, and nothing you wrote is lost.`} value={form.storeType} onChange={(type) => change({ storeType: type })} options={storeTypes.map(({ id, name }): [string, string] => [id, name])} />
+          <Select label="What do you sell?" hint={`${storeType(form.storeType).examples}. Your product pages ask the right questions for it. You can change this at any time, and nothing you wrote is lost.`} value={form.storeType} onChange={(type) => change({ storeType: type })} options={storeTypes.map(({ id }): [string, string] => [id, storeType(id).name])} />
           <Input label="A few words about it (optional)" hint="They stand below your name at the end of every page." placeholder="Clothes that you keep" value={form.storeTagline} onChange={(storeTagline) => change({ storeTagline })} />
           <Area label="Two or three sentences (optional)" hint="Shoppers read them on your contact page and at the end of every page." value={form.storeDescription} onChange={(storeDescription) => change({ storeDescription })} />
         </FormSection>
@@ -131,11 +132,12 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
         <FormSection title="How people reach you" text="Shoppers see these on your contact page and at the end of every page.">
           <div className="grid gap-5 sm:grid-cols-2">
             <Input label="Phone" value={form.storePhone} onChange={(storePhone) => change({ storePhone })} />
-            <Input label="WhatsApp" hint="Shoppers can ask about a product with one tap." placeholder="0300 1234567" problem={form.whatsapp.trim() && !whatsappLink(form.whatsapp, { currency: form.currency }) ? "This number does not work with WhatsApp. Write it like +92 300 1234567." : undefined} value={form.whatsapp} onChange={(whatsapp) => change({ whatsapp })} />
+            <Input label="WhatsApp" hint="Shoppers can ask about a product with one tap." placeholder={local.phone} problem={form.whatsapp.trim() && !whatsappLink(form.whatsapp, { currency: form.currency }) ? "This number does not work with WhatsApp. Write it with a + and the code of your country in front." : undefined} value={form.whatsapp} onChange={(whatsapp) => change({ whatsapp })} />
             <Input type="email" label="Email for shoppers" value={form.supportEmail} onChange={(supportEmail) => change({ supportEmail })} />
             <Input type="email" label="Email for new orders" hint={form.supportEmail.trim() ? "Only for you: we write here when an order comes in." : "We write here when an order comes in. Shoppers see it too, while the other one is empty."} value={form.storeEmail} onChange={(storeEmail) => change({ storeEmail })} />
           </div>
           <Input label="Address" value={form.storeAddress} onChange={(storeAddress) => change({ storeAddress })} />
+          {local.taxNumber || form.taxNumber ? <Input label={`${local.taxNumber || "Tax number"} (optional)`} hint="It stands on your invoices. Leave it empty if you have none." value={form.taxNumber} onChange={(taxNumber) => change({ taxNumber: taxNumber.slice(0, 40) })} /> : null}
           <div className="grid gap-5 sm:grid-cols-2">
             {([["instagram", "Instagram"], ["facebook", "Facebook"], ["tiktok", "TikTok"], ["youtube", "YouTube"], ["twitter", "X"], ["linkedin", "LinkedIn"]] as const).map(([name, label]) => <Input key={name} label={`${label} (optional)`} placeholder="https://" value={form[name]} onChange={(value) => change({ [name]: value })} />)}
           </div>
@@ -147,15 +149,15 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
           <PhotosField single look="logo" label="Logo" hint="A PNG with a see-through background looks best." value={form.logo ? [form.logo] : []} onChange={([logo = ""]) => change({ logo })} />
           <PhotosField single look="logo" label="Picture in the browser tab" hint="Small and square. Without one, your logo is used." value={form.favicon ? [form.favicon] : []} onChange={([favicon = ""]) => change({ favicon })} />
           <PhotosField single look="wide" label="Photo for shared links" hint="People see it when somebody sends them your store on WhatsApp or Facebook. A wide photo works best." value={form.ogImage ? [form.ogImage] : []} onChange={([ogImage = ""]) => change({ ogImage })} />
-          <p className="text-sm leading-6 text-zinc-400">Colours and letters are under <Link href="/website-builder/look" className={textLink}>Look and colours</Link>.</p>
+          <p className="text-sm leading-6 text-zinc-400">{say("Colours and letters are under")} <Link href="/website-builder/look" className={textLink}>{say("Look and colours")}</Link>.</p>
         </FormSection>
       </Part>
 
       <Part id="commerce">
         <FormSection title="How people pay">
           <Toggle label="Cash on delivery" checked={form.cashOnDeliveryEnabled} onChange={(cashOnDeliveryEnabled) => change({ cashOnDeliveryEnabled })} />
-          <Toggle label="Bank transfer or mobile wallet" checked={form.bankTransferEnabled} onChange={(bankTransferEnabled) => change({ bankTransferEnabled })} />
-          {form.bankTransferEnabled ? <PayToFields accounts={form.payTo} note={form.payNote} onChange={change} /> : null}
+          <Toggle label={local.wallets.includes("PayPal") ? `Bank transfer, ${local.wallets[0]} or something like it` : local.wallets.length ? "Bank transfer or mobile wallet" : "Bank transfer"} checked={form.bankTransferEnabled} onChange={(bankTransferEnabled) => change({ bankTransferEnabled })} />
+          {form.bankTransferEnabled ? <PayToFields country={form.country} accounts={form.payTo} note={form.payNote} onChange={change} /> : null}
           {form.bankTransferEnabled && !canPayByBank ? <Note>Add at least one account. Until then, nobody can pay this way.</Note> : null}
           {!form.cashOnDeliveryEnabled && !canPayByBank ? <Note>Shoppers have no way to pay now, so nobody can order.</Note> : null}
           <p className="text-sm leading-6 text-zinc-400">Paying by card is not there yet. It needs an account with a payment company, connected by a developer.</p>
@@ -180,7 +182,7 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
           <Toggle label="Shoppers can send an order as a gift" checked={form.giftsEnabled} onChange={(giftsEnabled) => change({ giftsEnabled })} />
           {form.giftsEnabled ? (
             <>
-              <p className="text-sm leading-6 text-zinc-400">At the checkout they write the words for a card. You see them on the order and on the packing slip, where you can cut the card out. We tell shoppers that no prices are in the parcel, so please leave the invoice out.</p>
+              <p className="text-sm leading-6 text-zinc-400">{say("At the checkout they write the words for a card. You see them on the order and on the packing slip, where you can cut the card out. We tell shoppers that no prices are in the parcel, so please leave the invoice out.")}</p>
               <Toggle label="We can wrap it" checked={form.giftWrapEnabled} onChange={(giftWrapEnabled) => change({ giftWrapEnabled })} />
               {form.giftWrapEnabled ? (
                 <div className="grid gap-5 sm:grid-cols-2">
@@ -190,7 +192,7 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
               ) : null}
             </>
           ) : (
-            <p className="text-sm leading-6 text-zinc-400">Good for jewellery, perfume and everything people give away. They can write a card, and choose wrapping if you offer it.</p>
+            <p className="text-sm leading-6 text-zinc-400">{say("Good for jewellery, perfume and everything people give away. They can write a card, and choose wrapping if you offer it.")}</p>
           )}
         </FormSection>
       </Part>
@@ -207,14 +209,14 @@ function SettingsParts({ settings, onReset }: { settings: StoreSettings; onReset
             }}
             options={[["", form.country ? `${form.country} (your own words)` : "Another country"], ...countries.map(({ name }): [string, string] => [name, name])]}
           />
-          <p className="text-sm leading-6 text-zinc-400">Prices look like this: <strong className="font-semibold text-strong">{symbol} 1,500</strong></p>
+          <p className="text-sm leading-6 text-zinc-400">Prices look like this: <strong className="font-semibold text-strong">{priceText(symbol, 1500)}</strong></p>
         </FormSection>
       </Part>
       <MoreSettings title="Another country or currency" hint="Only if yours is not in the list">
         <Input label="Country" value={form.country} onChange={(country) => change({ country })} />
-        <Input label="Currency" hint="Its three letters, such as PKR." value={form.currency} onChange={(currency) => change({ currency: currency.toUpperCase() })} />
+        <Input label="Currency" hint="Its three letters, such as USD." value={form.currency} onChange={(currency) => change({ currency: currency.toUpperCase() })} />
         <Input label="Sign in front of prices" value={form.currencySymbol} onChange={(currencySymbol) => change({ currencySymbol })} />
-        <Input label="Time zone" hint="Such as Asia/Karachi. Sales begin and end by this clock." value={form.timezone} onChange={(timezone) => change({ timezone })} />
+        <Input label="Time zone" hint={`Such as ${countries.find(({ name }) => name === form.country)?.timezone ?? "Europe/London"}. Sales begin and end by this clock.`} value={form.timezone} onChange={(timezone) => change({ timezone })} />
       </MoreSettings>
 
       <Part id="languages">

@@ -6,6 +6,7 @@ import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
 import { giftCardEmail, isEmailedReturnDecision, isEmailedStatus, newOrderAlertEmail, orderConfirmationEmail, orderStatusEmail, paymentAnswerEmail, returnDecisionEmail, type OrderEmailDetails } from "../utils/email-templates.js";
 import { speaker, type Speaker } from "../utils/email-words.js";
+import { isAmerican, localeOf } from "../utils/habits.js";
 import { sendEmail } from "../utils/mailer.js";
 import { roundMoney } from "../utils/money.js";
 import { languageFor } from "../utils/shop-language.js";
@@ -27,7 +28,7 @@ export const realAddress = (email?: string | null) => (email && !/@example\.com$
 
 const loadStore = async (storeId: Types.ObjectId | string, wanted?: string | null) => {
   const [settings, store] = await Promise.all([
-    SettingsModel.findOne({}).select("storeName currencySymbol supportEmail storeEmail bankTransferDetails language secondLanguage timezone").lean(),
+    SettingsModel.findOne({}).select("storeName currencySymbol supportEmail storeEmail bankTransferDetails language secondLanguage timezone country").lean(),
     StoreModel.findById(storeId).select("name slug ownAddress")
   ]);
   if (!store) return null;
@@ -41,7 +42,8 @@ const loadStore = async (storeId: Types.ObjectId | string, wanted?: string | nul
     supportEmail: realAddress(settings?.supportEmail),
     storeEmail: realAddress(settings?.storeEmail),
     bankDetails: settings?.bankTransferDetails?.trim() ?? "",
-    timeZone: safeTimeZone(settings?.timezone)
+    timeZone: safeTimeZone(settings?.timezone),
+    country: settings?.country ?? ""
   };
 };
 
@@ -52,18 +54,18 @@ const trackingLink = (shopUrl: string, orderNumber: string) => ({ label: "Track 
 type NamedItem = { name: string; selectedOptions?: Array<{ optionLabel: string; valueLabel: string }> | null };
 
 /** Knows the names of what was bought in the language of the shopper. */
-const speakerFor = async (language: Speaker["language"], items: NamedItem[], labels: string[] = []) =>
-  speaker(language, await ownWordsIn([...items.flatMap(({ name, selectedOptions }) => [name, name.replace(/ \(free gift\)$/, ""), ...(selectedOptions ?? []).flatMap(({ optionLabel, valueLabel }) => [optionLabel, valueLabel])]), ...labels], language));
+const speakerFor = async ({ language, country }: { language: Speaker["language"]; country: string }, items: NamedItem[], labels: string[] = []) =>
+  speaker(language, await ownWordsIn([...items.flatMap(({ name, selectedOptions }) => [name, name.replace(/ \(free gift\)$/, ""), ...(selectedOptions ?? []).flatMap(({ optionLabel, valueLabel }) => [optionLabel, valueLabel])]), ...labels], language), isAmerican(country));
 
 const loadSender = async (order: ConfirmableOrder) => {
   const shop = await loadStore(order.storeId, order.shopperLanguage);
   if (!shop) return null;
-  const { shopUrl, language, ...sender } = shop;
+  const { shopUrl, language: _, ...sender } = shop;
   const orderNumber = shortNumber(order._id);
 
   return {
     ...sender,
-    speak: await speakerFor(language, order.items, [...(order.discountLines ?? []), ...(order.taxLines ?? [])].map(({ label }) => label)),
+    speak: await speakerFor(shop, order.items, [...(order.discountLines ?? []), ...(order.taxLines ?? [])].map(({ label }) => label)),
     // A guest has no account page to look at.
     ordersLink: order.isGuest ? trackingLink(shopUrl, orderNumber) : { label: "View your orders" as const, url: `${shopUrl}/account` },
     order: { ...order, orderNumber }
@@ -117,20 +119,20 @@ export const sendReturnDecision = async (request: DecidedReturn, credits: Array<
   if (!shop) return false;
   // The tracking page shows the request and works with or without an account.
   const orderLink = request.orderId ? trackingLink(shop.shopUrl, shortNumber(request.orderId)) : null;
-  return deliver(request.customerEmail, shop.supportEmail, returnDecisionEmail({ ...shop, speak: await speakerFor(shop.language, request.items), orderLink, request, decision: request.requestStatus, credits }));
+  return deliver(request.customerEmail, shop.supportEmail, returnDecisionEmail({ ...shop, speak: await speakerFor(shop, request.items), orderLink, request, decision: request.requestStatus, credits }));
 };
 
 type EmailedCard = { storeId: Types.ObjectId | string; code: string; left: number; kind: string; message?: string | null; email: string; validUntil?: Date | null };
 
-const dayIn = { en: "en-GB", ur: "ur-PK-u-nu-latn", ar: "ar-u-nu-latn" } as const;
+const dayIn = { ur: "ur-PK-u-nu-latn", ar: "ar-u-nu-latn" } as const;
 
 /** Sends the code to the person it is for. The link opens the card in the store; the part after # never reaches a server. */
 export const sendGiftCard = async (card: EmailedCard) => {
   const shop = await loadStore(card.storeId);
   if (!shop) return false;
-  const until = card.validUntil ? new Intl.DateTimeFormat(dayIn[shop.language], { day: "numeric", month: "long", year: "numeric", timeZone: shop.timeZone }).format(card.validUntil) : "";
+  const until = card.validUntil ? new Intl.DateTimeFormat(shop.language === "en" ? localeOf(shop.country) : dayIn[shop.language], { day: "numeric", month: "long", year: "numeric", timeZone: shop.timeZone }).format(card.validUntil) : "";
   const about = { code: card.code, left: card.left, message: card.message?.trim() ?? "", isCredit: card.kind === "return" };
-  return deliver(card.email, shop.supportEmail, giftCardEmail({ ...shop, speak: speaker(shop.language), card: about, until, url: `${shop.shopUrl}/gift-card#${card.code}` }));
+  return deliver(card.email, shop.supportEmail, giftCardEmail({ ...shop, speak: speaker(shop.language, undefined, isAmerican(shop.country)), card: about, until, url: `${shop.shopUrl}/gift-card#${card.code}` }));
 };
 
 /**
@@ -144,7 +146,7 @@ export const sendNewOrderAlert = async (order: ConfirmableOrder & { customerName
   const recipients = details.storeEmail
     ? [details.storeEmail]
     : (await UserModel.find({ storeId: order.storeId, role: { $in: ["super_admin", "store_admin"] }, staffTier: "owner", isActive: true }).select("email").lean()).map((owner) => owner.email);
-  const content = newOrderAlertEmail({ ...details, order: { ...order, ...details.order }, orderUrl: `${env.adminUrl.replace(/\/+$/, "")}/orders/${order._id}` });
+  const content = newOrderAlertEmail({ ...details, isAmericanShop: isAmerican(details.country), order: { ...order, ...details.order }, orderUrl: `${env.adminUrl.replace(/\/+$/, "")}/orders/${order._id}` });
 
   // Replying goes straight to the shopper. One email each, so owners do not see each other's address.
   const results = await Promise.all(recipients.map((to) => sendEmail({ to, replyTo: order.customerEmail, ...content })));

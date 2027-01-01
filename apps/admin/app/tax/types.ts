@@ -20,8 +20,12 @@ export type TaxRule = {
   notes: string;
 };
 
+/** The states of the shop's country, where it has them: in America each has a tax of its own. */
+export type TaxRegion = { label: string; choices: Array<[kept: string, shown: string]> };
+
 export type TaxListResponse = {
   rules: TaxRule[];
+  region?: TaxRegion | null;
   pagination: { total: number };
 };
 
@@ -31,5 +35,6 @@ export type TaxQuote = {
   subtotal: number;
   deliveryFee: number;
   lines: Array<{ label: string; amount: number; included: boolean }>;
+  waiting?: string[];
   total: number;
 };

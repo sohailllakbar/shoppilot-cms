@@ -12,6 +12,7 @@ import { SmallPhoto } from "../components/SmallPhoto";
 import { DateInput, Input, RowButton, Select } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { getToken } from "../lib/auth";
+import { writeDate, here } from "../lib/local";
 import { toStoreDay } from "../lib/storeDay";
 import { useMoney, useStoreSettings } from "../lib/useMoney";
 import type { Sale, SalePreview, SaleScope } from "./types";
@@ -57,7 +58,7 @@ export default function SalesPage() {
   const startsLater = form.startDate > today;
   const isOnlyChange = editing !== null && editing.status !== "ended";
 
-  const day = (value: string) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" }).format(new Date(`${toStoreDay(value, timeZone)}T12:00:00`));
+  const day = (value: string) => writeDate(new Date(`${toStoreDay(value, timeZone)}T12:00:00`), { weekday: "short", day: "numeric", month: "short", year: "numeric" });
   const update = (patch: Partial<SaleForm>) => setForm((current) => ({ ...current, ...patch }));
 
   const showForm = () => formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -132,7 +133,7 @@ export default function SalesPage() {
 
           <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_420px]">
             <section aria-label="Your sales">
-              <ListState error={sales.error} problem="Your sales could not load. Please try again." onRetry={() => void sales.mutate()} isLoading={!sales.data} isEmpty={!sales.data?.length} empty="No sales yet. Start your first one, for example 20% off for Eid.">
+              <ListState error={sales.error} problem="Your sales could not load. Please try again." onRetry={() => void sales.mutate()} isLoading={!sales.data} isEmpty={!sales.data?.length} empty={`No sales yet. Start your first one, for example 20% off for ${here().feast}.`}>
                 <ul className={listFrame}>
                   {sales.data?.map((sale) => <SaleRow key={sale._id} sale={sale} day={day} isBusy={busyId === sale._id} onEdit={() => startEdit(sale)} onSwitch={() => void setActive(sale, !sale.isActive)} onDelete={() => void remove(sale)} />)}
                 </ul>

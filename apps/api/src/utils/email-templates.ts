@@ -1,6 +1,7 @@
 import { env } from "../config/env.js";
 import { discountLinesOf, type DiscountLine } from "./discountLines.js";
 import { speaker, type EmailSentence, type Speaker } from "./email-words.js";
+import { inAmerican, priceText } from "./habits.js";
 import { roundMoney } from "./money.js";
 import { cardsInUse, type CreditLine } from "./order-credits.js";
 
@@ -134,7 +135,7 @@ const giftPlainText = (gift: OrderEmailDetails["gift"], intro: GiftIntro, speak:
 const giftForShopper = (speak: Speaker): GiftIntro => ({ wrapped: speak.say("It is a gift, and we wrap it."), plain: speak.say("It is a gift.") });
 const giftForPacker = { wrapped: "This is a gift. Please wrap it, and leave the prices out of the parcel.", plain: "This is a gift. Please leave the prices out of the parcel." };
 
-const moneyIn = (currency: string) => (value: number) => `${currency} ${new Intl.NumberFormat("en-PK", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value)}`;
+const moneyIn = (currency: string) => (value: number) => priceText(currency, value);
 
 const discountName = (label: string, speak: Speaker) => {
   const code = /^Discount \((.+)\)$/.exec(label)?.[1];
@@ -333,15 +334,20 @@ export const newOrderAlertEmail = ({
   storeName,
   currency,
   orderUrl,
-  order
+  order,
+  isAmericanShop = false
 }: {
   storeName: string;
   currency: string;
   orderUrl: string;
   order: OrderEmailDetails & { customerName: string; customerPhone: string; customerEmail: string };
+  /** The shop reads American English. */
+  isAmericanShop?: boolean;
 }) => {
   const money = moneyIn(currency);
-  const speak = speaker();
+  const speak = speaker("en", undefined, isAmericanShop);
+  const say = (text: string) => (isAmericanShop ? inAmerican(text) : text);
+  const packer = { wrapped: say(giftForPacker.wrapped), plain: say(giftForPacker.plain) };
   // The SKU is what the person packing the order looks for on the shelf.
   const lines = order.items.map((item) => {
     const line = orderLine(item, speak);
@@ -358,8 +364,8 @@ export const newOrderAlertEmail = ({
       <p><strong>Payment:</strong> ${escapeHtml(payment)}</p>
       <p><strong>Customer:</strong><br>${escapeHtml(order.customerName)}<br><a href="tel:${escapeHtml(order.customerPhone.replace(/[^\d+]/g, ""))}">${escapeHtml(order.customerPhone)}</a><br>${escapeHtml(order.customerEmail)}</p>
       <p><strong>Deliver to:</strong><br>${typed(order.shippingAddress, speak)}</p>
-      ${giftHtml(order.gift, giftForPacker, speak)}
-      ${order.deliveryNote ? `<p><strong>Note for the courier:</strong><br>${typed(order.deliveryNote, speak)}</p>` : ""}
+      ${giftHtml(order.gift, packer, speak)}
+      ${order.deliveryNote ? `<p><strong>${say("Note for the courier:")}</strong><br>${typed(order.deliveryNote, speak)}</p>` : ""}
       <p>Reply to this email to write to the customer.</p>
     `, "ShopPilot CMS"),
     text: [
@@ -369,8 +375,8 @@ export const newOrderAlertEmail = ({
       `Payment: ${payment}`,
       `Customer:\n${order.customerName}\n${order.customerPhone}\n${order.customerEmail}`,
       `Deliver to:\n${order.shippingAddress}`,
-      giftPlainText(order.gift, giftForPacker, speak),
-      order.deliveryNote ? `Note for the courier:\n${order.deliveryNote}` : "",
+      giftPlainText(order.gift, packer, speak),
+      order.deliveryNote ? `${say("Note for the courier:")}\n${order.deliveryNote}` : "",
       "Reply to this email to write to the customer."
     ].filter(Boolean).join("\n\n")
   };

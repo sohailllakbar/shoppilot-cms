@@ -1,12 +1,13 @@
 "use client";
 
-import { emptyLink, hrefForLink, linkFromPath, type HeroLink } from "@shoppilot/shared";
+import { emptyLink, hrefForLink, linkFromPath, type HeroLink, say } from "@shoppilot/shared";
 import { PromoBanner } from "@shoppilot/shared/react";
 import { useState } from "react";
 import { FieldGrid, MoreSettings } from "../../../../../components/formParts";
 import { PhotosField } from "../../../../../components/PhotosField";
 import { Input, Select, Toggle } from "../../../../../components/simpleForm";
 import { Panel } from "../../../../../dashboard/Panel";
+import { here, isEasternHere } from "../../../../../lib/local";
 import { LinkPicker } from "../../../../hero-kit/LinkPicker";
 import { ButtonFields } from "../ButtonFields";
 import { buttonProblem, choiceOf, optionsOf, wordsOf } from "../settingsOf";
@@ -51,7 +52,7 @@ export default function PromotionalBannerPage() {
   return (
     <ShopBlockPage<BannerForm>
       type="banner"
-      standardTitle="Eid collection is here"
+      standardTitle={`${here().feast} collection is here`}
       place={40}
       words={({ kind }) => (kind === "picture" ? "none" : "all")}
       isUploading={isPhotoUploading || isPhonePhotoUploading}
@@ -164,7 +165,7 @@ export default function PromotionalBannerPage() {
                     <PhotosField single label={isPicture ? "Picture for phones" : "Photo for phones"} hint={isPicture ? "The words of a wide picture get very small on a phone. A square or tall one is much easier to read." : "You can leave this out. Without it, phones show a part of the wide photo."} value={form.phoneImage ? [form.phoneImage] : []} onChange={([phoneImage = ""]) => change({ phoneImage })} onUploadingChange={setIsPhonePhotoUploading} />
                   </>
                 )}
-                {isPicture ? <Input label="What the picture says" hint="Google reads this, and so do people who cannot see the picture." placeholder="Eid sale, 20% off all kurtas" value={form.imageAlt} onChange={(imageAlt) => change({ imageAlt: imageAlt.slice(0, 180) })} /> : null}
+                {isPicture ? <Input label="What the picture says" hint="Google reads this, and so do people who cannot see the picture." placeholder={`${here().feast} sale, 20% off all ${isEasternHere() ? "kurtas" : "dresses"}`} value={form.imageAlt} onChange={(imageAlt) => change({ imageAlt: imageAlt.slice(0, 180) })} /> : null}
               </div>
             </Panel>
             {isPicture ? (
@@ -185,7 +186,7 @@ export default function PromotionalBannerPage() {
                   {form.kind === "minimal" ? null : <Select label="Words" value={form.textPosition} onChange={(textPosition) => change({ textPosition: textPosition as BannerForm["textPosition"] })} options={optionsOf(places)} />}
                   {isOnPhoto ? (
                     <>
-                      <Select label="Colour of the words" value={form.textColor} onChange={(textColor) => change({ textColor: textColor as BannerForm["textColor"] })} options={optionsOf(letters)} />
+                      <Select label={say("Colour of the words")} value={form.textColor} onChange={(textColor) => change({ textColor: textColor as BannerForm["textColor"] })} options={optionsOf(letters)} />
                       <Select label={form.textColor === "light" ? "Dark shade on the photo" : "White shade on the photo"} hint="It makes the words easy to read." value={form.overlay} onChange={(overlay) => change({ overlay: overlay as BannerForm["overlay"] })} options={optionsOf(shades)} />
                     </>
                   ) : null}

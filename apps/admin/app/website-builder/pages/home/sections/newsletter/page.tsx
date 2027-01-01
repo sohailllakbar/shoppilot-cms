@@ -61,7 +61,7 @@ export default function NewsletterSectionPage() {
           </Panel>
           <Panel title="Look">
             <FieldGrid>
-              <Select label="Background" value={form.tone} onChange={(tone) => change({ tone: tone as NewsletterForm["tone"] })} options={toneOptions} />
+              <Select label="Background" value={form.tone} onChange={(tone) => change({ tone: tone as NewsletterForm["tone"] })} options={optionsOf(toneOptions)} />
               <Select label="On a computer" value={form.layout} onChange={(layout) => change({ layout: layout as NewsletterForm["layout"] })} options={optionsOf(layouts)} />
             </FieldGrid>
           </Panel>

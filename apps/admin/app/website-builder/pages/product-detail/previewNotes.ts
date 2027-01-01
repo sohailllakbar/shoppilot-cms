@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import type { ProductPageForm } from "./productPageForm";
 
 type NoteInput = {
@@ -37,7 +38,7 @@ export const previewNotes = ({ form, product, view, hasOptions, hasSizes, hasSiz
   if (missing.length) notes.push(`This product has no ${listed(missing)}, so nothing is shown there.`);
 
   if (hasOptions && form.productPageShowVariantSummary && !view.chosen.length) {
-    notes.push(`Tap a size or colour to see "${form.productPageVariantSummaryLabel.trim() || "Selected options"}".`);
+    notes.push(say`Tap a size or colour to see "${form.productPageVariantSummaryLabel.trim() || "Selected options"}".`);
   }
 
   if (view.canBuy) {
@@ -52,7 +53,7 @@ export const previewNotes = ({ form, product, view, hasOptions, hasSizes, hasSiz
   if (form.productPageShowLowStockMessage && from > 0 && view.canBuy && !view.lowStockLabel) {
     notes.push(
       view.needsChoice
-        ? `"Only ${from} left" appears after a shopper picks a size or colour with ${from} or fewer left.`
+        ? say`"Only ${from} left" appears after a shopper picks a size or colour with ${from} or fewer left.`
         : `"Only ${from} left" appears when ${from} or fewer are left. This one has ${view.stock}.`
     );
   }

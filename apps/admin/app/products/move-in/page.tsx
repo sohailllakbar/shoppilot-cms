@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
@@ -177,7 +178,7 @@ function MoveIn() {
             <FormSection title="2. Is this right?">
               <p className="text-lg font-semibold leading-7 text-strong">
                 {many(total, "product")}
-                {facts.sizes ? `, ${many(facts.sizes, "size and colour", "sizes and colours")}` : ""}
+                {facts.sizes ? `, ${many(facts.sizes, say("size and colour"), say("sizes and colours"))}` : ""}
                 {facts.photos ? `, ${many(facts.photos, "photo")}` : ""}
               </p>
               {example ? <p className="text-sm leading-6 text-zinc-300">“{facts.example!.name}” costs <span className="font-semibold text-strong">{formatMoney(example.salePrice ?? example.price)}</span>. The file does not say which money it means, and your shop uses {symbol}. Please look if this is right.</p> : null}

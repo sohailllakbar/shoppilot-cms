@@ -1,6 +1,6 @@
 "use client";
 
-import { paymentOptions } from "@shoppilot/shared";
+import { paymentOptions, say } from "@shoppilot/shared";
 import { MessageCircle, MessagesSquare, Phone, Store, type LucideIcon } from "lucide-react";
 import { useDeferredValue, useEffect, useState, type FormEvent } from "react";
 import useSWR from "swr";
@@ -160,7 +160,7 @@ function NewOrder() {
                       <Input label="Why" placeholder="Special price" value={draft.lessReason} onChange={(lessReason) => change({ lessReason })} hint="The customer reads this." />
                     </div>
                   ) : null}
-                  {isCounter ? null : <Area label="Note for the courier" rows={2} value={draft.note} onChange={(note) => change({ note: note.slice(0, 300) })} />}
+                  {isCounter ? null : <Area label={say("Note for the courier")} rows={2} value={draft.note} onChange={(note) => change({ note: note.slice(0, 300) })} />}
                   <div data-field="email"><Input label="Email" type="email" value={draft.email} onChange={(email) => change({ email })} autoComplete="off" problem={problemOf("email")} hint="Then they get the usual emails too." /></div>
                 </div>
               </details>
@@ -191,7 +191,8 @@ function Sum({ sum, isCounter, isOld, formatMoney }: { sum: Quote; isCounter: bo
     ["Products", formatMoney(sum.subtotal)],
     ...sum.discountLines.map(({ label, amount }): [string, string] => [label, `− ${formatMoney(amount)}`]),
     ...(isCounter ? [] : [["Delivery", sum.cityNeeded ? "Write the city" : sum.deliveryFee ? formatMoney(sum.deliveryFee) : "Free"] as [string, string]]),
-    ...sum.taxLines.map(({ label, amount, included }): [string, string] => [included ? `${label}, already inside` : label, formatMoney(amount)])
+    ...sum.taxLines.map(({ label, amount, included }): [string, string] => [included ? `${label}, already inside` : label, formatMoney(amount)]),
+    ...(sum.taxWaiting ?? []).map((label): [string, string] => [label, "Choose the state"])
   ];
   return (
     <section aria-label="The sum" aria-busy={isOld} className={`rounded-3xl border border-zinc-800 bg-zinc-950 p-4 transition-opacity sm:p-6 ${isOld ? "opacity-60" : ""}`}>

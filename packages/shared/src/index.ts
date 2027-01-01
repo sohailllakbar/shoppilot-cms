@@ -6,6 +6,7 @@
 export { heroBandMaxAspect } from "./hero";
 
 export * from "./words";
+export * from "./habits";
 export * from "./answerWords";
 export * from "./languages";
 export * from "./direction";

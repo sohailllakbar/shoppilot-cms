@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import { keepDigits, spacedPhone, toCsv } from "../lib/csv";
 import { toStoreDay } from "../lib/storeDay";
 import type { Customer } from "../customers/types";
@@ -32,7 +33,7 @@ const momentOf = (value: string, timeZone?: string) => `${toStoreDay(value, time
 
 export const ordersToCsv = (orders: FileOrder[], symbol: string, timeZone?: string) =>
   toCsv([
-    ["Order", "Date", "Where it is", "Money", "How they pay", "Name", "Phone", "Email", "City", "Address", "Pieces", "What", `Products (${symbol})`, `Discount (${symbol})`, "Coupon", `Delivery (${symbol})`, `Tax and charges (${symbol})`, `Total (${symbol})`, `Received (${symbol})`, `Of this by gift card (${symbol})`, `Given back (${symbol})`, "Courier", "Parcel number", "Came from", "Note for the courier"],
+    ["Order", "Date", "Where it is", "Money", "How they pay", "Name", "Phone", "Email", "City", "Address", "Pieces", "What", `Products (${symbol})`, `Discount (${symbol})`, "Coupon", `Delivery (${symbol})`, `Tax and charges (${symbol})`, `Total (${symbol})`, `Received (${symbol})`, `Of this by gift card (${symbol})`, `Given back (${symbol})`, say("Courier"), say("Parcel number"), "Came from", say("Note for the courier")],
     ...orders.map((order) => [
       orderNumber(order), momentOf(order.createdAt, timeZone), stateName(order), paymentText(order).text, methodName[order.paymentMethod], order.customerName, spacedPhone(order.customerPhone), order.customerEmail, order.city ?? "", order.shippingAddress,
       order.items.reduce((sum, { quantity }) => sum + quantity, 0), order.items.map((item) => `${item.quantity} x ${nameOf(item)}`).join("; "),
@@ -55,6 +56,6 @@ export const newsletterToCsv = (people: Array<{ email: string; name: string; pho
 
 export const customersToCsv = (customers: FileCustomer[], symbol: string, timeZone?: string) =>
   toCsv([
-    ["Name", "Phone", "Email", "Orders", `Bought (${symbol})`, "Cancelled", "Came back", "Last order", "Account since", "Tags", "Your notes"],
+    ["Name", "Phone", "Email", "Orders", `Bought (${symbol})`, say("Cancelled"), "Came back", "Last order", "Account since", "Tags", "Your notes"],
     ...customers.map((person) => [person.name, spacedPhone(person.phone), person.email, person.orders, person.spent, person.cancelled, person.cameBack ?? 0, toStoreDay(person.lastOrderAt, timeZone), toStoreDay(person.joinedAt, timeZone), person.tags.join(", "), person.notes])
   ]);

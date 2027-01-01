@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate, say } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AuthGuard } from "../../components/AuthGuard";
@@ -11,9 +12,9 @@ import { moneyDue } from "./moneyDue";
 const mostSlips = 100;
 const readyStatuses = ["confirmed", "processing"];
 const orderNumber = (order: Order) => `ORD-${order._id.slice(-6).toUpperCase()}`;
-const formatDate = (value: string) => {
+const dayOf = (value: string) => {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en-PK", { dateStyle: "medium" }).format(date);
+  return Number.isNaN(date.getTime()) ? "" : formatDate(date, { dateStyle: "medium" });
 };
 
 /** One order with ?id=, those that were ticked with ?ids=, otherwise every order that is ready to pack. */
@@ -77,7 +78,7 @@ function PackingSlips() {
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-base font-bold">{orderNumber(order)}</p>
-                  <p>{formatDate(order.createdAt)}</p>
+                  <p>{dayOf(order.createdAt)}</p>
                 </div>
               </div>
 
@@ -116,10 +117,10 @@ function PackingSlips() {
                   ))}
                 </tbody>
               </table>
-              <p className="mt-2 font-semibold">{pieces} {pieces === 1 ? "piece" : "pieces"} in this parcel</p>
+              <p className="mt-2 font-semibold">{pieces} {pieces === 1 ? "piece" : "pieces"} {say("in this parcel")}</p>
               {order.gift ? (
                 <div className="mt-4">
-                  <p className="border-4 border-black p-3 text-base font-bold">GIFT: {order.gift.isWrapped ? "wrap it, and " : ""}put no prices in the parcel.</p>
+                  <p className="border-4 border-black p-3 text-base font-bold">GIFT: {order.gift.isWrapped ? "wrap it, and " : ""}{say("put no prices in the parcel.")}</p>
                   {order.gift.message ? (
                     <>
                       <p className="mt-4 text-xs">The card. Cut it out, or copy the words by hand.</p>

@@ -7,6 +7,7 @@ import { UserModel } from "../models/user.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { customerPasswordResetEmail } from "../utils/email-templates.js";
 import { speaker } from "../utils/email-words.js";
+import { isAmerican } from "../utils/habits.js";
 import { logger } from "../utils/logger.js";
 import { sendEmail } from "../utils/mailer.js";
 import { languageFor } from "../utils/shop-language.js";
@@ -49,10 +50,10 @@ export const requestPasswordReset = async (email: string, storeId: string) => {
 
   // Built from configuration, never from request headers, which a caller could forge.
   // The token sits after "#" so it is not sent to web servers or written to their logs.
-  const settings = await SettingsModel.findOne().select("language secondLanguage").lean();
+  const settings = await SettingsModel.findOne().select("language secondLanguage country").lean();
   const { language, prefix } = languageFor(settings, getTenantContext()?.language);
   const url = `${shopUrlOf(store)}${prefix}/reset-password#token=${token}`;
-  const sent = await sendEmail({ to: email, ...customerPasswordResetEmail({ storeName: store.name, url, minutes: resetLinkMinutes, speak: speaker(language) }) });
+  const sent = await sendEmail({ to: email, ...customerPasswordResetEmail({ storeName: store.name, url, minutes: resetLinkMinutes, speak: speaker(language, undefined, isAmerican(settings?.country)) }) });
 
   if (!sent && env.nodeEnv === "development") {
     logger.info("Password reset link (shown in development only)", { url });

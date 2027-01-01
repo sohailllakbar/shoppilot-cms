@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
@@ -23,7 +24,7 @@ const nothing: Record<View, string> = {
   all: "You have no products yet. Add your first one: a photo, a name and a price are enough.",
   shown: "No product can be seen in your store. Turn on “In the store” for the ones you want to sell.",
   hidden: "Nothing is hidden. Shoppers can see all your products.",
-  featured: "No product is featured yet. Tick your best ones, and choose “Make featured”.",
+  get featured() { return say("No product is featured yet. Tick your best ones, and choose “Make featured”."); },
   reduced: "No product has a lower price now. You can make a sale for many products at once under Sales."
 };
 const moreLink = "inline-flex min-h-11 items-center font-semibold text-zinc-400 underline underline-offset-4 transition hover:text-strong";
@@ -94,7 +95,7 @@ function Products() {
   return (
     <ListPage>
       <PageHead title="Products" action={mayChange ? <Link href="/products/new" className={primaryButton}><Plus aria-hidden="true" className="h-5 w-5" /> Add a product</Link> : undefined}>
-        {mayChange ? "Change a price, a number or the switch right here. Tick several to change them together." : "Everything this store sells."}
+        {mayChange ? say("Change a price, a number or the switch right here. Tick several to change them together.") : "Everything this store sells."}
       </PageHead>
 
       {counts?.sampleProducts ? <SampleNotice samples={counts.sampleProducts} own={counts.totalProducts - counts.sampleProducts} onGone={() => { show({}); reload(); }} /> : null}
@@ -102,7 +103,7 @@ function Products() {
       <div className="space-y-3">
         <Tabs<View> label="Which products" value={view} onChange={(next) => show({ view: next })} tabs={[["all", "All", counts?.totalProducts], ["shown", "In the store", counts?.activeProducts], ["hidden", "Hidden", counts?.inactiveProducts], ["featured", "Featured", counts?.featuredProducts], ["reduced", "Lower price"]]} />
         <div className="flex flex-col gap-3 sm:flex-row">
-          <SearchBox label="Find a product" placeholder="Name, code or colour" onSearch={(next) => show({ search: next })} />
+          <SearchBox label="Find a product" placeholder={say("Name, code or colour")} onSearch={(next) => show({ search: next })} />
           <select aria-label="Category" value={category} onChange={(event) => show({ category: event.target.value })} className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:w-64">
             <option value="">All categories</option>
             {categories.map((item) => <option key={item._id} value={item._id}>{item.name}</option>)}

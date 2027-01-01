@@ -27,7 +27,7 @@ type Staff = { userId: string; staffTier: StaffTier | null };
 
 const linesOf = ({ items }: QuoteByHandInput): BagLine[] => items.map(({ selectedVariantId, ...line }) => ({ ...line, variantId: selectedVariantId }));
 const byHandOf = ({ from, less, lessReason }: QuoteByHandInput): ByHand => ({ isCounter: from === "counter", less, lessReason });
-const moneyOf = ({ country, city, couponCode, giftCodes, paymentMethod, customerEmail, customerPhone }: QuoteByHandInput) => ({ country, city, couponCode, giftCodes, paymentMethod, customerEmail, customerPhone, gift: null });
+const moneyOf = ({ country, region, city, couponCode, giftCodes, paymentMethod, customerEmail, customerPhone }: QuoteByHandInput) => ({ country, region, city, couponCode, giftCodes, paymentMethod, customerEmail, customerPhone, gift: null });
 
 const assertRealProducts = async (ids: Types.ObjectId[]) => {
   const sample = await ProductModel.findOne({ _id: { $in: ids }, isSample: true }).select("name").lean();
@@ -49,6 +49,8 @@ export const quoteOrderByHand = async (input: QuoteByHandInput) => {
     deliveryFee: totals.deliveryFee,
     estimatedDays: delivery.estimatedDays,
     taxLines: totals.tax.lines,
+    /** Taxes that come on top once the state is there. */
+    taxWaiting: totals.tax.waiting,
     totalAmount: totals.totalAmount,
     credits: totals.credits.map(({ end, amount, left }) => ({ end, amount, left })),
     toPay: totals.toPay,

@@ -2,10 +2,12 @@ import type { QueryFilter, SortOrder } from "mongoose";
 import { TaxCalculationLogModel } from "../models/taxCalculationLog.model.js";
 import { TaxRuleModel, type TaxRule } from "../models/taxRule.model.js";
 import { ApiError } from "../utils/api-error.js";
+import { addressFormOf, isSameCountry, regionOn } from "../utils/address.js";
 import { escapeRegex } from "../utils/search.js";
 import { quoteDelivery } from "../utils/delivery.js";
 import { roundMoney } from "../utils/money.js";
 import { calculateTax, type TaxInput } from "../utils/tax.js";
+import { getStoreCountry } from "./settings.service.js";
 import { readDeliveryRules } from "./shipping.service.js";
 import type {
   ActiveTaxRulesQuery,
@@ -85,12 +87,14 @@ export const createTaxRule = async (input: CreateTaxRuleInput, userId: string) =
 export const listTaxRules = async (query: ListTaxRulesQuery) => {
   const filter = buildRuleFilter(query);
   const skip = (query.page - 1) * query.limit;
-  const [rules, total, summary] = await Promise.all([
+  const [rules, total, summary, country] = await Promise.all([
     TaxRuleModel.find(filter).sort(buildSort(query)).skip(skip).limit(query.limit),
     TaxRuleModel.countDocuments(filter),
-    getRulesSummary()
+    getRulesSummary(),
+    getStoreCountry()
   ]);
-  return { rules, pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) }, summary };
+  const { region } = addressFormOf(country);
+  return { rules, /** The states a tax can be for, where the country of the shop has them. */ region: region?.choices ? { label: region.label, choices: region.choices } : null, pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) }, summary };
 };
 
 export const listActiveTaxRules = async (query: ActiveTaxRulesQuery) => {
@@ -173,13 +177,21 @@ export const calculateTaxAndFees = async (input: CalculateTaxInput, createdBy?: 
 
 const taxPaymentNames: Record<string, string> = { cash_on_delivery: "cod" };
 
-type QuoteTaxInput = Pick<TaxInput, "subtotal" | "discountAmount" | "shippingFee" | "country" | "isAbroad" | "city" | "paymentMethod" | "items"> & { isEnabled: boolean };
+type QuoteTaxInput = Pick<TaxInput, "subtotal" | "discountAmount" | "shippingFee" | "country" | "isAbroad" | "province" | "city" | "paymentMethod" | "items"> & { isEnabled: boolean; /** Paid and taken along: there is no address. */ isCounter?: boolean };
+
+/** Whether a rule about one place can count for this parcel. Without a country it is about the one of the shop. */
+const isAbout = (rule: Pick<TaxRule, "country">, { country, isAbroad }: Pick<QuoteTaxInput, "country" | "isAbroad">) => (rule.country ? isSameCountry(rule.country, country ?? "") : !isAbroad);
 
 /** The taxes and charges for one checkout. Customers always see every line: a hidden charge would be a surprise. */
-export const quoteTax = async ({ isEnabled, paymentMethod, ...input }: QuoteTaxInput) => {
+export const quoteTax = async ({ isEnabled, isCounter = false, paymentMethod, ...input }: QuoteTaxInput) => {
   const rules = isEnabled ? await readCurrentRules() : [];
+  const byRegion = rules.filter((rule) => rule.province && isAbout(rule, input));
+  const regions = new Set(byRegion.map((rule) => rule.province));
+  // Who pays at the counter stands in the shop itself. With taxes for one state, that is the state of the shop.
+  const province = isCounter && regions.size === 1 ? [...regions][0]! : input.province;
   const tax = calculateTax(rules, {
     ...input,
+    province,
     customerType: "registered",
     shippingMethod: "standard",
     paymentMethod: paymentMethod && (taxPaymentNames[paymentMethod] ?? paymentMethod)
@@ -188,16 +200,19 @@ export const quoteTax = async ({ isEnabled, paymentMethod, ...input }: QuoteTaxI
     lines: tax.lines.map(({ rule, label, amount, included }) => ({ label, amount, included, isTax: rule.feeType !== "fee" })),
     added: tax.added,
     /** The checkout page asks again when one of these changes. */
+    byRegion: byRegion.length > 0,
+    /** What these taxes are called while nobody knows the state. They come on top once it is there. */
+    waiting: province || isCounter ? [] : [...new Set(byRegion.map((rule) => rule.label || rule.name))],
     byCity: rules.some((rule) => Boolean(rule.city) && (!input.isAbroad || Boolean(rule.country))),
     byPayment: rules.some((rule) => rule.paymentMethods.length > 0)
   };
 };
 
 /** What a customer would pay, for the tester on the admin's Tax page. Works before tax is switched on. */
-export const previewCheckoutTax = async ({ country, city, subtotal, paymentMethod }: PreviewTaxInput) => {
+export const previewCheckoutTax = async ({ country, region, city, subtotal, paymentMethod }: PreviewTaxInput) => {
   const delivery = quoteDelivery({ ...(await readDeliveryRules()), country, city, subtotal });
-  const tax = await quoteTax({ isEnabled: true, subtotal, discountAmount: 0, shippingFee: delivery.fee, country: delivery.country, isAbroad: delivery.isAbroad, city, paymentMethod, items: [] });
-  return { subtotal, deliveryFee: delivery.fee, lines: tax.lines, total: roundMoney(subtotal + delivery.fee + tax.added) };
+  const tax = await quoteTax({ isEnabled: true, subtotal, discountAmount: 0, shippingFee: delivery.fee, country: delivery.country, isAbroad: delivery.isAbroad, province: regionOn(addressFormOf(delivery.country), region), city, paymentMethod, items: [] });
+  return { subtotal, deliveryFee: delivery.fee, lines: tax.lines, waiting: tax.waiting, total: roundMoney(subtotal + delivery.fee + tax.added) };
 };
 
 export const getTaxSummary = async () => {

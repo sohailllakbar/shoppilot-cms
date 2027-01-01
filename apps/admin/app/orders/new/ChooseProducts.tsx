@@ -11,7 +11,7 @@ import {
   optionLabel,
   personalTextId,
   resolveVariantForSelection,
-  selectOption
+  selectOption, say
 } from "@shoppilot/shared";
 import { Check, Minus, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -54,7 +54,7 @@ export function ChooseProducts({ lines, onChange }: ChooseProps) {
   return (
     <div className="space-y-4">
       <div ref={chosen} tabIndex={-1} className="scroll-mt-24 outline-none empty:hidden">{lines.length ? <Lines lines={lines} onChange={onChange} /> : null}</div>
-      <SearchBox key={round} label={lines.length ? "Find another product" : "Find a product"} placeholder={lines.length ? "One more product?" : "Name, code or colour"} onSearch={(next) => { setSearch(next); setOpened(""); }} />
+      <SearchBox key={round} label={lines.length ? "Find another product" : "Find a product"} placeholder={lines.length ? "One more product?" : say("Name, code or colour")} onSearch={(next) => { setSearch(next); setOpened(""); }} />
       {/* Once something is chosen, the page stays short on a phone: the customer comes next. */}
       {lines.length && !search ? null : <ListState error={error} problem="The products could not load. Please try again." onRetry={() => void mutate()} isLoading={!data} isChanging={isLoading} isEmpty={!products.length} empty={search ? `No product found for “${search}”.` : "Your store has no products yet. Add one first."}>
         {!search ? <p className="mb-2 text-sm text-zinc-400">Your newest products</p> : null}

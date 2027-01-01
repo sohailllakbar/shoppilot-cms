@@ -1,4 +1,4 @@
-import { storeType, type StoreType } from "@shoppilot/shared";
+import { hasLargePrices, say, shopCountry, storeType, type StoreType } from "@shoppilot/shared";
 import { keepDigits, toCsv } from "../../lib/csv";
 import type { Category, Product } from "../types";
 
@@ -93,7 +93,7 @@ export type Costs = Map<string, number>;
 
 export const productsToCsv = (products: Product[], categories: Category[], costs: Costs = new Map()) =>
   toCsv([
-    [...columns],
+    columns.map((column) => say(column)),
     ...products.map((product) => [
       keepDigits(product.sku),
       product.name,
@@ -114,8 +114,8 @@ export const productsToCsv = (products: Product[], categories: Category[], costs
 
 export const exampleCsv = (categoryName: string, { productExample, size, color }: Pick<StoreType, "productExample" | "size" | "color"> = storeType()) =>
   toCsv([
-    [...columns],
-    ["ITEM-001", productExample, categoryName, 4590, 3990, 2100, 12, "yes", "One short sentence about it", "Everything a shopper wants to know, in two or three sentences.", size?.suggestions.slice(0, 3).join(", ") ?? "", color?.suggestions.slice(0, 2).join(", ") ?? "", "summer, gift", "https://example.com/front.jpg https://example.com/back.jpg"]
+    columns.map((column) => say(column)),
+    ["ITEM-001", productExample, categoryName, ...(hasLargePrices(shopCountry()) ? [4590, 3990, 2100] : [45, 39, 21]), 12, "yes", "One short sentence about it", "Everything a shopper wants to know, in two or three sentences.", size?.suggestions.slice(0, 3).join(", ") ?? "", color?.suggestions.slice(0, 2).join(", ") ?? "", "summer, gift", "https://example.com/front.jpg https://example.com/back.jpg"]
   ]);
 
 /** "Rs 4,590" and "1,00,000" are fine. "12,5" is not: it could mean 12.5 or 125. */
@@ -191,12 +191,12 @@ export const readProductFile = (text: string, products: Product[], categories: C
     const list = (column: "Sizes" | "Colours" | "Tags", key: "sizes" | "colors" | "tags") => {
       const value = readList(read(column));
       if (!value.length) return;
-      if (value.some((item) => item.length > 80)) problems.push(`${column}: write a comma between each one.`);
+      if (value.some((item) => item.length > 80)) problems.push(`${say(column)}: write a comma between each one.`);
       if (hasVariants && column !== "Tags") {
-        if (!sameText(value, known?.[key] ?? [])) notes.push(`${column} stay as they are: this product has its own list of sizes and colours`);
+        if (!sameText(value, known?.[key] ?? [])) notes.push(say`${say(column)} stay as they are: this product has its own list of sizes and colours`);
         return;
       }
-      change(key, value, known?.[key] ?? [], `${column}: ${value.join(", ")}`);
+      change(key, value, known?.[key] ?? [], `${say(column)}: ${value.join(", ")}`);
     };
 
     const earlierRow = seenSkus.get(sku.toLowerCase());
@@ -257,7 +257,7 @@ export const readProductFile = (text: string, products: Product[], categories: C
     let stockChange: FileRow["stockChange"] = null;
     if (!known) changes.stock = stock ?? 0;
     else if (stock !== null && stock !== known.stock) {
-      if (hasVariants) notes.push("Stock stays as it is: this product counts stock for each size and colour");
+      if (hasVariants) notes.push(say("Stock stays as it is: this product counts stock for each size and colour"));
       else stockChange = { from: known.stock, to: stock };
     }
 

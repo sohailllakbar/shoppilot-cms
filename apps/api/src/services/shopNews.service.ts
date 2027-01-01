@@ -1,11 +1,12 @@
 import { SettingsModel } from "../models/settings.model.js";
+import { priceText } from "../utils/habits.js";
 import { createSystemNotification } from "./notification.service.js";
 
 /** What stands under the bell, and on the phones of the team, about orders and stock. */
 
 const money = async (amount: number) => {
   const settings = await SettingsModel.findOne({}).select("currencySymbol").lean();
-  return `${settings?.currencySymbol || "Rs"} ${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  return priceText(settings?.currencySymbol || "Rs", amount);
 };
 
 export const tellNewOrder = async (order: { _id: unknown; customerName: string; totalAmount: number; items?: Array<{ quantity: number }> }) => {

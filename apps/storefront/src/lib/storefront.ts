@@ -1,4 +1,4 @@
-import { inShopperLanguage, learnWords, t, tMessage } from "@shoppilot/shared";
+import { inShopperLanguage, learnWords, priceText, t, tMessage, wordsLanguage } from "@shoppilot/shared";
 import type { PayToAccount, PersonalText, PhotoStoryRow, ProductBeforeAfter, SizeChart, TrackingSettings, Words } from "@shoppilot/shared";
 import { useEffect, useState } from "react";
 import { readFirstAnswers } from "./firstAnswers";
@@ -174,7 +174,7 @@ export class StorefrontApiError extends Error {
   }
 }
 
-export const formatMoney = (value: number, currency: string = storeCurrency()) => `${currency} ${new Intl.NumberFormat("en-PK", { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 }).format(value)}`;
+export const formatMoney = (value: number, currency: string = storeCurrency()) => priceText(currency, value);
 
 // Store settings the shell needs on every page (currency, SEO defaults, logo), fetched once and shared.
 export type SiteSettings = {
@@ -182,6 +182,7 @@ export type SiteSettings = {
   currency?: string;
   currencySymbol?: string;
   timezone?: string;
+  country?: string;
   metaTitle?: string;
   metaDescription?: string;
   ogImage?: string;
@@ -435,7 +436,7 @@ export async function requestStorefrontApi<TData>(path: string, options: Request
     // The general message is only "Validation failed"; the first field says what to correct.
     if (!response.ok || !payload.success) throw new StorefrontApiError(tMessage(payload.errors?.[0]?.message || payload.message || "This did not work. Please try again."), response.status, Object.fromEntries((payload.errors ?? []).map(({ field, message }) => [field, tMessage(message)])));
     learnWords(payload.words);
-    return { ...payload, data: inShopperLanguage(payload.data) };
+    return { ...payload, data: wordsLanguage() === "en" ? payload.data : inShopperLanguage(payload.data) };
   } catch (requestError) {
     if (requestError instanceof StorefrontApiError) throw requestError;
     // fetch's own failures ("signal is aborted", "Failed to fetch") mean nothing to a shopper.
