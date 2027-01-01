@@ -99,9 +99,9 @@ const useShop = async (place: Place, stamp: number, actor: { userId: string }) =
     // --- 1. What a visitor reads on the first day ---
     const pages = ["/settings", "/navigation/active?location=header", "/navigation/active?location=footer", "/cms/announcement-bar", "/categories?page=1&limit=100", "/collections?page=1&limit=20&isActive=true", "/products?page=1&limit=50&isActive=true", "/products/filters", "/page-sections/active?pageKey=home", "/cms/public/pages/home/sections/hero", "/reviews/testimonials?limit=6", "/faqs/active?limit=100", "/finder", "/shipping/zones/active"];
     for (const page of pages) {
-      const answer = await must<{ names?: unknown }>("GET", page);
+      const answer = await must<{ filters?: { names?: unknown } }>("GET", page);
       // "Colour" above the filter is a word of ours. The store says it as people do there.
-      if (page === "/products/filters") delete answer.names;
+      if (answer.filters) delete answer.filters.names;
       sayNothingForeign(answer, page.split("?")[0]!);
     }
 
