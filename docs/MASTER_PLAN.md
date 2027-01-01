@@ -221,7 +221,7 @@ newsletter. "Analytics" knows orders, not visitors. And a new shop can only be o
 
 | | Task | Done when |
 | --- | --- | --- |
-| [ ] | **78. Addresses that fit the country.** Postcode, ZIP code, state, emirate: each country's own words and rules, at the checkout, in the order by hand and in the account, where addresses are kept. | A parcel can be sent in all 21 countries. A shop in Pakistan asks for nothing new. |
+| [x] | **78. Addresses that fit the country.** Postcode, ZIP code, state, emirate: each country's own words and rules, at the checkout, in the order by hand and in the account, where addresses are kept. | A parcel can be sent in all 21 countries. A shop in Pakistan asks for nothing new. |
 | [ ] | **79. Send to other countries.** The shop chooses where it sends and what it costs there. | A shopper sees the price for their country before paying, and a country the shop does not send to cannot be chosen. |
 | [ ] | **80. A shop in London and one in New York.** Opened and used from the first click to the invoice: words, tax, ways to pay, dates, sizes. | Nothing on any page or email sounds like another country. |
 
