@@ -13,7 +13,7 @@ import { escapeRegex } from "../utils/search.js";
 import { takeTurns } from "../utils/take-turns.js";
 import type { QuoteByHandInput, TakeByHandInput } from "../validations/orderByHand.validation.js";
 import { notTestOrderFilter } from "./analytics.service.js";
-import { assertDeliveryAllowed, buildCheckoutItems, tellAboutLowStock, totalsWithCredit, wantedBy, writeOrder, type BagLine, type ByHand } from "./checkout.service.js";
+import { addressForOrder, assertDeliveryAllowed, buildCheckoutItems, tellAboutLowStock, totalsWithCredit, wantedBy, writeOrder, type BagLine, type ByHand } from "./checkout.service.js";
 import { rememberCostsLater } from "./costs.service.js";
 import { sendOrderConfirmation } from "./orderEmail.service.js";
 import { markOrderAsPaid } from "./payment.service.js";
@@ -27,7 +27,7 @@ type Staff = { userId: string; staffTier: StaffTier | null };
 
 const linesOf = ({ items }: QuoteByHandInput): BagLine[] => items.map(({ selectedVariantId, ...line }) => ({ ...line, variantId: selectedVariantId }));
 const byHandOf = ({ from, less, lessReason }: QuoteByHandInput): ByHand => ({ isCounter: from === "counter", less, lessReason });
-const moneyOf = ({ city, couponCode, giftCodes, paymentMethod, customerEmail, customerPhone }: QuoteByHandInput) => ({ city, couponCode, giftCodes, paymentMethod, customerEmail, customerPhone, gift: null });
+const moneyOf = ({ country, region, city, couponCode, giftCodes, paymentMethod, customerEmail, customerPhone }: QuoteByHandInput) => ({ country, region, city, couponCode, giftCodes, paymentMethod, customerEmail, customerPhone, gift: null });
 
 const assertRealProducts = async (ids: Types.ObjectId[]) => {
   const sample = await ProductModel.findOne({ _id: { $in: ids }, isSample: true }).select("name").lean();
@@ -49,13 +49,18 @@ export const quoteOrderByHand = async (input: QuoteByHandInput) => {
     deliveryFee: totals.deliveryFee,
     estimatedDays: delivery.estimatedDays,
     taxLines: totals.tax.lines,
+    /** Taxes that come on top once the state is there. */
+    taxWaiting: totals.tax.waiting,
     totalAmount: totals.totalAmount,
     credits: totals.credits.map(({ end, amount, left }) => ({ end, amount, left })),
     toPay: totals.toPay,
+    countries: totals.countries,
     cities: totals.deliveryCities,
+    /** The fields an address has in the country that was asked for. */
+    address: totals.addressForm,
     cityNeeded: totals.cityNeeded,
     /** Why it cannot be sent like this. Empty when it can. */
-    problem: delivery.problem || (noCash ? `Cash on delivery is not available in ${input.city}. Please choose another way to pay.` : "")
+    problem: delivery.problem || (noCash ? `Cash on delivery is not available in ${totals.place}. Please choose another way to pay.` : "")
   };
 };
 
@@ -93,7 +98,8 @@ export const takeOrderByHand = async (input: TakeByHandInput, { userId, staffTie
       written = await writeOrder(
         bought,
         totals,
-        { ...input, customerName: input.customerName || "At the counter", ...(isCounter ? { city: "", shippingAddress: "" } : {}) },
+        { ...input, customerName: input.customerName || "At the counter" },
+        isCounter ? null : addressForOrder(totals, input),
         { customer: null, isGuest: true, source: input.from, takenBy: { user: new mongoose.Types.ObjectId(userId), name: staff?.name ?? "" }, ticket: input.ticket, status, statusHistory: [{ status, at: new Date() }], ...(person ? { person } : {}) } as Partial<Order>,
         session
       );
@@ -126,11 +132,17 @@ export const takeOrderByHand = async (input: TakeByHandInput, { userId, staffTie
 
 const mostPeople = 6;
 
+type Parcel = { shippingAddress: string; street?: string; country?: string; city?: string; region?: string; postcode?: string; addressCode?: string };
+
+/** Older orders only have the whole address, so the city is cut off its end. */
+const lastParcel = ({ shippingAddress = "", street, country = "", city = "", region = "", postcode = "", addressCode = "" }: Partial<Parcel> = {}) =>
+  street ? { address: street, country, city, region, postcode, addressCode } : { ...splitAddress(shippingAddress, city), country: "", region: "", postcode: "", addressCode: "" };
+
 /** People who ordered before, by a part of the name, the phone or the email, with where the last parcel went. */
 export const findPeople = async (search: string) => {
   const words = new RegExp(escapeRegex(search), "i");
   const phone = phonePattern(search);
-  const rows = await OrderModel.aggregate<{ _id: string; name: string; phone: string; email: string; address: string; city: string; orders: number; cameBack: number; lastOrderAt: Date }>([
+  const rows = await OrderModel.aggregate<{ _id: string; name: string; phone: string; email: string; orders: number; cameBack: number; lastOrderAt: Date; parcel?: Parcel }>([
     { $match: { ...notTestOrderFilter, $and: [ordersOfSomebody, { $or: [{ customerName: words }, { customerEmail: words }, ...(phone ? [{ customerPhone: phone }] : [])] }] } },
     { $sort: { createdAt: -1 } },
     {
@@ -140,7 +152,7 @@ export const findPeople = async (search: string) => {
         phone: { $first: "$customerPhone" },
         email: { $max: "$customerEmail" },
         // A sale at the counter has no address, so the newest one that has one.
-        parcels: { $push: { $cond: [{ $gt: ["$shippingAddress", ""] }, { address: "$shippingAddress", city: { $ifNull: ["$city", ""] } }, "$$REMOVE"] } },
+        parcels: { $push: { $cond: [{ $gt: ["$shippingAddress", ""] }, { shippingAddress: "$shippingAddress", street: "$street", country: "$country", city: "$city", region: "$region", postcode: "$postcode", addressCode: "$addressCode" }, "$$REMOVE"] } },
         orders: { $sum: 1 },
         cameBack: { $sum: { $cond: [{ $gt: ["$cameBack.at", null] }, 1, 0] } },
         lastOrderAt: { $first: "$createdAt" }
@@ -149,8 +161,8 @@ export const findPeople = async (search: string) => {
     { $sort: { lastOrderAt: -1, _id: 1 } },
     { $limit: mostPeople },
     { $set: { parcel: { $first: "$parcels" } } },
-    { $project: { name: 1, phone: 1, email: 1, orders: 1, cameBack: 1, lastOrderAt: 1, address: { $ifNull: ["$parcel.address", ""] }, city: { $ifNull: ["$parcel.city", ""] } } }
+    { $project: { name: 1, phone: 1, email: 1, orders: 1, cameBack: 1, lastOrderAt: 1, parcel: 1 } }
   ]);
 
-  return rows.map(({ _id, address, city, ...person }) => ({ key: _id, ...person, ...splitAddress(address, city) }));
+  return rows.map(({ _id, parcel, ...person }) => ({ key: _id, ...person, ...lastParcel(parcel) }));
 };

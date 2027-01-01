@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { waysToPay } from "../models/order.model.js";
 import { maxCardLetters } from "../utils/gift.js";
+import { addressParts } from "./address.validation.js";
 import { giftCodesSchema } from "./giftCard.validation.js";
 
 const couponCodeSchema = z
@@ -33,6 +34,8 @@ export const checkoutSummarySchema = z.object({
     couponCode: couponCodeSchema,
     giftCodes: giftCodesSchema,
     gift: giftSchema,
+    country: addressParts.country,
+    region: addressParts.region,
     city: citySchema,
     paymentMethod: z.enum(waysToPay, { invalid_type_error: "Payment method is invalid" }).optional(),
     // Only to know whether it is a first order. They may still be half typed.
@@ -74,6 +77,9 @@ export const checkoutSchema = z.object({
       .trim()
       .min(1, "Shipping address is required"),
     city: citySchema,
+    ...addressParts,
+    /** Somebody with an account wants to find this address there the next time. */
+    keepAddress: z.boolean().optional(),
     deliveryNote: z.string({ invalid_type_error: "Delivery note must be a string" }).trim().max(300, "Delivery note cannot be more than 300 characters").optional(),
     couponCode: couponCodeSchema,
     giftCodes: giftCodesSchema,

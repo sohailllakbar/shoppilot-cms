@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -19,10 +20,10 @@ const nothing: Record<View, string> = {
   pending: "No new orders are waiting. Well done!",
   confirmed: "Nothing to pack now.",
   processing: "Nothing to send now.",
-  shipped: "No parcel is on its way.",
+  get shipped() { return say("No parcel is on its way."); },
   money: "All delivered orders are paid. Well done!",
   delivered: "No order has arrived yet.",
-  cancelled: "No order was cancelled."
+  get cancelled() { return say("No order was cancelled."); }
 };
 const payments = [["", "Paid or not"], ["outstanding", "Not paid yet"], ["says_paid", "Says it is paid"], ["paid", "Paid"], ["failed", "Payment failed"], ["refunded", "Money given back"]] as const;
 
@@ -111,7 +112,7 @@ function Orders() {
           label="Which orders"
           value={view}
           onChange={(next) => show({ status: next === "all" ? "" : next === "money" ? "delivered" : next, payment: next === "money" ? "outstanding" : "" })}
-          tabs={[["all", "All", counts?.totalOrders], ["pending", "New", counts?.pendingOrders], ["confirmed", "To pack", counts?.confirmedOrders], ["processing", "To send", counts?.processingOrders], ["shipped", "On its way", counts?.shippedOrders], ["money", "Money to check", counts?.deliveredUnpaidOrders], ["delivered", "Delivered", counts?.deliveredOrders], ["cancelled", "Cancelled", counts?.cancelledOrders]]}
+          tabs={[["all", "All", counts?.totalOrders], ["pending", "New", counts?.pendingOrders], ["confirmed", "To pack", counts?.confirmedOrders], ["processing", "To send", counts?.processingOrders], ["shipped", "On its way", counts?.shippedOrders], ["money", "Money to check", counts?.deliveredUnpaidOrders], ["delivered", "Delivered", counts?.deliveredOrders], ["cancelled", say("Cancelled"), counts?.cancelledOrders]]}
         />
         <div className="flex gap-2 sm:gap-3">
           <SearchBox label="Find an order" placeholder="Name, phone, email or order number" start={search} onSearch={(next) => show({ search: next })} />

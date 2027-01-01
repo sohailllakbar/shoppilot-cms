@@ -1,4 +1,5 @@
 import { t, tn } from "./words";
+import { inSentence } from "./countries";
 import { orWords, transferNames, type PayToAccount } from "./payTo";
 
 /**
@@ -28,6 +29,8 @@ export const ownWords = (text: string | null | undefined) => {
 
 export type PublicDeliveryZone = {
   cities: string[];
+  /** Other countries the shop sends to. Such a zone has no cities. */
+  countries?: string[] | null;
   baseShippingFee: number;
   freeShippingThreshold?: number | null;
   supportsCOD?: boolean | null;
@@ -36,7 +39,9 @@ export type PublicDeliveryZone = {
   maxDeliveryDays?: number | null;
 };
 
-export type DeliveryRate = { cities: string[]; fee: number; freeFrom: number; days: string; cashOnDelivery: boolean };
+type Rate = { fee: number; freeFrom: number; days: string; cashOnDelivery: boolean };
+export type DeliveryRate = Rate & { cities: string[] };
+export type AbroadRate = Rate & { countries: string[] };
 
 const cityName = (city: string) => city.replace(/(^|[\s-])\p{L}/gu, (letter) => letter.toUpperCase());
 
@@ -61,6 +66,15 @@ export const deliveryRates = (settings: { deliveryFee?: number | null; freeDeliv
   return [...rates, { cities: [], fee: Math.max(0, settings.deliveryFee ?? 0), freeFrom: usualFreeFrom, days: "", cashOnDelivery: true }];
 };
 
+/** One rate per group of other countries. Nothing that the shop promises at home counts there. */
+export const abroadRates = (settings: { country?: string | null }, zones: PublicDeliveryZone[]): AbroadRate[] => {
+  const seen = new Set([settings.country?.trim() ?? ""]);
+  return zones.flatMap((zone) => {
+    const countries = (zone.countries ?? []).filter((country) => !seen.has(country) && Boolean(seen.add(country)));
+    return countries.length ? [{ countries, fee: Math.max(0, zone.baseShippingFee), freeFrom: zone.freeShippingThreshold || 0, days: zoneDays(zone), cashOnDelivery: zone.supportsCOD ?? false }] : [];
+  });
+};
+
 /** The amount that makes delivery free in every city that pays for it, or 0 when there is no such one amount. */
 export const freeDeliveryFrom = (rates: DeliveryRate[]) => {
   const paid = rates.filter((rate) => rate.fee > 0);
@@ -68,8 +82,18 @@ export const freeDeliveryFrom = (rates: DeliveryRate[]) => {
   return paid.every((rate) => rate.freeFrom === from) ? from : 0;
 };
 
+const abroadSummary = (abroad: AbroadRate[], money: (amount: number) => string) => {
+  const [first, ...more] = abroad.flatMap(({ countries }) => countries);
+  if (!first) return "";
+  const place = more.length ? t("other countries") : inSentence(first);
+  const lowest = Math.min(...abroad.map(({ fee }) => fee));
+  return ` ${lowest ? t("We also send to {place}, from {price}.", { place, price: money(lowest) }) : t("We also send to {place}.", { place })}`;
+};
+
 /** One short line for next to the Add to bag button. */
-export const deliverySummary = (rates: DeliveryRate[], money: (amount: number) => string) => {
+export const deliverySummary = (rates: DeliveryRate[], money: (amount: number) => string, abroad: AbroadRate[] = []) => `${summaryAtHome(rates, money)}${abroadSummary(abroad, money)}`;
+
+const summaryAtHome = (rates: DeliveryRate[], money: (amount: number) => string) => {
   const fees = rates.map((rate) => rate.fee);
   const lowest = Math.min(...fees);
   const highest = Math.max(...fees);

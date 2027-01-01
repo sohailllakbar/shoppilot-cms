@@ -9,10 +9,13 @@ import { AuthGuard } from "../components/AuthGuard";
 import { ListPage, Loading, PageHead, primaryButton, Problem } from "../components/listParts";
 import { Area, DateInput, Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { examplePrice, writeDate, here } from "../lib/local";
 import { toStoreDay } from "../lib/storeDay";
 import { useMoney, useStoreSettings } from "../lib/useMoney";
 import type { Coupon, CouponDiscountType, CouponListResponse, CouponValidationResponse } from "./types";
 
+/** "EID10" in Lahore, "CHRISTMAS10" in London. */
+const exampleCode = () => `${here().feast.toUpperCase().replace(/\W/g, "")}10`;
 const emptyForm = {
   code: "",
   title: "",
@@ -62,7 +65,7 @@ const payloadFromForm = (form: CouponForm) => ({
 
 const formProblem = (form: CouponForm) => {
   const payload = payloadFromForm(form);
-  if (!payload.code) return "Write a code, for example EID10.";
+  if (!payload.code) return `Write a code, for example ${exampleCode()}.`;
   if (!(payload.discountValue > 0)) return "Write how much customers save.";
   if (payload.discountType === "percentage" && payload.discountValue > 100) return "A discount cannot be more than 100 percent.";
   if (!Number.isFinite(payload.minimumOrderAmount) || !Number.isFinite(Number(form.maximumDiscountAmount))) return "Amounts must be numbers.";
@@ -99,7 +102,7 @@ export default function CouponsPage() {
   const [formError, setFormError] = useState("");
   const formRef = useRef<HTMLElement>(null);
 
-  const day = (value: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(`${toStoreDay(value, timeZone)}T12:00:00`));
+  const day = (value: string) => writeDate(new Date(`${toStoreDay(value, timeZone)}T12:00:00`), { dateStyle: "medium" });
   const update = <Field extends keyof CouponForm>(field: Field, value: CouponForm[Field]) => setForm((current) => ({ ...current, [field]: value }));
 
   const query = useMemo(() => {
@@ -267,9 +270,9 @@ export default function CouponsPage() {
             <section ref={formRef} aria-label={editing ? `Edit ${editing.code}` : "Add a coupon"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
               <h2 className="break-words text-xl font-semibold text-strong">{editing ? `Edit ${editing.code}` : "Add a coupon"}</h2>
               <form className="mt-5 space-y-5" onSubmit={saveCoupon} noValidate>
-                <Input label="Code" hint="What shoppers write. Short and easy to remember." value={form.code} onChange={(value) => update("code", value.toUpperCase().replace(/\s/g, ""))} placeholder="EID10" />
+                <Input label="Code" hint="What shoppers write. Short and easy to remember." value={form.code} onChange={(value) => update("code", value.toUpperCase().replace(/\s/g, ""))} placeholder={exampleCode()} />
                 <Select label="Kind of discount" value={form.discountType} onChange={(value) => update("discountType", value as CouponDiscountType)} options={[["percentage", "A part of the price (%)"], ["fixed", `A fixed amount (${symbol})`]]} />
-                <Input label={form.discountType === "percentage" ? "Percent off" : `Amount off (${symbol})`} value={form.discountValue} onChange={(value) => update("discountValue", value)} numeric placeholder={form.discountType === "percentage" ? "10" : "500"} />
+                <Input label={form.discountType === "percentage" ? "Percent off" : `Amount off (${symbol})`} value={form.discountValue} onChange={(value) => update("discountValue", value)} numeric placeholder={form.discountType === "percentage" ? "10" : String(examplePrice(500, 5))} />
                 {form.discountType === "percentage" ? <Input label={`Largest discount (${symbol})`} hint="Protects you on very big orders. Empty means no limit." value={form.maximumDiscountAmount} onChange={(value) => update("maximumDiscountAmount", value)} numeric /> : null}
                 <Input label={`Smallest order (${symbol})`} hint="Empty means every order." value={form.minimumOrderAmount} onChange={(value) => update("minimumOrderAmount", value)} numeric />
                 <div className="grid grid-cols-2 gap-3">
@@ -282,7 +285,7 @@ export default function CouponsPage() {
                   <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-zinc-300">Number of uses, name and notes</summary>
                   <div className="space-y-5 border-t border-zinc-800 p-4">
                     <Input label="How many times in total" hint="By all shoppers together. Empty means no limit." value={form.usageLimit} onChange={(value) => update("usageLimit", value)} numeric />
-                    <Input label="Name" hint="Only you see it." value={form.title} onChange={(value) => update("title", value)} placeholder="Eid sale 2027" />
+                    <Input label="Name" hint="Only you see it." value={form.title} onChange={(value) => update("title", value)} placeholder={`${here().feast} sale ${new Date().getFullYear()}`} />
                     <Area label="Notes for you" value={form.description} onChange={(value) => update("description", value)} />
                   </div>
                 </details>
@@ -304,7 +307,7 @@ export default function CouponsPage() {
 
 function CouponTester({ formatMoney }: { formatMoney: (value: number) => string }) {
   const [code, setCode] = useState("");
-  const [amount, setAmount] = useState("2500");
+  const [amount, setAmount] = useState(String(examplePrice(2500, 40)));
   const [isChecking, setIsChecking] = useState(false);
   const [result, setResult] = useState("");
 
@@ -327,7 +330,7 @@ function CouponTester({ formatMoney }: { formatMoney: (value: number) => string 
     <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-5">
       <h2 className="text-lg font-semibold text-strong">Check what a customer saves</h2>
       <form onSubmit={check} className="mt-4 grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_160px_auto]">
-        <Input label="Code" value={code} onChange={(value) => setCode(value.toUpperCase())} placeholder="EID10" />
+        <Input label="Code" value={code} onChange={(value) => setCode(value.toUpperCase())} placeholder={exampleCode()} />
         <Input label="Order amount" value={amount} onChange={setAmount} numeric />
         <button type="submit" disabled={isChecking} className="min-h-12 rounded-xl border border-zinc-600 bg-zinc-900 px-6 text-sm font-semibold text-strong transition hover:border-strong disabled:opacity-50">{isChecking ? "Checking..." : "Check"}</button>
       </form>

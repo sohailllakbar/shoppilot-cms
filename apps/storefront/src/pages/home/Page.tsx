@@ -1,4 +1,4 @@
-import { articleCard, questionsOf, readBeforeAfter, readJournal, readNeedLinks, readProductRow, readPromiseLine, readQuestions, readStory, readTextBlock, standardHomeSections, t } from "@shoppilot/shared";
+import { articleCard, priceText, questionsOf, readBeforeAfter, readJournal, readNeedLinks, readProductRow, readPromiseLine, readQuestions, readStory, readTextBlock, standardHomeSections, t } from "@shoppilot/shared";
 import { ArticleCards, BeforeAfter, NeedLinks, NewsletterBand, PhotoLinks, PromiseLine, PromoBanner, Questions, ReviewWall, SectionHeading, Story, TextBlock } from "@shoppilot/shared/react";
 import type { ReactNode } from "react";
 import { Link, useLoaderData } from "react-router-dom";
@@ -14,7 +14,7 @@ import { ShopLook } from "../../components/home/ShopLook";
 import { ShopVideos } from "../../components/home/ShopVideos";
 import { renderRouterLink } from "../../components/renderRouterLink";
 
-const formatMoney = (value: number, settings: Settings) => `${settings.currencySymbol || settings.currency} ${new Intl.NumberFormat("en-PK").format(value)}`;
+const formatMoney = (value: number, settings: Settings) => priceText(settings.currencySymbol || settings.currency, value);
 
 export default function HomePage() {
   const { settingsResponse, categoriesData, collectionsData, productsData, featuredData, sectionsData, heroData, testimonialsData, questions, journal } = useLoaderData() as HomeLoaderData;

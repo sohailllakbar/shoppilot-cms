@@ -6,7 +6,9 @@ import { OrderModel, type Order } from "../models/order.model.js";
 import { ProductModel, type Product } from "../models/product.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
-import { normalizeCity, quoteDelivery } from "../utils/delivery.js";
+import { addressFormOf, addressText, inSentence, phoneMistakes, readAddress, regionOn, type Address, type TypedAddress } from "../utils/address.js";
+import { addAddress } from "./customerAddress.service.js";
+import { deliveryCountries, normalizeCity, quoteDelivery } from "../utils/delivery.js";
 import { readGift } from "../utils/gift.js";
 import { sortCodes } from "../utils/gift-code.js";
 import { logger } from "../utils/logger.js";
@@ -197,7 +199,7 @@ export const calculateOrderTotal = (subtotal: number, deliveryFee: number, disco
 
 export const calculateCheckoutTotals = async (
   items: CheckoutItem[],
-  input: Pick<CheckoutSummaryInput, "customerEmail" | "customerPhone" | "couponCode" | "city" | "gift"> & { paymentMethod?: Order["paymentMethod"] },
+  input: Pick<CheckoutSummaryInput, "customerEmail" | "customerPhone" | "couponCode" | "country" | "region" | "city" | "gift"> & { paymentMethod?: Order["paymentMethod"] },
   userId: string | null,
   byHand?: ByHand
 ) => {
@@ -213,7 +215,11 @@ export const calculateCheckoutTotals = async (
   const discountLines = [...usual, ...(less > 0 ? [{ label: byHand?.lessReason || "Special price", amount: less }] : [])];
   const discount = roundMoney(discountLines.reduce((sum, line) => sum + line.amount, 0));
   const rules = await readDeliveryRules();
-  const quoted = quoteDelivery({ ...rules, city: input.city, subtotal });
+  const countries = deliveryCountries(rules);
+  // Nothing is sent from the counter, so it is always a sale at home.
+  const addressForm = addressFormOf((!byHand?.isCounter && input.country) || countries[0]!);
+  const city = addressForm.city === null ? addressForm.country : input.city;
+  const quoted = quoteDelivery({ ...rules, country: addressForm.country, city, subtotal });
   const delivery = byHand?.isCounter ? { ...quoted, fee: 0, cityNeeded: false, cashOnDelivery: true, zoneName: null, estimatedDays: "", problem: "" } : quoted;
   const deliveryFee = delivery.fee;
   const gift = readGift(rules.settings, input.gift);
@@ -222,7 +228,11 @@ export const calculateCheckoutTotals = async (
     subtotal,
     discountAmount: discount,
     shippingFee: deliveryFee,
-    city: input.city,
+    country: quoted.country,
+    isAbroad: quoted.isAbroad,
+    isCounter: byHand?.isCounter,
+    province: regionOn(addressForm, input.region),
+    city,
     paymentMethod: input.paymentMethod,
     items: items.map((item) => ({ productId: String(item.product), categoryId: item.category, price: item.price, quantity: item.quantity }))
   });
@@ -232,8 +242,16 @@ export const calculateCheckoutTotals = async (
 
   return {
     couponResult,
+    addressForm,
+    /** The one that was asked for, or the country where that is one city. */
+    city,
+    /** What a message to the shopper calls the place: a price is for a city at home, and for the whole country elsewhere. */
+    place: quoted.isAbroad ? inSentence(quoted.country) : city,
     delivery,
-    deliveryCities: [...new Set(rules.zones.flatMap((zone) => zone.cities.map(normalizeCity)))].sort(),
+    /** All that the shop sends to, its own first. */
+    countries,
+    /** Cities with a price of their own, in the country that was asked for. */
+    deliveryCities: quoted.isAbroad ? [] : [...new Set(rules.zones.flatMap((zone) => zone.cities.map(normalizeCity)))].sort(),
     deliveryFee,
     discount,
     discountLines,
@@ -243,7 +261,7 @@ export const calculateCheckoutTotals = async (
     subtotal,
     tax,
     /** Delivery or tax depends on the city, and it is not known yet. */
-    cityNeeded: !byHand?.isCounter && (delivery.cityNeeded || (tax.byCity && !input.city?.trim())),
+    cityNeeded: !byHand?.isCounter && (delivery.cityNeeded || (tax.byCity && !city?.trim())),
     totalAmount
   };
 };
@@ -295,18 +313,20 @@ export const calculateCheckoutSummary = async (userId: string, input: CheckoutSu
     cityNeeded: totals.cityNeeded,
     gift: totals.gift,
     tax: totals.tax,
-    delivery: { ...totals.delivery, cities: totals.deliveryCities }
+    /** `address`: the fields an address has in the country that was asked for. */
+    delivery: { ...totals.delivery, countries: totals.countries, cities: totals.deliveryCities, address: totals.addressForm }
   };
 };
 
 /** Refuses an order the delivery rules do not allow, or whose total is not the one the shopper agreed to. */
-export const assertDeliveryAllowed = (totals: WithCredit, input: Pick<CheckoutInput, "gift" | "city" | "expectedTotal" | "expectedToPay">) => {
+export const assertDeliveryAllowed = (totals: WithCredit, input: Pick<CheckoutInput, "gift" | "expectedTotal" | "expectedToPay">) => {
   const { delivery } = totals;
+  if (!delivery.isSentTo) throw new ApiError(400, delivery.problem, [{ field: "country", message: delivery.problem }]);
   if (totals.cityNeeded) throw new ApiError(400, "Please enter your city, so we can work out the total");
   if (input.gift && !totals.gift) throw new ApiError(409, "This store does not send gifts at the moment. Please check your order, then place it again.");
   if (delivery.problem) throw new ApiError(400, delivery.problem);
   if (totals.paymentMethod === "cash_on_delivery" && !delivery.cashOnDelivery) {
-    throw new ApiError(400, `Cash on delivery is not available in ${input.city}. Please choose another way to pay.`);
+    throw new ApiError(400, `Cash on delivery is not available in ${totals.place}. Please choose another way to pay.`);
   }
   const isOther = (expected: number | undefined, real: number) => expected !== undefined && roundMoney(expected) !== real;
   // The same gift card may have paid for another order a moment ago.
@@ -315,7 +335,15 @@ export const assertDeliveryAllowed = (totals: WithCredit, input: Pick<CheckoutIn
   }
 };
 
-type WhoAndWhere = Pick<CheckoutInput, "customerName" | "customerEmail" | "customerPhone" | "shippingAddress" | "city" | "deliveryNote" | "paymentMethod">;
+type Who = Pick<CheckoutInput, "customerName" | "customerEmail" | "customerPhone" | "deliveryNote" | "paymentMethod">;
+
+/** Where the parcel goes. Refuses an address that no courier in this country could use. */
+export const addressForOrder = ({ addressForm, delivery }: Pick<WithCredit, "addressForm" | "delivery">, typed: TypedAddress & { customerPhone: string }): Address => {
+  const { address, mistakes: wrongParts } = readAddress(addressForm.country, typed);
+  const mistakes = [...(delivery.isAbroad ? phoneMistakes(typed.customerPhone) : []), ...wrongParts];
+  if (mistakes.length) throw new ApiError(400, mistakes[0]!.message, mistakes);
+  return address;
+};
 
 /**
  * What others may want at the same moment: the same pieces, the same free gift, a code that is for so many
@@ -328,7 +356,7 @@ export const wantedBy = async (products: string[], input: { couponCode?: string;
 };
 
 /** Writes the order, takes its pieces out of the stock and its money off the gift cards. Only inside a transaction, so all of it happens or nothing. */
-export const writeOrder = async (bought: CheckoutItem[], totals: WithCredit, input: WhoAndWhere, more: Partial<Order>, session: ClientSession) => {
+export const writeOrder = async (bought: CheckoutItem[], totals: WithCredit, input: Who, where: Address | null, more: Partial<Order>, session: ClientSession) => {
   const items = [...bought, ...(totals.freeGift ? [freeItem(totals.freeGift)] : [])];
   const [order] = await OrderModel.create(
     [
@@ -336,9 +364,8 @@ export const writeOrder = async (bought: CheckoutItem[], totals: WithCredit, inp
         customerName: input.customerName,
         customerEmail: input.customerEmail,
         customerPhone: input.customerPhone,
-        // The city that set the fee is always the one on the parcel.
-        shippingAddress: input.city ? [input.shippingAddress, input.city].filter(Boolean).join(", ") : input.shippingAddress,
-        city: input.city ?? "",
+        // The city that set the fee is always the one on the parcel. Nothing is sent from the counter.
+        ...(where ? { ...where, shippingAddress: addressText(where, totals.countries[0]) } : {}),
         deliveryNote: input.deliveryNote ?? "",
         gift: totals.gift,
         items: items.map(({ stockBeforeOrder: _stockBeforeOrder, category: _category, ...item }) => item),
@@ -418,7 +445,7 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
       assertDeliveryAllowed(totals, input);
       const covered = totals.credits.length > 0 && !totals.toPay;
       if (!covered && !ways.includes(input.paymentMethod)) throw new ApiError(400, "Selected payment method is not available");
-      const written = await writeOrder(bought, totals, input, { customer: isGuest ? null : new mongoose.Types.ObjectId(userId), isGuest, ...(cart.remindedAt ? { broughtBack: true } : {}) }, session);
+      const written = await writeOrder(bought, totals, input, addressForOrder(totals, input), { customer: isGuest ? null : new mongoose.Types.ObjectId(userId), isGuest, ...(cart.remindedAt ? { broughtBack: true } : {}) }, session);
       // The database may run this more than once; only the last run counts.
       createdOrder = written.order;
       lowStock = written.lowStock;
@@ -447,6 +474,12 @@ export const completeCheckout = async (userId: string, input: CheckoutInput, { i
       void sendNewOrderAlert(order.toObject()).catch((error: unknown) => {
         logger.error("Failed to email the store about a new order", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
       });
+
+      if (input.keepAddress && !isGuest) {
+        void addAddress(userId, input, { isFull: "forget the oldest" }).catch((error: unknown) => {
+          logger.error("Failed to keep the address of an order", { error: error instanceof Error ? error.message : String(error), orderId: order._id.toString() });
+        });
+      }
 
       try {
         await tellNewOrder(order);

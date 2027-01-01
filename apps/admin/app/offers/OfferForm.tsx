@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import { BadgePercent, Gift, Layers, Sparkles, type LucideIcon } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { ChosenProducts } from "../components/ChosenProducts";
@@ -94,7 +95,7 @@ function GiftFields({ form, update }: Fields) {
       <div>
         <p className={label}>What is the gift?</p>
         <ChosenProducts label="Choose the gift" max={1} value={form.products} onChange={(products) => update({ products })} />
-        <p className="mt-2 text-sm leading-6 text-zinc-400">Something without sizes or colours. It goes into the bag by itself and leaves your stock. When none is left, the offer rests.</p>
+        <p className="mt-2 text-sm leading-6 text-zinc-400">{say("Something without sizes or colours. It goes into the bag by itself and leaves your stock. When none is left, the offer rests.")}</p>
       </div>
       <Input label="For orders from" hint="Counted after other offers, before delivery." value={form.money} onChange={(money) => update({ money })} numeric />
     </>
@@ -105,7 +106,7 @@ function FirstFields({ form, update }: Fields) {
   return (
     <>
       <Price form={form} update={update} question="How much less?" money={{ choice: "Amount", label: "How much comes off" }} />
-      <p className="text-sm leading-6 text-zinc-400">We look at the email and the phone at the checkout. Somebody who ordered before pays the normal price. A cancelled order does not count.</p>
+      <p className="text-sm leading-6 text-zinc-400">{say("We look at the email and the phone at the checkout. Somebody who ordered before pays the normal price. A cancelled order does not count.")}</p>
     </>
   );
 }

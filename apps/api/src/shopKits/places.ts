@@ -1,5 +1,3 @@
-import type { ShopKit } from "./types.js";
-
 /** The prices of the kits are in Pakistani rupees. `rate` is what such a product costs there, not the rate of a bank. */
 export type Place = { country: string; currency: string; symbol: string; timezone: string; rate: number; /** Prices end on a multiple of this. */ step: number; deliveryFee: number; freeDeliveryFrom: number };
 
@@ -32,8 +30,3 @@ export const places: Place[] = [
 ];
 
 export const placeOf = (country: string) => places.find((place) => place.country === country) ?? places[0]!;
-
-const priceIn = ({ rate, step }: Place, rupees: number) => Math.max(step, Math.round((rupees * rate) / step) * step);
-
-/** The kit with prices that make sense in this country. */
-export const kitIn = (kit: ShopKit, place: Place): ShopKit => ({ ...kit, products: kit.products.map((product) => ({ ...product, price: priceIn(place, product.price) })) });

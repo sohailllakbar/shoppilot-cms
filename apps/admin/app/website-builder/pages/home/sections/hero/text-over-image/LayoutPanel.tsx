@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import type { HeroHeightPreset } from "@shoppilot/shared";
 import { AlignCenter, AlignLeft, AlignRight, LayoutTemplate } from "lucide-react";
 import { DeviceField, Disclosure, Field, Group, PositionGrid, Segmented, Slider, useEditor } from "./ui";
@@ -60,7 +61,7 @@ export function LayoutPanel() {
             onChange={setValue}
             options={[
               { value: "left", label: "Left", icon: AlignLeft },
-              { value: "center", label: "Center", icon: AlignCenter },
+              { value: "center", label: say("Centre"), icon: AlignCenter },
               { value: "right", label: "Right", icon: AlignRight }
             ]}
           />

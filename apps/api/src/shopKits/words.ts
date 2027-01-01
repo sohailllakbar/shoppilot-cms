@@ -1,12 +1,13 @@
 import type { StoreTypeId } from "../models/settings.model.js";
 
 type Kind = "text" | "choice" | "choices" | "long" | "yes";
+export type KitWords = { size: string; color: string; facts: Record<string, [label: string, kind: Kind]> };
 
 /**
  * How each trade calls a size and a colour, and the questions it asks. The API cannot read the shared
  * package, so these are the same words as in packages/shared/src/storeTypes.ts; a test compares them.
  */
-export const kitWords: Record<StoreTypeId, { size: string; color: string; facts: Record<string, [label: string, kind: Kind]> }> = {
+export const kitWords: Record<StoreTypeId, KitWords> = {
   clothes: {
     size: "Size",
     color: "Colour",

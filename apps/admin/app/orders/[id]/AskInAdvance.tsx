@@ -1,4 +1,4 @@
-import { whatsappLink } from "@shoppilot/shared";
+import { whatsappLink, say } from "@shoppilot/shared";
 import { useState } from "react";
 import { Input } from "../../components/simpleForm";
 import { apiFetch } from "../../lib/api";
@@ -31,7 +31,7 @@ export function AskInAdvance({ order }: { order: Order }) {
 
   return (
     <div className="space-y-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-amber-100">
-      <p>{count === 1 ? "A parcel" : `${count} parcels`} of theirs came back before. Only you and your team see this.</p>
+      <p>{count === 1 ? say("A parcel") : say`${count} parcels`} of theirs came back before. Only you and your team see this.</p>
       {moneyIn(order) ? <p>{formatMoney(moneyIn(order))} is paid in advance.</p> : isOpen ? (
         <>
           <Input label="How much in advance?" numeric value={amount} onChange={setAmount} problem={isPart ? undefined : "Less than the whole sum, please."} hint={store.bankTransferDetails?.trim() ? undefined : "Your bank details are not in the store settings yet, so the message has none."} />

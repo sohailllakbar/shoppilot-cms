@@ -1,4 +1,5 @@
-import { t } from "./words";
+import { shoeSizesOf } from "./habits";
+import { shopCountry, t } from "./words";
 import type { NormalizedProductOption } from "./productOptions";
 import type { SizeChart } from "./sizeChart";
 
@@ -21,20 +22,26 @@ const numbersOf = (sizes: string[]) => sizes.map(numberOf).filter((value): value
 export const ringAcross = (size: number) => 11.63 + 0.8128 * size;
 export const ringAround = (size: number) => ringAcross(size) * Math.PI;
 
-const columnOf = (chart: SizeChart | null | undefined, words: RegExp) => {
+/** One column of lengths, in the unit that is asked for. It stands behind the numbers, in the name of the column or above the chart. */
+const columnOf = (chart: SizeChart | null | undefined, words: RegExp, unit: "mm" | "cm") => {
   const at = chart ? chart.columns.findIndex((column) => words.test(column)) : -1;
   if (!chart || at < 0) return [];
+  const named = /\b(mm|cm|in|inch|inches)\b/i;
   return chart.rows.flatMap((row) => {
-    const value = numberOf((row.values[at] ?? "").split("-").pop() ?? "");
-    return value === null ? [] : [{ size: row.size, value }];
+    const text = (row.values[at] ?? "").split("-").pop() ?? "";
+    const value = numberOf(text.replace(named, ""));
+    const own = (text.match(named)?.[0] ?? chart.columns[at]!.match(named)?.[0] ?? chart.unit).toLowerCase();
+    if (value === null || !own) return [];
+    const inMillimetres = value * (own === "mm" ? 1 : own === "cm" ? 10 : 25.4);
+    return [{ size: row.size, value: unit === "mm" ? inMillimetres : inMillimetres / 10 }];
   });
 };
 
 /** What the shop's own chart says about this, from small to large. */
 const ownRows = (kind: FinderKind, chart: SizeChart | null | undefined) => {
-  if (kind === "foot") return columnOf(chart, /foot.*\bcm\b/i).sort((first, second) => first.value - second.value);
-  const around = columnOf(chart, /\b(around|circumference)\b.*\bmm\b/i);
-  const rows = around.length ? around : columnOf(chart, /\b(across|diameter)\b.*\bmm\b/i).map(({ size, value }) => ({ size, value: value * Math.PI }));
+  if (kind === "foot") return columnOf(chart, /\bfoot\b/i, "cm").sort((first, second) => first.value - second.value);
+  const around = columnOf(chart, /\b(around|circumference)\b/i, "mm");
+  const rows = around.length ? around : columnOf(chart, /\b(across|diameter|inside)\b/i, "mm").map(({ size, value }) => ({ size, value: value * Math.PI }));
   return rows.sort((first, second) => first.value - second.value);
 };
 
@@ -53,11 +60,23 @@ export const sizeFinderFor = (option: NormalizedProductOption | undefined, chart
   return kind && canFindSize(kind, option.choices.filter((choice) => choice.enabled).map((choice) => choice.label), chart) ? kind : null;
 };
 
+/** UK size A is 37.5 mm around, and each letter is 1.25 mm more. */
+const ringLetter = (around: number) => {
+  const halves = Math.round((around - 37.5) / 0.625);
+  return `${String.fromCharCode(65 + Math.min(25, Math.max(0, Math.floor(halves / 2))))}${halves % 2 ? " ½" : ""}`;
+};
+/** The usual size in the words of the shop's country, for when nothing here fits. */
+const usualShoe = (foot: number) => {
+  const british = Math.round((3 * (foot + 1.5)) / 2.54 - 25);
+  const system = shoeSizesOf(shopCountry());
+  return system === "UK" ? `UK ${Math.max(1, british)}` : system === "US" ? `US ${Math.max(1, british + 2)} (women) or ${Math.max(1, british + 1)} (men)` : `EU ${Math.round((foot + 1.5) * 1.5)}`;
+};
+
 /** `measure`: millimetres around the finger, or the length of the foot in centimetres. */
 export const findSize = (kind: FinderKind, measure: number, sizes: string[], chart?: SizeChart | null): FoundSize | null => {
   if (!(kind === "ring" ? measure >= 38 && measure <= 80 : measure >= 10 && measure <= 34)) return null;
-  const usual = kind === "ring" ? (measure / Math.PI - 11.63) / 0.8128 : (measure + 1.5) * 1.5;
-  const reads = kind === "ring" ? `US ${Math.max(1, Math.round(usual * 2) / 2)}` : `EU ${Math.round(usual)}`;
+  const isLettered = kind === "ring" && sizes.some((size) => /^[A-Z]( ?½)?$/.test(size.trim()));
+  const reads = kind === "foot" ? usualShoe(measure) : isLettered ? ringLetter(measure) : `US ${Math.max(1, Math.round(((measure / Math.PI - 11.63) / 0.8128) * 2) / 2)}`;
 
   const rows = ownRows(kind, chart);
   const known = rows.length > 1 ? rows : numbersOf(sizes).sort((first, second) => first - second).map((size) => ({ size: String(size), value: kind === "ring" ? ringAround(size) : size / 1.5 - 1.5 }));

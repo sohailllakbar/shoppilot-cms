@@ -1,6 +1,6 @@
 "use client";
 
-import { bannerHoverLabels, bannerHovers, bannerRecommendedSize, bannerShapeLabels, bannerShapes, createDefaultBannerConfig, type BannerShape, type HeroDevice, type HeroImage } from "@shoppilot/shared";
+import { bannerHoverLabels, bannerHovers, bannerRecommendedSize, bannerShapeLabels, bannerShapes, createDefaultBannerConfig, type BannerShape, type HeroDevice, type HeroImage, say } from "@shoppilot/shared";
 import { Image as ImageIcon, LayoutTemplate, MousePointerClick, RotateCcw, Settings2 } from "lucide-react";
 import type { ReactNode } from "react";
 import { Disclosure, Group, Notice, SelectInput, Slider, Switch, SwitchRow, TextInput, buttonClass, inputClass } from "../../../../../hero-kit/controls";
@@ -95,7 +95,7 @@ export function ShapeGroup() {
       ))}
       {cropped ? (
         <>
-          <Field label="Keep this part in view" help="When a shape crops the banner, this point stays visible. 50 / 50 is the centre.">
+          <Field label="Keep this part in view" help={say("When a shape crops the banner, this point stays visible. 50 / 50 is the centre.")}>
             <div className="grid grid-cols-2 gap-3">
               <Slider label="Horizontal" value={config.focal.x} min={0} max={100} unit="%" onChange={(value) => set("focal.x", value)} />
               <Slider label="Vertical" value={config.focal.y} min={0} max={100} unit="%" onChange={(value) => set("focal.y", value)} />

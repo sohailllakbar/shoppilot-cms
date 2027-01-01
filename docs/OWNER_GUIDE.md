@@ -61,12 +61,46 @@ A new shop starts with **sample products**, so you see how a finished shop looks
 | How your shop looks | **Your website → Look and colours** | Six looks to choose from. See below. |
 | How people pay | **Settings → Store settings** | **Cash on delivery** and **Bank transfer or mobile wallet**. Add each account by itself: the bank or the wallet, the name on it, and the number. Shoppers copy the number with one tap. |
 | What delivery costs | **Settings → Delivery** | You can set a different price for some cities. Your store's **Delivery** page shows these prices by itself. |
+| Other countries | **Settings → Delivery**, **Other countries** | Your shop only sends at home until you add an area here. See **Send to other countries** below. |
 | Free delivery | **Settings → Store settings**, **Free delivery from** | Say the same amount here and on your announcement bar. |
 | Your ads on Facebook, Instagram, TikTok or Google | **Settings → Store settings**, **Ads and visitor numbers** | Paste the id each company gives you. Leave it empty if you do not advertise. The same place has the address of your product list, for a shop on Instagram or for Google. |
-| How many days for a return | **Settings → Store settings**, **Days to return an item** | 0 means: no returns. |
+| How many days for a return | **Settings → Store settings**, **Days to return an item** | 0 means: no returns. In the United Kingdom and the European Union the law gives buyers 14 days, so a new shop there starts with 14. |
+| Your tax number | **Settings → Store settings**, **VAT number** or what it is called in your country | It is printed on your invoices. Leave it empty if you have none. Shops in the United States do not see it, because nobody there writes it on an invoice. |
+| Tax | **Settings → Tax and charges** | Ask your accountant which one you must charge. See **Your shop and your country** below. |
 | Gifts | **Settings → Store settings**, **Gifts** | Off at first. Switched on, a shopper can say at the checkout that it is a gift, write the words for a card, and choose wrapping if you offer it. |
 | Your policies | **Your website → About, policies and more** | Delivery, returns, privacy. |
 | Products | **Products → Products** | See **Add a product** below. |
+
+## Your shop and your country
+
+Your shop knows where it is, and speaks like a shop from there. You do not need to set this up.
+
+- **Words.** A shop in the United States says "color" and "package". A shop in London says "colour" and "parcel". Your own words, such as the names of your products, are never changed.
+- **Days.** January 5, 2027 in New York, 5 January 2027 in London.
+- **Sizes.** Shoes have the numbers that stand on a box in your country, and size guides in the United States measure in inches. The guide still shows the sizes of other countries.
+- **Ways to pay.** Where nobody pays at the door, **Cash on delivery** is off at first. Add your bank account, or an app that people use there.
+
+**A tax that is already in your prices**, as in the United Kingdom: open **Settings → Tax and charges**, press **Switch on** if tax is off, and fill in **Add a tax or charge**. Under **How customers pay it** choose **Already in my prices**. Shoppers pay the price they see, and the bill says how much of it is tax.
+
+**A sales tax in the United States**: on the same page, add one tax for each state in which you must charge it, and choose that **State**. It comes on top of the price. Until a shopper has chosen a state, the checkout says "Depends on your address". Somebody in a state without a rule pays no tax.
+
+## Send to other countries
+
+Ask your courier first: where do they go, what does it cost, and how long does it take? Then open **Settings → Delivery** and press **Send to other countries**.
+
+1. Choose the countries. You can take one by one, or a whole group such as **Gulf countries** with one tap.
+2. Write the **Delivery fee**. It is the same for every country in this area. Make another area for countries that cost more.
+3. Write how long it takes, and save.
+
+From now on your checkout asks for the **Country**. People choose from your list, and see the price before they pay. A country that is not on your list cannot be chosen.
+
+- **Free delivery** at home does not count in other countries. Write an amount in the area itself if you want to give it there.
+- **Cash on delivery** is off in other countries, because most couriers do not collect money there. People need another way to pay, so add your bank account in **Settings → Store settings**.
+- **Phone numbers** need their country code, such as +44. Your checkout asks for it.
+- **Tax**: if your tax is only for people at home, open **Settings → Tax and charges** and choose your own country in that rule. Ask your accountant.
+- **Import tax**: some countries ask the customer to pay a tax when the parcel arrives. Say so in your delivery policy, so nobody is surprised.
+
+Do you want to stop? Press **Switch off** on that area. Orders you already have stay as they are.
 
 ## Say what you sell
 
@@ -189,7 +223,7 @@ Your phone makes a sound (if you turned it on), you get an email (if emails are 
 **In the morning: send.** Everything that waits is in the list, the oldest first.
 
 1. Write who brings the parcels. It is still there tomorrow.
-2. **File for the courier** gives you a file (CSV) with every name, phone, address, city and the cash to collect. Couriers let you upload such a file on their website, so nobody types an address twice. Upload it as it is: if you save it in Excel first, Excel takes the 0 off the phone numbers.
+2. **File for the courier** gives you a file (CSV) with every name, phone, address, city (and the state and postcode, where your country has them) and the cash to collect. Couriers let you upload such a file on their website, so nobody types an address twice. Upload it as it is: if you save it in Excel first, Excel takes the 0 off the phone numbers.
 3. Type the tracking numbers. A barcode scanner works too, and jumps to the next parcel by itself. Or open **Fill in many numbers at once** and paste the courier's list, or their file.
 4. Press **They are sent**. All customers get their email, with the number.
 
@@ -217,7 +251,7 @@ Many people order by WhatsApp, by phone, or stand in front of you. Press **Order
 
 1. **Where it comes from:** WhatsApp, a phone call, a message, or at the counter.
 2. **What they want.** Type a part of the name, tap the product, choose the size. What is sold out cannot be chosen.
-3. **Who it is for.** Type a few digits of the phone. Somebody who ordered before is filled in with one tap, with the address of the last parcel. Ask whether it is still right.
+3. **Who it is for.** Type a few digits of the phone. Somebody who ordered before is filled in with one tap, with the address of the last parcel. Ask whether it is still right. In many countries the page also asks for a postcode or a state, because no courier takes a parcel without it.
 4. **How they pay.** Then press **Take the order**.
 
 - The prices, sales, offers, delivery and stock are the same as in your store, and the sum is at the bottom while you type. Say it to the customer before you press the button.

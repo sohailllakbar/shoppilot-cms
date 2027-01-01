@@ -1,4 +1,4 @@
-import { whatsappLink } from "@shoppilot/shared";
+import { whatsappLink, say } from "@shoppilot/shared";
 import { Check, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -80,7 +80,7 @@ export function OrderRow({ order, may, isChosen, onChoose, onSaved, onSeen }: Or
           <p className="text-sm leading-6 text-zinc-400"><span className="whitespace-nowrap">{number}</span> · <span className="whitespace-nowrap">{when(order.createdAt)}</span>{cameFrom(order, true) ? <> · <span className="whitespace-nowrap text-zinc-300">{cameFrom(order, true)}</span></> : null}</p>
           <p className="line-clamp-2 break-words text-sm leading-6 text-zinc-300">{order.items.map(itemLine).join(", ")}</p>
           {order.gift ? <p className="text-sm leading-6 text-violet-300">Gift{order.gift.isWrapped ? ", to wrap" : ""}{order.gift.message ? ", with a card" : ""}</p> : null}
-          {order.cameBackBefore ? <p className="text-sm leading-6 text-amber-200">{order.cameBackBefore === 1 ? "A parcel" : `${order.cameBackBefore} parcels`} of theirs came back before</p> : null}
+          {order.cameBackBefore ? <p className="text-sm leading-6 text-amber-200">{order.cameBackBefore === 1 ? say("A parcel") : say`${order.cameBackBefore} parcels`} of theirs came back before</p> : null}
           {order.deliveryNote ? <p className="line-clamp-1 text-sm leading-6 text-amber-200">Note: {order.deliveryNote}</p> : null}
         </div>
       </div>

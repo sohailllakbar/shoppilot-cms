@@ -1,6 +1,7 @@
 import type { HeroButton } from "../heroCore/types";
 import { cloneSplitConfig } from "./defaults";
 import type { SplitConfig, SplitPhotoPanel, SplitRatio, SplitWordsPanel } from "./types";
+import { say } from "../words";
 
 /**
  * Ready-made looks for a split. Each one is a different *composition* (which side
@@ -108,8 +109,8 @@ const paint = (draft: SplitConfig, look: Look) => {
 
 const style = (id: string, label: string, description: string, swatch: [string, string], look: Look, extra?: (draft: SplitConfig) => void): SplitStylePreset => ({
   id,
-  label,
-  description,
+  get label() { return say(label); },
+  get description() { return say(description); },
   swatch,
   apply: (draft) => {
     paint(draft, look);

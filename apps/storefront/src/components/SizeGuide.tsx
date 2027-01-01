@@ -1,4 +1,4 @@
-import { convertMeasurement, type FinderKind, isMeasurement, type SizeChart, t, usualRingChart, visibleSizeChart } from "@shoppilot/shared";
+import { chartValueIn, type FinderKind, isAmerican, isLengthColumn, isMeasurement, shopCountry, type SizeChart, t, usualRingChart, visibleSizeChart } from "@shoppilot/shared";
 import { useState } from "react";
 import type { Product } from "../lib/storefront";
 import { SizeFinder } from "./guides/SizeFinder";
@@ -9,8 +9,8 @@ export const productSizeChart = (product: Product) => (typeof product.category =
 const unitNames = { in: "Inches", cm: "Centimetres" } as const;
 
 export function SizeTable({ chart, selectedSize = "" }: { chart: SizeChart; selectedSize?: string }) {
-  const [unit, setUnit] = useState(chart.unit);
-  const canConvert = Boolean(chart.unit) && chart.rows.every((row) => row.values.every((value) => !value || isMeasurement(value)));
+  const canConvert = Boolean(chart.unit) && chart.columns.some(isLengthColumn) && chart.rows.every((row) => row.values.every((value, index) => !value || !isLengthColumn(chart.columns[index] ?? "") || isMeasurement(value)));
+  const [unit, setUnit] = useState(canConvert && isAmerican(shopCountry()) ? "in" : chart.unit);
 
   return (
     <div>
@@ -40,7 +40,7 @@ export function SizeTable({ chart, selectedSize = "" }: { chart: SizeChart; sele
                     {t(row.size)}
                     {isSelected ? <span className="block text-xs font-medium text-slate-600">{t("Your choice")}</span> : null}
                   </th>
-                  {row.values.map((value, index) => <td key={index} className="whitespace-nowrap px-3 py-3 sm:px-4 tabular-nums">{value ? convertMeasurement(value, chart.unit, unit) : "–"}</td>)}
+                  {row.values.map((value, index) => <td key={index} className="whitespace-nowrap px-3 py-3 sm:px-4 tabular-nums">{value ? chartValueIn(chart, index, value, unit) : "–"}</td>)}
                 </tr>
               );
             })}

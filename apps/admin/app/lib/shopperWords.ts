@@ -1,4 +1,4 @@
-import { languagesOf, readLanguage, type LanguageSettings, type ShopLanguage } from "@shoppilot/shared";
+import { languagesOf, readLanguage, say as inOurWords, type LanguageSettings, type ShopLanguage } from "@shoppilot/shared";
 
 /** What the ready messages to shoppers say, in Urdu and in Arabic. The owner reads each one in WhatsApp before it is sent. */
 export const messageWords = {
@@ -69,7 +69,7 @@ type Values = Record<string, string | number>;
 export type Say = (text: keyof typeof messageWords, values?: Values) => string;
 
 export const sayIn = (language: ShopLanguage = "en"): Say => (text, values = {}) =>
-  (language === "en" ? text : messageWords[text][language === "ur" ? 0 : 1]).replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
+  (language === "en" ? inOurWords(text) : messageWords[text][language === "ur" ? 0 : 1]).replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? String(values[name]) : whole));
 
 /** How to write to a shopper: in the language they used in the shop, or else in the first one. */
 export const writingTo = (store: LanguageSettings | null | undefined, used?: string | null): { language: ShopLanguage; /** Stands in front of an address of the shop. */ prefix: string } => {

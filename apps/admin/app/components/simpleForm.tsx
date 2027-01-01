@@ -51,14 +51,14 @@ export function Toggle({ label, name, checked, onChange }: { label: string; name
   );
 }
 
-export function Select({ label, hint, value, onChange, options }: { label: string; hint?: string; value: string; onChange: (value: string) => void; options: Array<[value: string, label: string]> }) {
+export function Select({ label, hint, value, onChange, options, problem }: { label: string; hint?: string; value: string; onChange: (value: string) => void; options: Array<[value: string, label: string]>; /** It takes the place of the hint. */ problem?: string }) {
   return (
     <label className="block">
       <span className="mb-2 block text-sm font-semibold text-zinc-300">{label}</span>
-      <select value={value} onChange={(event) => onChange(event.target.value)} className={`h-12 ${controlClass}`}>
+      <select value={value} aria-invalid={problem ? true : undefined} onChange={(event) => onChange(event.target.value)} className={`h-12 ${controlClass} ${problem ? "!border-red-500" : ""}`}>
         {options.map(([option, text]) => <option key={option} value={option}>{text}</option>)}
       </select>
-      {hint ? <span className="mt-1.5 block text-sm leading-6 text-zinc-400">{hint}</span> : null}
+      {problem ? <span className="mt-1.5 block text-sm leading-6 text-red-300">{problem}</span> : hint ? <span className="mt-1.5 block text-sm leading-6 text-zinc-400">{hint}</span> : null}
     </label>
   );
 }

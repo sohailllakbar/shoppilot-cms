@@ -1,4 +1,4 @@
-import { isGiftCode, type SelectedOptionSnapshot } from "@shoppilot/shared";
+import { inSentence as withThe, isGiftCode, type SelectedOptionSnapshot, say } from "@shoppilot/shared";
 import type { DiscountLine } from "@shoppilot/shared";
 import type { Order } from "../types";
 
@@ -18,6 +18,12 @@ export type Line = {
   variantId: string;
 };
 
+type AddressField = { label: string; isRequired: boolean; hint?: string; example?: string; choices?: Array<[kept: string, shown: string]> };
+/** The fields that an address has in the country of the parcel (apps/api/src/utils/address.ts). */
+export type AddressForm = { country: string; street: string; city: string | null; region: AddressField | null; postcode: AddressField | null; code: AddressField | null; isPostcodeFirst: boolean };
+/** Until the first sum has brought the real one. */
+export const plainForm: AddressForm = { country: "", street: "House number, street and area", city: "City", region: null, postcode: null, code: null, isPostcodeFirst: false };
+
 export type Draft = {
   ticket: string;
   from: Channel;
@@ -25,8 +31,13 @@ export type Draft = {
   name: string;
   phone: string;
   email: string;
+  /** Empty is the country of the shop. */
+  country: string;
   address: string;
   city: string;
+  region: string;
+  postcode: string;
+  addressCode: string;
   note: string;
   pay: string;
   isPaid: boolean;
@@ -37,7 +48,7 @@ export type Draft = {
   lessReason: string;
 };
 
-export type KnownPerson = { key: string; name: string; phone: string; email: string; address: string; city: string; orders: number; /** Parcels nobody took. */ cameBack?: number; lastOrderAt: string };
+export type KnownPerson = Pick<Draft, "name" | "phone" | "email" | "country" | "address" | "city" | "region" | "postcode" | "addressCode"> & { key: string; orders: number; /** Parcels nobody took. */ cameBack?: number; lastOrderAt: string };
 
 export type Quote = {
   items: Array<{ name: string; price: number; quantity: number; total: number }>;
@@ -48,11 +59,16 @@ export type Quote = {
   deliveryFee: number;
   estimatedDays: string;
   taxLines: Array<{ label: string; amount: number; included: boolean }>;
+  /** Taxes that come on top once the state is there. */
+  taxWaiting?: string[];
   totalAmount: number;
   /** What gift cards pay, and what they leave. */
   credits: Array<{ end: string; amount: number; left: number }>;
   toPay: number;
+  /** All that the shop sends to, its own first. */
+  countries: string[];
   cities: string[];
+  address: AddressForm;
   cityNeeded: boolean;
   problem: string;
 };
@@ -64,7 +80,7 @@ export const newTicket = () => {
   return `${digits.slice(0, 8)}-${digits.slice(8, 12)}-4${digits.slice(13, 16)}-a${digits.slice(17, 20)}-${digits.slice(20)}`;
 };
 
-export const emptyDraft = (from: Channel): Draft => ({ ticket: newTicket(), from, lines: [], name: "", phone: "", email: "", address: "", city: "", note: "", pay: "", isPaid: false, code: "", giftCard: "", less: "", lessReason: "" });
+export const emptyDraft = (from: Channel): Draft => ({ ticket: newTicket(), from, lines: [], name: "", phone: "", email: "", country: "", address: "", city: "", region: "", postcode: "", addressCode: "", note: "", pay: "", isPaid: false, code: "", giftCard: "", less: "", lessReason: "" });
 
 const sameLine = (a: Line, b: Line) => a.product === b.product && JSON.stringify(a.selectedOptions) === JSON.stringify(b.selectedOptions);
 /** Two rings with different names on them come from the same pile. */
@@ -82,9 +98,11 @@ export const addLine = (lines: Line[], line: Line): Line[] => {
 const cardsIn = ({ giftCard }: Pick<Draft, "giftCard">) => giftCard.split(",").map((each) => each.trim()).filter(Boolean);
 
 /** What the server needs to work out the sum. A code that is only half typed waits. */
-export const quoteBody = ({ from, lines, city, code, giftCard, pay, phone, email, less, lessReason }: Draft) => ({
+export const quoteBody = ({ from, lines, country, region, city, code, giftCard, pay, phone, email, less, lessReason }: Draft) => ({
   from,
   items: lines.map(({ product, quantity, selectedOptions, variantId }) => ({ product, quantity, selectedOptions, selectedVariantId: variantId })),
+  country: from === "counter" ? "" : country,
+  region: from === "counter" ? "" : region.trim(),
   city: from === "counter" ? "" : city.trim(),
   couponCode: code.trim(),
   giftCodes: cardsIn({ giftCard }).filter(isGiftCode),
@@ -100,22 +118,48 @@ export const orderBody = (draft: Draft, expected?: Pick<Quote, "totalAmount" | "
   ticket: draft.ticket,
   customerName: draft.name.trim(),
   shippingAddress: draft.address.trim(),
+  postcode: draft.postcode.trim(),
+  addressCode: draft.addressCode.trim(),
   deliveryNote: draft.note.trim(),
   isPaid: draft.isPaid && draft.pay !== "cash_on_delivery",
   ...(expected ? { expectedTotal: expected.totalAmount, expectedToPay: expected.toPay } : {})
 });
 
-export type Field = "lines" | "phone" | "name" | "address" | "email" | "giftCard";
+export type Field = "lines" | "phone" | "name" | "country" | "address" | "city" | "region" | "postcode" | "addressCode" | "email" | "giftCard";
+export type Problem = { field: Field | ""; text: string };
 
-/** The first thing that is missing, in the order of the page. */
-export const missingIn = (draft: Draft): { field: Field; text: string } | null => {
+/** What the API calls the fields of this page. */
+const apiNames: Record<string, Field> = { customerPhone: "phone", customerName: "name", customerEmail: "email", country: "country", shippingAddress: "address", city: "city", region: "region", postcode: "postcode", addressCode: "addressCode" };
+/** The first field that the API has refused. */
+export const refusedField = (errors: Array<{ field: string; message: string }> = []): Problem | null => {
+  const found = errors.find(({ field }) => apiNames[field]);
+  return found ? { field: apiNames[found.field]!, text: found.message } : null;
+};
+
+/** What is not on the list of this country counts as empty. */
+export const isAnswered = ({ choices }: AddressField, value: string) => (choices ? choices.some(([kept]) => kept === value) : Boolean(value.trim()));
+
+/** "Town or city" in the middle of a sentence. "ZIP code" stays. */
+const inSentence = (label: string) => (/^[A-Z][a-z]/.test(label) ? label.charAt(0).toLowerCase() + label.slice(1) : label);
+
+/** For a parcel to another country. 0300 1234567 could be a stranger's number there. */
+export const hasCountryCode = (phone: string) => /^\s*\(?(?:\+|00)/.test(phone);
+
+/** The first thing that is missing, in the order of the page. `countries`: all that the shop sends to, its own first. */
+export const missingIn = (draft: Draft, { city, region, postcode }: AddressForm = plainForm, countries: string[] = []): Problem | null => {
   if (!draft.lines.length) return { field: "lines", text: "Choose at least one product." };
   if (draft.email.trim() && !/^\S+@\S+\.\S+$/.test(draft.email.trim())) return { field: "email", text: "Please check the email address." };
   if (!cardsIn(draft).every(isGiftCode)) return { field: "giftCard", text: "Please check the code of the gift card. It has 12 letters and numbers after GC." };
   if (draft.from === "counter") return null;
-  if (draft.phone.replace(/\D/g, "").length < 7) return { field: "phone", text: "Please write the phone number. The courier needs it." };
+  if (draft.phone.replace(/\D/g, "").length < 7) return { field: "phone", text: say("Please write the phone number. The courier needs it.") };
+  if (draft.country && countries[0] && draft.country !== countries[0] && !hasCountryCode(draft.phone)) return { field: "phone", text: "Please start the phone number with its country code, such as +44." };
   if (!draft.name.trim()) return { field: "name", text: "Please write the name." };
+  if (draft.country && countries.length && !countries.includes(draft.country)) return { field: "country", text: `You do not send to ${withThe(draft.country)}. Please choose another country.` };
   if (!draft.address.trim()) return { field: "address", text: "Please write the address." };
+  // Where a city is enough, an order may also do without it.
+  if (city && (region || postcode) && !draft.city.trim()) return { field: "city", text: `Please write the ${inSentence(city)}.` };
+  if (region?.isRequired && !isAnswered(region, draft.region)) return { field: "region", text: `Please ${region.choices ? "choose" : "write"} the ${inSentence(region.label)}.` };
+  if (postcode?.isRequired && !draft.postcode.trim()) return { field: "postcode", text: `Please write the ${inSentence(postcode.label)}.` };
   return null;
 };
 

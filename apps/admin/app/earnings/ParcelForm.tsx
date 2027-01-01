@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import { useState, type FormEvent } from "react";
 import { useAdminToast } from "../components/AdminToast";
 import { Input } from "../components/simpleForm";
@@ -40,17 +41,17 @@ export function ParcelForm({ costs, may }: { costs: ParcelCosts; may: boolean })
   };
 
   return (
-    <Panel title="Parcels" hint="What your courier takes from you, not what your customers pay.">
+    <Panel title={say("Parcels")} hint={say("What your courier takes from you, not what your customers pay.")}>
       {may ? (
         <form id="parcel-costs" onSubmit={(event) => void save(event)} className="space-y-5 p-4 sm:p-5">
           <div className="grid items-start gap-5 sm:grid-cols-2">
-            <Input numeric label={`One parcel (${symbol})`} placeholder="For example: 250" value={form.parcel} onChange={(parcel) => setDraft({ ...form, parcel })} hint="The usual price. An order can have its own on its page." />
-            <Input numeric label={`The way back (${symbol})`} placeholder="For example: 150" value={form.back} onChange={(back) => setDraft({ ...form, back })} hint="When nobody takes a parcel. Leave it empty if it is free." />
+            <Input numeric label={say`One parcel (${symbol})`} placeholder="For example: 250" value={form.parcel} onChange={(parcel) => setDraft({ ...form, parcel })} hint="The usual price. An order can have its own on its page." />
+            <Input numeric label={`The way back (${symbol})`} placeholder="For example: 150" value={form.back} onChange={(back) => setDraft({ ...form, back })} hint={say("When nobody takes a parcel. Leave it empty if it is free.")} />
           </div>
           <button type="submit" disabled={isBusy || !draft} className="min-h-11 rounded-xl bg-emerald-500 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-400 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500">{isBusy ? "Saving…" : "Save"}</button>
           {hadOther ? <OldOrders onCorrect={() => send(true)} onClose={() => setHadOther(false)} /> : null}
         </form>
-      ) : <p className="p-5 text-sm leading-6 text-zinc-300">{costs.parcel === null ? "Nobody has written down what a parcel costs." : `One parcel: ${formatMoney(costs.parcel)}.${costs.back === null ? "" : ` The way back: ${formatMoney(costs.back)}.`}`}</p>}
+      ) : <p className="p-5 text-sm leading-6 text-zinc-300">{costs.parcel === null ? say("Nobody has written down what a parcel costs.") : say`One parcel: ${formatMoney(costs.parcel)}.${costs.back === null ? "" : ` The way back: ${formatMoney(costs.back)}.`}`}</p>}
     </Panel>
   );
 }

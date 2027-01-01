@@ -170,7 +170,7 @@ const moveProductStock = async (inventory: { product: Types.ObjectId; variantId:
 
   const product = await ProductModel.findById(inventory.product).select("variants.enabled").lean<StockedProduct>();
   if (product?.variants?.some((variant) => variant.enabled !== false)) {
-    throw new ApiError(400, "This product is sold in sizes or colours. Change the stock of each one on the product's own page");
+    throw new ApiError(400, "This product is sold in several sizes or kinds. Change the stock of each one on the product's own page");
   }
   const updated = await ProductModel.updateOne({ _id: inventory.product, stock: { $gte: needed } }, { $inc: { stock: change } });
   if (!updated.matchedCount && change < 0) throw new ApiError(400, "There is not enough stock for this change");
@@ -272,7 +272,7 @@ export const createInventory = async (input: CreateInventoryInput, userId: strin
 
   const [product] = await findStockedProducts([new Types.ObjectId(input.product)]);
   const sellable = sellableStock(product, input.variantId);
-  if (sellable === null) throw new ApiError(404, "This size or colour was not found on the product");
+  if (sellable === null) throw new ApiError(404, "This size or kind was not found on the product");
   await moveProductStock({ product: new Types.ObjectId(input.product), variantId: input.variantId }, input.quantity - input.reservedQuantity - sellable);
 
   const stockStatus = calculateStockStatus(input.quantity, input.reservedQuantity, input.lowStockThreshold);

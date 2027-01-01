@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import { ArrowDown, ArrowUp, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
@@ -160,8 +161,8 @@ export default function HomePageScreen() {
                 <li key={href}>
                   <Link href={href} className="flex min-h-16 items-center gap-3 px-4 py-3 transition hover:bg-zinc-900 focus-visible:bg-zinc-900 focus-visible:outline-none sm:px-5">
                     <span className="min-w-0 flex-1">
-                      <span className="block font-semibold leading-6 text-strong">{title}</span>
-                      <span className="block text-sm leading-6 text-zinc-400">{text}</span>
+                      <span className="block font-semibold leading-6 text-strong">{say(title)}</span>
+                      <span className="block text-sm leading-6 text-zinc-400">{say(text)}</span>
                     </span>
                     <ChevronRight className="h-5 w-5 shrink-0 text-zinc-500" />
                   </Link>

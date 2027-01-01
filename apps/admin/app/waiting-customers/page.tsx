@@ -1,6 +1,6 @@
 "use client";
 
-import { whatsappLink } from "@shoppilot/shared";
+import { whatsappLink, formatDate } from "@shoppilot/shared";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
@@ -19,7 +19,7 @@ type Person = { id: string; name: string; phone: string; askedAt: string; toldAt
 type Group = { key: string; productId: string; productName: string; slug: string; image: string; choice: string; pieces: number; state: "ready" | "soldOut" | "hidden" | "deleted"; people: Person[] };
 type Status = "waiting" | "told";
 
-const day = new Intl.DateTimeFormat("en-PK", { day: "numeric", month: "short", year: "numeric" });
+const day = (value: string) => formatDate(value, { day: "numeric", month: "short", year: "numeric" });
 
 const states: Record<Group["state"], (pieces: number) => [text: string, colours: string]> = {
   ready: (pieces) => [`Back in stock: ${pieces} ${pieces === 1 ? "piece" : "pieces"}`, "bg-emerald-500/15 text-emerald-300"],
@@ -124,7 +124,7 @@ export default function WaitingCustomersPage() {
                           <p className="break-words font-semibold text-strong">{person.name || "No name given"}</p>
                           <p className="text-sm text-zinc-400">
                             <a href={`tel:${person.phone.replace(/[^\d+]/g, "")}`} className="inline-flex min-h-8 items-center text-zinc-200 underline underline-offset-4">{person.phone}</a>
-                            {person.toldAt ? `, told on ${day.format(new Date(person.toldAt))}` : `, asked on ${day.format(new Date(person.askedAt))}`}
+                            {person.toldAt ? `, told on ${day(person.toldAt)}` : `, asked on ${day(person.askedAt)}`}
                           </p>
                           {status === "waiting" && group.state === "ready" && settings && !href ? <p className="text-sm text-amber-300">This number does not work with WhatsApp. Please call instead.</p> : null}
                         </div>

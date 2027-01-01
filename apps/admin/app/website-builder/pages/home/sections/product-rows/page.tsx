@@ -1,6 +1,6 @@
 "use client";
 
-import { hrefForLink, linkFromPath, readProductRow, type HeroLink } from "@shoppilot/shared";
+import { hrefForLink, linkFromPath, readProductRow, type HeroLink, say } from "@shoppilot/shared";
 import { ChosenProducts } from "../../../../../components/ChosenProducts";
 import { FieldGrid, MoreSettings } from "../../../../../components/formParts";
 import type { PickedProduct } from "../../../../../components/ProductPicker";
@@ -17,7 +17,7 @@ import { RowPicture, type RowPictureProps, type RowProduct } from "./RowPicture"
 const sources = [["latest_products", "Newest products"], ["sale_products", "Products on sale"], ["featured_products", "Featured products"], ["category_products", "Products from one category"], ["manual", "Products you choose"]] as const;
 type Source = (typeof sources)[number][0];
 /** A good title, until the owner writes their own. */
-const titles: Record<Source, string> = { latest_products: "New Arrivals", sale_products: "On Sale", featured_products: "Our Favourites", category_products: "", manual: "Chosen for You" };
+const titles: Record<Source, string> = { latest_products: "New Arrivals", sale_products: "On Sale", get featured_products() { return say("Our Favourites"); }, category_products: "", manual: "Chosen for You" };
 
 const layouts = [["carousel", "Swipe from side to side"], ["grid", "All at once, one below the other"]] as const;
 const onComputer = [["4", "4"], ["3", "3"], ["5", "5"]] as const;

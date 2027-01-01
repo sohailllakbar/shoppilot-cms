@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import { History } from "lucide-react";
 import { useDeferredValue, useState } from "react";
 import { Input } from "../../components/simpleForm";
@@ -25,8 +26,8 @@ export function Who({ draft, problems, onChange }: WhoProps) {
     setPicked("");
     setCameBack(0);
   };
-  const pick = ({ name, phone, email, address, city, cameBack: back = 0 }: KnownPerson) => {
-    onChange({ name, phone, email, ...(address ? { address, city } : {}) });
+  const pick = ({ name, phone, email, country, address, city, region, postcode, addressCode, cameBack: back = 0 }: KnownPerson) => {
+    onChange({ name, phone, email, ...(address ? { country, address, city, region, postcode, addressCode } : {}) });
     setTyped("");
     setPicked(name.trim().split(/\s+/)[0] ?? "");
     setCameBack(back);
@@ -54,7 +55,7 @@ export function Who({ draft, problems, onChange }: WhoProps) {
             </ul>
           </div>
         ) : picked ? <p className="text-sm leading-6 text-emerald-300">Filled in from the last order. Please ask {picked} whether the address is still right.</p> : null}
-        {cameBack ? <p className="mt-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-6 text-amber-100">{cameBack === 1 ? "A parcel" : `${cameBack} parcels`} of theirs came back before. You may want to ask for a part in advance. Only you and your team see this.</p> : null}
+        {cameBack ? <p className="mt-2 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm leading-6 text-amber-100">{cameBack === 1 ? say("A parcel") : say`${cameBack} parcels`} of theirs came back before. You may want to ask for a part in advance. Only you and your team see this.</p> : null}
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { withSign } from "@shoppilot/shared";
 import { useId, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { AnalyticsTrendPoint } from "../analytics/types";
@@ -30,7 +31,7 @@ export function TrendChart({
   // New orders are not a sale yet. A flat line would hide them, so the chart shows the orders then.
   const metric = chosen ?? (points.some((point) => point.revenue > 0) || !points.some((point) => point.orders > 0) ? "revenue" : "orders");
   const tableId = useId();
-  const formatValue = (value: number) => (metric === "revenue" ? `${currencySymbol} ${compactNumber(value)}` : compactNumber(value));
+  const formatValue = (value: number) => (metric === "revenue" ? withSign(currencySymbol, compactNumber(value)) : compactNumber(value));
   const hasData = points.some((point) => point.revenue > 0 || point.orders > 0);
 
   return (

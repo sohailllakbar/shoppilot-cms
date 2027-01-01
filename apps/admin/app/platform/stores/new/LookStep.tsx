@@ -1,4 +1,4 @@
-import { storeLook, storeLooks, storeType } from "@shoppilot/shared";
+import { storeLook, storeLooks, storeType, say } from "@shoppilot/shared";
 import { ColourPairs } from "../../../website-builder/look/ColourPairs";
 import { LookCard } from "../../../website-builder/look/LookCard";
 import { Panel } from "../../../dashboard/Panel";
@@ -27,7 +27,7 @@ export function LookStep({ kit, wish, onChange }: { kit: Kit; wish: Wish; onChan
           />
         ))}
       </div>
-      <Panel title="Colours" hint="The first is for buttons, the second for labels such as “New” and “Sale”. The owner can change them at any time.">
+      <Panel title={say("Colours")} hint="The first is for buttons, the second for labels such as “New” and “Sale”. The owner can change them at any time.">
         <div className="p-4 sm:p-5">
           <ColourPairs look={look} dress={wish} onChoose={(colours) => onChange({ look: wish.look, ...colours })} />
         </div>

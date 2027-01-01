@@ -1,7 +1,9 @@
 "use client";
 
 import type { HeroBadgePlacement, HeroBadgeStyle, HeroCountdownStyle } from "@shoppilot/shared";
+import { say } from "@shoppilot/shared";
 import { BadgePercent } from "lucide-react";
+import { paysAtTheDoorHere } from "../../../../../../lib/local";
 import { LinkPicker } from "./LinkPicker";
 import { ColorInput, Disclosure, Field, Group, Segmented, SwitchRow, TextInput, useEditor } from "./ui";
 
@@ -54,11 +56,11 @@ export function PromoPanel() {
           <Field label="Look" path="promo.badge.style">
             <Segmented label="Badge style" value={badge.style} options={badgeStyleOptions} onChange={(value) => set("promo.badge.style", value)} />
           </Field>
-          <Field label="Badge colour" path="promo.badge.background">
-            <ColorInput label="Badge colour" value={badge.background} onChange={(value) => set("promo.badge.background", value)} />
+          <Field label={say("Badge colour")} path="promo.badge.background">
+            <ColorInput label={say("Badge colour")} value={badge.background} onChange={(value) => set("promo.badge.background", value)} />
           </Field>
-          <Field label="Badge text colour" path="promo.badge.color">
-            <ColorInput label="Badge text colour" value={badge.color} onChange={(value) => set("promo.badge.color", value)} />
+          <Field label={say("Badge text colour")} path="promo.badge.color">
+            <ColorInput label={say("Badge text colour")} value={badge.color} onChange={(value) => set("promo.badge.color", value)} />
           </Field>
         </div>
       ) : null}
@@ -94,7 +96,7 @@ export function PromoPanel() {
               key={index}
               value={item}
               maxLength={40}
-              placeholder={["Free delivery", "Easy returns", "Secure checkout", "Cash on delivery"][index]}
+              placeholder={["Free delivery", "Easy returns", "Secure checkout", paysAtTheDoorHere() ? "Cash on delivery" : "Gift wrapping"][index]}
               onChange={(value) => set("promo.trust.items", items.map((entry, position) => (position === index ? value : entry)))}
             />
           ))}

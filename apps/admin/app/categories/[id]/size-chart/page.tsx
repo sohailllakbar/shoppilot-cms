@@ -3,7 +3,7 @@
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { ClipboardEvent } from "react";
-import { visibleSizeChart } from "@shoppilot/shared";
+import { visibleSizeChart, say } from "@shoppilot/shared";
 import { AdminLayout } from "../../../components/AdminLayout";
 import { useAdminToast } from "../../../components/AdminToast";
 import { AuthGuard } from "../../../components/AuthGuard";
@@ -150,7 +150,7 @@ export default function SizeChartPage() {
             <>
               <section className="rounded-3xl border border-zinc-800 bg-zinc-950 p-4 sm:p-6">
                 <div className="max-w-sm">
-                  <Select label="Measurements are in" value={unit} onChange={(value) => { setUnit(value as Unit); setIsDirty(true); }} options={[["in", "Inches"], ["cm", "Centimetres"], ["", "Different units (for example shoes)"]]} hint={unit ? "Shoppers can switch between inches and centimetres. Changing this does not change your numbers." : "Your values are shown exactly as you write them."} />
+                  <Select label="Measurements are in" value={unit} onChange={(value) => { setUnit(value as Unit); setIsDirty(true); }} options={[["in", "Inches"], ["cm", say("Centimetres")], ["", "Different units (for example shoes)"]]} hint={unit ? say("Shoppers can switch between inches and centimetres. Changing this does not change your numbers.") : "Your values are shown exactly as you write them."} />
                 </div>
                 <p className="mt-5 text-sm leading-6 text-zinc-400">Tip: copy a table in Excel or Google Sheets and paste it into any box.</p>
 

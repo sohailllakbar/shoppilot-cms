@@ -92,7 +92,8 @@ const run = async () => {
       pages: { title: secret, slug: "only-a", content: `${secret} content` },
       articles: { title: secret, slug: "only-a", content: `${secret} content` },
       "gift-cards": { amount: 100, kind: "present", name: secret, message: secret },
-      "earnings/expenses": { label: secret, amount: 100, month: "2026-12" },
+      // Every month, so that it is still in the list of this month when the year is over.
+      "earnings/expenses": { label: secret, amount: 100, month: "2026-12", isMonthly: true },
       "page-sections": { pageKey: "home", type: "newsletter", title: secret },
       "announcement-bar/items": { text: secret, message: secret, startDate: "2030-01-01", endDate: "2030-02-01" },
       notifications: { title: secret, message: secret },

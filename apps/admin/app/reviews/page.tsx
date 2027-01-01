@@ -12,6 +12,7 @@ import { listFrame, ListPage, ListState, PageHead, Pager, SearchBox, Tabs } from
 import { PhotosField } from "../components/PhotosField";
 import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { writeDate } from "../lib/local";
 import { refreshData, useData } from "../lib/useData";
 import type { Review, ReviewDetailResponse, ReviewListResponse, ReviewStatus } from "./types";
 
@@ -29,7 +30,7 @@ type Tab = ReviewStatus | "";
 
 const customerOf = (review: Review) => review.customerName?.trim() || "A customer";
 const productOf = (review: Review) => (review.product && typeof review.product === "object" ? review.product : null);
-const day = (value?: string | null) => (value ? new Intl.DateTimeFormat("en-GB", { dateStyle: "medium" }).format(new Date(value)) : "");
+const day = (value?: string | null) => (value ? writeDate(value, { dateStyle: "medium" }) : "");
 
 const formFromReview = (review: Review): ReviewForm => ({
   product: productOf(review)?._id ?? "",

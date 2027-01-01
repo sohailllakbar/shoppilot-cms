@@ -113,6 +113,8 @@ const settingsSchema = new Schema(
     storeEmail: { type: String, required: true, trim: true },
     storePhone: { type: String, default: "", trim: true },
     storeAddress: { type: String, default: "", trim: true },
+    /** The number that the tax office gave the business, such as a VAT number. Printed on invoices. */
+    taxNumber: { type: String, default: "", trim: true },
     supportEmail: { type: String, required: true, trim: true },
     logo: { type: String, default: "", trim: true },
     logoPublicId: { type: String, default: "", trim: true },

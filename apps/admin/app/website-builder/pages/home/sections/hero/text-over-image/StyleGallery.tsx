@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneConfig, heroStylePresets, type TextOverImageConfig } from "@shoppilot/shared";
+import { cloneConfig, heroStylePresets, type TextOverImageConfig, say } from "@shoppilot/shared";
 import { TextOverImageHero } from "@shoppilot/shared/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
@@ -54,11 +54,11 @@ export function StyleGallery({ config, onPick }: { config: TextOverImageConfig; 
           key={preset.id}
           type="button"
           onClick={() => onPick(preset.id)}
-          title={preset.description}
+          title={say(preset.description)}
           className="group rounded-md border border-zinc-700 bg-zinc-900 p-1.5 text-left transition hover:border-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
         >
           <Thumb config={styled} scopeKey={`gallery-${preset.id}`} />
-          <span className="mt-1 block truncate text-[11px] font-medium text-zinc-300 group-hover:text-strong">{preset.name}</span>
+          <span className="mt-1 block truncate text-[11px] font-medium text-zinc-300 group-hover:text-strong">{say(preset.name)}</span>
         </button>
       ))}
     </div>

@@ -5,7 +5,7 @@ import {
   overlayBackground,
   overlayPresetLabels,
   type HeroOverlay,
-  type HeroOverlayPreset
+  type HeroOverlayPreset, say
 } from "@shoppilot/shared";
 import { Layers, Plus, X } from "lucide-react";
 import { ColorInput, Disclosure, Field, Group, Notice, PositionGrid, Segmented, Slider, SwitchRow, useEditor } from "./ui";
@@ -116,7 +116,7 @@ export function DesignPanel() {
                 value={overlay.type}
                 onChange={(type) => patchOverlay({ type }, "type")}
                 options={[
-                  { value: "solid", label: "Solid colour" },
+                  { value: "solid", label: say("Solid colour") },
                   { value: "linear", label: "Gradient" },
                   { value: "radial", label: "Spotlight" }
                 ]}
@@ -124,8 +124,8 @@ export function DesignPanel() {
             </Field>
 
             {overlay.type === "solid" ? (
-              <Field label="Colour">
-                <ColorInput label="Overlay colour" value={overlay.color} onChange={(color) => patchOverlay({ color }, "color")} />
+              <Field label={say("Colour")}>
+                <ColorInput label={say("Overlay colour")} value={overlay.color} onChange={(color) => patchOverlay({ color }, "color")} />
               </Field>
             ) : null}
 
@@ -139,14 +139,14 @@ export function DesignPanel() {
             ) : null}
 
             {overlay.type === "radial" ? (
-              <Field label="Centre of the spotlight">
-                <PositionGrid label="Spotlight centre" highlight="image" value={overlay.radialPosition} onChange={(radialPosition) => patchOverlay({ radialPosition }, "radialPosition")} />
+              <Field label={say("Centre of the spotlight")}>
+                <PositionGrid label={say("Spotlight centre")} highlight="image" value={overlay.radialPosition} onChange={(radialPosition) => patchOverlay({ radialPosition }, "radialPosition")} />
               </Field>
             ) : null}
 
             {overlay.type !== "solid" ? (
               <div className="space-y-2">
-                <p className="text-xs font-medium text-zinc-300">Colours</p>
+                <p className="text-xs font-medium text-zinc-300">{say("Colours")}</p>
                 {overlay.stops.map((stop, index) => (
                   <div key={index} className="space-y-2 rounded-md border border-zinc-800 bg-zinc-950/50 p-2.5">
                     <div className="flex items-center justify-between">
@@ -154,7 +154,7 @@ export function DesignPanel() {
                       {overlay.stops.length > 2 ? (
                         <button
                           type="button"
-                          aria-label={`Remove colour ${index + 1}`}
+                          aria-label={say`Remove colour ${index + 1}`}
                           onClick={() =>
                             update((draft) => {
                               draft.overlay.stops = draft.overlay.stops.filter((_, stopIndex) => stopIndex !== index);
@@ -167,14 +167,14 @@ export function DesignPanel() {
                         </button>
                       ) : null}
                     </div>
-                    <ColorInput label={`Overlay colour ${index + 1}`} value={stop.color} onChange={(color) => patchStop(index, { color }, "color")} />
+                    <ColorInput label={say`Overlay colour ${index + 1}`} value={stop.color} onChange={(color) => patchStop(index, { color }, "color")} />
                     <div>
                       <p className="mb-1 text-[11px] text-zinc-500">Opacity</p>
-                      <Slider label={`Colour ${index + 1} opacity`} value={stop.opacity} min={0} max={100} unit="%" onChange={(opacity) => patchStop(index, { opacity }, "opacity")} />
+                      <Slider label={say`Colour ${index + 1} opacity`} value={stop.opacity} min={0} max={100} unit="%" onChange={(opacity) => patchStop(index, { opacity }, "opacity")} />
                     </div>
                     <div>
                       <p className="mb-1 text-[11px] text-zinc-500">Position</p>
-                      <Slider label={`Colour ${index + 1} position`} value={stop.position} min={0} max={100} unit="%" onChange={(position) => patchStop(index, { position }, "position")} />
+                      <Slider label={say`Colour ${index + 1} position`} value={stop.position} min={0} max={100} unit="%" onChange={(position) => patchStop(index, { position }, "position")} />
                     </div>
                   </div>
                 ))}
@@ -190,7 +190,7 @@ export function DesignPanel() {
                     }
                     className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-zinc-600 px-2.5 text-[11px] font-medium text-zinc-300 transition hover:border-zinc-400 hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
-                    <Plus className="h-3 w-3" /> Add a colour
+                    <Plus className="h-3 w-3" /> {say("Add a colour")}
                   </button>
                 ) : null}
               </div>
@@ -207,8 +207,8 @@ export function DesignPanel() {
         <SwitchRow label="Put the text on a panel" help="A tinted box behind the text, for photos where the overlay isn't enough." checked={panel.enabled} onChange={(value) => editor.set("panel.enabled", value)} />
         {panel.enabled ? (
           <>
-            <Field label="Panel colour" path="panel.color">
-              <ColorInput label="Panel colour" value={panel.color} onChange={(value) => editor.set("panel.color", value)} />
+            <Field label={say("Panel colour")} path="panel.color">
+              <ColorInput label={say("Panel colour")} value={panel.color} onChange={(value) => editor.set("panel.color", value)} />
             </Field>
             <Field label="Panel opacity" path="panel.opacity">
               <Slider label="Panel opacity" value={panel.opacity} min={0} max={100} unit="%" onChange={(value) => editor.set("panel.opacity", value)} />
@@ -224,7 +224,7 @@ export function DesignPanel() {
       </Disclosure>
 
       {!overlay.enabled && !panel.enabled ? (
-        <Notice tone="info">With no overlay, make sure your text colour stands out against the photo.</Notice>
+        <Notice tone="info">{say("With no overlay, make sure your text colour stands out against the photo.")}</Notice>
       ) : null}
     </Group>
   );

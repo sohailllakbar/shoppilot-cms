@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import { parseCsv } from "../spreadsheet/productFile";
 import { htmlToText } from "./htmlText";
 
@@ -329,7 +330,7 @@ const readParentsPlatform = ({ titles, rows }: Table, now: Date): OldProduct[] =
         ...children.map((child) => pricesOf(child).note),
         others.length ? `It was also in: ${others.join(", ")}. A product has one category here, so these are tags now.` : "",
         isHiddenInLists && read("published") === "1" ? "Your old shop did not show it in its lists, so it is hidden here." : "",
-        types.includes("virtual") ? "Your old shop did not send this in a parcel. Here every order has a delivery." : ""
+        types.includes("virtual") ? say("Your old shop did not send this in a parcel. Here every order has a delivery.") : ""
       ]),
       problem: !read("name")
         ? "It has no name in the file."
@@ -338,7 +339,7 @@ const readParentsPlatform = ({ titles, rows }: Table, now: Date): OldProduct[] =
           : types.includes("external")
             ? `It is sold on another website${address ? ` (${address.slice(0, 80)})` : ""}.`
             : types.includes("downloadable")
-              ? "It is a file to download. This shop sends parcels."
+              ? say("It is a file to download. This shop sends parcels.")
               : ""
     };
   };
@@ -359,7 +360,7 @@ const leftOutOf = ({ titles, rows }: Table, kind: "rows" | "parents") => {
     if (kind === "rows" && column === "vendor") return new Set(values).size > 1 ? [] : [`${title} (the same everywhere)`];
     if (extraColumn.test(title)) return values.some((value) => /^(gid:|[[{])/.test(value)) || title.includes("metafields.reviews.") ? [title.replace(extraColumn, "$1")] : [];
     // Many columns of one kind become one name.
-    return [/^google shopping/.test(column) ? "Google Shopping" : /^meta:/.test(column) ? "Extra fields of plugins" : /^(length|width|height|packed product|packed)\b/.test(column) ? "Size of the parcel" : /^unit price/.test(column) ? "Unit price" : title.replace(/^Variant /, "")];
+    return [/^google shopping/.test(column) ? "Google Shopping" : /^meta:/.test(column) ? "Extra fields of plugins" : /^(length|width|height|packed product|packed)\b/.test(column) ? say("Size of the parcel") : /^unit price/.test(column) ? "Unit price" : title.replace(/^Variant /, "")];
   });
   return unique(names).map(firstCapital);
 };

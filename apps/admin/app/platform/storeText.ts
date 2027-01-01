@@ -1,3 +1,5 @@
+import { priceText } from "@shoppilot/shared";
+import { writeDate } from "../lib/local";
 import type { AuditLogEntry, StorePlan, StoreStatus } from "./types";
 
 export const statusText: Record<StoreStatus, { name: string; className: string }> = {
@@ -8,9 +10,9 @@ export const statusText: Record<StoreStatus, { name: string; className: string }
 
 export const planName: Record<StorePlan, string> = { free: "Free", starter: "Starter", pro: "Pro" };
 
-export const money = (symbol: string, amount: number) => `${symbol} ${new Intl.NumberFormat("en-PK", { maximumFractionDigits: 0 }).format(amount)}`;
-export const day = (value: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(new Date(value));
-export const moment = (value: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+export const money = (symbol: string, amount: number) => priceText(symbol, Math.round(amount));
+export const day = (value: string) => writeDate(value, { day: "numeric", month: "short", year: "numeric" });
+export const moment = (value: string) => writeDate(value, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 const actions: Record<AuditLogEntry["action"], string> = {
   "store.created": "Opened the shop",

@@ -1,4 +1,5 @@
-import { joinWords, listWords, t } from "./words";
+import { inAmerican, inAmericanUnits, isAmerican, shoeSizesOf, wearsEastern } from "./habits";
+import { joinWords, listWords, shopCountry, t } from "./words";
 
 /**
  * What a shop sells decides which questions its owner is asked, and which words the shop uses.
@@ -327,7 +328,56 @@ export const storeTypes: StoreType[] = [
 /** What shops have that were made before this question was asked: all of them sold clothes. */
 export const defaultStoreTypeId = "clothes";
 
-export const storeType = (id?: string | null): StoreType => storeTypes.find((type) => type.id === id) ?? storeTypes.find((type) => type.id === defaultStoreTypeId)!;
+const shoeSets: Record<"UK" | "US", Record<string, [label: string, choices: string[]]>> = {
+  UK: { "36 to 41": ["3 to 8", numbers(3, 8)], "39 to 45": ["6 to 12", numbers(6, 12)], "Kids 24 to 35": ["Kids 7 to 2", [...numbers(7, 13), "1", "2"]] },
+  US: { "36 to 41": ["Women 5 to 10", numbers(5, 10)], "39 to 45": ["Men 7 to 13", numbers(7, 13)], "Kids 24 to 35": ["Kids 8 to 3", [...numbers(8, 13), "1", "2", "3"]] }
+};
+const ringLetters = ["J", "K", "L", "M", "N", "O", "P", "Q", "R"];
+
+/** The sizes that stand on a box in this country. */
+const sizesIn = (type: StoreType, country: string): ProductChoice | null => {
+  const { size } = type;
+  if (!size) return null;
+  if (type.id === "jewellery" && ["United Kingdom", "Ireland", "Australia", "South Africa"].includes(country)) return { ...size, suggestions: ["J", "L", "N", "P", "R", "T"], sets: [["J to R", ringLetters], ...(size.sets ?? []).slice(1)] };
+  const system = shoeSizesOf(country);
+  if (system === "EU") return size;
+  const sets = size.sets?.map(([label, choices]): [string, string[]] => {
+    const isInClothes = label.startsWith("Shoes ");
+    const own = shoeSets[system][label.replace("Shoes ", "")];
+    return own ? [isInClothes ? `Shoes, ${own[0].charAt(0).toLowerCase()}${own[0].slice(1)}` : own[0], own[1]] : [label, choices];
+  });
+  return { ...size, sets, ...(type.id === "shoes" ? { suggestions: system === "UK" ? numbers(3, 12) : numbers(5, 13) } : {}) };
+};
+
+/** What nobody sells or asks for where festive clothes are a dress and a suit. */
+const westernWords: Record<string, string> = { "Embroidered lawn suit": "Striped linen shirt", Lawn: "Viscose", Khaddar: "Corduroy", "Shirt, trousers and dupatta": "Dress and belt", "Perfume, attar, body mist, gift sets": "Perfume, oils, body mist, gift sets", "Oud and rose perfume": "Rose and amber perfume", Attar: "Perfume oil" };
+
+/** What the code knows a trade and its questions by. */
+const codeNames = new Set(["id", "look", "key", "kind", "adsCategory", "points", "cardFacts"]);
+const eachText = <Value>(value: Value, change: (text: string) => string): Value => {
+  if (typeof value === "string") return change(value) as Value;
+  if (Array.isArray(value)) return value.map((each) => eachText(each, change)) as Value;
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, each]) => [key, codeNames.has(key) ? each : eachText(each, change)])) as Value;
+  return value;
+};
+
+const typeIn = (type: StoreType, country: string): StoreType => {
+  const isEastern = wearsEastern(country);
+  const sized = { ...type, size: sizesIn(type, country), facts: type.facts.filter(({ key }) => isEastern || key !== "stitching"), points: type.points.filter((key) => isEastern || key !== "stitching") };
+  const local = isEastern ? sized : eachText(sized, (text) => westernWords[text] ?? text);
+  return isAmerican(country) ? eachText(local, (text) => inAmericanUnits(inAmerican(text), { keepsGrams: type.id === "jewellery" })) : local;
+};
+const typesIn = new Map<string, StoreType>();
+
+/** A trade, with the sizes, examples and words that people know where the shop is. */
+export const storeType = (id?: string | null): StoreType => {
+  const type = storeTypes.find((each) => each.id === id) ?? storeTypes.find((each) => each.id === defaultStoreTypeId)!;
+  const country = shopCountry();
+  const key = `${type.id} ${country}`;
+  // The same object each time, so that a page does not draw itself again for nothing.
+  if (!typesIn.has(key)) typesIn.set(key, typeIn(type, country));
+  return typesIn.get(key)!;
+};
 
 /** "Colour", "Metal" and "Shade" are the same thing to a shop: something with a small dot and its own photo. */
 export const isColourName = (name: string) => /\b(colou?rs?|metals?|shades?)\b/i.test(name);

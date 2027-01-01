@@ -1,6 +1,7 @@
 "use client";
 
 import type { HeroButton, HeroButtonHover, HeroButtonIcon, HeroButtonSize, HeroButtonVariant } from "@shoppilot/shared";
+import { say } from "@shoppilot/shared";
 import { MousePointerClick } from "lucide-react";
 import { LinkPicker } from "./LinkPicker";
 import { ColorInput, CopyField, DeviceField, Disclosure, Field, Group, Segmented, SelectInput, Slider, Switch, SwitchRow, TextInput, useEditor } from "./ui";
@@ -89,19 +90,19 @@ function ButtonEditor({ which }: { which: "primary" | "secondary" }) {
         <Segmented label={`${title} size`} value={button.size} options={sizeOptions} onChange={(size) => patch({ size }, "size")} />
       </Field>
 
-      <Disclosure label="Colours, corners & icon">
+      <Disclosure label={say("Colours, corners & icon")}>
         {button.variant === "solid" ? (
-          <Field label="Button colour">
-            <ColorInput label={`${title} colour`} value={button.background} onChange={(background) => patch({ background }, "background")} />
+          <Field label={say("Button colour")}>
+            <ColorInput label={say`${title} colour`} value={button.background} onChange={(background) => patch({ background }, "background")} />
           </Field>
         ) : null}
-        <Field label="Text colour">
-          <ColorInput label={`${title} text colour`} value={button.color} onChange={(color) => patch({ color }, "color")} />
+        <Field label={say("Text colour")}>
+          <ColorInput label={say`${title} text colour`} value={button.color} onChange={(color) => patch({ color }, "color")} />
         </Field>
         {button.variant !== "text" ? (
           <>
-            <Field label="Border colour">
-              <ColorInput label={`${title} border colour`} value={button.borderColor} allowTransparent onChange={(borderColor) => patch({ borderColor }, "borderColor")} />
+            <Field label={say("Border colour")}>
+              <ColorInput label={say`${title} border colour`} value={button.borderColor} allowTransparent onChange={(borderColor) => patch({ borderColor }, "borderColor")} />
             </Field>
             <Field label="Border thickness">
               <Slider label={`${title} border thickness`} value={button.borderWidth} min={0} max={8} unit="px" onChange={(borderWidth) => patch({ borderWidth }, "borderWidth")} />
@@ -161,7 +162,7 @@ export function ButtonsPanel() {
           options={[
             { value: "auto", label: "Match text" },
             { value: "left", label: "Left" },
-            { value: "center", label: "Center" },
+            { value: "center", label: say("Centre") },
             { value: "right", label: "Right" }
           ]}
         />

@@ -246,7 +246,7 @@ function CatalogFilterPanel({ context, basePath, params, categories, filterOptio
       ) : null}
 
       {filterOptions.colors.length ? (
-        <FilterSection title={filterOptions.names?.color ?? t("Colour")}>
+        <FilterSection title={t(filterOptions.names?.color ?? "Colour")}>
           <div className="flex flex-wrap gap-2">
             {filterOptions.colors.map((color) => {
               const swatch = color.hex || cssColor(color.label);

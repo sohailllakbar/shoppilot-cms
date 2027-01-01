@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { PageHead } from "../../../components/listParts";
@@ -226,14 +227,14 @@ export function ProductPageEditor() {
                 <Chapter title="Small details" hint="You can leave these alone">
                   <Pair>
                     <Select label="Room for the photos" value={form.productPageTemplate} onChange={(value) => { change({ productPageTemplate: value as ProductPageForm["productPageTemplate"] }); setDevice("desktop"); }} options={[["balanced", "Normal"], ["editorial", "More"], ["compact", "Less"]]} />
-                    <Select label="The way back, at the top" value={form.productPageBreadcrumbStyle} onChange={(value) => change({ productPageBreadcrumbStyle: value as ProductPageForm["productPageBreadcrumbStyle"] })} options={[["minimal", "Small words"], ["editorial", "With an arrow"], ["boutique", "With an arrow, on a soft colour"]]} />
+                    <Select label="The way back, at the top" value={form.productPageBreadcrumbStyle} onChange={(value) => change({ productPageBreadcrumbStyle: value as ProductPageForm["productPageBreadcrumbStyle"] })} options={[["minimal", "Small words"], ["editorial", "With an arrow"], ["boutique", say("With an arrow, on a soft colour")]]} />
                     <Select label="Sale label on the photo" value={form.productPageBadgePosition} onChange={(value) => change({ productPageBadgePosition: value as ProductPageForm["productPageBadgePosition"] })} options={[["top_left", "Top left"], ["top_right", "Top right"], ["bottom_left", "Bottom left"], ["bottom_right", "Bottom right"]]} />
                     <Select label="Height of the buttons" value={form.productPagePurchaseButtonSize} onChange={(value) => change({ productPagePurchaseButtonSize: value as ProductPageForm["productPagePurchaseButtonSize"] })} options={[["standard", "Normal"], ["compact", "Low"], ["large", "High"]]} />
                     <Select label="Two buttons on a computer" value={form.productPagePurchaseButtonLayout} onChange={(value) => { change({ productPagePurchaseButtonLayout: value as ProductPageForm["productPagePurchaseButtonLayout"] }); setDevice("desktop"); }} options={[["stacked", "One below the other"], ["inline", "Side by side"]]} />
                     <Input label="Words when it is sold out" placeholder="Sold out" value={form.productPageSoldOutLabel} onChange={(value) => change({ productPageSoldOutLabel: value.slice(0, 40) })} />
                   </Pair>
                   <Toggle label="Show your answers to “What shoppers ask”" checked={form.productPageShowAttributes} onChange={(value) => change({ productPageShowAttributes: value })} />
-                  <Toggle label="Repeat the chosen size and colour above the buttons" checked={form.productPageShowVariantSummary} onChange={(value) => change({ productPageShowVariantSummary: value })} />
+                  <Toggle label={say("Repeat the chosen size and colour above the buttons")} checked={form.productPageShowVariantSummary} onChange={(value) => change({ productPageShowVariantSummary: value })} />
                   <div className="border-t border-zinc-800 pt-5">
                     <RowButton onClick={() => change(defaultForm)}>Start again with the standard page</RowButton>
                     <p className="mt-2 text-sm leading-6 text-zinc-400">Nothing changes in your store until you save.</p>

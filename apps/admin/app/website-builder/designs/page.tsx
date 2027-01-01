@@ -1,6 +1,6 @@
 "use client";
 
-import { storeType } from "@shoppilot/shared";
+import { storeType, say } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AdminLayout } from "../../components/AdminLayout";
@@ -11,6 +11,7 @@ import { SaveBar } from "../../components/formParts";
 import { PageHead, Problem } from "../../components/listParts";
 import { RowButton } from "../../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../../lib/api";
+import { writeDate } from "../../lib/local";
 import { storefrontUrl } from "../../lib/storefront";
 import { refreshData, useData } from "../../lib/useData";
 import { TradeStep } from "../../platform/stores/new/TradeStep";
@@ -87,8 +88,8 @@ export default function DesignsPage() {
     const isAgain = Boolean(before?.resting) && how === "design" && design === before?.type;
     const text =
       how === "samples"
-        ? "Your home page, look, colours, menu and all products give way to our samples. Your own products rest, hidden from customers, and nobody can order while samples are shown. You can go back with one button."
-        : `Your home page with its large picture, the look, colours and menu are replaced${isAgain ? ", and the samples leave" : ""}. Your products, orders and customers stay as they are. You can go back with one button.`;
+        ? say("Your home page, look, colours, menu and all products give way to our samples. Your own products rest, hidden from customers, and nobody can order while samples are shown. You can go back with one button.")
+        : say`Your home page with its large picture, the look, colours and menu are replaced${isAgain ? ", and the samples leave" : ""}. Your products, orders and customers stay as they are. You can go back with one button.`;
     if (!(await ask({ title: `Put on the design for ${nameOf(design)}?`, text, yes: "Put it on" }))) return;
     await change(
       async () => (await apiFetch<{ claims: Claim[] }>("/api/designs", { method: "POST", body: JSON.stringify({ type: design, mode: how }) })).data?.claims ?? [],
@@ -98,7 +99,7 @@ export default function DesignsPage() {
   };
 
   const goBack = async () => {
-    if (!(await ask({ title: "Go back to the design before?", text: "Your store looks exactly as it did before. What you have changed on the home page, in the menu and in the colours since then is lost.", yes: "Go back" }))) return;
+    if (!(await ask({ title: "Go back to the design before?", text: say("Your store looks exactly as it did before. What you have changed on the home page, in the menu and in the colours since then is lost."), yes: "Go back" }))) return;
     await change(
       async () => {
         await apiFetch("/api/designs/back", { method: "POST" });
@@ -121,7 +122,7 @@ export default function DesignsPage() {
         >
           <div ref={top} tabIndex={-1} className="outline-none">
             <PageHead title="Ready-made designs" back={["Home page", "/website-builder"]}>
-              A whole new home page, look, colours and menu in one step, made for what you sell. Your products, orders and customers stay as they are.
+              {say("A whole new home page, look, colours and menu in one step, made for what you sell. Your products, orders and customers stay as they are.")}
             </PageHead>
           </div>
           {loadError && !data ? <Problem>{getApiErrorMessage(loadError, "The designs could not load. Please open this page again.")}</Problem> : null}
@@ -133,7 +134,7 @@ export default function DesignsPage() {
               <div className="min-w-0">
                 <p className="font-semibold leading-6 text-strong">Your store wears the design for {nameOf(before.type)}{before.resting ? ", with our samples" : ""}</p>
                 <p className="mt-1 max-w-2xl text-sm leading-6 text-zinc-400">
-                  Since {new Date(before.changedAt).toLocaleDateString(undefined, { day: "numeric", month: "long" })}.{" "}
+                  Since {writeDate(before.changedAt, { day: "numeric", month: "long" })}.{" "}
                   {before.resting ? `Your own ${productsIn(before.resting)} rest meanwhile. Nothing of them is lost.` : "Not what you wanted? Everything comes back exactly as it was."}
                 </p>
               </div>
@@ -187,7 +188,7 @@ export default function DesignsPage() {
               <RowButton disabled={isBusy} onClick={() => setType("")}>Not now</RowButton>
             </SaveBar>
           ) : error ? <Problem>{error}</Problem> : null}
-          {before || claims ? null : <p className="text-sm leading-6 text-zinc-500">Only want other letters or colours? They are under <Link href="/website-builder/look" className="font-semibold text-emerald-400 underline-offset-4 hover:underline">Look and colours</Link>.</p>}
+          {before || claims ? null : <p className="text-sm leading-6 text-zinc-500">{say("Only want other letters or colours? They are under")} <Link href="/website-builder/look" className="font-semibold text-emerald-400 underline-offset-4 hover:underline">{say("Look and colours")}</Link>.</p>}
         </form>
       </AdminLayout>
     </AuthGuard>

@@ -4,6 +4,7 @@ import {
   attributeText,
   brandPalette,
   storeLook,
+  abroadRates,
   deliveryRates,
   deliverySummary,
   galleryStrips,
@@ -130,7 +131,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
 
   const rates = zones && settings ? deliveryRates(settings, zones) : [];
   const facts: Partial<Record<PromiseId, string>> = {
-    delivery: rates.length ? deliverySummary(rates, formatMoney) : "The price for your city is shown at checkout.",
+    delivery: rates.length ? deliverySummary(rates, formatMoney, abroadRates(settings ?? {}, zones ?? [])) : "The price for your city is shown at checkout.",
     returns: returnsSummary(settings?.returnDays),
     payment: paymentOptions(settings).map((method) => method.label).join(" or ")
   };
@@ -249,7 +250,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
           <div className="min-w-0">
             <div className="space-y-3">
               {infoBlocks.above.map((block) => (
-                <InfoBlock key={block.id} block={block} product={product} view={view} savings={savings} categoryName={categoryName || "Catalog"} money={formatMoney} />
+                <InfoBlock key={block.id} block={block} product={product} view={view} savings={savings} categoryName={categoryName || "Products"} money={formatMoney} />
               ))}
             </div>
             {form.productPageShowAttributes && answers.points.length ? <div className="mt-4"><ProductPoints points={answers.points} /></div> : null}
@@ -326,7 +327,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
             <div className={`mt-2 flex flex-wrap items-center gap-x-4 text-[12px] ${soft}`}>
               {askOnWhatsapp ? <span className="inline-flex h-9 items-center">Ask on WhatsApp</span> : null}
               {links.map((block) => (
-                <InfoBlock key={block.id} block={block} product={product} view={view} savings={savings} categoryName={categoryName || "Catalog"} money={formatMoney} />
+                <InfoBlock key={block.id} block={block} product={product} view={view} savings={savings} categoryName={categoryName || "Products"} money={formatMoney} />
               ))}
               <span className="inline-flex h-9 items-center">Share</span>
             </div>
@@ -366,7 +367,7 @@ function PreviewCanvas({ product, form, settings, device }: { product: Product; 
             {details.length ? (
               <div className="mt-4 space-y-1">
                 {details.map((block) => (
-                  <InfoBlock key={block.id} block={block} product={product} view={view} savings={savings} categoryName={categoryName || "Catalog"} money={formatMoney} />
+                  <InfoBlock key={block.id} block={block} product={product} view={view} savings={savings} categoryName={categoryName || "Products"} money={formatMoney} />
                 ))}
               </div>
             ) : null}

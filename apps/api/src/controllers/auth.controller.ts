@@ -3,7 +3,7 @@ import { getTenantContext } from "../context/tenant-context.js";
 import { requestedStoreSlug } from "../middleware/tenant-context.middleware.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
-import { changePassword, finishLogin, registerUser, loginUser } from "../services/auth.service.js";
+import { changePassword, countryOfStore, finishLogin, registerUser, loginUser } from "../services/auth.service.js";
 import { requestPasswordReset, resetPassword } from "../services/passwordReset.service.js";
 import { ApiError } from "../utils/api-error.js";
 import { sendSuccess } from "../utils/api-response.js";
@@ -53,11 +53,11 @@ export const meController: RequestHandler = async (req, res, next) => {
       throw new ApiError(401, "Authentication required");
     }
 
-    // The admin links to the store of the person who is signed in.
+    // The admin links to the store of the person who is signed in, and speaks as people do in its country.
     const store = user.storeId && user.role !== "customer" ? await StoreModel.findById(user.storeId).select("slug ownAddress") : null;
 
     sendSuccess(res, 200, "Authenticated user fetched successfully", {
-      user: { ...user.toSafeUser(), ...(store ? { storeSlug: store.slug, ...(store.ownAddress?.liveSince ? { storeAddress: shopUrlOf(store) } : {}) } : {}) },
+      user: { ...user.toSafeUser(), ...(store ? { storeSlug: store.slug, storeCountry: await countryOfStore(user.storeId), ...(store.ownAddress?.liveSince ? { storeAddress: shopUrlOf(store) } : {}) } : {}) },
       impersonatedBy: req.authUser.impersonatedBy ?? null
     });
   } catch (error) {

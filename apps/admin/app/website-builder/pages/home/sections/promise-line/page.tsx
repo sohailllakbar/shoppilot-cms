@@ -5,7 +5,9 @@ import { PromiseLine } from "@shoppilot/shared/react";
 import { FieldGrid } from "../../../../../components/formParts";
 import { Input, Select } from "../../../../../components/simpleForm";
 import { Panel } from "../../../../../dashboard/Panel";
+import { here } from "../../../../../lib/local";
 import { toneOptions } from "../blockWords";
+import { optionsOf } from "../settingsOf";
 import { ListEditor } from "../ListEditor";
 import { PreviewHint, ShopBlockPage } from "../ShopBlockPage";
 
@@ -30,7 +32,7 @@ export default function PromiseLinePage() {
             <ListEditor<PromiseLineSettings["items"][number]> items={items} most={mostPromises} one="promise" empty={{ text: "", icon: "none" }} onChange={(next) => change({ items: next })}>
               {(item, changeItem) => (
                 <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
-                  <Input label="Words" placeholder="Free delivery in Lahore" value={item.text} onChange={(text) => changeItem({ text: text.slice(0, 70) })} />
+                  <Input label="Words" placeholder={`Free delivery in ${here().cities[0]}`} value={item.text} onChange={(text) => changeItem({ text: text.slice(0, 70) })} />
                   <Select label="Small picture" value={item.icon} onChange={(icon) => changeItem({ icon: icon as PromiseIcon })} options={icons} />
                 </div>
               )}
@@ -38,7 +40,7 @@ export default function PromiseLinePage() {
           </Panel>
           <Panel title="Look">
             <FieldGrid>
-              <Select label="Background" value={tone} onChange={(value) => change({ tone: value as PromiseLineSettings["tone"] })} options={toneOptions} />
+              <Select label="Background" value={tone} onChange={(value) => change({ tone: value as PromiseLineSettings["tone"] })} options={optionsOf(toneOptions)} />
               <Select label="How fast it moves" hint="It stands still for people who switched off movement." value={speed} onChange={(value) => change({ speed: value as PromiseLineSettings["speed"] })} options={[["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]]} />
             </FieldGrid>
           </Panel>

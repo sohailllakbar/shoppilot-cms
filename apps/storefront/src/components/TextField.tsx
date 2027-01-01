@@ -27,7 +27,8 @@ type TextFieldProps = {
 
 type Box = HTMLInputElement | HTMLTextAreaElement;
 
-const lower = (label: string) => label.charAt(0).toLowerCase() + label.slice(1);
+/** "ZIP code" stays as it is. */
+const lower = (label: string) => (/^[A-Z]{2}/.test(label) ? label : label.charAt(0).toLowerCase() + label.slice(1));
 const phoneProblem = (value: string) => (value.trim() && value.replace(/\D/g, "").length < 7 ? t("This phone number looks too short.") : "");
 
 const whatIsWrong = (box: Box, label: string, missing?: string) => {
@@ -107,9 +108,10 @@ export function TextField({ label, value, onChange, type = "text", required = fa
 }
 
 /** The same look for a short list to choose from. */
-export function SelectField({ label, value, onChange, options, required = false, placeholder }: { label: string; value: string; onChange: (value: string) => void; options: ReadonlyArray<readonly [value: string, label: string, isOff?: boolean]>; required?: boolean; placeholder?: string }) {
+export function SelectField({ label, value, onChange, options, required = false, placeholder, autoComplete, problem = "" }: { label: string; value: string; onChange: (value: string) => void; options: ReadonlyArray<readonly [value: string, label: string, isOff?: boolean]>; required?: boolean; placeholder?: string; autoComplete?: string; problem?: string }) {
   const id = useId();
   const [isMissing, setIsMissing] = useState(false);
+  const message = isMissing ? t("Please choose one.") : problem;
   return (
     <div>
       <div className="relative">
@@ -117,8 +119,9 @@ export function SelectField({ label, value, onChange, options, required = false,
           id={id}
           required={required}
           value={value}
-          aria-invalid={isMissing || undefined}
-          aria-describedby={isMissing ? `${id}-about` : undefined}
+          autoComplete={autoComplete}
+          aria-invalid={message ? true : undefined}
+          aria-describedby={message ? `${id}-about` : undefined}
           onChange={(event) => {
             setIsMissing(false);
             onChange(event.target.value);
@@ -129,7 +132,7 @@ export function SelectField({ label, value, onChange, options, required = false,
             setIsMissing(true);
             if (list.form?.querySelector("select:invalid, input:invalid, textarea:invalid") === list) list.focus();
           }}
-          className={`block w-full appearance-none rounded-control border bg-white pb-2 ps-4 pe-11 pt-[1.625rem] text-base text-slate-950 outline-none transition-colors focus:ring-1 ${isMissing ? "border-red-600 focus:border-red-600 focus:ring-red-600" : "border-slate-300 hover:border-slate-500 focus:border-slate-950 focus:ring-slate-950"}`}
+          className={`block w-full appearance-none rounded-control border bg-white pb-2 ps-4 pe-11 pt-[1.625rem] text-base text-slate-950 outline-none transition-colors focus:ring-1 ${message ? "border-red-600 focus:border-red-600 focus:ring-red-600" : "border-slate-300 hover:border-slate-500 focus:border-slate-950 focus:ring-slate-950"}`}
         >
           {placeholder ? <option value="" disabled>{placeholder}</option> : null}
           {options.map(([key, name, isOff]) => <option key={key} value={key} disabled={isOff}>{name}</option>)}
@@ -137,7 +140,7 @@ export function SelectField({ label, value, onChange, options, required = false,
         <label htmlFor={id} className="pointer-events-none absolute start-4 end-11 top-2 truncate text-xs text-slate-600">{label}</label>
         <LineIcon name="down" className="pointer-events-none absolute end-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600" />
       </div>
-      {isMissing ? <p id={`${id}-about`} role="alert" className="mt-1.5 text-sm leading-5 text-red-700">{t("Please choose one.")}</p> : null}
+      {message ? <p id={`${id}-about`} role="alert" className="mt-1.5 text-sm leading-5 text-red-700">{message}</p> : null}
     </div>
   );
 }

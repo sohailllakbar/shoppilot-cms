@@ -5,19 +5,20 @@ import { useState } from "react";
 import useSWR from "swr";
 import { apiFetch } from "../../../lib/api";
 import { getToken } from "../../../lib/auth";
+import { isEasternHere, examplePrice } from "../../../lib/local";
 import type { Product, ProductDetailResponse, ProductListResponse } from "../../../products/types";
 import type { ProductPageForm } from "./productPageForm";
 
 /** Shown until the store has a product of its own. */
 export const exampleProduct: Product = {
   _id: "example",
-  name: "Printed Lawn Dress",
+  get name() { return isEasternHere() ? "Printed Lawn Dress" : "Printed Linen Dress"; },
   slug: "",
   shortDescription: "A light dress for warm days.",
   description: "A light dress for warm days.",
   category: { _id: "example", name: "Dresses", slug: "dresses" },
-  price: 5900,
-  discountPrice: 4900,
+  get price() { return examplePrice(5900, 59); },
+  get discountPrice() { return examplePrice(4900, 49); },
   images: [],
   sizes: ["S", "M", "L"],
   colors: ["Black", "Sand"],

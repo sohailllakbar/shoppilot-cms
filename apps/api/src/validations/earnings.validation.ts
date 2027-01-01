@@ -26,10 +26,10 @@ export const saveCostsSchema = z.object({
   })
 });
 
-export const saveParcelCostsSchema = z.object({ body: z.object({ parcel: amount("The cost of a parcel").nullable(), back: amount("The cost of the way back").nullable(), forOldOrders }) });
+export const saveParcelCostsSchema = z.object({ body: z.object({ parcel: amount("The cost of a delivery").nullable(), back: amount("The cost of the way back").nullable(), forOldOrders }) });
 
 export const orderEarningsSchema = z.object({ params: z.object({ id: objectIdSchema }) });
-export const saveOrderParcelSchema = orderEarningsSchema.extend({ body: z.object({ parcel: amount("The cost of the parcel").nullable() }) });
+export const saveOrderParcelSchema = orderEarningsSchema.extend({ body: z.object({ parcel: amount("The cost of the delivery").nullable() }) });
 
 const expenseBody = z.object({ label: z.string().trim().min(1, "Please write what it is for").max(80, "The name can have 80 characters"), amount: amount("The amount").positive("Please write the amount") });
 export const createExpenseSchema = z.object({ body: expenseBody.extend({ month: monthSchema, isMonthly: z.boolean().default(false) }) });

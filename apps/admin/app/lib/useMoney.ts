@@ -1,15 +1,12 @@
 "use client";
 
-import type { LanguageSettings } from "@shoppilot/shared";
+import { priceText, type LanguageSettings } from "@shoppilot/shared";
 import { useCallback } from "react";
 import useSWR from "swr";
 import { apiFetch } from "./api";
 import { getToken } from "./auth";
 
-type StoreSettings = LanguageSettings & { storeName?: string; storePhone?: string; storeAddress?: string; currency?: string; currencySymbol?: string; timezone?: string; freeDeliveryThreshold?: number; returnDays?: number; cashOnDeliveryEnabled?: boolean; bankTransferEnabled?: boolean; bankTransferDetails?: string };
-
-const amountFormat = new Intl.NumberFormat("en-PK", { maximumFractionDigits: 2 });
-const wholeOrTwoDecimals = new Intl.NumberFormat("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+type StoreSettings = LanguageSettings & { storeName?: string; storePhone?: string; storeAddress?: string; taxNumber?: string; country?: string; currency?: string; currencySymbol?: string; timezone?: string; freeDeliveryThreshold?: number; returnDays?: number; cashOnDeliveryEnabled?: boolean; bankTransferEnabled?: boolean; bankTransferDetails?: string };
 
 /** The store's name and currency, loaded once and shared by every page. */
 export function useStoreSettings(): StoreSettings | null {
@@ -33,7 +30,7 @@ export function useMoney() {
     (value?: number | null, currency?: string | null) => {
       const amount = Number.isFinite(value) ? (value as number) : 0;
       const label = currency && storeCode && currency !== storeCode ? currency : symbol;
-      return `${label} ${(Number.isInteger(amount) ? amountFormat : wholeOrTwoDecimals).format(amount)}`;
+      return priceText(label, amount);
     },
     [storeCode, symbol]
   );

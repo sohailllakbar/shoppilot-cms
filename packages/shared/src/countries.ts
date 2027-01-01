@@ -1,3 +1,5 @@
+import { knownText, wordsLanguage } from "./words";
+
 export type Country = { name: string; currency: string; symbol: string; timezone: string };
 
 const euro = { currency: "EUR", symbol: "€" };
@@ -26,3 +28,13 @@ export const countries: Country[] = [
   { name: "South Africa", currency: "ZAR", symbol: "R", timezone: "Africa/Johannesburg" },
   { name: "Nigeria", currency: "NGN", symbol: "₦", timezone: "Africa/Lagos" }
 ];
+
+/** "the United Kingdom", but "Germany". The same rule as in apps/api/src/utils/address.ts. */
+export const needsArticle = /^(?:United |Bahamas|Comoros|Gambia|Isle of|Maldives|Philippines|Republic of|Democratic Republic|Seychelles)|(?:Islands|Netherlands|Republic)$/;
+
+/** A country in the middle of a sentence, in the shopper's language. */
+export const inSentence = (country: string): string => (wordsLanguage() === "en" && needsArticle.test(country) ? `the ${country}` : knownText(country));
+
+/** Each country with the name that the shopper reads, in the order of those names. */
+export const shownCountries = (countries: string[]): Array<[country: string, shown: string]> =>
+  countries.map((country): [string, string] => [country, knownText(country)]).sort(([, one], [, other]) => one.localeCompare(other, wordsLanguage()));

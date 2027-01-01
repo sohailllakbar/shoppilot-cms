@@ -3,6 +3,7 @@
 import { applyLook, extractLook, type HeroLook, type TextOverImageConfig } from "@shoppilot/shared";
 import { Bookmark, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { here } from "../../../../../../lib/local";
 
 type SavedLook = { id: string; name: string; look: HeroLook };
 
@@ -82,7 +83,7 @@ export function MyStyles({ config, onApply }: { config: TextOverImageConfig; onA
             aria-label="Name for this look"
             value={name}
             maxLength={30}
-            placeholder="Eid campaign"
+            placeholder={`${here().feast} campaign`}
             onChange={(event) => setName(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter") save();

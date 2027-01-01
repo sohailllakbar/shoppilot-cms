@@ -38,6 +38,34 @@ beforeEach(() => {
   settings.current = { storeName: "Demo Boutique", currencySymbol: "Rs", supportEmail: "help@demo.pk" };
 });
 
+describe("emails of a shop in another country", () => {
+  const shipped = { ...order, currency: "$", status: "shipped", deliveryNote: "Ring twice", tracking: { courier: "FedEx", number: "FX1", url: "https://fedex.example/FX1" } };
+
+  it("reads as an American one from New York, and keeps the words of the owner", async () => {
+    Object.assign(settings.current!, { country: "United States", currencySymbol: "$", storeEmail: "owner@demo.us" });
+    const mine = { ...shipped, items: [{ name: "Grey parcel bag", quantity: 1, total: 12.5, selectedOptions: [{ optionLabel: "Colour", valueLabel: "Grey" }] }] };
+    await sendOrderStatusUpdate(mine);
+    await sendOrderStatusUpdate({ ...mine, status: "cancelled" });
+    await sendOrderConfirmation(mine);
+    await sendNewOrderAlert({ ...mine, customerName: "Sam", customerPhone: "1" });
+    const texts = sendEmail.mock.calls.map(([mail]) => `${mail.subject}\n${mail.text}\n${mail.html}`);
+    expect(texts[0]).toContain("Carrier: FedEx");
+    expect(texts[0]).toContain("Follow the package");
+    expect(texts[0]).toContain("Grey parcel bag");
+    expect(texts[1]).toContain("was canceled");
+    expect(texts[2]).toContain("$12.50");
+    expect(texts[3]).toContain("Note for the carrier");
+    expect(texts.join()).not.toMatch(/[{}](?!\s*[a-z-]+:)|cancelled|courier/);
+  });
+
+  it("stays British in London", async () => {
+    Object.assign(settings.current!, { country: "United Kingdom", currencySymbol: "£" });
+    await sendOrderStatusUpdate(shipped);
+    expect(sent().text).toContain("Courier: FedEx");
+    expect(sent().text).toContain("Follow the parcel");
+  });
+});
+
 describe("sendOrderConfirmation", () => {
   it("tells the shopper what they ordered, including size and colour", async () => {
     await sendOrderConfirmation(order);

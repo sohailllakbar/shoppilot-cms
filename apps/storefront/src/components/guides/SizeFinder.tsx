@@ -1,8 +1,8 @@
-import { type FinderKind, findSize, type SizeChart, t } from "@shoppilot/shared";
+import { type FinderKind, findSize, isAmerican, shopCountry, type SizeChart, t } from "@shoppilot/shared";
 import { useId, useState, type ReactNode } from "react";
 import { Say } from "../Say";
 
-type Way = { id: string; name: string; steps: string[]; label: string; unit: "mm" | "cm"; example: string; drawing: ReactNode; read: (value: number) => number };
+type Way = { id: string; name: string; steps: string[]; label: string; unit: "mm" | "cm" | "inches"; example: string; drawing: ReactNode; read: (value: number) => number };
 
 const line = { fill: "none", stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
@@ -44,20 +44,24 @@ const ways: Record<FinderKind, Way[]> = {
   ]
 };
 
+/** A ruler in America has inches. Somebody who writes 24 has found the other side of it. */
+const waysHere = (kind: FinderKind): Way[] => (kind === "foot" && isAmerican(shopCountry()) ? ways.foot.map((way) => ({ ...way, unit: "inches", example: "9.5", read: (value) => (value > 16 ? value : value * 2.54) })) : ways[kind]);
+
 /** Turns something a shopper can measure at home into a size of this product. */
 export function SizeFinder({ kind, sizes, chart, onChoose }: { kind: FinderKind; sizes: string[]; chart: SizeChart | null; onChoose: (size: string) => void }) {
   const inputId = useId();
-  const [wayId, setWayId] = useState(ways[kind][0]!.id);
+  const choices = waysHere(kind);
+  const [wayId, setWayId] = useState(choices[0]!.id);
   const [text, setText] = useState("");
-  const way = ways[kind].find(({ id }) => id === wayId) ?? ways[kind][0]!;
+  const way = choices.find(({ id }) => id === wayId) ?? choices[0]!;
   const value = Number(text.trim().replace(",", "."));
   const found = text.trim() ? findSize(kind, way.read(value), sizes, chart) : null;
 
   return (
     <div>
-      {ways[kind].length > 1 ? (
+      {choices.length > 1 ? (
         <div role="group" aria-label={t("How would you like to measure?")} className="mb-5 grid gap-2 sm:grid-cols-2">
-          {ways[kind].map(({ id, name }) => (
+          {choices.map(({ id, name }) => (
             <button key={id} type="button" aria-pressed={id === way.id} onClick={() => { setWayId(id); setText(""); }} className={`min-h-12 rounded-control border px-4 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-950 focus-visible:ring-offset-2 ${id === way.id ? "border-slate-950 font-medium ring-1 ring-inset ring-slate-950" : "border-slate-300 text-slate-700 hover:border-slate-950"}`}>{t(name)}</button>
           ))}
         </div>

@@ -2,6 +2,7 @@ import { contrastRatio } from "../heroCore/colors";
 import type { HeroAdvisory } from "../heroTextOverImage/advisories";
 import { photoPanels, wordsPanels } from "./panels";
 import type { SplitConfig } from "./types";
+import { say } from "../words";
 
 /**
  * Friendly "worth a look" notes for a split that is technically valid. Contrast
@@ -23,7 +24,7 @@ export const splitAdvisories = (config: SplitConfig, now: Date = new Date()): He
     const heading = contrastRatio(panel.typography.headingColor, panel.background.color);
     const description = contrastRatio(panel.typography.descriptionColor, panel.background.color);
     if ((heading !== null && heading < 3) || (description !== null && description < 4.5)) {
-      notes.push({ id: "contrast", message: "Some of the text is hard to read on the panel colour. Try a lighter or darker text colour, or pick a style." });
+      notes.push({ id: "contrast", message: say("Some of the text is hard to read on the panel colour. Try a lighter or darker text colour, or pick a style.") });
       break;
     }
   }

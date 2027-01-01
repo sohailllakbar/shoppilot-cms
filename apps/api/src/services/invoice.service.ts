@@ -173,7 +173,7 @@ export const createInvoiceForOrder = async (orderId: string, userId: string) => 
 
   const existing = await InvoiceModel.findOne({ orderId, invoiceStatus: { $nin: ["cancelled", "void"] } }).sort({ createdAt: -1 });
   if (existing) return { invoice: existing, created: false };
-  if (order.status === "cancelled") throw new ApiError(400, "This order is cancelled, so it needs no invoice");
+  if (order.status === "cancelled") throw new ApiError(400, "This order was called off, so it needs no invoice");
   if (order.paymentStatus === "refunded") throw new ApiError(400, "The money for this order was given back, so it needs no invoice");
 
   const [payments, settings] = await Promise.all([
@@ -279,7 +279,7 @@ export const updateInvoice = async (id: string, input: UpdateInvoiceInput, userI
 export const updateInvoiceStatus = async (id: string, input: UpdateInvoiceStatusInput, userId: string) => {
   const invoice = await getInvoiceOrThrow(id);
   const previousInvoice = invoice.toObject();
-  if (["cancelled", "void"].includes(invoice.invoiceStatus)) throw new ApiError(400, "Cancelled or void invoice cannot be updated");
+  if (["cancelled", "void"].includes(invoice.invoiceStatus)) throw new ApiError(400, "An invoice that no longer counts cannot be changed");
   invoice.invoiceStatus = input.invoiceStatus;
   invoice.set({ updatedBy: userId });
   if (input.invoiceStatus === "cancelled") {
@@ -326,7 +326,7 @@ export const markInvoiceUnpaid = async (id: string, input: MarkInvoiceUnpaidInpu
 export const cancelInvoice = async (id: string, input: CancelInvoiceInput, userId: string) => {
   const invoice = await getInvoiceOrThrow(id);
   const previousInvoice = invoice.toObject();
-  if (invoice.paymentStatus === "paid") throw new ApiError(400, "Paid invoice cannot be cancelled");
+  if (invoice.paymentStatus === "paid") throw new ApiError(400, "An invoice that is paid cannot be called off");
   invoice.invoiceStatus = "cancelled";
   if (["unpaid", "pending", "failed"].includes(invoice.paymentStatus)) invoice.paymentStatus = "cancelled";
   invoice.isCancelled = true;
@@ -349,7 +349,7 @@ export const deleteInvoice = async (id: string, query: DeleteInvoiceQuery, userI
   const invoice = await getInvoiceOrThrow(id);
   const previousInvoice = invoice.toObject();
   if (invoice.paymentStatus === "paid") throw new ApiError(400, "Paid invoice cannot be deleted");
-  if (!query.force && ["issued", "sent"].includes(invoice.invoiceStatus)) throw new ApiError(400, "Issued invoice should be cancelled before deletion. Use force=true to delete.");
+  if (!query.force && ["issued", "sent"].includes(invoice.invoiceStatus)) throw new ApiError(400, "Call this invoice off before you delete it. Use force=true to delete it anyway.");
   await createInvoiceHistory({ invoice, before: previousInvoice, actionType: "delete", performedBy: userId });
   await InvoiceModel.findByIdAndDelete(id);
 };

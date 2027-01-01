@@ -5,6 +5,12 @@ import { describe, expect, it } from "vitest";
 import { ar } from "../../../../packages/shared/src/words/ar";
 import { ur } from "../../../../packages/shared/src/words/ur";
 import { storeTypes } from "../../../../packages/shared/src/storeTypes";
+import { setWords, tMessage } from "../../../../packages/shared/src/words";
+import { places } from "../shopKits/places.js";
+import * as shared from "../../../../packages/shared/src/countries";
+import { addressFormOf, inSentence, needsArticle, phoneMistakes, readAddress } from "./address.js";
+import { quoteDelivery } from "./delivery.js";
+import { worldCountries } from "./world.js";
 
 /**
  * Reads the code of the store and finds every English word it shows. Each one needs a place in both lists, and
@@ -125,6 +131,43 @@ describe("the words of the store in every language", () => {
       ...type.facts.flatMap((fact) => [fact.label, ...(fact.suggestions ?? [])])
     ]);
     expect([...new Set(suggested)].filter((text) => /[a-z]{4}/i.test(text) && !namesOfThings.has(text) && !(text in list))).toEqual([]);
+  });
+
+  // These come from the API, so nothing in the code of the store shows that they are needed.
+  it.each([["Urdu", ur], ["Arabic", ar]] as const)("has the address of every country in %s", (_, list) => {
+    const forms = places.map(({ country }) => addressFormOf(country));
+    const words = forms.flatMap(({ street, city, region, postcode, code }) => [street, city, ...[region, postcode, code].flatMap((field) => [field?.label, field?.hint])]);
+    const emirates = addressFormOf("United Arab Emirates").region!.choices!.map(([, shown]) => shown);
+    expect([...new Set([...words, ...emirates])].filter((text) => text && !(text in list))).toEqual([]);
+  });
+
+  it.each([["Urdu", "ur", ur], ["Arabic", "ar", ar]] as const)("says in %s what is wrong with an address", (_, language, list) => {
+    const messages = places.flatMap(({ country }) => [{ shippingAddress: "1" }, { shippingAddress: "1", city: "A", postcode: "!1", addressCode: "1" }].flatMap((typed) => readAddress(country, typed).mistakes.map(({ message }) => message)));
+    setWords(() => ({ language, isRtl: true, list }));
+    const said = [...new Set(messages)].map((message) => [message, tMessage(message)] as const);
+    setWords(() => undefined);
+    expect(said.length).toBeGreaterThan(20);
+    expect(said.filter(([message, answer]) => answer === message || /[a-z]{2} [a-z]{2}/.test(answer))).toEqual([]);
+  });
+
+  it.each([["Urdu", "ur", ur], ["Arabic", "ar", ar]] as const)("has every country the shop can send to in %s", (_, language, list) => {
+    expect(worldCountries.filter((country) => typeof list[country] !== "string")).toEqual([]);
+    expect(shared.needsArticle.source).toBe(needsArticle.source);
+    const zones = [{ name: "All", cities: [], countries: ["United Kingdom"], baseShippingFee: 10, minOrderAmount: 50, maxOrderAmount: 90 }];
+    const settings = { country: "Pakistan", currencySymbol: "Rs" };
+    const messages = [
+      ...worldCountries.slice(0, 40).concat("United States", "Netherlands").map((country) => quoteDelivery({ zones, settings, country, subtotal: 10 }).problem),
+      ...[10, 100].map((subtotal) => quoteDelivery({ zones, settings, country: "UK", subtotal }).problem),
+      `Cash on delivery is not available in ${inSentence("United Kingdom")}. Please choose another way to pay.`,
+      phoneMistakes("0300")[0]!.message
+    ];
+    setWords(() => ({ language, isRtl: true, list }));
+    const said = messages.map((message) => [message, tMessage(message)] as const);
+    const shown = shared.shownCountries(["United Kingdom", "Germany"]);
+    setWords(() => undefined);
+    expect(said.filter(([, answer]) => /[a-z]{3}/i.test(answer))).toEqual([]);
+    expect(shown.every(([country, name]) => name === list[country])).toBe(true);
+    expect([shared.inSentence("United Kingdom"), shared.inSentence("Germany"), shared.inSentence("Cook Islands")]).toEqual(["the United Kingdom", "Germany", "the Cook Islands"]);
   });
 
   it.each([["Urdu", ur], ["Arabic", ar]] as const)("keeps the same names in the sentences of %s", (_, list) => {

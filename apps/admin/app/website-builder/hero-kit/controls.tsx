@@ -1,6 +1,6 @@
 "use client";
 
-import { heroPositionLabels, heroPositions, type HeroPosition } from "@shoppilot/shared";
+import { heroPositionLabels, heroPositions, type HeroPosition, say } from "@shoppilot/shared";
 import { ChevronDown, RotateCcw } from "lucide-react";
 import { useId, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
@@ -356,7 +356,7 @@ export function ColorInput({ id, value, onChange, label, allowTransparent }: { i
     <div className="flex items-center gap-2 max-lg:flex-wrap">
       <input
         type="color"
-        aria-label={`${label} (colour picker)`}
+        aria-label={say`${label} (colour picker)`}
         value={hex}
         onChange={(event) => {
           setDraft(null);
@@ -437,8 +437,8 @@ export function PositionGrid({
             type="button"
             role="radio"
             aria-checked={active}
-            aria-label={heroPositionLabels[position]}
-            title={heroPositionLabels[position]}
+            aria-label={say(heroPositionLabels[position])}
+            title={say(heroPositionLabels[position])}
             onClick={() => onChange(position)}
             className={`group flex items-center justify-center rounded transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${active ? "bg-emerald-500/20" : "hover:bg-zinc-800"}`}
           >

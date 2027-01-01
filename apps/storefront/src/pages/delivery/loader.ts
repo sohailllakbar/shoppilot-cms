@@ -2,6 +2,7 @@ import type { PublicDeliveryZone } from "@shoppilot/shared";
 import { loadStorefrontApi, type SiteSettings } from "../../lib/storefront";
 
 export type DeliverySettings = SiteSettings & {
+  country?: string;
   deliveryFee?: number;
   freeDeliveryThreshold?: number;
   returnPolicyUrl?: string;

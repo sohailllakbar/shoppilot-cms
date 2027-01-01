@@ -1,6 +1,6 @@
 "use client";
 
-import { createDefaultConfig, type HeroAnimationType, type HeroHeadingTag } from "@shoppilot/shared";
+import { createDefaultConfig, type HeroAnimationType, type HeroHeadingTag, say } from "@shoppilot/shared";
 import { RotateCcw, Settings2 } from "lucide-react";
 import { Disclosure, Field, Group, Notice, Segmented, SelectInput, Slider, SwitchRow, TextInput, buttonClass, inputClass, useEditor } from "./ui";
 import { ask } from "../../../../../../components/AskWindow";
@@ -132,7 +132,7 @@ export function AdvancedPanel({ onReplay }: { onReplay: () => void }) {
         <button type="button" className={`${buttonClass} w-full text-red-300 hover:text-red-200`} onClick={resetDesign}>
           <RotateCcw className="h-3.5 w-3.5" /> Reset design to defaults
         </button>
-        <p className="mt-1.5 text-[11px] leading-4 text-zinc-500">Restores colours, sizes, layout and overlay. Your text, photos and button links stay. You can undo this.</p>
+        <p className="mt-1.5 text-[11px] leading-4 text-zinc-500">{say("Restores colours, sizes, layout and overlay. Your text, photos and button links stay. You can undo this.")}</p>
       </div>
     </Group>
   );

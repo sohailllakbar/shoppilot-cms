@@ -11,6 +11,7 @@ import { PhotosField } from "../components/PhotosField";
 import { Area, DateInput, Input, RowButton, Toggle } from "../components/simpleForm";
 import { TextEditor, TextPreview } from "../components/TextEditor";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { isEasternHere } from "../lib/local";
 import { storefrontUrl } from "../lib/storefront";
 import { refreshData, useData } from "../lib/useData";
 import { useLeaveWarning } from "../lib/useLeaveWarning";
@@ -91,7 +92,7 @@ export function ArticleEditor({ article, timeZone }: { article?: Article; timeZo
       )}
 
       <FormSection title="The article">
-        <Input label="Title" placeholder="For example: How to wash lawn so it stays soft" value={form.title} onChange={(title) => change({ title })} />
+        <Input label="Title" placeholder={`For example: How to wash ${isEasternHere() ? "lawn" : "linen"} so it stays soft`} value={form.title} onChange={(title) => change({ title })} />
         <Input label="One line below the title (optional)" hint="It also stands on the card of the article, and on Google." value={form.excerpt} onChange={(excerpt) => change({ excerpt })} />
         <PhotosField single look="wide" label="Main photo" value={form.photo ? [form.photo] : []} onChange={([photo = ""]) => change({ photo })} />
         <TextEditor value={form.content} onChange={(content) => change({ content })} />

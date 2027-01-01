@@ -13,8 +13,8 @@ import { z } from "zod";
  */
 
 const hexPattern = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
-export const hexColor = z.string().regex(hexPattern, "Colour must be a hex value like #1a2b3c");
-export const colorValue = z.string().refine((value) => value === "transparent" || hexPattern.test(value), "Colour must be a hex value like #1a2b3c");
+export const hexColor = z.string().regex(hexPattern, "This must be a hex value like #1a2b3c");
+export const colorValue = z.string().refine((value) => value === "transparent" || hexPattern.test(value), "This must be a hex value like #1a2b3c");
 
 export const plainText = (label: string, max: number) =>
   z

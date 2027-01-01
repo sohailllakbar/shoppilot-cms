@@ -15,9 +15,10 @@ import { getRealOffers } from "./sale.service.js";
 import { countSampleProducts } from "./sampleProducts.service.js";
 import { checkShop } from "./shopCheck.service.js";
 import { realAddress } from "./orderEmail.service.js";
-import { defaultSettings, getStoreSettings, getStoreTimeZone } from "./settings.service.js";
+import { defaultSettings, getStoreCountry, getStoreSettings, getStoreTimeZone } from "./settings.service.js";
 import { DAY_MS, resolveAnalyticsRange, type DateRange } from "../utils/date-ranges.js";
 import { promisesWrongDelivery } from "../utils/free-delivery.js";
+import { localeOf } from "../utils/habits.js";
 import { logger } from "../utils/logger.js";
 import { isEmailConfigured } from "../utils/mailer.js";
 import { roundMoney } from "../utils/money.js";
@@ -402,10 +403,11 @@ export const generateTrendBuckets = (range: DateRange, granularity: TrendGranula
   return buckets;
 };
 
-const formatBucketLabel = (date: Date, granularity: TrendGranularity, timeZone: string) =>
-  granularity === "hour"
-    ? new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hour12: true }).format(date)
-    : new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric" }).format(date);
+/** "5 Jan" and "14:00" in London, "Jan 5" and "2 PM" in New York. Shops in Pakistan read "Jan 5" since the first day. */
+export const formatBucketLabel = (date: Date, granularity: TrendGranularity, timeZone: string, country?: string | null) => {
+  const locale = localeOf(country) === "en-PK" ? "en-US" : localeOf(country);
+  return new Intl.DateTimeFormat(locale, granularity === "hour" ? { timeZone, hour: "numeric", ...(locale === "en-GB" ? { minute: "2-digit" } : { hour12: true }) } : { timeZone, month: "short", day: "numeric" }).format(date);
+};
 
 type TrendBucketRow = { _id: Date; value: number };
 
@@ -422,7 +424,7 @@ type TrendBucketRow = { _id: Date; value: number };
 export const getAnalyticsTrend = async (query: AnalyticsTrendQuery) => {
   const startedAt = performance.now();
 
-  const timeZone = await getStoreTimeZone();
+  const [timeZone, country] = await Promise.all([getStoreTimeZone(), getStoreCountry()]);
   const { current } = resolveAnalyticsRange(
     query.range,
     timeZone,
@@ -449,7 +451,7 @@ export const getAnalyticsTrend = async (query: AnalyticsTrendQuery) => {
 
   const points = buckets.map((bucketStart) => ({
     date: bucketStart.toISOString(),
-    label: formatBucketLabel(bucketStart, granularity, timeZone),
+    label: formatBucketLabel(bucketStart, granularity, timeZone, country),
     revenue: roundMoney(revenueByBucket.get(bucketStart.getTime()) ?? 0),
     orders: ordersByBucket.get(bucketStart.getTime()) ?? 0
   }));

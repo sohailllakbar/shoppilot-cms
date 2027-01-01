@@ -1,3 +1,5 @@
+import { priceText } from "./habits.js";
+
 /** Written inside a message, it always shows the amount checkout really uses. Same token as the admin's freeDelivery.ts. */
 const freeDeliveryToken = /\{\s*free_delivery\s*\}/gi;
 
@@ -9,12 +11,12 @@ export const fillFreeDelivery = (text: string, settings: { freeDeliveryThreshold
   if (text.search(freeDeliveryToken) === -1) return text;
   const amount = settings?.freeDeliveryThreshold ?? 0;
   if (amount <= 0) return null;
-  const shown = `${settings?.currencySymbol || "Rs"} ${new Intl.NumberFormat("en-PK").format(amount)}`;
+  const shown = priceText(settings?.currencySymbol || "Rs", amount);
   return text.replace(freeDeliveryToken, () => shown);
 };
 
 // Same rule as the admin's freeDelivery.ts (a test keeps the two equal).
-const amountPattern = /(?:(?:rs\.?|pkr|₨|usd|\$|£|€|aed|inr|₹)\s*|(?<=\b(?:over|above|from|orders of)\s))(\d[\d,]*(?:\.\d+)?)(?:\s*(?:rs\.?|pkr|rupees)\b)?/i;
+const amountPattern = /(?:(?:rs\.?|pkr|₨|usd|(?:\b[a-z]{1,2})?\$|£|€|aed|sar|qar|inr|₹|৳|₺|₦|\brm|\br)\s*|(?<=\b(?:over|above|from|orders of)\s))(\d[\d,]*(?:\.\d+)?)(?:\s*(?:rs\.?|pkr|rupees)\b)?/i;
 
 /** True when a message promises free delivery from an amount that checkout does not use. */
 export const promisesWrongDelivery = (text: string, freeDeliveryThreshold: number) => {

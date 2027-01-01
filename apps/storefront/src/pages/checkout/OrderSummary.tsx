@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useState } from "react";
 import { LineIcon } from "../../components/LineIcon";
 import { Notice, TextField } from "../../components/TextField";
+import type { AddressForm } from "../../lib/address";
 import { formatMoney } from "../../lib/storefront";
 import { Say } from "../../components/Say";
 
@@ -41,6 +42,9 @@ export type CheckoutSummary = {
     lines: Array<{ label: string; amount: number; included: boolean }>;
     byCity: boolean;
     byPayment: boolean;
+    byRegion?: boolean;
+    /** Taxes that come on top as soon as the state is known. */
+    waiting?: string[];
   };
   delivery: {
     /** The store charges by city and does not know this one yet. */
@@ -49,8 +53,15 @@ export type CheckoutSummary = {
     estimatedDays: string;
     /** Why this order cannot be delivered there, such as a smallest order amount. */
     problem: string;
+    /** Where this price is for, and whether that is another country than the shop's. */
+    country?: string;
+    isAbroad?: boolean;
+    /** All that the shop sends to, its own first. */
+    countries?: string[];
     /** Cities with their own fee. Empty when every city pays the same. */
     cities: string[];
+    /** The fields an address has in that country. Missing until the API has answered. */
+    address?: AddressForm;
   };
 };
 
@@ -71,6 +82,7 @@ export function SummaryTotals({ summary, isWorking }: { summary: CheckoutSummary
       {discountLinesOf(summary).map(({ label, amount }) => <Row key={label} label={label} value={ltr(`-${formatMoney(amount)}`)} />)}
       <Row label={t("Delivery")} value={delivery.cityNeeded ? t("Enter your city") : summary.deliveryFee ? formatMoney(summary.deliveryFee) : t("Free")} isQuiet={delivery.cityNeeded} />
       {tax.lines.filter((line) => !line.included).map((line, index) => <Row key={index} label={line.label} value={formatMoney(line.amount)} />)}
+      {tax.waiting?.map((label) => <Row key={label} label={label} value={t("Depends on your address")} isQuiet />)}
       {cards.length ? <Row label={t("Total")} value={formatMoney(summary.totalAmount)} /> : null}
       {cards.map(({ code, end, amount }) => <Row key={code} label={t("Gift card …{end}", { end })} value={ltr(`-${formatMoney(amount)}`)} />)}
       <div className="flex items-baseline justify-between gap-4 pt-2 text-slate-950">

@@ -2,6 +2,7 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { SmallPhoto } from "../components/SmallPhoto";
+import { writeDate } from "../lib/local";
 import { useData } from "../lib/useData";
 import { StockLine } from "./StockLine";
 import type { ShelfProduct, Show, StockChanges } from "./types";
@@ -41,7 +42,7 @@ export function StockProduct({ product, show, lowFrom, mayChange, onSaved, onPro
   );
 }
 
-const moment = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+const moment = { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" } as const;
 
 function Changes({ productId }: { productId: string }) {
   const { data, error } = useData<StockChanges>(`/api/inventory/shelf/${productId}/changes`);
@@ -52,7 +53,7 @@ function Changes({ productId }: { productId: string }) {
           {data.changes.map((change) => (
             <li key={change._id} className="flex flex-wrap justify-between gap-x-4 text-zinc-300">
               <span>{change.label ? `${change.label}: ` : ""}<strong className="font-semibold text-strong">{change.before} → {change.after}</strong></span>
-              <span className="text-zinc-400">{change.who ? `${change.who}, ` : ""}{moment.format(new Date(change.at))}</span>
+              <span className="text-zinc-400">{change.who ? `${change.who}, ` : ""}{writeDate(change.at, moment)}</span>
             </li>
           ))}
         </ul>

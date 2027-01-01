@@ -1,3 +1,4 @@
+import { inAmerican } from "./habits.js";
 import type { ShopLanguage } from "./shop-language.js";
 import { standardWords } from "./standard-words.js";
 
@@ -97,12 +98,15 @@ type Values = Record<string, string | number>;
 const apart = (value: string) => `\u2068${value}\u2069`;
 const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** Who writes the email: the language of the shopper, and the owner's own texts in it. */
-export const speaker = (language: ShopLanguage = "en", ownWords: (text: string) => string = (text) => text) => {
+/** Who writes the email: the language of the shopper, the owner's own texts in it, and whether its English is American. */
+export const speaker = (language: ShopLanguage = "en", ownWords: (text: string) => string = (text) => text, isAmerican = false) => {
   const isRtl = language !== "en";
   const column = language === "ar" ? 1 : 0;
   // Owners also write "black" where the list has "Black".
-  const find = (text: string) => (isRtl ? (sentences.get(text) ?? standardWords.get(text) ?? standardWords.get(text.charAt(0).toUpperCase() + text.slice(1)))?.[column] ?? text : text);
+  const find = (text: string) => {
+    const known = sentences.get(text) ?? standardWords.get(text) ?? standardWords.get(text.charAt(0).toUpperCase() + text.slice(1));
+    return isRtl ? (known?.[column] ?? text) : isAmerican && known ? inAmerican(text) : text;
+  };
   const fill = (text: string, values: Values, wrap: (value: string) => string) => text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in values ? wrap(String(values[name])) : whole));
   const inside = isRtl ? apart : (value: string) => value;
   return {

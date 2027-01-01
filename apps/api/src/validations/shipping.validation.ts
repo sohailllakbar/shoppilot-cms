@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { countryName, isCountry } from "../utils/address.js";
+import { worldCountries } from "../utils/world.js";
 import { booleanQuerySchema, paginationQuerySchema } from "../validators/common.validation.js";
 
 const objectIdRegex = /^[a-f\d]{24}$/i;
@@ -10,9 +12,9 @@ const slugSchema = z
   .transform((slug) => slug.toLowerCase())
   .refine((slug) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug), "Shipping zone slug must be URL friendly");
 
-const cityArraySchema = z
-  .array(z.string().trim().min(1, "City cannot be empty"))
-  .min(1, "At least one city is required");
+const cityArraySchema = z.array(z.string().trim().min(1, "City cannot be empty"));
+const countryArraySchema = z.array(z.string().trim().refine(isCountry, "Please choose a country from the list").transform(countryName)).max(worldCountries.length);
+const countrySchema = z.string({ invalid_type_error: "Country must be a string" }).trim().max(100, "This is too long").optional();
 
 const validateShippingRules = (body: {
   maxDeliveryDays?: number;
@@ -39,7 +41,9 @@ const shippingZoneBodyBaseSchema = z.object({
     description: z.string().trim().max(500, "Description cannot be more than 500 characters").optional().default(""),
     country: z.string().trim().min(1, "Country is required").optional().default("Pakistan"),
     province: z.string().trim().optional().default(""),
-    cities: cityArraySchema,
+    /** One of these two has something in it. */
+    cities: cityArraySchema.optional().default([]),
+    countries: countryArraySchema.optional().default([]),
     postalCodes: z.array(z.string().trim().min(1, "Postal code cannot be empty")).optional().default([]),
     baseShippingFee: z.number({ required_error: "Base shipping fee is required" }).min(0, "Base shipping fee cannot be negative"),
     freeShippingThreshold: z.number().min(0, "Free shipping threshold cannot be negative").optional().default(0),
@@ -47,7 +51,8 @@ const shippingZoneBodyBaseSchema = z.object({
     estimatedDeliveryDays: z.string().trim().optional().default(""),
     minDeliveryDays: z.number().min(0, "Minimum delivery days cannot be negative").optional().default(0),
     maxDeliveryDays: z.number().min(0, "Maximum delivery days cannot be negative").optional().default(0),
-    supportsCOD: z.boolean().optional().default(true),
+    /** Without an answer: yes at home, no in another country. */
+    supportsCOD: z.boolean().optional(),
     supportsOnlinePayment: z.boolean().optional().default(true),
     supportsExpressDelivery: z.boolean().optional().default(false),
     expressDeliveryDays: z.number().min(0, "Express delivery days cannot be negative").optional().default(0),
@@ -59,9 +64,12 @@ const shippingZoneBodyBaseSchema = z.object({
     notes: z.string().trim().optional().default("")
   });
 
-const shippingZoneBodySchema = shippingZoneBodyBaseSchema.refine(validateShippingRules, {
-  message: "Shipping zone delivery and order rules are invalid"
-});
+const shippingZoneBodySchema = shippingZoneBodyBaseSchema
+  .refine(({ cities, countries }) => cities.length || countries.length, { path: ["cities"], message: "At least one city is required" })
+  .refine(({ cities, countries }) => !cities.length || !countries.length, { path: ["countries"], message: "Cities are at home. Please make another area for other countries." })
+  .refine(validateShippingRules, {
+    message: "Shipping zone delivery and order rules are invalid"
+  });
 
 export const createShippingZoneSchema = z.object({ body: shippingZoneBodySchema });
 
@@ -115,7 +123,7 @@ export const checkAvailabilitySchema = z.object({
   body: z.object({
     city: z.string({ required_error: "City is required" }).trim().min(1, "City is required"),
     postalCode: z.string().trim().optional(),
-    country: z.string().trim().optional().default("Pakistan")
+    country: countrySchema
   })
 });
 
@@ -123,7 +131,7 @@ export const calculateShippingSchema = z.object({
   body: z.object({
     city: z.string({ required_error: "City is required" }).trim().min(1, "City is required"),
     postalCode: z.string().trim().optional(),
-    country: z.string().trim().optional().default("Pakistan"),
+    country: countrySchema,
     subtotal: z.number({ required_error: "Subtotal is required" }).min(0, "Subtotal cannot be negative"),
     paymentMethod: z.enum(["cod", "online"], { required_error: "Payment method is required" }),
     deliveryType: z.enum(["standard", "express"]).optional().default("standard")
@@ -131,10 +139,13 @@ export const calculateShippingSchema = z.object({
 });
 
 export const quoteShippingSchema = z.object({
-  body: z.object({
-    city: z.string({ required_error: "City is required" }).trim().min(1, "City is required").max(100),
-    subtotal: z.number({ required_error: "Subtotal is required" }).min(0, "Subtotal cannot be negative")
-  })
+  body: z
+    .object({
+      city: z.string().trim().max(100).optional().default(""),
+      country: countrySchema,
+      subtotal: z.number({ required_error: "Subtotal is required" }).min(0, "Subtotal cannot be negative")
+    })
+    .refine(({ city, country }) => city || country, { path: ["city"], message: "City is required" })
 });
 
 export const getShippingZoneByCitySchema = z.object({

@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import { useState } from "react";
 import { primaryButton } from "../../components/listParts";
 import { Area, Input, RowButton, Select, Toggle } from "../../components/simpleForm";
@@ -79,7 +80,7 @@ export function ReturnSteps({ request, mayAnswer, isBusy, onSend }: ReturnStepsP
             </>
           ) : step === "arrive" ? (
             <>
-              <p className="text-base leading-7 text-zinc-300">{asksMoney ? `You promised ${money(request.approvedRefundAmount)}.` : "You promised another one."} When the parcel is here, look inside first.</p>
+              <p className="text-base leading-7 text-zinc-300">{asksMoney ? `You promised ${money(request.approvedRefundAmount)}.` : "You promised another one."} {say("When the parcel is here, look inside first.")}</p>
               <Toggle label="Good enough to sell again" checked={isGood} onChange={setIsGood} />
               <p className="text-sm leading-6 text-zinc-400">{isGood ? "It goes back into your stock by itself." : "Your stock does not change."}</p>
               <div className="flex flex-wrap gap-2">

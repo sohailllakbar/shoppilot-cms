@@ -1,9 +1,11 @@
+import { say } from "@shoppilot/shared";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { DestinationSelect, otherAddress } from "../components/DestinationSelect";
 import { Area, ColorInput, DateInput, Input, Select, Toggle } from "../components/simpleForm";
 import { destinationKey, hrefOf, tidyAddress, type DestinationGroup } from "../lib/destinations";
 import { OfferWarning } from "../components/OfferWarning";
+import { here } from "../lib/local";
 import { formatFreeDelivery, freeDeliveryToken, usesFreeDelivery, withSettingsAmount, wrongFreeDeliveryAmount, type FreeDeliverySettings } from "./freeDelivery";
 
 export const messageLimit = 120;
@@ -73,7 +75,7 @@ export function MessageForm({ draft, onChange, groups, delivery, ideas = [], isS
         </div>
       ) : null}
       <div>
-        <Area label="Message" value={draft.text} onChange={(value) => update("text", value)} placeholder="New Eid collection is here" />
+        <Area label="Message" value={draft.text} onChange={(value) => update("text", value)} placeholder={`New ${here().feast} collection is here`} />
         <p className={`mt-1.5 text-sm leading-6 ${left < 0 ? "font-semibold text-red-400" : "text-zinc-400"}`}>{left < 0 ? `${-left} letters too long` : left < 40 ? `${left} letters left` : "Short is best: people read it in two seconds."}</p>
         {delivery && (wrongAmount || usesFreeDelivery(draft.text)) ? (
           <div className={`mt-3 rounded-xl border px-4 py-3 text-sm leading-6 ${wrongAmount || isDeliveryOff ? "border-amber-500/40 bg-amber-500/10 text-amber-100" : "border-zinc-700 text-zinc-300"}`}>
@@ -116,8 +118,8 @@ export function MessageForm({ draft, onChange, groups, delivery, ideas = [], isS
           <Input label="Small label before the text" hint="One word, for example NEW or SALE. Empty means no label." value={draft.badgeText} onChange={(value) => update("badgeText", value.slice(0, 24))} placeholder="NEW" />
           {draft.badgeText.trim() ? (
             <div className="grid grid-cols-2 gap-3">
-              <ColorInput label="Label color" value={draft.badgeBackgroundColor} onChange={(value) => update("badgeBackgroundColor", value)} />
-              <ColorInput label="Word color" value={draft.badgeTextColor} onChange={(value) => update("badgeTextColor", value)} />
+              <ColorInput label={say("Label colour")} value={draft.badgeBackgroundColor} onChange={(value) => update("badgeBackgroundColor", value)} />
+              <ColorInput label={say("Word colour")} value={draft.badgeTextColor} onChange={(value) => update("badgeTextColor", value)} />
             </div>
           ) : null}
           <Toggle label="Underline the message" checked={draft.isHighlighted} onChange={(value) => update("isHighlighted", value)} />

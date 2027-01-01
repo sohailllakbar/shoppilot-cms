@@ -9,6 +9,8 @@ export type AuthUser = {
   staffTier?: "owner" | "manager" | "staff" | "viewer" | null;
   /** The short name of the store this person works in. */
   storeSlug?: string;
+  /** Where the store is. Days, examples and some words are not the same in every country. */
+  storeCountry?: string;
   /** "https://noor.pk", when the store has a web address of its own. */
   storeAddress?: string;
   isActive: boolean;
@@ -41,6 +43,15 @@ export const getStoredUser = (): AuthUser | null => {
   } catch {
     return null;
   }
+};
+
+let lastRead: { from: string | null; country: string | undefined } = { from: null, country: undefined };
+
+/** Where the store of this person is. It is asked for with nearly every word, so what was read stays ready. */
+export const getStoredCountry = () => {
+  const from = canUseStorage() ? window.localStorage.getItem(userKey) : null;
+  if (from !== lastRead.from) lastRead = { from, country: getStoredUser()?.storeCountry };
+  return lastRead.country;
 };
 
 export const isAdminUser = (user: AuthUser | null | undefined): user is AuthUser => {

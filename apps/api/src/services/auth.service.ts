@@ -2,6 +2,7 @@ import bcrypt from "bcryptjs";
 import { env } from "../config/env.js";
 import { publicLogin } from "../config/public-login.js";
 import { getTenantContext } from "../context/tenant-context.js";
+import { SettingsModel } from "../models/settings.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { readSignInTicket, signAuthToken, signSignInTicket } from "../utils/jwt.js";
@@ -13,8 +14,11 @@ import { checkCode } from "./secondStep.service.js";
 
 type AuthResult = {
   token: string;
-  user: SafeUser;
+  user: SafeUser & { storeCountry?: string };
 };
+
+/** The admin writes days, prices and words as people do where the store is. */
+export const countryOfStore = async (storeId: UserDocument["storeId"]) => (storeId ? ((await SettingsModel.findOne({ storeId }).setOptions({ skipTenantScope: true }).select("country").lean())?.country ?? "") : "");
 
 // Public and customer-only: staff accounts (super_admin/store_admin/platform_admin)
 // have their own controlled creation paths (store.service.ts's createStoreAdmin,
@@ -70,8 +74,8 @@ const letIn = async (user: UserDocument, device?: string): Promise<AuthResult> =
   await UserModel.updateOne({ _id: user._id }, { $set: { lastLoginAt: new Date() } }).setOptions({ skipTenantScope: true });
   const safeUser = user.toSafeUser();
   // Shoppers keep a simple token: their store asks the API far more often, and has no list of devices.
-  const token = user.role === "customer" ? signAuthToken({ userId: safeUser.id, role: safeUser.role, storeId: safeUser.storeId }) : await openSession(user, device);
-  return { token, user: safeUser };
+  if (user.role === "customer") return { token: signAuthToken({ userId: safeUser.id, role: safeUser.role, storeId: safeUser.storeId }), user: safeUser };
+  return { token: await openSession(user, device), user: { ...safeUser, storeCountry: await countryOfStore(user.storeId) } };
 };
 
 /** `fromStore`: the request came from a store's website, not from the admin. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { contrastRatio, heroEyebrowStyles, heroFontFamilies, heroFontLabels, heroHighlightStyles, wordsPanels, type HeroEyebrowStyle, type HeroFontFamily, type HeroHighlightStyle, type SplitVerticalPosition, type SplitWordsPanel } from "@shoppilot/shared";
+import { contrastRatio, heroEyebrowStyles, heroFontFamilies, heroFontLabels, heroHighlightStyles, wordsPanels, type HeroEyebrowStyle, type HeroFontFamily, type HeroHighlightStyle, type SplitVerticalPosition, type SplitWordsPanel, say } from "@shoppilot/shared";
 import { AlignCenter, AlignLeft, AlignRight, Type } from "lucide-react";
 import { ColorInput, Disclosure, Group, Notice, Segmented, SelectInput, Slider, Switch, TextArea, TextInput } from "../../../../../hero-kit/controls";
 import { PromoGroup } from "./PromoGroup";
@@ -8,7 +8,7 @@ import { Field, ShowOnDevice, WordsCopyField, WordsField, useSplit } from "./fie
 
 const fontOptions: Array<{ value: HeroFontFamily; label: string }> = heroFontFamilies.map((value) => ({ value, label: heroFontLabels[value] }));
 
-const highlightLabels: Record<HeroHighlightStyle, string> = { color: "Colour", underline: "Underline", marker: "Marker", italic: "Italic" };
+const highlightLabels: Record<HeroHighlightStyle, string> = { get color() { return say("Colour"); }, underline: "Underline", marker: "Marker", italic: "Italic" };
 const eyebrowLabels: Record<HeroEyebrowStyle, string> = { plain: "Plain text", pill: "Filled pill", outline: "Outlined pill" };
 
 const weightOptions = [
@@ -23,7 +23,7 @@ const weightOptions = [
 
 const positionOptions: Array<{ value: SplitVerticalPosition; label: string; title: string }> = [
   { value: "top", label: "Top", title: "Text starts at the top of its panel" },
-  { value: "middle", label: "Middle", title: "Text is centred vertically" },
+  { value: "middle", label: "Middle", get title() { return say("Text is centred vertically"); } },
   { value: "bottom", label: "Bottom", title: "Text sits at the bottom of its panel" }
 ];
 
@@ -69,7 +69,7 @@ export function WordsGroup({ panel, number }: { panel: SplitWordsPanel; number: 
         {(value, setValue, inherited) => <TextArea id={`${idPrefix}-heading`} value={value} onChange={setValue} rows={2} maxLength={140} placeholder={inherited || "Your headline"} />}
       </WordsCopyField>
 
-      <WordsCopyField panel={panel} label="Highlighted words (optional)" copyKey="highlight" help="Shown in an accent colour right after the heading.">
+      <WordsCopyField panel={panel} label="Highlighted words (optional)" copyKey="highlight" help={say("Shown in an accent colour right after the heading.")}>
         {(value, setValue, inherited) => <TextInput value={value} onChange={setValue} maxLength={60} placeholder={inherited || "Spring 2026"} />}
       </WordsCopyField>
       {hasHighlight ? (
@@ -98,7 +98,7 @@ export function WordsGroup({ panel, number }: { panel: SplitWordsPanel; number: 
         {(value, setValue) => <ShowOnDevice checked={value} onChange={setValue} label="Supporting text" />}
       </WordsField>
 
-      {weak ? <Notice tone="warn">The text may be hard to read on this panel colour. Try a different text colour here, or change the panel colour in Look.</Notice> : null}
+      {weak ? <Notice tone="warn">{say("The text may be hard to read on this panel colour. Try a different text colour here, or change the panel colour in Look.")}</Notice> : null}
 
       <Disclosure label="Where the text sits" defaultOpen>
         <WordsField panel={panel} label="Vertical position" valueKey="position" help="Where the text block sits inside its panel.">
@@ -112,7 +112,7 @@ export function WordsGroup({ panel, number }: { panel: SplitWordsPanel; number: 
               onChange={setValue}
               options={[
                 { value: "left", label: "Left", icon: AlignLeft },
-                { value: "center", label: "Center", icon: AlignCenter },
+                { value: "center", label: say("Centre"), icon: AlignCenter },
                 { value: "right", label: "Right", icon: AlignRight }
               ]}
             />
@@ -169,25 +169,25 @@ export function WordsGroup({ panel, number }: { panel: SplitWordsPanel; number: 
         <Field label="Highlight style" path={`${path}.typography.highlightStyle`}>
           <SelectInput value={typography.highlightStyle} options={heroHighlightStyles.map((value) => ({ value, label: highlightLabels[value] }))} onChange={(value) => setWords((candidate) => (candidate.typography.highlightStyle = value), "highlightStyle")} />
         </Field>
-        <Field label="Heading colour" path={`${path}.typography.headingColor`}>
-          <ColorInput label="Heading colour" value={typography.headingColor} onChange={(value) => setWords((candidate) => (candidate.typography.headingColor = value), "headingColor")} />
+        <Field label={say("Heading colour")} path={`${path}.typography.headingColor`}>
+          <ColorInput label={say("Heading colour")} value={typography.headingColor} onChange={(value) => setWords((candidate) => (candidate.typography.headingColor = value), "headingColor")} />
         </Field>
-        <Field label="Highlight colour" path={`${path}.typography.highlightColor`}>
-          <ColorInput label="Highlight colour" value={typography.highlightColor} onChange={(value) => setWords((candidate) => (candidate.typography.highlightColor = value), "highlightColor")} />
+        <Field label={say("Highlight colour")} path={`${path}.typography.highlightColor`}>
+          <ColorInput label={say("Highlight colour")} value={typography.highlightColor} onChange={(value) => setWords((candidate) => (candidate.typography.highlightColor = value), "highlightColor")} />
         </Field>
 
         <WordsField panel={panel} label="Supporting text size" valueKey="descriptionSize">
           {(value, setValue) => <Slider label="Supporting text size" value={value} min={12} max={40} unit="px" onChange={setValue} />}
         </WordsField>
-        <Field label="Supporting text colour" path={`${path}.typography.descriptionColor`}>
-          <ColorInput label="Supporting text colour" value={typography.descriptionColor} onChange={(value) => setWords((candidate) => (candidate.typography.descriptionColor = value), "descriptionColor")} />
+        <Field label={say("Supporting text colour")} path={`${path}.typography.descriptionColor`}>
+          <ColorInput label={say("Supporting text colour")} value={typography.descriptionColor} onChange={(value) => setWords((candidate) => (candidate.typography.descriptionColor = value), "descriptionColor")} />
         </Field>
 
         <Field label="Small label size" path={`${path}.typography.eyebrowSize`}>
           <Slider label="Small label size" value={typography.eyebrowSize} min={10} max={24} unit="px" onChange={(value) => setWords((candidate) => (candidate.typography.eyebrowSize = value), "eyebrowSize")} />
         </Field>
-        <Field label="Small label colour" path={`${path}.typography.eyebrowColor`}>
-          <ColorInput label="Small label colour" value={typography.eyebrowColor} onChange={(value) => setWords((candidate) => (candidate.typography.eyebrowColor = value), "eyebrowColor")} />
+        <Field label={say("Small label colour")} path={`${path}.typography.eyebrowColor`}>
+          <ColorInput label={say("Small label colour")} value={typography.eyebrowColor} onChange={(value) => setWords((candidate) => (candidate.typography.eyebrowColor = value), "eyebrowColor")} />
         </Field>
         <Field label="Small label style" path={`${path}.typography.eyebrowStyle`}>
           <SelectInput value={typography.eyebrowStyle} options={heroEyebrowStyles.map((value) => ({ value, label: eyebrowLabels[value] }))} onChange={(value) => setWords((candidate) => (candidate.typography.eyebrowStyle = value), "eyebrowStyle")} />

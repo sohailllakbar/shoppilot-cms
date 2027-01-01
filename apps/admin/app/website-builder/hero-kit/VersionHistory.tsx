@@ -3,6 +3,7 @@
 import { History, Loader2, RotateCcw } from "lucide-react";
 import { useEffect, useState } from "react";
 import { getApiErrorMessage } from "../../lib/api";
+import { writeDate } from "../../lib/local";
 import { buttonClass } from "./controls";
 
 /** One past published version of a hero layout. */
@@ -16,7 +17,7 @@ export type HeroVersion<TConfig = unknown> = {
 };
 
 const formatWhen = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  writeDate(iso, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 /**
  * The last published versions of this hero. Restoring one loads it into the

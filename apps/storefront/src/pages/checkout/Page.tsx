@@ -1,6 +1,8 @@
-import { isGiftCode, type PayToAccount, returnsSummary, t } from "@shoppilot/shared";
+import { inSentence, isGiftCode, type PayToAccount, returnsSummary, shopCountry, t, tMessage, wearsEastern } from "@shoppilot/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AddressFields } from "../../components/AddressFields";
+import { type AddressBook, emptyReceiver, isSentTo, plainForm, readAddresses, receiverOf } from "../../lib/address";
 import { notifyCartUpdated } from "../../lib/bagEvents";
 import { EmptyNote } from "../../components/EmptyNote";
 import { LineIcon, type LineIconName } from "../../components/LineIcon";
@@ -12,6 +14,7 @@ import { keepCard, keptCard } from "../../lib/giftCard";
 import { formatMoney, getCustomerToken, paymentOptions, requestStorefrontApi, setStorefrontStorageItem, StorefrontApiError, useStoreCurrency, useStoreStatus } from "../../lib/storefront";
 import { trackMoment } from "../../lib/tracking";
 import { useDocumentMeta } from "../../lib/useDocumentMeta";
+import { SavedAddressText } from "../account/Addresses";
 import { emptyDetails, finishDetails, keepTyped, readDetails } from "./details";
 import { Gift, giftOf, type GiftSettings } from "./Gift";
 import { Codes, EditBagLink, leftToPay, SummaryTotals, type CheckoutItem, type CheckoutSummary } from "./OrderSummary";
@@ -90,8 +93,21 @@ export default function CheckoutPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState("");
+  /** What the store found wrong with which field. */
+  const [problems, setProblems] = useState<Record<string, string>>({});
+  const [refusals, setRefusals] = useState(0);
+  const [book, setBook] = useState<AddressBook | null>(null);
+  /** One of the addresses in the account, or "" for the one that is typed here. */
+  const [chosen, setChosen] = useState("");
+  const formBox = useRef<HTMLFormElement>(null);
+  /** The shopper was faster than the addresses of the account. What they typed stays. */
+  const hasTypedAddress = useRef(false);
 
   const city = form.city.trim();
+  const countries = summary.delivery.countries ?? [];
+  const home = countries[0] ?? "";
+  /** Empty for the shop's own, and for one that it has stopped sending to: then there is a new choice to make. */
+  const country = isSentTo(countries, form.country) && form.country !== home ? form.country : "";
   const methods = paymentOptions(settings).filter((method) => method.value !== "cash_on_delivery" || summary.delivery.cashOnDelivery);
   const paymentMethod = methods.some((method) => method.value === form.paymentMethod) ? form.paymentMethod : methods[0]?.value ?? "";
 
@@ -120,6 +136,8 @@ export default function CheckoutPage() {
           ...sentCodes(codes),
           gift: giftOf(form, settings),
           ...contactOf(form),
+          country: country || undefined,
+          region: form.region.trim() || undefined,
           city: form.city.trim() || undefined,
           paymentMethod: paymentMethod || undefined
         })
@@ -188,6 +206,20 @@ export default function CheckoutPage() {
     // The gift card whose link the shopper has opened.
     void loadSummary(storedToken, withCode(noCodes, keptCard()));
     if (!getCustomerToken()) return;
+    // An account is where a signed-in shopper looks for an address, not this device.
+    setRemember(true);
+    void readAddresses()
+      .then((loaded) => {
+        setBook(loaded);
+        if (hasTypedAddress.current) return;
+        const typed = details.shippingAddress.trim();
+        const usable = loaded.addresses.filter((each) => isSentTo(loaded.countries, each.country));
+        const address = typed ? usable.find(({ street, city: place }) => street === typed && place === details.city.trim()) : usable[0];
+        if (!address) return;
+        setChosen(address.id);
+        setForm((current) => ({ ...current, ...receiverOf(address) }));
+      })
+      .catch(() => undefined);
     // Signed-in customers should not have to retype who they are.
     void requestStorefrontApi<{ user?: { name?: string; email?: string; phone?: string } }>("/api/auth/me", undefined, storedToken)
       .then((response) => {
@@ -210,6 +242,10 @@ export default function CheckoutPage() {
     if (typedKey !== JSON.stringify(emptyDetails)) keepTyped(typedDetails);
   }, [typedKey]);
 
+  useEffect(() => {
+    if (refusals) formBox.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
+  }, [refusals]);
+
   const loadFailed = Boolean(token) && !hasSummary && !isLoading;
   const loadAgain = () => {
     if (!settings) void loadCheckoutSettings();
@@ -223,14 +259,15 @@ export default function CheckoutPage() {
 
   const feeDependsOnCity = summary.delivery.cities.length > 0;
   // Only the choices that change the total are sent again, and only when they really changed.
-  const priceKey = `${feeDependsOnCity || summary.tax.byCity ? city : ""}|${summary.tax.byPayment ? paymentMethod : ""}|${giftOf(form, settings)?.wrap ? "wrap" : ""}|${summary.firstOrder ? Object.values(contactOf(form)).join() : ""}`;
-  const pricedKey = useRef("|||");
+  const priceKey = `${country}|${feeDependsOnCity || summary.tax.byCity ? city : ""}${summary.tax.byRegion && form.region ? `/${form.region}` : ""}|${summary.tax.byPayment ? paymentMethod : ""}|${giftOf(form, settings)?.wrap ? "wrap" : ""}|${summary.firstOrder ? Object.values(contactOf(form)).join() : ""}`;
+  const pricedKey = useRef("||||");
   useEffect(() => {
     if (!token || priceKey === pricedKey.current) return;
     const timer = window.setTimeout(() => {
       pricedKey.current = priceKey;
       void loadSummary(token);
-    }, 500);
+      // A country is chosen in one go, a city is typed. The fields of the address wait for the answer.
+    }, country === pricedKey.current.split("|")[0] ? 500 : 0);
     return () => window.clearTimeout(timer);
   }, [priceKey, token]);
 
@@ -262,7 +299,9 @@ export default function CheckoutPage() {
         method: "POST",
         body: JSON.stringify({
           ...form,
+          country,
           city,
+          keepAddress: Boolean(book) && !chosen && remember,
           // With nothing left to pay, the store does not look at it.
           paymentMethod: paymentMethod || "cash_on_delivery",
           ...sentCodes(codes),
@@ -275,7 +314,7 @@ export default function CheckoutPage() {
       const order = response.data?.order;
       if (order) {
         setStorefrontStorageItem("shoppilot_last_order", JSON.stringify(order));
-        finishDetails(typedDetails, remember);
+        finishDetails(typedDetails, remember && !getCustomerToken());
         keepCard("");
         // Here and not on the thank-you page, which people open again.
         trackMoment({ kind: "order", lines: trackedLines(order.items), orderId: order._id, total: order.totalAmount, delivery: order.deliveryFee, tax: order.taxTotal ?? 0, coupon: order.couponCode });
@@ -289,7 +328,13 @@ export default function CheckoutPage() {
         setToken("");
         return;
       }
-      setError(checkoutError instanceof Error ? checkoutError.message : t("Unable to place order"));
+      const fields = checkoutError instanceof StorefrontApiError ? checkoutError.fields : {};
+      setProblems(fields);
+      setRefusals((count) => count + 1);
+      // A mistake has to stand under a field that can be seen. There it is enough, and it goes when it is corrected.
+      const isInAddress = Object.keys(fields).some((field) => field in emptyReceiver);
+      if (isInAddress) setChosen("");
+      if (!isInAddress && !fields.customerEmail) setError(checkoutError instanceof Error ? checkoutError.message : t("Unable to place order"));
     } finally {
       setIsSaving(false);
     }
@@ -313,9 +358,24 @@ export default function CheckoutPage() {
   }
 
   const { delivery } = summary;
+  const isForeign = delivery.isAbroad === true;
+  /** What the price is for. Nobody is asked for the city in a country that is one. */
+  const placeName = isForeign ? inSentence(delivery.country ?? "") : delivery.address?.city === null ? delivery.address.country : city;
+  const isOtherCountry = country !== (isForeign ? delivery.country : "");
+  const hasPrice = hasSummary && !delivery.cityNeeded && ((feeDependsOnCity && Boolean(city)) || countries.length > 1);
   const toPay = leftToPay(summary);
   const itemCount = summary.items.reduce((count, item) => count + item.quantity, 0);
-  const set = (field: keyof typeof emptyDetails) => (value: string) => setForm((current) => ({ ...current, [field]: value }));
+  const change = (part: Partial<typeof emptyDetails>) => {
+    if (Object.keys(part).some((field) => field in emptyReceiver)) hasTypedAddress.current = true;
+    setForm((current) => ({ ...current, ...part }));
+    setProblems((current) => Object.fromEntries(Object.entries(current).filter(([field]) => !(field in part))));
+  };
+  const set = (field: keyof typeof emptyDetails) => (value: string) => change({ [field]: value });
+  const choose = (id: string) => {
+    const address = book?.addresses.find((each) => each.id === id);
+    setChosen(id);
+    change(address ? receiverOf(address) : { ...emptyReceiver, customerName: form.customerName, customerPhone: form.customerPhone });
+  };
   const applyCode = async () => {
     if (!typedCode.trim()) return;
     if (await loadSummary(token, withCode(appliedCodes.current, typedCode))) setTypedCode("");
@@ -373,7 +433,7 @@ export default function CheckoutPage() {
       </details>
 
       <div className="mx-auto w-full max-w-[560px] px-4 pb-10 pt-7 sm:px-6 lg:me-0 lg:pb-16 lg:pe-14 lg:pt-12">
-        <form onSubmit={submitCheckout} className="space-y-9">
+        <form ref={formBox} onSubmit={submitCheckout} className="space-y-9">
           <h1 className="heading text-[1.75rem] leading-tight sm:text-[2rem]">{t("Checkout")}</h1>
 
           {loadFailed ? (
@@ -389,23 +449,42 @@ export default function CheckoutPage() {
               {isGuest ? <Link to="/account?next=/checkout" className="link-quiet underline">{t("Have an account? Sign in")}</Link> : signedInAs ? <p className="min-w-0 truncate py-2.5 text-sm text-slate-600">{t("Signed in as {email}", { email: signedInAs })}</p> : null}
             </div>
             <div className="mt-3 space-y-3">
-              <TextField label={t("Email")} type="email" autoComplete="email" value={form.customerEmail} onChange={set("customerEmail")} hint={t("For news about your order.")} required />
-              <TextField label={t("Phone")} type="tel" autoComplete="tel" value={form.customerPhone} onChange={set("customerPhone")} hint={settings?.bagRemindersEnabled ? t("The courier may call this number. If you do not finish, we may write to you once about your bag.") : t("The courier may call this number.")} missing={t("Please enter your phone number.")} required />
+              <TextField label={t("Email")} type="email" autoComplete="email" value={form.customerEmail} onChange={set("customerEmail")} problem={problems.customerEmail} hint={t("For news about your order.")} required />
+              <TextField label={t("Phone")} type="tel" autoComplete="tel" value={form.customerPhone} onChange={set("customerPhone")} problem={problems.customerPhone} hint={[settings?.bagRemindersEnabled ? t("The courier may call this number. If you do not finish, we may write to you once about your bag.") : t("The courier may call this number."), country ? t("Start it with the country code, such as +44.") : ""].filter(Boolean).join(" ")} missing={t("Please enter your phone number.")} required />
             </div>
           </section>
 
           <section aria-labelledby="checkout-delivery">
             <h2 id="checkout-delivery" className="heading text-xl">{t("Delivery")}</h2>
             <div className="mt-3 space-y-3">
-              <TextField label={t("Full name")} autoComplete="name" value={form.customerName} onChange={set("customerName")} required />
-              <TextField label={t("House number, street and area")} autoComplete="street-address" value={form.shippingAddress} onChange={set("shippingAddress")} missing={t("Please enter your address.")} required />
-              <TextField label={t("City")} autoComplete="address-level2" value={form.city} onChange={set("city")} suggestions={delivery.cities.map((name) => name.replace(/(^|\s)\S/g, (letter) => letter.toUpperCase()))} required />
+              {book?.addresses.length ? (
+                <div role="radiogroup" aria-labelledby="checkout-delivery" className="divide-y divide-slate-300 overflow-hidden rounded-control border border-slate-300">
+                  {[...book.addresses, null].map((address) => {
+                    const isOff = address !== null && !isSentTo(book.countries, address.country);
+                    return (
+                      <label key={address?.id ?? "new"} className={`flex gap-3 px-4 py-4 transition-colors has-[:checked]:bg-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-slate-950 ${isOff ? "" : "cursor-pointer"}`}>
+                        <input type="radio" name="address" disabled={isOff} checked={chosen === (address?.id ?? "")} onChange={() => choose(address?.id ?? "")} className="mt-0.5 h-5 w-5 shrink-0 accent-brand-ink outline-none disabled:opacity-40" />
+                        <span className="min-w-0">
+                          {address ? <SavedAddressText address={address} /> : <span className="text-base leading-6 text-slate-950">{t("Another address")}</span>}
+                          {isOff ? <span className="block text-sm leading-6 text-red-700">{t("We do not deliver to {country} yet.", { country: inSentence(address.country) })}</span> : null}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              ) : null}
+              {chosen ? null : (
+                <>
+                  <TextField label={t("Full name")} autoComplete="name" value={form.customerName} onChange={set("customerName")} problem={problems.customerName} required />
+                  <AddressFields form={delivery.address ?? (wearsEastern(shopCountry()) ? plainForm : { ...plainForm, street: "House number and street" })} value={form} onChange={change} countries={countries} isWaiting={hasSummary && isOtherCountry} cities={delivery.cities} problems={problems} />
+                </>
+              )}
               {delivery.problem ? (
-                <Notice tone="bad">{delivery.problem}</Notice>
-              ) : feeDependsOnCity && city && !delivery.cityNeeded ? (
+                <Notice tone="bad">{tMessage(delivery.problem)}</Notice>
+              ) : hasPrice ? (
                 <p role="status" className={`flex items-center gap-3 rounded-box bg-soft px-4 py-3 text-sm leading-6 text-slate-700 transition-opacity ${isLoading ? "opacity-60" : ""}`}>
                   <LineIcon name="truck" className="h-5 w-5 shrink-0" />
-                  <span>{t("Delivery to {city}", { city })}: <span className="font-medium text-slate-950">{summary.deliveryFee ? formatMoney(summary.deliveryFee) : t("Free")}</span>{delivery.estimatedDays ? `, ${delivery.estimatedDays}` : ""}</span>
+                  <span>{t("Delivery to {city}", { city: isForeign || (feeDependsOnCity && city) ? placeName : inSentence(home) })}: <span className="font-medium text-slate-950">{summary.deliveryFee ? formatMoney(summary.deliveryFee) : t("Free")}</span>{delivery.estimatedDays ? `, ${delivery.estimatedDays}` : ""}</span>
                 </p>
               ) : null}
               {showNote || form.deliveryNote ? (
@@ -413,10 +492,12 @@ export default function CheckoutPage() {
               ) : (
                 <button type="button" onClick={() => setShowNote(true)} className="link-quiet underline">{t("Add a note for the courier")}</button>
               )}
-              <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-700">
-                <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="h-5 w-5 shrink-0 accent-brand-ink" />
-                {t("Remember my details on this device")}
-              </label>
+              {chosen ? null : (
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm text-slate-700">
+                  <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="h-5 w-5 shrink-0 accent-brand-ink" />
+                  {book ? t("Keep this address in my account") : t("Remember my details on this device")}
+                </label>
+              )}
             </div>
           </section>
 
@@ -446,13 +527,13 @@ export default function CheckoutPage() {
               })}
               {!methods.length ? (
                 <p className="px-4 py-4 text-sm leading-6 text-red-700">
-                  {delivery.cashOnDelivery ? t("No payment method is available right now.") : t("Cash on delivery is not available in {city}.", { city })}{" "}
+                  {delivery.cashOnDelivery ? t("No payment method is available right now.") : t("Cash on delivery is not available in {city}.", { city: placeName })}{" "}
                   <Link to="/contact" className="underline underline-offset-4">{t("Contact us to order")}</Link>
                 </p>
               ) : null}
             </div>
             {giftOf(form, settings) && paymentMethod === "cash_on_delivery" ? <p role="status" className="mt-3 text-sm leading-6 text-slate-600">{t("The courier asks for the money at the door, so whoever opens it pays.")}{methods.length > 1 ? ` ${t("Does the gift go straight to somebody else? Then choose another way to pay.")}` : ""}</p> : null}
-            {!delivery.cashOnDelivery && methods.length ? <p className="mt-3 text-sm leading-6 text-slate-600">{t("Cash on delivery is not available in {city}.", { city })}</p> : null}
+            {!delivery.cashOnDelivery && methods.length ? <p className="mt-3 text-sm leading-6 text-slate-600">{t("Cash on delivery is not available in {city}.", { city: placeName })}</p> : null}
           </fieldset>}
 
           {/* The phone folds the order away, so the money is also shown next to the button. */}
@@ -461,7 +542,7 @@ export default function CheckoutPage() {
           <div className="space-y-4">
             {error && !loadFailed ? <Notice tone="bad">{error}</Notice> : null}
             <button disabled={isSaving || isLoading || priceKey !== pricedKey.current || !hasItems || (!paymentMethod && !isCovered) || Boolean(delivery.problem)} className="btn btn-primary min-h-[3.75rem] w-full text-sm">
-              {isSaving ? t("Placing your order…") : hasItems && !summary.cityNeeded && !isCovered ? t("Place order · {amount}", { amount: formatMoney(toPay) }) : t("Place order")}
+              {isSaving ? t("Placing your order…") : hasItems && !summary.cityNeeded && !summary.tax.waiting?.length && !isCovered ? t("Place order · {amount}", { amount: formatMoney(toPay) }) : t("Place order")}
             </button>
             {returns ? <p className="flex items-center justify-center gap-2 text-sm text-slate-600"><LineIcon name="returns" className="h-5 w-5 shrink-0" /> {t("Returns")}: {returns.charAt(0).toLowerCase() + returns.slice(1)}</p> : null}
           </div>

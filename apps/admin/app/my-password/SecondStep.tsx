@@ -5,6 +5,7 @@ import { FormSection } from "../components/formParts";
 import { primaryButton } from "../components/listParts";
 import { Input, RowButton } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { writeDate } from "../lib/local";
 import { qrCode } from "../lib/qr";
 import { SpareCodes } from "./SpareCodes";
 
@@ -18,7 +19,7 @@ const rest: Step = { name: "rest" };
 export function SecondStep({ state, email, reload }: { state: SecondStepState; email: string; reload: () => Promise<unknown> }) {
   const toast = useAdminToast();
   const [step, setStep] = useState<Step>(rest);
-  const since = state.since ? new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date(state.since)) : "";
+  const since = state.since ? writeDate(state.since, { day: "numeric", month: "long", year: "numeric" }) : "";
   const stop = () => setStep(rest);
   const post = async <Data,>(path: string, body: object) => (await apiFetch<Data>(`/api/auth/second-step/${path}`, { method: "POST", body: JSON.stringify(body) })).data as Data;
 

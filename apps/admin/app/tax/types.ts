@@ -6,6 +6,8 @@ export type TaxRule = {
   priceMode: "exclusive" | "inclusive";
   rate: number;
   fixedAmount: number;
+  /** In small letters. */
+  country?: string;
   province: string;
   city: string;
   appliesTo: string;
@@ -18,16 +20,21 @@ export type TaxRule = {
   notes: string;
 };
 
+/** The states of the shop's country, where it has them: in America each has a tax of its own. */
+export type TaxRegion = { label: string; choices: Array<[kept: string, shown: string]> };
+
 export type TaxListResponse = {
   rules: TaxRule[];
+  region?: TaxRegion | null;
   pagination: { total: number };
 };
 
-export type TaxSettings = { taxEnabled?: boolean; currencySymbol: string };
+export type TaxSettings = { country?: string; taxEnabled?: boolean; cashOnDeliveryEnabled?: boolean; currencySymbol: string };
 
 export type TaxQuote = {
   subtotal: number;
   deliveryFee: number;
   lines: Array<{ label: string; amount: number; included: boolean }>;
+  waiting?: string[];
   total: number;
 };

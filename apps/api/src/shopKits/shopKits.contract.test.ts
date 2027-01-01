@@ -8,13 +8,17 @@ import { splitConfigSchema } from "../validations/heroSplit.validation.js";
 import { heroConfigSchema } from "../validations/heroTextOverImage.validation.js";
 import { buttonCorners } from "./heroes.js";
 import { shopKits } from "./index.js";
+import { kitIn } from "./kitIn.js";
 import { slugify } from "./parts.js";
+import { placeOf } from "./places.js";
 import { categoryFields, forDemo, heroOf, homeSections, menuLinks, productFields } from "./records.js";
 import type { KitHero } from "./types.js";
 import { kitWords } from "./words.js";
 
 const anId = "64b000000000000000000001";
 const kits = Object.values(shopKits);
+/** As they are written, and as they open in a country with other words, sizes and ways to pay. */
+const shops = [...kits.map((kit) => [kit.type, kit] as const), ...["United Kingdom", "United States"].flatMap((country) => kits.map((kit) => [`${kit.type} in the ${country}`, kitIn(kit, placeOf(country))] as const))];
 /** The words of a hero. The rest are settings that are switched off. */
 const contentOf = (hero: KitHero) => (hero.style === "split" ? hero.config.panels.map((panel) => (panel.kind === "words" ? panel.content : panel.altText)) : [hero.config.content, hero.config.background.altText]);
 
@@ -32,7 +36,8 @@ it("uses the same words as the admin for sizes, colours and questions", () => {
   for (const [id, corner] of Object.entries(buttonCorners)) expect(`${corner}px`, id).toBe(storeLook(id).corners.button);
 });
 
-describe.each(kits.map((kit) => [kit.type, kit] as const))("the %s shop", (type, kit) => {
+describe.each(shops)("the %s shop", (_name, kit) => {
+  const { type } = kit;
   const names = kit.products.map((product) => product.name);
   const made = kit.products.map((product, index) => productFields(kit, product, index));
   const { collection: saleCollection } = kit.demo.sale;

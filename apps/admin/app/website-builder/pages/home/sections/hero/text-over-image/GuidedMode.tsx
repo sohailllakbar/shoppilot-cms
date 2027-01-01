@@ -8,7 +8,7 @@ import {
   heroPositions,
   publishProblems,
   type HeroPosition,
-  type PlacementSuggestion
+  type PlacementSuggestion, say
 } from "@shoppilot/shared";
 import { ArrowLeft, ArrowRight, CheckCircle2, Loader2, Rocket, Save, Sparkles, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -22,13 +22,13 @@ const STEPS = ["Design", "Photo", "Words", "Preview", "Publish"] as const;
 
 const positionLabels: Record<HeroPosition, string> = {
   top_left: "Top left",
-  top_center: "Top centre",
+  get top_center() { return say("Top centre"); },
   top_right: "Top right",
   center_left: "Middle left",
   center: "Middle",
   center_right: "Middle right",
   bottom_left: "Bottom left",
-  bottom_center: "Bottom centre",
+  get bottom_center() { return say("Bottom centre"); },
   bottom_right: "Bottom right"
 };
 

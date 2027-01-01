@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 import { AdminLayout } from "../components/AdminLayout";
@@ -57,7 +58,7 @@ function Stock() {
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <Tabs<Show> label="Which products" value={show} onChange={open} tabs={[["all", "All", data?.counts.all], ["low", "Running low", data?.counts.low], ["out", "Sold out", data?.counts.out]]} />
         <div className="flex lg:w-96">
-          <SearchBox label="Find a product" placeholder="Name, code, size or colour" onSearch={(next) => { setSearch(next); setPage(1); }} />
+          <SearchBox label="Find a product" placeholder={say("Name, code, size or colour")} onSearch={(next) => { setSearch(next); setPage(1); }} />
         </div>
       </div>
 

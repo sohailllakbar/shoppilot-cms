@@ -360,7 +360,7 @@ export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInpu
 
       // With cash on delivery somebody may press "Delivered" too early. Once it is paid, it is a return.
       if (back && !(order.status === "shipped" || (order.status === "delivered" && order.paymentStatus !== "paid"))) {
-        throw new ApiError(409, order.cameBack ? "This parcel came back already" : "Only a parcel that was sent can come back");
+        throw new ApiError(409, order.cameBack ? "This order came back already" : "Only an order that was sent can come back");
       }
       const sameStatus = order.status === input.status;
       const newTracking = tracking && (["courier", "number", "url"] as const).some((key) => (order.tracking?.[key] ?? "") !== tracking[key]);

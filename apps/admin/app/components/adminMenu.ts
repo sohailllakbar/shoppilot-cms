@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import {
   BadgePercent,
   BarChart3,
@@ -61,7 +62,7 @@ const storeMenu: MenuEntry[] = [
     icon: ShoppingBag,
     links: [
       { label: "Orders", href: "/orders", icon: ShoppingBag, staff: true },
-      { label: "Courier", href: "/courier", icon: Bike, words: "shipping parcel", staff: true },
+      { get label() { return say("Courier"); }, href: "/courier", icon: Bike, words: "shipping parcel package courier carrier", staff: true },
       { label: "Bags left behind", href: "/left-bags", icon: ShoppingBasket, words: "abandoned cart basket" },
       { label: "Returns", href: "/returns", icon: RotateCcw, words: "refund exchange", staff: true },
       { label: "Payments", href: "/payments", icon: CreditCard, words: "money bank paid", staff: true },
@@ -103,7 +104,7 @@ const storeMenu: MenuEntry[] = [
     links: [
       { label: "Home page", href: "/website-builder", icon: Home },
       { label: "Ready-made designs", href: "/website-builder/designs", icon: Sparkles, words: "theme template" },
-      { label: "Look and colours", href: "/website-builder/look", icon: Palette, words: "theme logo font color" },
+      { get label() { return say("Look and colours"); }, href: "/website-builder/look", icon: Palette, words: "theme logo font color" },
       { label: "Hero", href: "/website-builder/pages/home/sections/hero", icon: Image, words: "banner slider" },
       { label: "Announcement bar", href: "/announcement-bar", icon: Megaphone, words: "top bar" },
       { label: "Product page", href: "/website-builder/pages/product-detail", icon: Package },
@@ -116,7 +117,7 @@ const storeMenu: MenuEntry[] = [
       { label: "Upload photos", href: "/uploads", icon: Images, words: "images pictures" }
     ]
   },
-  { label: "What you earn", href: "/earnings", icon: Wallet, words: "profit margin cost money expenses adverts rent earnings" },
+  { label: "What you earn", href: "/earnings", icon: Wallet, words: "profit margin cost money expenses adverts ads rent earnings" },
   { label: "Analytics", href: "/analytics", icon: BarChart3, words: "reports statistics" },
   {
     id: "settings",

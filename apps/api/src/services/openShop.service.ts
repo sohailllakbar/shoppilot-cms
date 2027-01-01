@@ -2,16 +2,18 @@ import { tenantContextStorage } from "../context/tenant-context.js";
 import { SettingsModel, type StoreTypeId } from "../models/settings.model.js";
 import { UserModel } from "../models/user.model.js";
 import { shopKits } from "../shopKits/index.js";
-import { kitIn, placeOf, places } from "../shopKits/places.js";
+import { kitIn } from "../shopKits/kitIn.js";
+import { placeOf, places } from "../shopKits/places.js";
 import { ApiError } from "../utils/api-error.js";
+import { daysToSendBack, paysAtTheDoor } from "../utils/habits.js";
 import { logger } from "../utils/logger.js";
 import type { OpenShopInput } from "../validators/store.validation.js";
 import { fillShop } from "./shopKit.service.js";
 import { createStore, createStoreAdmin, eraseStore, generateTemporaryPassword, type Actor } from "./store.service.js";
 
-/** What can be chosen for a new shop, with a few photos of each trade. */
-export const listShopKits = () => ({
-  kits: Object.values(shopKits).map(({ type, look, colours, categories, products }) => ({
+/** What can be chosen for a new shop, with a few photos of each trade as it looks in this country. */
+export const listShopKits = (country = "") => ({
+  kits: Object.values(shopKits).map((kit) => kitIn(kit, placeOf(country))).map(({ type, look, colours, categories, products }) => ({
     type,
     look,
     primaryColor: colours.primary,
@@ -52,6 +54,9 @@ export const openShop = async (input: OpenShopInput, actor: Actor) => {
           timezone: place.timezone,
           deliveryFee: place.deliveryFee,
           freeDeliveryThreshold: place.freeDeliveryFrom,
+          // Where nobody pays at the door, the owner fills in an account first. The steps in the admin say so.
+          ...(paysAtTheDoor(place.country) ? {} : { cashOnDeliveryEnabled: false, bankTransferEnabled: true }),
+          ...(daysToSendBack(place.country) ? { returnDays: daysToSendBack(place.country) } : {}),
           ...(input.phone ? { storePhone: input.phone, "socialLinks.whatsapp": input.phone } : {}),
           ...(input.email ? { storeEmail: input.email, supportEmail: input.email } : {}),
           isStoreActive: false,

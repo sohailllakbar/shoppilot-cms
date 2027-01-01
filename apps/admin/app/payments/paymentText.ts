@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import type { PaymentTransaction } from "./types";
 
 /** Is the money there? */
@@ -9,7 +10,7 @@ export const paymentState: Record<PaymentTransaction["paymentStatus"], { text: s
   partially_refunded: { text: "Partly given back", tone: "text-violet-300" },
   refunded: { text: "Given back", tone: "text-violet-300" },
   failed: { text: "Failed", tone: "text-red-300" },
-  cancelled: { text: "Cancelled", tone: "text-zinc-400" }
+  cancelled: { get text() { return say("Cancelled"); }, tone: "text-zinc-400" }
 };
 
 /** The same words on payments and invoices. */

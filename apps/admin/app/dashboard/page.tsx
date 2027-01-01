@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Building2 } from "lucide-react";
@@ -9,6 +10,7 @@ import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
 import { PageHead, primaryButton } from "../components/listParts";
 import type { ContactMessagesSummary } from "../contact/types";
+import { writeDate } from "../lib/local";
 import type { ReturnRequestListResponse } from "../returns/types";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { getStoredUser } from "../lib/auth";
@@ -90,7 +92,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
     { count: toCheck, text: countOf(toCheck, "payment to look for", "payments to look for"), hint: "Customers say the money is sent. Look in your account.", href: "/orders?payment=says_paid" },
     { count: pending, text: countOf(pending, "new order to confirm", "new orders to confirm"), hint: "Call or message the customer, then confirm.", href: "/orders?status=pending" },
     { count: confirmed, text: countOf(confirmed, "order to pack", "orders to pack"), hint: "Confirmed and waiting for you.", href: "/orders?status=confirmed" },
-    { count: processing, text: countOf(processing, "order to send", "orders to send"), hint: "Give it to the courier.", href: "/orders?status=processing" },
+    { count: processing, text: countOf(processing, "order to send", "orders to send"), hint: say("Give it to the courier."), href: "/orders?status=processing" },
     { count: unpaid, text: countOf(unpaid, "delivered order not marked as paid", "delivered orders not marked as paid"), hint: `Did you receive ${formatMoney(summary?.deliveredUnpaidValue)}?`, href: "/orders?status=delivered&payment=outstanding" },
     { count: toAnswer, text: countOf(toAnswer, "message to answer", "messages to answer"), hint: "Customers wait for your answer.", href: "/contact" },
     { count: toDecide, text: countOf(toDecide, "return to answer", "returns to answer"), hint: "Somebody wants to send something back.", href: "/returns" },
@@ -102,7 +104,7 @@ function StoreDashboard({ name, tier }: { name: string; tier: string }) {
 
   const lowStock = products.data?.lowStockList ?? [];
   const bestSellers = products.data?.topSellingProducts ?? [];
-  const day = (value: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
+  const day = (value: string) => writeDate(value, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
   return (
     <div className="mx-auto w-full max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 sm:py-8">

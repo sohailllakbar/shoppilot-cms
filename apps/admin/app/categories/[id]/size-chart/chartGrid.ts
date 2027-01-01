@@ -1,4 +1,4 @@
-import { isMeasurement, type SizeChart } from "@shoppilot/shared";
+import { isMeasurement, type SizeChart, say } from "@shoppilot/shared";
 
 /** The chart as the owner sees it: the first row holds the column names, the first column the sizes. */
 export type Grid = string[][];
@@ -13,7 +13,7 @@ const makeGrid = (columns: string[], sizes: string[]): Grid => [["Size", ...colu
 export const starters: Array<{ label: string; unit: Unit; grid: Grid; types?: string[] }> = [
   { label: "Women's clothing", unit: "in", grid: makeGrid(["Bust", "Waist", "Hips", "Length"], ["XS", "S", "M", "L", "XL"]) },
   { label: "Men's clothing", unit: "in", grid: makeGrid(["Chest", "Waist", "Shoulder", "Length"], ["S", "M", "L", "XL", "XXL"]) },
-  { label: "Trousers", unit: "in", grid: makeGrid(["Waist", "Hips", "Inside leg"], ["28", "30", "32", "34", "36"]) },
+  { get label() { return say("Trousers"); }, unit: "in", grid: makeGrid(["Waist", "Hips", "Inside leg"], ["28", "30", "32", "34", "36"]) },
   { label: "Kids", unit: "in", grid: makeGrid(["Height", "Chest", "Waist"], ["2-3 years", "4-5 years", "6-7 years", "8-9 years"]) },
   { label: "Shoes", unit: "", grid: makeGrid(["UK", "US", "Foot length (cm)"], ["36", "37", "38", "39", "40", "41"]) },
   { label: "Kids' shoes", unit: "", grid: makeGrid(["UK", "Foot length (cm)"], ["24", "26", "28", "30", "32", "34"]), types: ["shoes"] },

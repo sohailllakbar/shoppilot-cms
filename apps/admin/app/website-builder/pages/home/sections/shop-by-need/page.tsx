@@ -6,6 +6,8 @@ import { useState } from "react";
 import { PhotosField } from "../../../../../components/PhotosField";
 import { Input, Select } from "../../../../../components/simpleForm";
 import { Panel } from "../../../../../dashboard/Panel";
+import { examplePrice } from "../../../../../lib/local";
+import { useMoney } from "../../../../../lib/useMoney";
 import { LinkPicker } from "../../../../hero-kit/LinkPicker";
 import { ListEditor } from "../ListEditor";
 import { PreviewHint, ShopBlockPage } from "../ShopBlockPage";
@@ -22,6 +24,7 @@ const problemOf = ({ items }: NeedLinksSettings) => {
 
 export default function ShopByNeedPage() {
   const [isUploading, setIsUploading] = useState(false);
+  const { formatMoney } = useMoney();
 
   return (
     <ShopBlockPage<NeedLinksSettings>
@@ -39,7 +42,7 @@ export default function ShopByNeedPage() {
     >
       {({ items, shape }, change) => (
         <>
-          <Panel title="What people look for" hint="Think of what a customer would say: Dry skin, For a wedding, Gifts under Rs 3,000.">
+          <Panel title="What people look for" hint={`Think of what a customer would say: Dry skin, For a wedding, Gifts under ${formatMoney(examplePrice(3000, 30))}.`}>
             <ListEditor items={items} most={mostNeeds} one="choice" empty={emptyChoice} onChange={(next) => change({ items: next })}>
               {(item, changeItem) => (
                 <>

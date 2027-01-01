@@ -33,6 +33,16 @@ describe("calculateTax", () => {
     expect(calculateTax([rule({ province: "sindh" })], input({ province: "Sindh" })).added).toBe(400);
   });
 
+  it("follows the country that the parcel goes to", () => {
+    const abroad = { country: "United Kingdom", isAbroad: true };
+    const atHome = rule({ country: "pakistan" });
+    expect([calculateTax([atHome], input({ country: "Pakistan" })).added, calculateTax([atHome], input(abroad)).added]).toEqual([400, 0]);
+    expect([calculateTax([rule({ country: "uk" })], input(abroad)).added, calculateTax([rule({ country: "uk" })], input({ country: "Pakistan" })).added]).toEqual([400, 0]);
+    expect(calculateTax([rule()], input(abroad)).added).toBe(400);
+    // There is a London in Canada too.
+    expect(calculateTax([rule({ city: "london" })], input({ country: "Canada", isAbroad: true, city: "London" })).added).toBe(0);
+  });
+
   it("taxes delivery only when there is a delivery fee", () => {
     const onDelivery = rule({ appliesTo: "shipping" });
     expect(calculateTax([onDelivery], input()).added).toBe(20);

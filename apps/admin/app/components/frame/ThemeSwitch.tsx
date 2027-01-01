@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useState } from "react";
 import { readTheme, saveTheme, type AdminTheme } from "../../lib/adminTheme";
@@ -12,7 +13,7 @@ const choices = [
 export function ThemeSwitch() {
   const [theme, setTheme] = useState<AdminTheme>(readTheme);
   return (
-    <div role="radiogroup" aria-label="Colours of the admin" className="grid grid-cols-3 gap-1 rounded-xl border border-zinc-800 p-1">
+    <div role="radiogroup" aria-label={say("Colours of the admin")} className="grid grid-cols-3 gap-1 rounded-xl border border-zinc-800 p-1">
       {choices.map(({ id, label, icon: Icon }) => (
         <button
           key={id}

@@ -1,5 +1,5 @@
 
-import { attributeText, type DeliveryRate, deliveryRates, deliverySummary, galleryStrips, listWords, ownWords, type PayToAccount, productParts, type ProductPromise, productPromises, productView, type PublicDeliveryZone, returnsSummary, saleEndText, selectionOfVariant, shownSections, sizeFinderFor, splitInfoBlocks, t, whatsappLink } from "@shoppilot/shared";
+import { type AbroadRate, abroadRates, attributeText, type DeliveryRate, deliveryRates, deliverySummary, galleryStrips, listWords, ownWords, type PayToAccount, productParts, type ProductPromise, productPromises, productView, type PublicDeliveryZone, returnsSummary, saleEndText, selectionOfVariant, shownSections, sizeFinderFor, splitInfoBlocks, t, whatsappLink } from "@shoppilot/shared";
 import { BeforeAfter, PhotoStory, ProductPartBand, ProductPoints } from "@shoppilot/shared/react";
 import { WhatsappIcon } from "./WhatsappIcon";
 import { addToBag } from "../lib/bag";
@@ -54,6 +54,7 @@ type DetailSettings = {
   currency: string;
   currencySymbol: string;
   timezone?: string;
+  country?: string;
   deliveryFee?: number;
   freeDeliveryThreshold?: number;
   cashOnDeliveryEnabled?: boolean;
@@ -317,8 +318,9 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
   const strips = galleryStrips(settings, images.length);
   const showTrustNotes = settings.productPageShowTrustNotes !== false;
   const rates = zones && settings.deliveryFee !== undefined ? deliveryRates(settings, zones) : [];
+  const abroad = zones ? abroadRates(settings, zones) : [];
   const promiseFacts: Partial<Record<ProductPromise["id"], string>> = {
-    delivery: rates.length ? deliverySummary(rates, (amount) => formatMoney(amount, currency)) : t("The price for your city is shown at checkout."),
+    delivery: rates.length ? deliverySummary(rates, (amount) => formatMoney(amount, currency), abroad) : t("The price for your city is shown at checkout."),
     returns: returnsSummary(settings.returnDays),
     payment: paymentWords(settings)
   };
@@ -666,6 +668,7 @@ export function ProductDetailExperience({ product, sets, offers, relatedProducts
             product={product}
             settings={settings}
             rates={rates}
+            abroad={abroad}
             currency={currency}
             facts={facts}
             showAttributes={showAttributes}
@@ -966,6 +969,7 @@ function ProductLongFormSections({
   product,
   settings,
   rates,
+  abroad,
   currency,
   facts,
   showAttributes,
@@ -979,6 +983,7 @@ function ProductLongFormSections({
   product: Product;
   settings: DetailSettings;
   rates: DeliveryRate[];
+  abroad: AbroadRate[];
   currency: string;
   facts: ReturnType<typeof productParts<ProductAttributeValue>>;
   showAttributes: boolean;
@@ -1014,7 +1019,7 @@ function ProductLongFormSections({
       return (
         <div className="space-y-3 text-sm leading-7 text-slate-600">
           {words ? <p className="whitespace-pre-line">{words}</p> : null}
-          <DeliveryRates rates={rates} currency={currency} />
+          <DeliveryRates rates={rates} abroad={abroad} home={settings.country} currency={currency} />
         </div>
       );
     }

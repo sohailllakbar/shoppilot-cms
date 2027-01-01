@@ -1,4 +1,4 @@
-import { contrastRatio } from "@shoppilot/shared";
+import { contrastRatio, say } from "@shoppilot/shared";
 import type { FormEvent } from "react";
 import { ColorInput, DateInput, Input, Select, Toggle } from "../components/simpleForm";
 import type { AnnouncementBarSettings, AnnouncementBarStyle } from "./types";
@@ -37,10 +37,10 @@ export function LookForm({ look, lastDay, onChange, isSaving, onSave, onReset }:
         </div>
       ) : null}
       <div className="grid grid-cols-2 gap-3">
-        <ColorInput label="Bar color" value={look.backgroundColor} onChange={(value) => update("backgroundColor", value)} />
-        <ColorInput label="Text color" value={look.textColor} onChange={(value) => update("textColor", value)} />
+        <ColorInput label={say("Bar colour")} value={look.backgroundColor} onChange={(value) => update("backgroundColor", value)} />
+        <ColorInput label={say("Text colour")} value={look.textColor} onChange={(value) => update("textColor", value)} />
       </div>
-      {isHardToRead ? <p className="text-sm font-semibold leading-6 text-amber-300">These two colors are too close to each other. Many people cannot read this.</p> : null}
+      {isHardToRead ? <p className="text-sm font-semibold leading-6 text-amber-300">{say("These two colours are too close to each other. Many people cannot read this.")}</p> : null}
       <div className="grid grid-cols-2 gap-3">
         <Select label="Text size" value={look.fontSize} onChange={(value) => update("fontSize", value as AnnouncementBarSettings["fontSize"])} options={[["small", "Small"], ["medium", "Medium"], ["large", "Large"]]} />
         <Select label="Height" value={look.barHeight} onChange={(value) => update("barHeight", value as AnnouncementBarSettings["barHeight"])} options={[["compact", "Low"], ["normal", "Normal"], ["large", "High"]]} />
