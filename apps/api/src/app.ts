@@ -16,6 +16,7 @@ import { authRouter } from "./routes/auth.routes.js";
 import { articleRoutes } from "./routes/article.routes.js";
 import { earningsRoutes } from "./routes/earnings.routes.js";
 import { bannerRoutes } from "./routes/banner.routes.js";
+import { cardMessageRoutes, cardPaymentRoutes } from "./routes/cardPayment.routes.js";
 import { cartRoutes } from "./routes/cart.routes.js";
 import { categoryRouter } from "./routes/category.routes.js";
 import { checkoutRoutes } from "./routes/checkout.routes.js";
@@ -96,6 +97,8 @@ export const createApp = () => {
   app.use(compressJson);
   // Tests change what the services answer between requests, so they read it fresh.
   if (env.nodeEnv !== "test") app.use(createPublicCache());
+  // Before the reading of JSON: the signature of a card company is for the letters exactly as they came.
+  app.use("/api/card-payments/messages", cardMessageRoutes);
   app.use(express.json({ limit: "1mb" }));
   app.use(refuseTooManyValues);
   app.use(tenantContextMiddleware);
@@ -108,6 +111,7 @@ export const createApp = () => {
   app.use("/api/articles", articleRoutes);
   app.use("/api/earnings", earningsRoutes);
   app.use("/api/banners", bannerRoutes);
+  app.use("/api/card-payments", cardPaymentRoutes);
   app.use("/api/cart", cartRoutes);
   app.use("/api/categories", categoryRouter);
   app.use("/api/checkout", checkoutRoutes);

@@ -11,6 +11,7 @@ import { connectDatabase, disconnectDatabase } from "../config/database.js";
 import { tenantContextStorage } from "../context/tenant-context.js";
 import { AdminSessionModel } from "../models/adminSession.model.js";
 import { CartModel } from "../models/cart.model.js";
+import { PaymentAccountModel } from "../models/paymentAccount.model.js";
 import { StockRequestModel } from "../models/stockRequest.model.js";
 import { StoreModel } from "../models/store.model.js";
 import { UserModel } from "../models/user.model.js";
@@ -150,6 +151,9 @@ const run = async () => {
     const phoneKey = createECDH("prime256v1");
     phoneKey.generateKeys();
     ids["push/devices"] = await add("/api/push/devices", { endpoint: "https://fcm.googleapis.com/fcm/send/verify", p256dh: phoneKey.getPublicKey().toString("base64url"), auth: "c2l4dGVlbiBieXRlcyBvaw", name: secret, kinds: [] });
+    // Two shops have the same company, so its name is no secret. That their keys stay apart is in verify-card-door.
+    ids["card-payments/companies"] = "only-a";
+    await PaymentAccountModel.create({ storeId: a.store._id, company: "only-a", locked: secret, isTest: false, isOn: true });
     ids["auth/sessions"] = String((await AdminSessionModel.create({ user: a.owner._id, storeId: a.store._id, device: secret }))._id);
     // Its id is an order.
     ids["day-messages"] = ids.orders;
@@ -190,13 +194,13 @@ const run = async () => {
     const attack = async ([method, path]: [string, string, ...string[]]) => {
       const name = Object.keys(ids).filter((key) => path.startsWith(`/api/${key}/`) || path.startsWith(`/api/cms/${key}/`)).sort((x, y) => y.length - x.length)[0];
       if (!name) return void problems.push(`${method} ${path}: this check has no record for it yet`);
-      const values: Record<string, string | undefined> = { ":id": ids[name], ":productId": ids.products, ":orderId": ids.orders, ":invoiceId": ids.invoices, ":email": person.customerEmail, ":invoiceNumber": "INV" };
+      const values: Record<string, string | undefined> = { ":id": ids[name], ":productId": ids.products, ":orderId": ids.orders, ":invoiceId": ids.invoices, ":email": person.customerEmail, ":invoiceNumber": "INV", ":company": ids["card-payments/companies"] };
       const url = path.replace(/:\w+/g, (key) => encodeURIComponent(values[key] ?? "unknown"));
       // Without its category, because that belongs to the first store too and would be refused before the product is looked up.
       const { category: _category, ...own } = bodies[name] ?? {};
       const isWholeRecord = path.endsWith("/:id") && Boolean(bodies[name]);
       // These refuse fields they do not know, before they look for the record.
-      const sent = name === "team" ? { isActive: false } : name === "push/devices" ? { kinds: ["order"] } : { ...(isWholeRecord ? own : extra), ...(statusOf[name] ? { status: statusOf[name] } : {}), ...(path.endsWith("/came-back") ? { reason: "refused" } : {}), ...(name === "day-messages" ? { kind: "review" } : {}), ...(name === "earnings/orders" ? { parcel: 1 } : {}) };
+      const sent = name === "team" ? { isActive: false } : name === "push/devices" ? { kinds: ["order"] } : name === "card-payments/companies" ? { isOn: false, keys: { secret: "x" } } : { ...(isWholeRecord ? own : extra), ...(statusOf[name] ? { status: statusOf[name] } : {}), ...(path.endsWith("/came-back") ? { reason: "refused" } : {}), ...(name === "day-messages" ? { kind: "review" } : {}), ...(name === "earnings/orders" ? { parcel: 1 } : {}) };
       const answer = await b.call(method, url, sent);
       tried += 1;
       if (answer.text.includes(secret)) problems.push(`${method} ${path} showed the other store's words`);

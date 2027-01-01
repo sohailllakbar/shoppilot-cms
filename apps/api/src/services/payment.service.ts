@@ -3,6 +3,7 @@ import { InvoiceModel } from "../models/invoice.model.js";
 import { OrderModel, type Order } from "../models/order.model.js";
 import { PaymentHistoryModel, type PaymentHistory } from "../models/paymentHistory.model.js";
 import { PaymentTransactionModel, type PaymentTransaction } from "../models/paymentTransaction.model.js";
+import { PayPageModel } from "../models/payPage.model.js";
 import { SettingsModel } from "../models/settings.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { escapeRegex } from "../utils/search.js";
@@ -211,8 +212,8 @@ const validateReferences = async (input: { orderId?: string | null; invoiceId?: 
   if (input.invoiceId && !(await InvoiceModel.exists({ _id: input.invoiceId }))) throw new ApiError(404, "Invoice not found");
 };
 
-/** Without a user, the shopper wrote it. */
-export const createPaymentTransaction = async (input: CreatePaymentInput, userId: string | null) => {
+/** Without a user, the shopper wrote it, or a card company said so. */
+export const createPaymentTransaction = async (input: CreatePaymentInput & { payPage?: Types.ObjectId }, userId: string | null) => {
   await validateReferences(input);
   if (input.transactionNumber) await ensureTransactionNumberUnique(input.transactionNumber);
   const amount = roundMoney(input.amount);
@@ -464,7 +465,11 @@ const openInvoiceOf = async (orderId: string) => {
   return invoices.length === 1 ? invoices[0] : undefined;
 };
 
-type OwnParts = Pick<CreatePaymentInput, "amount" | "paymentMethod" | "paymentProvider" | "paymentStatus" | "paymentReference" | "internalNotes"> & { metadata: Record<string, unknown> };
+type OwnParts = Pick<CreatePaymentInput, "amount" | "paymentMethod" | "paymentProvider" | "paymentStatus" | "paymentReference" | "internalNotes"> & {
+  metadata: Record<string, unknown>;
+  gatewayTransactionId?: string;
+  payPage?: Types.ObjectId;
+};
 
 /** A payment for an order, with everything the order knows already. */
 export const createPaymentOfOrder = async (order: Pick<Order, "_id" | "customerName" | "customerEmail" | "customerPhone" | "paymentStatus">, own: OwnParts, userId: string | null) => {
@@ -494,6 +499,18 @@ export const createPaymentOfOrder = async (order: Pick<Order, "_id" | "customerN
   );
 };
 
+/** Brings the order and the invoice up to date with the payment of a card page. False when there is none. */
+export const syncPaymentOfPage = async (payPage: Types.ObjectId) => {
+  const payment = await PaymentTransactionModel.findOne({ payPage });
+  if (payment) await syncLinkedPaymentStatus(payment, null);
+  return Boolean(payment);
+};
+
+/** Whoever writes money down ends the card page first (stopPaying in cardDoor.service.ts). This is the lock behind it. */
+const assertNobodyPaysNow = async (orderId: string) => {
+  if (await PayPageModel.exists({ orderId, state: "open" })) throw new ApiError(409, "The customer may be paying by card right now. Please try again in a moment.");
+};
+
 /** What the shopper wrote about their transfer, while nobody has looked yet. */
 const findWaiting = (orderId: string) => PaymentTransactionModel.findOne({ orderId, paymentStatus: "pending", "metadata.source": shopperSource }).sort({ createdAt: -1 });
 
@@ -502,6 +519,7 @@ const findWaiting = (orderId: string) => PaymentTransactionModel.findOne({ order
  * still open, which also settles the order's invoice.
  */
 export const markOrderAsPaid = async (orderId: string, input: { paymentReference: string }, userId: string) => {
+  await assertNobodyPaysNow(orderId);
   // Claiming the order first means a double click or two staff members cannot record the money twice.
   const before = await OrderModel.findOneAndUpdate(
     { _id: orderId, status: { $ne: "cancelled" }, paymentStatus: { $in: ["unpaid", "failed"] } },
@@ -553,6 +571,7 @@ export const recordAdvance = async (orderId: string, { amount, paymentReference 
   if (roundMoney(amount) >= open) throw new ApiError(400, "That is all of the money. Please press “Money received” instead");
 
   if (await findWaiting(orderId)) throw new ApiError(409, "The customer wrote that they paid. Please answer that first");
+  await assertNobodyPaysNow(orderId);
 
   // Nobody hands over cash in advance to a courier who has not come yet.
   const own = { paymentMethod: "bank_transfer", paymentProvider: "bank", paymentStatus: "paid" } as const;

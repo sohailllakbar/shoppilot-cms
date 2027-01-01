@@ -1,5 +1,6 @@
 import mongoose, { type ClientSession, type QueryFilter, type HydratedDocument, type Types } from "mongoose";
 import { OrderModel, type Order } from "../models/order.model.js";
+import { PayPageModel } from "../models/payPage.model.js";
 import { ReturnRequestModel } from "../models/returnRequest.model.js";
 import { ApiError } from "../utils/api-error.js";
 import { logger } from "../utils/logger.js";
@@ -329,6 +330,11 @@ const returnOrderStock = async (order: HydratedDocument<Order>, session: ClientS
   }
 };
 
+/** An order that is over must not be paid any more (stopPaying in cardDoor.service.ts comes first). */
+const assertPageEnded = async (orderId: string, session: ClientSession) => {
+  if (await PayPageModel.exists({ orderId, state: "open" }).session(session)) throw new ApiError(409, "The customer may be paying by card right now. Please try again in a moment.");
+};
+
 /** Remembered, so the page of the order can show the customer what to send. */
 export const askInAdvance = async (id: string, amount: number) => {
   const order = await OrderModel.findById(id);
@@ -373,6 +379,8 @@ export const updateOrderStatus = async (id: string, input: UpdateOrderStatusInpu
         return;
       }
 
+      if (input.status !== "cancelled" && order.waitsForCard && order.paymentStatus !== "paid") throw new ApiError(409, "This order waits for the card payment. It can go on as soon as the money is there.");
+      if (input.status === "cancelled") await assertPageEnded(id, session);
       const effect = stockEffect(order, input.status);
       // Damaged pieces never went back on sale, so sending it once more takes new ones.
       const needsNewPieces = order.cameBack?.isSellable === false;
@@ -419,6 +427,7 @@ export const deleteOrder = async (id: string) => {
 
   try {
     await session.withTransaction(async () => {
+      await assertPageEnded(id, session);
       const order = await OrderModel.findByIdAndDelete(id, { session });
       if (!order) throw new ApiError(404, "Order not found");
       if (unshippedStatuses.includes(order.status) && !order.stockReturned) {

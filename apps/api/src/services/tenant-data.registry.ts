@@ -26,8 +26,10 @@ import { OfferModel } from "../models/offer.model.js";
 import { OrderModel } from "../models/order.model.js";
 import { PageModel } from "../models/page.model.js";
 import { PageSectionModel } from "../models/pageSection.model.js";
+import { PaymentAccountModel } from "../models/paymentAccount.model.js";
 import { PaymentHistoryModel } from "../models/paymentHistory.model.js";
 import { PaymentTransactionModel } from "../models/paymentTransaction.model.js";
+import { PayPageModel } from "../models/payPage.model.js";
 import { ProductModel } from "../models/product.model.js";
 import { AttributeGroupModel, AttributeDefinitionModel } from "../models/productAttribute.model.js";
 import { PushDeviceModel } from "../models/pushDevice.model.js";
@@ -84,8 +86,10 @@ export const tenantScopedModels: Model<any>[] = [
   OrderModel,
   PageModel,
   PageSectionModel,
+  PaymentAccountModel,
   PaymentHistoryModel,
   PaymentTransactionModel,
+  PayPageModel,
   ProductModel,
   AttributeGroupModel,
   AttributeDefinitionModel,

@@ -229,7 +229,7 @@ newsletter. "Analytics" knows orders, not visitors. And a new shop can only be o
 
 | | Task | Done when |
 | --- | --- | --- |
-| [ ] | **81. The card door.** One place for all payment companies: keys kept locked, the order waits for the money, the company's message is checked before it is believed. | An order is paid once and never twice, also when the message comes late, twice, or from a stranger. |
+| [x] | **81. The card door.** One place for all payment companies: keys kept locked, the order waits for the money, the company's message is checked before it is believed. | An order is paid once and never twice, also when the message comes late, twice, or from a stranger. |
 | [ ] | **82. The first company, for most countries.** The shopper pays on the company's own page; card numbers never touch us. | It follows the company's own guide, and every step passes against a stand-in. The first real payment is the owner's. |
 | [ ] | **83. A company for Pakistan.** The same for one that takes local cards and wallets. | The same. |
 | [ ] | **84. Money back to the card.** From a return or an order, in full or in part. What nobody paid lets the stock go again. | The order, the stock and "What you earn" agree after each step. |

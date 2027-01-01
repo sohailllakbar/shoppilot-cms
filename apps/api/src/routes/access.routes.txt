@@ -35,6 +35,13 @@ PATCH  /api/banners/:id                                           manager owner
 GET    /api/banners/:id                                           viewer staff manager owner
 PATCH  /api/banners/:id/status                                    manager owner
 GET    /api/banners/active                                        everybody
+GET    /api/card-payments/companies                               owner
+DELETE /api/card-payments/companies/:company                      owner
+PATCH  /api/card-payments/companies/:company                      owner
+PUT    /api/card-payments/companies/:company                      owner
+POST   /api/card-payments/look                                    everybody
+POST   /api/card-payments/messages/:company/:storeId              everybody
+POST   /api/card-payments/pay                                     everybody
 DELETE /api/cart                                                  customer viewer staff manager owner platform
 GET    /api/cart                                                  customer viewer staff manager owner platform
 POST   /api/cart                                                  everybody

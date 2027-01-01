@@ -27,6 +27,7 @@ const actions: Record<AuditLogEntry["action"], string> = {
   "store.admin_second_step_removed": "Helped after a lost phone",
   "store.copy_made": "Took a copy of the shop",
   "store.copy_opened": "Opened a copy of a shop",
+  "store.card_account_changed": "Changed the card company",
   "store.impersonation_started": "Opened the shop as its owner"
 };
 
@@ -45,6 +46,7 @@ export const activityText = ({ action, metadata }: AuditLogEntry) => {
     text(changes.name) ? `new name: ${text(changes.name)}` : "",
     text(changes.plan) || text(metadata.plan) ? `plan: ${planName[(text(changes.plan) || text(metadata.plan)) as StorePlan] ?? ""}` : "",
     text(metadata.storeName),
+    text(metadata.what),
     text(metadata.reason)
   ].filter(Boolean);
   return { title: actions[action] ?? action, details: details.join(", ") };

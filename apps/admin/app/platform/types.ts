@@ -139,6 +139,7 @@ export type AuditLogAction =
   | "store.admin_second_step_removed"
   | "store.copy_made"
   | "store.copy_opened"
+  | "store.card_account_changed"
   | "store.impersonation_started";
 
 export type AuditLogEntry = {
