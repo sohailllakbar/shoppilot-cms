@@ -64,10 +64,25 @@ A new shop starts with **sample products**, so you see how a finished shop looks
 | Other countries | **Settings → Delivery**, **Other countries** | Your shop only sends at home until you add an area here. See **Send to other countries** below. |
 | Free delivery | **Settings → Store settings**, **Free delivery from** | Say the same amount here and on your announcement bar. |
 | Your ads on Facebook, Instagram, TikTok or Google | **Settings → Store settings**, **Ads and visitor numbers** | Paste the id each company gives you. Leave it empty if you do not advertise. The same place has the address of your product list, for a shop on Instagram or for Google. |
-| How many days for a return | **Settings → Store settings**, **Days to return an item** | 0 means: no returns. |
+| How many days for a return | **Settings → Store settings**, **Days to return an item** | 0 means: no returns. In the United Kingdom and the European Union the law gives buyers 14 days, so a new shop there starts with 14. |
+| Your tax number | **Settings → Store settings**, **Tax number** | It is printed on your invoices. Leave it empty if you have none. |
+| Tax | **Settings → Tax and charges** | Ask your accountant which one you must charge. See **Your shop and your country** below. |
 | Gifts | **Settings → Store settings**, **Gifts** | Off at first. Switched on, a shopper can say at the checkout that it is a gift, write the words for a card, and choose wrapping if you offer it. |
 | Your policies | **Your website → About, policies and more** | Delivery, returns, privacy. |
 | Products | **Products → Products** | See **Add a product** below. |
+
+## Your shop and your country
+
+Your shop knows where it is, and speaks like a shop from there. You do not need to set this up.
+
+- **Words.** A shop in the United States says "color" and "package". A shop in London says "colour" and "parcel". Your own words, such as the names of your products, are never changed.
+- **Days.** January 5, 2027 in New York, 5 January 2027 in London.
+- **Sizes.** Shoes have the numbers that stand on a box in your country, and size guides in the United States measure in inches. The guide still shows the sizes of other countries.
+- **Ways to pay.** Where nobody pays at the door, **Cash on delivery** is off at first. Add your bank account, or an app that people use there.
+
+**A tax that is already in your prices**, as in the United Kingdom: open **Settings → Tax and charges**, press **Add a tax**, and choose **Already in your prices**. Shoppers pay the price they see, and the bill says how much of it is tax.
+
+**A sales tax in the United States**: make one rule for each state in which you must charge it, and choose that **State**. It comes on top of the price. Until a shopper has chosen a state, the checkout says "Depends on your address". Somebody in a state without a rule pays no tax.
 
 ## Send to other countries
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { places } from "../shopKits/places.js";
-import { habitsOf, hasLargePrices, inAmerican, inAmericanUnits, paysAtTheDoor, priceText, shoeSizesOf, taxComesOnTop, withSign } from "./habits.js";
+import { daysToSendBack, habitsOf, hasLargePrices, inAmerican, inAmericanUnits, paysAtTheDoor, priceText, shoeSizesOf, taxComesOnTop, withSign } from "./habits.js";
 
 describe("what people are used to, by country", () => {
   it("writes a price with the sign close to it, and letters apart", () => {
@@ -21,6 +21,7 @@ describe("what people are used to, by country", () => {
   it("knows who pays at the door, and where a tax comes on top", () => {
     expect(["Pakistan", "", "United Kingdom", "United States"].map(paysAtTheDoor)).toEqual([true, true, false, false]);
     expect(["Pakistan", "", "United Kingdom", "United States", "Canada"].map(taxComesOnTop)).toEqual([false, false, false, true, true]);
+    expect(["Pakistan", "", "United Kingdom", "United States", "Germany"].map(daysToSendBack)).toEqual([0, 0, 14, 0, 14]);
     expect(["Pakistan", "United Kingdom", "United States", "Germany"].map(shoeSizesOf)).toEqual(["EU", "UK", "US", "EU"]);
   });
 });

@@ -132,5 +132,8 @@ export const hasLargePrices = (country?: string | null) => !country?.trim() || [
 /** Where people expect to pay at the door. Elsewhere a shop starts without it, and the owner can switch it on. */
 export const paysAtTheDoor = (country?: string | null) => wearsEastern(country) || ["Turkey", "Malaysia", "Nigeria", "South Africa"].includes(country?.trim() ?? "");
 
+/** So many days the law there gives a buyer to send back what was ordered online. 0 where a shop decides for itself. */
+export const daysToSendBack = (country?: string | null) => (["United Kingdom", "Ireland", "Germany", "France", "Spain", "Italy", "Netherlands", "Turkey"].includes(country?.trim() ?? "") ? 14 : 0);
+
 /** In the USA and Canada the tax comes on top of a price. Everywhere else shoppers see the price with it. */
 export const taxComesOnTop = (country?: string | null) => isAmerican(country) || country?.trim() === "Canada";

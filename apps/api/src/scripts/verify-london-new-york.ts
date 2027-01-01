@@ -63,7 +63,7 @@ const places: Place[] = [
 ];
 
 type Line = { label: string; amount: number; included: boolean };
-type Summary = { subtotal: number; deliveryFee: number; totalAmount: number; tax: { lines: Line[]; byRegion: boolean; waiting: string[] }; delivery: { cashOnDelivery: boolean; countries: string[] } };
+type Summary = { subtotal: number; deliveryFee: number; totalAmount: number; tax: { lines: Line[]; byRegion: boolean; waiting: string[] }; delivery: { countries: string[] } };
 type Placed = { order: { _id: string; shippingAddress: string; totalAmount: number } };
 type Invoice = { currency: string; grandTotal: number; taxBreakdown: Line[]; shippingAddress: { addressLine1: string } };
 
@@ -118,7 +118,9 @@ const useShop = async (place: Place, stamp: number, actor: { userId: string }) =
     const bag = async () => (await must<{ guestToken: string }>("POST", "/cart", { product: product._id, quantity: 1 })).guestToken;
     const summaryOf = async (asked: object) => must<Summary>("POST", "/checkout/summary", { paymentMethod: "bank_transfer", ...asked }, await bag());
     const first = await summaryOf({});
-    same([first.delivery.countries, first.delivery.cashOnDelivery], [[country], false], `${place.city}: nobody is offered to pay at the door`);
+    const { settings } = await must<{ settings: { taxNumber: string; currencySymbol: string; cashOnDeliveryEnabled: boolean; bankTransferEnabled: boolean; returnDays: number } }>("GET", "/settings");
+    same([first.delivery.countries, settings.cashOnDeliveryEnabled, settings.bankTransferEnabled], [[country], false, true], `${place.city}: nobody is offered to pay at the door`);
+    same(settings.returnDays, country === "United Kingdom" ? 14 : 0, `${place.city}: a buyer has the days to send something back that the law gives there`);
     const whole = first.subtotal + first.deliveryFee;
     if (tax.province) {
       same([first.tax.lines, first.tax.waiting, first.totalAmount], [[], [tax.name], whole], `${place.city}: before the state is known the tax is announced, and not in the total`);
@@ -140,7 +142,6 @@ const useShop = async (place: Place, stamp: number, actor: { userId: string }) =
     // --- 4. The invoice ---
     const { invoice } = await must<{ invoice: Invoice }>("POST", `/invoices/order/${order._id}`, undefined, token);
     same([invoice.shippingAddress.addressLine1, invoice.grandTotal, invoice.taxBreakdown.map(({ label }) => label)], [place.written, order.totalAmount, [taxLabel]], `${place.city}: the invoice has the same address, total and tax`);
-    const { settings } = await must<{ settings: { taxNumber: string; currencySymbol: string } }>("GET", "/settings");
     same([settings.taxNumber, settings.currencySymbol], [place.taxNumber, symbol], `${place.city}: and the number and the money of the shop`);
 
     // --- 5. The emails ---

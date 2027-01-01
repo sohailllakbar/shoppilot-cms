@@ -38,7 +38,7 @@ const saidLater: Record<string, RegExp> = {
   "packages/shared/src/storeLook.ts": /./,
   "packages/shared/src/storeTypes.ts": /./
 };
-const pakistani = /\b(?:Eid|Lahore|Karachi|Pindi|Hyderabad|kurtas?|dupatta|Easypaisa|JazzCash|NTN|0300)\b|\+92|\blawn\b/i;
+const pakistani = /\b(?:Eid\d*|Lahore|Karachi|Pindi|Hyderabad|kurtas?|dupatta|Easypaisa|JazzCash|NTN|0300)\b|\+92|\blawn\b/i;
 /** Words of one country that stand beside the words of the others. */
 const isChosen = (node: ts.Node) => Boolean(ts.findAncestor(node, (up) => ts.isConditionalExpression(up) && /isEasternHere\(\)|shopCountry\(\)/.test(up.condition.getText())));
 

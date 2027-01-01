@@ -3,6 +3,7 @@
 import type { HeroCountdownStyle, HeroBadgeStyle, SplitWordsPanel } from "@shoppilot/shared";
 import { say } from "@shoppilot/shared";
 import { Disclosure, ColorInput, Segmented, Switch, TextInput } from "../../../../../hero-kit/controls";
+import { paysAtTheDoorHere } from "../../../../../../lib/local";
 import { Field, useSplit } from "./fields";
 
 const badgeStyleOptions: Array<{ value: HeroBadgeStyle; label: string }> = [
@@ -104,7 +105,7 @@ export function PromoGroup({ panel, path }: { panel: SplitWordsPanel; path: stri
               key={index}
               value={item}
               maxLength={40}
-              placeholder={["Free delivery", "Easy returns", "Secure checkout", "Cash on delivery"][index]}
+              placeholder={["Free delivery", "Easy returns", "Secure checkout", paysAtTheDoorHere() ? "Cash on delivery" : "Gift wrapping"][index]}
               onChange={(value) => setPromo((promo) => (promo.trust.items = items.map((entry, position) => (position === index ? value : entry))), "trust.items")}
             />
           ))}

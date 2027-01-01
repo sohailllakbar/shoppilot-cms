@@ -10,7 +10,7 @@ import { AuthGuard } from "../components/AuthGuard";
 import { ListPage, Loading, PageHead, Problem } from "../components/listParts";
 import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
-import { here, isEasternHere } from "../lib/local";
+import { examplePrice, here, isEasternHere } from "../lib/local";
 import { Countries } from "./Countries";
 import { countryNames } from "./countryGroups";
 import type { DeliveryQuote, DeliverySettings, ShippingZone, ShippingZoneListResponse } from "./types";
@@ -233,7 +233,7 @@ export default function ShippingPage() {
                         <p className="mt-2 text-sm leading-6 text-zinc-400">
                           {[
                             zone.baseShippingFee && (zone.freeShippingThreshold || (!isAbroad(zone) && storeFreeFrom)) ? `Free from ${money(zone.freeShippingThreshold || storeFreeFrom)}` : "",
-                            zone.supportsCOD ? "Cash on delivery" : "No cash on delivery",
+                            settings?.cashOnDeliveryEnabled === false ? "" : zone.supportsCOD ? "Cash on delivery" : "No cash on delivery",
                             zoneDays(zone),
                             zone.minOrderAmount ? `Orders from ${money(zone.minOrderAmount)}` : "",
                             zone.maxOrderAmount ? `Orders up to ${money(zone.maxOrderAmount)}` : ""
@@ -269,7 +269,7 @@ export default function ShippingPage() {
                 {form.isAbroad ? (
                   <Countries value={form.countries} onChange={(countries) => update("countries", countries)} free={allCountries.filter((country) => !taken.has(country))} onGroup={(name) => setForm((current) => ({ ...current, name: current.name.trim() || name }))} />
                 ) : <Area label="Cities" hint={`Put a comma between cities. Add other spellings too${shopCountry() === "Pakistan" ? ", for example Pindi" : ""}.`} value={form.cities} onChange={(value) => update("cities", value)} placeholder={shopCountry() === "Pakistan" ? "Karachi, Hyderabad" : here().cities.join(", ")} />}
-                <Input label="Delivery fee" value={form.fee} onChange={(value) => update("fee", value)} numeric placeholder="150" />
+                <Input label="Delivery fee" value={form.fee} onChange={(value) => update("fee", value)} numeric placeholder={String(examplePrice(150, 4))} />
                 <Input label="Free delivery from" hint={form.isAbroad ? `Leave empty for no free delivery.${storeFreeFrom ? ` Your ${money(storeFreeFrom)} only counts in ${home}.` : ""}` : storeFreeFrom ? `Leave empty to use your normal amount, ${money(storeFreeFrom)}.` : "Leave empty for no free delivery."} value={form.freeFrom} onChange={(value) => update("freeFrom", value)} numeric />
                 {breaksPromise ? (
                   <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
@@ -315,7 +315,7 @@ function DeliveryTester({ money, home, countries }: { money: (value: number) => 
   const [chosen, setChosen] = useState("");
   const country = countries.includes(chosen) ? chosen : "";
   const [city, setCity] = useState("");
-  const [amount, setAmount] = useState("2500");
+  const [amount, setAmount] = useState(String(examplePrice(2500, 40)));
   const [isChecking, setIsChecking] = useState(false);
   const [result, setResult] = useState("");
 

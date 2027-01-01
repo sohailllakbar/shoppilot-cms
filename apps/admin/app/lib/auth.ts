@@ -45,6 +45,15 @@ export const getStoredUser = (): AuthUser | null => {
   }
 };
 
+let lastRead: { from: string | null; country: string | undefined } = { from: null, country: undefined };
+
+/** Where the store of this person is. It is asked for with nearly every word, so what was read stays ready. */
+export const getStoredCountry = () => {
+  const from = canUseStorage() ? window.localStorage.getItem(userKey) : null;
+  if (from !== lastRead.from) lastRead = { from, country: getStoredUser()?.storeCountry };
+  return lastRead.country;
+};
+
 export const isAdminUser = (user: AuthUser | null | undefined): user is AuthUser => {
   return Boolean(user?.isActive && adminRoles.includes(user.role as (typeof adminRoles)[number]));
 };

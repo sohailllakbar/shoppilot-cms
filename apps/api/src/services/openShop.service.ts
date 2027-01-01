@@ -5,7 +5,7 @@ import { shopKits } from "../shopKits/index.js";
 import { kitIn } from "../shopKits/kitIn.js";
 import { placeOf, places } from "../shopKits/places.js";
 import { ApiError } from "../utils/api-error.js";
-import { paysAtTheDoor } from "../utils/habits.js";
+import { daysToSendBack, paysAtTheDoor } from "../utils/habits.js";
 import { logger } from "../utils/logger.js";
 import type { OpenShopInput } from "../validators/store.validation.js";
 import { fillShop } from "./shopKit.service.js";
@@ -56,6 +56,7 @@ export const openShop = async (input: OpenShopInput, actor: Actor) => {
           freeDeliveryThreshold: place.freeDeliveryFrom,
           // Where nobody pays at the door, the owner fills in an account first. The steps in the admin say so.
           ...(paysAtTheDoor(place.country) ? {} : { cashOnDeliveryEnabled: false, bankTransferEnabled: true }),
+          ...(daysToSendBack(place.country) ? { returnDays: daysToSendBack(place.country) } : {}),
           ...(input.phone ? { storePhone: input.phone, "socialLinks.whatsapp": input.phone } : {}),
           ...(input.email ? { storeEmail: input.email, supportEmail: input.email } : {}),
           isStoreActive: false,

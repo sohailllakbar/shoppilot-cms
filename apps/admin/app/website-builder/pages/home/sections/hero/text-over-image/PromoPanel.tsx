@@ -3,6 +3,7 @@
 import type { HeroBadgePlacement, HeroBadgeStyle, HeroCountdownStyle } from "@shoppilot/shared";
 import { say } from "@shoppilot/shared";
 import { BadgePercent } from "lucide-react";
+import { paysAtTheDoorHere } from "../../../../../../lib/local";
 import { LinkPicker } from "./LinkPicker";
 import { ColorInput, Disclosure, Field, Group, Segmented, SwitchRow, TextInput, useEditor } from "./ui";
 
@@ -95,7 +96,7 @@ export function PromoPanel() {
               key={index}
               value={item}
               maxLength={40}
-              placeholder={["Free delivery", "Easy returns", "Secure checkout", "Cash on delivery"][index]}
+              placeholder={["Free delivery", "Easy returns", "Secure checkout", paysAtTheDoorHere() ? "Cash on delivery" : "Gift wrapping"][index]}
               onChange={(value) => set("promo.trust.items", items.map((entry, position) => (position === index ? value : entry)))}
             />
           ))}

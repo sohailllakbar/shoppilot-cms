@@ -9,6 +9,7 @@ import { ListPage, Loading, PageHead, Problem } from "../components/listParts";
 import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
 import { habitsOf, priceText, taxComesOnTop } from "@shoppilot/shared";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
+import { examplePrice, paysAtTheDoorHere } from "../lib/local";
 import type { TaxListResponse, TaxQuote, TaxRegion, TaxRule, TaxSettings } from "./types";
 import { ask } from "../components/AskWindow";
 
@@ -248,7 +249,7 @@ export default function TaxPage() {
       <AdminLayout>
         <ListPage>
           <PageHead title="Tax and charges">
-              Add a tax, or a charge such as a cash on delivery fee. Customers see every charge before they order. Ask your accountant which taxes your shop must charge.
+              Add a tax, or a charge such as {paysAtTheDoorHere() ? "a cash on delivery fee" : "a packing fee"}. Customers see every charge before they order. Ask your accountant which taxes your shop must charge.
             </PageHead>
 
           <section className={`flex flex-col gap-4 rounded-3xl border p-5 sm:flex-row sm:items-center sm:justify-between ${isTaxOn ? "border-emerald-800 bg-emerald-950/40" : "border-zinc-800 bg-zinc-950"}`}>
@@ -342,7 +343,7 @@ function TaxTester({ money, isTaxOn, countries, region, city: exampleCity }: { m
   const [country, setCountry] = useState("");
   const [state, setState] = useState("");
   const [city, setCity] = useState("");
-  const [amount, setAmount] = useState("2500");
+  const [amount, setAmount] = useState(String(examplePrice(2500, 40)));
   const [payment, setPayment] = useState("cash_on_delivery");
   const [isChecking, setIsChecking] = useState(false);
   const [quote, setQuote] = useState<TaxQuote | null>(null);

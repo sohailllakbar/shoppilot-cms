@@ -11,7 +11,7 @@ import {
   isAdminUser,
   setAuth,
 } from "../lib/auth";
-import { learnCountry } from "../lib/local";
+import "../lib/local";
 import { refreshData } from "../lib/useData";
 
 type MeResponse = {
@@ -74,9 +74,6 @@ export function AuthGuard({ children }: { children: ReactNode }) {
       </main>
     );
   }
-
-  // Before anything of the page is drawn: its first words and days are in it already.
-  learnCountry(user.storeCountry);
 
   return (
     <>
