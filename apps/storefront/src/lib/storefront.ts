@@ -168,7 +168,8 @@ const apiTimeoutMs = 15000;
 const apiWriteTimeoutMs = 30000;
 
 export class StorefrontApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  /** `fields`: what is wrong with which field, under the names that the API uses. */
+  constructor(message: string, readonly status: number, readonly fields: Record<string, string> = {}) {
     super(message);
   }
 }
@@ -432,7 +433,7 @@ export async function requestStorefrontApi<TData>(path: string, options: Request
     });
     const payload = (await response.json().catch(() => ({ success: false, message: "Invalid API response" }))) as ApiResponse<TData>;
     // The general message is only "Validation failed"; the first field says what to correct.
-    if (!response.ok || !payload.success) throw new StorefrontApiError(tMessage(payload.errors?.[0]?.message || payload.message || "This did not work. Please try again."), response.status);
+    if (!response.ok || !payload.success) throw new StorefrontApiError(tMessage(payload.errors?.[0]?.message || payload.message || "This did not work. Please try again."), response.status, Object.fromEntries((payload.errors ?? []).map(({ field, message }) => [field, tMessage(message)])));
     learnWords(payload.words);
     return { ...payload, data: inShopperLanguage(payload.data) };
   } catch (requestError) {

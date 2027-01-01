@@ -1,11 +1,8 @@
+import type { Receiver } from "../../lib/address";
 import { getStorefrontStorageItem, removeStorefrontStorageItem, setStorefrontStorageItem } from "../../lib/storefront";
 
-export type CheckoutDetails = {
-  customerName: string;
+export type CheckoutDetails = Receiver & {
   customerEmail: string;
-  customerPhone: string;
-  shippingAddress: string;
-  city: string;
   deliveryNote: string;
   /** "yes" or empty, like everything else that is kept as text. */
   isGift: string;
@@ -13,7 +10,7 @@ export type CheckoutDetails = {
   giftMessage: string;
 };
 
-export const emptyDetails: CheckoutDetails = { customerName: "", customerEmail: "", customerPhone: "", shippingAddress: "", city: "", deliveryNote: "", isGift: "", giftWrap: "", giftMessage: "" };
+export const emptyDetails: CheckoutDetails = { customerName: "", customerEmail: "", customerPhone: "", shippingAddress: "", city: "", region: "", postcode: "", addressCode: "", deliveryNote: "", isGift: "", giftWrap: "", giftMessage: "" };
 
 const key = "shoppilot_checkout_details";
 

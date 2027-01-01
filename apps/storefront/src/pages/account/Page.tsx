@@ -2,6 +2,7 @@ import { useDocumentMeta } from "../../lib/useDocumentMeta";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
+import { Addresses } from "./Addresses";
 import { AuthFrame } from "../../components/AuthFrame";
 import { formatDate, type SaysPaid, t, tn, toSendNow } from "@shoppilot/shared";
 import { PayNow } from "../../components/PayNow";
@@ -225,6 +226,7 @@ export default function AccountPage() {
       </nav>
 
       <OrderHistory orders={orders} />
+      <Addresses name={account?.name ?? user.name} />
     </div>
   );
 }

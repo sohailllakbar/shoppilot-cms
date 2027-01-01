@@ -24,15 +24,19 @@ export const cityOf = ({ city, shippingAddress }: Pick<Order, "city" | "shipping
 
 export const piecesOf = ({ items }: Pick<Order, "items">) => items.reduce((sum, item) => sum + item.quantity, 0);
 
-export const courierFile = (orders: Order[], currency?: string) =>
+/** Two more columns, only where addresses have them. */
+const moreOfPlace = (orders: Order[]) => ([["State or region", "region"], ["Postcode", "postcode"]] as const).filter(([, part]) => orders.some((order) => order[part]));
+
+export const courierFile = (orders: Order[], currency?: string, more = moreOfPlace(orders)) =>
   toCsv([
-    ["Order", "Name", "Phone", "Address", "City", "Pieces", "Products", "Cash to collect", "Note", "Tracking number"],
+    ["Order", "Name", "Phone", "Address", "City", ...more.map(([heading]) => heading), "Pieces", "Products", "Cash to collect", "Note", "Tracking number"],
     ...orders.map((order) => [
       orderNumber(order),
       order.customerName,
       homePhone(order.customerPhone, currency),
       order.shippingAddress.replace(/\s*\n\s*/g, ", "),
       cityOf(order),
+      ...more.map(([, part]) => order[part] ?? ""),
       piecesOf(order),
       order.gift ? "Gift" : order.items.map(itemLine).join("; "),
       moneyDue(order).collect ?? 0,
@@ -68,6 +72,9 @@ const findOrder = (parts: string[], orders: Order[]) => {
   return called.length === 1 ? called[0] : undefined;
 };
 
+/** 400001 is no parcel number, and no amount. */
+const isPostcode = (cell: string, { postcode }: Order) => Boolean(postcode) && cell.toUpperCase() === postcode;
+
 const numberHeading = /track|consign|\bcn\b|c\.?n\.? ?(no|num|#)|awb|waybill|shipment/i;
 
 /** The tracking numbers in a list from the courier, and how many lines belong to none of these orders. */
@@ -83,7 +90,7 @@ export const readNumbers = (text: string, orders: Order[]) => {
       if (index || !heading.some((cell) => /\p{L}{2}/u.test(cell))) unknown += 1;
       return;
     }
-    const candidates = parts.filter((part) => /^[A-Z\d-]{6,40}$/i.test(part) && digits(part).length >= 5 && !/^ORD-?[\dA-F]{6}$/i.test(part) && !samePhone(part, order.customerPhone) && !isDate(part) && amountOf(part) !== toCollect(order));
+    const candidates = parts.filter((part) => /^[A-Z\d-]{6,40}$/i.test(part) && digits(part).length >= 5 && !/^ORD-?[\dA-F]{6}$/i.test(part) && !samePhone(part, order.customerPhone) && !isDate(part) && !isPostcode(part, order) && amountOf(part) !== toCollect(order));
     const number = (column >= 0 ? cells[column] : "") || candidates.sort((a, b) => b.length - a.length)[0] || "";
     if (number) found.set(order._id, number.slice(0, 80));
     else unknown += 1;
@@ -103,7 +110,7 @@ export const readPaid = (text: string, orders: Order[]) => {
       if (index || parts.some((part) => digits(part).length >= 6)) unknown += 1;
       return;
     }
-    const amounts = parts.filter((part) => part !== order.tracking?.number && !samePhone(part, order.customerPhone) && !isDate(part)).map(amountOf).filter((amount) => amount !== null && amount > 0);
+    const amounts = parts.filter((part) => part !== order.tracking?.number && !samePhone(part, order.customerPhone) && !isDate(part) && !isPostcode(part, order)).map(amountOf).filter((amount) => amount !== null && amount > 0);
     // A list without any amounts only says which parcels. One with several also has the courier's own fee.
     if (amounts.length && !amounts.some((amount) => Math.abs(amount! - toCollect(order)) < 1)) different.add(order._id);
     else paid.add(order._id);

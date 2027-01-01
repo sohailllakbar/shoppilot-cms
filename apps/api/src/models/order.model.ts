@@ -158,6 +158,12 @@ const orderSchema = new Schema(
       default: "",
       trim: true
     },
+    /** The parts that `shippingAddress` is made of (utils/address.ts). Empty on older orders, and where a country has no such part. */
+    street: { type: String, default: "", trim: true },
+    region: { type: String, default: "", trim: true },
+    postcode: { type: String, default: "", trim: true },
+    addressCode: { type: String, default: "", trim: true },
+    country: { type: String, default: "", trim: true },
     /** What the shopper wrote for the courier, such as a landmark. */
     deliveryNote: {
       type: String,

@@ -189,7 +189,7 @@ Your phone makes a sound (if you turned it on), you get an email (if emails are 
 **In the morning: send.** Everything that waits is in the list, the oldest first.
 
 1. Write who brings the parcels. It is still there tomorrow.
-2. **File for the courier** gives you a file (CSV) with every name, phone, address, city and the cash to collect. Couriers let you upload such a file on their website, so nobody types an address twice. Upload it as it is: if you save it in Excel first, Excel takes the 0 off the phone numbers.
+2. **File for the courier** gives you a file (CSV) with every name, phone, address, city (and the state and postcode, where your country has them) and the cash to collect. Couriers let you upload such a file on their website, so nobody types an address twice. Upload it as it is: if you save it in Excel first, Excel takes the 0 off the phone numbers.
 3. Type the tracking numbers. A barcode scanner works too, and jumps to the next parcel by itself. Or open **Fill in many numbers at once** and paste the courier's list, or their file.
 4. Press **They are sent**. All customers get their email, with the number.
 
@@ -217,7 +217,7 @@ Many people order by WhatsApp, by phone, or stand in front of you. Press **Order
 
 1. **Where it comes from:** WhatsApp, a phone call, a message, or at the counter.
 2. **What they want.** Type a part of the name, tap the product, choose the size. What is sold out cannot be chosen.
-3. **Who it is for.** Type a few digits of the phone. Somebody who ordered before is filled in with one tap, with the address of the last parcel. Ask whether it is still right.
+3. **Who it is for.** Type a few digits of the phone. Somebody who ordered before is filled in with one tap, with the address of the last parcel. Ask whether it is still right. In many countries the page also asks for a postcode or a state, because no courier takes a parcel without it.
 4. **How they pay.** Then press **Take the order**.
 
 - The prices, sales, offers, delivery and stock are the same as in your store, and the sum is at the bottom while you type. Say it to the customer before you press the button.

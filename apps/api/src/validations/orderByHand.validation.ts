@@ -2,6 +2,7 @@ import { z } from "zod";
 import { waysToPay } from "../models/order.model.js";
 import { comparablePhone } from "../utils/phone-search.js";
 import { emailOrNothing } from "../validators/common.validation.js";
+import { addressParts } from "./address.validation.js";
 import { cartItemSchema } from "./cart.validation.js";
 import { giftCodesSchema } from "./giftCard.validation.js";
 
@@ -36,6 +37,7 @@ export const takeByHandSchema = z.object({
       ticket: z.string({ required_error: "Please open the page again" }).uuid("Please open the page again"),
       customerName: z.string().trim().max(120, "This name is too long").optional().default(""),
       shippingAddress: z.string().trim().max(500, "This address is too long").optional().default(""),
+      ...addressParts,
       deliveryNote: z.string().trim().max(300, "Please use at most 300 letters").optional().default(""),
       expectedTotal: z.number().min(0).optional(),
       expectedToPay: z.number().min(0).optional(),

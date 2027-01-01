@@ -116,6 +116,10 @@ GET    /api/customers                                             viewer manager
 PATCH  /api/customers/email/:email                                manager owner
 GET    /api/customers/email/:email                                viewer manager owner
 GET    /api/customers/me                                          customer
+GET    /api/customers/me/addresses                                customer
+POST   /api/customers/me/addresses                                customer
+DELETE /api/customers/me/addresses/:id                            customer
+PUT    /api/customers/me/addresses/:id                            customer
 GET    /api/day-messages                                          viewer manager owner
 POST   /api/day-messages/:id/no-messages                          manager owner
 POST   /api/day-messages/:id/written                              manager owner

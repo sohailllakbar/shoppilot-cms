@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { addLine, emptyDraft, missingIn, orderBody, quoteBody, roomFor, type Line } from "../../../admin/app/orders/new/byHand";
+import { addLine, emptyDraft, missingIn, orderBody, plainForm, quoteBody, refusedField, roomFor, type Line } from "../../../admin/app/orders/new/byHand";
 import { takenOrderMessage } from "../../../admin/app/orders/whatsappMessage";
 import type { Order } from "../../../admin/app/orders/types";
+import { places } from "../shopKits/places.js";
 import { quoteByHandSchema, takeByHandSchema } from "../validations/orderByHand.validation.js";
+import { addressFormOf, readAddress } from "./address.js";
 
 const product = "a".repeat(24);
 const size = (label: string) => [{ optionId: "size", optionLabel: "Size", valueId: label.toLowerCase(), valueLabel: label }];
@@ -42,6 +44,27 @@ describe("the page for an order by hand", () => {
       expect(takeByHandSchema.safeParse({ body: orderBody(draft) }).success).toBe(false);
     }
     expect(missingIn({ ...emptyDraft("counter"), lines: [line("M")] })).toBeNull();
+  });
+
+  it("asks for the address of each country, no more and no less than the API", () => {
+    expect(addressFormOf("Pakistan")).toEqual({ ...plainForm, country: "Pakistan" });
+    for (const { country } of places) {
+      const form = addressFormOf(country);
+      const { region, postcode, code } = form;
+      const full = { ...ready, region: region?.choices?.[0]?.[0] ?? region?.example ?? "", postcode: postcode?.example ?? "", addressCode: code?.example ?? "" };
+      const refusedBy = (draft: typeof full) => readAddress(country, takeByHandSchema.parse({ body: orderBody(draft) }).body).mistakes;
+      expect([missingIn(full, form), refusedBy(full)], country).toEqual([null, []]);
+      for (const part of ["city", "region", "postcode", "addressCode"] as const) {
+        const draft = { ...full, [part]: "" };
+        expect(missingIn(draft, form)?.field ?? "", `${country} without ${part}`).toBe(refusedField(refusedBy(draft))?.field ?? "");
+      }
+    }
+  });
+
+  it("says it in words that fit into a sentence", () => {
+    const say = (country: string, changes: object) => missingIn({ ...ready, ...changes }, addressFormOf(country))?.text;
+    expect([say("United States", {}), say("United States", { region: "TX" }), say("United Kingdom", { city: "" }), say("Spain", {})]).toEqual(["Please choose the state.", "Please write the ZIP code.", "Please write the town or city.", "Please write the province."]);
+    expect(say("United States", { region: "Texas is big", postcode: "78701" })).toBe("Please choose the state.");
   });
 });
 

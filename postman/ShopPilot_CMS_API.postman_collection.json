@@ -2466,7 +2466,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"customerName\": \"QA Customer\",\n  \"customerEmail\": \"{{customer_email}}\",\n  \"customerPhone\": \"03000000000\",\n  \"shippingAddress\": \"QA customer shipping address\",\n  \"paymentMethod\": \"cash_on_delivery\",\n  \"city\": \"Karachi\",\n  \"deliveryNote\": \"Please call before you come\"\n}",
+              "raw": "{\n  \"customerName\": \"QA Customer\",\n  \"customerEmail\": \"{{customer_email}}\",\n  \"customerPhone\": \"03000000000\",\n  \"shippingAddress\": \"QA customer shipping address\",\n  \"paymentMethod\": \"cash_on_delivery\",\n  \"city\": \"Karachi\",\n  \"deliveryNote\": \"Please call before you come\",\n  \"region\": \"\",\n  \"postcode\": \"\",\n  \"addressCode\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2645,7 +2645,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"ticket\": \"{{$guid}}\",\n  \"from\": \"whatsapp\",\n  \"items\": [\n    {\n      \"product\": \"{{product_id}}\",\n      \"quantity\": 1,\n      \"selectedOptions\": []\n    }\n  ],\n  \"paymentMethod\": \"cash_on_delivery\",\n  \"customerName\": \"Test Customer\",\n  \"customerPhone\": \"0300 0000000\",\n  \"shippingAddress\": \"House 5, Street 2\",\n  \"city\": \"Lahore\"\n}",
+              "raw": "{\n  \"ticket\": \"{{$guid}}\",\n  \"from\": \"whatsapp\",\n  \"items\": [\n    {\n      \"product\": \"{{product_id}}\",\n      \"quantity\": 1,\n      \"selectedOptions\": []\n    }\n  ],\n  \"paymentMethod\": \"cash_on_delivery\",\n  \"customerName\": \"Test Customer\",\n  \"customerPhone\": \"0300 0000000\",\n  \"shippingAddress\": \"House 5, Street 2\",\n  \"city\": \"Lahore\",\n  \"region\": \"\",\n  \"postcode\": \"\",\n  \"addressCode\": \"\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -5739,6 +5739,206 @@
                 "api",
                 "customers",
                 "me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "My Addresses (customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Success flag is true', function () { pm.expect(pm.response.json().success).to.eql(true); });",
+                  "const first = pm.response.json().data.addresses[0]; if (first) pm.environment.set('address_id', first.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/customers/me/addresses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "me",
+                "addresses"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Keep An Address (customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Success flag is true', function () { pm.expect(pm.response.json().success).to.eql(true); });",
+                  "const first = pm.response.json().data.addresses[0]; if (first) pm.environment.set('address_id', first.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/customers/me/addresses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "me",
+                "addresses"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"customerPhone\": \"0300 0000000\",\n  \"shippingAddress\": \"House 5, Street 2\",\n  \"city\": \"Lahore\",\n  \"region\": \"\",\n  \"postcode\": \"\",\n  \"addressCode\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Change An Address (customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Success flag is true', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "value": "application/json",
+                "key": "Content-Type"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/customers/me/addresses/{{address_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "me",
+                "addresses",
+                "{{address_id}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Test Customer\",\n  \"customerPhone\": \"0300 0000000\",\n  \"shippingAddress\": \"House 6, Street 2\",\n  \"city\": \"Lahore\",\n  \"region\": \"\",\n  \"postcode\": \"\",\n  \"addressCode\": \"\",\n  \"isFirst\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Take An Address Away (customer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 2xx', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Success flag is true', function () { pm.expect(pm.response.json().success).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/customers/me/addresses/{{address_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "customers",
+                "me",
+                "addresses",
+                "{{address_id}}"
               ]
             }
           },

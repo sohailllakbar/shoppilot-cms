@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { paginationQuerySchema } from "../validators/common.validation.js";
+import { addressParts } from "./address.validation.js";
 
 export const listCustomersSchema = z.object({
   query: z.object({
@@ -40,3 +41,19 @@ export const customerMeSchema = z.object({
 export type ListCustomersQuery = z.infer<typeof listCustomersSchema>["query"];
 export type UpdateCustomerInput = z.infer<typeof updateCustomerSchema>["body"];
 export type CustomerMeQuery = z.infer<typeof customerMeSchema>["query"];
+
+const savedAddress = {
+  customerName: z.string({ required_error: "Please enter your name" }).trim().min(1, "Please enter your name").max(120, "This name is too long"),
+  customerPhone: z.string({ required_error: "Please enter your phone number" }).trim().min(7, "Please enter your phone number").max(40, "This phone number is too long"),
+  shippingAddress: z.string({ required_error: "Please enter your address." }).trim().min(1, "Please enter your address.").max(500, "This address is too long"),
+  city: z.string().trim().max(100, "City cannot be more than 100 characters").optional(),
+  ...addressParts
+};
+const addressId = z.object({ id: z.string().regex(/^[a-f\d]{24}$/i, "This address is not there anymore") });
+
+export const addAddressSchema = z.object({ body: z.object(savedAddress) });
+/** `isFirst`: from now on the usual one. */
+export const changeAddressSchema = z.object({ params: addressId, body: z.object({ ...savedAddress, isFirst: z.boolean().optional() }) });
+export const removeAddressSchema = z.object({ params: addressId });
+
+export type SaveAddressInput = z.infer<typeof addAddressSchema>["body"];

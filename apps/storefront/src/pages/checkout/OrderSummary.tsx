@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useState } from "react";
 import { LineIcon } from "../../components/LineIcon";
 import { Notice, TextField } from "../../components/TextField";
+import type { AddressForm } from "../../lib/address";
 import { formatMoney } from "../../lib/storefront";
 import { Say } from "../../components/Say";
 
@@ -51,6 +52,8 @@ export type CheckoutSummary = {
     problem: string;
     /** Cities with their own fee. Empty when every city pays the same. */
     cities: string[];
+    /** The fields an address has in the country of the shop. Missing until the API has answered. */
+    address?: AddressForm;
   };
 };
 

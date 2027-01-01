@@ -9,13 +9,14 @@ import { AuthGuard } from "../../components/AuthGuard";
 import { FormSection } from "../../components/formParts";
 import { ListPage, PageHead } from "../../components/listParts";
 import { Area, Input, Toggle } from "../../components/simpleForm";
-import { apiFetch, getApiErrorMessage } from "../../lib/api";
+import { ApiClientError, apiFetch, getApiErrorMessage } from "../../lib/api";
 import { getStoredUser, getToken } from "../../lib/auth";
 import { refreshData } from "../../lib/useData";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
-import { channelName, emptyDraft, keepDraft, missingIn, orderBody, quoteBody, readDraft, type Channel, type Draft, type Field, type Quote, type TakenOrder } from "./byHand";
+import { channelName, emptyDraft, keepDraft, missingIn, orderBody, plainForm, type Problem, quoteBody, readDraft, refusedField, type Channel, type Draft, type Field, type Quote, type TakenOrder } from "./byHand";
 import { ChooseProducts } from "./ChooseProducts";
 import { OrderTaken } from "./OrderTaken";
+import { Where } from "./Where";
 import { Who } from "./Who";
 
 export default function NewOrderPage() {
@@ -44,7 +45,7 @@ function NewOrder() {
   const { formatMoney } = useMoney();
   const store = useStoreSettings();
   const [draft, setDraft] = useState<Draft>(() => readDraft() ?? emptyDraft(readChannel()));
-  const [problem, setProblem] = useState<{ field: Field | ""; text: string } | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [taken, setTaken] = useState<TakenOrder | null>(null);
 
@@ -62,6 +63,8 @@ function NewOrder() {
   const asked = useDeferredValue(draft.lines.length && pay ? JSON.stringify(quoteBody(order)) : "");
   const quote = useSWR(asked ? ["/api/orders/by-hand/quote", getToken(), asked] : null, async ([path, , body]) => (await apiFetch<Quote>(path, { method: "POST", body })).data as Quote, { keepPreviousData: true, dedupingInterval: 2000, shouldRetryOnError: false });
   const sum = draft.lines.length ? quote.data : undefined;
+  // It is known as soon as one product was chosen, and stays when that product is taken out again.
+  const addressForm = quote.data?.address ?? plainForm;
   const sumProblem = quote.error ? getApiErrorMessage(quote.error, "The sum could not be worked out. Please check your internet.") : sum?.problem ?? "";
   const pieces = draft.lines.reduce((count, line) => count + line.quantity, 0);
   // A gift card can pay for everything. Then nobody has to choose how.
@@ -74,17 +77,18 @@ function NewOrder() {
     setProblem(null);
   };
 
+  const showProblem = (found: Problem) => {
+    setProblem(found);
+    const place = document.querySelector(`[data-field="${found.field}"]`);
+    place?.scrollIntoView({ block: "center", behavior: "smooth" });
+    place?.querySelector<HTMLElement>("input, textarea, select")?.focus({ preventScroll: true });
+  };
+
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (isSaving) return;
-    const missing = missingIn(order);
-    if (missing) {
-      setProblem(missing);
-      const place = document.querySelector(`[data-field="${missing.field}"]`);
-      place?.scrollIntoView({ block: "center", behavior: "smooth" });
-      place?.querySelector<HTMLElement>("input, textarea")?.focus({ preventScroll: true });
-      return;
-    }
+    const missing = missingIn(order, addressForm);
+    if (missing) return showProblem(missing);
     setIsSaving(true);
     setProblem(null);
     try {
@@ -95,7 +99,9 @@ function NewOrder() {
       setTaken(data.order);
       for (const path of ["/api/orders", "/api/products", "/api/analytics", "/api/gift-cards"]) void refreshData(path);
     } catch (cause) {
-      setProblem({ field: "", text: getApiErrorMessage(cause, "The order could not be saved. Please try again. It is not lost, and it will not be there twice.") });
+      const refused = cause instanceof ApiClientError ? refusedField(cause.errors) : null;
+      if (refused) showProblem(refused);
+      else setProblem({ field: "", text: getApiErrorMessage(cause, "The order could not be saved. Please try again. It is not lost, and it will not be there twice.") });
       void quote.mutate();
     } finally {
       setIsSaving(false);
@@ -130,19 +136,7 @@ function NewOrder() {
           <div className="min-w-0 space-y-6">
             <FormSection title={isCounter ? "Who is it? You can leave this empty" : "Who is it for?"}>
               <Who draft={draft} problems={{ phone: problemOf("phone"), name: problemOf("name") }} onChange={change} />
-              {isCounter ? null : (
-                <>
-                  <div data-field="address">
-                    <Area label="Address" rows={2} value={draft.address} onChange={(address) => change({ address })} />
-                    {problemOf("address") ? <p className="mt-1.5 text-sm leading-6 text-red-300">{problemOf("address")}</p> : null}
-                  </div>
-                  <label className="block">
-                    <span className="mb-2 block text-sm font-semibold text-zinc-300">City</span>
-                    <input list="delivery-cities" autoComplete="off" value={draft.city} onChange={(event) => change({ city: event.target.value })} className="h-12 w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 text-base text-strong outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 sm:text-sm" />
-                    <datalist id="delivery-cities">{sum?.cities.map((city) => <option key={city} value={city.replace(/(^|\s)\p{L}/gu, (letter) => letter.toUpperCase())} />)}</datalist>
-                  </label>
-                </>
-              )}
+              {isCounter ? null : <Where form={addressForm} draft={draft} cities={sum?.cities} problemOf={problemOf} onChange={change} />}
             </FormSection>
 
             <FormSection title={isCounter ? "How do they pay?" : "How will they pay?"}>

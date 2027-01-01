@@ -22,12 +22,31 @@ describe("the file for the courier", () => {
     expect(third).toContain(",0,,");
   });
 
+  it("has the state and the postcode in columns of their own, where addresses have them", () => {
+    const [heading, first, second] = courierFile([{ ...hina, shippingAddress: "1 Main St, Boston, MA 02108", city: "Boston", region: "MA", postcode: "02108" }, bilal], "USD").replace("\uFEFF", "").split("\r\n");
+    expect(heading).toBe("Order,Name,Phone,Address,City,State or region,Postcode,Pieces,Products,Cash to collect,Note,Tracking number");
+    expect(first).toContain(',"1 Main St, Boston, MA 02108",Boston,MA,02108,2,');
+    expect(second).toContain(",Lahore,,,2,");
+  });
+
   it("does not tell the courier what is in a gift", () => {
     expect(courierFile([{ ...hina, gift: { isWrapped: true, message: "", price: 0 } }], "PKR")).toContain(",2,Gift,4500,");
   });
 
   it("finds the city of an older order as the API does", () => {
     for (const shippingAddress of ["House 5, Street 2, Lahore", "House 5, Street 12", "Near the big mosque", "Shop 9, Rahim Yar Khan"]) expect(cityOf({ shippingAddress })).toBe(splitAddress(shippingAddress).city);
+  });
+});
+
+describe("a courier's list with postcodes in it", () => {
+  const mumbai = order("0ABC12", { shippingAddress: "12 Marine Drive, Mumbai, Maharashtra 400001", city: "Mumbai", postcode: "400001" });
+  it("does not take one for the number of the parcel", () => {
+    expect([...readNumbers("ORD-0ABC12 400001", [mumbai]).found]).toEqual([]);
+    expect([...readNumbers("ORD-0ABC12 400001 IN55512", [mumbai]).found.values()]).toEqual(["IN55512"]);
+  });
+  it("does not take one for an amount", () => {
+    expect([...readPaid("ORD-0ABC12, 400001", [mumbai]).paid]).toEqual([mumbai._id]);
+    expect([...readPaid("ORD-0ABC12, 400001, 4000", [mumbai]).different]).toEqual([mumbai._id]);
   });
 });
 

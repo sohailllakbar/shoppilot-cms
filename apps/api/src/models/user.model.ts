@@ -49,6 +49,9 @@ export type SecondStep = {
   pendingAt?: Date;
 };
 
+/** One place where a shopper has things sent. The parts are those of utils/address.ts. */
+export type SavedAddress = { _id: Types.ObjectId | string; name: string; phone: string; street: string; city: string; region: string; postcode: string; addressCode: string; country: string };
+
 export type User = {
   name: string;
   email: string;
@@ -68,6 +71,8 @@ export type User = {
   secondStepSince: Date | null;
   /** Never read by accident. See secondStep.service.ts. */
   secondStep?: SecondStep;
+  /** Only of shoppers, the first one is the usual one. Never read by accident. See customerAddress.service.ts. */
+  addresses?: SavedAddress[];
   createdAt: Date;
   updatedAt: Date;
 };
@@ -80,6 +85,8 @@ type UserMethods = {
 type UserModel = Model<User, object, UserMethods>;
 
 export type UserDocument = HydratedDocument<User, UserMethods>;
+
+const text = { type: String, default: "", trim: true };
 
 const userSchema = new Schema<User, UserModel, UserMethods>(
   {
@@ -149,6 +156,11 @@ const userSchema = new Schema<User, UserModel, UserMethods>(
     },
     secondStep: {
       type: new Schema<SecondStep>({ secret: String, lastStep: Number, wrong: Number, wrongAt: Date, codes: { type: [String], default: undefined }, pending: String, pendingAt: Date }, { _id: false }),
+      select: false
+    },
+    addresses: {
+      type: [new Schema({ name: text, phone: text, street: text, city: text, region: text, postcode: text, addressCode: text, country: text })],
+      default: undefined,
       select: false
     }
   },
