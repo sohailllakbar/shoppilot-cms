@@ -104,13 +104,14 @@ const run = async () => {
 
     // --- 1. The keys ---
     const product = await inStore(async () => {
-      const shopEmail = `shop-${stamp}@example.invalid`;
+      // Not ".invalid": to those nothing is ever sent, not even to the stand-in for the mail server.
+      const shopEmail = `shop-${stamp}@owner.local`;
       await SettingsModel.create({ ...(defaultSettings as object), storeName: "Verify Card", currency: "USD", currencySymbol: "$", country: "United States", timezone: "America/New_York", storeEmail: shopEmail, supportEmail: shopEmail, deliveryFee: 5 });
       const category = await CategoryModel.create({ name: "Scarves", slug: `scarves-${stamp}`, createdBy: owner.id, updatedBy: owner.id });
       return ProductModel.create({ name: "Silk scarf", slug: `silk-scarf-${stamp}`, category: category._id, description: "Soft silk.", price: 40, stock: 50, sku: `SILK-${stamp}`, createdBy: owner.id, updatedBy: owner.id });
     });
     const stock = async () => (await inStore(async () => ProductModel.findById(product._id).select("stock").lean()))!.stock;
-    const person = { customerName: "Sam Carter", customerEmail: `sam-${stamp}@example.invalid`, customerPhone: phone, shippingAddress: "12 Main Street", city: "Brooklyn", region: "New York", postcode: "11201" };
+    const person = { customerName: "Sam Carter", customerEmail: `sam-${stamp}@shopper.local`, customerPhone: phone, shippingAddress: "12 Main Street", city: "Brooklyn", region: "New York", postcode: "11201" };
     const orderByCard = async () => {
       const { guestToken } = (await send("POST", "/cart", { product: product._id, quantity: 1 })).data;
       return send("POST", "/checkout", { ...person, paymentMethod: "card" }, guestToken);
