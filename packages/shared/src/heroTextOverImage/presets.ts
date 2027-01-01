@@ -61,8 +61,8 @@ export const heroStylePresets: HeroStylePreset[] = [
   },
   {
     id: "centered",
-    name: "Centered statement",
-    description: "Centered text on an evenly darkened photo.",
+    name: "Centred statement",
+    description: "Centred text on an evenly darkened photo.",
     apply: (config) =>
       restyle(config, (draft) => {
         draft.overlay = applyOverlayPreset("balanced");
@@ -197,7 +197,7 @@ export const heroStylePresets: HeroStylePreset[] = [
   {
     id: "seasonal_sale",
     name: "Seasonal sale",
-    description: "Bold centered offer with a highlighted number and a pill label.",
+    description: "Bold centred offer with a highlighted number and a pill label.",
     apply: (config) =>
       restyle(config, (draft) => {
         draft.typography.fontFamily = "montserrat";
@@ -261,7 +261,7 @@ export const heroStylePresets: HeroStylePreset[] = [
   {
     id: "type_statement",
     name: "Typography statement",
-    description: "One huge serif line, centered. Let the words lead.",
+    description: "One huge serif line, centred. Let the words lead.",
     apply: (config) =>
       restyle(config, (draft) => {
         draft.typography.fontFamily = "playfair";

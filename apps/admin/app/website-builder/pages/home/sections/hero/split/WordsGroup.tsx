@@ -112,7 +112,7 @@ export function WordsGroup({ panel, number }: { panel: SplitWordsPanel; number: 
               onChange={setValue}
               options={[
                 { value: "left", label: "Left", icon: AlignLeft },
-                { value: "center", label: "Center", icon: AlignCenter },
+                { value: "center", label: say("Centre"), icon: AlignCenter },
                 { value: "right", label: "Right", icon: AlignRight }
               ]}
             />

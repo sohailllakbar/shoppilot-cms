@@ -29,7 +29,7 @@ export type TaxListResponse = {
   pagination: { total: number };
 };
 
-export type TaxSettings = { country?: string; taxEnabled?: boolean; currencySymbol: string };
+export type TaxSettings = { country?: string; taxEnabled?: boolean; cashOnDeliveryEnabled?: boolean; currencySymbol: string };
 
 export type TaxQuote = {
   subtotal: number;

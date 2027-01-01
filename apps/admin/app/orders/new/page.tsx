@@ -11,6 +11,7 @@ import { ListPage, PageHead } from "../../components/listParts";
 import { Area, Input, Toggle } from "../../components/simpleForm";
 import { ApiClientError, apiFetch, getApiErrorMessage } from "../../lib/api";
 import { getStoredUser, getToken } from "../../lib/auth";
+import { isEasternHere } from "../../lib/local";
 import { refreshData } from "../../lib/useData";
 import { useMoney, useStoreSettings } from "../../lib/useMoney";
 import { channelName, emptyDraft, keepDraft, missingIn, orderBody, plainForm, type Problem, quoteBody, readDraft, refusedField, type Channel, type Draft, type Field, type Quote, type TakenOrder } from "./byHand";
@@ -64,7 +65,7 @@ function NewOrder() {
   const quote = useSWR(asked ? ["/api/orders/by-hand/quote", getToken(), asked] : null, async ([path, , body]) => (await apiFetch<Quote>(path, { method: "POST", body })).data as Quote, { keepPreviousData: true, dedupingInterval: 2000, shouldRetryOnError: false });
   const sum = draft.lines.length ? quote.data : undefined;
   // It is known as soon as one product was chosen, and stays when that product is taken out again.
-  const addressForm = quote.data?.address ?? plainForm;
+  const addressForm = quote.data?.address ?? (isEasternHere() ? plainForm : { ...plainForm, street: "House number and street" });
   const countries = quote.data?.countries;
   const sumProblem = quote.error ? getApiErrorMessage(quote.error, "The sum could not be worked out. Please check your internet.") : sum?.problem ?? "";
   const pieces = draft.lines.reduce((count, line) => count + line.quantity, 0);
@@ -117,9 +118,9 @@ function NewOrder() {
       <ListPage>
         <PageHead title="New order" back={["All orders", "/orders"]}>For everybody who does not order in your store. Prices, offers and stock are the same.</PageHead>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
           <div className="min-w-0 space-y-6">
-            <div role="radiogroup" aria-label="Where does it come from?" className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:[&>*]:flex-1">
+            <div role="radiogroup" aria-label="Where does it come from?" className="grid grid-cols-2 gap-2 md:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4">
               {channels.map((channel) => {
                 const Icon = icons[channel];
                 return <button key={channel} type="button" role="radio" aria-checked={draft.from === channel} onClick={() => change({ from: channel })} className={choice(draft.from === channel)}><Icon aria-hidden="true" className="h-4 w-4 shrink-0" />{channelName[channel]}</button>;

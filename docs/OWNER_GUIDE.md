@@ -65,7 +65,7 @@ A new shop starts with **sample products**, so you see how a finished shop looks
 | Free delivery | **Settings → Store settings**, **Free delivery from** | Say the same amount here and on your announcement bar. |
 | Your ads on Facebook, Instagram, TikTok or Google | **Settings → Store settings**, **Ads and visitor numbers** | Paste the id each company gives you. Leave it empty if you do not advertise. The same place has the address of your product list, for a shop on Instagram or for Google. |
 | How many days for a return | **Settings → Store settings**, **Days to return an item** | 0 means: no returns. In the United Kingdom and the European Union the law gives buyers 14 days, so a new shop there starts with 14. |
-| Your tax number | **Settings → Store settings**, **Tax number** | It is printed on your invoices. Leave it empty if you have none. |
+| Your tax number | **Settings → Store settings**, **VAT number** or what it is called in your country | It is printed on your invoices. Leave it empty if you have none. Shops in the United States do not see it, because nobody there writes it on an invoice. |
 | Tax | **Settings → Tax and charges** | Ask your accountant which one you must charge. See **Your shop and your country** below. |
 | Gifts | **Settings → Store settings**, **Gifts** | Off at first. Switched on, a shopper can say at the checkout that it is a gift, write the words for a card, and choose wrapping if you offer it. |
 | Your policies | **Your website → About, policies and more** | Delivery, returns, privacy. |
@@ -80,9 +80,9 @@ Your shop knows where it is, and speaks like a shop from there. You do not need 
 - **Sizes.** Shoes have the numbers that stand on a box in your country, and size guides in the United States measure in inches. The guide still shows the sizes of other countries.
 - **Ways to pay.** Where nobody pays at the door, **Cash on delivery** is off at first. Add your bank account, or an app that people use there.
 
-**A tax that is already in your prices**, as in the United Kingdom: open **Settings → Tax and charges**, press **Add a tax**, and choose **Already in your prices**. Shoppers pay the price they see, and the bill says how much of it is tax.
+**A tax that is already in your prices**, as in the United Kingdom: open **Settings → Tax and charges**, press **Switch on** if tax is off, and fill in **Add a tax or charge**. Under **How customers pay it** choose **Already in my prices**. Shoppers pay the price they see, and the bill says how much of it is tax.
 
-**A sales tax in the United States**: make one rule for each state in which you must charge it, and choose that **State**. It comes on top of the price. Until a shopper has chosen a state, the checkout says "Depends on your address". Somebody in a state without a rule pays no tax.
+**A sales tax in the United States**: on the same page, add one tax for each state in which you must charge it, and choose that **State**. It comes on top of the price. Until a shopper has chosen a state, the checkout says "Depends on your address". Somebody in a state without a rule pays no tax.
 
 ## Send to other countries
 

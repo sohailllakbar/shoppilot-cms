@@ -182,7 +182,7 @@ export function ButtonsGroup({ panel, number }: { panel: SplitWordsPanel; number
           options={[
             { value: "auto", label: "Match text" },
             { value: "left", label: "Left" },
-            { value: "center", label: "Center" },
+            { value: "center", label: say("Centre") },
             { value: "right", label: "Right" }
           ]}
         />

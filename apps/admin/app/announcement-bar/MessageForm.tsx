@@ -1,3 +1,4 @@
+import { say } from "@shoppilot/shared";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { DestinationSelect, otherAddress } from "../components/DestinationSelect";
@@ -117,8 +118,8 @@ export function MessageForm({ draft, onChange, groups, delivery, ideas = [], isS
           <Input label="Small label before the text" hint="One word, for example NEW or SALE. Empty means no label." value={draft.badgeText} onChange={(value) => update("badgeText", value.slice(0, 24))} placeholder="NEW" />
           {draft.badgeText.trim() ? (
             <div className="grid grid-cols-2 gap-3">
-              <ColorInput label="Label color" value={draft.badgeBackgroundColor} onChange={(value) => update("badgeBackgroundColor", value)} />
-              <ColorInput label="Word color" value={draft.badgeTextColor} onChange={(value) => update("badgeTextColor", value)} />
+              <ColorInput label={say("Label colour")} value={draft.badgeBackgroundColor} onChange={(value) => update("badgeBackgroundColor", value)} />
+              <ColorInput label={say("Word colour")} value={draft.badgeTextColor} onChange={(value) => update("badgeTextColor", value)} />
             </div>
           ) : null}
           <Toggle label="Underline the message" checked={draft.isHighlighted} onChange={(value) => update("isHighlighted", value)} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { say, priceText, shopCountry } from "@shoppilot/shared";
+import { inSentence, say, priceText, shopCountry } from "@shoppilot/shared";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
@@ -188,12 +188,14 @@ export default function ShippingPage() {
   };
 
   const storeFreeFrom = settings?.freeDeliveryThreshold ?? 0;
-  const home = settings?.country || "your country";
+  const home = inSentence(settings?.country || "your country");
   const atHome = zones.filter((zone) => !isAbroad(zone));
   const abroad = zones.filter(isAbroad);
   const sentTo = [...new Set(abroad.filter((zone) => zone.isActive).flatMap((zone) => zone.countries ?? []))].sort((one, other) => one.localeCompare(other, "en"));
   const taken = new Set(abroad.filter((zone) => zone.isActive && zone._id !== editing?._id).flatMap((zone) => zone.countries ?? []));
   const breaksPromise = !form.isAbroad && storeFreeFrom > 0 && Number(form.freeFrom) > storeFreeFrom;
+  /** Where the whole shop takes no cash at the door, no area has to say so. */
+  const hasCash = settings?.cashOnDeliveryEnabled !== false;
   const hasBankTransfer = Boolean(settings?.bankTransferEnabled && settings.bankTransferDetails?.trim());
 
   return (
@@ -233,7 +235,7 @@ export default function ShippingPage() {
                         <p className="mt-2 text-sm leading-6 text-zinc-400">
                           {[
                             zone.baseShippingFee && (zone.freeShippingThreshold || (!isAbroad(zone) && storeFreeFrom)) ? `Free from ${money(zone.freeShippingThreshold || storeFreeFrom)}` : "",
-                            settings?.cashOnDeliveryEnabled === false ? "" : zone.supportsCOD ? "Cash on delivery" : "No cash on delivery",
+                            !hasCash ? "" : zone.supportsCOD ? "Cash on delivery" : "No cash on delivery",
                             zoneDays(zone),
                             zone.minOrderAmount ? `Orders from ${money(zone.minOrderAmount)}` : "",
                             zone.maxOrderAmount ? `Orders up to ${money(zone.maxOrderAmount)}` : ""
@@ -252,7 +254,7 @@ export default function ShippingPage() {
               ))}
               {total > zones.length ? <p className="px-5 text-sm text-zinc-400">Showing the first {zones.length} of {total} areas.</p> : null}
 
-              <DeliveryTester money={money} home={home} countries={sentTo} />
+              <DeliveryTester money={money} hasCash={hasCash} home={settings?.country || "Your country"} countries={sentTo} />
             </div>
 
             <section ref={formRef} aria-label={editing ? `Edit ${editing.name}` : "Add an area"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
@@ -277,14 +279,14 @@ export default function ShippingPage() {
                   </p>
                 ) : null}
                 <Input label="Delivery time" hint="Customers see this at checkout." value={form.days} onChange={(value) => update("days", value)} placeholder={form.isAbroad ? "7-12 working days" : "2-4 working days"} />
-                <Toggle label="Cash on delivery" checked={form.cashOnDelivery} onChange={(value) => update("cashOnDelivery", value)} />
-                {settings && !form.cashOnDelivery && !hasBankTransfer ? (
+                {hasCash ? <Toggle label="Cash on delivery" checked={form.cashOnDelivery} onChange={(value) => update("cashOnDelivery", value)} /> : null}
+                {settings && hasCash && !form.cashOnDelivery && !hasBankTransfer ? (
                   <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-6 text-amber-100">
                     Customers {form.isAbroad ? "there" : "in these cities"} could not order at all, because cash is your only way to pay. Add{" "}
                     <Link href="/settings#commerce" className="font-semibold underline underline-offset-4">bank transfer</Link> first.
                   </p>
                 ) : null}
-                {form.isAbroad ? <p className="text-sm leading-6 text-zinc-400">{say("Ask your courier first. Not every courier goes everywhere, most of them do not collect cash in another country, and the customer may have to pay import tax there.")}</p> : null}
+                {form.isAbroad ? <p className="text-sm leading-6 text-zinc-400">{say(`Ask your courier first. Not every courier goes everywhere,${hasCash ? " most of them do not collect cash in another country," : ""} and the customer may have to pay import tax there.`)}</p> : null}
                 <Toggle label="Use this area at checkout" checked={form.isActive} onChange={(value) => update("isActive", value)} />
                 <details className="group rounded-2xl border border-zinc-800">
                   <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-zinc-300">Order limits and notes</summary>
@@ -311,7 +313,7 @@ export default function ShippingPage() {
 }
 
 /** `countries`: the other ones that the shop sends to now. */
-function DeliveryTester({ money, home, countries }: { money: (value: number) => string; home: string; countries: string[] }) {
+function DeliveryTester({ money, hasCash, home, countries }: { money: (value: number) => string; hasCash: boolean; home: string; countries: string[] }) {
   const [chosen, setChosen] = useState("");
   const country = countries.includes(chosen) ? chosen : "";
   const [city, setCity] = useState("");
@@ -330,7 +332,7 @@ function DeliveryTester({ money, home, countries }: { money: (value: number) => 
       setResult(quote.problem || [
         `${quote.fee ? `Delivery costs ${money(quote.fee)}` : "Delivery is free"} (${quote.zoneName ?? "normal fee"}).`,
         quote.fee && quote.freeFrom ? `Free from ${money(quote.freeFrom)}.` : "",
-        quote.cashOnDelivery ? "" : "No cash on delivery.",
+        quote.cashOnDelivery || !hasCash ? "" : "No cash on delivery.",
         quote.estimatedDays ? `Time: ${quote.estimatedDays}.` : ""
       ].filter(Boolean).join(" "));
     } catch (checkError) {

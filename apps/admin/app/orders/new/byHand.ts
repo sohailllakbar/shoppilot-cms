@@ -1,4 +1,4 @@
-import { isGiftCode, type SelectedOptionSnapshot, say } from "@shoppilot/shared";
+import { inSentence as withThe, isGiftCode, type SelectedOptionSnapshot, say } from "@shoppilot/shared";
 import type { DiscountLine } from "@shoppilot/shared";
 import type { Order } from "../types";
 
@@ -154,7 +154,7 @@ export const missingIn = (draft: Draft, { city, region, postcode }: AddressForm 
   if (draft.phone.replace(/\D/g, "").length < 7) return { field: "phone", text: say("Please write the phone number. The courier needs it.") };
   if (draft.country && countries[0] && draft.country !== countries[0] && !hasCountryCode(draft.phone)) return { field: "phone", text: "Please start the phone number with its country code, such as +44." };
   if (!draft.name.trim()) return { field: "name", text: "Please write the name." };
-  if (draft.country && countries.length && !countries.includes(draft.country)) return { field: "country", text: `You do not send to ${draft.country}. Please choose another country.` };
+  if (draft.country && countries.length && !countries.includes(draft.country)) return { field: "country", text: `You do not send to ${withThe(draft.country)}. Please choose another country.` };
   if (!draft.address.trim()) return { field: "address", text: "Please write the address." };
   // Where a city is enough, an order may also do without it.
   if (city && (region || postcode) && !draft.city.trim()) return { field: "city", text: `Please write the ${inSentence(city)}.` };

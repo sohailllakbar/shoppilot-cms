@@ -437,8 +437,8 @@ export function PositionGrid({
             type="button"
             role="radio"
             aria-checked={active}
-            aria-label={heroPositionLabels[position]}
-            title={heroPositionLabels[position]}
+            aria-label={say(heroPositionLabels[position])}
+            title={say(heroPositionLabels[position])}
             onClick={() => onChange(position)}
             className={`group flex items-center justify-center rounded transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400 ${active ? "bg-emerald-500/20" : "hover:bg-zinc-800"}`}
           >

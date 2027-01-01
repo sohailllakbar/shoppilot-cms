@@ -162,7 +162,7 @@ export function ButtonsPanel() {
           options={[
             { value: "auto", label: "Match text" },
             { value: "left", label: "Left" },
-            { value: "center", label: "Center" },
+            { value: "center", label: say("Centre") },
             { value: "right", label: "Right" }
           ]}
         />

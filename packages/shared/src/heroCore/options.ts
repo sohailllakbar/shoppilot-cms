@@ -157,16 +157,16 @@ export const heroTextShadowCss: Record<HeroTextShadow, string> = {
   strong: "0 1px 3px rgba(0,0,0,0.55), 0 6px 28px rgba(0,0,0,0.5)"
 };
 
-/** Human labels the editor shows; kept here so every panel agrees. */
+/** Human labels the editor shows; kept here so every panel agrees. They go through say() there. */
 export const heroPositionLabels: Record<HeroPosition, string> = {
   top_left: "Top left",
-  top_center: "Top center",
+  top_center: "Top centre",
   top_right: "Top right",
   center_left: "Middle left",
-  center: "Center",
+  center: "Centre",
   center_right: "Middle right",
   bottom_left: "Bottom left",
-  bottom_center: "Bottom center",
+  bottom_center: "Bottom centre",
   bottom_right: "Bottom right"
 };
 

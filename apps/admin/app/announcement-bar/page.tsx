@@ -1,5 +1,6 @@
 "use client";
 
+import { say } from "@shoppilot/shared";
 import { AnnouncementBar, labelColour, type AnnouncementBarItem } from "@shoppilot/shared/react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -138,7 +139,7 @@ export default function AnnouncementBarPage() {
   };
 
   const resetLook = async () => {
-    if (!(await ask({ title: "Go back to the standard look?", text: "Colors, size and movement change back. Your messages stay as they are.", yes: "Yes, go back" }))) return;
+    if (!(await ask({ title: "Go back to the standard look?", text: say("Colours, size and movement change back. Your messages stay as they are."), yes: "Yes, go back" }))) return;
     void change(async () => showSettings((await apiFetch<AnnouncementSettingsResponse>(`${barPath}/settings/reset`, { method: "POST" })).data?.settings), "Your bar has the standard look again.");
   };
 

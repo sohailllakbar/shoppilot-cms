@@ -34,6 +34,8 @@ const saidLater: Record<string, RegExp> = {
   "apps/admin/app/website-builder/pages/home/sections/blockWords.ts": /grey/,
   "apps/admin/app/website-builder/pages/home/sections/promotional-banner/page.tsx": /colour$/,
   "packages/shared/src/heroSplit/presets.ts": /jewellery|^Centre/,
+  "packages/shared/src/heroCore/options.ts": /centre$/i,
+  "packages/shared/src/heroTextOverImage/presets.ts": /centred/i,
   "packages/shared/src/offers.ts": /polyester/,
   "packages/shared/src/storeLook.ts": /./,
   "packages/shared/src/storeTypes.ts": /./
@@ -42,7 +44,14 @@ const pakistani = /\b(?:Eid\d*|Lahore|Karachi|Pindi|Hyderabad|kurtas?|dupatta|Ea
 /** Words of one country that stand beside the words of the others. */
 const isChosen = (node: ts.Node) => Boolean(ts.findAncestor(node, (up) => ts.isConditionalExpression(up) && /isEasternHere\(\)|shopCountry\(\)/.test(up.condition.getText())));
 
+/** We write as in Britain, and say() makes it American where the shop is there. The other way round nothing helps. */
+const fromAmerica = /(?<![\w$.#-])(?:colors?|colored|colorful|gray|jewelry|favorites?|center(?:ed)?|canceled|catalogs?|neighborhood|aluminum|pajamas|fiber)(?![\w(:=-])/i;
+
+/** Styles for a browser, the words of another system, and the name that old products without choices keep in their orders. */
+const staysAmerican = /[{;]|^(?:center|left|right) (?:center|top|bottom)$|^visibility in catalog$|^Meta Commerce Manager: |^theme logo font color$|^Color$/;
+
 const british: string[] = [];
+const american: string[] = [];
 const local: string[] = [];
 const look = (path: string) => {
   const source = ts.createSourceFile(path, readFileSync(join(root, path), "utf8"), ts.ScriptTarget.Latest, true, path.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS);
@@ -53,9 +62,12 @@ const look = (path: string) => {
     if (text && !saidLater[path]?.test(text)) {
       const at = `${path}:${source.getLineAndCharacterOfPosition(node.getStart()).line + 1} ${text.replace(/\s+/g, " ").slice(0, 120)}`;
       if ((ts.isJsxText(node) || !isForCode(text)) && inAmerican(text) !== text && !(text in us)) british.push(at);
+      if ((ts.isJsxText(node) || !isForCode(text)) && fromAmerica.test(text) && !staysAmerican.test(text)) american.push(at);
       if (pakistani.test(text) && !isChosen(node)) local.push(at);
     }
     if (isSaid) {
+      const words = ts.isCallExpression(node) ? node.arguments[0]?.getText(source) : node.getText(source);
+      if (words && fromAmerica.test(words)) american.push(`${path}: ${words.slice(0, 120)}`);
       // The values between the words are still looked at.
       if (ts.isCallExpression(node)) node.arguments.slice(1).forEach(visit);
       else if (ts.isTaggedTemplateExpression(node) && ts.isTemplateExpression(node.template)) node.template.templateSpans.forEach(({ expression }) => visit(expression));
@@ -69,6 +81,7 @@ const look = (path: string) => {
 
 describe("the words of the admin", () => {
   it("are British only where say() can change them", () => expect(british).toEqual([]));
+  it("are never American by themselves", () => expect(american.join("\n")).toBe(""));
   it("name nothing that only Pakistan knows", () => expect(local).toEqual([]));
 });
 

@@ -1,4 +1,4 @@
-import { inSentence, isGiftCode, type PayToAccount, returnsSummary, t, tMessage } from "@shoppilot/shared";
+import { inSentence, isGiftCode, type PayToAccount, returnsSummary, shopCountry, t, tMessage, wearsEastern } from "@shoppilot/shared";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AddressFields } from "../../components/AddressFields";
@@ -476,7 +476,7 @@ export default function CheckoutPage() {
               {chosen ? null : (
                 <>
                   <TextField label={t("Full name")} autoComplete="name" value={form.customerName} onChange={set("customerName")} problem={problems.customerName} required />
-                  <AddressFields form={delivery.address ?? plainForm} value={form} onChange={change} countries={countries} isWaiting={hasSummary && isOtherCountry} cities={delivery.cities} problems={problems} />
+                  <AddressFields form={delivery.address ?? (wearsEastern(shopCountry()) ? plainForm : { ...plainForm, street: "House number and street" })} value={form} onChange={change} countries={countries} isWaiting={hasSummary && isOtherCountry} cities={delivery.cities} problems={problems} />
                 </>
               )}
               {delivery.problem ? (

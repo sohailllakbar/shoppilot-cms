@@ -7,7 +7,7 @@ import { useAdminToast } from "../components/AdminToast";
 import { AuthGuard } from "../components/AuthGuard";
 import { ListPage, Loading, PageHead, Problem } from "../components/listParts";
 import { Area, Input, RowButton, Select, Toggle } from "../components/simpleForm";
-import { habitsOf, priceText, taxComesOnTop } from "@shoppilot/shared";
+import { habitsOf, inSentence, priceText, taxComesOnTop } from "@shoppilot/shared";
 import { apiFetch, getApiErrorMessage } from "../lib/api";
 import { examplePrice, paysAtTheDoorHere } from "../lib/local";
 import type { TaxListResponse, TaxQuote, TaxRegion, TaxRule, TaxSettings } from "./types";
@@ -108,6 +108,8 @@ export default function TaxPage() {
   const formRef = useRef<HTMLElement>(null);
 
   const isTaxOn = settings?.taxEnabled === true;
+  /** Where nobody can pay at the door there is nothing to choose, as long as no older rule asks for it. */
+  const hasCash = settings?.cashOnDeliveryEnabled !== false;
   const money = (value: number) => priceText(settings?.currencySymbol || "Rs", value);
   const update = <Field extends keyof TaxForm>(field: Field, value: TaxForm[Field]) => setForm((current) => ({ ...current, [field]: value }));
 
@@ -290,7 +292,7 @@ export default function TaxPage() {
                 {total > rules.length ? <p className="border-t border-zinc-800 px-5 py-4 text-sm text-zinc-400">Showing the first {rules.length} of {total}.</p> : null}
               </section>
 
-              <TaxTester money={money} isTaxOn={isTaxOn} countries={countries} region={region} city={habitsOf(home).cities[0]} />
+              <TaxTester money={money} isTaxOn={isTaxOn} hasCash={hasCash} countries={countries} region={region} city={habitsOf(home).cities[0]} />
             </div>
 
             <section ref={formRef} aria-label={editing ? `Edit ${ruleName(editing)}` : "Add a tax or charge"} className="scroll-mt-24 rounded-3xl border border-zinc-800 bg-zinc-950 p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7.5rem)] lg:overflow-y-auto">
@@ -309,12 +311,12 @@ export default function TaxPage() {
                 {form.kind === "percentage" ? (
                   <Select label="Charged on" value={form.appliesTo} onChange={(value) => update("appliesTo", value)} options={[["order", "Products, after any discount"], ["shipping", "The delivery fee"], ...(editing && isSpecialTarget(editing.appliesTo) ? [[editing.appliesTo, "Only some products"] as [string, string]] : [])]} />
                 ) : null}
-                <Select label="Way to pay" value={form.payment} onChange={(value) => update("payment", value)} options={[["", "All"], ["cod", "Only cash on delivery"], ["bank_transfer", "Only bank transfer"], ...(form.payment && !paymentLabels[form.payment] ? [[form.payment, "As set before"] as [string, string]] : [])]} />
+                {hasCash || form.payment ? <Select label="Way to pay" value={form.payment} onChange={(value) => update("payment", value)} options={[["", "All"], ["cod", "Only cash on delivery"], ["bank_transfer", "Only bank transfer"], ...(form.payment && !paymentLabels[form.payment] ? [[form.payment, "As set before"] as [string, string]] : [])]} /> : null}
                 {sentTo.length || form.country ? (
                   <Select label="Country" value={form.country} onChange={(value) => setForm((current) => ({ ...current, country: value, ...(value && value !== home.toLowerCase() ? { region: "", city: "" } : {}) }))} options={[["", "All countries"], ...[...new Set([...countries.map((country) => country.toLowerCase()), ...(form.country ? [form.country] : [])])].map((kept): [string, string] => [kept, `Only ${countryOf(kept)}`])]} hint={sentTo.length ? "Many shops charge no tax at home on what they send to another country. Ask your accountant." : undefined} />
                 ) : null}
                 {region && !isElsewhere ? <Select label={region.label} value={region.choices.find(([name]) => name.toLowerCase() === form.region.toLowerCase())?.[0] ?? ""} onChange={(value) => update("region", value)} options={[["", `Every ${regionWord}`], ...region.choices.map(([name, shown]): [string, string] => [name, `Only ${shown}`])]} hint={taxComesOnTop(home) ? `Each ${regionWord} has its own tax. Add one for every ${regionWord} where you must charge it.` : undefined} /> : null}
-                {isElsewhere ? null : <Input label="City" hint={sentTo.length ? `Leave empty for all cities. With a city it only counts in ${home}.` : "Leave empty for all cities."} value={form.city} onChange={(value) => update("city", value)} placeholder="All cities" />}
+                {isElsewhere ? null : <Input label="City" hint={sentTo.length ? `Leave empty for all cities. With a city it only counts in ${inSentence(home)}.` : "Leave empty for all cities."} value={form.city} onChange={(value) => update("city", value)} placeholder="All cities" />}
                 <Toggle label="Use this one" checked={form.isActive} onChange={(value) => update("isActive", value)} />
                 <details className="group rounded-2xl border border-zinc-800">
                   <summary className="flex min-h-12 cursor-pointer items-center px-4 text-sm font-semibold text-zinc-300">Order size and notes</summary>
@@ -339,7 +341,7 @@ export default function TaxPage() {
   );
 }
 
-function TaxTester({ money, isTaxOn, countries, region, city: exampleCity }: { money: (value: number) => string; isTaxOn: boolean; countries: string[]; region: TaxRegion | null; city: string }) {
+function TaxTester({ money, isTaxOn, hasCash, countries, region, city: exampleCity }: { money: (value: number) => string; isTaxOn: boolean; hasCash: boolean; countries: string[]; region: TaxRegion | null; city: string }) {
   const [country, setCountry] = useState("");
   const [state, setState] = useState("");
   const [city, setCity] = useState("");
@@ -354,7 +356,7 @@ function TaxTester({ money, isTaxOn, countries, region, city: exampleCity }: { m
     setIsChecking(true);
     setError("");
     try {
-      const response = await apiFetch<{ quote: TaxQuote }>("/api/tax/preview", { method: "POST", body: JSON.stringify({ country: country || undefined, region: state || undefined, city: city.trim() || undefined, subtotal: Number(amount) || 0, paymentMethod: payment }) });
+      const response = await apiFetch<{ quote: TaxQuote }>("/api/tax/preview", { method: "POST", body: JSON.stringify({ country: country || undefined, region: state || undefined, city: city.trim() || undefined, subtotal: Number(amount) || 0, paymentMethod: hasCash ? payment : "bank_transfer" }) });
       setQuote(response.data?.quote ?? null);
     } catch (checkError) {
       setQuote(null);
@@ -382,7 +384,7 @@ function TaxTester({ money, isTaxOn, countries, region, city: exampleCity }: { m
         {region && (!country || country === countries[0]) ? <Select label={region.label} value={state} onChange={(value) => { setState(value); setQuote(null); }} options={[["", "Please choose"], ...region.choices]} /> : null}
         <Input label="City" value={city} onChange={setCity} placeholder={exampleCity} />
         <Input label="Order amount" value={amount} onChange={setAmount} numeric />
-        <Select label="Way to pay" value={payment} onChange={setPayment} options={[["cash_on_delivery", "Cash on delivery"], ["bank_transfer", "Bank transfer"]]} />
+        {hasCash ? <Select label="Way to pay" value={payment} onChange={setPayment} options={[["cash_on_delivery", "Cash on delivery"], ["bank_transfer", "Bank transfer"]]} /> : null}
         <button type="submit" disabled={isChecking} className="min-h-12 rounded-xl border border-zinc-600 bg-zinc-900 px-6 text-sm font-semibold text-strong transition hover:border-strong disabled:opacity-50">{isChecking ? "Checking..." : "Check"}</button>
       </form>
       {error ? <p role="alert" className="mt-4 text-sm font-semibold leading-6 text-red-400">{error}</p> : null}

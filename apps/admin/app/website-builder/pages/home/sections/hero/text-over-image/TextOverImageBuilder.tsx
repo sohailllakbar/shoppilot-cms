@@ -7,6 +7,7 @@ import {
   normalizeConfig,
   heroAdvisories,
   publishProblems,
+  say,
   type HeroDevice,
   type LegacyHeroFields,
   type TextOverImageConfig
@@ -487,11 +488,11 @@ function BuilderEditor({ initialState, legacyHero, onDirtyChange, onPublished }:
                   <button
                     key={preset.id}
                     type="button"
-                    title={preset.description}
+                    title={say(preset.description)}
                     onClick={() => applyPreset(preset.id)}
                     className="rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[11px] font-medium text-zinc-200 transition hover:border-emerald-500 hover:text-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
                   >
-                    {preset.name}
+                    {say(preset.name)}
                   </button>
                 ))}
               </div>
